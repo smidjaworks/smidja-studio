@@ -8,7 +8,7 @@ import { Check, Slider } from "../../../components.js";
 import { IconBrush, IconEraser, IconPalette } from "../../../icons.js";
 import { unionRect } from "../pixels.js";
 import { recordStroke } from "../store.js";
-import { brushFor, stamp } from "./paint.js";
+import { brushFor, inside, stamp } from "./paint.js";
 import { Swatch } from "./options.js";
 
 const pressureOf = (ctx, event) =>
@@ -63,14 +63,14 @@ function brush({ action, stroke: strokeLabel, ...rest }) {
     cursorSide: (settings) => settings.size,
     Options: BrushOptions,
     down(ctx, event, p) {
-      const colour = ctx.live.current.settings.colour;
+      const { colour, select } = ctx.live.current.settings;
       const stroke = {
         last: null,
         targets: ctx.targetFrames().map((f) => ({
           frame: f,
           before: f[layer].slice(),
           rect: null,
-          apply: brushFor(f, action, colour),
+          apply: inside(f, select.limit, brushFor(f, action, colour)),
         })),
       };
       ctx.capture(event);

@@ -151,7 +151,7 @@ export function topColours(image, count = 10) {
 }
 
 // sRGB 0-255 to CIE Lab (D65), so a distance follows what the eye tells apart.
-function lab(r, g, b) {
+export function lab(r, g, b) {
   const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const [lr, lg, lb] = [lin(r), lin(g), lin(b)];
   const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);

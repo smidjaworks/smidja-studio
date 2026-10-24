@@ -7,6 +7,16 @@
 
 import { hexToRgb, unionRect } from "../pixels.js";
 
+// `apply` cut to the frame's selection (select.js) when `only` is on and the frame has one: a
+// tool then paints inside the selection only.
+export function inside(frame, only, apply) {
+  const selection = only && frame.selection;
+  if (!selection) return apply;
+  return (i, j, c) => {
+    if (selection[i]) apply(i, j, c);
+  };
+}
+
 // One round stamp of coverage 0..1 per pixel, then `apply(i, j, c)` for
 // each pixel it covers -- i the pixel, j its RGBA offset. Returns the rect
 // it touched, or null.
@@ -122,8 +132,9 @@ export function line(a, b, visit) {
 
 // The magic eraser: every pixel of the base within tolerance of the one
 // clicked -- flood-filled from it, or anywhere in the frame -- loses its
-// alpha. Returns the rect it changed, or null.
-export function wand(frame, px, py, tolerance, contiguous) {
+// alpha; with `only` (a selection), only the selected ones. Returns the rect
+// it changed, or null.
+export function wand(frame, px, py, tolerance, contiguous, only = null) {
   const { width, height, base, mask } = frame;
   const start = py * width + px;
   if (mask[start] === 0) return null;
@@ -138,6 +149,7 @@ export function wand(frame, px, py, tolerance, contiguous) {
     Math.abs(base[i * 4 + 2] - b0) <= limit;
   let rect = null;
   const take = (i) => {
+    if (only && !only[i]) return;
     mask[i] = 0;
     rect = unionRect(rect, { x: i % width, y: Math.floor(i / width), w: 1, h: 1 });
   };

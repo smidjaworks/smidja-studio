@@ -30,8 +30,9 @@ import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
 import { remember, remembered } from "../../hooks.js";
 import { percent } from "../../sizes.js";
-import { composite, fullRect, imageDataOf, nearbyShades, thumbOf, topColours, unionRect } from "./pixels.js";
+import { composite, fullRect, hexToRgb, imageDataOf, nearbyShades, thumbOf, topColours, unionRect } from "./pixels.js";
 import * as marks from "./anchors.js";
+import * as sel from "./select.js";
 import { TOOLS, toolById } from "./tools/index.js";
 import {
   SETTINGS,
@@ -48,6 +49,7 @@ import {
   resetFrame,
   resizeKnobs,
   storeFor,
+  recordPixels,
   touched,
 } from "./store.js";
 import { OptionsBar, ToolRail } from "./toolbars.js";
@@ -95,7 +97,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const [checked, setChecked] = useState(() => new Set());
   const [settings, setSettingsState] = useState(() => {
     const now = recallSettings();
-    return { ...now, bg: { ...now.bg }, resize: { ...now.resize }, character: { ...now.character }, anchors: { ...now.anchors } };
+    return {
+      ...now, bg: { ...now.bg }, resize: { ...now.resize }, character: { ...now.character }, anchors: { ...now.anchors },
+      select: { ...now.select },
+    };
   });
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -136,6 +141,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   const viewport = useRef(null);
   const canvas = useRef(null);
+  const tintCanvas = useRef(null);
   const cursorEl = useRef(null);
   // The readout chip and its swatch, written as the pointer moves rather than rendered.
   const readoutEl = useRef(null);
@@ -164,6 +170,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         resize: { ...was.resize, ...(patch.resize || {}) },
         character: { ...was.character, ...(patch.character || {}) },
         anchors: { ...was.anchors, ...(patch.anchors || {}) },
+        select: { ...was.select, ...(patch.select || {}) },
       };
       Object.assign(SETTINGS, next);
       rememberSettings(next);
@@ -173,6 +180,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const setBg = (patch) => setSettings({ bg: patch });
   const setCharacter = (patch) => setSettings({ character: patch });
   const setAnchors = (patch) => setSettings({ anchors: patch });
+  const setSelect = (patch) => setSettings({ select: patch });
   // A new size makes what was saved out of date, so the button saves again;
   // unless the size is a new set's, when the save never carries it.
   const setResize = (patch) => {
@@ -250,6 +258,15 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     composite(frame, display.current, fullRect(frame), previewMask);
     ctx.putImageData(display.current, 0, 0);
   }, [frame, frame && frame.version, previewMask, comparing, showSaved, tick]);
+
+  // The selection's tint over the frame, drawn again whenever it or the frame changes.
+  useLayoutEffect(() => {
+    const el = tintCanvas.current;
+    if (!frame || !el || !frame.selection) return;
+    el.width = frame.width;
+    el.height = frame.height;
+    el.getContext("2d").putImageData(sel.tintOf(frame.selection, frame.width, frame.height), 0, 0);
+  }, [frame, frame && frame.selection, comparing, showSaved, tick]);
 
   // The set as the save would size it, for the readout and the saved-size view.
   // The trim box and the grid are the whole set's, so the hand work goes up with
@@ -915,6 +932,61 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     }
   }
 
+  // ---- the selection (select.js)
+
+  // The selection section's rule, run on this frame and every checked one.
+  function selectNow() {
+    const rule = live.current.settings.select;
+    let outline = null;
+    for (const f of targetFrames()) {
+      const picked = sel.selectBy(f, rule);
+      f.selection = picked.count ? picked.selection : null;
+      f.selectionCount = picked.count;
+      if (f.index === live.current.active) outline = picked.outline;
+    }
+    store.outline = outline;
+    bump();
+  }
+
+  // What is not selected, on the same frames; a frame with nothing selected becomes all selected.
+  function invertSelection() {
+    for (const f of targetFrames()) {
+      const flipped = f.selection ? f.selection.map((v) => 1 - v) : new Uint8Array(f.width * f.height).fill(1);
+      f.selectionCount = sel.countOf(flipped);
+      f.selection = f.selectionCount ? flipped : null;
+    }
+    bump();
+  }
+
+  // No pixel selected on any frame held.
+  function dropSelection() {
+    store.frames.forEach((f) => {
+      f.selection = null;
+      f.selectionCount = 0;
+    });
+    bump();
+  }
+
+  // One action on the selected pixels of every target frame that has some, as one history step each.
+  function onSelection(kind) {
+    const s = live.current.settings;
+    const rgb = hexToRgb(s.colour);
+    const shade = s.select.shade / 100;
+    const changed = [];
+    for (const f of targetFrames()) {
+      const rect = f.selection && sel.rectOf(f.selection, f.width);
+      if (!rect) continue;
+      const before = { mask: f.mask.slice(), paint: f.paint.slice() };
+      if (kind === "erase") sel.eraseSelected(f, f.selection);
+      else if (kind === "fill") sel.fillSelected(f, f.selection, rgb);
+      else if (kind === "recolour") sel.recolourSelected(f, f.selection, rgb);
+      else sel.shadeSelected(f, f.selection, kind === "darker" ? -shade : shade);
+      recordPixels(f, `${kind} selection`, rect, before);
+      changed.push(f);
+    }
+    finishOps(changed);
+  }
+
   function reset() {
     if (!frame) return;
     resetFrame(frame);
@@ -983,6 +1055,11 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   // ---- keys
 
+  const selectionHere = () => {
+    const f = store.frames.get(live.current.active);
+    return !!(f && f.selection);
+  };
+
   const tookKey = (event, key) => {
     const own = toolById(live.current.settings.tool).onKey;
     return !!own && own(ctxRef.current, event, key);
@@ -1011,6 +1088,11 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       setAltHeld(true);
     } else if (tookKey(event, key)) {
       // the selected tool's own key
+    } else if ((key === "delete" || key === "backspace") && selectionHere()) {
+      event.preventDefault();
+      onSelection("erase");
+    } else if (key === "escape" && selectionHere()) {
+      dropSelection();
     } else if (key === "[" || key === "]") {
       const s = live.current.settings;
       const step = key === "[" ? -Math.max(1, Math.round(s.size / 10)) : Math.max(1, Math.round(s.size / 10));
@@ -1141,6 +1223,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           style=${`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}
         >
           <canvas class="pixels" ref=${canvas}></canvas>
+          ${frame.selection && html`<canvas class="selection-tint" ref=${tintCanvas}></canvas>`}
           ${settings.pixelGrid && zoom >= GRID_ZOOM &&
             html`<div class="pixel-grid" style=${`background-size:${zoom}px ${zoom}px`}></div>`}
           ${settings.guides && survey && survey.frames[active] &&
@@ -1168,6 +1251,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
                        onPointerDown=${(event) => event.stopPropagation()}
                        onClick=${() => setSettings({ section: "size" })}>→ ${resizeInfo.to[0]}×${resizeInfo.to[1]}</button>`}
           ${batch && html`<span class="hud-chip batch">batch · ${batchCount} frames</span>`}
+          ${frame && frame.selection &&
+          html`<button type="button" class="hud-chip size-chip selected" title="pixels selected on this frame; click for the selection section"
+                       onPointerDown=${(event) => event.stopPropagation()}
+                       onClick=${() => setSettings({ section: "selection" })}>${frame.selectionCount} px selected</button>`}
           ${survey && survey.frames[active] && survey.frames[active].height > 0 &&
           html`<button type="button" class=${"hud-chip size-chip" + (survey.frames[active].off ? " warn" : "")}
                        title="how tall the character is in this frame, against the set's median; click for the guides"
@@ -1203,6 +1290,12 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
             comparing, onToggleCompare: () => setComparing((c) => !c),
             onRemove: () => removeBackground(),
             more: settings.moreKnobs, onToggleMore: () => setSettings({ moreKnobs: !settings.moreKnobs }),
+          },
+          selection: {
+            select: settings.select, setSelect, count: frame ? frame.selectionCount || 0 : 0,
+            outline: store.outline || null, target, hasFrame: !!frame,
+            colour: settings.colour, setColour: (colour) => setSettings({ colour }), palette: framePalette,
+            onSelect: selectNow, onInvert: invertSelection, onNone: dropSelection, onAct: onSelection,
           },
           size: {
             resize: settings.resize, setResize, info: resizeReady ? resizeInfo : null, frameCount: frames.length,

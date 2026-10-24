@@ -32,13 +32,14 @@ def test_the_panel_fits_without_scrolling_and_a_folded_section_says_what_it_is_s
     panel = page.locator(".edit-panel")
     expect(chosen(panel, "method")).to_have_attribute("data-value", "smooth")
     heads = panel.locator(".fold-head")
-    expect(heads).to_have_count(5)
+    expect(heads).to_have_count(6)
     expect(heads.nth(0)).to_have_attribute("aria-expanded", "true")
-    expect(heads.nth(1).locator(".fold-sum")).to_have_text("source size")
+    expect(heads.nth(1).locator(".fold-sum")).to_have_text("none · band 1px")
+    expect(heads.nth(2).locator(".fold-sum")).to_have_text("source size")
     # anchors: nothing placed yet. (The character's height is on the size strip, not in the panel.)
-    expect(heads.nth(2).locator(".fold-title")).to_have_text("anchors")
-    expect(heads.nth(2).locator(".fold-sum")).to_have_text("none yet")
-    expect(heads.nth(3).locator(".fold-sum")).to_have_text("0/2 cleaned")
+    expect(heads.nth(3).locator(".fold-title")).to_have_text("anchors")
+    expect(heads.nth(3).locator(".fold-sum")).to_have_text("none yet")
+    expect(heads.nth(4).locator(".fold-sum")).to_have_text("0/2 cleaned")
     assert fits(panel)
 
     # Opening size folds background, and the head left behind names the method.
@@ -47,7 +48,7 @@ def test_the_panel_fits_without_scrolling_and_a_folded_section_says_what_it_is_s
     expect(heads.nth(0).locator(".fold-sum")).to_have_text("smooth · auto")
     with page.expect_response("**/build/edit/resize"):
         panel.locator(".size-section .pills button", has_text="64").click()
-    expect(heads.nth(1).locator(".fold-sum")).to_have_text("64×64 · pad · centre")
+    expect(heads.nth(2).locator(".fold-sum")).to_have_text("64×64 · pad · centre")
     expect(panel.get_by_label("resample")).to_be_visible()
     assert fits(panel)
 

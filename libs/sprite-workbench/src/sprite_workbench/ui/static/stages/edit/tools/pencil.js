@@ -8,7 +8,7 @@ import { IconPencil } from "../../../icons.js";
 import { unionRect } from "../pixels.js";
 import { Pills } from "../pills.js";
 import { recordPixels } from "../store.js";
-import { dab, line, pencilFor } from "./paint.js";
+import { dab, inside, line, pencilFor } from "./paint.js";
 import { Hint, Swatch } from "./options.js";
 
 const PENCIL_SIZES = [[1, "1 px"], [2, "2"], [3, "3"], [4, "4"]];
@@ -39,7 +39,7 @@ function drawTo(ctx, stroke, p) {
 }
 
 function start(ctx, event, p, erase) {
-  const { colour, pixelSize } = ctx.live.current.settings;
+  const { colour, pixelSize, select } = ctx.live.current.settings;
   const stroke = {
     size: pixelSize,
     last: null,
@@ -47,7 +47,7 @@ function start(ctx, event, p, erase) {
       frame: f,
       before: { mask: f.mask.slice(), paint: f.paint.slice() },
       rect: null,
-      apply: pencilFor(f, colour, erase),
+      apply: inside(f, select.limit, pencilFor(f, colour, erase)),
     })),
   };
   ctx.capture(event);
