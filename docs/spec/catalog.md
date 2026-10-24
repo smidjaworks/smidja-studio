@@ -365,8 +365,8 @@ Item history (what each render, library entry and frame set was made from) lives
 `asset_workbench/lineage.py` keeps the interface the makers call (`lineage.default().record(...)`) and
 opens a write session per record, outside any request's catalog session; a catalog that cannot be
 written reads to them as an `OSError`, so the item stands without its link. `LineageService` walks
-from the item instead of loading every link. The server brings the `lineage.json` of earlier versions in
-at the first start (only while the tables are empty) and leaves the file where it is.
+from the item instead of loading every link. The `lineage.json` of earlier versions is no longer read
+(its import went on 2026-10-24, after it had run on every home).
 
 - An item is one row per `(kind, project, item_id)`, unique; `project` is the folder, `''` for a library
   entry (as in its key `kind|project|id`). It keeps the snapshot the history shows once the item is gone:
@@ -378,8 +378,7 @@ at the first start (only while the tables are empty) and leaves the file where i
   snapshots inside it (the parent rows hold them). The thumbnails stay files in `lineage-thumbs/`,
   named by content.
 - `walk(ref, way, depth)` answers `{nodes, edges}` as `Lineage.graph()` has them, one query a step,
-  so `LineageService._walk` reads either. `import_json` brings in a `lineage.json` once (nothing when
-  there are items), leaving out links to items the file lost.
+  so `LineageService._walk` reads either.
 - Outside `TABLES`, like the library: a catalog restore never rewrites history.
 
 ### Sheets and scenes (revision 0013)

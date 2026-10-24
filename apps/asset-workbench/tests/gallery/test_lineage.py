@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 from PIL import Image
 
@@ -85,34 +83,3 @@ def test_a_catalog_that_cannot_be_written_reads_to_the_callers_as_a_file_that_ca
     with pytest.raises(OSError):
         store.record(lineage.node(lineage.ref("library", None, "k1")),
                      [{**lineage.ref("render", tmp_path, "r1"), "role": "kept from"}], op="keep")
-
-
-def test_the_json_of_earlier_versions_comes_in_once_and_stays_where_it_is(tmp_path, store):
-    path = tmp_path / "home" / "lineage.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    still = lineage.ref("render", tmp_path, "s1")
-    kept = lineage.ref("library", None, "k1")
-    at = "2026-10-15T18:05:55+00:00"
-    path.write_text(json.dumps({
-        "nodes": {
-            lineage.key_of(still): {**still, "prompt": "a fox", "seed": 7, "at": at},
-            lineage.key_of(kept): {**kept, "at": at, "origin": {"op": "keep", "at": at, "inputs": []}},
-        },
-        "edges": [{"child": lineage.key_of(kept), "parent": lineage.key_of(still), "role": "kept from",
-                   "op": "keep", "at": at}],
-    }), encoding="utf-8")
-
-    assert store.import_json(path) == 1
-    assert store.import_json(path) is None
-    assert path.is_file()
-    assert store.node(still) == {**still, "prompt": "a fox", "seed": 7, "at": at}
-    assert [e["parent"] for e in store.walk(kept, "up", 1)["edges"]] == [lineage.key_of(still)]
-
-
-def test_an_unreadable_or_empty_json_brings_nothing_in(tmp_path, store):
-    path = tmp_path / "lineage.json"
-    assert store.import_json(path) is None
-    for body in ("not json", json.dumps([1, 2]), json.dumps({"nodes": {}, "edges": []})):
-        path.write_text(body, encoding="utf-8")
-        assert store.import_json(path) is None
-    assert not store.db.exists()

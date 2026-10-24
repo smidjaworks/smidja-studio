@@ -109,40 +109,6 @@ class LineageRepository:
         self.session.flush()
         return {"op": op, "at": at, **({"detail": detail} if detail else {}), "inputs": inputs}
 
-    def import_json(self, data: dict) -> int:
-        """Bring in a ``lineage.json`` graph once; nothing when there are items already.
-
-        A link to an item the file lost is left out, as the history leaves it out. The items'
-        ``origin`` is not kept: it is their links, read back. Answers how many links came in.
-        """
-        if self.held():
-            return 0
-        nodes = data.get("nodes") if isinstance(data.get("nodes"), dict) else {}
-        rows: dict[str, LineageItem] = {}
-        for key, node in nodes.items():
-            if not isinstance(node, dict) or node.get("kind") not in lineage.KINDS or not node.get("id"):
-                continue
-            summary = _summary(node)
-            rows[key] = LineageItem(
-                kind=node["kind"], project=node.get("project") or "", item_id=str(node["id"]),
-                **{k: v for k, v in summary.items() if k not in ("seed", "at")},
-                seed=_seed(summary.get("seed")), at=summary.get("at") or "",
-            )
-        self.session.add_all(rows.values())
-        self.session.flush()
-        # The same link twice keeps the later one, as recording it again would.
-        links: dict[tuple, dict] = {}
-        for edge in data.get("edges") or []:
-            if isinstance(edge, dict) and edge.get("child") in rows and edge.get("parent") in rows:
-                links[(edge["child"], edge["parent"], edge.get("role") or "")] = edge
-        for (child, parent, role), edge in links.items():
-            self.session.add(LineageLink(
-                child_id=rows[child].id, parent_id=rows[parent].id, role=role, op=edge.get("op") or "",
-                at=edge.get("at") or "", count=edge.get("count") or None, detail=edge.get("detail") or None,
-            ))
-        self.session.flush()
-        return len(links)
-
     # ---- reading -----------------------------------------------------------------------
 
     def held(self) -> bool:

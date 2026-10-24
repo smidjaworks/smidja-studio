@@ -23,7 +23,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sqlalchemy.exc import SQLAlchemyError
-from workbench_core.jsonstore import JsonFile
 
 if TYPE_CHECKING:
     from .services.catalog_database import CatalogDatabase
@@ -177,22 +176,6 @@ class Lineage:
                 return LineageRepository(session).record(child, parents, op=op, at=now(), detail=detail)
         except SQLAlchemyError as exc:
             raise OSError(f"could not record the history: {exc}") from exc
-
-    def import_json(self, path: Path) -> int | None:
-        """Bring the ``lineage.json`` of earlier versions in, once, and leave it where it is.
-
-        How many links came in; None when there is nothing to bring in or the catalog
-        already holds history. Asked of the file first, so no catalog is made for nothing.
-        """
-        from .catalog.repository import LineageRepository
-
-        if not Path(path).is_file() or self._read("held", empty=False):
-            return None
-        data = JsonFile(path).read()
-        if not isinstance(data, dict) or not isinstance(data.get("nodes"), dict) or not data["nodes"]:
-            return None
-        with self.db.writing() as session:
-            return LineageRepository(session).import_json(data) or None
 
     # ---- walking ---------------------------------------------------------
 

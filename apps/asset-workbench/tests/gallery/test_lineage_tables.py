@@ -1,4 +1,4 @@
-"""Item history in catalog.sqlite3: the tables lineage.json moves into, and its import."""
+"""Item history in catalog.sqlite3: the tables it is kept in."""
 
 import pytest
 from sqlmodel import select
@@ -98,33 +98,3 @@ def test_removing_an_item_removes_its_links(db, tmp_path):
         session.delete(session.exec(select(LineageItem).where(LineageItem.item_id == "p")).one())
     with db.reading() as session:
         assert session.exec(select(LineageLink)).all() == []
-
-
-def test_the_json_comes_in_once_without_links_to_lost_items(db, tmp_path):
-    still = lineage.ref("render", tmp_path, "s1")
-    kept = lineage.ref("library", None, "k1")
-    walk = lineage.ref("frameset", tmp_path, "walk")
-    origin = {"op": "build", "at": AT, "detail": "halo", "inputs": [{"ref": still, "role": "frames of", "count": 2}]}
-    data = {
-        "nodes": {
-            lineage.key_of(still): {**still, "prompt": "a fox", "seed": 7, "at": AT},
-            lineage.key_of(kept): {**kept, "at": AT},
-            lineage.key_of(walk): {**walk, "label": "walk", "at": AT, "origin": origin},
-        },
-        "edges": [
-            {"child": lineage.key_of(kept), "parent": lineage.key_of(still), "role": "kept from", "op": "keep", "at": AT},
-            {"child": lineage.key_of(walk), "parent": lineage.key_of(still), "role": "frames of", "op": "build",
-             "at": AT, "count": 2, "detail": "halo"},
-            {"child": "render|x|gone", "parent": lineage.key_of(still), "role": "", "op": "render", "at": AT},
-        ],
-    }
-
-    with db.writing() as session:
-        assert LineageRepository(session).import_json(data) == 2
-    with db.writing() as session:
-        assert LineageRepository(session).import_json(data) == 0
-
-    found = _read(db, "walk", still, "down", 1)
-    assert found["nodes"] == {k: {f: v for f, v in n.items() if f != "origin"} for k, n in data["nodes"].items()}
-    assert found["edges"] == data["edges"][:2]
-    assert _read(db, "origin", walk) == origin
