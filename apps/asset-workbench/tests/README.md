@@ -33,6 +33,13 @@ below-normal priority, Chrome included, so it takes the cores the desktop leaves
 `AW_TEST_PRIORITY=normal` turns that off. `AW_TEST_WORKERS=2` sets `affected-tests.py`'s worker
 count when two runs share the machine.
 
+Most of an e2e test is page loads: one is some 175 requests (150 ES modules), about a second.
+The static route answers from memory (re-read when a file changes) without the thread pool, and
+the loopback middlewares are plain ASGI, so the app's own share is small; what is left is
+asyncio's few milliseconds a request on Windows. Sharing one server between tests is not worth
+it: starting and stopping one now costs about 50 ms. A test that only checks the command line's
+usage calls `cli.main` in this process rather than starting another Python.
+
 ### Running only what a change touches
 
 `python scripts/affected-tests.py` (from the repo root; standard library only) looks at what

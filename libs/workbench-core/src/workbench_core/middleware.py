@@ -1,19 +1,30 @@
-"""The two HTTP middlewares every workbench app runs behind."""
+"""The two HTTP middlewares every workbench app runs behind.
+
+Plain ASGI rather than ``@app.middleware("http")``: that wraps every request in a task
+group and a pair of memory streams, a few milliseconds a request, and a page load is
+some hundred and seventy of them.
+"""
 
 from __future__ import annotations
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
 
 
-async def collapse_leading_slashes(request: Request, call_next) -> Response:
+class CollapseLeadingSlashes:
     # A printed base URL ending in "/" plus a "/route" string arrives as
     # "//route"; collapse to the one slash the routes are declared with.
-    if request.scope["path"].startswith("//"):
-        request.scope["path"] = "/" + request.scope["path"].lstrip("/")
-    return await call_next(request)
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"].startswith("//"):
+            scope = {**scope, "path": "/" + scope["path"].lstrip("/")}
+        await self.app(scope, receive, send)
 
 
 def hostname(netloc: str) -> str:
@@ -23,21 +34,35 @@ def hostname(netloc: str) -> str:
     return netloc.partition(":")[0].lower()
 
 
-async def local_only(request: Request, call_next) -> Response:
+class LocalOnly:
     # The server binds to loopback, but a hostile page can still reach it
     # through DNS rebinding (its own hostname resolving to 127.0.0.1) or a
     # cross-site POST. Refuse any Host that is not loopback, and any state
     # change whose Origin is not the page this server served.
-    host = request.headers.get("host", "")
-    if hostname(host) not in LOCAL_HOSTS:
-        return JSONResponse({"error": "refused: not a local host"}, status_code=403)
-    origin = request.headers.get("origin")
-    if origin is not None and request.method not in ("GET", "HEAD", "OPTIONS"):
-        if origin.partition("//")[2] != host:
-            return JSONResponse({"error": "refused: cross-origin request"}, status_code=403)
-    return await call_next(request)
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            refused = self.refusal(scope)
+            if refused is not None:
+                await JSONResponse({"error": refused}, status_code=403)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+    @staticmethod
+    def refusal(scope: Scope) -> str | None:
+        headers = Headers(scope=scope)
+        host = headers.get("host", "")
+        if hostname(host) not in LOCAL_HOSTS:
+            return "refused: not a local host"
+        origin = headers.get("origin")
+        if origin is not None and scope["method"] not in ("GET", "HEAD", "OPTIONS"):
+            if origin.partition("//")[2] != host:
+                return "refused: cross-origin request"
+        return None
 
 
 def install_middleware(app: FastAPI) -> None:
-    app.middleware("http")(collapse_leading_slashes)
-    app.middleware("http")(local_only)  # added last, so it runs first
+    app.add_middleware(CollapseLeadingSlashes)
+    app.add_middleware(LocalOnly)  # added last, so it runs first
