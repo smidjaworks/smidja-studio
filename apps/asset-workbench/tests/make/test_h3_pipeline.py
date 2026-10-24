@@ -1,4 +1,4 @@
-"""The MiniMax H3 workflow ComfyUI ships (samples/workflows/MiniMax_H3_00120_.json) renders: a
+"""The MiniMax H3 workflow ComfyUI ships (samples/workflows/video_minimax_h3_image_to_video.json) renders: a
 custom sampler whose prompt sits on the image-to-video node, a seed wired from a seed node, and
 a start frame. Rendered here against the fake ComfyUI, so what is checked is the graph sent."""
 
@@ -9,7 +9,7 @@ import shutil
 
 from conftest import MediaComfyClient, capture_comfy, post_json
 
-H3 = SAMPLES / "workflows" / "MiniMax_H3_00120_.json"
+H3 = SAMPLES / "workflows" / "video_minimax_h3_image_to_video.json"
 
 
 def _h3(workbench, tmp_path):

@@ -1,4 +1,4 @@
-"""The MiniMax Music 3 workflow ComfyUI ships (samples/workflows/audio_minimax_music_3.json) renders
+"""The MiniMax Music 3 workflow ComfyUI ships (samples/workflows/audio_minimax_music_3_text_to_song.json) renders
 songs: the prompt goes in the encoder's `caption`, each prompt's lyrics beside it, and each track
 keeps the lyrics it was sung with. Rendered here against the fake ComfyUI, so what is checked is
 the graph sent and the track held."""
@@ -10,7 +10,7 @@ import shutil
 
 from conftest import SAMPLES, Answers, MediaComfyClient, TrackComfyClient, capture_comfy, get_json, open_url, post_json
 
-MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3.json"
+MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3_text_to_song.json"
 BALLAD = "[verse]\nMoss on the stairs where the lanterns slept\n[chorus]\nCarry me home"
 
 

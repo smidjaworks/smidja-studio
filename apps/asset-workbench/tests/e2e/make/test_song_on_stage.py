@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 from conftest import SAMPLES, TrackComfyClient, post_json
 from e2e.conftest import open_stage
 
-MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3.json"
+MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3_text_to_song.json"
 BALLAD = "[verse]\nMoss on the stairs\nBells in the cedar\n[chorus]\nCarry me home"
 
 

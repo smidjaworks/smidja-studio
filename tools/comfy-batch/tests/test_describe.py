@@ -79,7 +79,7 @@ def test_describe_image_says_so_when_the_workflow_produced_no_text(comfy_server)
 
 
 def test_the_sample_describe_workflow_can_describe():
-    sample = Path(__file__).resolve().parents[3] / "samples" / "workflows" / "llm_qwen3vl_text_gen.json"
+    sample = Path(__file__).resolve().parents[3] / "samples" / "workflows" / "text_qwen3vl_4b_describe_image.json"
     assert describe_workflow_ok(json.loads(sample.read_text(encoding="utf-8"))) is None
 
 

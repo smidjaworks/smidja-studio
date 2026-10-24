@@ -1,0 +1,89 @@
+# Sample workflows
+
+Real ComfyUI workflows, exported in API format (File › Export (API)), that the
+tests load to check asset-workbench and comfy-batch read graphs as ComfyUI
+actually writes them. They are kept as exported: to change one, re-export it
+from ComfyUI, never hand-edit it.
+
+Names follow ComfyUI's own templates: `<kind>_<model>_<task>.json`, lowercase
+snake_case, where `kind` is one of asset-workbench's pipeline kinds (`image`,
+`video`, `audio`, `text`).
+
+| file                                      | kind  | does                                     |
+| ----------------------------------------- | ----- | ---------------------------------------- |
+| `image_qwen_image_2_1_edit.json`          | image | edits a picture from reference images    |
+| `video_minimax_h3_image_to_video.json`    | video | animates a start frame, with sound       |
+| `audio_minimax_music_3_text_to_song.json` | audio | writes a song from a caption and lyrics  |
+| `text_qwen3vl_4b_describe_image.json`     | text  | describes an image                       |
+
+## image_qwen_image_2_1_edit
+
+Qwen-Image 2.1 image edit: two `LoadImage` references (a portrait and a
+garment) are batched into `TextEncodeQwenImage21`, and the instruction
+("Replace costumes for the character") is first rewritten by a prompt-enhancer
+LLM (`TextGenerate` with a long system prompt) unless its switch is turned off.
+25 euler steps at cfg 1 on a 1024×1024 latent; an `ImageCompare` node shows
+before and after.
+
+| model file                                                  | folder              |
+| ----------------------------------------------------------- | ------------------- |
+| `qwen_image_2.1_int8_convrot.safetensors`                   | `diffusion_models/` |
+| `qwen3vl_8b_int8_convrot.safetensors`                       | `text_encoders/`    |
+| `qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors` | `text_encoders/`    |
+| `qwen_image_2.1_vae_bf16.safetensors`                       | `vae/`              |
+
+Saves PNG under `Qwen_image_2.1`. No test uses it yet.
+
+## video_minimax_h3_image_to_video
+
+MiniMax H3 image to video + audio. A `LoadImage` start frame is scaled to a
+`ResolutionSelector` size (1:1, 0.5 MP, multiple of 32); the prompt sits on
+`MiniMaxH3ImageToVideo` itself (shot description, soundscape, music); the
+length is a titled `PrimitiveFloat` in seconds (4) that a `ComfyMathExpression`
+snaps to a valid frame count at 24 fps. Custom sampler: `res_multistep`, 20
+steps, seed from a `SeedNode`. Video and audio are decoded separately and
+joined by `CreateVideo`.
+
+| model file                                         | folder              |
+| -------------------------------------------------- | ------------------- |
+| `minimax_h3_fl2va_pruned_int8_convrot.safetensors` | `diffusion_models/` |
+| `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`     | `text_encoders/`    |
+| `minimax_h3_video_vae_fp16.safetensors`            | `vae/`              |
+| `minimax_h3_audio_vae_fp32.safetensors`            | `vae/`              |
+
+Saves under `video/MiniMax_H3`. Used by asset-workbench's `make` tests
+(`test_h3_pipeline.py`, `test_media_knobs.py`, e2e `test_video_knobs.py`):
+the custom-sampler prompt, seed and start frame, and generate's video knobs
+(size, duration).
+
+## audio_minimax_music_3_text_to_song
+
+MiniMax Music 3 text to music. `MiniMaxMusic3TextEncode` takes a `caption`
+(style and mood) and `lyrics` (empty here, so instrumental), up to 60 s; 30
+euler steps at cfg 1.7, seed from a `SeedNode`, tiled audio decode behind a
+switch.
+
+| model file                                                    | folder              |
+| ------------------------------------------------------------- | ------------------- |
+| `minimax_music3_dit_fp16.safetensors`                         | `diffusion_models/` |
+| `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` | `text_encoders/`    |
+| `minimax_music3_dav.safetensors`                              | `vae/`              |
+
+Saves MP3 (V0) under `audio/audio_minimax_music3`. Used by asset-workbench's
+`make` tests (`test_music_pipeline.py`, e2e `test_track_card.py`,
+`test_song_prompts.py`, `test_song_on_stage.py`): the prompt into `caption`,
+lyrics beside it, tracks keeping the lyrics they were sung with.
+
+## text_qwen3vl_4b_describe_image
+
+Qwen3-VL 4B describing one image: `LoadImage` into `TextGenerate` ("what's in
+the images", 512 tokens, thinking off), answer shown by `PreviewAny`. The
+shape asset-workbench's describe-from-image and refine loop expect of a text
+workflow.
+
+| model file                          | folder           |
+| ----------------------------------- | ---------------- |
+| `qwen3vl_4b_fp8_scaled.safetensors` | `text_encoders/` |
+
+Saves nothing; the text is read from the preview. Used by comfy-batch's
+`test_describe.py`, which checks `describe_workflow_ok` accepts it.

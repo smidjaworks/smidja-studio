@@ -11,7 +11,7 @@ from conftest import WORKFLOW
 
 from asset_workbench.services.media_knobs import frames_for, media_knobs
 
-H3 = SAMPLES / "workflows" / "MiniMax_H3_00120_.json"
+H3 = SAMPLES / "workflows" / "video_minimax_h3_image_to_video.json"
 
 
 def _h3() -> dict:
