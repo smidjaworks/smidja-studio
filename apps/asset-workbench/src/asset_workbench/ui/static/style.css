@@ -1517,6 +1517,33 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .dd-opt.danger .dd-icon { color: var(--accent-danger); }
 .dd-opt.off { opacity: .45; cursor: default; }
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }
+/* The open game's tab: a menu (sources…) beside its name. */
+.tab .tab-menu { display: inline-flex; }
+.tab .tab-menu .icon-btn { width: 20px; height: 20px; color: var(--text-secondary); }
+/* The sources and merge dialogs (shared/games.js). */
+.src-body, .merge-body { display: flex; flex-direction: column; gap: 10px; }
+.src-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.src-row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md); background: var(--bg-panel-raised); color: var(--text-secondary); }
+.src-name { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35; color: var(--text-primary); font-size: 13.5px; }
+.src-kind { margin-left: 6px; font-size: 11px; color: var(--text-tertiary); }
+.src-path { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-what { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.src-more { align-self: flex-start; }
+.src-add { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.src-add .import-list { max-height: 260px; overflow: auto; }
+.src-add-foot { display: flex; align-items: center; gap: 8px; }
+.src-add-foot .open-path { flex: 1; min-width: 0; }
+.merge-grid { display: flex; flex-direction: column; gap: 8px; }
+.merge-head, .merge-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.4fr); gap: 12px; align-items: center; }
+.merge-head { padding: 0 14px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.merge-row { padding: 10px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel-raised); }
+.merge-note { padding: 12px 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); font-size: 12.5px;
+  line-height: 1.6; color: var(--text-secondary); }
+.merge-note .dd { display: inline-block; min-width: 10em; vertical-align: middle; }
+/* SelectBox: a group's heading (a frame set's source), and a last row that acts. */
+.dd-group { padding: 8px 10px 3px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.dd-opt.dd-action { margin-top: 4px; border-top: 1px solid var(--border-subtle); border-radius: 0 0 4px 4px; color: var(--text-secondary); }
 .dd-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-label b { color: var(--accent-brand); font-weight: 600; }
 .dd-desc { margin-left: auto; padding-left: 12px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }

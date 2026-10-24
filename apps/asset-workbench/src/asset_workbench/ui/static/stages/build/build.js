@@ -147,14 +147,33 @@ const THIS_SET = (set, external, step) => [
   { id: "remove", label: "remove set…", desc: external ? "a folder of yours; nothing here to delete" : "asks first, and says what goes with it", danger: true, disabled: external },
 ];
 
-function SetBar({ step, state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet }) {
+// "+ add footage…" at the foot of the set list: a row that opens the sources dialog, not a set.
+const ADD_FOOTAGE = "+add-footage";
+
+// The sets grouped by where they come from (canvas 2026-10-24, G2): the game's own, then each
+// footage folder's. One group (no footage) needs no headings.
+function setOptions(sets, game, onFootage) {
+  const own = sets.filter((s) => !s.source);
+  const footage = sets.filter((s) => s.source);
+  const headed = footage.length > 0;
+  const row = (s) => ({
+    value: s.name, label: `${s.name} · ${s.count} frames`, detail: s.from ? `made from ${s.from}` : undefined,
+    group: headed ? (s.source ? `${s.source} · footage` : game || "this game") : "",
+  });
+  return [
+    ...own.map(row), ...footage.map(row),
+    ...(onFootage ? [{ value: ADD_FOOTAGE, label: `+ add footage to ${game || "this game"}…`, action: true }] : []),
+  ];
+}
+
+function SetBar({ step, state, game, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet, onFootage }) {
   const active = state.sets.find((s) => s.name === state.active);
   return html`<div class="setbar">
     <span class="setbar-label">frame set</span>
     <${SelectBox} className="setbar-select" label="frame set" value=${state.active || ""}
-      options=${state.sets.map((s) => ({ value: s.name, label: `${s.name} · ${s.count} frames`, detail: s.from ? `made from ${s.from}` : undefined }))}
-      onChange=${(e) => onOpen(e.currentTarget.value)} />
-    ${active && active.external && html`<span class="setbar-note">a folder of frames, not built from renders</span>`}
+      options=${setOptions(state.sets, game, onFootage)}
+      onChange=${(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage() : onOpen(e.currentTarget.value))} />
+    ${active && active.external && html`<span class="setbar-note">${active.source ? `footage from ${active.source}` : "a folder of frames, not built from renders"}</span>`}
     ${active && active.from && state.sets.some((s) => s.name === active.from) &&
       html`<button type="button" class="btn text small setbar-from" title=${`open ${active.from}, the set this one was made from; it was not changed`}
                    onClick=${() => onOpen(active.from)}>↩ from ${active.from}</button>`}
@@ -170,7 +189,7 @@ function SetBar({ step, state, replace, onReplace, onOpen, onNewSet, onAddNewer,
   </div>`;
 }
 
-export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContinue, onNewSet, onStart, onManage }) {
+export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, onContinue, onNewSet, onStart, onManage, onFootage }) {
   const showBanner = useBanner();
   const [state, setState] = useState(null);
   // The loaded page and the step it is for: a page left over from the last step must not be
@@ -396,9 +415,9 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
   const pageKey = `${name}:${input}:${stages && stages[name] ? stages[name].revision : ""}:${added}` +
     (name === "pack" ? `:${animationsAsk}` : "");
   return html`<div class="project">
-    <${SetBar} step=${name} state=${state} replace=${replace} onReplace=${setReplace}
+    <${SetBar} step=${name} state=${state} game=${game} replace=${replace} onReplace=${setReplace}
       onOpen=${open} onNewSet=${onNewSet} newer=${newer} onAddNewer=${addNewer}
-      onImport=${importFrom} onThisSet=${thisSet} />
+      onImport=${importFrom} onThisSet=${thisSet} onFootage=${onFootage} />
     ${asking && html`<${ReplaceAsk} message=${asking.message} onAnswer=${answer} />`}
     ${confirming && html`<${ConfirmDialog} title=${confirming.title} body=${confirming.body} action=${confirming.action || "remove"}
       onConfirm=${() => confirmed(true)} onClose=${() => confirmed(false)} />`}

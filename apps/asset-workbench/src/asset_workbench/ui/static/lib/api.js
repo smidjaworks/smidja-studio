@@ -114,6 +114,19 @@ export const projects = {
 // waits for it, so the next step never shows the list from before.
 let promptsEdit = Promise.resolve();
 
+// The open game's sources: its folder, and the footage folders it reads frames from.
+export const sources = {
+  list: () => getJson("/sources.json"),
+  add: (path, extra = {}) => postJson("/sources/add", { path, ...extra }),
+  remove: (id) => postJson("/sources/remove", { id }),
+};
+
+// Projects become games, once: what each would become, and making it so.
+export const games = {
+  proposal: () => getJson("/games/merge.json"),
+  merge: (becomes, restTo = null) => postJson("/games/merge", { becomes, rest_to: restTo }),
+};
+
 export const prompts = {
   read: () => promptsEdit.catch(() => {}).then(() => getJson("/prompts.json")),
   generate: (body, progressId) => postJson("/prompts/generate", body, watching(progressId)),
