@@ -143,7 +143,8 @@ only the mask and paint layers they leave.
   outlines as drawn, convex optional, and the fold as a list of marks (6d04151).
 - Pixel pencil: A (a tool in the rail, the grid in the zoom box) built; the "pixel mode" switch (B)
   was not picked. A pencil stroke is one history step that can change mask and paint together
-  (`recordPixels`); erasing clears both. Open: `[ ]` for the pencil's size.
+  (`recordPixels`); erasing clears both. `[ ]` step the pencil through its sizes (1-4, its own
+  `onKey`), where for the brushes they size the brush.
 - Background-removal method picker: dropdown (A) and compare grid (C) built; tiles (B) open.
 - Item history (lineage): A built; B, C open. See [gallery](gallery.md).
 - Colour picker: C (square + H/S/V sliders + the frame's colours) built as the shared

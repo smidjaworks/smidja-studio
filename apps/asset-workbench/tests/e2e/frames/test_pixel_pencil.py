@@ -109,6 +109,23 @@ def test_the_right_button_erases_a_pixel_and_a_size_of_two_covers_a_square(workb
     assert {p for p, c in painted(page).items() if c == (0, 0, 0, 0)} >= {(8, 8), (9, 8), (8, 9), (9, 9)}
 
 
+def test_the_square_brackets_step_the_pencils_size_and_stop_at_its_ends(workbench, page, tmp_path):
+    open_pencil(workbench, page, tmp_path)
+    page.keyboard.press("]")
+    page.mouse.click(*centre(page, 2, 2))
+    assert set(painted(page)) == {(2, 2), (3, 2), (2, 3), (3, 3)}
+
+    for _ in range(5):
+        page.keyboard.press("]")
+    page.mouse.click(*centre(page, 9, 9))  # four wide reaches one pixel up and left
+    assert {(x, y) for x, y in painted(page) if x >= 8} == {(x, y) for x in range(8, 12) for y in range(8, 12)}
+
+    for _ in range(5):
+        page.keyboard.press("[")
+    page.mouse.click(*centre(page, 5, 13))
+    assert {(x, y) for x, y in painted(page) if y >= 13} == {(5, 13)}
+
+
 def test_the_picker_and_alt_take_the_colour_of_the_pixel_under_the_pointer(workbench, page, tmp_path):
     open_pencil(workbench, page, tmp_path)
     swatch = page.locator(".edit-options .color-box")
