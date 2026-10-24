@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>asset-workbench</title>
+  <meta name="description" content="Generate game assets in the browser: prompts by an LLM, renders in your own ComfyUI, then sprite sheets, animations and Godot levels. Local and open source.">
+  <meta name="theme-color" content="#2A2226">
+  <meta property="og:title" content="asset-workbench">
+  <meta property="og:description" content="From one prompt to a playable sprite, on your own machine.">
+  <meta property="og:image" content="assets/hero-poster.jpg">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="#top"><img src="assets/logo.svg" alt="">asset-workbench</a>
+    <div class="links">
+      <a href="#how">How</a>
+      <a href="#tools">Tools</a>
+      <a href="#start">Quick start</a>
+      <a href="#later">Docs</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/asset-workbench">github ↗</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="wrap hero">
+    <div class="hero-copy">
+      <span class="chip">local · comfyui · any llm · mit</span>
+      <h1>From one prompt to a playable sprite.</h1>
+      <p>Write prompts with an LLM, render them in your own ComfyUI, keep the good ones, and pack them into sprite sheets, animations and Godot levels. One localhost page, eight tools underneath.</p>
+      <div class="actions">
+        <a class="btn primary" href="#start">▶ quick start</a>
+        <a class="btn secondary" href="https://github.com/ppincak/asset-workbench">source</a>
+      </div>
+    </div>
+    <figure class="window">
+      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288</span></div>
+      <video id="hero" src="assets/hero.mp4" poster="assets/hero-poster.jpg" autoplay muted loop playsinline
+        aria-label="The workbench: the gallery by prompt and by look, three renders compared, and a clip playing in the viewer"></video>
+    </figure>
+  </section>
+
+  <section id="how" class="wrap section">
+    <h2>One clip, five stages</h2>
+    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads, plus a manifest of what it did.</p>
+    <div class="strip-scroll">
+      <ol class="strip">
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-frame.png" alt="a frame of the sample clip"></div>
+          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005.png</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-cutout.png" alt="the same frame with its background removed"></div>
+          <div class="stage-text"><span class="pixel">cutouts/</span><span class="cmd">remove-background</span><span class="out">background keyed out</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-pixel.png" alt="the pixel-art fox with its background removed by the pixel method"></div>
+          <div class="stage-text"><span class="pixel">pixel art</span><span class="cmd">remove-background -m pixel</span><span class="out">hard edges, no fade</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/fox-walk.png" alt="the packed fox sprite sheet"></div>
+          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">sheet.png + .json</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/fox.gif" alt="the fox animation"></div>
+          <div class="stage-text"><span class="pixel">anims/</span><span class="cmd">build-animation</span><span class="out">fox.gif</span></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="halves">
+      <div class="half">
+        <h2><span>01</span> make</h2>
+        <ul>
+          <li><b>Prompts</b> — an LLM writes a batch from one anchor; a library keeps every version.</li>
+          <li><b>Generate</b> — images, video clips and music through ComfyUI; stop, pause, resume.</li>
+          <li><b>Gallery + refine</b> — keep the good ones; render, describe, improve.</li>
+        </ul>
+      </div>
+      <div class="half">
+        <h2><span>02</span> build</h2>
+        <ul>
+          <li><b>Pick + edit</b> — drop duplicates, cut out, resize, pixel pencil.</li>
+          <li><b>Pack + animate</b> — sheets with atlases and anchors; gif, apng, webp.</li>
+          <li><b>Levels</b> — compose areas and export a Godot 4 scene.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="tools" class="wrap section">
+    <h2>Inventory</h2>
+    <p class="lede">Eight command-line tools, each usable without the app, from a script or as a Python library. Every one has a README, tests and an examples folder you can run.</p>
+    <div class="table-box">
+      <table class="tools">
+        <tbody>
+          <tr><td><span class="slot">1</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/prompt-forge">forge-prompts</a></td><td>one prompt in, a batch of model-tuned variations out</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">2</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/comfy-batch">batch-comfy</a></td><td>render a batch through ComfyUI, with a manifest of seeds</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">3</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/contact-sheet">contact-sheet</a></td><td>one page of renders with their prompts and seeds</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">4</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/frame-extractor">extract-frames</a></td><td>the frames of an mp4 as PNGs</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">5</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/frame-picker">pick-frames</a></td><td>drop the near-duplicates</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">6</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/background-remover">remove-background</a></td><td>key a flat background out; hard edges for pixel art</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">7</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/sprite-packer">pack-sprites</a></td><td>a folder of images into a sheet plus an atlas</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">8</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/animation-builder">build-animation</a></td><td>gif, apng or animated webp</td><td class="kind">build</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="start" class="wrap section start">
+    <div>
+      <h2>Insert coin</h2>
+      <p>Bring <a href="https://docs.astral.sh/uv/">uv</a>, a running ComfyUI and any OpenAI-compatible LLM: ollama, LM Studio, vLLM or a cloud endpoint. The server binds to 127.0.0.1 and keeps keys in your OS keyring.</p>
+    </div>
+    <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/asset-workbench
+<span class="p">&gt;</span> cd asset-workbench/apps/asset-workbench
+<span class="p">&gt;</span> uv sync
+<span class="p">&gt;</span> uv run asset-workbench my-sprites</pre>
+  </section>
+
+  <section id="later" class="wrap later">
+    <div class="card locked"><span class="pixel">docs</span><span>Every section of the app, one page each.</span><span class="state">locked</span></div>
+    <div class="card locked"><span class="pixel">examples</span><span>Real runs on the fox clip.</span><span class="state">locked</span></div>
+    <div class="card locked"><span class="pixel">guidelines</span><span>How a tool is built and documented.</span><span class="state">locked</span></div>
+    <a class="card open" href="https://github.com/ppincak/asset-workbench/blob/main/CHANGELOG.md"><span class="pixel">changelog</span><span>Patch notes for every release.</span><span class="state">open</span></a>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>asset-workbench · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="https://github.com/ppincak/asset-workbench">GitHub</a>
+    <a href="https://github.com/ppincak/asset-workbench/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/ppincak/asset-workbench/blob/main/CONTRIBUTING.md">Contributing</a>
+    <a href="https://github.com/ppincak/asset-workbench/blob/main/LICENSE">License</a>
+  </div>
+</footer>
+
+<script>
+  // Hold the hero still for anyone who asked for less motion; the poster stands in.
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const hero = document.getElementById("hero");
+    hero.removeAttribute("autoplay");
+    hero.pause();
+    hero.controls = true;
+  }
+</script>
+</body>
+</html>

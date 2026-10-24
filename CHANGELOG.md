@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The project page** (`site/`): one static page in plum dusk, with a hero video of the
+  gallery, the fox clip at every stage, the eight tools and a quick start, published to
+  GitHub Pages by `.github/workflows/pages.yml`. Docs, examples and guidelines are
+  placeholders for now. The `demo-record` skill takes `theme: dusk`.
 - asset-workbench: **players**. Track tiles and the viewer draw the waveform in the accent
   (peaks from `GET /generate/peaks/{id}`), mark a track *sung* or *instrumental*, play from the
   tile (`p`), and show a sung track's lyrics on the stage. Clips play in a frame-stepping player:
