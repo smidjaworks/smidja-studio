@@ -1,4 +1,4 @@
-"""Edit's tools, each through the record it is in tools/: the brushes, alt's restore, the magic eraser,
+"""Edit's tools, each through the record it is in tools/: the brushes, alt's restore, the magic wand,
 the hand and the middle button, and the options bar following the tool in hand."""
 
 from __future__ import annotations
@@ -30,8 +30,8 @@ def frame_left(page):
 def test_the_rail_keeps_its_order_and_separators_and_each_tool_brings_its_options(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
     rail = page.locator(".tool-rail")
-    assert rail.locator(".tool .tool-key").all_inner_texts() == ["h", "b", "e", "c", "w", "p", "i", "a"]
-    expect(rail.locator(".rail-sep")).to_have_count(3)
+    assert rail.locator(".tool .tool-key").all_inner_texts() == ["h", "b", "e", "c", "w", "l", "p", "i", "a"]
+    expect(rail.locator(".rail-sep")).to_have_count(4)
 
     options = page.locator(".edit-options")
     pick(page, "e", "eraser")
@@ -39,8 +39,10 @@ def test_the_rail_keeps_its_order_and_separators_and_each_tool_brings_its_option
     expect(options.locator(".color-box")).to_have_count(0)
     pick(page, "c", "colour brush")
     expect(options.locator(".color-box")).to_have_count(1)
-    pick(page, "w", "magic eraser")
+    pick(page, "w", "magic wand")
     expect(options.get_by_text("contiguous")).to_be_visible()
+    pick(page, "l", "lasso")
+    expect(options.get_by_role("button", name="add ⇧")).to_be_visible()
     pick(page, "a", "anchors")
     expect(options.get_by_text("apply to")).to_be_visible()
     pick(page, "h", "hand")
@@ -73,10 +75,12 @@ def test_the_colour_brush_paints_in_the_swatch_colour(workbench, page, tmp_path)
     assert pixel(page, 8, 8) == RED
 
 
-def test_the_magic_eraser_clears_the_flat_region_it_is_clicked_on(workbench, page, tmp_path):
+def test_the_magic_wand_selects_the_flat_region_it_is_clicked_on_and_del_clears_it(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
-    pick(page, "w", "magic eraser")
+    pick(page, "w", "magic wand")
     page.mouse.click(*centre(page, 3, 3))
+    assert painted(page) == {}
+    page.keyboard.press("Delete")
     assert set(painted(page).values()) == {CLEAR}
     assert len(painted(page)) == 16 * 16
 

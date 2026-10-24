@@ -4,6 +4,8 @@
 
 import { html } from "../../../html.js";
 import { ColorBox } from "../../../components.js";
+import { Pills } from "../pills.js";
+import { HOWS } from "../select.js";
 
 // `palette` gives the frame's own colours as the picker opens.
 export function Swatch({ settings, setSettings, palette }) {
@@ -15,4 +17,11 @@ export function Swatch({ settings, setSettings, palette }) {
 
 export function Hint({ tool }) {
   return html`<span class="option-hint">${tool.hint}</span>`;
+}
+
+// A select tool's part: its own knobs (`children`), then new, add or take, then its hint.
+export function HowOptions({ tool, settings, setSettings, children }) {
+  return html`${children}
+    <${Pills} value=${settings.selectHow} options=${HOWS} onPick=${(selectHow) => setSettings({ selectHow })} />
+    <${Hint} tool=${tool} />`;
 }

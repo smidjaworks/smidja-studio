@@ -39,7 +39,7 @@ function drawTo(ctx, stroke, p) {
 }
 
 function start(ctx, event, p, erase) {
-  const { colour, pixelSize, select } = ctx.live.current.settings;
+  const { colour, pixelSize } = ctx.live.current.settings;
   const stroke = {
     size: pixelSize,
     last: null,
@@ -47,7 +47,7 @@ function start(ctx, event, p, erase) {
       frame: f,
       before: { mask: f.mask.slice(), paint: f.paint.slice() },
       rect: null,
-      apply: inside(f, select.limit, pencilFor(f, colour, erase)),
+      apply: inside(f, pencilFor(f, colour, erase)),
     })),
   };
   ctx.capture(event);

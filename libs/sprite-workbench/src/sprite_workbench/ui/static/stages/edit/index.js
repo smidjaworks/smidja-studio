@@ -134,6 +134,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const [altHeld, setAltHeld] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [hover, setHover] = useState(null); // the pixel the picker last read, for its nearby shades
+  const [selLoop, setSelLoop] = useState(null); // the lasso's loop while it is drawn, in frame pixels
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(store.saved);
   const [tick, setTick] = useState(0);
@@ -141,7 +142,6 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   const viewport = useRef(null);
   const canvas = useRef(null);
-  const tintCanvas = useRef(null);
   const cursorEl = useRef(null);
   // The readout chip and its swatch, written as the pointer moves rather than rendered.
   const readoutEl = useRef(null);
@@ -258,15 +258,6 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     composite(frame, display.current, fullRect(frame), previewMask);
     ctx.putImageData(display.current, 0, 0);
   }, [frame, frame && frame.version, previewMask, comparing, showSaved, tick]);
-
-  // The selection's tint over the frame, drawn again whenever it or the frame changes.
-  useLayoutEffect(() => {
-    const el = tintCanvas.current;
-    if (!frame || !el || !frame.selection) return;
-    el.width = frame.width;
-    el.height = frame.height;
-    el.getContext("2d").putImageData(sel.tintOf(frame.selection, frame.width, frame.height), 0, 0);
-  }, [frame, frame && frame.selection, comparing, showSaved, tick]);
 
   // The set as the save would size it, for the readout and the saved-size view.
   // The trim box and the grid are the whole set's, so the hand work goes up with
@@ -846,6 +837,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     startPan,
     setSettings,
     showBanner,
+    selection: { pick: pickSelection, nudge: (dx, dy) => nudgeSelection(dx, dy), loop: setSelLoop },
     anchors: {
       start: startPlacing,
       rubber: (p) => setRubber([Math.round(p.x), Math.round(p.y)]),
@@ -934,37 +926,48 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   // ---- the selection (select.js)
 
-  // The selection section's rule, run on this frame and every checked one.
-  function selectNow() {
+  // What `pick(frame)` selects, laid onto each target frame's selection: "replace", "add" or "take".
+  // The wand, the lasso and the section's rules all come here.
+  function pickSelection(pick, how) {
+    for (const f of targetFrames()) sel.hold(f, sel.combine(f.selection, pick(f), how));
+    bump();
+  }
+
+  // The selection section's rule, run on this frame and every checked one; shift on the button adds,
+  // alt takes away.
+  function selectNow(event) {
     const rule = live.current.settings.select;
     let outline = null;
-    for (const f of targetFrames()) {
+    pickSelection((f) => {
       const picked = sel.selectBy(f, rule);
-      f.selection = picked.count ? picked.selection : null;
-      f.selectionCount = picked.count;
       if (f.index === live.current.active) outline = picked.outline;
-    }
+      return picked.selection;
+    }, event ? sel.howOf(event) : "replace");
     store.outline = outline;
-    bump();
   }
 
   // What is not selected, on the same frames; a frame with nothing selected becomes all selected.
   function invertSelection() {
     for (const f of targetFrames()) {
-      const flipped = f.selection ? f.selection.map((v) => 1 - v) : new Uint8Array(f.width * f.height).fill(1);
-      f.selectionCount = sel.countOf(flipped);
-      f.selection = f.selectionCount ? flipped : null;
+      sel.hold(f, f.selection ? f.selection.map((v) => 1 - v) : new Uint8Array(f.width * f.height).fill(1));
     }
     bump();
   }
 
   // No pixel selected on any frame held.
   function dropSelection() {
-    store.frames.forEach((f) => {
-      f.selection = null;
-      f.selectionCount = 0;
-    });
+    store.frames.forEach((f) => sel.hold(f, null));
     bump();
+  }
+
+  // The selection moved by whole pixels on the target frames; false when this frame has none.
+  function nudgeSelection(dx, dy) {
+    if (!selectionHere()) return false;
+    for (const f of targetFrames()) {
+      if (f.selection) sel.hold(f, sel.shift(f.selection, f.width, f.height, dx, dy));
+    }
+    bump();
+    return true;
   }
 
   // One action on the selected pixels of every target frame that has some, as one history step each.
@@ -1091,8 +1094,12 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     } else if ((key === "delete" || key === "backspace") && selectionHere()) {
       event.preventDefault();
       onSelection("erase");
-    } else if (key === "escape" && selectionHere()) {
+    } else if ((key === "escape" || (ctrl && key === "d")) && selectionHere()) {
+      event.preventDefault();
       dropSelection();
+    } else if (ctrl && event.shiftKey && key === "i") {
+      event.preventDefault();
+      invertSelection();
     } else if (key === "[" || key === "]") {
       const s = live.current.settings;
       const step = key === "[" ? -Math.max(1, Math.round(s.size / 10)) : Math.max(1, Math.round(s.size / 10));
@@ -1223,7 +1230,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           style=${`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}
         >
           <canvas class="pixels" ref=${canvas}></canvas>
-          ${frame.selection && html`<canvas class="selection-tint" ref=${tintCanvas}></canvas>`}
+          ${(frame.selection || selLoop) &&
+            html`<${sel.SelectionAnts} path=${frame.selectionPath} loop=${selLoop} zoom=${zoom} />`}
           ${settings.pixelGrid && zoom >= GRID_ZOOM &&
             html`<div class="pixel-grid" style=${`background-size:${zoom}px ${zoom}px`}></div>`}
           ${settings.guides && survey && survey.frames[active] &&
@@ -1252,9 +1260,11 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
                        onClick=${() => setSettings({ section: "size" })}>→ ${resizeInfo.to[0]}×${resizeInfo.to[1]}</button>`}
           ${batch && html`<span class="hud-chip batch">batch · ${batchCount} frames</span>`}
           ${frame && frame.selection &&
-          html`<button type="button" class="hud-chip size-chip selected" title="pixels selected on this frame; click for the selection section"
-                       onPointerDown=${(event) => event.stopPropagation()}
-                       onClick=${() => setSettings({ section: "selection" })}>${frame.selectionCount} px selected</button>`}
+          html`<span class="hud-chip selected" onPointerDown=${(event) => event.stopPropagation()}>
+            <button type="button" title="pixels selected on this frame; click for the selection section"
+                    onClick=${() => setSettings({ section: "selection" })}>${frame.selectionCount} px selected</button>
+            <button type="button" class="deselect" title="deselect (ctrl+d)" aria-label="deselect" onClick=${dropSelection}>✕</button>
+          </span>`}
           ${survey && survey.frames[active] && survey.frames[active].height > 0 &&
           html`<button type="button" class=${"hud-chip size-chip" + (survey.frames[active].off ? " warn" : "")}
                        title="how tall the character is in this frame, against the set's median; click for the guides"
@@ -1274,7 +1284,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           <button class=${"gridtoggle" + (settings.pixelGrid ? " on" : "")} title="pixel grid, from 8× (#)" aria-pressed=${settings.pixelGrid}
                   onClick=${() => setSettings({ pixelGrid: !settings.pixelGrid })}>#</button>
         <//>
-        <div class="hud bottom-left hud-hint">${currentTool.hint}</div>
+        <div class="hud bottom-left hud-hint">${currentTool.hint}${frame && frame.selection && !/ctrl\+d/.test(currentTool.hint) ? " · inside the selection · ctrl+d deselects" : ""}</div>
         ${!frame && html`<div class="hud centre hud-hint">loading frame…</div>`}
         ${sizeToggle}
       </div>`}

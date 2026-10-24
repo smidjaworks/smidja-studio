@@ -1,8 +1,14 @@
 "use strict";
 
-// The selection: which pixels of a frame the selection section's actions (and, when asked,
-// the tools) work on. Pure functions over a frame record (store.js) and a Uint8Array of 0/1
-// per pixel; the panel and index.js hold none of the arithmetic.
+// The selection: which pixels of a frame the selection section's actions and Del work on, and the
+// only ones the brushes and the pencil paint while there is one (as in Photoshop). Pure functions
+// over a frame record (store.js) and a Uint8Array of 0/1 per pixel; the panel, the tools and
+// index.js hold none of the arithmetic. A frame holds its selection as `selection`, with its
+// `selectionCount` and the ants' `selectionPath` beside it (`hold`); `SelectionAnts`, at the end,
+// draws them over the frame.
+//
+// The magic wand (a colour region) and the lasso (a loop) pick pixels by hand; each of those, and the
+// section's rules, replaces the selection, adds to it (shift) or takes from it (alt): `combine`.
 //
 // A rule picks the pixels from the frame as it shows now (base, mask and paint composited):
 //   band      the opaque pixels within `width` steps of see-through (4-neighbour), the edge
@@ -12,6 +18,7 @@
 //   outside   the see-through pixels within `width` steps of the sprite, to draw an outline in
 // The edge of the image is see-through for a band and nothing for the outside ring.
 
+import { html } from "../../html.js";
 import { composite, fullRect, lab } from "./pixels.js";
 
 // The rules, as the selection section's pills offer them.
@@ -131,6 +138,140 @@ export function selectBy(frame, rule) {
   return { selection, count: countOf(selection), outline };
 }
 
+// `picked` laid onto `old` (either may be null): "replace", "add" or "take". Null when nothing is left.
+export function combine(old, picked, how = "replace") {
+  if (how === "replace" || !old) return how === "take" ? null : picked;
+  const out = old.slice();
+  for (let i = 0; i < out.length; i++) {
+    if (how === "add") out[i] = out[i] | picked[i];
+    else if (picked[i]) out[i] = 0;
+  }
+  return countOf(out) ? out : null;
+}
+
+// How a press combines with the selection there is: shift adds, alt takes away, else what the
+// options bar is set to.
+export const howOf = (event, set = "replace") => (event.shiftKey ? "add" : event.altKey ? "take" : set);
+
+// The options bar's choice, as the wand and the lasso offer it.
+export const HOWS = [["replace", "new"], ["add", "add ⇧"], ["take", "take ⌥"]];
+
+// `selection` (or null) becomes the frame's, with its count and the ants' path.
+export function hold(frame, selection) {
+  frame.selection = selection && countOf(selection) ? selection : null;
+  frame.selectionCount = countOf(frame.selection);
+  frame.selectionPath = frame.selection ? antsPath(frame.selection, frame.width, frame.height) : "";
+}
+
+// The magic wand: the pixels the frame shows within `tolerance` (0-100, per channel) of the one at
+// (x, y), flood-filled from it (4-neighbour) or anywhere when not `contiguous`. See-through pixels
+// are never taken; a click on one picks nothing.
+export function wandSelection(frame, x, y, tolerance, contiguous) {
+  const { width, height } = frame;
+  const px = shown(frame);
+  const out = new Uint8Array(width * height);
+  const start = y * width + x;
+  if (x < 0 || y < 0 || x >= width || y >= height || !px[start * 4 + 3]) return out;
+  const limit = tolerance * 2.55;
+  const [r0, g0, b0] = [px[start * 4], px[start * 4 + 1], px[start * 4 + 2]];
+  const matches = (i) =>
+    px[i * 4 + 3] > 0 &&
+    Math.abs(px[i * 4] - r0) <= limit &&
+    Math.abs(px[i * 4 + 1] - g0) <= limit &&
+    Math.abs(px[i * 4 + 2] - b0) <= limit;
+  if (!contiguous) {
+    for (let i = 0; i < out.length; i++) if (matches(i)) out[i] = 1;
+    return out;
+  }
+  const seen = new Uint8Array(out.length);
+  const stack = [start];
+  seen[start] = 1;
+  while (stack.length) {
+    const i = stack.pop();
+    if (!matches(i)) continue;
+    out[i] = 1;
+    const cx = i % width;
+    const cy = (i - cx) / width;
+    for (const j of [cx > 0 ? i - 1 : -1, cx < width - 1 ? i + 1 : -1, cy > 0 ? i - width : -1, cy < height - 1 ? i + width : -1]) {
+      if (j >= 0 && !seen[j]) {
+        seen[j] = 1;
+        stack.push(j);
+      }
+    }
+  }
+  return out;
+}
+
+// The lasso: every pixel whose centre the loop `points` ([x, y] in frame pixels) encloses, even-odd.
+export function loopSelection(points, width, height) {
+  const out = new Uint8Array(width * height);
+  if (points.length < 3) return out;
+  const xs = points.map((q) => q[0]);
+  const ys = points.map((q) => q[1]);
+  const x0 = Math.max(0, Math.floor(Math.min(...xs)));
+  const x1 = Math.min(width - 1, Math.ceil(Math.max(...xs)));
+  const y0 = Math.max(0, Math.floor(Math.min(...ys)));
+  const y1 = Math.min(height - 1, Math.ceil(Math.max(...ys)));
+  for (let y = y0; y <= y1; y++) {
+    const cy = y + 0.5;
+    for (let x = x0; x <= x1; x++) {
+      const cx = x + 0.5;
+      let inside = false;
+      for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+        const [xi, yi] = points[i];
+        const [xj, yj] = points[j];
+        if (yi > cy !== yj > cy && cx < ((xj - xi) * (cy - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      if (inside) out[y * width + x] = 1;
+    }
+  }
+  return out;
+}
+
+// The selection moved by (dx, dy) pixels; what moves off the frame is dropped.
+export function shift(selection, width, height, dx, dy) {
+  const out = new Uint8Array(selection.length);
+  for (let y = 0; y < height; y++) {
+    const ty = y + dy;
+    if (ty < 0 || ty >= height) continue;
+    for (let x = 0; x < width; x++) {
+      const tx = x + dx;
+      if (tx >= 0 && tx < width && selection[y * width + x]) out[ty * width + tx] = 1;
+    }
+  }
+  return out;
+}
+
+// The edge between selected and unselected pixels as one SVG path in frame pixels, for the marching
+// ants: horizontal edges first, then vertical, a run along one row or column drawn as one segment.
+export function antsPath(selection, width, height) {
+  const at = (x, y) => x >= 0 && y >= 0 && x < width && y < height && selection[y * width + x] === 1;
+  const parts = [];
+  for (let y = 0; y <= height; y++) {
+    let run = -1;
+    for (let x = 0; x <= width; x++) {
+      const edge = x < width && at(x, y) !== at(x, y - 1);
+      if (edge && run < 0) run = x;
+      if (!edge && run >= 0) {
+        parts.push(`M${run} ${y}H${x}`);
+        run = -1;
+      }
+    }
+  }
+  for (let x = 0; x <= width; x++) {
+    let run = -1;
+    for (let y = 0; y <= height; y++) {
+      const edge = y < height && at(x, y) !== at(x - 1, y);
+      if (edge && run < 0) run = y;
+      if (!edge && run >= 0) {
+        parts.push(`M${x} ${run}V${y}`);
+        run = -1;
+      }
+    }
+  }
+  return parts.join("");
+}
+
 export function countOf(selection) {
   let n = 0;
   if (selection) for (let i = 0; i < selection.length; i++) n += selection[i];
@@ -232,16 +373,14 @@ function rgbOf(h, s, l) {
   return [channel(h + 1 / 3), channel(h), channel(h - 1 / 3)].map((v) => Math.round(v * 255));
 }
 
-// The selection as a tint over the frame, for the overlay canvas: RGBA, the frame's size.
-export function tintOf(selection, width, height) {
-  const out = new ImageData(width, height);
-  for (let i = 0; i < selection.length; i++) {
-    if (!selection[i]) continue;
-    const j = i * 4;
-    out.data[j] = 0;
-    out.data[j + 1] = 170;
-    out.data[j + 2] = 255;
-    out.data[j + 3] = 130;
-  }
-  return out;
+// The selection's edge as marching ants over the frame, and the lasso's loop while it is drawn. The
+// path is in frame pixels (select.js antsPath: whole numbers, M/H/V only) and drawn at the zoom, so a
+// dash is the same few screen pixels however close the frame is.
+export function SelectionAnts({ path, loop, zoom }) {
+  const scaled = path ? path.replace(/\d+/g, (n) => String(n * zoom)) : "";
+  const points = loop ? loop.map((q) => `${q[0] * zoom},${q[1] * zoom}`).join(" ") : "";
+  return html`<svg class="selection-ants" aria-hidden="true">
+    ${scaled && html`<path class="ants-under" d=${scaled} /><path class="ants-over" d=${scaled} />`}
+    ${loop && html`<polyline class="ants-under" points=${points} /><polyline class="lasso-line" points=${points} />`}
+  </svg>`;
 }

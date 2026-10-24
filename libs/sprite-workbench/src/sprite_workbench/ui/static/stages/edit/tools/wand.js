@@ -1,38 +1,36 @@
 "use strict";
 
-// The magic eraser: one click clears a colour region, on this frame or the checked batch.
+// The magic wand: a click selects the colour region under it, on this frame or the checked batch, as
+// in Photoshop. Shift adds to the selection, alt takes from it; Del erases what is selected (the
+// one-click magic eraser this replaced). Arrows nudge the selection.
 
 import { html } from "../../../html.js";
 import { Check, Slider } from "../../../components.js";
 import { IconWand } from "../../../icons.js";
-import { recordWand } from "../store.js";
-import { wand } from "./paint.js";
+import { howOf, wandSelection } from "../select.js";
+import { nudgeKey } from "./lasso.js";
+import { HowOptions } from "./options.js";
 
-function WandOptions({ settings, setSettings }) {
-  return html`<${Slider} layout="option" label="tolerance" min="0" max="100" value=${settings.tolerance}
+function WandOptions(props) {
+  const { settings, setSettings } = props;
+  return html`<${HowOptions} ...${props}>
+    <${Slider} layout="option" label="tolerance" min="0" max="100" value=${settings.tolerance}
       onInput=${(e) => setSettings({ tolerance: Number(e.currentTarget.value) })} />
     <${Check} label="contiguous" checked=${settings.contiguous}
-      onChange=${(e) => setSettings({ contiguous: e.currentTarget.checked })} />`;
+      onChange=${(e) => setSettings({ contiguous: e.currentTarget.checked })} />
+    <span class="vsep"></span>
+  <//>`;
 }
 
 export default {
-  id: "wand", label: "magic eraser", Icon: IconWand, key: "w",
-  hint: "click a colour region to erase it",
+  id: "wand", label: "magic wand", Icon: IconWand, key: "w", sep: true,
+  hint: "click a colour region to select it · shift adds · alt takes away · del erases · ctrl+d deselects",
   Options: WandOptions,
   down(ctx, event, p) {
-    const f0 = ctx.frame();
-    const px = Math.floor(p.x);
-    const py = Math.floor(p.y);
-    if (px < 0 || py < 0 || px >= f0.width || py >= f0.height) return;
-    const { tolerance, contiguous, select } = ctx.live.current.settings;
-    const changed = [];
-    for (const f of ctx.targetFrames()) {
-      const before = f.mask.slice();
-      const rect = wand(f, px, py, tolerance, contiguous, select.limit ? f.selection : null);
-      if (!rect) continue;
-      recordWand(f, rect, before);
-      changed.push(f);
-    }
-    ctx.finishOps(changed);
+    const x = Math.floor(p.x);
+    const y = Math.floor(p.y);
+    const { tolerance, contiguous, selectHow } = ctx.live.current.settings;
+    ctx.selection.pick((f) => wandSelection(f, x, y, tolerance, contiguous), howOf(event, selectHow));
   },
+  onKey: nudgeKey,
 };

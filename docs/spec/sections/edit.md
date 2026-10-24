@@ -8,12 +8,13 @@ PNG per frame, which pack and animate read next.
 
 ## What the person sees
 - **Options bar** (top) follows the tool in hand: brush size, hardness, opacity, pen pressure,
-  colour; magic eraser tolerance and contiguous; for anchors, the shape row, *apply to* (this
+  colour; magic wand tolerance and contiguous, and for the wand and the lasso `new | add ⇧ |
+  take ⌥`; for anchors, the shape row, *apply to* (this
   frame / checked / all frames), follow-the-feet for the pivot. Undo and redo sit here.
-- **Tool rail** (left): hand `h`, restore brush `b`, eraser `e`, colour brush `c`, magic eraser
-  `w`, pencil `p`, picker `i`, anchors `a`. Space holds the hand, the middle button pans under any
-  tool, alt turns the eraser into the restore brush and the pencil into the picker, `[ ]` resize
-  the brush.
+- **Tool rail** (left): hand `h`, restore brush `b`, eraser `e`, colour brush `c`, magic wand
+  `w`, lasso `l`, pencil `p`, picker `i`, anchors `a`. Space holds the hand, the middle button pans
+  under any tool, alt turns the eraser into the restore brush and the pencil and the colour brush
+  into the picker, `[ ]` resize the brush.
 - **Pixel tools**: the pencil lays down whole pixels, 1 to 4 wide (options bar: size, colour,
   draw / erase), with a straight line between the pointer's samples; the right button erases. The
   picker takes the colour of a pixel. Their pointer is a square on the pixel they act on.
@@ -44,9 +45,9 @@ PNG per frame, which pack and animate read next.
     *Compare methods* swaps the canvas for the frame keyed every way, side by side, with linked
     zoom and pan; "use this" sets the panel to that method and keys the frames.
   - *selection*: a rule picks pixels on this frame or the checked batch (worked out again on each),
-    see [Selection](#selection); then erase, fill, recolour, darker, lighter with the shared colour,
-    invert and none, and *tools paint inside it only*. *step* (behind its own more) is how far
-    darker and lighter go.
+    see [Selection](#selection), shift-click adds and alt-click takes away; then erase, fill,
+    recolour, darker, lighter with the shared colour, invert and none. *step* (behind its own more)
+    is how far darker and lighter go.
   - *size*: preset (source, art, a side, custom), fit (`pad`, `crop`, `stretch`), anchor
     (centre or feet), resample (`snap` by default, `nearest`, `smooth`), trim. *resize · new set*.
   - *anchors*: a list of marks with one inspector for the selected one; `+ add ▾`, `clear ▾`,
@@ -77,14 +78,29 @@ with any alpha is part of the sprite. Rules, each `width` (1-8) steps wide, 4-ne
 - **outside**: see-through pixels within `width` of the sprite (the image's edge is not), to fill
   as a new outline.
 
-The selection is a 0/1 array on the frame record (`frame.selection`), drawn as a pulsing blue tint
-over the canvas, with a `N px selected` chip in the HUD that opens the section. Making, inverting or
-dropping it is not a history step; every action on it is one (`recordPixels`, both layers). Erase
-clears mask and paint as the pencil does; fill, recolour, darker and lighter write the paint layer
-at the pixel's own alpha (the mask is cleared under a pixel that is not whole, so its alpha stays);
-fill also covers see-through pixels. With *tools paint inside it only*, the brushes, the pencil and
-the magic eraser skip unselected pixels (`paint.js` `inside`). Del (or Backspace) erases the
-selection and Esc drops it, unless the tool in hand takes the key first (anchors).
+Two tools select too, as in Photoshop:
+- **magic wand** `w`: a click selects the colour region under it (within `tolerance`, `contiguous`
+  or the whole frame), on the composited colours; see-through never matches, so a click there picks
+  nothing. It replaced the magic eraser: erasing a region is now a click and Del.
+- **lasso** `l`: drag a loop; pixels whose centre it encloses (even-odd) are selected.
+
+Each is worked out again on every checked frame. A new pick replaces the selection, shift adds to
+it and alt takes from it (or set the default in the options bar, `selectHow`); `select.js`
+`combine`. With either tool in hand the arrows nudge the selection (shift = 8 px); with no selection
+they step frames as before.
+
+The selection is a 0/1 array on the frame record (`frame.selection`), drawn as marching ants (an SVG
+of its outline, `antsPath`, over the canvas; still under reduced motion), with a `N px selected ✕`
+chip in the HUD: the count opens the section, the ✕ drops it. It stays through every tool and colour
+change, and while it is held every tool paints inside it only (`paint.js` `inside`; there is no
+switch). Making, inverting or dropping it is not a history step; every action on it is one
+(`recordPixels`, both layers). Erase clears mask and paint as the pencil does; fill, recolour, darker
+and lighter write the paint layer at the pixel's own alpha (the mask is cleared under a pixel that
+is not whole, so its alpha stays); fill also covers see-through pixels. Keys: Del (or Backspace)
+erases the selection, Esc or ctrl+d drops it, ctrl+shift+i inverts it, unless the tool in hand takes
+the key first (anchors keeps its ctrl+d). Ctrl+a stays *check every frame*, the one place edit
+differs from Photoshop. Chrome may keep ctrl+shift+i for its DevTools; the section's *invert* does
+the same.
 
 ## Anchors
 Per frame, in the frame's own pixels before any trim: a **pivot**, a **hurtbox**, a **hitbox**
@@ -128,10 +144,10 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 
 ## Code map
 - `sw-static/stages/edit/`: `index.js` (state, pointer and key work; the only file the host
-  imports), `store.js`, `pixels.js`, `select.js` (the selection's rules and actions), `toolbars.js`, `panel.js`, `filmstrip.js`,
+  imports), `store.js`, `pixels.js`, `select.js` (the selection's rules and actions + the ants), `toolbars.js`, `panel.js`, `filmstrip.js`,
   `sizestrip.js`, `resized.js`, `compare.js`, `anchors.js` (pure functions + the overlay), `pills.js` (a captioned `Segmented`)
 - `sw-static/stages/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
-  colour, `wand.js`, `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
+  colour, `wand.js`, `lasso.js` (and the arrows' nudge), `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
 - `panel.js` `EditPanel`: the folding sections are one list (`SECTIONS`); `index.js` hands each its
   props as `parts[id]` and the save row as `foot`, so a new section is one entry and one part
@@ -150,7 +166,8 @@ press, a drag, a key and an undo do (`down` returns a gesture that follows the d
 knows tools only through these records and hands them a `ctx` (frames, targets, pixel under the
 pointer, draw, record, pan). A new tool is a file there, a line in `TOOLS`, its defaults in
 `store.js` `SETTINGS`, and a test in `tests/e2e/frames/`. Its strokes go into the frame's history
-through `store.js` (`recordStroke`, `recordPixels`, `recordWand`); the server never sees a tool,
+through `store.js` (`recordStroke`, `recordPixels`); a selecting tool goes through
+`ctx.selection` (`pick`, `nudge`, `loop`); the server never sees a tool,
 only the mask and paint layers they leave.
 
 ## Decisions and open
@@ -173,8 +190,10 @@ only the mask and paint layers they leave.
 - Selection (canvas 2026-10-24): C, a fold in the panel, built; A (a select tool in the rail with a
   floating action bar) and B (a selection menu in the options bar) not picked, nor the panel
   redesigns P1-P3 (tabs, an icon dock, one scrolling inspector): the folds stay. Fold heads lost 4 px
-  so six fit with background open. Open: adding to or taking from a selection, and picking the
-  kept outline colour by hand.
+  so six fit with background open. Then, more like Photoshop (canvas row W/L/S/K): W1, one magic
+  wand that selects (the magic eraser goes), with the lasso, ants, the chip's ✕ and Photoshop's
+  keys, built; W2 (a wand with an erase | select mode) and W3 (wand and eraser in one rail slot)
+  not picked. Open: picking the kept outline colour by hand, a rectangle marquee.
 - Item history (lineage): A built; B, C open. See [gallery](gallery.md).
 - Colour picker: C (square + H/S/V sliders + the frame's colours) built as the shared
   `ColorBox`, drawn by hand rather than with iro.js, whose single SVG stack has no room for a
