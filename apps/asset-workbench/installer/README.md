@@ -1,0 +1,101 @@
+# installer
+
+Builds `AssetWorkbench-Setup-<version>.exe`, a Windows installer that needs no Python, no uv
+and no admin rights. ComfyUI and the LLM endpoint stay external, set in the page's settings as
+before.
+
+## What gets installed
+
+To `%LOCALAPPDATA%\Programs\Asset Workbench\` (the user can pick another folder):
+
+```
+Asset Workbench.exe      the launcher (launcher/launcher.c), what the shortcuts start
+icon.ico                 the logo, drawn from ui/static/logo.svg
+runtime\                 python.org's embeddable Python 3.11, signed by the PSF
+runtime\python311._pth   its whole sys.path: the stdlib zip, itself, Lib\site-packages
+runtime\Lib\site-packages\   asset-workbench, the tools and libs it uses, their locked dependencies
+```
+
+The launcher runs `runtime\pythonw.exe -m asset_workbench.desktop` inside a job object, so the
+server never outlives it. `desktop.py` serves in a thread, opens the browser and shows a tray icon
+(*Open Asset Workbench*, *Open data folder*, *Quit*). A second start opens the browser on the
+running one (`desktop.lock` in the home holds its port). With no console, its output goes to
+`~/.asset-workbench/logs/desktop.log`.
+
+The packages are installed, not frozen, so the code finds its data (`ui/static`, the catalog and
+audit migrations, the starters, sprite-workbench's pages) by `Path(__file__)` exactly as from a
+checkout, and keyring finds its Windows backend.
+
+Setup offers a desktop shortcut and, unticked, starting at sign-in (with `--no-browser`).
+Upgrading replaces `runtime\` whole. Uninstalling removes the install folder only: the home
+(`~/.asset-workbench`: settings, library, catalog, audit trail) and the game folders stay.
+
+## Build
+
+Needs [uv](https://docs.astral.sh/uv/), [zig](https://ziglang.org/) (compiles the launcher and its
+resources; no MSVC) and, for the setup exe, [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+(`winget install JRSoftware.InnoSetup`).
+
+```powershell
+cd apps/asset-workbench/installer
+./build.ps1              # build\AssetWorkbench-Setup-<version>.exe
+./build.ps1 -StageOnly   # build\stage\ only, the folder setup would install
+```
+
+It runs, into `build\` (gitignored):
+
+1. Downloads the Python pinned in `runtime.lock` (once, into `build\cache\`), checks its SHA256
+   and that `python.exe` is validly signed, and writes the `._pth`.
+2. `uv export --frozen --no-dev --no-editable` from `uv.lock`, then `uv pip install --no-sources
+   --target runtime\Lib\site-packages`. `--no-sources` matters: without it the projects' own
+   `editable = true` path sources install as links back into this checkout, which work only on the
+   machine that built them. The build stops if any editable link is left.
+3. Byte-compiles everything, so the read-only install never writes `__pycache__`.
+4. Draws `icon.ico` from the logo, writes `version.h` from `pyproject.toml`, and builds the
+   launcher with `zig rc` and `zig cc`.
+5. Smoke test, from outside the checkout with a throwaway home: imports every local package,
+   checks keyring's backend is `keyring.backends.Windows`, then serves with a game open and asks for
+   the page, `/settings.json`, sprite-workbench's stylesheet and `/catalog.json` (the bundled
+   migrations), and stops it with `POST /quit`.
+6. Signs the launcher, compiles `asset-workbench.iss`, signs the setup exe.
+
+The stage is about 220 MB, most of it PyAV's FFmpeg (63 MB), numpy and openai.
+
+### Version
+
+The one in `apps/asset-workbench/pyproject.toml`. It goes into the launcher's version info, the
+setup's name and *Apps & features*. Raise it before a release; Inno Setup's `AppId` in
+`asset-workbench.iss` must never change, or upgrades install beside the old copy.
+
+### Python
+
+`runtime.lock` names the embeddable zip and its SHA256. Keep it on the minor version in
+`../.python-version`; python.org publishes embeddable zips for bugfix releases only, so 3.11 stays
+on 3.11.9. Moving to 3.12+ means changing `.python-version`, `runtime.lock` and relocking.
+
+### Signing
+
+Unsigned, Windows SmartScreen warns "Windows protected your PC" on the setup exe. Set
+`AW_SIGN_COMMAND` to a signing line with `{file}` where the file goes, and the build signs the
+launcher and the setup exe:
+
+```powershell
+$env:AW_SIGN_COMMAND = 'signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /a "{file}"'
+```
+
+Azure Trusted Signing (its `signtool ... /dlib Azure.CodeSigning.Dlib.dll /dmdf metadata.json`
+line) is the cheapest certificate with immediate SmartScreen reputation; an OV certificate also works.
+
+## Release
+
+`.github/workflows/release-windows.yml` runs `build.ps1` on a tag `asset-workbench-v<version>`
+(the version must match `pyproject.toml`) and attaches the setup exe to that tag's GitHub release,
+signed when the `AW_SIGN_COMMAND` secret is set. It does nothing until the repository is on GitHub.
+
+## Not covered
+
+- macOS and Linux. The same shape (a standalone Python, the packages installed into it, a
+  launcher) would carry over, with python-build-standalone in place of the embeddable zip.
+- An update check. Upgrading means installing a newer setup over the old one.
+- Opening a folder on a running copy: `Asset Workbench.exe <folder>` opens the folder only when it
+  starts the server; with one running it only opens the browser.
