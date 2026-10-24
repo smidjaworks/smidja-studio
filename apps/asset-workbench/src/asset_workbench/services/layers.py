@@ -28,7 +28,7 @@ class StudioLayers:
 
     def folder(self, name: str) -> Path:
         source = self._studio._folder_of(name)  # KeyError when there is no such set
-        root = Path(self._studio.output_root)
+        root = self._studio.output_root_of(name)
         for stage in ("cutouts", "picked"):
             held = root / stage / source.resolve().name
             if _has_files(held):
@@ -38,7 +38,7 @@ class StudioLayers:
     def sheet(self, name: str) -> Path:
         """The set's saved sheet, named as `Workbench` names it: after the folder pack reads.
         KeyError when it has none, so its animations are not offered."""
-        sheet = Path(self._studio.output_root) / "sheets" / f"{self.folder(name).name}.png"
+        sheet = self._studio.output_root_of(name) / "sheets" / f"{self.folder(name).name}.png"
         if not (sheet.is_file() and sheet.with_suffix(".json").is_file()):
             raise KeyError(name)
         return sheet

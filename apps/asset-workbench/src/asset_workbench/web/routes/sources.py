@@ -1,0 +1,67 @@
+"""The open game's sources: its own folder, and the footage folders it reads frames from."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, field_validator
+
+from ... import sources
+from ...studio import Studio
+from ..deps import get_studio
+from ..wire import IdBody
+
+router = APIRouter(prefix="/sources")
+
+
+class SourceBody(BaseModel):
+    path: str
+    label: str | None = None
+    # Where the build half writes for this footage; the folder's out/ when omitted.
+    output_root: str | None = None
+
+    @field_validator("path")
+    @classmethod
+    def _path_must_be_there(cls, value: str) -> str:
+        if not value:
+            raise ValueError("path is required")
+        return value
+
+
+def listing(studio: Studio) -> dict:
+    """``{main, sources}``: the game's folder with how many sets were built there, then each
+    footage folder with the sets it brings (a folder of frames is one set)."""
+    sets = studio.sets()
+    return {
+        "main": {"label": studio.folder.name or str(studio.folder), "path": str(studio.folder),
+                 "sets": sum(1 for s in sets if not s.get("source"))},
+        "sources": [
+            {**s, "sets": sum(1 for held in sets if held.get("source_id") == s["id"] and held.get("source"))}
+            for s in studio.sources()
+        ],
+    }
+
+
+@router.get(".json")
+def list_sources(studio: Studio = Depends(get_studio)) -> dict:
+    return listing(studio)
+
+
+@router.post("/add")
+def add(body: SourceBody, studio: Studio = Depends(get_studio)) -> dict:
+    """Read frames from a folder too; it opens as a set named after it. Nothing is copied."""
+    row = sources.add(studio.folder, Path(body.path), label=body.label,
+                      output_root=Path(body.output_root) if body.output_root else None)
+    return {"source": row, **listing(studio)}
+
+
+@router.post("/remove")
+def remove(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
+    """Stop reading a footage folder; its frames and what was built from them stay on disk."""
+    gone = sources.remove(studio.folder, body.id)
+    studio.forget_stages(Path(gone["path"]).name)
+    if studio.active_set == Path(gone["path"]).name and not any(s["name"] == studio.active_set for s in studio.sets()):
+        left = studio.sets()
+        studio.active_set = left[0]["name"] if left else None
+    return {"removed": gone, **listing(studio)}

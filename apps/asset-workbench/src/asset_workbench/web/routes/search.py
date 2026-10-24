@@ -45,8 +45,9 @@ def _best(rows: list[tuple[int, dict]], limit: int) -> list[dict]:
 
 
 def _projects(registry: Registry, needle: str, limit: int) -> list[dict]:
+    """Every game, open or not, so the palette can switch to one."""
     rows = []
-    for p in registry.known():
+    for p in registry.entries():
         score = rank(p.get("label") or "", needle)
         if score is not None:
             rows.append((score, {"kind": "project", "id": p["id"], "label": p.get("label") or p["path"],

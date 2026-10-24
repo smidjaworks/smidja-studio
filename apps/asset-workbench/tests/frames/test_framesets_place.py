@@ -1,4 +1,4 @@
-"""The frame sets place: every project's sets, sized, and removable without opening the project."""
+"""The frame sets place: the open game's sets and its footage's, sized and removable."""
 
 from __future__ import annotations
 
@@ -33,39 +33,48 @@ def two_projects(bare_workbench, tmp_path):
     return paths
 
 
-def test_the_overview_lists_every_projects_sets_with_their_size(bare_workbench, tmp_path):
+def test_the_overview_lists_the_open_games_sets_with_their_size(bare_workbench, tmp_path):
     paths = two_projects(bare_workbench, tmp_path)
 
     found = get_json(bare_workbench.base, "/framesets/overview.json")
 
-    by_label = {p["label"]: p["sets"] for p in found["projects"]}
-    assert [s["name"] for s in by_label["forest"]] == ["forest-walk"]
-    assert [s["name"] for s in by_label["meadow"]] == ["meadow-walk"]
-    assert by_label["meadow"][0]["count"] == 3 and by_label["meadow"][0]["bytes"] > 0
-    assert by_label["meadow"][0]["used_by"] == []
+    assert [p["label"] for p in found["projects"]] == ["forest"]
+    (held,) = found["projects"][0]["sets"]
+    assert held["name"] == "forest-walk" and held["count"] == 3 and held["bytes"] > 0
+    assert held["used_by"] == []
     assert found["active"]["project"] == str(Path(paths["forest"]))
 
-    one = get_json(bare_workbench.base, f"/framesets/overview.json?project={paths['meadow']}")
-    assert [p["label"] for p in one["projects"]] == ["meadow"]
+    one = get_json(bare_workbench.base, f"/framesets/overview.json?project={paths['forest']}")
+    assert [p["label"] for p in one["projects"]] == ["forest"]
 
 
-def test_a_set_in_a_project_that_is_not_open_is_removed_from_here(bare_workbench, tmp_path):
-    paths = two_projects(bare_workbench, tmp_path)
-    out = tmp_path / "meadow" / "out" / "picked" / "meadow-walk"
+def test_a_set_built_in_a_footage_folder_is_removed_with_what_its_out_holds(bare_workbench, tmp_path):
+    two_projects(bare_workbench, tmp_path)
+    footage = tmp_path / "clips"
+    make_set(footage, "clips-walk")
+    post_json(bare_workbench.base, "/sources/add", {"path": str(footage)})
+    out = footage / "out" / "picked" / "clips-walk"
     out.mkdir(parents=True)
     Image.new("RGBA", (8, 8)).save(out / "frame_000.png")
 
-    found = get_json(bare_workbench.base, f"/framesets/footprint?project={paths['meadow']}&name=meadow-walk")
+    found = get_json(bare_workbench.base, f"/framesets/footprint?project={footage}&name=clips-walk")
     assert (found["frames"], found["picks"]) == (3, 1)
 
-    status, gone = post_json(bare_workbench.base, f"/framesets?project={paths['meadow']}&name=meadow-walk", {},
-                             method="DELETE")
+    status, gone = post_json(bare_workbench.base, f"/framesets?project={footage}&name=clips-walk", {}, method="DELETE")
 
     assert status == 200 and gone["frames"] == 3
-    assert not (tmp_path / "meadow" / "frames" / "meadow-walk").exists()
-    assert not out.exists()
-    # The open project's set is untouched.
+    assert not (footage / "frames" / "clips-walk").exists() and not out.exists()
     assert (tmp_path / "forest" / "frames" / "forest-walk").is_dir()
+
+
+def test_another_games_set_is_not_reached_from_here(bare_workbench, tmp_path):
+    paths = two_projects(bare_workbench, tmp_path)
+
+    status, _ = post_json(bare_workbench.base, f"/framesets?project={paths['meadow']}&name=meadow-walk", {},
+                          method="DELETE")
+
+    assert status == 404
+    assert (tmp_path / "meadow" / "frames" / "meadow-walk").is_dir()
 
 
 def test_a_set_in_the_open_project_goes_through_its_studio(bare_workbench, tmp_path):

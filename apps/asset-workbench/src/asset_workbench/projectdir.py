@@ -45,6 +45,7 @@ STATE = {
     "recipe": StateFile("recipe.json", legacy="renders/recipe.json"),
     "refine": StateFile("refine.json", list),
     "preferences": StateFile("preferences.json", sort_keys=True),
+    "sources": StateFile("sources.json", list),
 }
 
 # Each state file's old place, relative to the project, by its name in DIRNAME.

@@ -1,5 +1,5 @@
-"""The ctrl+K palette's search: one question asked of projects, the catalog, every project's
-frame sets, the library and the saved prompts, answered a few of each kind, best match first."""
+"""The ctrl+K palette's search: one question asked of the games, the open game's catalog, frame
+sets, library and saved prompts, answered a few of each kind, best match first."""
 
 from __future__ import annotations
 
@@ -26,24 +26,23 @@ def test_an_empty_question_has_no_hits(bare_workbench):
     assert search(bare_workbench.base, "  ") == []
 
 
-def test_frame_sets_of_every_project_are_found_open_or_not(bare_workbench, tmp_path):
+def test_frame_sets_of_the_open_game_are_found_and_another_games_are_not(bare_workbench, tmp_path):
     paths = two_projects(bare_workbench, tmp_path)
 
     hits = search(bare_workbench.base, "walk")
 
     sets = [h for h in hits if h["kind"] == "frameset"]
-    assert {(h["id"], h["project"]) for h in sets} == {
-        ("forest-walk", paths["forest"]), ("meadow-walk", paths["meadow"]),
-    }
-    assert all("3 frames" in h["detail"] for h in sets)
+    assert [(h["id"], h["project"]) for h in sets] == [("forest-walk", paths["forest"])]
+    assert "3 frames" in sets[0]["detail"]
 
 
-def test_projects_and_their_sets_come_in_that_order(bare_workbench, tmp_path):
+def test_games_and_the_open_games_sets_come_in_that_order(bare_workbench, tmp_path):
     two_projects(bare_workbench, tmp_path)
 
-    hits = search(bare_workbench.base, "meadow")
-
-    assert [(h["kind"], h["label"]) for h in hits] == [("project", "meadow"), ("frameset", "meadow-walk")]
+    assert [(h["kind"], h["label"]) for h in search(bare_workbench.base, "forest")] == [
+        ("project", "forest"), ("frameset", "forest-walk")]
+    # Another game is found by its name, to switch to; its sets wait until it is open.
+    assert [(h["kind"], h["label"]) for h in search(bare_workbench.base, "meadow")] == [("project", "meadow")]
 
 
 def test_catalog_characters_are_found_by_name(workbench):
