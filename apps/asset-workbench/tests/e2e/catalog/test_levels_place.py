@@ -94,3 +94,35 @@ def test_a_tile_layer_is_painted_from_the_areas_tileset_filled_and_undone(workbe
     expect(page.locator(".lv-saved")).to_have_text("saved")
     page.wait_for_timeout(700)
     assert len(saved_level(workbench, area_id)["tiles"][0]["cells"]) == len(painted["cells"])
+
+
+def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(workbench, page, tmp_path):
+    built(workbench)
+    game = tmp_path / "fox-quest"
+    game.mkdir()
+    (game / "project.godot").write_text("config_version=5\n", encoding="utf-8")
+    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave"})
+    area_id = made["area_id"]
+    post_json(workbench.base, "/levels/save", {"area_id": area_id, "markers": [{"name": "spawn", "x": 32, "y": 288}]})
+    page.goto(workbench.base + f"/#/levels?level={area_id}")
+
+    page.get_by_role("button", name="export to Godot").click()
+    dialog = page.get_by_role("dialog", name="export to Godot")
+    expect(dialog.get_by_text("Nothing to show until the folder is a Godot game.")).to_be_visible()
+    dialog.get_by_placeholder("paste a path, or browse").fill(str(game))
+    rows = dialog.get_by_role("table", name="files to write").locator("tbody tr")
+    expect(rows.first).to_contain_text("levels/moss_cave/moss_cave.tscn")
+    expect(rows.first).to_contain_text("new")
+    dialog.get_by_role("button", name="export 1 file").click()
+    expect(dialog).to_be_hidden()
+    assert 'name="Spawn" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(encoding="utf-8")
+
+    # The live link writes each save straight into the game.
+    page.get_by_role("button", name="export to Godot").click()
+    dialog.get_by_text("write every save into the game").click()
+    expect(page.locator(".lv-head").get_by_role("button", name="● live · Godot")).to_be_visible()
+    dialog.get_by_role("button", name="cancel").click()
+    page.get_by_role("button", name="marker").click()
+    expect(page.locator(".lv-saved")).to_have_text("saved")
+    page.wait_for_timeout(800)
+    assert 'name="Exit" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(encoding="utf-8")

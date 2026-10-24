@@ -80,9 +80,86 @@ Level:
     tiles:
       type: array
       items: {$ref: '#/LevelTileLayer'}
+    export:
+      $ref: '#/LevelExport'
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, area_id, w, h, view_w, view_h, tile, actor_h, sprites, markers, tiles, created, updated]
+  required: [id, area_id, w, h, view_w, view_h, tile, actor_h, sprites, markers, tiles, export, created, updated]
+
+LevelExport:
+  type: object
+  description: >-
+    Where the level goes in the game: the Godot project's folder (blank until chosen or exported
+    to), and whether every save writes it there (the live link; never on without a folder).
+  properties:
+    folder: {type: string}
+    live: {type: boolean}
+  required: [folder, live]
+
+LevelSaved:
+  allOf:
+    - $ref: '#/Level'
+    - type: object
+      properties:
+        exported:
+          description: >-
+            With the live link on: what the save wrote into the game (files changed in Godot are
+            left), or why nothing could be.
+          oneOf:
+            - $ref: '#/LevelWritten'
+            - type: object
+              properties:
+                error: {type: string}
+              required: [error]
+
+LevelExportPlan:
+  type: object
+  description: >-
+    What writing the level into the game does to each file under the game's folder: `new`, an
+    `update` of what the workbench wrote before, `unchanged`, or `changed` in Godot since. The scene
+    comes first. `held` is what the level holds that does not go, and why.
+  properties:
+    folder: {type: string}
+    scene: {type: string, description: 'The scene as Godot names it (res://levels/<level>/<level>.tscn).'}
+    rows:
+      type: array
+      items:
+        type: object
+        properties:
+          path: {type: string}
+          size: {type: integer}
+          state: {type: string, enum: [new, update, unchanged, changed]}
+        required: [path, size, state]
+    counts:
+      type: object
+      properties:
+        new: {type: integer}
+        update: {type: integer}
+        unchanged: {type: integer}
+        changed: {type: integer}
+      required: [new, update, unchanged, changed]
+    held:
+      type: array
+      items:
+        type: object
+        properties:
+          name: {type: string}
+          why: {type: string}
+        required: [name, why]
+  required: [folder, scene, rows, counts, held]
+
+LevelWritten:
+  allOf:
+    - $ref: '#/LevelExportPlan'
+    - type: object
+      properties:
+        written:
+          type: array
+          items: {type: string}
+        stopped:
+          type: boolean
+          description: True when a file changed in Godot stopped the write (conflicts `ask`); nothing was written.
+      required: [written, stopped]
 
 SlotDrawing:
   type: object
@@ -265,6 +342,11 @@ LevelBody:
     tiles:
       type: array
       items: {$ref: '#/LevelTileLayerBody'}
+    export:
+      type: object
+      properties:
+        folder: {type: string}
+        live: {type: boolean}
   required: [area_id]
 
 NewLevelBody:
@@ -297,3 +379,14 @@ LevelTileLayerBody:
         type: array
         items: {type: integer}
   required: [name]
+
+LevelWriteBody:
+  type: object
+  properties:
+    area_id: {type: string}
+    folder: {type: string, description: "The Godot project's folder, the one holding project.godot."}
+    conflicts:
+      type: string
+      enum: [ask, keep, replace]
+      description: A file changed in Godot stops the write (ask), is left (keep) or is written over (replace).
+  required: [area_id, folder]

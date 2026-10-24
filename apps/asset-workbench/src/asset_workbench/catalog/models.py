@@ -248,6 +248,12 @@ class LevelTileLayerBody(BaseModel):
     solid: list[list[int]] = []
 
 
+class LevelExportBody(BaseModel):
+    # The Godot game's folder (the one holding project.godot); `live` writes the level there on every save.
+    folder: str = ""
+    live: bool = False
+
+
 class LevelBody(BaseModel):
     area_id: str
     w: int | None = None
@@ -260,6 +266,7 @@ class LevelBody(BaseModel):
     sprites: list[LevelSpriteBody] | None = None
     markers: list[LevelMarkerBody] | None = None
     tiles: list[LevelTileLayerBody] | None = None
+    export: LevelExportBody | None = None
 
 
 class NewLevelBody(BaseModel):
@@ -269,3 +276,10 @@ class NewLevelBody(BaseModel):
     w: int | None = None
     h: int | None = None
     tile: int | None = None
+
+
+class LevelWriteBody(BaseModel):
+    area_id: str
+    folder: str
+    # What to do with a file changed in Godot since the workbench wrote it: write nothing (ask), leave it (keep), or replace it.
+    conflicts: str = "ask"

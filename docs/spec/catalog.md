@@ -389,7 +389,7 @@ scene), in `catalog/db/scene.py`. All three are in `TABLES`, so a dump carries t
 
 `backgrounds` gains `scroll` (`FLOAT`, nullable). `levels` (unique `area_id`, cascading with the
 area) holds `w`, `h`, `view_w`, `view_h`, `tile`, `actor_h` and `doc` (`TEXT`, JSON:
-`{sprites, markers, tiles}`), in `catalog/db/level.py`; it is in `TABLES`, so a dump carries it.
+`{sprites, markers, tiles, export}`), in `catalog/db/level.py`; it is in `TABLES`, so a dump carries it.
 Nothing queries inside `doc`: the levels place reads and writes it whole. A sprite whose slot is
 removed keeps its place with `animation_id` null (a save turns an unknown slot into null).
 

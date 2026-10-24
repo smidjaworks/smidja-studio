@@ -16,7 +16,9 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   `Dialog` (name, kind, layer preset, width, height, tile) that makes the area, applies the preset (one
   background per layer, status missing) and saves its level; the editor opens on it.
 - The **editor** (`panels/level_editor.js`, `?level=<area id>`): a head (back to *levels*, the name,
-  size, screens, tile, and *saved* / *saving…* / *not saved*), then three columns.
+  size, screens, tile, *saved* / *saving…* / *not saved*, and *export to Godot*, which reads
+  *● live · Godot* in green while the live link is on, amber when its last write failed), then three
+  columns.
   - Left: **layers** front to back (an eye hides one in the page only; the detail is its scroll, or
     *no picture*), **tiles** (`+ tile layer`: *ground*, then *platforms*, *decor*, on the area's first
     tileset, solid; an eye; the detail is its cell count), **sprites** (`+ sprite` opens a `Drawer` listing every slot with a sheet: its first
@@ -52,6 +54,14 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a step across the edge much bigger than the steps just inside either tile is a seam, outlined amber
   on the selected layer (on every layer when none is) and counted in the inspector. A tileset whose
   pixels cannot be read is painted without the check.
+- **Export to Godot** (`panels/level_export.js`, a wide `Dialog` in the catalog game export's
+  layout): the game folder (`FolderField`; the level's own, else the catalog game export's), the scene
+  it makes, the **live link** (`Switch`, shown once the folder is a Godot game), and *what will be
+  written*: a row per file (path, size, *new*, *update*, *unchanged*, *changed in Godot*), the scene
+  first. Files changed in Godot are said so with a `Segmented` *keep Godot's* / *replace*; *not going*
+  lists what stays behind and why. *export N files* writes; *nothing to write* when all is unchanged.
+  With the link on, every save writes the level, never over a file changed in Godot; a failed live
+  write is a warning toast.
 - **Undo**: Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) and the two buttons step through the level's changes,
   up to 100; typing in a field is one step, a drag or a stroke is one. A layer's scroll and repeat are
   its background's, saved at once, and not undone here.
@@ -66,6 +76,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   tileset, its own pixels; drawn `tile` px in the level), `collision` (`solid`, `one_way`, `none`),
   `cells` (`[x, y, tile x, tile y]`, once per cell, kept row by row; the last sent for a cell wins)
   and `solid` (`[tile x, tile y]`). At most 16 layers and 200 000 cells in a level.
+- `export` is `{folder, live}`: the Godot game's folder (remembered by an export) and the live link,
+  never on without a folder.
 - A sprite keeps `animation_id`, `name`, `x`, `y`, `scale`, `flip`. A slot removed later leaves the
   sprite where it was, pointing at nothing (a save turns an unknown slot into null; it is not refused).
 - **Size in the level.** A sprite is drawn `actor_h / standing height × scale` game pixels per sheet
@@ -87,7 +99,10 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
 `web/routes/levels.py`, prefix `/levels`: `overview.json` (cards and the presets), `level.json?area=`
 (the area, the level or its defaults with `id` null, layers, sprites with their slots and drawings,
 every slot with a sheet), `POST save` (numbers sent change; `sprites` / `markers` / `tiles` sent replace
-the list), `POST new` (area + preset + level). A layer's scroll goes through `/catalog/backgrounds/save`.
+the list; with the live link on, the level is then written and `exported` says what was written or
+the error), `POST new` (area + preset + level), `POST export/plan` (each file's state, what is held
+back; writes nothing), `POST export` (writes, `conflicts` ask / keep / replace; remembers the folder).
+A layer's scroll goes through `/catalog/backgrounds/save`.
 Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
 
 ## Code map
@@ -95,12 +110,17 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   inspectors, slot drawer, undo), `static/panels/level_canvas.js` (`LevelCanvas`, `ScreenStrip`,
   `spriteScale`, `spriteRect`, painting), `static/panels/level_tiles.js` (`useTileset`, `seams`, the
   paint tools `stampAt` / `boxOf` / `fillFrom` / `eraseAt`, `TileLayerCanvas`, `TilePalette`),
-  `static/lib/api.js` (`levels`), `IconLevel`
-- `services/levels.py` (`drawing`, `slot_info`, `layers`, `view`, `overview`), `catalog/repository/
+  `static/panels/level_export.js` (`LevelExportDialog`, `exportFolder`), `static/lib/api.js`
+  (`levels`), `IconLevel`
+- `services/levels.py` (`drawing`, `slot_info`, `layers`, `view`, `overview`),
+  `services/level_export.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`), and in
+  sprite-packer `godot_scene.py` (`godot_level_scene`, `godot_tileset`, `tile_map_data`), `catalog/repository/
   catalog.py` (`level`, `save_level`, `_level_tiles`), `catalog/db/level.py`, migration `0016_levels.py`
 - Tests: `tests/catalog/test_levels.py` (routes, defaults, lists kept and replaced, removed slot and
   area, tile layers and their refusals, refusals, drawing from an atlas),
-  `tests/e2e/catalog/test_levels_place.py` (make, sprite, marker, drag, card; paint a row, fill, undo).
+  `tests/catalog/test_level_export.py` (plan, write, the scene's nodes, changed files kept or
+  replaced, the live link, refusals), `tests/e2e/catalog/test_levels_place.py` (make, sprite, marker,
+  drag, card; paint a row, fill, undo; export and the live link).
 
 ## Decisions and open
 - Canvas 2026-10-24 (https://claude.ai/artifact/7qqafGHjtDRHsr8Py29Cs5), boards L1–L8. The user
@@ -113,5 +133,14 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   status, a picture link and tags like any other), not a sheet's tiles mode. The edge check runs in
   the page on the tileset's pixels. Not built from L4: terrain (auto-picked edge tiles), z order,
   *make one from a sheet…* / *render a tileset…*, Tiled `.tsx` / `.tmx`.
-- Not yet: patrol paths, a placed catalog Scene, the edit/play/budget switch, the export. The
+- Godot export (L8, step 3): the level goes under `levels/<level>/` in the game (scene, backgrounds,
+  tiles, sprites), self-contained, with a ledger `.workbench.json` of what was written by hash (Godot
+  skips dot-files). Godot 4.3+ nodes only: `Parallax2D` (a `Sprite2D` scaled to the level's height,
+  `repeat_size` when the background repeats), `TileMapLayer` (scaled tile / src) with a `TileSet` per
+  layer (square shapes on solid tiles, `one_way` for one-way), `AnimatedSprite2D` (offset so the pivot
+  is on the node, mirrored when flipped), `Marker2D`, a `Camera2D` held to the level. Only approved
+  slots go. A changed file is never overwritten without *replace*; L8's *add mine as _2* became
+  *keep Godot's*. Not built from L8: *open in Godot*, packing per budget, a Tiled `.tmx`, writing
+  when a slot the level uses is approved in the catalog (only the level's own saves write).
+- Not yet: patrol paths, a placed catalog Scene, the edit/play/budget switch. The
   layers-apart and seams views of L3 are not built; the eye and the strip stand in for them.

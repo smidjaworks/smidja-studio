@@ -364,6 +364,10 @@ export const levels = {
   level: (area) => getJson("/levels/level.json" + query({ area })),
   save: (body) => postJson("/levels/save", body),
   make: (body) => postJson("/levels/new", body),
+  // Into a Godot game: what a write would do to each file, and the write (`conflicts`: keep or replace
+  // a file changed in Godot). A save with the live link on also writes, and says so as `exported`.
+  exportPlan: (body) => postJson("/levels/export/plan", body),
+  export: (body) => postJson("/levels/export", body),
 };
 
 // The disk place: what every project takes, and the prune plan (rules and their items).

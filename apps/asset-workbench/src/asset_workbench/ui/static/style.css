@@ -3063,6 +3063,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .lv-form { display: flex; flex-direction: column; gap: 12px; }
 .lv-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .lv-form-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* The inspector is too narrow for two number fields side by side: 1920 showed as 19. */
+.lv-inspect .lv-form-row { grid-template-columns: minmax(0, 1fr); }
 .lv-form .knob, .lv-inspect .knob { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 
 .lv-editor { min-height: 0; }
@@ -3133,3 +3135,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   background-size: var(--cell) var(--cell); }
 .lv-pal-pick { position: absolute; pointer-events: none; outline: 2px solid var(--accent-brand); outline-offset: -1px; z-index: 1; }
 .lv-pal-solid { position: absolute; pointer-events: none; background: repeating-linear-gradient(45deg, rgba(229, 176, 74, .55) 0 2px, transparent 2px 5px); }
+.lv-head .btn.small { margin-left: 12px; align-self: center; }
+.lv-live { color: var(--accent-ok); border-color: var(--accent-ok); }
+.lv-live.warn { color: var(--accent-warn); border-color: var(--accent-warn); }
+.lv-held { display: flex; flex-direction: column; gap: 4px; }
+.game-side .hint.warn { color: var(--accent-warn); }

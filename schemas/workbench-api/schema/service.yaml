@@ -406,6 +406,10 @@ paths:
     $ref: ./paths/levels@save.yaml
   /levels/new:
     $ref: ./paths/levels@new.yaml
+  /levels/export/plan:
+    $ref: ./paths/levels@export@plan.yaml
+  /levels/export:
+    $ref: ./paths/levels@export.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
   /build/frames/open:
