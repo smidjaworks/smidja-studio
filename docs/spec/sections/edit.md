@@ -14,7 +14,8 @@ PNG per frame, which pack and animate read next.
 - **Tool rail** (left): hand `h`, restore brush `b`, eraser `e`, colour brush `c`, magic wand
   `w`, lasso `l`, pencil `p`, picker `i`, anchors `a`. Space holds the hand, the middle button pans
   under any tool, alt turns the eraser into the restore brush and the pencil and the colour brush
-  into the picker, `[ ]` resize the brush.
+  into the picker, `[ ]` resize the brush. The colour brush paints on the paint layer; the eraser
+  and the restore brush fade that paint as well as changing the mask, so painted pixels erase too.
 - **Pixel tools**: the pencil lays down whole pixels, 1 to 4 wide (options bar: size, colour,
   draw / erase), with a straight line between the pointer's samples; the right button erases. The
   picker takes the colour of a pixel. Their pointer is a square on the pixel they act on.
