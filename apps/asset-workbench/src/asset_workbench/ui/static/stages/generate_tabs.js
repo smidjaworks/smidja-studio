@@ -8,7 +8,7 @@
 
 import { html } from "../lib/html.js";
 import { MenuButton } from "../ui/components.js";
-import { IconChevronDown, IconPlus, IconX } from "../ui/icons.js";
+import { IconChevronDown, IconPlus, IconRing, IconX } from "../ui/icons.js";
 import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import { plural } from "../lib/format.js";
 
@@ -38,16 +38,6 @@ export function tabStatus(line, id) {
   }
   const waiting = mine.filter((e) => e.state === "waiting").length;
   return waiting ? { waiting } : null;
-}
-
-function Ring({ done, total }) {
-  const length = 2 * Math.PI * 5.5;
-  const part = total ? Math.min(1, done / total) : 0;
-  return html`<svg class="rt-ring" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-    <circle cx="7" cy="7" r="5.5" fill="none" stroke-width="2" class="rt-ring-track"></circle>
-    <circle cx="7" cy="7" r="5.5" fill="none" stroke-width="2" class="rt-ring-done"
-      stroke-dasharray=${`${part * length} ${length}`} transform="rotate(-90 7 7)"></circle>
-  </svg>`;
 }
 
 // Pipelines offered for a new tab: the image, video and audio ones no open tab uses, a few of each.
@@ -94,7 +84,8 @@ export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, on
         title=${t.pipeline ? `${name}${task ? " · " + task : ""} (${fileName(t.pipeline)})` : "no pipeline chosen yet"}>
         <button type="button" class="rt-open" aria-pressed=${on} onClick=${() => !on && onOpen(t.id)}>
           ${status && status.running
-            ? html`<${Ring} done=${status.done} total=${status.total} />`
+            ? html`<${IconRing} className="rt-ring" size=${14} spin=${!status.total}
+                percent=${status.total ? (100 * status.done) / status.total : 0} />`
             : html`<span class="rt-kind" aria-hidden="true">${kind && html`<${PipelineIcon} type=${kind} size=${12} />`}</span>`}
           <b class="rt-name">${name}</b>
           ${task && html`<span class="rt-task">· ${task}</span>`}
