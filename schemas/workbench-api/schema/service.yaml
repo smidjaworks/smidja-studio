@@ -410,6 +410,8 @@ paths:
     $ref: ./paths/levels@export@plan.yaml
   /levels/export:
     $ref: ./paths/levels@export.yaml
+  /levels/budget.json:
+    $ref: ./paths/levels@budget.json.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
   /build/frames/open:

@@ -267,6 +267,7 @@ class LevelBody(BaseModel):
     markers: list[LevelMarkerBody] | None = None
     tiles: list[LevelTileLayerBody] | None = None
     export: LevelExportBody | None = None
+    budget_mb: int | None = None
 
 
 class NewLevelBody(BaseModel):

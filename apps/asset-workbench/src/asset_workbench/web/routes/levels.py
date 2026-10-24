@@ -11,7 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from ...catalog.models import LevelBody, LevelWriteBody, NewLevelBody
-from ...services import level_export, levels
+from ...services import level_budget, level_export, levels
 from ...services.catalog_links import link_check
 from ...services.catalog_service import CatalogService
 from ...services.gallery_service import GalleryService
@@ -50,6 +50,18 @@ def _files(service: CatalogService, registry: Registry, gallery: GalleryService,
     snapshot = service.snapshot()
     return level_export.files_for(snapshot, service.level(area_id), area_id,
                                   level_export.picture_files(registry, gallery), gallery.entry)
+
+
+@router.get("/budget.json")
+def budget(
+    area: str,
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """What the level loads in memory, biggest first, against its budget."""
+    return level_budget.budget(service.snapshot(), service.level(area), area,
+                               level_export.picture_files(registry, gallery), gallery.entry)
 
 
 @router.post("/save")

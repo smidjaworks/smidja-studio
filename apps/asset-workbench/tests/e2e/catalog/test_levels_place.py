@@ -157,3 +157,23 @@ def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_f
     expect(page.get_by_role("group", name="mode").get_by_role("button", name="edit")).to_have_attribute("aria-pressed", "true")
     # Playing changed nothing.
     assert get_json(workbench.base, f"/levels/level.json?area={area_id}")["level"]["markers"][0]["x"] == 100
+
+
+def test_budget_mode_weighs_what_the_level_loads_and_keeps_its_budget(workbench, page):
+    goblin, _ = built(workbench)
+    slot = next(a for a in get_json(workbench.base, "/catalog.json")["animations"] if a["character_id"] == goblin and a["sheet_ref"])
+    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave"})
+    area_id = made["area_id"]
+    post_json(workbench.base, "/levels/save", {"area_id": area_id, "sprites": [{"animation_id": slot["id"], "x": 100, "y": 300}]})
+    page.goto(workbench.base + f"/#/levels?level={area_id}")
+    page.get_by_role("group", name="mode").get_by_role("button", name="budget").click()
+
+    expect(page.locator(".lv-budget-total")).to_contain_text("of a 32 MB budget")
+    expect(page.locator(".lv-budget-total .chip")).to_contain_text("fits")
+    expect(page.get_by_role("table", name="biggest costs").locator("tbody tr")).to_have_count(1)
+    field = page.locator(".lv-inspect").get_by_label("budget", exact=True)
+    field.fill("8")
+    expect(page.locator(".lv-budget-total")).to_contain_text("of a 8 MB budget")
+    expect(page.locator(".lv-saved")).to_have_text("saved")
+    page.wait_for_timeout(700)
+    assert get_json(workbench.base, f"/levels/level.json?area={area_id}")["level"]["budget_mb"] == 8

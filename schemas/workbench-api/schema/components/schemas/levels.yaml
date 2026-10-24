@@ -82,9 +82,12 @@ Level:
       items: {$ref: '#/LevelTileLayer'}
     export:
       $ref: '#/LevelExport'
+    budget_mb:
+      type: integer
+      description: What the level may keep in memory, in MB (32 until set).
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, area_id, w, h, view_w, view_h, tile, actor_h, sprites, markers, tiles, export, created, updated]
+  required: [id, area_id, w, h, view_w, view_h, tile, actor_h, sprites, markers, tiles, export, budget_mb, created, updated]
 
 LevelExport:
   type: object
@@ -193,6 +196,41 @@ SlotDrawing:
       items: {type: integer}
     loop: {type: boolean}
   required: [image, sheet_w, sheet_h, frames, durations, loop]
+
+LevelBudget:
+  type: object
+  description: >-
+    What the level keeps in memory, four bytes a pixel: each drawn background, each tileset its
+    tile layers use, and each sheet its sprites play (a sheet shared by sprites once), biggest
+    first, against its budget.
+  properties:
+    budget_mb: {type: integer}
+    total: {type: integer, description: Bytes of every item.}
+    left: {type: integer, description: The budget in bytes less the total; below 0 when over.}
+    items:
+      type: array
+      items:
+        type: object
+        properties:
+          kind: {type: string, enum: [background, tileset, sheet]}
+          name: {type: string}
+          w: {type: integer}
+          h: {type: integer}
+          uses:
+            type: array
+            items: {type: string}
+            description: The tile layers or sprites that use it.
+          bytes: {type: integer}
+          smaller:
+            type: [integer, 'null']
+            description: >-
+              A sheet drawn under half its packed size: the bytes it would take packed at twice
+              the size the game draws it; else null.
+          game_scale: {type: number, description: "A sheet's: how much the game scales its frames, the biggest sprite's."}
+          frame_h: {type: integer, description: "A sheet's: its first frame's height."}
+          drawn_h: {type: integer, description: "A sheet with `smaller`: the height the game draws its frames."}
+        required: [kind, name, w, h, uses, bytes, smaller]
+  required: [budget_mb, total, left, items]
 
 LevelSlot:
   type: object
@@ -347,6 +385,7 @@ LevelBody:
       properties:
         folder: {type: string}
         live: {type: boolean}
+    budget_mb: {type: integer, minimum: 1, maximum: 65536}
   required: [area_id]
 
 NewLevelBody:
