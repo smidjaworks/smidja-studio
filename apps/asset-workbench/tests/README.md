@@ -26,6 +26,13 @@ has its own server on a free port and its own home, so the workers do not share 
 A browser test that fails on four workers and passes alone is timing under load, not a
 regression: rerun it alone (`uv run pytest path::test`) before chasing it, and fix the wait.
 
+What keeps a test cheap, in `conftest.py`: a new catalog or audit file starts as a copy of one
+migrated once per worker (`_copy_migrated_files`), and the server stops the moment it is asked
+(workbench-core's `LocalServer`; uvicorn alone waited about 0.2 s per test). The run goes at
+below-normal priority, Chrome included, so it takes the cores the desktop leaves:
+`AW_TEST_PRIORITY=normal` turns that off. `AW_TEST_WORKERS=2` sets `affected-tests.py`'s worker
+count when two runs share the machine.
+
 ### Running only what a change touches
 
 `python scripts/affected-tests.py` (from the repo root; standard library only) looks at what
