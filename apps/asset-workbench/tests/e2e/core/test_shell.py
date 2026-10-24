@@ -227,6 +227,7 @@ def test_old_workflow_links_and_the_old_step_names_still_open_their_step(workben
 
 def test_the_tabs_span_the_window_between_the_title_bar_and_the_rail(workbench, page):
     open_stage(page, workbench, "prompts")
+    expect(page.locator(".tabs .tab.on")).to_be_visible()  # measured once the tabs are in
     title, tabs, places = (page.locator(s).bounding_box() for s in (".title-bar", ".tabs-bar", ".places"))
     width = page.evaluate("document.documentElement.clientWidth")
 

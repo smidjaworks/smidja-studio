@@ -853,7 +853,7 @@ function App() {
       ${paletteOpen &&
       html`<${CommandPalette} onClose=${() => setPaletteOpen(false)} onOpen=${openHit} />`}
 
-      ${showSettings &&
+      ${showSettings && settings &&
       html`<${Settings} settings=${settings} tab=${settingsTab}
         onChanged=${(saved) => { setSettings(saved); recheckComfy(); }}
         onClose=${() => setShowSettings(false)} />`}
