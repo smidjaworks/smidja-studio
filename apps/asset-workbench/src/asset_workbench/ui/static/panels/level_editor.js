@@ -20,6 +20,7 @@ import { IconChevronLeft, IconPlus, IconRedo, IconUndo } from "../ui/icons.js";
 import { Loading } from "../ui/empty.js";
 import * as api from "../lib/api.js";
 import { LevelCanvas, ScreenStrip } from "./level_canvas.js";
+import { LevelExportDialog } from "./level_export.js";
 import { COLLISIONS, TILE_TOOLS, TILE_TOOL_KEYS, TilePalette, cellList, cellMap, seams, useTileset } from "./level_tiles.js";
 
 const NUMBERS = [
@@ -196,6 +197,9 @@ export function LevelEditor({ areaId, version, onBack }) {
   const [stamp, setStamp] = useState(null); // {tx, ty, w, h} of the tileset
   const [marking, setMarking] = useState(false);
   const [showSeams, setShowSeams] = useState(true);
+  const [exporting, setExporting] = useState(false);
+  // What the live link last did: null, or the save's `exported` (what was written, or an error).
+  const [written, setWritten] = useState(null);
   const [, setSteps] = useState(0); // redraws the undo buttons
   const history = useRef({ past: [], future: [], at: 0 });
   const viewRef = useRef(null);
@@ -222,7 +226,11 @@ export function LevelEditor({ areaId, version, onBack }) {
   const store = useDebounced((next) => {
     const { id, area_id, created, updated, ...rest } = next;
     api.levels.save({ area_id: areaId, ...rest })
-      .then(() => setSaved("saved"))
+      .then((answer) => {
+        setSaved("saved");
+        if (answer.exported) setWritten(answer.exported);
+        if (answer.exported?.error) showBanner(`not written to Godot: ${answer.exported.error}`, { kind: "warn" });
+      })
       .catch((error) => { setSaved("not saved"); showBanner(error, true); });
   }, 500);
   // `before` is kept as a step back; with `merge`, changes made in quick succession (typing a
@@ -350,6 +358,9 @@ export function LevelEditor({ areaId, version, onBack }) {
       <h1 class="lv-title">${data.area.name}</h1>
       <span class="hint">${data.area.kind} · ${level.w} × ${level.h} · ${plural(screens, "screen")} · ${level.tile} px tiles</span>
       <span class=${"hint lv-saved" + (saved === "not saved" ? " warn" : "")} role="status">${saved}</span>
+      <button type="button" class=${"btn small" + (level.export.live ? " lv-live" + (written?.error ? " warn" : "") : "")}
+        title=${level.export.live ? (written?.error ? `not written: ${written.error}` : `every save is written into ${level.export.folder}`) : ""}
+        onClick=${() => setExporting(true)}>${level.export.live ? "● live · Godot" : "export to Godot"}</button>
     </div>
     <div class="lv-body">
       <div class="lv-side" aria-label="what is in the level">
@@ -437,5 +448,7 @@ export function LevelEditor({ areaId, version, onBack }) {
       </div>
     </div>
     ${adding && html`<${SlotDrawer} slots=${slots} onPick=${addSprite} onClose=${() => setAdding(false)} />`}
+    ${exporting && html`<${LevelExportDialog} areaId=${areaId} level=${level} onClose=${() => setExporting(false)}
+      onExport=${(state) => { setWritten(null); setLevel((now) => ({ ...now, export: state })); }} />`}
   </div>`;
 }

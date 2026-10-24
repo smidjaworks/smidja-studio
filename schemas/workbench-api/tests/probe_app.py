@@ -327,6 +327,15 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/levels/save", body={"area_id": area["id"], "tiles": [{"name": "ground", "tileset_id": tiles["id"], "src": 32,
         "collision": "one_way", "cells": [[0, 21, 0, 0], [1, 21, 1, 0]], "solid": [[0, 0]]}]})
     s.call("POST", "/levels/save", body={"area_id": area["id"], "tiles": [{"name": "ground", "collision": "bouncy"}]})  # 400
+    game = Path(tempfile.mkdtemp())
+    (game / "project.godot").write_text("config_version=5\n", encoding="utf-8")
+    s.call("POST", "/levels/export/plan", body={"area_id": area["id"], "folder": str(game)})
+    s.call("POST", "/levels/export/plan", body={"area_id": area["id"], "folder": str(game.parent)})  # 400: no project.godot
+    s.call("POST", "/levels/export", body={"area_id": area["id"], "folder": str(game)})
+    s.call("POST", "/levels/save", body={"area_id": area["id"], "export": {"folder": str(game), "live": True}})
+    (game / "project.godot").unlink()
+    s.call("POST", "/levels/save", body={"area_id": area["id"], "export": {"folder": str(game), "live": True}})  # the live write's error
+    s.call("POST", "/levels/save", body={"area_id": area["id"], "export": {"folder": "", "live": False}})
     s.call("GET", "/levels/level.json", f"/levels/level.json?area={area['id']}")
     s.call("GET", "/levels/level.json", "/levels/level.json?area=nope")  # 404
     s.call("POST", "/levels/save", body={"area_id": area["id"], "tile": 1})  # 400

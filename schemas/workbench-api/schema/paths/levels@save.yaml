@@ -3,8 +3,9 @@ post:
   - Levels
   summary: Save a level
   description: >-
-    Makes the area's level, or changes it: the numbers sent, and each list sent (sprites, markers),
-    replaced whole; a list left out is kept. A sprite whose slot is gone is kept with no slot. A
+    Makes the area's level, or changes it: the numbers sent, and each list sent (sprites, markers,
+    tiles), replaced whole; a list left out is kept. With the level's live link on, it is then
+    written into the game, and `exported` says what was written or why nothing could be. A sprite whose slot is gone is kept with no slot. A
     number out of its range, a sprite's scale outside 0.05 to 20 or a marker without a name is
     refused and nothing changes.
   operationId: saveLevel
@@ -20,7 +21,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/levels.yaml#/Level
+            $ref: ../components/schemas/levels.yaml#/LevelSaved
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

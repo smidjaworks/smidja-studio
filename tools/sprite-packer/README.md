@@ -251,6 +251,13 @@ sheet; `write_exports(atlas, "sheet.png", ["aseprite"])` writes them later from
 an atlas already on disk, and `godot_sprite_frames`, `aseprite_json` and
 `unity_meta` return the text without writing anything.
 
+A whole 2D level goes to Godot 4.3+ as text too, from plain dicts (nothing is read or written):
+`godot_tileset("res://tiles/woods.png", (16, 16), (6, 4), solid=[[0, 0]])` is a `TileSet` of one
+atlas, the `solid` tiles with a square collision shape (`one_way=True`: stood on from above only); `godot_level_scene({...})` is a `.tscn` of
+`Parallax2D` layers (back to front), `TileMapLayer`s, `AnimatedSprite2D`s (each with a SpriteFrames
+`.tres` above), `Marker2D`s and a `Camera2D` held inside the level. `tile_map_data(cells)` is the
+bytes a `TileMapLayer` keeps its cells in; the module's docstring has the dict's shape.
+
 `write_sheet(..., frame_data={"walk_0": {...}})` keeps whatever you hand it for a frame (its file stem)
 in the atlas, under that frame's `data`: pivots, hit boxes, anything an engine loader wants.
 

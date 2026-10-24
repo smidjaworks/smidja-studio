@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Levels
+  summary: Export a level to Godot
+  description: >-
+    Writes the level's scene, its backgrounds, tilesets and the approved sprites' sheets under
+    levels/<level>/ in the game, keeps a ledger of what it wrote, and remembers the folder on the
+    level. A file changed in Godot since the workbench wrote it stops the write (conflicts ask), is
+    left (keep) or is written over (replace).
+  operationId: exportLevel
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/levels.yaml#/LevelWriteBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelWritten
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

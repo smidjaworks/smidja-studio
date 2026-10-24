@@ -741,6 +741,7 @@ class CatalogRepository:
             doc = {}
         for key in ("sprites", "markers", "tiles"):
             data[key] = doc.get(key) or []
+        data["export"] = {"folder": "", "live": False, **(doc.get("export") or {})}
         return data
 
     def level(self, area_id: str) -> dict:
@@ -776,6 +777,11 @@ class CatalogRepository:
             doc["markers"] = self._level_markers(data["markers"])
         if data.get("tiles") is not None:
             doc["tiles"] = self._level_tiles(area_id, data["tiles"], item.tile)
+        if data.get("export") is not None:
+            folder = str(data["export"].get("folder") or "").strip()
+            if len(folder) > 1024:
+                raise ValueError("the game folder is at most 1024 characters")
+            doc["export"] = {"folder": folder, "live": bool(data["export"].get("live")) and bool(folder)}
         item.doc = json.dumps(doc, separators=(",", ":"))
         item.updated = now()
         self._s.add(item)

@@ -9,6 +9,7 @@ from .engines import (
     unity_meta,
     write_exports,
 )
+from .godot_scene import godot_level_scene, godot_tileset, node_name, tile_map_data
 from .images import Source, find_images, load, natural_key, trim_transparent
 from .layout import Box, Layout, Sprite, grid_layout, shelf_layout
 from .pixelsnap import detect_grid, detect_pixel_size, snap, snap_frames
@@ -28,16 +29,20 @@ __all__ = [
     "detect_pixel_size",
     "export_path",
     "find_images",
+    "godot_level_scene",
     "godot_sprite_frames",
+    "godot_tileset",
     "grid_layout",
     "load",
     "natural_key",
+    "node_name",
     "pack",
     "set_animations",
     "shelf_layout",
     "snap",
     "snap_frames",
     "snap_sources",
+    "tile_map_data",
     "trim_transparent",
     "unity_meta",
     "whole_sheet",

@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Levels
+  summary: Plan a level's export to Godot
+  description: >-
+    What writing the level into the Godot game would do to each file, and what is held back (a
+    sprite whose slot is not approved, has no sheet or is gone; a layer with no picture). Writes
+    nothing. A folder without project.godot is refused.
+  operationId: planLevelExport
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/levels.yaml#/LevelWriteBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelExportPlan
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
