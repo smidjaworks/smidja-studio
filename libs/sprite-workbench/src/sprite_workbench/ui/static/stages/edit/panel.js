@@ -11,9 +11,10 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, ColorBox, NumberField, Select, Slider, TextField } from "../../components.js";
+import { Check, ColorBox, NumberField, Segmented, Select, Slider, TextField } from "../../components.js";
 import { IconContrast, IconGrid } from "../../icons.js";
 import { Pills } from "./pills.js";
+import { MODES } from "./select.js";
 import { SHAPES, boundsOf, countOf, entryOf, isConvex, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
 import { plural } from "../../format.js";
 
@@ -138,6 +139,59 @@ function BackgroundSection({
         <${IconGrid} size=${15} />
       </button>
     </div>
+  <//>`;
+}
+
+// The selection: a rule picks pixels on this frame or the checked ones, then one action works on
+// them all, or the tools paint inside them only. Folded it says how many pixels are held.
+// What each rule takes is its pill's title (select.js has the arithmetic).
+function SelectionSection({
+  select, setSelect, count, outline, target, hasFrame, colour, setColour, palette, onSelect, onInvert, onNone, onAct,
+  open, onToggle,
+}) {
+  const [more, setMore] = useState(false);
+  const mismatch = select.mode === "mismatch";
+  const summary = count ? `${count} px · ${select.mode}` : `none · ${select.mode} ${select.width}px`;
+  const none = !count;
+  const act = (kind, label, title) =>
+    html`<button type="button" class="btn tonal small" disabled=${none} title=${title} onClick=${() => onAct(kind)}>${label}</button>`;
+  return html`<${Section} title="selection" summary=${summary} open=${open} onToggle=${onToggle} className="selection-section">
+    <${Segmented} className="pills" label="select" value=${select.mode} options=${MODES} onChange=${(mode) => setSelect({ mode })} />
+    <${Range} label="width" unit="px" min="1" max="8" value=${select.width} onInput=${(width) => setSelect({ width })} />
+    ${mismatch &&
+      html`<${Range} label="tolerance" title="how unlike the pixel further in an edge pixel must be (a Lab distance)"
+        min="1" max="100" value=${select.tolerance} onInput=${(tolerance) => setSelect({ tolerance })} />
+      <div class="selection-keep">
+        <${Check} label="keep outline colour" checked=${select.keepOutline}
+          title="never take the edge's commonest colour: a drawn outline is always unlike the fill"
+          onChange=${(e) => setSelect({ keepOutline: e.currentTarget.checked })} />
+        ${select.keepOutline && outline &&
+          html`<span class="panel-meta" title="the colour kept out"><i class="selection-swatch" style=${`background:${outline}`}></i>${outline}</span>`}
+      </div>`}
+    <div class="action-row">
+      <button class="btn filled small grow" disabled=${!hasFrame} onClick=${onSelect}>select on ${target}</button>
+      <button type="button" class="btn tonal small" disabled=${!hasFrame} title="select what is not selected" onClick=${onInvert}>invert</button>
+      <button type="button" class="btn tonal small" disabled=${none} title="drop the selection (Esc)" onClick=${onNone}>none</button>
+    </div>
+    <div class="selection-acts" role="group" aria-label="on the selection">
+      ${act("erase", "erase", "clear the selected pixels (Del)")}
+      ${act("fill", "fill", "paint the selected pixels the colour, whole")}
+      ${act("recolour", "recolour", "the colour's hue on the selected pixels, their lightness kept")}
+      ${act("darker", "darker", `${select.shade}% of the way to black`)}
+      ${act("lighter", "lighter", `${select.shade}% of the way to white`)}
+      <${ColorBox} label="fill and recolour colour" value=${colour} palette=${palette} onInput=${(e) => setColour(e.currentTarget.value)} />
+    </div>
+    <div class="selection-keep">
+      <${Check} label="tools paint inside it only" checked=${select.limit}
+        title="the brushes, the pencil and the magic eraser leave unselected pixels alone"
+        onChange=${(e) => setSelect({ limit: e.currentTarget.checked })} />
+      <button type="button" class="fold-more" aria-expanded=${more} title="how far darker and lighter go" onClick=${() => setMore(!more)}>
+        <span class="fold-chev" aria-hidden="true">▸</span>${more ? "less" : `step ${select.shade}%`}
+      </button>
+    </div>
+    ${more &&
+      html`<${Range} label="step" unit="%" title="how far darker and lighter go toward black or white" min="5" max="60"
+        value=${select.shade} onInput=${(shade) => setSelect({ shade })} />`}
   <//>`;
 }
 
@@ -421,6 +475,7 @@ function HistorySection({ frame, onJump, open, onToggle }) {
 // props as `parts[id]`, so a new section (a set operation) is one entry here and one part there.
 const SECTIONS = [
   { id: "background", Section: BackgroundSection },
+  { id: "selection", Section: SelectionSection },
   { id: "size", Section: SizeSection },
   { id: "anchors", Section: AnchorsSection },
   { id: "frames", Section: FramesSection },

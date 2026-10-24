@@ -599,6 +599,25 @@ canvas.pixels {
 }
 .hud-chip.batch { background: var(--rail-on-bg); border-color: var(--accent-brand); color: var(--rail-on-fg); font-family: var(--font-ui); }
 .hud-chip.readout { display: inline-flex; align-items: center; gap: 6px; }
+/* The selection (select.js): a tint over the pixels it holds, and how many it holds. */
+canvas.selection-tint {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: selection-pulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes selection-pulse { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { canvas.selection-tint { animation: none; } }
+.hud-chip.selected { border-color: #00aaff; color: #8fd3ff; }
+.selection-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-strong); vertical-align: -1px; margin-right: 4px; }
+.panel-body .check-row input { flex: none; width: auto; }
+.selection-section .pills { width: 100%; }
+.selection-section .pills button { flex: 1; }
+.selection-keep { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.selection-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .readout-swatch { width: 8px; height: 8px; border: 1px solid var(--text-tertiary); display: inline-block; }
 .hud-hint { font-size: 10px; color: var(--text-tertiary); }
 .zoom-box {
@@ -740,6 +759,8 @@ canvas.pixels {
 /* A section that folds: the head is a button, and says what the section is set to. */
 .fold-head {
   width: 100%;
+  padding-top: 5px;
+  padding-bottom: 5px;
   gap: 6px;
   border: none;
   background: none;

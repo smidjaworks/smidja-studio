@@ -48,6 +48,9 @@ export const SETTINGS = {
   pickerClose: 12,
   tolerance: 30,
   contiguous: true,
+  // The selection (select.js): the rule that picks pixels, how far a darker/lighter step goes (percent),
+  // and whether the tools paint inside the selection only.
+  select: { mode: "band", width: 1, tolerance: 20, keepOutline: true, shade: 20, limit: false },
   // The panel section open ("" when all are folded), and whether background's
   // seldom-touched knobs are shown.
   section: "background",
@@ -78,14 +81,15 @@ let recalled = false;
 export function recallSettings() {
   if (recalled) return SETTINGS;
   recalled = true;
-  const { tool, bg, resize, character, anchors, ...rest } = SETTINGS;
-  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null });
-  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, ...kept } = saved;
+  const { tool, bg, resize, character, anchors, select, ...rest } = SETTINGS;
+  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null, select: null });
+  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, select: savedSelect, ...kept } = saved;
   Object.assign(SETTINGS, kept);
   SETTINGS.bg = layOver(bg, savedBg);
   SETTINGS.resize = layOver(resize, savedResize);
   SETTINGS.character = layOver(character, savedCharacter);
   SETTINGS.anchors = layOver(anchors, savedAnchors);
+  SETTINGS.select = layOver(select, savedSelect);
   return SETTINGS;
 }
 
@@ -268,8 +272,8 @@ export function recordStroke(frame, label, layer, rect, before) {
   });
 }
 
-// A finished pencil stroke over `rect`, which can change both layers; `before` is the whole of
-// each as they were when it began.
+// A finished pencil stroke, or an action on the selection (select.js), over `rect`, which can
+// change both layers; `before` is the whole of each as they were when it began.
 export function recordPixels(frame, label, rect, before) {
   const slice = (layers) => ({
     mask: sliceRect(layers.mask, frame.width, rect, 1),

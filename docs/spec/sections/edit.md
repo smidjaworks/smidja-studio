@@ -35,7 +35,7 @@ PNG per frame, which pack and animate read next.
   *saved size / source* toggle swaps the canvas for the frame at the size a save would write
   (`resized.js`).
 - **Panel** (right), a stack of folding sections, one open at a time, each folded head saying its
-  setting: **background**, **size**, **anchors**, **frames**, **history**; the save foot is
+  setting: **background**, **selection**, **size**, **anchors**, **frames**, **history**; the save foot is
   always there. The first save press writes, the second continues to the next step.
   - *background*: method (`smooth`, `pixel`, `checker`, `outline`, `halo`), key colour or auto,
     tolerance, soft edge, despill, defringe, border, grid / cell, and a folded set of
@@ -43,6 +43,10 @@ PNG per frame, which pack and animate read next.
     is an explicit action on this frame or on the checked batch. *Preview mask* shows the alpha.
     *Compare methods* swaps the canvas for the frame keyed every way, side by side, with linked
     zoom and pan; "use this" sets the panel to that method and keys the frames.
+  - *selection*: a rule picks pixels on this frame or the checked batch (worked out again on each),
+    see [Selection](#selection); then erase, fill, recolour, darker, lighter with the shared colour,
+    invert and none, and *tools paint inside it only*. *step* (behind its own more) is how far
+    darker and lighter go.
   - *size*: preset (source, art, a side, custom), fit (`pad`, `crop`, `stretch`), anchor
     (centre or feet), resample (`snap` by default, `nearest`, `smooth`), trim. *resize · new set*.
   - *anchors*: a list of marks with one inspector for the selected one; `+ add ▾`, `clear ▾`,
@@ -61,6 +65,26 @@ PNG per frame, which pack and animate read next.
   `smooth`), grow the cell, a before/after strip with feet aligned, and a tick per frame to force
   or keep it (a crouch stays short by being unticked). Makes a new set. Reached from the size strip
   or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
+
+## Selection
+`select.js`, pure functions over the frame as it shows (base, mask and paint composited); a pixel
+with any alpha is part of the sprite. Rules, each `width` (1-8) steps wide, 4-neighbour:
+- **band**: opaque pixels within `width` of see-through; the image's edge counts as see-through.
+- **mismatch**: band pixels unlike *every* pixel one step further in (Lab distance over
+  `tolerance`), the fringe or halo a key leaves. A drawn dark outline is always unlike the fill, so
+  **keep outline colour** (on by default) never takes the band's commonest colour; the panel shows
+  which colour that was.
+- **outside**: see-through pixels within `width` of the sprite (the image's edge is not), to fill
+  as a new outline.
+
+The selection is a 0/1 array on the frame record (`frame.selection`), drawn as a pulsing blue tint
+over the canvas, with a `N px selected` chip in the HUD that opens the section. Making, inverting or
+dropping it is not a history step; every action on it is one (`recordPixels`, both layers). Erase
+clears mask and paint as the pencil does; fill, recolour, darker and lighter write the paint layer
+at the pixel's own alpha (the mask is cleared under a pixel that is not whole, so its alpha stays);
+fill also covers see-through pixels. With *tools paint inside it only*, the brushes, the pencil and
+the magic eraser skip unselected pixels (`paint.js` `inside`). Del (or Backspace) erases the
+selection and Esc drops it, unless the tool in hand takes the key first (anchors).
 
 ## Anchors
 Per frame, in the frame's own pixels before any trim: a **pivot**, a **hurtbox**, a **hitbox**
@@ -104,7 +128,7 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 
 ## Code map
 - `sw-static/stages/edit/`: `index.js` (state, pointer and key work; the only file the host
-  imports), `store.js`, `pixels.js`, `toolbars.js`, `panel.js`, `filmstrip.js`,
+  imports), `store.js`, `pixels.js`, `select.js` (the selection's rules and actions), `toolbars.js`, `panel.js`, `filmstrip.js`,
   `sizestrip.js`, `resized.js`, `compare.js`, `anchors.js` (pure functions + the overlay), `pills.js` (a captioned `Segmented`)
 - `sw-static/stages/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
   colour, `wand.js`, `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
@@ -118,7 +142,7 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 - Tests: `libs/sprite-workbench/tests/{test_edit,test_resize,test_size,test_anchors}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
-  test_edit_tools}.py`.
+  test_edit_tools,test_edit_select}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a
@@ -146,6 +170,11 @@ only the mask and paint layers they leave.
   (`recordPixels`); erasing clears both. `[ ]` step the pencil through its sizes (1-4, its own
   `onKey`), where for the brushes they size the brush.
 - Background-removal method picker: dropdown (A) and compare grid (C) built; tiles (B) open.
+- Selection (canvas 2026-10-24): C, a fold in the panel, built; A (a select tool in the rail with a
+  floating action bar) and B (a selection menu in the options bar) not picked, nor the panel
+  redesigns P1-P3 (tabs, an icon dock, one scrolling inspector): the folds stay. Fold heads lost 4 px
+  so six fit with background open. Open: adding to or taking from a selection, and picking the
+  kept outline colour by hand.
 - Item history (lineage): A built; B, C open. See [gallery](gallery.md).
 - Colour picker: C (square + H/S/V sliders + the frame's colours) built as the shared
   `ColorBox`, drawn by hand rather than with iro.js, whose single SVG stack has no room for a

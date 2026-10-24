@@ -24,11 +24,11 @@ export default {
     const px = Math.floor(p.x);
     const py = Math.floor(p.y);
     if (px < 0 || py < 0 || px >= f0.width || py >= f0.height) return;
-    const { tolerance, contiguous } = ctx.live.current.settings;
+    const { tolerance, contiguous, select } = ctx.live.current.settings;
     const changed = [];
     for (const f of ctx.targetFrames()) {
       const before = f.mask.slice();
-      const rect = wand(f, px, py, tolerance, contiguous);
+      const rect = wand(f, px, py, tolerance, contiguous, select.limit ? f.selection : null);
       if (!rect) continue;
       recordWand(f, rect, before);
       changed.push(f);
