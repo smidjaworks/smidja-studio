@@ -402,6 +402,7 @@ class GenerateStage:
         should_stop=None,
         gate=None,
         sweep=None,
+        merge: bool = True,
     ) -> dict:
         """Render again the images that failed, each with the seed it failed on.
 
@@ -414,6 +415,11 @@ class GenerateStage:
         page groups by. ``recipe`` is merged into the saved one, so a partial render keeps the
         settings it did not touch (images per prompt, which only a full render states); like
         ``queue`` it is saved under the render lock.
+
+        An item may also carry ``slot``, which entry of ``prompt_overrides`` (and of
+        ``source_renders``) it takes when it is not its prompt's (an edit, held under no
+        prompt), and ``hold``, fields put on the held image. ``merge`` False keeps the
+        images out of the last run, for renders that are not a run of the prompts.
         """
         if not self._rendering.acquire(blocking=False):
             raise Busy("a render is already running for this project; wait for it or stop it")
@@ -422,14 +428,14 @@ class GenerateStage:
                 self.save_recipe({**(self.recipe or {}), **recipe})
             return self._retry(
                 client, workflow_path, items, size, node_map_overrides, overrides,
-                prompt_overrides, source_renders, on_progress, on_event, should_stop, gate, sweep,
+                prompt_overrides, source_renders, on_progress, on_event, should_stop, gate, sweep, merge,
             )
         finally:
             self._rendering.release()
 
     def _retry(
         self, client, workflow_path, items, size, node_map_overrides, overrides,
-        prompt_overrides, source_renders, on_progress, on_event, should_stop, gate, sweep,
+        prompt_overrides, source_renders, on_progress, on_event, should_stop, gate, sweep, merge=True,
     ) -> dict:
         graph = load_workflow(workflow_path)
         batch_params = _batch_params(
@@ -442,7 +448,7 @@ class GenerateStage:
 
         def made_from(item: dict) -> list[tuple[str, str]]:
             links = []
-            at = item["prompt_index"]
+            at = item.get("slot", item["prompt_index"])
             if source_renders and 0 <= at < len(source_renders):
                 links = [(render_id, roles.get(node, "source image"))
                          for node, render_id in source_renders[at].items()]
@@ -488,7 +494,8 @@ class GenerateStage:
             def hold(event: dict, at=at, item=item, ids=ids, interrupted=interrupted) -> None:
                 if event["event"] == "done":
                     made = [
-                        self._hold({**image, "prompt_index": item["prompt_index"]}, batch_params, made_from(item))
+                        self._hold({**image, "prompt_index": item["prompt_index"]}, batch_params, made_from(item),
+                                   extra=item.get("hold"))
                         for image in event["images"]
                     ]
                     ids.extend(made)
@@ -508,7 +515,7 @@ class GenerateStage:
                     overrides=overrides,
                     # This prompt's own entry: the item is a one-prompt batch.
                     prompt_overrides=(
-                        [prompt_overrides[item["prompt_index"]]] if prompt_overrides else None
+                        [prompt_overrides[item.get("slot", item["prompt_index"])]] if prompt_overrides else None
                     ),
                     client=client,
                     base_seed=item["seed"],
@@ -538,7 +545,8 @@ class GenerateStage:
                 on_progress(finished, len(items))
         # A stop asked for during the last image is still a stop.
         stopped = stopped or (should_stop is not None and should_stop())
-        self._merge_retry(run_ids, outcomes, stopped)
+        if merge:
+            self._merge_retry(run_ids, outcomes, stopped)
         return {
             **self.payload(),
             "retried": outcomes,
@@ -598,12 +606,13 @@ class GenerateStage:
         return path
 
     def _hold(self, image: dict, batch_params: dict | None = None,
-              made_from: list[tuple[str, str]] | None = None) -> str:
+              made_from: list[tuple[str, str]] | None = None, extra: dict | None = None) -> str:
         """Hold one saved image and give it its id.
 
         ``made_from`` is ``[(render id, role)]``: the held renders this one was made from
         (a start frame, an init image, the render it is more of). They are linked in the
-        history, and the entry carries the link as its ``origin``.
+        history, and the entry carries the link as its ``origin``. ``extra`` is put on the
+        entry as it is (an edit's ``edit``, its ``label``).
         """
         params = dict(batch_params or {})
         # The requested size is None unless overridden; keep the batch's value then.
@@ -623,6 +632,7 @@ class GenerateStage:
             "params": params,
             "starred": False,
             "tags": [],
+            **(extra or {}),
         }
         if made_from:
             origin = self._link(entry, made_from)

@@ -139,12 +139,15 @@ def build_set(
     *,
     order: str = "given",
     mode: str = "new",
+    source: dict | None = None,
 ) -> dict:
     """Copy `renders` (stage image dicts) into the set `name`.
 
     Returns the manifest plus ``path`` and ``notes``: remarks about what the
     caller might not expect (frames of different sizes, renders the set
     already held). Every refusal is raised before anything is written.
+    ``source`` is where the whole set came from, when the renders were made
+    from another set (an edit of it).
     """
     name = clean_name(name)
     if order not in ORDERS:
@@ -166,7 +169,7 @@ def build_set(
         }
         for render in _ordered(renders, order)
     ]
-    return _write_set(project, name, entries, "render_id", mode=mode, order=order)
+    return _write_set(project, name, entries, "render_id", mode=mode, order=order, source=source)
 
 
 def import_set(

@@ -18,6 +18,7 @@ import { ImportSheet } from "./framesource.js";
 import { LikenessBar, LikenessProvider, useLikeness } from "./likeness.js";
 import { OpenIn } from "../../shared/open_in.js";
 import { MirrorSheet } from "./mirror.js";
+import { FrameEditSheet } from "./frame_edit.js";
 import { NormaliseDialog } from "./normalise.js";
 import { RemoveSheet } from "../../shared/removeset.js";
 import { ComposeGallery } from "./compose_gallery.js";
@@ -139,6 +140,7 @@ const THIS_SET = (set, external, step) => [
   ...(step === "edit" ? [{ id: "size", label: "character size…", desc: "the heights of the frames, and a new set at one height" }] : []),
   { id: "duplicate", label: "duplicate", desc: external ? "import the folder first" : `${set}-copy, the same frames`, disabled: external },
   { id: "mirror", label: "mirrored copy…", desc: "every frame flipped, as a set of its own" },
+  { id: "qwen-edit", label: "edit with Qwen…", desc: "an instruction for one frame or all of them, as a new set" },
   ...(SAVED[step] ? [{ id: "assign", label: "add to catalog…", desc: `this set's saved ${SAVED[step]} as a character's anim type` }] : []),
   "divider",
   { id: "manage", label: "manage sets…", desc: "every set of this project: sizes, what uses them, remove" },
@@ -185,6 +187,8 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
   const [importing, setImporting] = useState(null);
   // The mirrored-copy sheet, open or not.
   const [mirroring, setMirroring] = useState(false);
+  // The edit-with-Qwen sheet, open or not.
+  const [qwenEditing, setQwenEditing] = useState(false);
   // Raised to open the size dialog in edit from the set bar.
   const [sizeAsk, setSizeAsk] = useState(0);
   // The remove-set sheet: the set it is for, or null.
@@ -323,6 +327,7 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
   const thisSet = (action) => {
     if (action === "duplicate") duplicate();
     else if (action === "mirror") setMirroring(true);
+    else if (action === "qwen-edit") setQwenEditing(true);
     else if (action === "manage") onManage();
     else if (action === "remove") setRemoving(state.active);
     else if (action === "size") setSizeAsk((n) => n + 1);
@@ -430,6 +435,15 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
       }} />`}
     ${assigning && html`<${AssignDialog} entry=${assigning} onClose=${() => setAssigning(null)}
       onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${plural(slots.length, "slot")} in the catalog`); }} />`}
+    ${qwenEditing && html`<${FrameEditSheet} set=${state.active} count=${(activeSet && activeSet.count) || 0} taken=${taken}
+      onBanner=${showBanner} onClose=${() => setQwenEditing(false)}
+      onMade=${(built) => {
+        setQwenEditing(false);
+        fresh.current = true;
+        showBanner(`made ${built.name}: ${plural(built.frames.length, "frame")} edited from ${state.active}; ${state.active} is unchanged`);
+        setTick((t) => t + 1);
+        if (onSaved) onSaved();
+      }} />`}
     ${mirroring && html`<${MirrorSheet} set=${state.active} taken=${taken}
       onClose=${() => setMirroring(false)}
       onDone=${(result) => {

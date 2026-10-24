@@ -23,7 +23,7 @@ and mounts the step pages on whichever is open.
     header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
-    size…, on edit only; duplicate; mirrored copy…; manage sets…, which opens the
+    size…, on edit only; duplicate; mirrored copy…; edit with Qwen…; manage sets…, which opens the
     [frame sets place](framesets.md) on this project; on the sheet step, add to catalog…,
     the newest sheet saved from the set onto a character's anim type
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
@@ -31,9 +31,25 @@ and mounts the step pages on whichever is open.
 - With no set yet, a start page with the same three doors (folder, video, renders).
 - Sheets: `framesource.js` (import: folder or video, with a range and a frame cap, new / add /
   replace), `mirror.js` (flip left-right or upside down, into a set of its own),
+  `frame_edit.js` (edit with Qwen…, below),
   `shared/removeset.js` (says what goes, from the footprint routes, before a red delete; the
   frame sets place uses it too), `normalise.js` (see
   [edit](edit.md)), `likeness.js` (see [pick](pick.md)).
+
+- **Edit with Qwen…** (`frame_edit.js`, `FrameEditSheet`): frames of the open set through an
+  edit pipeline, with an instruction. The sheet shows the frame that goes in and a strip to choose
+  another; a pipeline select of the image pipelines that take a picture (the last one used is kept,
+  pref `frame_edit.workflow`); the workflow's Load Image slots, each `← the frame`; the
+  instruction with preset chips (seen from behind / from the front / 3/4 view / recolour… /
+  remove… / fix hands), each also suggesting the new set's name (`<set>-back`, …); this frame
+  (with 1-8 seeds) or every frame (one seed for all, so they stay alike); snap to the set's
+  colours (16, from the first frame sent, pref `frame_edit.snap`). `render N` puts one `edit`
+  render on the project's render line (so it pauses, stops and shows in the jobs pill), and the
+  sheet turns into its results as they land. One frame: click the result to keep. Every frame:
+  all of them, in order. `make <name>` builds a new set from them (`frames/build` with
+  `from_set`), so it shows `↩ from <set>`; the source set is never touched, and every result
+  stays in the gallery as a render labelled `<set> · frame N · edited`. Closing the sheet leaves
+  the render running.
 
 ## Rules that are not obvious
 - A set is a **copy**; renders are never touched. Names are 1-64 of letters, digits, space,
@@ -44,6 +60,13 @@ and mounts the step pages on whichever is open.
 - Remove background, resize, normalise, mirror and duplicate **never edit in place**. Each makes
   a new linked set, opens it, and leaves the source as the way back (`Studio.derive`). Names
   come from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`.
+- An edit (render kind `edit`, `RenderJobs._prepare_edit`) keeps each frame it sends as a
+  reference of the project first (`references/`), so a set changed or removed while the render
+  waits does not change what it edits. Every Load Image node gets the frame; a slot that should
+  get nothing (a clothing picture) is taken out of the workflow. The results are held under no
+  prompt and out of the last run (`retry(merge=False)`), each with `edit: {set, frame,
+  instruction}`, and are recorded in the history as `edited from` the set. A restart re-asks
+  an edit whole; it keeps no plan to resume from.
 - A set that is only a folder of frames (an "external" set) has no manifest: it can be mirrored
   but not duplicated or removed.
 - Deleting a set removes its `picked/`, `cutouts/`, `sheets/<name>.*` and `anims/<name>.*`;
@@ -79,14 +102,21 @@ duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`. The 
 sprite-workbench's own routers mounted whole under the prefix. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map
-- `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `normalise.js`,
-  `likeness.js`), `static/shared/removeset.js`, `services/set_admin.py` (footprint and removal)
+- `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `frame_edit.js`,
+  `normalise.js`, `likeness.js`), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.js`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads)
-- Tests: `tests/frames/`, `tests/e2e/frames/` (`test_mirror_set.py`, `test_remove_set.py`).
+- Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`
+  (`test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`).
 
 ## Decisions and open
 - The standing height of the catalog character the set belongs to (`/catalog/standing.json`) is
   passed to the pages as `standing`, so pick, edit and normalise offer it as a target.
+- Edit with Qwen (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a
+  turnaround: the directions dialog (4A·3) is to be built on it. Not built yet: a slot left out of
+  the graph from the sheet, the flicker check between neighbouring frames, "the start of a clip…",
+  adding a pick to the character's references, likeness scores on the results, "back to the
+  set's size" and "cut out like the set". Untried on a real ComfyUI with the Qwen-Image 2.1 edit
+  workflow.
 - sprite-workbench was a standalone app; it is now a stages library (git tag
   `sprite-workbench-standalone`).

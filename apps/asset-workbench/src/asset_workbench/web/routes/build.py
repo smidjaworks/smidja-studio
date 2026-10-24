@@ -10,7 +10,7 @@ frame set (see ``app.create_app`` for how its dependencies are pointed here).
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from workbench_events import Likeness
 
 from ...services.comfy_service import ComfyService
@@ -31,6 +31,8 @@ class BuildBody(BaseModel):
     name: str
     order: str = "given"
     mode: str = "new"
+    # The set these renders are edits of (this set ▾ › edit with Qwen…), named as the new set's source.
+    from_set: str | None = Field(None, min_length=1, max_length=200)
 
     @field_validator("render_ids")
     @classmethod
@@ -151,7 +153,7 @@ def newer(studio: Studio = Depends(get_studio)) -> dict:
 
 @router.post("/frames/build")
 def build(body: BuildBody, studio: Studio = Depends(get_studio)) -> dict:
-    return studio.build(body.render_ids, body.name, order=body.order, mode=body.mode)
+    return studio.build(body.render_ids, body.name, order=body.order, mode=body.mode, from_set=body.from_set)
 
 
 @router.post("/frames/import")

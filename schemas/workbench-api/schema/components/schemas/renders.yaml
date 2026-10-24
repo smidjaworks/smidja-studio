@@ -47,6 +47,8 @@ Render:
     imported:
       type: boolean
       description: Added to the gallery from a kept source picture, not rendered here.
+    edit:
+      $ref: '#/RenderEdit'
   required:
     - id
     - prompt_index
@@ -583,6 +585,25 @@ MoreBody:
       default: 8
   required:
     - image_id
+
+RenderEdit:
+  type: object
+  description: >
+    What an edit (`kind: edit` on the render line) was made from: a frame of a set, and the
+    instruction sent. Such a render has no prompt index, and its `label` is
+    `<set> · frame <n> · edited`.
+  properties:
+    set:
+      type: string
+    frame:
+      type: integer
+      minimum: 0
+    instruction:
+      type: string
+  required:
+    - set
+    - frame
+    - instruction
 
 PromptsBody:
   type: object

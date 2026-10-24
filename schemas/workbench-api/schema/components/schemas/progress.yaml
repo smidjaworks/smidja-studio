@@ -109,6 +109,10 @@ JobItem:
     from_id:
       type: [string, 'null']
       description: The render this one is more of ("more like this").
+    frame:
+      type: integer
+      minimum: 0
+      description: The frame of the set this image is an edit of (an `edit` render).
     lyrics:
       type: [string, 'null']
       description: The words this track is sung with, for a music pipeline.

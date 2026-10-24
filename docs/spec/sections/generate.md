@@ -92,8 +92,9 @@ can become frames to build with.
   kept in `render_queue.json`); a worker takes them in order. A reload, a project switch or a
   server restart loses nothing: a render cut short comes back as `interrupted` with the images it
   made, the line opens paused, and *resume* continues with exactly the images still to make.
-  Kinds: `queue`, `retry`, `more`, `prompts`, `items`. A request that cannot run is refused when
-  asked (`RenderJobs.validate`), not in the line.
+  Kinds: `queue`, `retry`, `more`, `prompts`, `items`, and `edit` (frames of a set through an
+  edit pipeline, from the set bar; see [build](build.md)); an edit cut short is asked again whole.
+  A request that cannot run is refused when asked (`RenderJobs.validate`), not in the line.
 - Renders are held in `images.json`; the last recipe in `recipe.json`; the files under
   `<project>/renders/`. Each image has an id, seed, params and marks (star, tags).
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`).
