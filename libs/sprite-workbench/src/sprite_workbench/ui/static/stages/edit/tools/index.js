@@ -22,17 +22,20 @@
 //
 // `ctx` is index.js's toolbox: store, live (fresh settings, zoom, active ...),
 // frame(), targetFrames(), pixelAt(event), colourAt(p), drew(frame, rect),
-// finishOps(frames), capture(event), startPan(event), setSettings, showBanner
-// and anchors (the placing work still kept in index.js).
+// finishOps(frames), capture(event), startPan(event), setSettings, showBanner,
+// selection ({ pick(fn, how), nudge(dx, dy), loop(points) }: the wand's and the
+// lasso's way to the selection, select.js) and anchors (the placing work still
+// kept in index.js).
 
 import anchors from "./anchors.js";
 import { colour, eraser, restore } from "./brush.js";
 import hand from "./hand.js";
+import lasso from "./lasso.js";
 import pencil from "./pencil.js";
 import picker from "./picker.js";
 import wand from "./wand.js";
 
-export const TOOLS = [hand, restore, eraser, colour, wand, pencil, picker, anchors];
+export const TOOLS = [hand, restore, eraser, colour, wand, lasso, pencil, picker, anchors];
 
 // The tool record for an id; the eraser when the id is unknown.
 export function toolById(id) {

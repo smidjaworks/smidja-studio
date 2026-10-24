@@ -31,6 +31,7 @@ PATTERNS = {
         "sprite:components.js",  # HeightBars, a chart
         "app:shared/track_player.js",  # a track's waveform, a chart
         "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
+        "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
     }),
     "a catalog field (fields.js Field)": (r'class="knob cat-field"', {
         "app:stages/catalog/fields.js",

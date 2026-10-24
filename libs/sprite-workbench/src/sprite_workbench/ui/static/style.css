@@ -599,19 +599,19 @@ canvas.pixels {
 }
 .hud-chip.batch { background: var(--rail-on-bg); border-color: var(--accent-brand); color: var(--rail-on-fg); font-family: var(--font-ui); }
 .hud-chip.readout { display: inline-flex; align-items: center; gap: 6px; }
-/* The selection (select.js): a tint over the pixels it holds, and how many it holds. */
-canvas.selection-tint {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  pointer-events: none;
-  animation: selection-pulse 1.6s ease-in-out infinite alternate;
-}
-@keyframes selection-pulse { from { opacity: .55; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { canvas.selection-tint { animation: none; } }
-.hud-chip.selected { border-color: #00aaff; color: #8fd3ff; }
+/* The selection (select.js): marching ants on its edge, the lasso's loop while drawn, and a chip
+   that says how many pixels it holds, with a ✕ that drops it. */
+.selection-ants { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.selection-ants path, .selection-ants polyline { fill: none; stroke-width: 1px; shape-rendering: crispEdges; }
+.selection-ants .ants-under { stroke: #fff; }
+.selection-ants .ants-over { stroke: #000; stroke-dasharray: 4 4; animation: ants-march .6s linear infinite; }
+.selection-ants .lasso-line { stroke: #000; stroke-dasharray: 3 3; }
+@keyframes ants-march { to { stroke-dashoffset: -8; } }
+@media (prefers-reduced-motion: reduce) { .selection-ants .ants-over { animation: none; } }
+.hud-chip.selected { display: inline-flex; align-items: stretch; padding: 0; pointer-events: auto; border-color: #00aaff; color: #8fd3ff; }
+.hud-chip.selected button { all: unset; cursor: pointer; padding: 3px 7px; font-size: 10px; }
+.hud-chip.selected button:hover { color: var(--text-primary); }
+.hud-chip.selected .deselect { border-left: 1px solid rgba(0, 170, 255, .4); }
 .selection-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-strong); vertical-align: -1px; margin-right: 4px; }
 .panel-body .check-row input { flex: none; width: auto; }
 .selection-section .pills { width: 100%; }

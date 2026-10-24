@@ -63,14 +63,14 @@ function brush({ action, stroke: strokeLabel, ...rest }) {
     cursorSide: (settings) => settings.size,
     Options: BrushOptions,
     down(ctx, event, p) {
-      const { colour, select } = ctx.live.current.settings;
+      const colour = ctx.live.current.settings.colour;
       const stroke = {
         last: null,
         targets: ctx.targetFrames().map((f) => ({
           frame: f,
           before: f[layer].slice(),
           rect: null,
-          apply: inside(f, select.limit, brushFor(f, action, colour)),
+          apply: inside(f, brushFor(f, action, colour)),
         })),
       };
       ctx.capture(event);
@@ -105,7 +105,7 @@ export const eraser = brush({
 });
 
 export const colour = brush({
-  id: "colour", label: "colour brush", Icon: IconPalette, key: "c",
-  hint: "paint a colour · [ ] resize",
+  id: "colour", label: "colour brush", Icon: IconPalette, key: "c", alt: "picker",
+  hint: "paint a colour · [ ] resize · alt picks a colour",
   action: "paint", stroke: "colour brush",
 });

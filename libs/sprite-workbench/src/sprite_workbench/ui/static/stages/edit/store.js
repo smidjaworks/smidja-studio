@@ -46,11 +46,14 @@ export const SETTINGS = {
   // The picker's nearby shades: the window of pixels it reads (odd, a side) and how close a shade must be.
   pickerWindow: 15,
   pickerClose: 12,
+  // The magic wand: how near a colour must be to the one clicked, and whether only the region it is in.
   tolerance: 30,
   contiguous: true,
-  // The selection (select.js): the rule that picks pixels, how far a darker/lighter step goes (percent),
-  // and whether the tools paint inside the selection only.
-  select: { mode: "band", width: 1, tolerance: 20, keepOutline: true, shade: 20, limit: false },
+  // How the wand and the lasso lay what they pick onto the selection (select.js HOWS); shift and alt override.
+  selectHow: "replace",
+  // The selection section (select.js): the rule that picks pixels and how far a darker/lighter step
+  // goes (percent). The magic wand's tolerance and contiguous are the two above.
+  select: { mode: "band", width: 1, tolerance: 20, keepOutline: true, shade: 20 },
   // The panel section open ("" when all are folded), and whether background's
   // seldom-touched knobs are shown.
   section: "background",
@@ -217,8 +220,6 @@ function applyOp(frame, op, side) {
   } else if (op.type === "pixels") {
     writeRect(frame.mask, frame.width, op.rect, state.mask, 1);
     writeRect(frame.paint, frame.width, op.rect, state.paint, 4);
-  } else if (op.type === "wand") {
-    writeRect(frame.mask, frame.width, op.rect, state, 1);
   } else if (op.type === "key" || op.type === "reset") {
     frame.base = state.base.slice();
     frame.mask = state.mask.slice();
@@ -280,17 +281,6 @@ export function recordPixels(frame, label, rect, before) {
     paint: sliceRect(layers.paint, frame.width, rect, 4),
   });
   pushOp(frame, { type: "pixels", label, rect, before: slice(before), after: slice(frame) });
-}
-
-// A magic-eraser click over `rect`; `before` is the whole mask as it was.
-export function recordWand(frame, rect, before) {
-  pushOp(frame, {
-    type: "wand",
-    label: "magic eraser",
-    rect,
-    before: sliceRect(before, frame.width, rect, 1),
-    after: sliceRect(frame.mask, frame.width, rect, 1),
-  });
 }
 
 // The server's keyed version of the frame becomes its base.

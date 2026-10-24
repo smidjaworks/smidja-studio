@@ -142,8 +142,9 @@ function BackgroundSection({
   <//>`;
 }
 
-// The selection: a rule picks pixels on this frame or the checked ones, then one action works on
-// them all, or the tools paint inside them only. Folded it says how many pixels are held.
+// The selection: a rule picks pixels on this frame or the checked ones (shift on select adds, alt takes
+// away), then one action works on them all; the tools paint inside them while they are held.
+// Folded it says how many pixels are held.
 // What each rule takes is its pill's title (select.js has the arithmetic).
 function SelectionSection({
   select, setSelect, count, outline, target, hasFrame, colour, setColour, palette, onSelect, onInvert, onNone, onAct,
@@ -169,9 +170,10 @@ function SelectionSection({
           html`<span class="panel-meta" title="the colour kept out"><i class="selection-swatch" style=${`background:${outline}`}></i>${outline}</span>`}
       </div>`}
     <div class="action-row">
-      <button class="btn filled small grow" disabled=${!hasFrame} onClick=${onSelect}>select on ${target}</button>
-      <button type="button" class="btn tonal small" disabled=${!hasFrame} title="select what is not selected" onClick=${onInvert}>invert</button>
-      <button type="button" class="btn tonal small" disabled=${none} title="drop the selection (Esc)" onClick=${onNone}>none</button>
+      <button class="btn filled small grow" disabled=${!hasFrame} title="shift adds to the selection, alt takes from it"
+              onClick=${onSelect}>select on ${target}</button>
+      <button type="button" class="btn tonal small" disabled=${!hasFrame} title="select what is not selected (ctrl+shift+i)" onClick=${onInvert}>invert</button>
+      <button type="button" class="btn tonal small" disabled=${none} title="drop the selection (ctrl+d, esc)" onClick=${onNone}>none</button>
     </div>
     <div class="selection-acts" role="group" aria-label="on the selection">
       ${act("erase", "erase", "clear the selected pixels (Del)")}
@@ -182,9 +184,7 @@ function SelectionSection({
       <${ColorBox} label="fill and recolour colour" value=${colour} palette=${palette} onInput=${(e) => setColour(e.currentTarget.value)} />
     </div>
     <div class="selection-keep">
-      <${Check} label="tools paint inside it only" checked=${select.limit}
-        title="the brushes, the pencil and the magic eraser leave unselected pixels alone"
-        onChange=${(e) => setSelect({ limit: e.currentTarget.checked })} />
+      <span class="panel-hint">tools paint inside it · shift adds · alt takes away</span>
       <button type="button" class="fold-more" aria-expanded=${more} title="how far darker and lighter go" onClick=${() => setMore(!more)}>
         <span class="fold-chev" aria-hidden="true">▸</span>${more ? "less" : `step ${select.shade}%`}
       </button>

@@ -2,15 +2,15 @@
 
 // The arithmetic the tools share: the round stamp the brushes lay down, what
 // each brush does to a pixel it covers, the pencil's square and line, and the
-// magic eraser's flood fill. No state and no DOM; the tools beside this file
-// call it.
+// selection that cuts them. No state and no DOM; the tools beside this file
+// call it (the magic wand's region is select.js's).
 
 import { hexToRgb, unionRect } from "../pixels.js";
 
-// `apply` cut to the frame's selection (select.js) when `only` is on and the frame has one: a
-// tool then paints inside the selection only.
-export function inside(frame, only, apply) {
-  const selection = only && frame.selection;
+// `apply` cut to the frame's selection (select.js) when it has one: while there is a selection a
+// tool paints inside it only, as in Photoshop.
+export function inside(frame, apply) {
+  const selection = frame.selection;
   if (!selection) return apply;
   return (i, j, c) => {
     if (selection[i]) apply(i, j, c);
@@ -128,48 +128,4 @@ export function line(a, b, visit) {
       y += sy;
     }
   }
-}
-
-// The magic eraser: every pixel of the base within tolerance of the one
-// clicked -- flood-filled from it, or anywhere in the frame -- loses its
-// alpha; with `only` (a selection), only the selected ones. Returns the rect
-// it changed, or null.
-export function wand(frame, px, py, tolerance, contiguous, only = null) {
-  const { width, height, base, mask } = frame;
-  const start = py * width + px;
-  if (mask[start] === 0) return null;
-  const limit = tolerance * 2.55;
-  const r0 = base[start * 4];
-  const g0 = base[start * 4 + 1];
-  const b0 = base[start * 4 + 2];
-  const matches = (i) =>
-    mask[i] > 0 &&
-    Math.abs(base[i * 4] - r0) <= limit &&
-    Math.abs(base[i * 4 + 1] - g0) <= limit &&
-    Math.abs(base[i * 4 + 2] - b0) <= limit;
-  let rect = null;
-  const take = (i) => {
-    if (only && !only[i]) return;
-    mask[i] = 0;
-    rect = unionRect(rect, { x: i % width, y: Math.floor(i / width), w: 1, h: 1 });
-  };
-  if (!contiguous) {
-    for (let i = 0; i < mask.length; i++) if (matches(i)) take(i);
-    return rect;
-  }
-  const seen = new Uint8Array(mask.length);
-  const stack = [start];
-  seen[start] = 1;
-  while (stack.length) {
-    const i = stack.pop();
-    if (!matches(i)) continue;
-    take(i);
-    const x = i % width;
-    const y = (i - x) / width;
-    if (x > 0 && !seen[i - 1]) { seen[i - 1] = 1; stack.push(i - 1); }
-    if (x < width - 1 && !seen[i + 1]) { seen[i + 1] = 1; stack.push(i + 1); }
-    if (y > 0 && !seen[i - width]) { seen[i - width] = 1; stack.push(i - width); }
-    if (y < height - 1 && !seen[i + width]) { seen[i + width] = 1; stack.push(i + width); }
-  }
-  return rect;
 }
