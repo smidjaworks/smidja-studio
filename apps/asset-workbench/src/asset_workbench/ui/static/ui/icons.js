@@ -353,6 +353,12 @@ export function IconDisk({ size = 18 }) {
   <//>`;
 }
 
+export function IconSliders({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+  <//>`;
+}
+
 export function IconLevel({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="m3 18 6-8 4 5 3-4 5 7z" /><path d="M3 21h18" /><circle cx="17" cy="6" r="2" />

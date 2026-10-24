@@ -10,11 +10,13 @@ be a picture, a video clip or an audio track; those are held and shown alike, bu
 can become frames to build with.
 
 ## Pipeline step
-- Imports ComfyUI presets (workflow JSON) and picks one: this project's, the global ones, and the
-  bundled starters, in one dialog (`pipeline_dialog.js`; groups `this project`, `global`).
-  Choosing hands up a ref `scope:name`; the project saves it (`pipeline.json`).
+- Picks one ComfyUI preset (workflow JSON): this game's, everywhere's, or a bundled starter, in one
+  dialog (`pipeline_dialog.js`; groups `this game`, `everywhere`, `starters`). Choosing hands up a
+  ref `scope:name`; the game saves it (`pipeline.json`). Importing, copying between this game and
+  everywhere, setting a kind by hand and removing are the [game place](game.md)'s pipelines tab;
+  the dialog's *manage pipelines…* goes there (canvas 2026-10-24, 4A).
 - Every card wears its **kind**: image, video, audio or text (`shared/pipeline_kind.js`); a side
-  panel says which node decided it and lets a wrong guess be set by hand. A card under the
+  panel says which node decided it. A card under the
   chosen one says what becomes of what it makes: every kind comes back into the project and the
   gallery, but only pictures become frames. A music graph's card says it takes a caption +
   lyrics, its length cap and its decode (tiled or in one go), read by `read_shape`.

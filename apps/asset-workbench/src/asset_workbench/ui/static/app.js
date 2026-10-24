@@ -34,7 +34,7 @@ import { LibraryView } from "./panels/library.js";
 import { OPEN_ITEM_EVENT } from "./shared/history.js";
 import { PLACES, PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
-import { DiskPlace } from "./panels/disk.js";
+import { GamePlace } from "./panels/game.js";
 import { LevelsPlace } from "./panels/levels.js";
 import { FrameSetsPlace } from "./panels/frame_sets.js";
 import { BuildStage } from "./stages/build/build.js";
@@ -490,6 +490,14 @@ function App() {
     setStage(activeId, last || (half === "build" ? "pick" : resumeStage({ studio, pipeline: activePipeline, buildOnly: false })));
   };
 
+  // The game place opened on one of its tabs ("manage pipelines…"): the address is written whole
+  // first, so the place reads its tab from it.
+  const visitGame = (tab) => {
+    history.pushState(null, "", formatRoute({ place: "game" }) + (tab ? "?tab=" + tab : ""));
+    setPlace("game");
+    setVisit((n) => n + 1);
+  };
+
   const setPipeline = (ref) => {
     setPipelineById((m) => ({ ...m, [activeId]: ref }));
     api.generate.setPipeline(ref).catch((error) => showBanner(error, true));
@@ -755,7 +763,7 @@ function App() {
   // What each make step draws; every build step is one BuildStage, named by its step.
   const makeViews = {
     pipeline: () => html`<${PipelineStage} selected=${activePipeline} onSelect=${setPipeline}
-      comfyHost=${settings?.comfy_host} onChanged=${bump}
+      comfyHost=${settings?.comfy_host} onManage=${() => visitGame("pipelines")}
       onContinue=${() => setStage(activeId, "prompts")} />`,
     prompts: () => html`<${PromptsStage} pipeline=${activePipeline} onChanged=${bump}
       onContinue=${() => setStage(activeId, "generate")}
@@ -798,7 +806,8 @@ function App() {
     prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit + ":" + activeId} game=${gameLabel} />`,
     framesets: () => html`<${FrameSetsPlace} game=${gameLabel} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
       onBack=${() => setPlace("projects")} />`,
-    disk: () => html`<${DiskPlace} game=${gameLabel} version=${version} onChanged=${bump} />`,
+    game: () => html`<${GamePlace} key=${"game:" + visit} game=${gameLabel} folder=${studio && studio.folder} version=${version}
+      onChanged=${bump} pipeline=${activePipeline} onPipelineCleared=${() => setPipelineById((m) => ({ ...m, [activeId]: null }))} />`,
     levels: () => html`<${LevelsPlace} version=${version} onChanged=${bump} />`,
     catalog: () => html`<div class="project"><${CatalogView} key=${"catalog:" + visit} catalog=${catalog} onOpenSet=${openFrameSet} onUseProject=${useProjectAt} /></div>`,
     projects: () => (showProject

@@ -1,6 +1,6 @@
 "use strict";
 
-// The disk place: what the open game takes on disk, by source (its folder, each footage folder), by set and by
+// The game place's disk tab (panels/game.js): what the open game takes on disk, by source (its folder, each footage folder), by set and by
 // what holds the bytes (the set's frames, picks, cutouts, sheets and animations), and what a prune
 // could free. Which rules decide that is the server's (services/prune.py); this page draws
 // whatever rows come back.
@@ -14,7 +14,6 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { IconDisk } from "../ui/icons.js";
-import { PageHead } from "../ui/page_head.js";
 
 const kindBytes = (set, ...kinds) => (set.kinds ? kinds.reduce((sum, k) => sum + set.kinds[k], 0) : null);
 const cell = (n) => (n === null || n === 0 ? "–" : bytesText(n));
@@ -35,7 +34,7 @@ function FreeCell({ ready, way }) {
   </span>`;
 }
 
-export function DiskPlace({ game, version, onChanged }) {
+export function DiskTab({ game, version, onChanged }) {
   const showBanner = useBanner();
   const [data, , load] = useAnswer(() => api.disk.overview(), [version], { onError: (e) => showBanner(e, true) });
   const [pruning, setPruning] = useState(null); // {project?} while the sheet is open
@@ -59,12 +58,13 @@ export function DiskPlace({ game, version, onChanged }) {
     onChanged();
   };
 
-  return html`<div class="stage">
-    <${PageHead} title="disk" count=${data !== null && `${bytesText(total)} · ${plural(projects.length, "source")}`}
-      hint=${`what ${game || "this game"} takes, and what can be made again`}>
+  return html`<div class="game-tab">
+    <div class="game-tab-tools">
+      <span class="hint">${data !== null && `${bytesText(total)} · ${plural(projects.length, "source")} · `}what ${game || "this game"} takes, and what can be made again</span>
+      <span class="grow"></span>
       <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setPruning({})}>prune…</button>
-    <//>
-    <div class="stage-body">
+    </div>
+    <div>
       ${data === null
         ? html`<${Loading} />`
         : projects.length === 0

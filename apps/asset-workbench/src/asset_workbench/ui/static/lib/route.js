@@ -2,12 +2,12 @@
 // 404s stay as they are:
 //
 //   #/projects[/<id>]/generate[/<step>]      #/projects[/<id>]/compose[/<step>]
-//   #/catalog[/<tab>]   #/library   #/prompts   #/framesets   #/disk   #/levels[?level=<area id>]
+//   #/catalog[/<tab>]   #/library   #/prompts   #/framesets   #/game[?tab=<tab>]   #/levels[?level=<area id>]
 //
 // Generate and compose are the two halves of a project's steps; a step is named as the stepper
 // names it (the generate step is "render", the compose step "scene"). Older links still open:
 // #/projects[/<id>]/workflow[/<step>] with a step's id, and the catalog as a view of a project
-// (#/projects[/<id>]/catalog[/<tab>]), now the place it is.
+// (#/projects[/<id>]/catalog[/<tab>]), now the place it is; #/disk, now the game place's first tab.
 //
 // then `?key=value` for what a page keeps on top of that (the open image, the library's filters).
 // The path is the App's; the query belongs to whichever page wrote it, and a new path drops it.
@@ -27,7 +27,7 @@ export function hashPath(hash) {
 }
 
 // The places whose route is their name alone; the catalog adds a tab, projects a project and a step.
-const PLAIN_PLACES = ["library", "prompts", "framesets", "disk", "levels"];
+const PLAIN_PLACES = ["library", "prompts", "framesets", "game", "levels"];
 
 // The project's two places, by the half of the chain they hold, and back.
 const VIEW_OF_HALF = { make: "generate", build: "compose" };
@@ -54,6 +54,7 @@ export function parseRoute(hash, stepNames, tabNames = []) {
   const route = (fields) => ({ place: "projects", projectId: null, stage: null, tab: null, half: null, params, ...fields });
   const catalog = (tab) => (tab && !tabNames.includes(tab) ? null : route({ place: "catalog", tab: tab || null }));
   if (PLAIN_PLACES.includes(parts[0]) && parts.length === 1) return route({ place: parts[0] });
+  if (parts[0] === "disk" && parts.length === 1) return route({ place: "game" });
   if (parts[0] === "catalog" && parts.length <= 2) return catalog(parts[1]);
   if (parts[0] !== "projects") return null;
   // A project id sits before the view; the old shapes without one name the active project.

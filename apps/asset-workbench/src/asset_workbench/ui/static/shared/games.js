@@ -30,9 +30,11 @@ function SourceRow({ icon: Icon, label, kind, path, what, onRemove, busy }) {
   </li>`;
 }
 
-// `adding` opens straight on the folder browser (the set bar's "+ add footage…").
-// `onChanged()` tells the page the game's sets changed.
-export function SourcesDialog({ game, adding: startAdding = false, onChanged, onClose }) {
+// The folders the open game reads, with "+ add a folder…": the game place's sources tab, and the
+// body of the sources dialog. `adding` opens straight on the folder browser (the set bar's
+// "+ add footage…"); `onChanged()` tells the page the game's sets changed; `onBusy(busy)` lets a
+// dialog lock while a folder is added or dropped.
+export function SourcesPanel({ adding: startAdding = false, onChanged, onBusy }) {
   const showBanner = useBanner();
   const [listing, setListing] = useState(null);
   const [adding, setAdding] = useState(startAdding);
@@ -41,32 +43,41 @@ export function SourcesDialog({ game, adding: startAdding = false, onChanged, on
 
   useEffect(() => { api.sources.list().then(setListing).catch((e) => showBanner(e, true)); }, []);
   useEffect(() => { if (adding) folder.browse(); }, [adding]);
+  useEffect(() => { onBusy && onBusy(busy); }, [busy]);
 
   const changed = (answer) => { setListing(answer); onChanged && onChanged(); };
   const add = () => run(() => api.sources.add(folder.path), { onDone: (answer) => { changed(answer); setAdding(false); } });
   const remove = (id) => run(() => api.sources.remove(id), { onDone: changed });
 
+  return html`<div class="src-body">
+    <p class="hint">The folders this game reads. The main folder keeps the game's prompts, renders, library and
+      catalog; footage folders only bring frame sets, and what is built from them goes to their own out/.</p>
+    ${listing && html`<ul class="src-list">
+      <${SourceRow} icon=${IconFolder} label=${listing.main.label} kind="main folder" path=${listing.main.path}
+        what=${plural(listing.main.sets, "set")} />
+      ${listing.sources.map((s) => html`<${SourceRow} key=${s.id || s.path} icon=${IconFilm} label=${s.label} kind="footage"
+        path=${s.path} what=${plural(s.sets, "set")} busy=${busy} onRemove=${s.id ? () => remove(s.id) : null} />`)}
+    </ul>`}
+    ${adding
+      ? html`<div class="src-add">
+          <${FolderBrowser} folder=${folder} className="import-list" />
+          <div class="src-add-foot">
+            <span class="open-path" title=${folder.path}>${folder.path || "choose a folder"}</span>
+            <button type="button" class="btn text" onClick=${() => setAdding(false)}>cancel</button>
+            <button type="button" class="btn filled" disabled=${!folder.path || busy} onClick=${add}>add this folder</button>
+          </div>
+        </div>`
+      : html`<button type="button" class="btn tonal src-more" onClick=${() => setAdding(true)}>+ add a folder…</button>`}
+  </div>`;
+}
+
+// The same, as a dialog: the set bar's "+ add footage…".
+export function SourcesDialog({ game, adding = false, onChanged, onClose }) {
+  const [busy, setBusy] = useState(false);
   return html`<${Dialog} wide label=${`${game} sources`} locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${`${game} · sources`} disabled=${busy} onClose=${onClose} />
-    <div class="dialog-body src-body">
-      <p class="hint">The folders this game reads. The main folder keeps the game's prompts, renders, library and
-        catalog; footage folders only bring frame sets, and what is built from them goes to their own out/.</p>
-      ${listing && html`<ul class="src-list">
-        <${SourceRow} icon=${IconFolder} label=${listing.main.label} kind="main folder" path=${listing.main.path}
-          what=${plural(listing.main.sets, "set")} />
-        ${listing.sources.map((s) => html`<${SourceRow} key=${s.id || s.path} icon=${IconFilm} label=${s.label} kind="footage"
-          path=${s.path} what=${plural(s.sets, "set")} busy=${busy} onRemove=${s.id ? () => remove(s.id) : null} />`)}
-      </ul>`}
-      ${adding
-        ? html`<div class="src-add">
-            <${FolderBrowser} folder=${folder} className="import-list" />
-            <div class="src-add-foot">
-              <span class="open-path" title=${folder.path}>${folder.path || "choose a folder"}</span>
-              <button type="button" class="btn text" onClick=${() => setAdding(false)}>cancel</button>
-              <button type="button" class="btn filled" disabled=${!folder.path || busy} onClick=${add}>add this folder</button>
-            </div>
-          </div>`
-        : html`<button type="button" class="btn tonal src-more" onClick=${() => setAdding(true)}>+ add a folder…</button>`}
+    <div class="dialog-body">
+      <${SourcesPanel} adding=${adding} onChanged=${onChanged} onBusy=${setBusy} />
     </div>
     <div class="dialog-footer">
       <button type="button" class="btn tonal" onClick=${onClose}>close</button>

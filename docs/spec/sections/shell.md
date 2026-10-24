@@ -18,7 +18,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   project's steps, one half each; compose carries a count of the frame sets no pick was saved for,
   read from the latest events), the game's *frame sets* from every source ([frame sets](framesets.md)),
   its *library* of saved images, its saved *prompts*, the *catalog* of what the game needs, and the
-  *levels* its areas are drawn as ([levels](level.md)). Every place belongs to the open game, so with
+  *levels* its areas are drawn as ([levels](level.md)); at its foot, apart from the making places, the
+  *game* itself: disk, pipelines, footage sources ([game](game.md)). Every place belongs to the open game, so with
   no game open there is no rail and every address lands on the landing page.
 - **Stepper** joined by hairlines, the half of the place shown: generate's (pipeline, prompts, render,
   gallery) or compose's (pick, edit, sheet, scene; the sheet step is pack and names the sheet's
