@@ -23,7 +23,7 @@ from .registry import Registry
 ANCESTOR_DEPTH = 8
 DESCENDANT_DEPTH = 2
 
-_THUMB_NAME = re.compile(r"^[0-9a-f]{20}\.jpg$")
+_THUMB_NAME = re.compile(r"^[0-9a-f]{20}\.(jpg|png)$")
 
 
 class LineageService:

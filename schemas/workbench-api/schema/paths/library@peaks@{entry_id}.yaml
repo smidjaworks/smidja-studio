@@ -1,0 +1,39 @@
+get:
+  tags:
+  - Library
+  summary: A library track's waveform as numbers
+  description: >
+    A track's length and its loudness in `bars` steps, each 0 to 1 against the loudest, so the
+    page draws its waveform in the theme's own colours. Cached like the thumbnails.
+  operationId: getLibraryPeaks
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/EntryId
+  - name: bars
+    in: query
+    required: false
+    description: How many steps (8 to 400).
+    schema:
+      type: integer
+      default: 160
+  responses:
+    '200':
+      description: The track's peaks.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              seconds:
+                type: number
+                minimum: 0
+              peaks:
+                type: array
+                items:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+            required: [seconds, peaks]
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

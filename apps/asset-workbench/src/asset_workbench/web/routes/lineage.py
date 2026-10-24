@@ -29,7 +29,9 @@ def history(
 @router.get("/lineage/thumb/{name}")
 def thumb(name: str, service: LineageService = Depends(get_lineage)) -> Response:
     """A snapshot taken when a link was made; it outlives the item it shows."""
-    return FileResponse(service.thumb(name), media_type="image/jpeg", headers={"Cache-Control": IMAGE_CACHE})
+    path = service.thumb(name)
+    media_type = "image/png" if path.suffix == ".png" else "image/jpeg"
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": IMAGE_CACHE})
 
 
 @router.get("/lineage/file")

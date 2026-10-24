@@ -1546,13 +1546,8 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .copy-tools { display: flex; gap: 10px; align-items: center; }
 .copy-tools .dd { min-width: 12em; }
 .copy-tools input { flex: 1; min-width: 0; }
-.copy-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+.copy-grid { --pick: 96px;
   gap: 8px; max-height: 52vh; overflow: auto; }
-.copy-tile { position: relative; display: block; aspect-ratio: 1; border: 2px solid transparent; border-radius: var(--radius-md);
-  overflow: hidden; background: var(--bg-panel-raised); cursor: pointer; }
-.copy-tile.on { border-color: var(--accent-brand); }
-.copy-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.copy-tile .check-row { position: absolute; top: 4px; left: 4px; }
 .copy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 52vh; overflow: auto; }
 .copy-list li { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md); }
@@ -1578,6 +1573,14 @@ video.lbx-img { background: #000; }
 .wave-bars rect { fill: var(--text-tertiary); opacity: .5; }
 .wave-bars.lit rect { opacity: .45; }
 .wave-bars rect.played { fill: var(--accent-brand); opacity: 1; }
+/* A track where only its picture is wanted (Thumb, a render list's square): its bars, still.
+   It takes the place an <img> would, so the hosts below size it as they size theirs. */
+.thumb-wave { display: block; box-sizing: border-box; padding: 18% 8%; background: var(--bg-panel); overflow: hidden; }
+.rbox .thumb-wave, .ptile-pick .thumb-wave, .ptile-mini .thumb-wave { width: 100%; height: 100%; }
+.pick-detail .thumb-wave { width: 100%; aspect-ratio: 1; border-radius: 6px; }
+.cat-drawer-head > .thumb-wave { width: 64px; height: 64px; flex: none; border-radius: var(--radius-sm); }
+.row-takes .thumb-wave { width: 36px; height: 36px; flex: none; border-radius: 4px; border: 1px solid var(--border-subtle); padding: 6px 3px; }
+.rl-thumb.thumb-wave, .srow-thumb.thumb-wave { padding: 8px 4px; }
 .track-btn { border: 0; border-radius: 50%; background: var(--accent-brand); color: var(--accent-brand-text);
   display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; flex: none; }
 .track-btn.big { width: 42px; height: 42px; }
@@ -1957,9 +1960,7 @@ video.lbx-img { background: #000; }
 .mc-portrait img { width: 140px; height: 140px; object-fit: cover; border-radius: var(--radius-sm); display: block; }
 .mc-refs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .mc-refs li { position: relative; }
-.mc-thumb { padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); background: none; cursor: pointer; display: block; }
-.mc-thumb img { width: 72px; height: 72px; object-fit: cover; display: block; border-radius: 4px; }
-.mc-refs li.portrait .mc-thumb { border-color: var(--accent-brand); }
+.ptile-mini.mc-thumb { width: 72px; display: block; }
 .mc-refs li.odd .mc-thumb { opacity: .6; }
 .mc-leave { position: absolute; top: 3px; right: 3px; background: color-mix(in srgb, var(--bg-app) 80%, transparent); }
 .mc-refs .lk-differs { position: absolute; left: 4px; bottom: 4px; font-size: 10px; padding: 1px 5px; border-radius: 3px; }
@@ -2881,11 +2882,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .char-line .knob-label { width: 74px; }
 .char-pick { min-width: 200px; }
 .char-desc { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.char-ref { width: 48px; height: 48px; padding: 0; border: 2px solid var(--border-input); border-radius: 6px; overflow: hidden;
-  background: var(--bg-panel); cursor: pointer; opacity: .6; }
-.char-ref.on { border-color: var(--accent-info); opacity: 1; }
-.char-ref img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.char-ref:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.ptile-mini.char-ref { width: 48px; }
+.ptile-mini.char-ref:not(.on) { opacity: .6; }
 
 .sweep-groups { display: flex; flex-direction: column; gap: 22px; }
 .sweep-table { display: grid; gap: 6px; align-items: start; }
@@ -2985,6 +2983,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .ptile-mini.on { border-color: var(--accent-info); outline: 2px solid var(--accent-info); outline-offset: -2px; }
 .ptile-mini img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ptile-mini:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
 .picker-body { flex: 1; min-height: 0; }
 .picker-foot { align-items: center; }
 @media (max-width: 760px) {

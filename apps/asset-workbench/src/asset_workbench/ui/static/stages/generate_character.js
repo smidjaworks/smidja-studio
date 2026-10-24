@@ -11,6 +11,7 @@ import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
+import { ImageTile } from "../shared/imagetile.js";
 import { useAnswer } from "../lib/hooks.js";
 
 // The characters of the catalog with what the bar needs of each; none while it is empty or unread.
@@ -57,9 +58,8 @@ export function CharacterBar({ characters, value, takesPictures, onChange }) {
       <span class="knob-label">references</span>
       ${refs.length === 0
         ? html`<span class="hint">this character has no pictures in the library; add some in the catalog</span>`
-        : refs.map((r, i) => html`<button type="button" key=${r.ref} class=${"char-ref" + (picked.has(r.ref) ? " on" : "")}
-            aria-pressed=${picked.has(r.ref)} aria-label=${`reference ${i + 1}`} onClick=${() => toggle(r.ref)}>
-            <${Thumb} item=${libraryRef(r.ref)} w=${96} /></button>`)}
+        : refs.map((r, i) => html`<${ImageTile} pick mini key=${r.ref} className="char-ref" on=${picked.has(r.ref)}
+            label=${`reference ${i + 1}`} thumb=${html`<${Thumb} item=${libraryRef(r.ref)} w=${96} />`} onClick=${() => toggle(r.ref)} />`)}
       ${refs.length > 0 && !takesPictures && html`<span class="hint">this pipeline starts from no picture, so only the description is used</span>`}
     </div>`}
   </section>`;

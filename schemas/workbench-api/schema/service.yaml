@@ -372,6 +372,8 @@ paths:
     $ref: ./paths/library@export-folder.yaml
   /library/thumb/{entry_id}:
     $ref: ./paths/library@thumb@{entry_id}.yaml
+  /library/peaks/{entry_id}:
+    $ref: ./paths/library@peaks@{entry_id}.yaml
   /library/image/{entry_id}:
     $ref: ./paths/library@image@{entry_id}.yaml
   /lineage.json:

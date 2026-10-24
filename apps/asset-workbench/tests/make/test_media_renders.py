@@ -33,8 +33,8 @@ def test_a_track_is_held_as_audio_with_a_waveform_thumbnail_and_served_as_wav(wo
     tracks = _render(workbench, TrackComfyClient)
 
     assert tracks[0]["media"] == "audio"
-    thumb = Image.open(io.BytesIO(get_bytes(workbench.base, f"/generate/thumb/{tracks[0]['id']}?w=160")[0]))
-    assert thumb.format == "JPEG"
+    body, kind = get_bytes(workbench.base, f"/generate/thumb/{tracks[0]['id']}?w=160")
+    assert kind == "image/png" and Image.open(io.BytesIO(body)).format == "PNG"
     assert get_bytes(workbench.base, f"/generate/image/{tracks[0]['id']}")[1] == "audio/wav"
 
 

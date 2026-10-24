@@ -40,7 +40,7 @@ export function BatchView({ event, onClose }) {
               workbench is running. Anything you kept is in the library.<//>`
           : html`<div class="gallery-grid">
               ${images.map(
-                (img) => html`<${ImageTile} key=${img.id} item=${img} src=${api.generate.thumbUrl(img.id, 320)}
+                (img) => html`<${ImageTile} key=${img.id} item=${img} src=${api.generate.thumbUrl(img.id, 320)} playSrc=${api.generate.imageUrl(img.id)}
                   className="static" onClick=${() => setOpen(images.indexOf(img))}
                   onStar=${() => marked.apply([img.id], { starred: !img.starred })} />`
               )}

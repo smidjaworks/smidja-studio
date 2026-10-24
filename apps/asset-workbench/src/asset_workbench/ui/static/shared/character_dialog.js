@@ -17,6 +17,7 @@ import { CHECK_MIN, MatchSummary, useMatchCheck } from "./handoff.js";
 import { DescribePipelineSelect } from "./describe_pick.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
+import { ImageTile } from "./imagetile.js";
 import { useAction } from "../ui/action.js";
 import { plural } from "../lib/format.js";
 import { ROLES } from "./catalog_status.js";
@@ -95,9 +96,8 @@ export function MakeCharacter({ images, onClose, onMade }) {
             ${chosen.map((image) => {
               const odd = match.oddOf(image.id);
               return html`<li key=${image.id} class=${(image.id === portrait ? "portrait" : "") + (odd ? " odd" : "")}>
-                <button type="button" class="mc-thumb" aria-pressed=${image.id === portrait} title=${odd ? odd.reason : "make it the portrait"}
-                  onClick=${() => setPortrait(image.id)}>
-                  <${Thumb} item=${renderRef(image.id)} alt=${image.prompt} /></button>
+                <${ImageTile} pick mini className="mc-thumb" on=${image.id === portrait} title=${odd ? odd.reason : "make it the portrait"}
+                  thumb=${html`<${Thumb} item=${renderRef(image.id, image.media)} alt=${image.prompt} />`} onClick=${() => setPortrait(image.id)} />
                 ${chosen.length > 1 && html`<button type="button" class="icon-btn mc-leave" aria-label="leave this one out"
                   title="leave it out" onClick=${() => leave(image.id)}><${IconX} size=${11} /></button>`}
                 ${odd && html`<span class="lk-differs" title=${odd.reason}>differs</span>`}

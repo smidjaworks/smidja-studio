@@ -1,5 +1,6 @@
 """sprite-workbench's pages are served beside this app but share no package with it, so a few
-modules are copies: the key layers (lib/keys.js), the general controls and the grid's arrow keys.
+modules are copies: the key layers (lib/keys.js), the general controls, the grid's arrow keys, the
+icons, the banner and the html tag.
 Both copies of the key layers share one stack through `window`, and the controls must look and
 behave alike, so the copies are kept the same here, apart from where their imports point. A
 helper both have (folderName) must do the same in each."""
@@ -21,10 +22,15 @@ COPIES = {
     "lib/keys.js": "keys.js",
     "ui/components.js": "controls.js",
     "lib/gridnav.js": "gridnav.js",
+    "ui/icons.js": "icons.js",
+    "ui/banner.js": "banner.js",
+    "lib/html.js": "html.js",
 }
 
 # helpers both format.js files have, which must read the same in each
 SHARED_HELPERS = ("folderName",)
+# and the hooks both hooks.js files have
+SHARED_HOOKS = ("useDebounced",)
 
 
 def body(path: Path) -> str:
@@ -46,3 +52,8 @@ def _function(path: Path, name: str) -> str:
 def test_the_helpers_both_format_files_have_are_the_same():
     for name in SHARED_HELPERS:
         assert _function(STATIC / "lib/format.js", name) == _function(SPRITE / "format.js", name), name
+
+
+def test_the_hooks_both_hooks_files_have_are_the_same():
+    for name in SHARED_HOOKS:
+        assert _function(STATIC / "lib/hooks.js", name) == _function(SPRITE / "hooks.js", name), name
