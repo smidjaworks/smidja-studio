@@ -608,9 +608,6 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .pside-head { display: flex; align-items: center; gap: 8px; }
 .pside-head .card-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .kind-line { display: flex; align-items: center; gap: 8px; }
-.kind-fix { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.kind-fix .dd { min-width: 11em; }
-.kind-fix .dd-box { height: 28px; }
 .step-kind { display: inline-flex; align-items: center; gap: 4px; }
 /* The dialog's kind filter: each kind's button in its colour. A text pipeline's card is
    dimmed while all are shown, since it describes pictures rather than rendering them. */
@@ -2487,7 +2484,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .exp-contact { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
 .exp-contact .hint:last-child { flex-basis: 100%; }
 .exp-caption { display: flex; flex-direction: column; gap: 6px; }
-.plib-saved { font-style: italic; }
 
 /* The catalog (stages/catalog/): what the game needs and which of it exists. Its switch and tabs live in
    the project's steps row (a .stepper), so it never adds a second row of tabs. One row height (68px) and

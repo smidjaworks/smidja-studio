@@ -10,7 +10,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..catalog.repository import PromptRepository
-from ..catalog.repository.prompts import MAX_NAME as MAX_STYLE_NAME  # noqa: F401
 from ..catalog.repository.prompts import MAX_PROMPT_LENGTH  # noqa: F401
 
 

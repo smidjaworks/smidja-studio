@@ -284,7 +284,6 @@ light-theme value.
 | `PipelineIcon(props)` | the kind's icon (image, film, audio lines, text lines) in `currentColor`; `type, size`                                                                                                                              |
 | `.k-<kind>`           | sets `--kind` for anything inside, so `.k-icon` and a card's `.p-icon` take the kind's colour                                                                                                                       |
 | `.pcard-makes`        | the card's line of what one render makes, beside its tag                                                                                                                                                            |
-| `.kind-fix`           | the side panel's "not right? treat it as" `SelectBox`                                                                                                                                                               |
 | `.outcome`            | the pipeline step's "what happens to what it makes": `.outcome-step` with `.ok` (happens, green), `.warn` (only another way, amber) or `.off` (dashed, cannot follow)                                               |
 | `.step-kind`          | the stepper note under *pipeline*: the kind's `.k-icon` before the preset's name                                                                                                                                    |
 | `MediaBadge(props)`   | `.media-badge.k-<media>`: a clip's or a track's icon on its thumbnail, filled in its kind's colour; `item` (nothing for a picture)                                                                                  |
@@ -362,6 +361,5 @@ and `--id-0`..`--id-5`, the six identity colours of the round marks. The other f
 
 | class                    | what it is                                                        |
 | ------------------------ | ----------------------------------------------------------------- |
-| `.tag-label`             | uppercase + tracking for short fixed-vocabulary labels            |
 | `.kind-badge`            | the gallery's classification chip; `.missing` recolours it danger |
 | `.value` / `.value-chip` | mono numeric readouts beside a control                            |

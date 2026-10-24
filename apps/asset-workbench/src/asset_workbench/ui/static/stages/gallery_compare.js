@@ -18,13 +18,13 @@ import { isTyping, useKeys } from "../lib/keys.js";
 import { StarButton } from "../shared/marks.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 
-export const COMPARE_MIN = 2;
-export const COMPARE_MAX = 4;
+const COMPARE_MIN = 2;
+const COMPARE_MAX = 4;
 
 // A prompt cut into words and what lies between them, each word marked when some other
 // prompt in the comparison lacks it. Case and punctuation do not count as a difference.
 const norm = (word) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
-export function promptParts(prompt, others) {
+function promptParts(prompt, others) {
   const sets = others.map((text) => new Set((text || "").split(/\s+/).map(norm).filter(Boolean)));
   return (prompt || "").split(/(\s+)/).filter((part) => part !== "").map((part) => {
     const word = norm(part);

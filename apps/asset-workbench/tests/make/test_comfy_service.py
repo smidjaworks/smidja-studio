@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from asset_workbench.services.comfy_service import ComfyService, guess_kind, pipeline_type, read_shape
+from asset_workbench.services.comfy_service import ComfyService, guess_kind, read_shape
 from asset_workbench.services.settings_service import SettingsService
 
 IMAGE_GRAPH = {
@@ -25,12 +25,6 @@ def _write(path, graph):
     return path
 
 
-def test_pipeline_type_reads_the_kind_off_the_output_nodes(tmp_path):
-    assert pipeline_type(_write(tmp_path / "i.json", IMAGE_GRAPH)) == "image"
-    assert pipeline_type(_write(tmp_path / "v.json", VIDEO_GRAPH)) == "video"
-    assert pipeline_type(_write(tmp_path / "m.json", AUDIO_GRAPH)) == "audio"
-
-
 def test_the_guess_names_the_node_that_decided_it(tmp_path):
     assert guess_kind(_write(tmp_path / "i.json", IMAGE_GRAPH)) == ("image", "SaveImage")
     assert guess_kind(_write(tmp_path / "v.json", VIDEO_GRAPH)) == ("video", "VHS_VideoCombine")
@@ -41,10 +35,10 @@ def test_the_guess_names_the_node_that_decided_it(tmp_path):
     assert guess_kind(_write(tmp_path / "n.json", nothing_saves)) == ("image", None)
 
 
-def test_pipeline_type_of_an_unreadable_file_is_image(tmp_path):
+def test_the_kind_of_an_unreadable_file_is_image(tmp_path):
     bad = tmp_path / "bad.json"
     bad.write_text("not json", encoding="utf-8")
-    assert pipeline_type(bad) == "image"
+    assert guess_kind(bad) == ("image", None)
 
 
 def _service(path, workflow_dir=None):

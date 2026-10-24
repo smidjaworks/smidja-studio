@@ -2,13 +2,13 @@ import threading
 
 import pytest
 
-from workbench_core import JsonFile, read_list, write_atomic, write_list
+from workbench_core import JsonFile, write_atomic, write_atomic_bytes
 
 
 def test_a_list_written_comes_back_as_it_was(tmp_path):
     path = tmp_path / "nested" / "items.json"
-    write_list(path, [{"a": 1}, "b"])
-    assert read_list(path) == [{"a": 1}, "b"]
+    JsonFile(path, list).write([{"a": 1}, "b"])
+    assert JsonFile(path, list).read() == [{"a": 1}, "b"]
 
 
 @pytest.mark.parametrize("text", [None, "", "  \n"])
@@ -16,7 +16,7 @@ def test_a_file_that_is_missing_or_empty_reads_as_an_empty_list(tmp_path, text):
     path = tmp_path / "items.json"
     if text is not None:
         path.write_text(text, encoding="utf-8")
-    assert read_list(path) == []
+    assert JsonFile(path, list).read() == []
     assert [p.name for p in tmp_path.iterdir()] == ([] if text is None else ["items.json"])
 
 
@@ -25,15 +25,15 @@ def test_a_file_that_is_not_a_list_is_set_aside_not_written_over(tmp_path, text)
     path = tmp_path / "items.json"
     path.write_text(text, encoding="utf-8")
 
-    assert read_list(path) == []
+    assert JsonFile(path, list).read() == []
 
     assert not path.exists()
     (kept,) = tmp_path.iterdir()
     assert kept.name.startswith("items.json.corrupt-")
     assert kept.read_text(encoding="utf-8") == text
     # The next write starts a file of its own and leaves the kept one alone.
-    write_list(path, ["new"])
-    assert read_list(path) == ["new"]
+    JsonFile(path, list).write(["new"])
+    assert JsonFile(path, list).read() == ["new"]
     assert kept.exists()
 
 
@@ -41,7 +41,7 @@ def test_a_file_that_cannot_be_read_raises_rather_than_reading_as_empty(tmp_path
     path = tmp_path / "items.json"
     path.mkdir()  # reading a directory fails with a permission or is-a-directory error
     with pytest.raises(OSError):
-        read_list(path)
+        JsonFile(path, list).read()
 
 
 def test_racing_writers_leave_one_whole_file_and_no_temp_files(tmp_path):
@@ -90,3 +90,11 @@ def test_updates_from_many_threads_are_not_lost(tmp_path):
     for t in threads:
         t.join()
     assert file.read() == {"n": 100}
+
+
+def test_bytes_are_written_whole_and_leave_no_temp_file(tmp_path):
+    path = tmp_path / "nested" / "blob.bin"
+    write_atomic_bytes(path, b"first")
+    write_atomic_bytes(path, b"second")
+    assert path.read_bytes() == b"second"
+    assert [p.name for p in path.parent.iterdir()] == ["blob.bin"]

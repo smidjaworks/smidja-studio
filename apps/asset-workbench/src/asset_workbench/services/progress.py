@@ -21,7 +21,6 @@ import threading
 import time
 from collections.abc import Callable
 
-Report = Callable[[int, "int | None"], None]
 MAX_STOPPED = 64
 
 EMPTY: dict = {
@@ -65,9 +64,6 @@ class Job:
         if self._board is None or self._id is None:
             return []
         return self._board.get(self._id)["items"]
-
-    def fail(self, message: str) -> None:
-        self._write(lambda entry: entry.update(error=message))
 
     def should_stop(self) -> bool:
         """True once the person has asked this job to stop."""
@@ -127,11 +123,6 @@ class ProgressBoard:
                     self._set_paused(entry, True)
                 self._entries[id] = entry
         return Job(self if id is not None else None, id)
-
-    def reporter(self, id: str | None, label: str) -> Report:
-        """A callback that records ``(done, total)`` under ``id``."""
-        job = self.job(id, label)
-        return lambda done, total=None: job.counts(done, total)
 
     def _update(self, id: str, change: Callable[[dict], None]) -> None:
         with self._lock:

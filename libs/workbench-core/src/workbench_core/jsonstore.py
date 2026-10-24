@@ -1,4 +1,4 @@
-"""Reading and atomically writing the list files a workbench owns.
+"""Reading and atomically writing the JSON (and other) files a workbench owns.
 
 The temp name is unique per write, so two writers racing on one file cannot
 trample each other's half-written temp; whichever ``os.replace`` lands last wins
@@ -34,13 +34,17 @@ def _replace(tmp: Path, path: Path) -> None:
 
 
 def write_atomic(path: Path, text: str) -> None:
+    write_atomic_bytes(path, text.encode("utf-8"))
+
+
+def write_atomic_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex[:8]}.tmp")
     try:
         # Flushed to disk before the rename: without it a crash can leave the new
         # name pointing at a file that was never written (zero length on NTFS).
-        with open(tmp, "w", encoding="utf-8", newline="") as handle:
-            handle.write(text)
+        with open(tmp, "wb") as handle:
+            handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
         _replace(tmp, path)
@@ -107,12 +111,3 @@ class JsonFile:
             value = value if result is None else result
             self.write(value)
             return value
-
-
-def read_list(path: Path) -> list:
-    """The JSON list at ``path``; empty if it is missing or empty (see ``JsonFile``)."""
-    return _read(path, list)
-
-
-def write_list(path: Path, items: list) -> None:
-    write_atomic(path, json.dumps(items, indent=2))

@@ -190,10 +190,6 @@ class GenerateStage:
         with self._lock:
             return list(self.images)
 
-    def preview_map(self, workflow_path: Path) -> dict:
-        """The node map auto-detected for a workflow, for the page to show."""
-        return auto_map(load_workflow(workflow_path)).as_dict()
-
     def params(self, workflow_path: Path, object_info: dict | None = None) -> list[dict]:
         """The workflow's overridable render fields, for the page to prefill.
 

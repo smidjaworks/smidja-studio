@@ -65,7 +65,7 @@ export async function postJson(url, payload, headers) {
   return (await post(url, payload, headers)).json();
 }
 
-export async function putJson(url, payload) {
+async function putJson(url, payload) {
   const response = await fetch(url, {
     method: "PUT",
     headers: { "Content-Type": "application/json", ...extraHeaders() },

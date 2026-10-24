@@ -127,13 +127,6 @@ def test_the_index_keeps_only_the_newest_images(tmp_path, monkeypatch):
     assert len(json.loads(stage.index_path.read_text(encoding="utf-8"))) == 2
 
 
-def test_preview_map_reports_the_detected_nodes(tmp_path):
-    stage = GenerateStage(tmp_path / "project")
-    node_map = stage.preview_map(_workflow_file(tmp_path))
-    assert node_map["positive"] == "6"
-    assert node_map["seed_node"] == "3"
-
-
 def test_an_unknown_image_id_is_a_key_error(tmp_path):
     import pytest
 

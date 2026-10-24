@@ -20,7 +20,7 @@ const RENDER_WORDS = { image: "still", video: "clip", audio: "track" };
 const LIBRARY_MEDIA = { still: "image", clip: "video", track: "audio" };
 
 // A link names its target `ref`; everything else `id`.
-export const idOf = (it) => (it.ref !== undefined ? it.ref : it.id);
+const idOf = (it) => (it.ref !== undefined ? it.ref : it.id);
 
 export const SOURCES = {
   render: {

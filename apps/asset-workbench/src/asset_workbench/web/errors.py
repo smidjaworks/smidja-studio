@@ -16,8 +16,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from comfy_batch.client import ComfyError
-from workbench_audit import record
-from workbench_audit.middleware import MUTATING
+from workbench_audit import MUTATING, record
 
 from ..catalog.db import CatalogUnreadable
 from sprite_workbench.chain import NoSheet, StaleStage
