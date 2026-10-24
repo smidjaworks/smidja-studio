@@ -1,0 +1,84 @@
+# Levels (the place)
+
+## Purpose
+Every area of the catalog drawn as a level of the game: its parallax layers (the area's
+backgrounds), the sprites placed in it (each a slot of the catalog, never a copy) and its markers.
+It is where boards 10 (worlds) and 6 (into the game) of the feature ideas meet: tiles, play mode, a
+memory budget and the Godot export are built on this page, step by step (see *Decisions and open*).
+
+A level is a catalog **area** ("a level, a biome or a screen"). The word *scene* stays with the
+catalog's Scene (sprites + sound cues, a sword swing); a level is never called a scene in the page.
+
+## What the person sees
+- A **place** on the rail (*levels*, `panels/places.js`, route `#/levels`), under the catalog. The list
+  (`panels/levels.js`) is a card per area, its drawn layers stacked as the picture, its size and
+  screens, chips for its layer count, missing layers and who stands in it. `+ level` opens a small
+  `Dialog` (name, kind, layer preset, width, height, tile) that makes the area, applies the preset (one
+  background per layer, status missing) and saves its level; the editor opens on it.
+- The **editor** (`panels/level_editor.js`, `?level=<area id>`): a head (back to *levels*, the name,
+  size, screens, tile, and *saved* / *saving…* / *not saved*), then three columns.
+  - Left: **layers** front to back (an eye hides one in the page only; the detail is its scroll, or
+    *no picture*), **sprites** (`+ sprite` opens a `Drawer` listing every slot with a sheet: its first
+    frame, owner, animation, direction, a status chip), **markers** (`+ marker`: *spawn*, then *exit*,
+    then *marker N*, at the camera's centre near the ground).
+  - Middle: `Switch`es *grid*, *snap to tiles* (x to half a tile, y to a tile), *animate* (every sprite
+    plays its animation, each a little out of step), a `Segmented` zoom (fit, 1×, 2×, 4×); the level
+    (`panels/level_canvas.js`); a **camera strip** under it (the backmost picture, a cut per screen,
+    the camera's frame dragged along it, arrows step a tile, shift a screen); `KeyHints`.
+  - Right: the inspector of what is selected. A **sprite**: its slot (`SelectBox`), name in the game,
+    x, y, scale (`NumberField`), flip (`Switch`), a warning when the slot is not approved or has no
+    sheet, *remove from the level*. A **marker**: name, x, y, remove. A **layer**: scroll (blank uses
+    the suggested speed), *repeat across* (the background's `tileable`). **Nothing**: the level's
+    numbers (width, height, camera width and height, tile, how tall a character stands).
+- On the level: layers are drawn at the level's height, each shifted for the camera by `cameraX × (1 −
+  scroll)`, so a slow far layer lags; a sprite stands on its pivot at (x, y); markers are yellow
+  pins; the camera is an orange frame. Drag a sprite or a marker to move it; arrows nudge (shift a
+  tile); Del removes; Esc deselects. A sprite whose slot has no sheet, or is gone, is a dashed box.
+
+## State
+- The level is a catalog row (`levels`, revision 0016, `catalog/db/level.py`): one per area
+  (`area_id` unique, removed with the area), the numbers, and a JSON `doc` of `sprites`, `markers`
+  and (later) `tiles`, read and written whole. A background's `scroll` (nullable, 0 to 4) is a
+  column of `backgrounds` in the same revision. See `docs/spec/catalog.md`.
+- A sprite keeps `animation_id`, `name`, `x`, `y`, `scale`, `flip`. A slot removed later leaves the
+  sprite where it was, pointing at nothing (a save turns an unknown slot into null; it is not refused).
+- **Size in the level.** A sprite is drawn `actor_h / standing height × scale` game pixels per sheet
+  pixel: the owner's standing height (catalog › characters; an asset or a character without one uses
+  the frame's height) becomes the level's `actor_h`. So sheets drawn at different sizes stand at the
+  size the game wants.
+- What a sprite draws is read on every level read (`services/levels.drawing`): the slot's
+  `sheet_ref` library sheet, its atlas beside it, the frames of the slot's `anim_name` (every frame
+  at the slot's fps when it names none), each frame's rectangle, its place in the untrimmed frame
+  and its pivot (edit's anchors; bottom centre when none).
+- A layer's suggested scroll comes from its place among the drawn types (skybox, parallax, scene,
+  overlay) by depth: 0 for a skybox, 0.1 at the back to 1 at the front. A tileset background is
+  listed, not drawn.
+- The page saves 500 ms after a change (a drag saves when let go); a layer's change is saved as its
+  background. Zoom, grid, snap, animate, hidden layers and the camera are the page's only, not kept.
+
+## Routes
+`web/routes/levels.py`, prefix `/levels`: `overview.json` (cards and the presets), `level.json?area=`
+(the area, the level or its defaults with `id` null, layers, sprites with their slots and drawings,
+every slot with a sheet), `POST save` (numbers sent change; `sprites` / `markers` sent replace the
+list), `POST new` (area + preset + level). A layer's scroll goes through `/catalog/backgrounds/save`.
+Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
+
+## Code map
+- `static/panels/levels.js` (place, cards, new-level dialog), `static/panels/level_editor.js` (editor,
+  inspectors, slot drawer), `static/panels/level_canvas.js` (`LevelCanvas`, `ScreenStrip`,
+  `spriteScale`, `spriteRect`), `static/lib/api.js` (`levels`), `IconLevel`
+- `services/levels.py` (`drawing`, `slot_info`, `layers`, `view`, `overview`), `catalog/repository/
+  catalog.py` (`level`, `save_level`), `catalog/db/level.py`, migration `0016_levels.py`
+- Tests: `tests/catalog/test_levels.py` (routes, defaults, lists kept and replaced, removed slot and
+  area, refusals, drawing from an atlas), `tests/e2e/catalog/test_levels_place.py` (make, sprite,
+  marker, drag, card).
+
+## Decisions and open
+- Canvas 2026-10-24 (https://claude.ai/artifact/7qqafGHjtDRHsr8Py29Cs5), boards L1–L8. The user
+  chose: a rail place (not a project step), the name *level*, and boards 10A–C with 6A–C in it.
+- Built in this order, one commit each: (1) the place, the editor, parallax layers' scroll, sprites
+  and markers (L1, L2, part of L3, L5); then tiles (L4), the Godot export and live link (L8), play
+  mode (L6), budget (L7), and the ComfyUI parts of parallax (split a picture into layers with
+  Qwen-Image-Layered, mend a seam).
+- Not yet: tile layers, patrol paths, a placed catalog Scene, the edit/play/budget switch, the export.
+  The layers-apart and seams views of L3 are not built; the eye and the strip stand in for them.

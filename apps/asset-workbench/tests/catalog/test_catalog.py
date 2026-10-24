@@ -85,7 +85,7 @@ def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(
 
     with engine.connect() as connection:
         assert connection.execute(text("select count(*) from anim_types")).scalar() == 7
-        assert connection.execute(text("select version_num from alembic_version")).scalar() == "0015"
+        assert connection.execute(text("select version_num from alembic_version")).scalar() == "0016"
 
 
 def test_the_models_and_the_migrations_describe_the_same_schema(tmp_path, engine):

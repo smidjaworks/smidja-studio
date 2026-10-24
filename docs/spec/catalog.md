@@ -159,6 +159,13 @@ rows that exist. This is the deliberate difference from characters: a character 
 requirement for every animation type, whereas an area's layers are few and often edited by
 hand.
 
+A **level** is an area drawn as a level of the game (the levels place,
+[sections/level.md](sections/level.md)): one row per area at most, with the level's size, the
+game camera, the tile size and how tall a character stands (`actor_h`), all in game pixels, and a
+JSON document of the sprites placed in it (each a slot, by `animation_id`, never a copy), its
+markers and its tile layers. A background's `scroll` is how fast that parallax layer moves with
+the camera (1 with the ground, 0 not at all), null until set.
+
 ### Asset type and asset
 
 Asset types are a tree you edit (`Sprite › Prop › Furniture`), each with the status a new
@@ -377,6 +384,14 @@ at the first start (only while the tables are empty) and leaves the file where i
 `one_owner`, unique per owner and name, cascading with its owner), `scene_layers` (cascading with
 the scene, `animation_id` set null when the slot goes) and `scene_cues` (cascading with the
 scene), in `catalog/db/scene.py`. All three are in `TABLES`, so a dump carries them.
+
+### Levels (revision 0016)
+
+`backgrounds` gains `scroll` (`FLOAT`, nullable). `levels` (unique `area_id`, cascading with the
+area) holds `w`, `h`, `view_w`, `view_h`, `tile`, `actor_h` and `doc` (`TEXT`, JSON:
+`{sprites, markers, tiles}`), in `catalog/db/level.py`; it is in `TABLES`, so a dump carries it.
+Nothing queries inside `doc`: the levels place reads and writes it whole. A sprite whose slot is
+removed keeps its place with `animation_id` null (a save turns an unknown slot into null).
 
 ### Coverage and gaps
 

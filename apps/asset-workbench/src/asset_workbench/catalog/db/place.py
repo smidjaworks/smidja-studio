@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Boolean, Column, ForeignKey, Index, Integer, VARCHAR
+from sqlalchemy import Boolean, Column, Float, ForeignKey, Index, Integer, VARCHAR
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id, now
@@ -71,6 +71,8 @@ class Background(SQLModel, table=True):
     w: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     h: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     tileable: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))
+    # How fast a parallax layer moves with the camera (1 = with the ground); null until set.
+    scroll: float | None = Field(default=None, sa_column=Column(Float, nullable=True))
     # Time of day or weather: "night", "rain".
     variant: str = Field(default="", sa_column=Column(VARCHAR(32), nullable=False))
     status: str = Field(

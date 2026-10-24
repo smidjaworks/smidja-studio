@@ -20,6 +20,7 @@ the decisions already made without re-reading the whole app.
 | animate   | [animate.md](animate.md)     | the sheet's named animations: timing, loop seam, preview files      |
 | compose   | [compose.md](compose.md)     | layers riding one of the open sheet's animations                    |
 | catalog   | [catalog.md](catalog.md)     | the catalog page, game export (data model: `../catalog.md`)         |
+| levels    | [level.md](level.md)         | each catalog area as a level: parallax, sprites, markers            |
 | log       | [log.md](log.md)             | the audit trail: what is recorded, `@audited`, the bottom dock      |
 
 The make half runs shell, prompts, generate, gallery; the build half runs build, pick, edit,

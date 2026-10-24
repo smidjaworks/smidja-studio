@@ -357,6 +357,15 @@ export const framesets = {
 // The ctrl+K palette: projects, catalog names, frame sets, library and prompts that fit `q`.
 export const search = (q, { limit } = {}) => getJson("/search.json" + query({ q, limit }));
 
+// The levels place: every catalog area as a level, one level to edit, and a new one.
+// A layer's scroll is a background's field, saved with `catalog.backgrounds.save`.
+export const levels = {
+  overview: () => getJson("/levels/overview.json"),
+  level: (area) => getJson("/levels/level.json" + query({ area })),
+  save: (body) => postJson("/levels/save", body),
+  make: (body) => postJson("/levels/new", body),
+};
+
 // The disk place: what every project takes, and the prune plan (rules and their items).
 // `prune` takes `{project, rule, key}` items, as the plan lists them.
 export const disk = {

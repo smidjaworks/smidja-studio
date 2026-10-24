@@ -1,0 +1,27 @@
+get:
+  tags:
+  - Levels
+  summary: One level, as the editor reads it
+  description: >-
+    The area, its level (the defaults, with `id` null, until one is saved), its layers back to
+    front, each placed sprite with the slot it points at and what that slot draws (read from its
+    sheet's atlas on every read), and every slot with a sheet that could be placed.
+  operationId: getLevel
+  parameters:
+  - name: area
+    in: query
+    required: true
+    description: The area's id.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelView
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

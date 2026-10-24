@@ -1,0 +1,18 @@
+get:
+  tags:
+  - Levels
+  summary: Every area as a level card
+  description: >-
+    Each area of the catalog with its level's size (null for one never drawn as a level), its
+    layers (the area's backgrounds, with their pictures), how many are still missing, who stands in
+    it, and the layer presets a new level can start from. Needs no project open.
+  operationId: getLevelsOverview
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelsOverview
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

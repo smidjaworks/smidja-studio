@@ -8,6 +8,7 @@ or ``KeyError`` (a 404) rather than letting the database say it in its own words
 
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 
 from sqlalchemy import delete
@@ -18,7 +19,7 @@ from ...marks import clean_tags
 from .. import tag_rules, vocab
 from ..db import (
     AnimType, Animation, Area, Asset, AssetType, Background, Character, CharacterRef, CharacterReq,
-    LayerPreset, LayerPresetLayer, Scene, SceneCue, SceneLayer, StatusLog, Tag, TagRule, Template, TemplateAnim,
+    LayerPreset, LayerPresetLayer, Level, Scene, SceneCue, SceneLayer, StatusLog, Tag, TagRule, Template, TemplateAnim,
 )
 from ..db.base import new_id, now
 from .mapper import link_fields, link_of, row
@@ -26,16 +27,19 @@ from .mapper import link_fields, link_of, row
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
     AnimType, Template, TemplateAnim, Character, CharacterRef, CharacterReq, Area, LayerPreset, LayerPresetLayer,
-    Background, AssetType, Asset, Animation, Scene, SceneLayer, SceneCue, Tag, StatusLog, TagRule,
+    Background, Level, AssetType, Asset, Animation, Scene, SceneLayer, SceneCue, Tag, StatusLog, TagRule,
 )
 
 CHARACTER_FIELDS = (
     "name", "description", "role", "directions", "template_id", "variant_of", "standing_height", "artist", "license", "notes",
 )
-BACKGROUND_FIELDS = ("area_id", "name", "type", "depth", "w", "h", "tileable", "variant", "status", "priority", "artist", "license", "notes")
+BACKGROUND_FIELDS = ("area_id", "name", "type", "depth", "w", "h", "tileable", "scroll", "variant", "status", "priority", "artist", "license", "notes")
 ASSET_FIELDS = ("name", "type_id", "status", "priority", "w", "h", "artist", "license", "notes")
 ANIMATION_FIELDS = ("status", "priority", "frames", "fps", "frame_w", "frame_h", "sheet_ref", "anim_name", "anim_ref", "notes")
 SCENE_FIELDS = ("name", "status", "priority", "length_ms", "notes")
+# A level's numbers: (smallest, largest) each may be.
+LEVEL_LIMITS = {"w": (16, 65536), "h": (16, 65536), "view_w": (16, 8192), "view_h": (16, 8192), "tile": (4, 256), "actor_h": (4, 2048)}
+LEVEL_MAX_ITEMS = 2000
 
 
 def _name(data: dict, what: str) -> str:
@@ -178,6 +182,7 @@ class CatalogRepository:
             "layer_presets": [
                 row(p, layers=layers[p.id]) for p in s.exec(select(LayerPreset).order_by(col(LayerPreset.name))).all()
             ],
+            "levels": [self._level_row(level) for level in s.exec(select(Level)).all()],
             "asset_types": [row(t) for t in s.exec(select(AssetType).order_by(col(AssetType.position), col(AssetType.name))).all()],
             "tag_rules": [row(r) for r in s.exec(select(TagRule).order_by(col(TagRule.position))).all()],
             "assets": [
@@ -700,6 +705,13 @@ class CatalogRepository:
             data["depth"] = int(data["depth"] or 0)
         if "tileable" in data:
             data["tileable"] = bool(data["tileable"])
+        if data.get("scroll") is not None:
+            try:
+                data["scroll"] = float(data["scroll"])
+            except (TypeError, ValueError):
+                raise ValueError("scroll is a number") from None
+            if not 0 <= data["scroll"] <= 4:
+                raise ValueError("scroll is between 0 and 4")
         before = item.status if not creating else "missing"
         self._apply(item, data, BACKGROUND_FIELDS)
         if "source" in data:
@@ -714,6 +726,89 @@ class CatalogRepository:
     def remove_background(self, background_id: str) -> None:
         self._s.delete(self._get(Background, background_id, "background"))
         self._s.exec(delete(Tag).where(col(Tag.owner_kind) == "background", col(Tag.owner_id) == background_id))
+
+    # ---- levels -----------------------------------------------------------------------
+
+    def _level_row(self, level: Level) -> dict:
+        data = row(level)
+        try:
+            doc = json.loads(data.pop("doc") or "{}")
+        except ValueError:
+            doc = {}
+        for key in ("sprites", "markers", "tiles"):
+            data[key] = doc.get(key) or []
+        return data
+
+    def level(self, area_id: str) -> dict:
+        """The area's level; one that was never saved answers the defaults, unsaved (``id`` null)."""
+        self._get(Area, area_id, "area")
+        found = self._s.exec(select(Level).where(Level.area_id == area_id)).first()
+        if found is None:
+            return {**self._level_row(Level(area_id=area_id)), "id": None}
+        return self._level_row(found)
+
+    def save_level(self, data: dict) -> dict:
+        """Make or change an area's level: its numbers, and the lists sent (each replaced whole)."""
+        area_id = str(data.get("area_id") or "")
+        self._get(Area, area_id, "area")
+        item = self._s.exec(select(Level).where(Level.area_id == area_id)).first() or Level(area_id=area_id)
+        for key, (low, high) in LEVEL_LIMITS.items():
+            if data.get(key) is None:
+                continue
+            try:
+                value = int(data[key])
+            except (TypeError, ValueError):
+                raise ValueError(f"{key} must be a whole number") from None
+            if not low <= value <= high:
+                raise ValueError(f"{key} is between {low} and {high}")
+            setattr(item, key, value)
+        try:
+            doc = json.loads(item.doc or "{}")
+        except ValueError:
+            doc = {}
+        if data.get("sprites") is not None:
+            doc["sprites"] = self._level_sprites(data["sprites"])
+        if data.get("markers") is not None:
+            doc["markers"] = self._level_markers(data["markers"])
+        item.doc = json.dumps(doc, separators=(",", ":"))
+        item.updated = now()
+        self._s.add(item)
+        self._flush("level")
+        return self._level_row(item)
+
+    def _level_sprites(self, sprites) -> list[dict]:
+        if len(sprites) > LEVEL_MAX_ITEMS:
+            raise ValueError(f"a level holds at most {LEVEL_MAX_ITEMS} sprites")
+        out = []
+        for sprite in sprites:
+            # A slot removed since the page read it leaves its sprite in place, pointing at nothing.
+            slot = sprite.get("animation_id") or None
+            if slot is not None and self._s.get(Animation, slot) is None:
+                slot = None
+            try:
+                scale = float(1 if sprite.get("scale") is None else sprite["scale"])
+                x, y = int(sprite.get("x") or 0), int(sprite.get("y") or 0)
+            except (TypeError, ValueError):
+                raise ValueError("a sprite's x and y are whole numbers, its scale a number") from None
+            if not 0.05 <= scale <= 20:
+                raise ValueError("a sprite's scale is between 0.05 and 20")
+            out.append({
+                "animation_id": slot, "name": " ".join(str(sprite.get("name") or "").split())[:64],
+                "x": x, "y": y, "scale": scale, "flip": bool(sprite.get("flip")),
+            })
+        return out
+
+    def _level_markers(self, markers) -> list[dict]:
+        if len(markers) > LEVEL_MAX_ITEMS:
+            raise ValueError(f"a level holds at most {LEVEL_MAX_ITEMS} markers")
+        out = []
+        for marker in markers:
+            try:
+                x, y = int(marker.get("x") or 0), int(marker.get("y") or 0)
+            except (TypeError, ValueError):
+                raise ValueError("a marker's x and y are whole numbers") from None
+            out.append({"name": _name(marker, "marker")[:64], "x": x, "y": y})
+        return out
 
     # ---- asset types and assets -----------------------------------------------------
 

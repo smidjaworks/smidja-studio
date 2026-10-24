@@ -1,0 +1,118 @@
+"use strict";
+
+// The levels place: every area of the catalog drawn as a level, a card each (its layers stacked as a
+// picture, its size, who stands in it), and "+ level", which makes a new area with its level and the
+// backgrounds of a layer preset. A card opens the level's editor (?level=<area id>). A level is the
+// catalog's area: its parallax layers are the same rows as catalog › Backgrounds.
+
+import { useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import { plural } from "../lib/format.js";
+import { setHashParams, useHashParam } from "../lib/route.js";
+import { useBanner } from "../ui/banner.js";
+import { NumberField, SelectBox, TextField } from "../ui/components.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { IconLevel, IconPlus } from "../ui/icons.js";
+import * as api from "../lib/api.js";
+import { useAnswer } from "../lib/hooks.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+import { PageHead } from "../ui/page_head.js";
+import { LevelEditor } from "./level_editor.js";
+
+const AREA_KINDS = ["level", "biome", "screen"];
+
+// The area's drawn layers stacked back to front, as the card's picture.
+function Stack({ layers }) {
+  const drawn = layers.filter((l) => l.drawn && l.image);
+  if (drawn.length === 0) {
+    const missing = layers.filter((l) => l.status === "missing").length;
+    return html`<div class="lv-card-pic empty"><span>${layers.length === 0 ? "no layers yet" : `${plural(missing, "layer")} to draw`}</span></div>`;
+  }
+  return html`<div class="lv-card-pic">
+    ${drawn.map((l) => html`<span key=${l.name} class="lv-card-layer" style=${`background-image:url("${l.image}")`}></span>`)}
+  </div>`;
+}
+
+function LevelCard({ card, onOpen }) {
+  const { area, level, layers, missing, who } = card;
+  return html`<button type="button" class="lv-card" onClick=${onOpen} aria-label=${`open ${area.name}`}>
+    <${Stack} layers=${layers} />
+    <span class="lv-card-body">
+      <span class="lv-card-title"><b>${area.name}</b><span class="hint">${area.kind}</span></span>
+      <span class="hint">${level ? `${level.w} × ${level.h} · ${level.tile} px tiles · ${Math.ceil(level.w / level.view_w)} screens` : "not drawn as a level yet"}</span>
+      <span class="lv-chips">
+        <span class="chip">${plural(layers.length, "layer")}</span>
+        ${missing > 0 && html`<span class="chip warn">${missing} missing</span>`}
+        ${who.map((w) => html`<span key=${w.name} class="chip">${w.name}${w.count > 1 ? ` ×${w.count}` : ""}</span>`)}
+      </span>
+    </span>
+  </button>`;
+}
+
+function NewLevel({ presets, onMade, onClose }) {
+  const showBanner = useBanner();
+  const [d, setD] = useState({ name: "", kind: "level", preset_id: presets[0]?.id || "", w: "1920", h: "360", tile: "16" });
+  const [busy, setBusy] = useState(false);
+  const make = () => {
+    setBusy(true);
+    api.levels.make({ name: d.name.trim(), kind: d.kind, preset_id: d.preset_id || null, w: Number(d.w), h: Number(d.h), tile: Number(d.tile) })
+      .then((made) => onMade(made.area_id))
+      .catch((error) => { setBusy(false); showBanner(error, true); });
+  };
+  const options = [{ value: "", label: "none" }, ...presets.map((p) => ({ value: p.id, label: p.name, detail: plural(p.layers, "layer") }))];
+  return html`<${Dialog} label="new level" size="small" onClose=${onClose} locked=${busy}>
+    <${DialogHeader} title="new level" step="an area of the catalog, drawn as a level" disabled=${busy} onClose=${onClose} />
+    <div class="dialog-body lv-form">
+      <${TextField} label="name" value=${d.name} placeholder="Whispering Woods 1-1" autoFocus=${true}
+        onInput=${(e) => setD({ ...d, name: e.currentTarget.value })} onEnter=${() => d.name.trim() && make()} />
+      <div class="lv-form-row">
+        <div class="knob"><span class="knob-label">kind</span>
+          <${SelectBox} label="kind" value=${d.kind} options=${AREA_KINDS} onChange=${(e) => setD({ ...d, kind: e.currentTarget.value })} /></div>
+        <div class="knob"><span class="knob-label">layer preset</span>
+          <${SelectBox} label="layer preset" value=${d.preset_id} options=${options} onChange=${(e) => setD({ ...d, preset_id: e.currentTarget.value })} /></div>
+      </div>
+      <div class="lv-form-row three">
+        <${NumberField} label="width" unit="px" min=${16} max=${65536} step=${16} value=${d.w} onInput=${(e) => setD({ ...d, w: e.currentTarget.value })} />
+        <${NumberField} label="height" unit="px" min=${16} max=${65536} step=${16} value=${d.h} onInput=${(e) => setD({ ...d, h: e.currentTarget.value })} />
+        <${NumberField} label="tile" unit="px" min=${4} max=${256} value=${d.tile} onInput=${(e) => setD({ ...d, tile: e.currentTarget.value })} />
+      </div>
+      <p class="hint">Makes the area in the catalog, with one background to draw per layer of the preset (status missing).</p>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
+      <button type="button" class="btn filled" disabled=${busy || !d.name.trim()} onClick=${make}>make the level</button>
+    </div>
+  <//>`;
+}
+
+export function LevelsPlace({ version, onChanged }) {
+  const showBanner = useBanner();
+  const open = useHashParam("level");
+  const [making, setMaking] = useState(false);
+  const [data] = useAnswer(() => (open ? null : api.levels.overview()), [version, open], { onError: (e) => showBanner(e, true) });
+  const go = (areaId) => setHashParams({ level: areaId }, { push: true });
+
+  if (open) return html`<${LevelEditor} key=${open} areaId=${open} version=${version} onChanged=${onChanged}
+    onBack=${() => setHashParams({ level: null })} />`;
+
+  const cards = data ? data.levels : [];
+  return html`<div class="stage">
+    <${PageHead} title="levels" count=${data !== null && plural(cards.length, "level")}
+      hint="every area of the catalog, drawn as a level: its parallax, who stands where">
+      <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setMaking(true)}><${IconPlus} size=${14} /> level</button>
+    <//>
+    <div class="stage-body">
+      ${data === null
+        ? html`<${Loading} />`
+        : cards.length === 0
+        ? html`<${EmptyState} icon=${IconLevel} title="no levels yet"
+            action=${html`<button type="button" class="btn filled" onClick=${() => setMaking(true)}>make a level</button>`}>A level is
+            an area of the catalog: its backgrounds are the parallax layers, and the sprites placed in it are the catalog's slots.<//>`
+        : html`<div class="lv-cards">
+            ${cards.map((card) => html`<${LevelCard} key=${card.area.id} card=${card} onOpen=${() => go(card.area.id)} />`)}
+          </div>`}
+    </div>
+    ${making && html`<${NewLevel} presets=${data.presets} onClose=${() => setMaking(false)}
+      onMade=${(areaId) => { setMaking(false); onChanged(); go(areaId); }} />`}
+  </div>`;
+}

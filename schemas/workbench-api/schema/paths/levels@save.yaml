@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Levels
+  summary: Save a level
+  description: >-
+    Makes the area's level, or changes it: the numbers sent, and each list sent (sprites, markers),
+    replaced whole; a list left out is kept. A sprite whose slot is gone is kept with no slot. A
+    number out of its range, a sprite's scale outside 0.05 to 20 or a marker without a name is
+    refused and nothing changes.
+  operationId: saveLevel
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/levels.yaml#/LevelBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/Level
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

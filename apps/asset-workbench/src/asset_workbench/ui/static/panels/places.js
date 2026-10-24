@@ -2,11 +2,11 @@
 
 // The rail of places down the window's left edge, under the project tabs: projects (with
 // its steps), the frame sets of every project, the disk they take, the library of saved images, the prompts saved
-// from any project, and the catalog of what the game needs. The tabs stay up in every place; choosing one goes back
+// from any project, the catalog of what the game needs, and the levels its areas are drawn as. The tabs stay up in every place; choosing one goes back
 // to projects.
 
 import { html } from "../lib/html.js";
-import { IconBookmark, IconChecklist, IconDisk, IconFilm, IconFolder, IconLibrary } from "../ui/icons.js";
+import { IconBookmark, IconChecklist, IconDisk, IconFilm, IconFolder, IconLevel, IconLibrary } from "../ui/icons.js";
 
 export const PLACES = [
   { id: "projects", label: "projects", Icon: IconFolder, title: "your projects, with their steps" },
@@ -15,6 +15,7 @@ export const PLACES = [
   { id: "library", label: "library", Icon: IconLibrary, title: "every image, sheet and animation saved from any project" },
   { id: "prompts", label: "prompts", Icon: IconBookmark, title: "prompts and styles saved from any project" },
   { id: "catalog", label: "catalog", Icon: IconChecklist, title: "what the game needs and which of it exists, across every project" },
+  { id: "levels", label: "levels", Icon: IconLevel, title: "each area of the catalog as a level: its parallax, who stands where, its markers" },
 ];
 
 export function PlacesRail({ place, onPlace }) {
