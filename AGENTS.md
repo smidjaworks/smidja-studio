@@ -25,7 +25,7 @@ libs/
 docs/                     design/ (design system), spec/ (conventions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use
 site/                     the public project page: static HTML + CSS, no build
-                          step, published to GitHub Pages from main
+                          step, not published yet
 ```
 
 ## Dependencies

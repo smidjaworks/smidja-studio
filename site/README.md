@@ -2,8 +2,8 @@
 
 The public project page: what asset-workbench is, the eight tools under it, how to
 start, and links into this repository. One static page, plain HTML and CSS, no build
-step. It is published to GitHub Pages by `.github/workflows/pages.yml` on every push to
-`main` that touches `site/`.
+step. It is not published yet; any static host can serve the folder as it is (GitHub
+Pages' "deploy from a branch" serves only `/` or `/docs`, not `site/`).
 
 The design is board E of the project-page canvas (2026-10-24): the pixel direction in
 plum dusk, asset-workbench's everyday theme. The colour tokens at the top of `style.css`
