@@ -3,6 +3,7 @@ import json
 import pytest
 
 from asset_workbench.services.comfy_service import ComfyService, guess_kind, read_shape
+from conftest import SAMPLES
 from asset_workbench.services.settings_service import SettingsService
 
 IMAGE_GRAPH = {
@@ -248,3 +249,21 @@ def test_a_wired_value_is_left_out_of_the_shape_rather_than_guessed(tmp_path):
     wired = {**IMAGE_GRAPH, "5": {"class_type": "EmptyLatentImage", "inputs": {"width": ["20", 0], "height": 512}}}
     assert read_shape(_write(tmp_path / "w.json", wired), "image") == [
         {"label": "saves as", "value": "png", "source": "SaveImage"}]
+
+
+@pytest.mark.parametrize(("export", "title"), [
+    ("image_qwen_image_2_1_edit.json", "qwen image 2.1 · image to image"),
+    ("video_minimax_h3_image_to_video.json", "minimax h3 fl2va · image to video"),
+    ("audio_minimax_music_3_text_to_song.json", "minimax music3 · text to song"),
+    ("text_qwen3vl_4b_describe_image.json", "qwen3vl 4b · describe image"),
+])
+def test_a_preset_is_titled_by_the_model_its_loader_names_and_its_task(export, title):
+    assert ComfyService._entry(SAMPLES / "workflows" / export, "global")["title"] == title
+
+
+def test_a_preset_whose_loader_names_no_model_is_titled_by_its_file(tmp_path):
+    entry = ComfyService._entry(_write(tmp_path / "my-flux.json", IMAGE_GRAPH), "global")
+    assert (entry["model"], entry["title"]) == (None, "my-flux")
+    checkpoint = {**IMAGE_GRAPH, "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sdxl/sd_xl_base_1.0.safetensors"}}}
+    entry = ComfyService._entry(_write(tmp_path / "x.json", checkpoint), "global")
+    assert (entry["model"], entry["title"]) == ("sd xl base 1.0", "sd xl base 1.0 · text to image")

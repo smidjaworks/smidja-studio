@@ -1,5 +1,5 @@
-"""What kind of thing a pipeline makes, on every screen that shows one: the dialog's cards
-and side panel, the import banner, the pipeline step, the stepper, generate, and the
+"""What kind of thing a pipeline makes, on every screen that shows one: the dialog's kind
+groups, the import banner, the pipeline step, the stepper, generate, and the
 describe pipeline lists."""
 
 from __future__ import annotations
@@ -30,22 +30,20 @@ def _write(tmp_path, name, graph) -> Path:
     return path
 
 
-def test_a_card_wears_its_kind_and_the_side_panel_says_why(workbench, page, tmp_path):
+def test_a_row_sits_under_its_kind_and_says_what_it_needs(workbench, page, tmp_path):
     path = _write(tmp_path, "wan-i2v.json", _video_graph())
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
     open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
 
-    card = dialog.get_by_role("button", name=re.compile("wan-i2v.json"))
-    expect(card.locator(".kind-tag.k-video")).to_have_text("video")
-    expect(card).to_contain_text("a clip from a source image")
-    expect(dialog.get_by_role("button", name=re.compile("flux.json")).locator(".kind-tag")).to_have_text("image")
-    expect(dialog.get_by_role("button", name=re.compile("describe-qwen3vl.json")).locator(".kind-tag")).to_have_text("text")
+    video = dialog.get_by_role("region", name="video")
+    row = video.get_by_role("button", name=re.compile("wan-i2v.json"))
+    expect(row).to_contain_text("needs 1 source image")
+    expect(row.locator(".where")).to_have_text("this game")
+    expect(dialog.get_by_role("region", name="image").get_by_role("button", name=re.compile("flux.json"))).to_be_visible()
+    # A text pipeline describes pictures; it is chosen in the describe dialogs, not here.
+    expect(dialog.get_by_role("button", name=re.compile("describe-qwen3vl.json"))).to_have_count(0)
 
-    card.click()
-    facts = dialog.locator(".facts")
-    expect(facts).to_contain_text("a clip per prompt")
-    expect(facts).to_contain_text("video, because it saves with VHS_VideoCombine")
     # Choosing only: the corrections are the game place's.
     expect(dialog.get_by_role("combobox", name=re.compile("treat"))).to_have_count(0)
     dialog.get_by_role("button", name="manage pipelines…").click()
@@ -187,20 +185,26 @@ def test_the_pipeline_step_says_what_one_render_is_read_from_the_graph(workbench
     expect(shape.locator(".shape-fact").filter(has_text="length")).to_contain_text("16 fps")
 
 
-def test_the_dialog_shows_one_kind_at_a_time_and_dims_text_pipelines_among_all(workbench, page, tmp_path):
+def test_the_filter_narrows_the_rows_by_name_model_or_kind(workbench, page, tmp_path):
     path = _write(tmp_path, "wan-i2v.json", _video_graph())
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
     open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
-    show = dialog.get_by_role("group", name="show")
+    rows = dialog.locator(".prow-pick")
+    expect(rows).to_have_count(3)
 
-    expect(show.get_by_role("button")).to_have_text([re.compile(r"all \d+"), "image 2", "video 1", "text 1"])
-    expect(dialog.get_by_role("button", name=re.compile("describe-qwen3vl.json"))).to_have_class(re.compile(r"\bdim\b"))
+    find = dialog.get_by_role("searchbox", name="filter pipelines")
+    find.fill("video")
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("wan-i2v.json")
+    expect(dialog.get_by_role("region", name="image")).to_have_count(0)
 
-    show.get_by_role("button", name="video 1").click()
-    expect(dialog.locator(".pcard")).to_have_count(1)
-    expect(dialog.locator(".pcard")).to_contain_text("wan-i2v.json")
-    expect(dialog.get_by_role("region", name="global")).to_have_count(0)
+    find.fill("starter")
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("sdxl-txt2img.json")
 
-    show.get_by_role("button", name=re.compile(r"^all")).click()
-    expect(dialog.locator(".pcard")).to_have_count(4)
+    find.fill("nothing like it")
+    expect(rows).to_have_count(0)
+    expect(dialog).to_contain_text("no pipeline matches the filter")
+    find.fill("")
+    expect(rows).to_have_count(3)

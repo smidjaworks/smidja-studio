@@ -1,11 +1,14 @@
 "use strict";
 
-// The pipeline dialog: every ComfyUI preset the game can use -- this game's, everywhere's and
-// the bundled starters -- to choose one. Picking a row and pressing "use" hands its ref
-// (scope:name) up; the page saves it with the game. Every card wears its kind
-// (shared/pipeline_kind.js) and the side panel says which node decided it. Importing, copying
-// between this game and everywhere, setting a kind and removing are the game place's
-// pipelines tab (canvas 2026-10-24, 4A): "manage pipelines…" goes there.
+// The pipeline dialog: the ComfyUI presets the game can render with -- this game's,
+// everywhere's and the bundled starters -- as one lean list (canvas 2026-10-24, C). The one
+// in use stands first; the rest are grouped by what they make, each row named by its model
+// and task (the server's `title`) over its file name, what it needs and whether ComfyUI has
+// its nodes, with where it is kept on the right. A filter narrows by name, model, kind or
+// place. Text pipelines describe pictures and are chosen in the describe dialogs, so they
+// are left out. Picking a row and pressing "use" (or double-clicking it) hands its ref
+// (scope:name) up; the page saves it with the game. Importing, copying, setting a kind and
+// removing are the game place's pipelines tab: "manage pipelines…" goes there.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -13,26 +16,41 @@ import { plural } from "../lib/format.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { Segmented } from "../ui/components.js";
-import { IconCheck } from "../ui/icons.js";
-import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf, makesLine } from "../shared/pipeline_kind.js";
+import { TextField } from "../ui/components.js";
+import { KINDS, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import { WHOSE } from "../shared/pipelines_table.js";
-import { Facts } from "../ui/facts.js";
 
-const GROUPS = [
-  { scope: "project", title: "this game", empty: "none of this game's own yet" },
-  { scope: "global", title: "everywhere", empty: "none kept for every game yet" },
-  { scope: "starter", title: "starters", empty: "" },
-];
+// The kinds the dialog offers, in the order its groups come.
+const OFFERED = ["image", "video", "audio"];
 
-// What the node check says about one preset: a warning, an all-clear, or that it was not checked.
-function nodeState(compat, wf) {
-  if (compat === null) return { kind: "", text: "checking against ComfyUI…" };
-  if (!compat.live) return { kind: "", text: "not checked: ComfyUI is not reachable" };
-  const gone = compat.missing[wf.ref] || [];
-  return gone.length
-    ? { kind: "warn", text: "this ComfyUI lacks " + gone.join(", ") }
-    : { kind: "ok", text: `all ${wf.class_types.length} are installed in this ComfyUI` };
+// What a row's second line says about the ComfyUI check: nothing until it answers.
+function nodesLine(compat, wf) {
+  if (!compat || !compat.live) return "";
+  return (compat.missing[wf.ref] || []).length ? "" : `${wf.class_types.length} nodes ✓`;
+}
+
+// Whether a preset answers the filter: every word somewhere in its name, model, kind or place.
+function matches(wf, words) {
+  const hay = [wf.title, wf.name, wf.model, kindOf(wf.type), WHOSE[wf.scope]?.word].join(" ").toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+
+function Row({ wf, kind, compat, picked, onPick, onUse }) {
+  const gone = (compat && compat.missing[wf.ref]) || [];
+  const sub = [wf.name, wf.needs.length ? "needs " + plural(wf.needs.length, "source image") : "prompts only",
+    nodesLine(compat, wf)].filter(Boolean).join(" · ");
+  return html`<button type="button" class=${"prow-pick k-" + kind + (wf.ref === picked ? " on" : "")}
+    aria-pressed=${wf.ref === picked} title=${makesLine(wf)}
+    onClick=${() => onPick(wf.ref)} onDblClick=${() => onUse(wf.ref)}>
+    <span class="pp-icon"><${PipelineIcon} type=${kind} size=${15} /></span>
+    <span class="pp-text">
+      <span class="pp-title">${wf.title || wf.name}</span>
+      <span class="pp-sub">${sub}</span>
+    </span>
+    ${gone.length > 0 && html`<span class="badge warn" title=${"this ComfyUI lacks " + gone.join(", ")}>
+      missing ${gone.length === 1 ? gone[0] : `${gone.length} nodes`}</span>`}
+    <span class="badge where" title=${WHOSE[wf.scope].hint}>${WHOSE[wf.scope].word}</span>
+  </button>`;
 }
 
 // `onManage()` leaves for the game place's pipelines tab.
@@ -42,8 +60,7 @@ export function PipelineDialog({ current, onUse, onClose, onManage }) {
   // Which presets use a node ComfyUI lacks; null until asked, and `live` false offline.
   const [compat, setCompat] = useState(null);
   const [picked, setPicked] = useState(current || null);
-  // Which kind the cards show: "all", or one of the kinds the presets come in.
-  const [only, setOnly] = useState("all");
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     api.generate.workflows().then((d) => {
@@ -55,78 +72,40 @@ export function PipelineDialog({ current, onUse, onClose, onManage }) {
 
   useEffect(() => { api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} })); }, [workflows.length]);
 
+  const inUse = workflows.find((w) => w.ref === current || w.name === current) || null;
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const offered = workflows.filter((w) => OFFERED.includes(kindOf(w.type)) && matches(w, words));
+  const groups = [
+    { key: "in use", rows: inUse && offered.includes(inUse) ? [inUse] : [] },
+    ...OFFERED.map((k) => ({ key: k, kind: k, rows: offered.filter((w) => kindOf(w.type) === k && w !== inUse) })),
+  ].filter((g) => g.rows.length);
   const chosen = workflows.find((w) => w.ref === picked) || null;
-  const kindCounts = Object.keys(KINDS)
-    .map((k) => [k, workflows.filter((w) => kindOf(w.type) === k).length])
-    .filter(([, n]) => n > 0);
-  const showing = (wf) => only === "all" || kindOf(wf.type) === only;
+  const row = (wf) => html`<${Row} key=${wf.ref} wf=${wf} kind=${kindOf(wf.type)} compat=${compat}
+    picked=${picked} onPick=${setPicked} onUse=${onUse} />`;
 
   return html`
-    <${Dialog} wide label="choose a pipeline" onClose=${onClose}>
-        <${DialogHeader} title="choose a pipeline" onClose=${onClose}>
-          ${kindCounts.length > 1 && html`<span class="grow"></span><${Segmented} className="pkinds" label="show" value=${only} onChange=${setOnly}
-            options=${[["all", workflows.length], ...kindCounts].map(([k, n]) => ({ value: k, className: k === "all" ? "" : "k-" + k, label: html`${k} <span class="mono">${n}</span>` }))} />`}
-        <//>
-        <div class="dialog-body handoff">
-          <div class="handoff-main">
-            ${GROUPS.map((group) => {
-              const inScope = workflows.filter((w) => w.scope === group.scope);
-              const rows = inScope.filter(showing);
-              if (group.scope === "starter" && rows.length === 0) return null;
-              // Filtered to a kind, a group with none of it is left out rather than said empty.
-              if (only !== "all" && rows.length === 0) return null;
-              return html`<section key=${group.scope} aria-label=${group.title}>
-                <div class="card-label">${group.title}</div>
-                ${rows.length === 0
-                  ? html`<p class="hint">${group.empty}</p>`
-                  : html`<div class="pcards">
-                      ${rows.map((wf) => {
-                        const gone = (compat && compat.missing[wf.ref]) || [];
-                        return html`<button key=${wf.ref}
-                          class=${"pcard" + (wf.ref === picked ? " on" : "") + (kindOf(wf.type) === "text" && only === "all" ? " dim" : "")}
-                          onClick=${() => setPicked(wf.ref)}
-                          onDblClick=${() => wf.type !== "text" && onUse(wf.ref)}>
-                          <span class="pcard-head">
-                            <span class=${"p-icon k-" + kindOf(wf.type)}><${PipelineIcon} type=${wf.type} /></span>
-                            <span class="p-name">${wf.name}</span>
-                            ${wf.ref === current && html`<span class="p-check" title="in use"><${IconCheck} size=${15} /></span>`}
-                          </span>
-                          <span class="pcard-badges">
-                            <${KindTag} type=${wf.type} />
-                            <span class="pcard-makes">${makesLine(wf)}</span>
-                            ${gone.length > 0 && html`<span class="badge warn">missing ${gone[0]}${gone.length > 1 ? ` +${gone.length - 1}` : ""}</span>`}
-                          </span>
-                        </button>`;
-                      })}
-                    </div>`}
-              </section>`;
-            })}
-          </div>
-
-          <div class="handoff-side">
-            ${chosen
-              ? html`<div class="handoff-field">
-                  <div class="pside-head">
-                    <span class="card-label">${chosen.name}</span>
-                  </div>
-                  <span class="hint kind-line"><${KindTag} type=${chosen.type} /> ${WHOSE[chosen.scope].word}: ${WHOSE[chosen.scope].hint}</span>
-                  <${Facts} items=${[
-                    ["needs", chosen.needs.length ? plural(chosen.needs.length, "source image") + " (" + chosen.needs.join(", ") + ")" : "nothing but prompts"],
-                    ["makes", KINDS[kindOf(chosen.type)].makes],
-                    ["kind", `${kindOf(chosen.type)}, because it ${becauseLine(chosen)}`, { wide: true }],
-                    ["nodes", html`<span class=${"nodes " + nodeState(compat, chosen).kind}>${nodeState(compat, chosen).text}</span>`, { wide: true }],
-                  ]} />
-                </div>`
-              : html`<p class="hint">pick a pipeline on the left</p>`}
-            <p class="hint">Importing a workflow, copying one between this game and everywhere, setting its kind
-              and removing it are in the game place.</p>
-            ${onManage && html`<button type="button" class="btn tonal small" onClick=${onManage}>manage pipelines…</button>`}
-          </div>
+    <${Dialog} label="choose a pipeline" className="pipe-dialog" onClose=${onClose}>
+        <${DialogHeader} title="choose a pipeline" onClose=${onClose} />
+        <div class="pipe-find">
+          <${TextField} bare type="search" className="plib-search" label="filter pipelines" value=${query}
+            placeholder="filter by name, model or kind" autoFocus onInput=${(e) => setQuery(e.target.value)} />
+        </div>
+        <div class="dialog-body pipe-list">
+          ${groups.map((g) => html`<section key=${g.key} aria-label=${g.key}>
+            <div class=${"pipe-group" + (g.kind ? " k-" + g.kind : "")}>
+              <span class="pipe-group-name">${g.key}</span>
+              ${g.kind && html`<span class="hint">${KINDS[g.kind].makes}</span>`}
+            </div>
+            ${g.rows.map(row)}
+          </section>`)}
+          ${workflows.length > 0 && groups.length === 0 && html`<p class="hint">${words.length
+            ? "no pipeline matches the filter" : "no pipeline renders yet; import one in the game place"}</p>`}
         </div>
         <div class="dialog-footer">
+          ${onManage && html`<button type="button" class="btn text" onClick=${onManage}>manage pipelines…</button>`}
+          <span class="grow"></span>
           <button class="btn text" onClick=${onClose}>cancel</button>
-          <button class="btn filled" disabled=${!picked || !chosen || chosen.type === "text"}
-            title=${chosen?.type === "text" ? "a text pipeline describes pictures; choose it in the describe dialog" : ""}
+          <button class="btn filled" disabled=${!chosen || !OFFERED.includes(kindOf(chosen.type))}
             onClick=${() => onUse(picked)}>use this pipeline</button>
         </div>
     </${Dialog}>

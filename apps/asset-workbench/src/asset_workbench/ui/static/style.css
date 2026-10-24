@@ -573,17 +573,27 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 
 /* Image tiles: renders and the standing library, on a checkerboard so
    transparency shows. The kept ones carry a green outline. */
-/* Pipeline cards in the chooser: what a preset needs, before it is picked. */
-.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.pcard { text-align: left; color: var(--text-body); font: inherit; background: var(--bg-panel); cursor: pointer;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px 14px; min-height: 44px;
-  display: flex; flex-direction: column; gap: 8px; }
-.pcard:hover { border-color: var(--border-input); color: var(--text-primary); }
-.pcard.on { border-color: var(--accent-info); color: var(--text-primary); }
-.pcard-head { display: flex; align-items: center; gap: 8px; }
-.pcard-head .p-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.pcard-head .p-icon { color: var(--text-secondary); display: inline-flex; flex: none; }
-.pcard-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+/* The pipeline chooser (stages/pipeline_dialog.js): a filter, then one row per preset under
+   its kind's name, the row's icon and group name in the kind's colour. */
+.dialog.pipe-dialog { width: min(600px, 94vw); height: min(640px, 84vh); max-height: none; }
+.pipe-dialog > .dialog-body { flex: 1; min-height: 0; }
+.pipe-find { padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
+.pipe-find .plib-search { width: 100%; box-sizing: border-box; }
+.pipe-list { padding: 4px 8px 12px; }
+.pipe-group { display: flex; align-items: baseline; gap: 8px; padding: 12px 8px 4px; }
+.pipe-group-name { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-brand); }
+.pipe-group[class*="k-"] .pipe-group-name { color: var(--kind); }
+.prow-pick { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 10px; margin-bottom: 2px;
+  text-align: left; font: inherit; color: var(--text-body); background: none; cursor: pointer;
+  border: 1px solid transparent; border-radius: var(--radius-md); }
+.prow-pick:hover { background: var(--bg-panel-hover); color: var(--text-primary); }
+.prow-pick.on { background: var(--bg-panel-raised); border-color: var(--accent-info); color: var(--text-primary); }
+.prow-pick:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.prow-pick .pp-icon { display: inline-flex; flex: none; color: var(--kind); }
+.prow-pick .pp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.prow-pick .pp-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow-pick .pp-sub { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow-pick .badge { flex: none; }
 .badge { font-size: 11px; border-radius: 999px; padding: 1px 9px; background: var(--bg-panel-raised); color: var(--text-body); border: 1px solid var(--border-strong); }
 .badge.info { background: var(--accent-info-bg); color: var(--accent-info); border-color: transparent; }
 .badge.warn { background: var(--accent-warn-bg); color: var(--accent-warn); border-color: transparent; }
@@ -601,20 +611,12 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
   color: var(--kind); background: color-mix(in srgb, var(--kind) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--kind) 45%, transparent); white-space: nowrap; flex: none;
 }
-.pcard-head .p-icon[class*="k-"], .k-icon { color: var(--kind); }
+.k-icon { color: var(--kind); }
 .k-icon { display: inline-flex; }
-.pcard-badges { align-items: center; }
-.pcard-makes { font-size: 12px; color: var(--text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pside-head { display: flex; align-items: center; gap: 8px; }
-.pside-head .card-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.kind-line { display: flex; align-items: center; gap: 8px; }
 .step-kind { display: inline-flex; align-items: center; gap: 4px; }
-/* The dialog's kind filter: each kind's button in its colour. A text pipeline's card is
-   dimmed while all are shown, since it describes pictures rather than rendering them. */
+/* The pipelines table's kind filter: each kind's button in its colour. */
 .pkinds button[class*="k-"] { color: var(--kind); }
 .pkinds button.on[class*="k-"] { color: var(--kind); }
-.pcard.dim { opacity: .62; }
-.pcard.dim:hover, .pcard.dim.on { opacity: 1; }
 
 /* The build hand-off's "check they match": a verdict on each frame and a summary line. */
 .lk-same, .lk-differs { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 11px; font-weight: 600;
