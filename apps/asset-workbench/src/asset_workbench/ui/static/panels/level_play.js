@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { plural } from "../lib/format.js";
+import { clamp, plural } from "../lib/format.js";
 import { useKeys } from "../lib/keys.js";
 import { NumberField, SelectBox, Switch } from "../ui/components.js";
 
@@ -118,7 +118,7 @@ export function usePlay({ on, level, run, jump, slow, onExit }) {
       if (keys.has("arrowup") && b.ground) { b.vy = -Math.sqrt(2 * GRAVITY * jump * t); b.ground = false; }
       b.vy += GRAVITY * dt;
       // Across, then down, each stopped by what it would run into.
-      let nx = Math.max(halfW, Math.min(level.w - halfW, b.x + b.vx * dt));
+      let nx = clamp(b.x + b.vx * dt, halfW, level.w - halfW);
       if (blocked(nx, b.y)) nx = b.x;
       b.x = nx;
       let ny = b.y + b.vy * dt;
@@ -139,7 +139,7 @@ export function usePlay({ on, level, run, jump, slow, onExit }) {
       const state = b.attack > 0 ? "attack" : !b.ground ? "jump" : dir ? "run" : "idle";
       if (state !== b.state) { b.state = state; b.since = 0; }
       b.since += dt * 1000;
-      const cameraX = Math.round(Math.max(0, Math.min(level.w - level.view_w, b.x - level.view_w / 2)));
+      const cameraX = Math.round(clamp(b.x - level.view_w / 2, 0, level.w - level.view_w));
       setFrame({ x: Math.round(b.x), y: Math.round(b.y), facing: b.facing, state: b.state, ms: b.since, cameraX,
         box: { left: b.x - halfW, top: b.y - tall, width: halfW * 2, height: tall } });
       raf = requestAnimationFrame(step);

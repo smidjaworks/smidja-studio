@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { bytesText } from "../lib/format.js";
+import { bytesText, clamp } from "../lib/format.js";
 import { NumberField } from "../ui/components.js";
 import { IconArrowRight, IconPause, IconPlay } from "../ui/icons.js";
 import { History } from "./history.js";
@@ -36,12 +36,12 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
   }, [set.project_path, set.name, count]);
   useEffect(() => {
     if (!playing) return undefined;
-    const rate = Math.min(60, Math.max(1, Number(fps) || 12));
+    const rate = clamp(Number(fps) || 12, 1, 60);
     const timer = setInterval(() => setIndex((at) => (at + 1) % count), 1000 / rate);
     return () => clearInterval(timer);
   }, [playing, fps, count]);
 
-  const go = (at) => { setPlaying(false); setIndex(Math.min(count - 1, Math.max(0, at))); };
+  const go = (at) => { setPlaying(false); setIndex(clamp(at, 0, count - 1)); };
   useViewerKeys({
     onClose,
     step: (by) => go(index + by),

@@ -12,7 +12,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
-import { clock, useJob, useProgress } from "../state/progress.js";
+import { jobLine, useJob, useProgress } from "../state/progress.js";
 import { IconCheck } from "../ui/icons.js";
 import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
@@ -47,7 +47,7 @@ export function useMatchCheck(ids) {
       .finally(() => setRunning(false));
   };
   const progress = job && job.running
-    ? [job.phase, job.elapsed_ms ? clock(job.elapsed_ms) : ""].filter(Boolean).join(" · ") : "";
+    ? jobLine(job) : "";
   const oddOf = (id) => (result ? result.odd.find((o) => o.id === id) : null);
   const checked = (id) => !!result && result.checked.includes(id);
   return { pick, result, running, why, run, stop: () => cancel(), progress, oddOf, checked };

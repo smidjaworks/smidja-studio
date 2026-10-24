@@ -32,6 +32,7 @@ import { ConfirmDialog } from "../../shared/confirm.js";
 import { folderName, plural } from "../../lib/format.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
+import { useAnswer } from "../../lib/hooks.js";
 
 // One frame of the pick grid, named by its position in the open set.
 const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
@@ -278,25 +279,18 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
   };
 
   // The kept renders the open set does not have; read again whenever the set changes.
-  const [newer, setNewer] = useState([]);
+  const [newer] = useAnswer(() => api.build.newer().then((d) => d.ids), [name, version, tick, state && state.active],
+    { initial: [] });
   // The catalog character the open set belongs to and its standing height, for the pages that
   // compare frames with it. Read again when the set, or the catalog's heights, may have changed.
-  const [standing, setStanding] = useState(null);
-  useEffect(() => {
-    let current = true;
-    if (!state || !state.active) { setStanding(null); return undefined; }
-    api.catalog.standing().then((s) => current && setStanding(s.character ? { name: s.character.name, height: s.height } : null))
-      .catch(() => current && setStanding(null));
-    return () => { current = false; };
-  }, [state && state.active, tick]);
+  const [standing] = useAnswer(
+    () => (state && state.active
+      ? api.catalog.standing().then((s) => (s.character ? { name: s.character.name, height: s.height } : null))
+      : null),
+    [state && state.active, tick], { empty: null });
   // Frames added to the open set change what the page lists but not where it reads from,
   // so the page is made again.
   const [added, setAdded] = useState(0);
-  useEffect(() => {
-    let current = true;
-    api.build.newer().then((d) => { if (current) setNewer(d.ids); }).catch(() => {});
-    return () => { current = false; };
-  }, [name, version, tick, state && state.active]);
   const addNewer = () =>
     api.build
       .make({ render_ids: newer, name: state.active, mode: "add" })

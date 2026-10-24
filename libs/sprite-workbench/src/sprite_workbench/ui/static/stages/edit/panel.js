@@ -15,6 +15,7 @@ import { Check, ColorBox, NumberField, Select, Slider, TextField } from "../../c
 import { IconContrast, IconGrid } from "../../icons.js";
 import { Pills } from "./pills.js";
 import { SHAPES, boundsOf, countOf, entryOf, isConvex, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
+import { plural } from "../../format.js";
 
 // background-remover's methods, and what each is for, in one line.
 const METHODS = {
@@ -335,7 +336,7 @@ function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCou
 
   return html`<${Section} title="anchors" summary=${summary} open=${open} onToggle=${onToggle} className="anchors-section">
     <div class="mark-head">
-      <span class="cap">this frame · ${count} mark${count === 1 ? "" : "s"}</span>
+      <span class="cap">this frame · ${plural(count, "mark")}</span>
       <span class="mark-tools">
         ${MenuButton && html`<${MenuButton} label="+ add ▾" title="place a pivot, a box or a named point" items=${addItems} onPick=${addPick} />`}
         ${MenuButton && marked(held) > 0 &&

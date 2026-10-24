@@ -13,6 +13,7 @@ import { ImagePicker } from "../shared/imagepicker.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { useKeys } from "../lib/keys.js";
+import { plural } from "../lib/format.js";
 
 export const MAX_COLOURS = 16;
 export const PALETTE_OFF = { on: false, colors: [], prompt: true, picture: false, snap: false };
@@ -106,7 +107,7 @@ export function PaletteButton({ value, onChange, hasSlot, pictures }) {
           <button type="button" class="btn tonal small" disabled=${pictures.length === 0}
             title=${pictures.length === 0 ? "no pictures in this project yet" : "take the colours from a picture"}
             onClick=${() => setChoosing(true)}>from an image</button>
-          ${value.colors.length > 0 && html`<span class="hint">${value.colors.length} ${value.colors.length === 1 ? "colour" : "colours"}</span>`}
+          ${value.colors.length > 0 && html`<span class="hint">${plural(value.colors.length, "colour")}</span>`}
         </div>
         <div class="palette-how">
           <${Check} label="write it into the prompt" checked=${value.prompt}

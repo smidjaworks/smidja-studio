@@ -9,6 +9,7 @@ import { html } from "../html.js";
 import { IconPause, IconPlay } from "../icons.js";
 import * as api from "../api.js";
 import { usePlayer } from "../hooks.js";
+import { plural } from "../format.js";
 
 const FPS = 8;
 // The tray stays one line: past this many picks the rest are counted, not drawn.
@@ -32,7 +33,7 @@ export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, s
       <div class="picks-head">
         <span class="picks-label">your picks, in order</span>
         <span class="count">${picks.length
-          ? `${picks.length} frame${picks.length === 1 ? "" : "s"} · click one to find it in the grid`
+          ? `${plural(picks.length, "frame")} · click one to find it in the grid`
           : "nothing picked yet: click frames in the grid"}</span>
       </div>
       <div class="picks-strip">

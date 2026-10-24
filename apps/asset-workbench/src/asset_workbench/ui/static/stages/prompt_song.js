@@ -9,6 +9,7 @@ import { html } from "../lib/html.js";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { Segmented } from "../ui/components.js";
 import { sectionsOf, sungLines } from "../shared/song.js";
+import { plural } from "../lib/format.js";
 
 // The section tags Music 3 knows, in the order a song usually runs.
 export const SONG_TAGS = ["intro", "verse", "pre-chorus", "chorus", "bridge", "hook", "inst", "solo", "outro"];
@@ -27,7 +28,7 @@ export function SongLine({ lyrics }) {
   if (!sections.length && !sung) return null;
   return html`<div class="song-line">
     ${sections.map((s, i) => html`<span class="song-sec" key=${i}>${s}</span>`)}
-    <span class="hint">${sung ? `${sung} ${sung === 1 ? "line" : "lines"} sung` : "instrumental"}</span>
+    <span class="hint">${sung ? `${plural(sung, "line")} sung` : "instrumental"}</span>
   </div>`;
 }
 

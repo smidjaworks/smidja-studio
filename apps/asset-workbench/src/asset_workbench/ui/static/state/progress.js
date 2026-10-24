@@ -61,6 +61,11 @@ export function clock(ms) {
   return pad(Math.floor(s / 60)) + ":" + pad(s % 60);
 }
 
+// A running job's line: its phase and how long it has run, "packing · 00:12".
+export function jobLine(job) {
+  return [job.phase, job.elapsed_ms ? clock(job.elapsed_ms) : ""].filter(Boolean).join(" · ");
+}
+
 // What a render's entry says it made, in the shape the render routes answer with.
 function answerOf(entry) {
   const r = entry.result || {};

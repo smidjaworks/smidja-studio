@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { TileLayerCanvas, boxOf, cellsBetween, eraseAt, fillFrom, stampAt } from "./level_tiles.js";
+import { clamp } from "../lib/format.js";
 
 // How many game pixels one sheet pixel of this sprite becomes.
 export function spriteScale(level, sprite, slot) {
@@ -111,7 +112,7 @@ export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect
     if (!d.moved) onBegin();
     d.moved = true;
     const [x, y] = snapped(d.x + dx, d.y + dy);
-    onMove(d.kind, d.index, Math.max(0, Math.min(level.w, x)), Math.max(0, Math.min(level.h, y)));
+    onMove(d.kind, d.index, clamp(x, 0, level.w), clamp(y, 0, level.h));
   };
   const up = () => {
     if (drag.current?.moved) onDone();
@@ -204,7 +205,7 @@ export function ScreenStrip({ level, layers, cameraX, onCamera }) {
   const at = (e) => {
     const box = ref.current.getBoundingClientRect();
     const x = ((e.clientX - box.left) / box.width) * level.w - level.view_w / 2;
-    onCamera(Math.round(Math.max(0, Math.min(max, x))));
+    onCamera(Math.round(clamp(x, 0, max)));
   };
   const back = layers.find((l) => l.drawn && l.image);
   return html`<div class="lv-strip" ref=${ref} role="slider" tabindex="0" aria-label="camera" aria-valuemin="0"

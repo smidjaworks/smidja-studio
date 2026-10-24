@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { agoText, folderName } from "../lib/format.js";
+import { agoText, folderName, plural } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../ui/activity.js";
 import { IconFilm, IconText } from "../ui/icons.js";
@@ -66,15 +66,15 @@ function Activity({ days, picked, onPick }) {
     <div class="landing-label">activity</div>
     <div class="activity-stats">
       <div><b>${stats.total}</b><span>events in ${ACTIVITY_WEEKS} weeks</span></div>
-      <div><b>${stats.streak} ${stats.streak === 1 ? "day" : "days"}</b><span>current streak</span></div>
+      <div><b>${plural(stats.streak, "day")}</b><span>current streak</span></div>
       <div><b>${stats.busiest ? dayLabel(stats.busiest.date) : "-"}</b><span>busiest day</span></div>
     </div>
     <div class="activity-panel">
       <${ActivityGrid} days=${days} weeks=${ACTIVITY_WEEKS} selected=${picked} onPick=${onPick} />
       <div class="activity-day">
         ${day && html`<div class="activity-day-head">
-          <div>${dayLabel(day.date)} <span>· ${day.total} events in ${day.projects.length}
-            ${day.projects.length === 1 ? "project" : "projects"}</span></div>
+          <div>${dayLabel(day.date)} <span>· ${day.total} events in
+            ${plural(day.projects.length, "project")}</span></div>
           <button type="button" onClick=${() => onPick(null)}>clear</button>
         </div>`}
         <${KindBar} kinds=${kinds} />

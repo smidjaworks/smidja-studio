@@ -20,7 +20,7 @@ import { OpenIn } from "./open_in.js";
 import { ItemMenu } from "./item_menu.js";
 import * as api from "../lib/api.js";
 import { useKeys } from "../lib/keys.js";
-import { sizeText } from "../lib/format.js";
+import { clamp, sizeText } from "../lib/format.js";
 import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
 
@@ -75,7 +75,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   const item = items[index];
   const last = items.length - 1;
   const showBanner = useBanner();
-  const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
+  const go = (delta) => onIndex(clamp(index + delta, 0, last));
   const tagInput = useRef(null);
   const moreButton = useRef(null);
   const [tab, setTab] = useState("details");

@@ -7,24 +7,18 @@
 // (services/level_budget.py) each time the mode opens; the budget itself is the page's level's, so a
 // change shows before it is saved.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { NumberField } from "../ui/components.js";
 import { Loading } from "../ui/empty.js";
+import { useAnswer } from "../lib/hooks.js";
 
 const KINDS = [["sheet", "sprite sheets"], ["background", "backgrounds"], ["tileset", "tilesets"]];
 const MB = 1024 * 1024;
 
 export function useBudget(areaId, on, onError) {
-  const [budget, setBudget] = useState(null);
-  useEffect(() => {
-    if (!on) return undefined;
-    let current = true;
-    api.levels.budget(areaId).then((answer) => current && setBudget(answer)).catch((e) => current && onError(e));
-    return () => { current = false; };
-  }, [areaId, on]);
+  const [budget] = useAnswer(() => (on ? api.levels.budget(areaId) : null), [areaId, on], { onError });
   return on ? budget : null;
 }
 

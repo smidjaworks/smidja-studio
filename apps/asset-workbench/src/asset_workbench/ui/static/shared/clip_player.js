@@ -18,6 +18,7 @@ import { Segmented } from "../ui/components.js";
 import { IconFirst, IconFullscreen, IconLast, IconMute, IconPause, IconPlay, IconRepeat, IconStepBack,
   IconStepForward, IconVolume } from "../ui/icons.js";
 import { usePlayerKeys } from "./player_keys.js";
+import { clamp, playText } from "../lib/format.js";
 
 const STRIP = 10;
 const SPEEDS = [[0.25, "¼×"], [0.5, "½×"], [1, "1×"], [2, "2×"]];
@@ -28,15 +29,10 @@ const renderIdOf = (src) => {
   return m ? m[1] : null;
 };
 
-const stamp = (s) => {
-  if (!(s >= 0) || !Number.isFinite(s)) return "–:––";
-  const whole = Math.floor(s);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}.${String(Math.floor((s - whole) * 100)).padStart(2, "0")}`;
-};
-
-const along = (e, el) => {
+// Where a pointer is across `el` (the element it is over by default), from 0 to 1.
+export const along = (e, el) => {
   const box = (el || e.currentTarget).getBoundingClientRect();
-  return Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+  return clamp((e.clientX - box.left) / box.width, 0, 1);
 };
 
 export function ClipStage({ item, src, onBuild, onSaved, onError }) {
@@ -61,7 +57,7 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }) {
   const last = Math.max(0, frames - 1);
   const [a, b] = range || [0, last];
   const whole = a === 0 && b === last;
-  const frameAt = (s) => Math.min(last, Math.max(0, Math.floor(s * fps + 1e-3)));
+  const frameAt = (s) => clamp(Math.floor(s * fps + 1e-3), 0, last);
   const frame = frames ? frameAt(t) : 0;
 
   useEffect(() => { setRange(null); setT(0); }, [src]);
@@ -119,7 +115,7 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }) {
     const el = video.current;
     if (!el || !frames) return;
     el.pause();
-    el.currentTime = (Math.min(last, Math.max(0, n)) + 0.5) / fps;
+    el.currentTime = (clamp(n, 0, last) + 0.5) / fps;
     setT(el.currentTime);
   };
   const goFraction = (x) => {
@@ -216,7 +212,7 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }) {
           <button type="button" class="icon-btn" aria-label="last frame" title="last frame"
             onClick=${() => goFrame(whole ? last : b)}><${IconLast} size=${15} /></button>`}
         <span class="clip-count">${frames ? html`<b>frame ${frame + 1} / ${frames}</b>` : ""}
-          <span class="hint mono">${stamp(t)}${frames ? ` · ${fps} fps` : ` / ${stamp(seconds)}`}</span></span>
+          <span class="hint mono">${playText(t, { cents: true })}${frames ? ` · ${fps} fps` : ` / ${playText(seconds, { cents: true })}`}</span></span>
         <span class="grow"></span>
         <${Segmented} label="speed" value=${speed} onChange=${setSpeed} options=${SPEEDS} />
         <button type="button" class=${"icon-btn" + (loop ? " on" : "")} aria-pressed=${loop} aria-label="loop"

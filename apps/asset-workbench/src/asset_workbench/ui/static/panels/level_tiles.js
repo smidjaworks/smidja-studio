@@ -12,6 +12,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { clamp } from "../lib/format.js";
 
 export const TILE_TOOLS = [["brush", "brush"], ["box", "box"], ["fill", "fill"], ["erase", "erase"]];
 export const TILE_TOOL_KEYS = { b: "brush", r: "box", f: "fill", e: "erase" };
@@ -222,8 +223,8 @@ export function TilePalette({ set, stamp, solid, marking, onStamp, onSolid }) {
   const tileOf = (e) => {
     const box = e.currentTarget.getBoundingClientRect();
     return [
-      Math.max(0, Math.min(set.columns - 1, Math.floor((e.clientX - box.left) / cell))),
-      Math.max(0, Math.min(set.rows - 1, Math.floor((e.clientY - box.top) / cell))),
+      clamp(Math.floor((e.clientX - box.left) / cell), 0, set.columns - 1),
+      clamp(Math.floor((e.clientY - box.top) / cell), 0, set.rows - 1),
     ];
   };
   const block = (a, b) => ({ tx: Math.min(a[0], b[0]), ty: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]) + 1, h: Math.abs(a[1] - b[1]) + 1 });

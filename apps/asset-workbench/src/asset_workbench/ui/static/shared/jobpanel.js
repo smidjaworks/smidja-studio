@@ -15,7 +15,7 @@ import { ImageTile } from "./imagetile.js";
 import { MenuButton } from "../ui/components.js";
 import { IconChevronDown, IconPause, IconPlay, IconStop, IconX } from "../ui/icons.js";
 import * as api from "../lib/api.js";
-import { pad } from "../lib/format.js";
+import { pad, plural } from "../lib/format.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar
 // is not mistaken for a slow render.
@@ -160,7 +160,7 @@ export function RenderResult({ images, prompts, failed, stopped, unfinished = []
     ? `Stopped: ${images.length} of ${wanted} rendered`
     : bad
     ? `Rendered ${images.length} of ${images.length + bad}: ${bad} failed`
-    : `Rendered ${images.length} ${images.length === 1 ? "image" : "images"} from ${new Set(images.map((i) => i.prompt_index)).size} ${new Set(images.map((i) => i.prompt_index)).size === 1 ? "prompt" : "prompts"}`;
+    : `Rendered ${plural(images.length, "image")} from ${plural(new Set(images.map((i) => i.prompt_index)).size, "prompt")}`;
   const segs = [...images.map(() => "ok"), ...failed.map(() => "fail"),
     ...unfinished.filter((u) => u.aborted).map(() => "abort"), ...unfinished.filter((u) => !u.aborted).map(() => "wait")];
   const indexes = [...new Set([...images.map((i) => i.prompt_index), ...failed.map((f) => f.prompt_index),
@@ -352,7 +352,7 @@ export function WaitingRenders({ queued, onCancel }) {
   return html`<div class="job waiting-list">
     <div class="job-head">
       <span class="wl-title">Waiting</span>
-      <span class="hint">${queued.length} ${queued.length === 1 ? "render" : "renders"} · each starts when the one before ends</span>
+      <span class="hint">${plural(queued.length, "render")} · each starts when the one before ends</span>
       <span class="grow"></span>
       <button class="btn tonal small" onClick=${() => queued.forEach((q) => onCancel(q.id))}>cancel all waiting</button>
     </div>
@@ -374,7 +374,7 @@ function waitingLabel(job) {
   if (!e) return job.label;
   const b = e.body || {};
   if (e.kind === "queue") return `Render every prompt × ${b.images_per_prompt || 1}`;
-  if (e.kind === "retry") return `Render ${(b.items || []).length} failed ${(b.items || []).length === 1 ? "image" : "images"} again`;
+  if (e.kind === "retry") return `Render ${plural((b.items || []).length, "failed image")} again`;
   if (e.kind === "more") return `More like this × ${b.count || 8}`;
   if (e.kind === "prompts") return e.label && e.label.startsWith("refine")
     ? e.label : `Render prompt ${(b.indices || []).map((i) => pad(i + 1)).join(", ")} × ${b.count || 1}`;

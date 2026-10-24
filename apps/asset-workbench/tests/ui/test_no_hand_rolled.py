@@ -61,10 +61,20 @@ PATTERNS = {
     "a pick tile (ImageTile pick, pick mini)": (r'class=\$?\{?"(ptile-pick|ptile-mini|copy-tile|mc-thumb|char-ref)', {"app:shared/imagetile.js"}),
     "a thumbnail drawn as a bare <img> (Thumb)": (r'<img\b[^>]*src=\$\{api\.(generate|library|games|projects)\.(thumbUrl|libraryThumb|previewUrl)\(', set()),
     "a remove asked with ConfirmDialog (RemoveDialog)": (r'<\$\{ConfirmDialog\}\s+title=\$?\{?[`"]remove', set()),
-    "a format helper of its own (lib/format.js)": (r"\bfunction (pad|plural|folderName)\b|\bconst (pad|plural|folderName) = ", {
+    "a format helper of its own (lib/format.js)": (r"\bfunction (pad|plural|folderName|clamp|playText)\b|\bconst (pad|plural|folderName|clamp|playText) = ", {
         "app:lib/format.js",
         "sprite:format.js",
+        # the controls keep their own clamp: they are copied to sprite-workbench, whose format.js has none
+        "app:ui/components.js",
+        "sprite:controls.js",
     }),
+    "a plural of its own (plural)": (
+        r'\$\{([^{}`]+?)\} \$\{\1 === 1 \? "(\w+)" : "\2s"\}|\$\{([^{}`]+?)\} \w+\$\{\3 === 1 \? "" : "s"\}', set()),
+    "a path's last part split by hand (folderName)": (r"\.split\(/\[\\\\/\]/\)", {"app:lib/format.js", "sprite:format.js"}),
+    "a remove asked with ConfirmDialog, its action named (RemoveDialog)": (
+        r'<\$\{ConfirmDialog\}[^>]*action=\$\{[^}]*"remove', {
+            "app:stages/build/build.js",  # animate's "remove … from the sheet?": left for the UI pass
+        }),
 }
 
 

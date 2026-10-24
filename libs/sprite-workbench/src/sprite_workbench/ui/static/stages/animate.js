@@ -15,6 +15,7 @@ import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
 import { NumberField, Select, Switch, TextField } from "../components.js";
+import { folderName, plural } from "../format.js";
 
 // What an animation is: kept with it in the atlas.
 const TIMING = {
@@ -282,7 +283,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
       const data = await api.animate.save({ name: name.trim(), previous: item ? item.name : null, knobs: timing() });
       setDirty(false);
       live.current.dirty = false;
-      showBanner(`"${data.name}" saved on ${data.sheet.split(/[\\/]/).pop()}`);
+      showBanner(`"${data.name}" saved on ${folderName(data.sheet)}`);
       onStored(data.animations, data.name);
     } catch (error) {
       showBanner(error, true);
@@ -476,7 +477,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
   const summary = (a) => {
     const unique = [...new Set(a.frames)];
     const ms = a.durations.reduce((t, d) => t + d, 0);
-    return `${unique.length} frame${unique.length === 1 ? "" : "s"} · ${ms} ms · ${a.loop ? `${a.loop}×` : "loops"}`;
+    return `${plural(unique.length, "frame")} · ${ms} ms · ${a.loop ? `${a.loop}×` : "loops"}`;
   };
 
   return html`<div class="anim-split">

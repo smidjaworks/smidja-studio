@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { tileInRow } from "./gridnav.js";
 import { useKeys } from "./keys.js";
+import { clamp } from "./format.js";
 
 // `count`      how many tiles there are, in the order the arrows step through them
 // `active`     false while a dialog or the viewer is open, so the keys are left alone
@@ -38,7 +39,7 @@ export function useGridCursor({ count, active = true, batches, onEscape, onKey }
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (step !== undefined) {
       event.preventDefault();
-      setCursor((at) => (at === null ? 0 : Math.min(count - 1, Math.max(0, at + step))));
+      setCursor((at) => (at === null ? 0 : clamp(at + step, 0, count - 1)));
       return true;
     }
     // Up and down go to the tile drawn above or below, since a group starts its own row.

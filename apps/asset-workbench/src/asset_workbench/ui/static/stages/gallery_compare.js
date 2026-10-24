@@ -17,6 +17,7 @@ import { usePref } from "../lib/prefs.js";
 import { isTyping, useKeys } from "../lib/keys.js";
 import { StarButton } from "../shared/marks.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { clamp } from "../lib/format.js";
 
 const COMPARE_MIN = 2;
 const COMPARE_MAX = 4;
@@ -92,7 +93,7 @@ function Overlay({ items, kept, onKeep }) {
   const drag = (event) => {
     if (!box.current || (event.type === "pointermove" && event.buttons !== 1)) return;
     const rect = box.current.getBoundingClientRect();
-    setSplit(Math.round(Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100))));
+    setSplit(Math.round(clamp(((event.clientX - rect.left) / rect.width) * 100, 0, 100)));
   };
   const nextB = () => setB((at) => (at + 1 < items.length ? at + 1 : 1));
   const src = (item) => api.generate.imageUrl(item.id);
@@ -143,7 +144,7 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
   const mode = pictures ? chosenMode : "columns";
   const drop = (item) => {
     setIds((now) => (now.length > COMPARE_MIN ? now.filter((id) => id !== item.id) : now));
-    setFocus((at) => Math.max(0, Math.min(at, items.length - 2)));
+    setFocus((at) => clamp(at, 0, items.length - 2));
   };
 
   // The Dialog is a modal layer: the gallery under it hears nothing; Escape closes even from a field.
