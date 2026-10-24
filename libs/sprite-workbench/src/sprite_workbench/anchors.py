@@ -26,6 +26,8 @@ import json
 import re
 from pathlib import Path
 
+from .atomic import write_json
+
 FILE = "anchors.json"
 VERSION = 1
 BOXES = ("hurtbox", "hitbox")
@@ -66,8 +68,7 @@ def write(folder: str | Path, document: dict) -> bool:
     if not document["frames"]:
         path.unlink(missing_ok=True)
         return False
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(document, indent=2), encoding="utf-8")
+    write_json(path, document)
     return True
 
 

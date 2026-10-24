@@ -217,7 +217,6 @@ def keep_source(
     else:
         entry = gallery.entry(body.library_id)
         if entry is None:
-            # A FileNotFoundError is a 404 that keeps its message (an HTTPException 404 reads "no such endpoint").
             raise FileNotFoundError("no such image in the library")
         file = Path(entry["file"])
         if entry.get("kind") == "animation" or media_of(file.name) != "image":

@@ -47,7 +47,8 @@ def install_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException):
-        if exc.status_code in (404, 405):
+        # Starlette's own 404 ("Not Found") and 405 mean no route; a route's 404 keeps its words.
+        if exc.status_code == 405 or (exc.status_code == 404 and exc.detail in (None, "Not Found")):
             return _unrouted(request)
         return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
 
