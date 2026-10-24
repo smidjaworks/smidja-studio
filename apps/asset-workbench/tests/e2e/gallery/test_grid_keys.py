@@ -39,7 +39,9 @@ def test_down_and_up_in_the_grid_keep_the_column(workbench, page):
     assert abs(below_x - x) < 2 and below_y > y
     page.keyboard.press("ArrowUp")
     expect(_cursor(page)).to_have_attribute("data-at", "1")
-    assert _box(_cursor(page)) == (x, y)
+    # Back in its column; the grid may have scrolled a fraction of a pixel to keep the cursor in view.
+    back_x, back_y = _box(_cursor(page))
+    assert back_x == x and abs(back_y - y) < 2
 
 
 def test_down_by_prompt_goes_to_the_next_group_not_a_column_count_further(workbench, page):
