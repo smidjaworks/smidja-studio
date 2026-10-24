@@ -9,7 +9,7 @@ title: "asset-workbench 5.1: the page keeps its place"
 covers: v5.0..HEAD            # the range the features came from, for the record
 slug: v5-1                    # optional; defaults to the scenario's folder name
 viewport: {width: 1440, height: 860}
-theme: dark                   # dark | light
+theme: dusk                   # dusk | light | dark (dark mode)
 needs_comfy: true             # false skips the ComfyUI preflight (no render, no describe)
 project: empty                # see "project" below
 stage: pipeline               # --stage for the launch: open, pipeline, prompts, generate, gallery only
@@ -37,7 +37,7 @@ scenes:
 | `covers`      | none                         | the git range or tag the features came from                                                                         |
 | `slug`        | the folder name              | names the output: `out/<slug>.mp4`                                                                                  |
 | `viewport`    | `{width: 1440, height: 860}` | browser size, which is also the video size                                                                          |
-| `theme`       | `dark`                       | written to localStorage before the page loads                                                                       |
+| `theme`       | `dark`                       | `dusk`, `light` or `dark`: written to localStorage and the isolated home's preferences before the page loads        |
 | `needs_comfy` | `true`                       | when true, the recording refuses to start without ComfyUI                                                           |
 | `project`     | `empty`                      | what the app opens on                                                                                               |
 | `stage`       | the app's own choice         | `--stage`: `open`, `pipeline`, `prompts`, `generate`, `gallery` only; a build step goes in `start` (`/?stage=pick`) |

@@ -203,7 +203,7 @@ def real_home() -> Path:
     return Path(override) if override else Path.home() / ".asset-workbench"
 
 
-def make_home(run: Path) -> tuple[Path, dict]:
+def make_home(run: Path, theme: str) -> tuple[Path, dict]:
     """An isolated home that reaches the same backends as the real one."""
     source = real_home() / "settings.json"
     if not source.is_file():
@@ -216,6 +216,10 @@ def make_home(run: Path) -> tuple[Path, dict]:
     home = run / "home"
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    # The server's preferences decide the look once the page reads them; dark is dark mode
+    # over the everyday theme, dusk and light are everyday themes.
+    look = {"dark_mode": theme == "dark", "theme": "light" if theme == "light" else "dusk"}
+    (home / "preferences.json").write_text(json.dumps(look, indent=2), encoding="utf-8")
     return home, settings
 
 
@@ -451,7 +455,7 @@ def record(scenario: dict, base: str, browser_exe: str, run: Path, headed: bool,
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=browser_exe, headless=not headed)
         context = browser.new_context(
-            viewport=viewport, color_scheme=theme,
+            viewport=viewport, color_scheme="light" if theme == "light" else "dark",
             record_video_dir=str(run / "video"), record_video_size=viewport,
         )
         context.add_init_script(f'localStorage.setItem("asset-workbench:theme", "{theme}")')
@@ -516,7 +520,7 @@ def main(argv: list[str] | None = None) -> int:
         run.mkdir(parents=True)
         for stale in out.glob("failed-scene-*.png"):
             stale.unlink()
-        home, settings = make_home(run)
+        home, settings = make_home(run, scenario.get("theme", "dark"))
         if scenario.get("needs_comfy", True):
             check_comfy(settings.get("comfy_host") or "http://127.0.0.1:8188")
         project = seed_project(scenario.get("project"), run)
