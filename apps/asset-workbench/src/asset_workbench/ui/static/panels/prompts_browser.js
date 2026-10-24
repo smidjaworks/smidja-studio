@@ -7,6 +7,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { hashParams } from "../lib/route.js";
 import * as api from "../lib/api.js";
 import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
@@ -37,7 +38,8 @@ const history = (entry) =>
 
 export function PromptsBrowser({ revision, onChanged }) {
   const search = usePromptSearch({ revision, prefKey: "prompts_place.query" });
-  const [pickedId, setPickedId] = useState(null);
+  // The prompt the address names (the ctrl+K palette opens one so), else none yet.
+  const [pickedId, setPickedId] = useState(() => hashParams().item ?? null);
   const changed = () => { search.changed(); onChanged(); };
   const { entries } = search;
   // The prompt open on the right: the one picked, else the first the list shows.

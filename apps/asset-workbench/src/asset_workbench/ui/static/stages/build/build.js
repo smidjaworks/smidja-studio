@@ -25,6 +25,7 @@ import { Thumb, renderRef } from "../../shared/thumb.js";
 import { useAction } from "../../ui/action.js";
 import { usePref } from "../../lib/prefs.js";
 import { useKeys } from "../../lib/keys.js";
+import { useCommands } from "../../lib/commands.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { folderName, plural } from "../../lib/format.js";
@@ -346,6 +347,17 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
       .open(setName)
       .then(() => { fresh.current = true; setTick((t) => t + 1); if (onSaved) onSaved(); })
       .catch((e) => showBanner(e, true));
+
+  // The set bar's two menus, offered to the ctrl+K palette while a set is open.
+  const activeSet = state && state.sets.find((s) => s.name === state.active);
+  useCommands(state && state.active ? `on ${state.active}` : "frames", state && state.active
+    ? [
+      ...THIS_SET(state.active, !!(activeSet && activeSet.external), name)
+        .filter((item) => item !== "divider")
+        .map((item) => ({ id: item.id, label: item.label, detail: "this set ▾ · " + item.desc, disabled: item.disabled, run: () => thisSet(item.id) })),
+      ...IMPORTS.map((item) => ({ id: "import:" + item.id, label: "import " + item.label, detail: "+ import… · " + item.desc, run: () => importFrom(item.id) })),
+    ]
+    : []);
 
   if (state === null) return html`<${Loading} />`;
   const taken = new Set(state.sets.map((s) => s.name));

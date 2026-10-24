@@ -8,7 +8,7 @@
 import { html } from "../lib/html.js";
 import { IconBookmark, IconChecklist, IconDisk, IconFilm, IconFolder, IconLibrary } from "../ui/icons.js";
 
-const PLACES = [
+export const PLACES = [
   { id: "projects", label: "projects", Icon: IconFolder, title: "your projects, with their steps" },
   { id: "framesets", label: "frame sets", Icon: IconFilm, title: "the frame sets of every project: sizes, what uses them, remove" },
   { id: "disk", label: "disk", Icon: IconDisk, title: "what each project takes on disk, and what can be made again" },

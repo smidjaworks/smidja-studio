@@ -115,6 +115,8 @@ tags:
     description: >-
       sprite-workbench's compose stage: sprites attached to the open set's points (a weapon on
       a hand), each moving on its own frames, and the animation they make together.
+  - name: Search
+    description: The ctrl+K palette's one question, asked of projects, the catalog, frame sets, the library and saved prompts.
   - name: Server
     description: The server itself.
 paths:
@@ -380,6 +382,8 @@ paths:
     $ref: ./paths/build@frames@footprint.yaml
   /build/frames/sets/{name}:
     $ref: ./paths/build@frames@sets@{name}.yaml
+  /search.json:
+    $ref: ./paths/search.json.yaml
   /framesets/overview.json:
     $ref: ./paths/framesets@overview.json.yaml
   /framesets/footprint:

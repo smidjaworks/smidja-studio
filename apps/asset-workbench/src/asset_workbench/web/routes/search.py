@@ -1,0 +1,128 @@
+"""The ctrl+K palette's search: one question asked of everything the workbench keeps.
+
+Each place keeps its own search (the library's and the prompt library's query languages, the
+catalog's names, the frame sets of every project); this asks them all at once and answers with
+a short list per kind, best match first. Each hit says what it is and how to open it; the page
+decides where that leads. Read only, so nothing here is audited.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Query
+
+from ...services.catalog_links import sets_of
+from ...services.catalog_service import CatalogService
+from ...services.gallery_service import GalleryService
+from ...services.prompt_library import PromptLibrary
+from ...services.registry import Registry
+from ..deps import get_catalog, get_gallery, get_prompt_library, get_registry
+
+router = APIRouter()
+
+# How many of each kind come back: the palette shows a few of each, not a page of one.
+PER_KIND = 5
+
+
+def rank(text: str, needle: str) -> int | None:
+    """How well ``text`` fits ``needle`` (lower is better), or None when it does not.
+
+    The whole name, then its start, then the start of a word in it, then anywhere in it.
+    """
+    text, needle = (text or "").lower(), needle.lower()
+    if not needle or needle not in text:
+        return None
+    if text == needle:
+        return 0
+    if text.startswith(needle):
+        return 1
+    if any(word.startswith(needle) for word in text.replace("-", " ").replace("_", " ").split()):
+        return 2
+    return 3
+
+
+def _best(rows: list[tuple[int, dict]], limit: int) -> list[dict]:
+    return [row for _, row in sorted(rows, key=lambda pair: (pair[0], pair[1]["label"].lower()))][:limit]
+
+
+def _projects(registry: Registry, needle: str, limit: int) -> list[dict]:
+    rows = []
+    for p in registry.known():
+        score = rank(p.get("label") or "", needle)
+        if score is not None:
+            rows.append((score, {"kind": "project", "id": p["id"], "label": p.get("label") or p["path"],
+                                 "detail": "project", "path": p["path"]}))
+    return _best(rows, limit)
+
+
+def _catalog(catalog: CatalogService, needle: str, limit: int) -> list[dict]:
+    snapshot = catalog.snapshot()
+    rows = []
+    for c in snapshot.get("characters", []):
+        score = rank(c.get("name") or "", needle)
+        if score is not None:
+            rows.append((score, {"kind": "character", "id": c["id"], "label": c.get("name") or c["id"],
+                                 "detail": " · ".join(filter(None, ["character", c.get("role")]))}))
+    for a in snapshot.get("assets", []):
+        score = rank(a.get("name") or "", needle)
+        if score is not None:
+            rows.append((score, {"kind": "asset", "id": a["id"], "label": a.get("name") or a["id"],
+                                 "detail": "asset"}))
+    return _best(rows, limit)
+
+
+def _framesets(registry: Registry, needle: str, limit: int) -> list[dict]:
+    rows = []
+    for p in registry.known():
+        try:
+            held = sets_of(p)
+        except (OSError, KeyError, ValueError):
+            continue  # a project whose folder is gone has no sets to offer
+        for s in held:
+            score = rank(s["name"], needle)
+            if score is not None:
+                rows.append((score, {"kind": "frameset", "id": s["name"], "label": s["name"],
+                                     "detail": f"frame set · {p.get('label') or p['path']} · {s.get('count', 0)} frames",
+                                     "project": p["path"]}))
+    return _best(rows, limit)
+
+
+def _library(gallery: GalleryService, q: str, limit: int) -> list[dict]:
+    found = gallery.search(q, sort="newest", limit=limit)
+    return [{"kind": "library", "id": e["id"],
+             "label": e.get("label") or e.get("prompt") or e["id"],
+             "detail": " · ".join(filter(None, [e.get("kind"), "library"]))} for e in found["entries"]]
+
+
+def _prompts(library: PromptLibrary, q: str, limit: int) -> list[dict]:
+    found = library.search(q, limit=limit)
+    return [{"kind": "prompt", "id": e["id"], "label": e.get("label") or e["prompt"],
+             "detail": "prompt" + (f" · v{e['versions'] + 1}" if e.get("versions") else ""),
+             "text": e["prompt"]} for e in found["entries"]]
+
+
+@router.get("/search.json")
+def search(
+    q: str = Query("", max_length=200),
+    limit: int = Query(PER_KIND, ge=1, le=20),
+    registry: Registry = Depends(get_registry),
+    catalog: CatalogService = Depends(get_catalog),
+    gallery: GalleryService = Depends(get_gallery),
+    library: PromptLibrary = Depends(get_prompt_library),
+) -> dict:
+    """``hits``: projects, catalog characters and assets, frame sets of every project, library
+    entries and saved prompts that fit ``q``, up to ``limit`` of each kind, in that order.
+
+    Names are matched as typed; the library and the prompts are asked in their own query
+    language, so ``tag:idle`` works there as it does in their places.
+    """
+    needle = q.strip()
+    if not needle:
+        return {"q": q, "hits": []}
+    hits = [
+        *_projects(registry, needle, limit),
+        *_catalog(catalog, needle, limit),
+        *_framesets(registry, needle, limit),
+        *_library(gallery, needle, limit),
+        *_prompts(library, needle, limit),
+    ]
+    return {"q": q, "hits": hits}

@@ -22,7 +22,8 @@ import { IconCheck, IconChevronDown, IconClock, IconGear, IconMoon, IconPause, I
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { LogDock, useLogErrors } from "./panels/log.js";
-import { Settings } from "./panels/settings.js";
+import { Settings, TABS as SETTINGS_TABS } from "./panels/settings.js";
+import { CommandPalette } from "./panels/command.js";
 import { OpenDialog } from "./stages/open.js";
 import { Landing } from "./stages/landing.js";
 import { PipelineStage } from "./stages/pipeline.js";
@@ -31,7 +32,7 @@ import { GenerateStage } from "./stages/generate.js";
 import { GalleryStage } from "./stages/gallery.js";
 import { LibraryView } from "./panels/library.js";
 import { OPEN_ITEM_EVENT } from "./shared/history.js";
-import { PlacesRail } from "./panels/places.js";
+import { PLACES, PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { DiskPlace } from "./panels/disk.js";
 import { FrameSetsPlace } from "./panels/frame_sets.js";
@@ -41,6 +42,7 @@ import { showCharacter } from "./stages/catalog/characters.js";
 import { CatalogTabs } from "./stages/catalog/row.js";
 import { TABS, useCatalog } from "./stages/catalog/state.js";
 import { useKeys } from "./lib/keys.js";
+import { useCommands } from "./lib/commands.js";
 import { Loading } from "./ui/empty.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
@@ -77,6 +79,11 @@ const SEEN_PREF = "activity.seen";
 const SEEN_KEY = "asset-workbench:activity-seen:";
 // Whether the log dock was left open; its button shows only when settings › log turns it on.
 const LOG_PREF = "log.open";
+// What the palette says for each settings tab (panels/settings.js names them by id).
+const SETTINGS_NAMES = {
+  comfyui: "ComfyUI host", llm: "LLM provider, key and model", library: "library folder",
+  programs: "programs images open in", appearance: "theme", log: "the log button",
+};
 
 function stored(key) {
   try {
@@ -194,6 +201,10 @@ function App() {
   const [events, setEvents] = useState([]);
   const [stageById, setStageById] = useState({});
   const [pipelineById, setPipelineById] = useState({});
+  // The ctrl+K palette, open or not; `visit` is up each time it opens a place on something, so
+  // that place is drawn again and reads what it was asked to show from the address.
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [visit, setVisit] = useState(0);
   // Bumped after a save, so state (the step ticks) and the tabs re-fetch.
   const [version, setVersion] = useState(0);
 
@@ -251,6 +262,15 @@ function App() {
   // Escape closes the drawer; a pinned bar is part of the page and stays.
   useKeys((event, key) => key === "escape" && (hideActivity(), true),
     { active: activityOpen && !pinned, typing: "escape" });
+
+  // ctrl+K (cmd+K) opens the palette from anywhere, a field included; a dialog open over the page
+  // hears its keys first, so it stays the dialog's.
+  useKeys((event, key) => {
+    if (key !== "k" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return false;
+    event.preventDefault();
+    setPaletteOpen((open) => !open);
+    return true;
+  }, { typing: true });
 
   // How many events are newer than the last time the bar was open for this project.
   // A project never seen before starts at zero, not at its whole history.
@@ -489,6 +509,40 @@ function App() {
     return () => window.removeEventListener(OPEN_ITEM_EVENT, onOpen);
   });
 
+  // A palette hit opened: go where it lives. `step` is the build step Tab chose for a set or project.
+  function openHit(hit, step) {
+    // A place opened on something: its address written whole first, so the place, drawn again,
+    // reads what to show from it (the route written after finds the path already there).
+    const visitPlace = (target, params) => {
+      const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+      history.pushState(null, "", formatRoute({ place: target }) + (query ? "?" + query : ""));
+      setPlace(target);
+      setVisit((n) => n + 1);
+    };
+    if (hit.kind === "project") {
+      setPlace("projects");
+      if (hit.id !== activeId) openEntry(hit.id, step);
+      else if (step) setStage(activeId, step);
+    } else if (hit.kind === "frameset") {
+      openFrameSet({ project_path: hit.project, set: hit.id }, step || "pick");
+    } else if (hit.kind === "character") {
+      showCharacter(hit.id);
+      catalog.setTab("characters");
+      setPlace("catalog");
+      setVisit((n) => n + 1); // the tab picks the character as it is drawn
+    } else if (hit.kind === "asset") {
+      catalog.setTab("assets");
+      setPlace("catalog");
+    } else if (hit.kind === "library") {
+      // Narrowed by what was typed, so the entry is among what the library shows, and opened.
+      visitPlace("library", { q: hit.q, item: hit.id });
+    } else if (hit.kind === "prompt") {
+      setPref("prompts_place.scope", "global", { scope: "global" });
+      setPref("prompts_place.query", hit.q || "", { scope: "global" });
+      visitPlace("prompts", { item: hit.id });
+    }
+  }
+
   function removeEntry(id) {
     api.projects
       .remove(id)
@@ -592,6 +646,30 @@ function App() {
   // tabs do); the rail and the page sit below them. No tab is lit outside projects.
   // The title bar's actions are grouped by scope, left to right, with a rule between groups: the
   // project's activity, the ComfyUI server, then the app (theme and settings).
+  // What the palette can do from anywhere: the places, the open project's steps, the app's own
+  // switches and every settings tab.
+  useCommands("places", PLACES.map((p) => ({
+    id: p.id, label: p.label, detail: p.title, run: () => setPlace(p.id),
+  })).concat(TABS.map(([id, name]) => ({
+    id: "catalog:" + id, label: `catalog › ${name.toLowerCase()}`, detail: "catalog",
+    run: () => { catalog.setTab(id); setPlace("catalog"); },
+  }))));
+  useCommands(studio ? `in ${folderName(studio.folder)}` : "project", showProject ? STEPS.map((step) => ({
+    id: step.id, label: `go to ${step.name}`, detail: `${step.half} step`,
+    disabled: blocked.has(step.id),
+    run: () => { setPlace("projects"); setStage(activeId, step.id); },
+  })).concat(inProjects ? [{ id: "activity", label: shown ? "close activity" : "show activity", detail: "title bar", run: toggleActivity }] : []) : []);
+  useCommands("app", [
+    { id: "open", label: "open a folder…", detail: "a folder becomes a project", run: () => addProject("idea") },
+    { id: "frames", label: "start from frames or video…", detail: "skip the make steps", run: () => addProject("frames") },
+    { id: "dark", label: dark ? "dark mode off" : "dark mode on", detail: "title bar", run: toggleDark },
+    ...(showLog ? [{ id: "log", label: logOpen ? "close the log" : "open the log", detail: "title bar", run: () => setLogOpen(!logOpen) }] : []),
+  ]);
+  useCommands("settings", SETTINGS_TABS.map((id) => ({
+    id, label: `settings › ${id}`, detail: SETTINGS_NAMES[id] || id,
+    run: () => { setSettingsTab(id); setShowSettings(true); },
+  })));
+
   // What each make step draws; every build step is one BuildStage, named by its step.
   const makeViews = {
     pipeline: () => html`<${PipelineStage} selected=${activePipeline} onSelect=${setPipeline}
@@ -630,12 +708,12 @@ function App() {
     onStart=${(step) => setStage(activeId, step)} />`;
   // What each place of the rail (panels/places.js) draws.
   const placeViews = {
-    library: () => html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`,
-    prompts: () => html`<${PromptsPlace} />`,
+    library: () => html`<${LibraryView} key=${"library:" + visit} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`,
+    prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit} />`,
     framesets: () => html`<${FrameSetsPlace} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
       onBack=${() => setPlace("projects")} />`,
     disk: () => html`<${DiskPlace} version=${version} onChanged=${bump} />`,
-    catalog: () => html`<div class="project"><${CatalogView} catalog=${catalog} onOpenSet=${openFrameSet} /></div>`,
+    catalog: () => html`<div class="project"><${CatalogView} key=${"catalog:" + visit} catalog=${catalog} onOpenSet=${openFrameSet} /></div>`,
     projects: () => (showProject
       ? html`<div class="project" key=${prefsKey}>
           ${stage === null || prefsFor !== prefsKey
@@ -695,6 +773,9 @@ function App() {
         onReopen=${reopen}
         onOpened=${(data, id) => landOn(data, id, null)}
         onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />`}
+
+      ${paletteOpen &&
+      html`<${CommandPalette} onClose=${() => setPaletteOpen(false)} onOpen=${openHit} />`}
 
       ${showSettings &&
       html`<${Settings} settings=${settings} tab=${settingsTab}

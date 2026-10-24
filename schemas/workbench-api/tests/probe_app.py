@@ -148,6 +148,8 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/prompt-library.json")
     s.call("GET", "/prompt-library.json", "/prompt-library.json?q=tag%3Aanimal%20deer&limit=10&offset=0")
     s.call("GET", "/prompt-library/facets")
+    s.call("GET", "/search.json", "/search.json?q=deer&limit=3")
+    s.call("GET", "/search.json", "/search.json?q=")
     s.call("GET", "/prompt-library.json", f"/prompt-library.json?roots=true&parent={added['added'][0]['id']}")
     child = s.call("POST", "/prompt-library/add", body={"prompts": [
         {"prompt": "a young deer", "parent_id": added["added"][0]["id"]}]})
