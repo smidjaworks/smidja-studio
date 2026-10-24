@@ -1,0 +1,46 @@
+# Builds the Windows installer (apps/asset-workbench/installer/build.ps1) for a tag
+# asset-workbench-v<version> and attaches it to that tag's GitHub release. The tag's version must
+# be the one in apps/asset-workbench/pyproject.toml. Unsigned unless the AW_SIGN_COMMAND secret is
+# set (see the installer's README); until the repository is on GitHub this does nothing.
+name: release-windows
+
+on:
+  push:
+    tags: ["asset-workbench-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: apps/asset-workbench/installer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: zig and Inno Setup
+        run: |
+          choco install zig -y --no-progress
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: the version matches the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          $version = (Select-String -Path ../pyproject.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+          if ("asset-workbench-v$version" -ne "${{ github.ref_name }}") { throw "pyproject.toml says $version, the tag is ${{ github.ref_name }}" }
+      - name: build
+        env:
+          AW_SIGN_COMMAND: ${{ secrets.AW_SIGN_COMMAND }}
+        run: ./build.ps1
+      - name: attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = Get-ChildItem build -Filter "AssetWorkbench-Setup-*.exe" | Select-Object -First 1
+          gh release view "${{ github.ref_name }}" 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create "${{ github.ref_name }}" --title "Asset Workbench ${{ github.ref_name }}" --notes "Windows installer." }
+          gh release upload "${{ github.ref_name }}" $setup.FullName --clobber

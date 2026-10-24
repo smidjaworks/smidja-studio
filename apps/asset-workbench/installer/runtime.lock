@@ -1,0 +1,5 @@
+# The Python the installer bundles: python.org's embeddable package, signed by the PSF.
+# Match apps/asset-workbench/.python-version. build.ps1 checks the hash and the signature.
+version=3.11.9
+url=https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip
+sha256=009d6bf7e3b2ddca3d784fa09f90fe54336d5b60f0e0f305c37f400bf83cfd3b

@@ -1,0 +1,153 @@
+<#
+.SYNOPSIS
+Build the Windows installer: a bundled Python with the workbench in it, a launcher, a setup exe.
+
+.DESCRIPTION
+Stages build\stage\ (what gets installed), smoke-tests it, then compiles
+asset-workbench.iss into build\AssetWorkbench-Setup-<version>.exe. Needs uv, zig and, for the
+last step, Inno Setup 6. Signs the launcher and the setup exe when AW_SIGN_COMMAND is set.
+See README.md.
+
+.PARAMETER StageOnly
+Stop after the smoke test, without making the setup exe.
+
+.EXAMPLE
+./build.ps1
+./build.ps1 -StageOnly
+#>
+param([switch]$StageOnly)
+
+$ErrorActionPreference = "Stop"
+$here = $PSScriptRoot
+$app = Split-Path $here -Parent
+$build = Join-Path $here "build"
+$stage = Join-Path $build "stage"
+$runtime = Join-Path $stage "runtime"
+$python = Join-Path $runtime "python.exe"
+
+function Step($message) { Write-Host "-- $message" -ForegroundColor Cyan }
+
+function Native {
+    # Run a program and stop the build when it fails.
+    & $args[0] @($args | Select-Object -Skip 1)
+    if ($LASTEXITCODE -ne 0) { throw "$($args[0]) failed with exit code $LASTEXITCODE" }
+}
+
+function Sign($file) {
+    # AW_SIGN_COMMAND is a signtool line with {file} where the file goes, e.g.
+    #   signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /a "{file}"
+    if (-not $env:AW_SIGN_COMMAND) { Write-Host "   not signed: $file (AW_SIGN_COMMAND is not set)"; return }
+    $line = $env:AW_SIGN_COMMAND.Replace("{file}", $file)
+    cmd /c $line
+    if ($LASTEXITCODE -ne 0) { throw "signing $file failed" }
+}
+
+# The version, from the one place it is kept.
+$version = (Select-String -Path (Join-Path $app "pyproject.toml") -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+$numbers = @($version.Split(".") | ForEach-Object { [int]($_ -replace '\D.*$', '') })
+while ($numbers.Count -lt 4) { $numbers += 0 }
+Write-Host "Asset Workbench $version"
+
+$lock = @{}
+Get-Content (Join-Path $here "runtime.lock") | Where-Object { $_ -match '^(\w+)=(.+)$' } | ForEach-Object { $lock[$Matches[1]] = $Matches[2].Trim() }
+
+Step "fresh stage"
+if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+New-Item -ItemType Directory -Force $runtime, (Join-Path $build "cache"), (Join-Path $build "launcher") | Out-Null
+
+Step "Python $($lock.version) (embeddable)"
+$zip = Join-Path $build "cache\$(Split-Path $lock.url -Leaf)"
+if (-not (Test-Path $zip)) { Invoke-WebRequest -UseBasicParsing -Uri $lock.url -OutFile $zip }
+$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+if ($hash -ne $lock.sha256) { Remove-Item $zip; throw "$zip has SHA256 $hash, runtime.lock says $($lock.sha256)" }
+Expand-Archive $zip -DestinationPath $runtime
+$signature = Get-AuthenticodeSignature $python
+if ($signature.Status -ne "Valid") { throw "python.exe is not validly signed: $($signature.Status)" }
+# The embeddable Python ignores PYTHONPATH and site; its ._pth is the whole of sys.path.
+$short = "python" + ($lock.version.Split(".")[0..1] -join "")
+Set-Content -Encoding ascii (Join-Path $runtime "$short._pth") @("$short.zip", ".", "Lib\site-packages", "import site")
+
+Step "the workbench and its locked dependencies"
+$requirements = Join-Path $build "requirements.txt"
+$packages = Join-Path $runtime "Lib\site-packages"
+Push-Location $app
+try {
+    # Path sources come out as relative paths, so both run from the app's folder. --no-sources:
+    # the projects' own `editable = true` sources would otherwise link back into this checkout.
+    Native uv export --frozen --no-dev --no-editable --no-hashes --native-tls --quiet -o $requirements
+    Native uv pip install --native-tls --quiet --no-sources --python $python --target $packages --requirement $requirements
+} finally { Pop-Location }
+$links = @(Get-ChildItem $packages -Filter "*.pth" | Where-Object { $_.Name -match "editable" })
+if ($links) { throw "editable installs point back into the checkout: $($links.Name -join ', ')" }
+# --target puts console scripts in bin\; the launcher is the only way in.
+Remove-Item -Recurse -Force (Join-Path $packages "bin") -ErrorAction SilentlyContinue
+Native $python -m compileall -q -j 0 $packages
+
+Step "launcher"
+$launcherBuild = Join-Path $build "launcher"
+Native $python -c "import sys; from asset_workbench.desktop import logo; logo(256).save(sys.argv[1], sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])" (Join-Path $launcherBuild "icon.ico")
+Set-Content -Encoding ascii (Join-Path $launcherBuild "version.h") @(
+    "#define AW_VERSION `"$version`"",
+    "#define AW_VERSION_COMMA $($numbers[0..3] -join ',')"
+)
+$res = Join-Path $launcherBuild "launcher.res"
+Native zig rc /i $launcherBuild /fo $res -- (Join-Path $here "launcher\launcher.rc")
+$exe = Join-Path $stage "Asset Workbench.exe"
+Native zig cc -target x86_64-windows-gnu -O2 -s -municode "-Wl,--subsystem,windows" -o $exe (Join-Path $here "launcher\launcher.c") $res
+Remove-Item (Join-Path $stage "*.pdb") -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $launcherBuild "icon.ico") $stage
+
+Step "smoke test"
+$smoke = Join-Path $build "smoke"
+if (Test-Path $smoke) { Remove-Item -Recurse -Force $smoke }
+$game = Join-Path $smoke "game"
+New-Item -ItemType Directory -Force $game | Out-Null
+$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$listener.Start(); $port = $listener.LocalEndpoint.Port; $listener.Stop()
+$env:ASSET_WORKBENCH_HOME = Join-Path $smoke "home"
+# From elsewhere, so nothing in this checkout can stand in for what was installed.
+Push-Location $smoke
+$server = $null
+try {
+    $modules = "asset_workbench.desktop, sprite_workbench, frame_extractor, frame_picker, background_remover, sprite_packer, animation_builder, prompt_forge, comfy_batch, contact_sheet, workbench_core, workbench_events, workbench_audit, av, numpy, pystray, keyring"
+    Native $python -c "import $modules; b = keyring.get_keyring(); print('   keyring:', type(b).__module__); assert type(b).__module__ == 'keyring.backends.Windows', b"
+    # A game open from the start, so its catalog is made by the bundled migrations.
+    $server = Start-Process -FilePath $python -ArgumentList "-m", "asset_workbench", "`"$game`"", "--no-browser", "--port", $port -PassThru -WindowStyle Hidden
+    $base = "http://127.0.0.1:$port"
+    $answered = $false
+    for ($i = 0; $i -lt 100 -and -not $answered; $i++) {
+        try { $answered = (Invoke-WebRequest -UseBasicParsing "$base/").StatusCode -eq 200 } catch { Start-Sleep -Milliseconds 200 }
+    }
+    if (-not $answered) { throw "the staged workbench did not answer on $base" }
+    # The page, sprite-workbench's stylesheet (its package data) and a catalog read (migrations).
+    foreach ($path in "/settings.json", "/logo.svg", "/build-ui/style.css", "/catalog.json") {
+        $status = (Invoke-WebRequest -UseBasicParsing "$base$path").StatusCode
+        if ($status -ne 200) { throw "$path answered $status" }
+    }
+    Invoke-WebRequest -UseBasicParsing -Method Post "$base/quit" | Out-Null
+    if (-not $server.WaitForExit(10000)) { throw "the staged workbench did not stop on /quit" }
+    Write-Host "   served and quit on port $port"
+} finally {
+    if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+    Remove-Item Env:ASSET_WORKBENCH_HOME
+    Pop-Location
+    Remove-Item -Recurse -Force $smoke -ErrorAction SilentlyContinue
+}
+$size = (Get-ChildItem -Recurse -File $stage | Measure-Object -Sum Length).Sum / 1MB
+Write-Host ("   stage: {0:N0} MB" -f $size)
+
+Sign $exe
+if ($StageOnly) { Write-Host "staged in $stage"; return }
+
+Step "setup exe"
+$iscc = @(
+    (Get-Command iscc -ErrorAction SilentlyContinue | ForEach-Object Source),
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+    "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+if (-not $iscc) { throw "Inno Setup 6 is not installed (winget install JRSoftware.InnoSetup); the stage is ready in $stage" }
+Native $iscc /Q "/DAppVersion=$version" "/DStage=$stage" "/O$build" (Join-Path $here "asset-workbench.iss")
+$setup = Join-Path $build "AssetWorkbench-Setup-$version.exe"
+Sign $setup
+Write-Host "built $setup"

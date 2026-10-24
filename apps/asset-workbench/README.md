@@ -22,6 +22,10 @@ cd asset-workbench
 uv sync
 ```
 
+Or, with no Python or uv, install it with the Windows setup exe that
+[`installer/`](installer/README.md) builds: it starts with a tray icon and opens the page in
+the browser. From a checkout, `uv run asset-workbench-desktop` starts the same way.
+
 You provide the two backends it drives:
 
 - an **OpenAI-compatible LLM** for the prompts (a local `ollama serve`, LM Studio,

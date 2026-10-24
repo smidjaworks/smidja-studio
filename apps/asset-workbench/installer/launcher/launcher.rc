@@ -1,0 +1,32 @@
+// The launcher's icon and version, shown by Explorer and Task Manager.
+// build.ps1 writes version.h (AW_VERSION "0.1.0", AW_VERSION_COMMA 0,1,0,0) and icon.ico
+// from pyproject.toml and the page's logo into the build folder, which it adds with /i.
+#include <winver.h>
+#include "version.h"
+
+1 ICON "icon.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION AW_VERSION_COMMA
+PRODUCTVERSION AW_VERSION_COMMA
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "ppincak"
+            VALUE "FileDescription", "Asset Workbench"
+            VALUE "FileVersion", AW_VERSION
+            VALUE "InternalName", "Asset Workbench"
+            VALUE "OriginalFilename", "Asset Workbench.exe"
+            VALUE "ProductName", "Asset Workbench"
+            VALUE "ProductVersion", AW_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

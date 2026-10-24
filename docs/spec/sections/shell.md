@@ -94,6 +94,10 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   only what can be done. A library entry or a prompt opens its place narrowed by what was typed,
   with that one open (the address is written before the place is drawn again). What was opened
   from here is kept (`command.recent`, shared) and shown first with nothing typed.
+- **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
+  the page's quit stops it). Installed, *Asset Workbench* starts `desktop.py` with no console: a tray
+  icon (the logo) with *Open Asset Workbench* (also its double-click), *Open data folder* and *Quit*;
+  the page's quit ends it too. One runs at a time: a second start opens the browser on the first.
 - **Toasts** (`ui/banner.js`, `useBanner()`): messages drop from under the title bar, top centre,
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
   holds them all). One may carry an action (*undo*, *show*). The same message again counts up
@@ -125,6 +129,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   Anything that must keep running when another project opens runs server-side per project (the render
   line, refine loops) for that reason.
 - The server binds loopback only (`workbench-core`).
+- **The installed app** keeps `desktop.lock` (the running one's port) and `logs/desktop.log` (what a
+  console would have shown) in the home. A lock whose port no longer answers is taken over.
 
 ## Events
 The activity log's events are the typed models of `libs/workbench-events`: one class per kind
@@ -150,6 +156,8 @@ palette's `/search.json`).
 - `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors}.py`
+- `desktop.py` (the installed app's tray entry), `installer/` (the bundled Python, launcher and
+  setup exe; see its README)
 - Tests: `tests/core/`, `tests/e2e/core/`.
 
 ## Decisions and open
@@ -193,3 +201,8 @@ palette's `/search.json`).
   there were, not an index of its own; names rank whole > start > word start > anywhere, the
   library and prompts keep their own order. Edit's *remove background* (inside sprite-workbench's
   edit page) is not offered yet: only what the app itself draws registers commands.
+- 2026-10-24: a Windows installer (`apps/asset-workbench/installer/`): python.org's embeddable
+  Python with the locked packages installed into it (not frozen with PyInstaller or Nuitka, so
+  `Path(__file__)` data and keyring's entry points work unchanged), a C launcher built with zig that
+  runs it in a job object, and an Inno Setup per-user install. The bundled runtime is also what a
+  later Wails shell would start as its sidecar. Uninstalling keeps the home and the game folders.
