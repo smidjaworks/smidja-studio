@@ -80,7 +80,8 @@ function normalize(options) {
     Array.isArray(o)
       ? { value: String(o[0]), label: o[1] ?? String(o[0]), desc: o[2] || "" }
       : typeof o === "object" && o !== null
-      ? { value: String(o.value), label: o.label ?? String(o.value), desc: o.desc || "", detail: o.detail || "", search: o.search || "" }
+      ? { value: String(o.value), label: o.label ?? String(o.value), desc: o.desc || "", detail: o.detail || "", search: o.search || "",
+          group: o.group || "", action: !!o.action }
       : { value: String(o), label: String(o), desc: "" }
   );
 }
@@ -152,8 +153,11 @@ function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit, sea
     <div role="listbox">
       ${rows.map((row, i) => {
         const at = hit ? row.label.toLowerCase().indexOf(hit) : -1;
-        return html`<div key=${row.value}
-          class=${"dd-opt" + (row.detail ? " two" : "") + (i === hi ? " dd-hi" : "") + (isOn(row) ? " on" : "")}
+        // A heading over the first row of each group (a frame set's source).
+        const heading = row.group && (i === 0 || rows[i - 1].group !== row.group)
+          ? html`<div key=${"g:" + row.group} class="dd-group" role="presentation">${row.group}</div>` : null;
+        return [heading, html`<div key=${row.value}
+          class=${"dd-opt" + (row.detail ? " two" : "") + (row.action ? " dd-action" : "") + (i === hi ? " dd-hi" : "") + (isOn(row) ? " on" : "")}
           role="option" aria-selected=${isOn(row)}
           onMouseMove=${() => i !== hi && onHover(i)}
           onMouseDown=${(e) => { e.preventDefault(); onPick(row); }}>
@@ -165,7 +169,7 @@ function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit, sea
             ${isOn(row) && html`<span class="dd-check"><${IconCheck} size=${13} /></span>`}
           </span>
           ${row.detail && html`<span class="dd-detail">${row.detail}</span>`}
-        </div>`;
+        </div>`];
       })}
       ${rows.length === 0 && html`<div class="dd-empty">${empty}</div>`}
     </div>
@@ -173,7 +177,8 @@ function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit, sea
 }
 
 // The bare select, for forms that lay out their own label (the settings dialog). An option
-// may carry a second line (`detail`) and words it is found by (`search`). A long list opens
+// may carry a second line (`detail`), words it is found by (`search`), a `group` it is headed
+// under (rows of a group follow each other) and `action` for a last row that does rather than chooses. A long list opens
 // with a search field (`searchable` forces it either way). `variant="chip"` draws the box as
 // a filter-bar chip, lit when a value other than "" is chosen; `placeholder` names "".
 export function SelectBox({
