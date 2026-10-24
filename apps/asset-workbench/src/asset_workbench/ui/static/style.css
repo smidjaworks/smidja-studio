@@ -439,8 +439,9 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .run-tab.on .rt-count { background: var(--bg-panel-hover); color: var(--text-body); }
 .run-tab .rt-progress { font-family: var(--font-mono); font-size: 11px; color: var(--kind); }
 .run-tab .rt-waiting { font-size: 11px; color: var(--accent-warn); }
+.run-tab .rt-ring-track, .run-tab .rt-ring-fill { fill: none; stroke-width: 2; }
 .run-tab .rt-ring-track { stroke: var(--bg-panel-hover); }
-.run-tab .rt-ring-done { stroke: var(--kind); }
+.run-tab .rt-ring-fill { stroke: var(--kind); }
 .run-tab .close { display: inline-flex; padding: 2px; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
 .run-tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
 .run-tabs .run-tab-new { align-self: center; margin-left: 10px; }
