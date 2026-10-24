@@ -88,9 +88,10 @@ line) is the cheapest certificate with immediate SmartScreen reputation; an OV c
 
 ## Release
 
-`.github/workflows/release-windows.yml` runs `build.ps1` on a tag `asset-workbench-v<version>`
-(the version must match `pyproject.toml`) and attaches the setup exe to that tag's GitHub release,
-signed when the `AW_SIGN_COMMAND` secret is set. It does nothing until the repository is on GitHub.
+By hand, there is no CI: run `./build.ps1` (with `AW_SIGN_COMMAND` set to sign it), tag the
+commit `asset-workbench-v<version>` with the version in `pyproject.toml`, and attach
+`build\AssetWorkbench-Setup-<version>.exe` to that tag's release, e.g.
+`gh release create asset-workbench-v<version> build\AssetWorkbench-Setup-<version>.exe`.
 
 ## Not covered
 

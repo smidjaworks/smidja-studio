@@ -10,8 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - **The project page** (`site/`): one static page in plum dusk, with a hero video of the
-  gallery, the fox clip at every stage, the eight tools and a quick start, published to
-  GitHub Pages by `.github/workflows/pages.yml`. Docs, examples and guidelines are
+  gallery, the fox clip at every stage, the eight tools and a quick start; not published
+  yet. Docs, examples and guidelines are
   placeholders for now. The `demo-record` skill takes `theme: dusk`.
 - asset-workbench: **players**. Track tiles and the viewer draw the waveform in the accent
   (peaks from `GET /generate/peaks/{id}`), mark a track *sung* or *instrumental*, play from the
@@ -246,6 +246,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `events.json`, `activity-days.json`, `library.json`, `prompt_library.json`, `prompt_styles.json`)
   and the copy of sprite-workbench's state from `~/.sprite-workbench`. Those files are no longer read;
   a home older than this must be started once with an earlier version first.
+- The GitHub Actions workflows (`pages.yml`, `release-windows.yml`). Neither ever ran; the
+  installer is built with `installer/build.ps1` and `site/` is plain files, both by hand.
 
 ## 5.4
 
