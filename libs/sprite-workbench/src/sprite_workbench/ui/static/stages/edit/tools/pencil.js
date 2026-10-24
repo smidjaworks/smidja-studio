@@ -1,7 +1,7 @@
 "use strict";
 
 // The pencil: whole pixels, 1 to 4 wide, joined by a straight line between the
-// pointer's samples. The right button erases; alt lends the picker.
+// pointer's samples. The right button erases; alt lends the picker; [ ] step the size.
 
 import { html } from "../../../html.js";
 import { IconPencil } from "../../../icons.js";
@@ -69,10 +69,19 @@ function start(ctx, event, p, erase) {
 
 export default {
   id: "pencil", label: "pencil", Icon: IconPencil, key: "p", sep: true, alt: "picker",
-  hint: "click paints one pixel · drag draws a line · right-click erases · alt picks a colour",
+  hint: "click paints one pixel · drag draws a line · right-click erases · alt picks a colour · [ ] resize",
   cursor: "pixel",
   cursorSide: (settings) => settings.pixelSize,
   Options: PencilOptions,
   down: (ctx, event, p) => start(ctx, event, p, ctx.live.current.settings.pencilMode === "erase"),
   rightDown: (ctx, event, p) => start(ctx, event, p, true),
+  // The brush's [ ] would size the brush; the pencil steps through its own sizes instead.
+  onKey(ctx, event, key) {
+    if (key !== "[" && key !== "]") return false;
+    const sizes = PENCIL_SIZES.map(([size]) => size);
+    const at = sizes.indexOf(ctx.live.current.settings.pixelSize);
+    const next = Math.max(0, Math.min(sizes.length - 1, at + (key === "[" ? -1 : 1)));
+    ctx.setSettings({ pixelSize: sizes[next] });
+    return true;
+  },
 };
