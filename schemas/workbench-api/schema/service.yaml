@@ -414,6 +414,14 @@ paths:
     $ref: ./paths/levels@export.yaml
   /levels/budget.json:
     $ref: ./paths/levels@budget.json.yaml
+  /levels/seam.json:
+    $ref: ./paths/levels@seam.json.yaml
+  /levels/mend:
+    $ref: ./paths/levels@mend.yaml
+  /levels/split.json:
+    $ref: ./paths/levels@split.json.yaml
+  /levels/split:
+    $ref: ./paths/levels@split.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
   /build/frames/open:

@@ -371,6 +371,12 @@ export const levels = {
   exportPlan: (body) => postJson("/levels/export/plan", body),
   // What the level loads in memory, biggest first, against its budget.
   budget: (area) => getJson("/levels/budget.json" + query({ area })),
+  // A layer's picture: whether its edges meet, and mending them into a new library picture.
+  seam: (background) => getJson("/levels/seam.json" + query({ background })),
+  mend: (body) => postJson("/levels/mend", body),
+  // One picture through a workflow that answers layers; each comes back as a library picture.
+  splitState: () => getJson("/levels/split.json"),
+  split: (body, progressId) => postJson("/levels/split", body, watching(progressId)),
   export: (body) => postJson("/levels/export", body),
 };
 

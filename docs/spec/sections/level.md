@@ -24,7 +24,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
     *no picture*), **tiles** (`+ tile layer`: *ground*, then *platforms*, *decor*, on the area's first
     tileset, solid; an eye; the detail is its cell count), **sprites** (`+ sprite` opens a `Drawer` listing every slot with a sheet: its first
     frame, owner, animation, direction, a status chip), **markers** (`+ marker`: *spawn*, then *exit*,
-    then *marker N*, at the camera's centre near the ground).
+    then *marker N*, at the camera's centre near the ground). Under the layers, *split a picture into
+    layers…* opens the split dialog (below).
   - Middle: undo and redo, `Switch`es *grid*, *snap to tiles* (x to half a tile, y to a tile), *animate*
     (every sprite plays its animation, each a little out of step), *edge check* (once there is a tile
     layer), a `Segmented` zoom (fit, 1×, 2×, 4×); while a tile layer is selected, a `Segmented` paint
@@ -34,7 +35,11 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   - Right: the inspector of what is selected. A **sprite**: its slot (`SelectBox`), name in the game,
     x, y, scale (`NumberField`), flip (`Switch`), a warning when the slot is not approved or has no
     sheet, *remove from the level*. A **marker**: name, x, y, remove. A **layer**: scroll (blank uses
-    the suggested speed), *repeat across* (the background's `tileable`). A **tile layer**: name,
+    the suggested speed), *repeat across* (the background's `tileable`), and while it repeats
+    **wraps?**: the right edge beside the left, the mean ΔE down the seam (wraps under 5), and when it
+    does not, *strip* (px) and *mend the seam*, which blends that strip at each edge into the
+    picture's middle, keeps the result as a new library picture and links the layer to it (the old one
+    stays in the library; the layer's picture changes in place). A **tile layer**: name,
     tileset (`SelectBox` of the area's tileset backgrounds; a warning when there is none, or it has
     no picture), the size of a tile in the tileset, the **palette** (the tileset cut into tiles: click
     a tile, drag for a block, the stamp; solid tiles hatched), *mark solid tiles* (a click then makes a
@@ -75,6 +80,13 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a slot that has a sheet), run (px/s), jump (tiles), *boxes*, *slow ×0.25*, the state and position,
   and **what playing found**: a state with no slot, a slot not approved, left played mirrored, no
   standing height, how high the jump lifts. Nothing is saved; edit's tools, strip and grid are hidden.
+- **Split a picture into layers** (`panels/level_split.js`, a `Dialog`): 1 of 2, a picture from the
+  shared `PicturePicker` (a render of the open project, the library, or disk); 2 of 2, the workflow
+  (`SelectBox` of picture workflows that take a picture, those named for layers first; a hint to import
+  Qwen-Image-Layered's when there is none) and *split*, on the activity line as *splitting into
+  layers*. Every picture the workflow saves comes back as a library picture; each is then sent, back
+  to front, to a drawn layer of the area (its picture replaced), *a new layer* (a parallax background
+  named *split layer N*) or *leave out* (where an empty one starts), and *place N layers* links them.
 - **Budget** (`panels/level_budget.js`, *budget* in the head): what the level keeps in memory in the
   game, measured by the server each time the mode opens. The middle: the total against the budget
   (*fits · n left* or *over by n*), a bar by kind (sprite sheets, backgrounds, tilesets) with a mark
@@ -125,8 +137,11 @@ every slot with a sheet), `POST save` (numbers sent change; `sprites` / `markers
 the list; with the live link on, the level is then written and `exported` says what was written or
 the error), `POST new` (area + preset + level), `POST export/plan` (each file's state, what is held
 back; writes nothing), `POST export` (writes, `conflicts` ask / keep / replace; remembers the folder),
-`budget.json?area=` (what the level keeps in memory, biggest first; `budget_mb` goes through `save`).
-A layer's scroll goes through `/catalog/backgrounds/save`.
+`budget.json?area=` (what the level keeps in memory, biggest first; `budget_mb` goes through `save`),
+`seam.json?background=` (whether its picture wraps), `POST mend` (a new library picture with the edges
+blended, linked to the background), `split.json` (the workflows a split can run), `POST split` (one
+picture through ComfyUI, every saved picture kept as a library entry; places nothing).
+A layer's scroll, and where a split picture goes, go through `/catalog/backgrounds/save`.
 Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
 
 ## Code map
@@ -136,19 +151,24 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   paint tools `stampAt` / `boxOf` / `fillFrom` / `eraseAt`, `TileLayerCanvas`, `TilePalette`),
   `static/panels/level_export.js` (`LevelExportDialog`, `exportFolder`), `static/panels/level_play.js`
   (`usePlay`, `slotFor`, `playable`, `findings`, `PlayPanel`), `static/panels/level_budget.js`
-  (`useBudget`, `BudgetMain`, `BudgetPanel`), `static/lib/api.js`
+  (`useBudget`, `BudgetMain`, `BudgetPanel`), `static/panels/level_split.js` (`LevelSplitDialog`,
+  `placements`), `SeamCheck` in `level_editor.js`, `static/lib/api.js`
   (`levels`), `IconLevel`
 - `services/levels.py` (`drawing`, `slot_info`, `layers`, `view`, `overview`),
   `services/level_export.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`),
-  `services/level_budget.py` (`budget`), and in
+  `services/level_budget.py` (`budget`), `services/level_layers.py` (`seam`, `mended`, `split`,
+  `keep`, `folder_for`, `cover`), and in
   sprite-packer `godot_scene.py` (`godot_level_scene`, `godot_tileset`, `tile_map_data`), `catalog/repository/
   catalog.py` (`level`, `save_level`, `_level_tiles`), `catalog/db/level.py`, migration `0016_levels.py`
 - Tests: `tests/catalog/test_levels.py` (routes, defaults, lists kept and replaced, removed slot and
   area, tile layers and their refusals, refusals, drawing from an atlas),
   `tests/catalog/test_level_export.py` (plan, write, the scene's nodes, changed files kept or
   replaced, the live link, refusals), `tests/catalog/test_level_budget.py` (a sheet counted once,
-  bytes, what a smaller sheet takes, the budget kept and refused), `tests/e2e/catalog/test_levels_place.py` (make, sprite, marker,
-  drag, card; paint a row, fill, undo; export and the live link; play: land on a solid row, run, Esc; budget: costs, fits, over).
+  bytes, what a smaller sheet takes, the budget kept and refused), `tests/catalog/test_level_layers.py`
+  (a seam measured and mended into a new picture, refusals; a split keeping only saved pictures, in
+  order, refusals), `tests/e2e/catalog/test_levels_place.py` (make, sprite, marker,
+  drag, card; paint a row, fill, undo; export and the live link; play: land on a solid row, run, Esc; budget: costs, fits, over; split onto a layer and a new
+  one, then mend that layer's seam).
 
 ## Decisions and open
 - Canvas 2026-10-24 (https://claude.ai/artifact/7qqafGHjtDRHsr8Py29Cs5), boards L1–L8. The user
@@ -179,5 +199,12 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   sheet is far bigger than drawn. It counts every placed sprite's sheet, approved or not (the export
   takes only approved ones). Not built from L7: shared atlases across levels, packing per budget, the
   *pack it at 48 px* and *compare downscales* actions.
-- Not yet: patrol paths, a placed catalog Scene. The
-  layers-apart and seams views of L3 are not built; the eye and the strip stand in for them.
+- Layers (L3, step 6): a split runs any picture workflow that takes a picture, not one bundled:
+  no Qwen-Image-Layered starter ships, as none was run on a real ComfyUI here; its saved pictures
+  are taken as the layers, back to front, as Qwen-Image-Layered lists them. The mend is done here, not
+  by inpainting through ComfyUI as L3 drew it: the edges are blended with the picture's middle (rolled
+  half a picture round), which meets by construction but shows a little of the middle in the strip.
+  Made pictures go to the library's folder under `levels/<area>/` (the workbench home's when no library
+  folder is set), each a new entry linked to the one it came from (`made from`, op *split* / *mend*).
+- Not yet: patrol paths, a placed catalog Scene, the layer's *variant* field of L3. The layers-apart,
+  scroll and seams views of L3 are not built; the eye, the strip and the wraps check stand in for them.

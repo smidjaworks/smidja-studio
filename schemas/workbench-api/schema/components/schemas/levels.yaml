@@ -232,6 +232,94 @@ LevelBudget:
         required: [kind, name, w, h, uses, bytes, smaller]
   required: [budget_mb, total, left, items]
 
+LevelSeam:
+  type: object
+  description: >-
+    Whether a background's right edge runs into its left, so it can repeat across: the mean CIE76
+    colour difference between its last column and its first (over grey where it is see-through).
+  properties:
+    background_id: {type: string}
+    w: {type: integer}
+    h: {type: integer}
+    delta: {type: number, description: The mean ΔE down the seam.}
+    wraps: {type: boolean, description: True under a ΔE of 5.}
+  required: [background_id, w, h, delta, wraps]
+
+LevelMendBody:
+  type: object
+  properties:
+    background_id: {type: string}
+    strip:
+      type: integer
+      minimum: 4
+      maximum: 1024
+      description: How many px at each edge are blended into the picture's middle (64 when left out).
+  required: [background_id]
+
+LevelMended:
+  type: object
+  properties:
+    background:
+      $ref: './catalog.yaml#/Background'
+    entry_id: {type: string, description: The library entry the mended picture was kept as.}
+    seam:
+      type: object
+      properties:
+        w: {type: integer}
+        h: {type: integer}
+        delta: {type: number}
+        wraps: {type: boolean}
+      required: [w, h, delta, wraps]
+  required: [background, entry_id, seam]
+
+LevelSplitState:
+  type: object
+  properties:
+    workflows:
+      type: array
+      description: Picture workflows that take a picture (a Load Image node), those named for layers first.
+      items:
+        type: object
+        properties:
+          ref: {type: string}
+          name: {type: string}
+          scope: {type: string, enum: [project, global, starter]}
+        required: [ref, name, scope]
+  required: [workflows]
+
+LevelSplitBody:
+  type: object
+  description: One picture, by exactly one of `render_id` (held in the open project), `library_id` or `upload`.
+  properties:
+    area_id: {type: string}
+    workflow: {type: string, description: "A workflow's ref, `scope:name`."}
+    render_id: {type: string}
+    library_id: {type: string}
+    upload:
+      type: object
+      properties:
+        name: {type: string}
+        data: {type: string, description: The file's bytes in base64.}
+      required: [name, data]
+  required: [area_id, workflow]
+
+LevelSplit:
+  type: object
+  properties:
+    workflow: {type: string}
+    layers:
+      type: array
+      description: Each picture the workflow saved, in the order ComfyUI lists them, now a library entry.
+      items:
+        type: object
+        properties:
+          entry_id: {type: string}
+          w: {type: integer}
+          h: {type: integer}
+          cover: {type: number, description: "The share of the picture that is not see-through, 0 to 1."}
+        required: [entry_id, w, h, cover]
+  required: [workflow, layers]
+
 LevelSlot:
   type: object
   description: A slot as a level shows it.

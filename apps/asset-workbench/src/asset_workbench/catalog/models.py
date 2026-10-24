@@ -6,7 +6,7 @@ A field left out of a body stays as it is on an update, so the fields are all op
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Link(BaseModel):
@@ -277,6 +277,27 @@ class NewLevelBody(BaseModel):
     w: int | None = None
     h: int | None = None
     tile: int | None = None
+
+
+class LevelUpload(BaseModel):
+    name: str
+    data: str  # base64, as a FileReader hands it over
+
+
+class LevelSplitBody(BaseModel):
+    """One picture through a workflow that answers its layers: a library entry or a dropped file."""
+
+    area_id: str
+    workflow: str
+    render_id: str | None = None
+    library_id: str | None = None
+    upload: LevelUpload | None = None
+
+
+class LevelMendBody(BaseModel):
+    background_id: str
+    # How many px at each edge are blended into the picture's middle.
+    strip: int = Field(64, ge=4, le=1024)
 
 
 class LevelWriteBody(BaseModel):

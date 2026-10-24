@@ -1,0 +1,34 @@
+post:
+  tags:
+  - Levels
+  summary: Split a picture into layers
+  description: >-
+    Runs a ComfyUI workflow (Qwen-Image-Layered, or any that saves several pictures) on one picture,
+    each Load Image taking it, with a new seed when it has a sampler. Every picture it saves (its
+    previews only when it saves none) is kept as a library entry, in the order ComfyUI lists them.
+    Places nothing: the page links them to the area's backgrounds through
+    `/catalog/backgrounds/save`.
+  operationId: splitLevelPicture
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/levels.yaml#/LevelSplitBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelSplit
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

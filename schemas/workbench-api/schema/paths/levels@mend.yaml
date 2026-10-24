@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Levels
+  summary: Mend a layer's seam
+  description: >-
+    Blends a strip at each edge of a background's picture into the picture's middle, so its edges
+    meet, keeps that as a new library picture (in the library's folder under `levels/`, else the
+    workbench home's) and links the background to it. The picture it had stays in the library. A
+    background with no picture is refused.
+  operationId: mendLevelSeam
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/levels.yaml#/LevelMendBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelMended
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
