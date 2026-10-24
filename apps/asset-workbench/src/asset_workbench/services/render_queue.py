@@ -36,7 +36,7 @@ from ..projectdir import project_file
 
 # What the runner knows how to render. ``items`` is a list of exact images (prompt, words,
 # seed): what an interrupted render resumes as.
-KINDS = ("queue", "retry", "more", "prompts", "items")
+KINDS = ("queue", "retry", "more", "prompts", "items", "edit")
 ENDED = ("done", "failed", "stopped")
 STATES = ("waiting", "running", "interrupted", *ENDED)
 # A line this long is a mistake, not a plan; keep the file bounded.

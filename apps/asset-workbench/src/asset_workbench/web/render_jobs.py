@@ -22,8 +22,10 @@ from pydantic import BaseModel, Field, ValidationError
 from workbench_audit import audited
 from workbench_events import Rendered
 
+from .. import lineage
 from ..generate_stage import source_ids
-from ..services.palette_use import snap_file
+from ..services.palette_use import extract, snap_file
+from ..services.references import store_reference
 
 # Far above any images-per-prompt, so a new tile never shares an (prompt, image) slot
 # with a failed one from the original run that a later retry is waiting to fill.
@@ -113,7 +115,26 @@ class ItemsBody(BaseModel):
     images_per_prompt: int | None = None
 
 
-BODIES = {"queue": QueueBody, "retry": RetryBody, "more": MoreBody, "prompts": PromptsBody, "items": ItemsBody}
+class EditBody(BaseModel):
+    """Frames of a set through an edit pipeline (this set ▾ › edit with Qwen…): every picture
+    the workflow takes is the frame, and the prompt is the instruction."""
+
+    workflow: str
+    set: str = Field(min_length=1, max_length=200)
+    # Which frames, from 0, in the order they are sent.
+    frames: list[int] = Field(min_length=1, max_length=64)
+    instruction: str = Field(min_length=1, max_length=4000)
+    # How many seeds each frame is rendered with; every frame takes the same ones, so the
+    # frames of one seed stay alike.
+    seeds: int = Field(1, ge=1, le=8)
+    seed: int | None = Field(None, ge=0, lt=2**31)
+    size: str | None = None
+    # How many colours of the set's first frame to move every result to; none leaves them.
+    snap: int | None = Field(None, ge=2, le=32)
+
+
+BODIES = {"queue": QueueBody, "retry": RetryBody, "more": MoreBody, "prompts": PromptsBody, "items": ItemsBody,
+          "edit": EditBody}
 
 
 def parse_size(value: str | None) -> tuple[int, int] | None:
@@ -269,11 +290,15 @@ class RenderJobs:
         prepared = self._prepare(kind, self.parse(kind, body), dry=False)
         if kind == "queue":
             return self._run_queue(entry_id, prepared, keep)
+        if kind == "edit":
+            return self._run_edit(entry_id, prepared, keep)
         return self._run_items(entry_id, prepared, keep)
 
     def _prepare(self, kind: str, body: BaseModel, *, dry: bool) -> dict:
         """What the render will make, read from the project as it is now."""
         studio, comfy = self.studio, self.comfy
+        if kind == "edit":
+            return self._prepare_edit(body, dry=dry)
         if kind == "queue":
             prompts = prompt_texts(studio)
             if not prompts:
@@ -423,6 +448,99 @@ class RenderJobs:
             return result
         finally:
             job.done()
+
+    def _prepare_edit(self, body: EditBody, *, dry: bool) -> dict:
+        """The frames kept as references of the project (a frame set can change or go; a
+        reference stays), and one exact image per frame and seed, held under no prompt."""
+        studio, comfy = self.studio, self.comfy
+        workflow_path = comfy.resolve_workflow(body.workflow, studio.folder)
+        wanted = studio.generate.sources(workflow_path)
+        if not wanted:
+            raise ValueError(f"{_name(body.workflow)} takes no picture; an edit needs a workflow with a Load Image node")
+        try:
+            files = studio.frame_files(body.set)
+        except KeyError:
+            raise ValueError(f"there is no frame set {body.set}") from None
+        frames = list(dict.fromkeys(body.frames))
+        outside = [i for i in frames if not 0 <= i < len(files)]
+        if outside:
+            raise ValueError(f"{body.set} has {len(files)} frames; there is no frame {outside[0] + 1}")
+        parse_size(body.size)
+        if body.seed is not None and body.seed + body.seeds > 2**31:
+            raise ValueError(f"seed is too high for {body.seeds} seeds; the highest is {2**31 - body.seeds}")
+        if dry:
+            return {}
+        refs = []
+        for index in frames:
+            stored = store_reference(studio.folder, files[index].read_bytes(), files[index].suffix)
+            refs.append("ref:" + stored.split("/", 1)[1])
+        base = body.seed if body.seed is not None else secrets.randbelow(2**31 - body.seeds)
+        instruction = body.instruction.strip()
+        items = [
+            {"prompt_index": None, "image_index": at * body.seeds + k, "slot": at, "seed": base + k,
+             "prompt": instruction,
+             "hold": {"label": f"{body.set} · frame {index + 1} · edited",
+                      "edit": {"set": body.set, "frame": index, "instruction": instruction}}}
+            for at, index in enumerate(frames)
+            for k in range(body.seeds)
+        ]
+        colors = extract(files[frames[0]], body.snap) if body.snap else None
+        return {"items": items, "kind": "edit", "body": body, "colors": colors, "frames": len(frames),
+                "plan": {"workflow": body.workflow, "size": body.size, "sources": {w["node"]: refs for w in wanted}}}
+
+    def _run_edit(self, entry_id: str, prepared: dict, keep) -> dict:
+        """Render the edits one image at a time, each held under no prompt and recorded in the
+        history as edited from the frame set. No plan is kept for a resume: an edit cut off by
+        a restart is asked again whole."""
+        studio, comfy, board = self.studio, self.comfy, self.board
+        items, plan, body = prepared["items"], prepared["plan"], prepared["body"]
+        workflow_path = comfy.resolve_workflow(plan["workflow"], studio.folder)
+        client = comfy.client()
+        prompt_overrides = studio.generate.use_sources(client, workflow_path, plan["sources"], prepared["frames"])
+        job = board.job(entry_id, "editing", total=len(items))
+        try:
+            job.phase("editing")
+            job.attach(getattr(client, "interrupt", None))
+            job.set_items([
+                {"index": at, "prompt_index": None, "image_index": item["image_index"], "status": "queued",
+                 "step": None, "steps": None, "node": None, "image_id": None, "error": None,
+                 "seed": item["seed"], "prompt": item["prompt"], "frame": item["hold"]["edit"]["frame"]}
+                for at, item in enumerate(items)
+            ])
+            keep(items=job.items())
+            result = studio.generate.retry(
+                client,
+                workflow_path=workflow_path,
+                items=items,
+                size=parse_size(plan.get("size")),
+                node_map_overrides=None,
+                prompt_overrides=prompt_overrides,
+                on_progress=lambda done, total: job.counts(done, total),
+                on_event=track(job, keep),
+                should_stop=job.should_stop,
+                gate=job.gate,
+                merge=False,
+            )
+            made = result["run_image_ids"]
+            self._snap(prepared["colors"], made)
+            self._link_edits(body.set, made)
+            if made:
+                studio.events.record(Rendered(count=len(made), seed=items[0]["seed"], workflow=plan["workflow"],
+                                              image_ids=made))
+            return result
+        finally:
+            job.done()
+
+    def _link_edits(self, name: str, image_ids: list[str]) -> None:
+        """Each edit in the history as made from the frame set (its ``edit`` says which frame)."""
+        studio = self.studio
+        parent = {**studio.set_node(name), "role": "edited from"}
+        for image_id in image_ids:
+            try:
+                lineage.default().record(studio.generate.history_node(studio.generate.image(image_id)),
+                                         [parent], op="edit")
+            except (KeyError, OSError):
+                continue  # the history is a record beside the image; the image stands without it
 
     def _snap(self, colors: list[str] | None, image_ids: list[str]) -> None:
         """Move the pictures a render made to the palette, when it asked for that."""

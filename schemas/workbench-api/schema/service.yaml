@@ -724,6 +724,8 @@ components:
       $ref: './components/schemas/render-queue.yaml#/RenderAnswer'
     RenderBody:
       $ref: './components/schemas/render-queue.yaml#/RenderBody'
+    FrameEditBody:
+      $ref: './components/schemas/render-queue.yaml#/FrameEditBody'
     SweepAxis:
       $ref: './components/schemas/render-queue.yaml#/SweepAxis'
     SweepBody:
@@ -822,6 +824,8 @@ components:
       $ref: './components/schemas/renders.yaml#/Media'
     Render:
       $ref: './components/schemas/renders.yaml#/Render'
+    RenderEdit:
+      $ref: './components/schemas/renders.yaml#/RenderEdit'
     RenderParams:
       $ref: './components/schemas/renders.yaml#/RenderParams'
     FailedRender:

@@ -2357,6 +2357,30 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .mirror-body { display: flex; flex-direction: column; gap: 14px; min-width: 380px; }
 .mirror-body .fseg { align-self: flex-start; }
 
+/* Edit with Qwen (stages/build/frame_edit.js): the frame that goes in beside the form, then the results. */
+.fedit-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; }
+.fedit-in, .fedit-form, .fedit-slots, .fedit-make { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fedit-form { gap: 12px; }
+.fedit-cap { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.fedit-big { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: var(--radius-md);
+  background: var(--bg-panel); border: 1px solid var(--border-subtle); }
+.fedit-strip { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
+.fedit-frame { width: 44px; height: 44px; padding: 0; border-radius: var(--radius-sm); cursor: pointer;
+  border: 1px solid var(--border-subtle); background: var(--bg-panel); }
+.fedit-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fedit-frame.on { border-color: var(--accent-brand); box-shadow: 0 0 0 1px var(--accent-brand); }
+.fedit-slot { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; font-size: 13px;
+  border-radius: var(--radius-sm); background: var(--bg-panel); }
+.fedit-gets { color: var(--accent-ok); }
+.fedit-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.fedit-presets .fchip, .fedit-form .fseg { align-self: flex-start; }
+.fedit-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.fedit-asked { margin: 0 0 6px; font-size: 13px; color: var(--text-body); }
+.fedit-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 16px; }
+.fedit-result { border-radius: var(--radius-md); outline: 2px solid transparent; outline-offset: 2px; }
+.fedit-result.on { outline-color: var(--accent-brand); }
+@media (max-width: 760px) { .fedit-body { grid-template-columns: 1fr; } }
+
 /* The gallery's sort, and the badge on a render whose border is not one flat colour. */
 .gallery-sort { display: inline-flex; align-items: center; gap: 6px; }
 .busy-badge { position: absolute; left: 6px; bottom: 6px; padding: 1px 7px; border-radius: 10px; font-size: 11px;

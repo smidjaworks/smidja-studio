@@ -172,20 +172,24 @@ class Studio:
         return frameset.set_path(self.folder, name)
 
     def build(
-        self, render_ids: list[str], name: str, *, order: str = "given", mode: str = "new"
+        self, render_ids: list[str], name: str, *, order: str = "given", mode: str = "new",
+        from_set: str | None = None,
     ) -> dict:
         """Copy the chosen renders into a frame set and open it.
 
         An unknown render id is a KeyError and nothing is written. The set
         becomes the active one, and any build stages held for an earlier set
-        of that name are dropped, because their frames have changed.
+        of that name are dropped, because their frames have changed. ``from_set``
+        is the set the renders are edits of, which the new set then names as its
+        source (the set bar's "↩ from").
         """
         renders = [
             self.generate.picture(render_id, "a frame set is made of pictures; choose a clip on its own "
                                              "with build sprites to extract its frames")
             for render_id in render_ids
         ]
-        built = frameset.build_set(self.folder, renders, name, order=order, mode=mode)
+        source = {"kind": "edit", "set": from_set} if from_set else None
+        built = frameset.build_set(self.folder, renders, name, order=order, mode=mode, source=source)
         counts: dict[str, int] = {}
         for render in renders:
             counts[render["id"]] = counts.get(render["id"], 0) + 1
@@ -292,6 +296,16 @@ class Studio:
         render's own file. An unknown id is a KeyError; a picture or a track is refused."""
         clip = self.generate.clip(render_id, "build sprites copies pictures as they are")
         return self.import_video(clip["file"], name, render_id=render_id, **decode)
+
+    def frame_files(self, name: str) -> list[Path]:
+        """The files of a set's frames, in order (a folder opened as a set too). KeyError when
+        there is no such set."""
+        folder = self._folder_of(name)
+        try:
+            frames = frameset.read_set(self.folder, name)["frames"]
+        except (KeyError, ValueError):
+            frames = frameset.folder_frames(folder)
+        return [folder / frame["file"] for frame in frames]
 
     def mirror(self, name: str, *, flip: str = "horizontal", mode: str = "new", source: str | None = None) -> dict:
         """A flipped copy of a set (the open one by default), opened."""
