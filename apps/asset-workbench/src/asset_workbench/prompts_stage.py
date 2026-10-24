@@ -157,8 +157,10 @@ def clean_source(value) -> dict | None:
 class PromptsStage:
     """One project's prompts: generated, edited, saved."""
 
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, file: Path | None = None) -> None:
         self.folder = Path(folder)
+        # Where the batch is kept: the project's prompts.json, or a generate tab's own (tabs.py).
+        self.file = Path(file) if file else state_file(self.folder, "prompts.json")
         self.prompts: list[dict] = []
         self.request: dict = {}
         self._load_existing()
@@ -166,9 +168,8 @@ class PromptsStage:
     def _load_existing(self) -> None:
         # A prompts.json left by an earlier session opens
         # straight into the stage, so a project resumes where it left off.
-        existing = state_file(self.folder, "prompts.json")
         try:
-            data = json.loads(existing.read_text(encoding="utf-8"))
+            data = json.loads(self.file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return
         if isinstance(data, dict) and isinstance(data.get("prompts"), list):
@@ -325,6 +326,6 @@ class PromptsStage:
     def save(self) -> Path:
         """Write the batch as prompts.json into the project's .asset-workbench folder."""
         manifest = self.manifest()
-        output = state_file(self.folder, "prompts.json")
+        output = self.file
         write_atomic(output, json.dumps(manifest, indent=2))
         return output

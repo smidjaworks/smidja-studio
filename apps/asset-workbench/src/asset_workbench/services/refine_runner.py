@@ -22,6 +22,7 @@ import copy
 import threading
 import time
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 
 from workbench_audit import audited
@@ -120,6 +121,9 @@ class RefineLoops:
         self._lock = threading.RLock()
         self._threads: dict[str, threading.Thread] = {}
         self._stop: dict[str, threading.Event] = {}
+        # The generate tab a loop is started in, and how to run as that tab's (the Studio's tabs).
+        self.tab_of = lambda: "1"
+        self.scope = lambda tab: nullcontext()
         self.sessions: list[dict] = []
         for kept in self.file.read()[:MAX_SESSIONS]:
             if not isinstance(kept, dict) or not isinstance(kept.get("id"), str):
@@ -132,8 +136,14 @@ class RefineLoops:
     # ---- reading -------------------------------------------------------------
 
     def list(self) -> list[dict]:
+        """The loops of the current generate tab's prompts."""
         with self._lock:
-            return [self._public(s) for s in self.sessions]
+            return [self._public(s) for s in self._here()]
+
+    def _here(self) -> list[dict]:
+        # A loop from before tabs belongs to the first tab.
+        tab = self.tab_of()
+        return [s for s in self.sessions if s.get("tab", "1") == tab]
 
     def get(self, session_id: str) -> dict:
         with self._lock:
@@ -182,10 +192,10 @@ class RefineLoops:
     def ensure(self, label: str, slot: int, record: dict | None) -> dict:
         """The loop for a prompt: the one already here (by label, the slot settling a tie), else a new one."""
         with self._lock:
-            same = [s for s in self.sessions if s["label"] == label]
+            same = [s for s in self._here() if s["label"] == label]
             found = next((s for s in same if s["slot"] == slot), same[0] if same else None)
             if found is None:
-                found = _session_from(record, label, slot)
+                found = {**_session_from(record, label, slot), "tab": self.tab_of()}
                 self.sessions.append(found)
                 self._save()
             return found
@@ -258,6 +268,10 @@ class RefineLoops:
             self._stop[s["id"]] = event
 
             def work() -> None:
+                with self.scope(s.get("tab", "1")):
+                    improve()
+
+            def improve() -> None:
                 self._update(s, step="improve", failure=None, phase="asking the writer")
                 try:
                     improved = self._step(steps, steps.improve, s, event, "improving the prompt",
@@ -295,10 +309,12 @@ class RefineLoops:
     def _start(self, steps, studio, s: dict, settings: dict, rounds: int, *, resume: bool) -> None:
         event = threading.Event()
         self._stop[s["id"]] = event
-        thread = threading.Thread(
-            target=self._loop, args=(steps, studio, s, settings, rounds, event, resume),
-            name=f"refine-{s['id']}", daemon=True,
-        )
+        def loop() -> None:
+            # The loop reads and renders its own tab's prompts, whatever tab the page moves to.
+            with self.scope(s.get("tab", "1")):
+                self._loop(steps, studio, s, settings, rounds, event, resume)
+
+        thread = threading.Thread(target=loop, name=f"refine-{s['id']}", daemon=True)
         self._threads[s["id"]] = thread
         thread.start()
 

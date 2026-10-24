@@ -1,0 +1,21 @@
+delete:
+  tags:
+  - Tabs
+  summary: Close a tab; its files and renders stay
+  description: Refused for the last open tab, and for a tab whose renders are still in the line.
+  operationId: closeGenerateTab
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/TabId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tabs.yaml#/GenerateTabs
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

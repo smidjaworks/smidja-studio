@@ -155,3 +155,11 @@ EditorId:
       - aseprite
       - clip-studio-paint
       - photoshop
+
+TabId:
+  name: tab_id
+  in: path
+  required: true
+  description: A generate tab's id (`GET /generate/tabs`).
+  schema:
+    type: string

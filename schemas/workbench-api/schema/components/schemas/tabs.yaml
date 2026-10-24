@@ -1,0 +1,91 @@
+GenerateTabs:
+  type: object
+  description: >
+    The generate place's tabs: run setups of one project, each with its own pipeline, prompts
+    and recipe. Tab `1` is the project as it was before tabs. The pipeline, prompts and render
+    routes act on the `active` one; a closed tab keeps its files and can be reopened.
+  properties:
+    active:
+      type: string
+      pattern: '^[0-9]+$'
+    tabs:
+      type: array
+      minItems: 1
+      items:
+        $ref: '#/GenerateTab'
+    closed:
+      type: array
+      items:
+        $ref: '#/ClosedTab'
+  required:
+    - active
+    - tabs
+    - closed
+
+GenerateTab:
+  type: object
+  properties:
+    id:
+      type: string
+      pattern: '^[0-9]+$'
+    pipeline:
+      type: [string, 'null']
+      description: The preset `ref` it renders with, or null before one is chosen.
+    prompts:
+      type: integer
+      minimum: 0
+      description: How many prompts it holds.
+  required:
+    - id
+    - pipeline
+    - prompts
+
+ClosedTab:
+  allOf:
+    - $ref: '#/GenerateTab'
+    - type: object
+      properties:
+        closed_at:
+          type: [string, 'null']
+          description: When it was closed (UTC, ISO 8601).
+
+NewTabBody:
+  type: object
+  properties:
+    start:
+      type: string
+      enum: [blank, this]
+      default: blank
+      description: '`this` duplicates the active tab (pipeline, prompts, recipe, knobs); `blank` starts empty.'
+    pipeline:
+      type: [string, 'null']
+      description: A blank tab's preset `ref`, which must exist.
+    prompts:
+      type: [array, 'null']
+      maxItems: 200
+      description: A blank tab's prompts, saved as its batch.
+      items:
+        type: object
+        additionalProperties: true
+
+ActiveTabBody:
+  type: object
+  properties:
+    id:
+      type: string
+  required:
+    - id
+
+CopyPromptsBody:
+  type: object
+  properties:
+    prompts:
+      type: array
+      minItems: 1
+      maxItems: 200
+      description: Prompts (each at least `prompt`) put after the tab's own and saved there.
+      items:
+        type: object
+        additionalProperties: true
+  required:
+    - prompts

@@ -14,14 +14,17 @@ import os
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
 from comfy_batch import auto_map, find_source_images, load_workflow, media_of, param_fields, run_batch
+from workbench_core.jsonstore import JsonFile
 
 from . import lineage
 from .marks import apply_marks, marks_of
 from .projectdir import project_file
+from .tabs import MAIN
 from .services.references import resolve_reference
 
 # The index keeps the newest this many images; older run folders stay on disk.
@@ -145,13 +148,32 @@ class GenerateStage:
         self._index: list[dict] = [e for e in self.index_file.read() if _is_entry(e)]
         self.images: list[dict] = self._restore()
         self._skipped: list[str] = []
-        # The newest render's outcome, so the page can show it after the person has
-        # been elsewhere while it ran. Kept in memory: a restart forgets it.
-        self._last_run: dict | None = None
+        # Each generate tab's newest render outcome, so the page can show it after the person
+        # has been elsewhere while it ran. Kept in memory: a restart forgets it.
+        self._last_runs: dict[str, dict | None] = {}
         self._lock = threading.Lock()  # the render thread appends while requests read
         self._rendering = threading.Lock()  # held for the length of one queue()
-        self.recipe_file = project_file(self.folder, "recipe")
-        self.recipe_path = self.recipe_file.path
+        # Which generate tab a render is for, and where that tab keeps its recipe (tabs.py);
+        # the Studio points both at its tabs. Alone, a stage is the one tab it always was.
+        self.tab_of: Callable[[], str] = lambda: MAIN
+        main_recipe = project_file(self.folder, "recipe")
+        self.recipe_of: Callable[[], JsonFile] = lambda: main_recipe
+
+    @property
+    def _last_run(self) -> dict | None:
+        return self._last_runs.get(self.tab_of())
+
+    @_last_run.setter
+    def _last_run(self, value: dict | None) -> None:
+        self._last_runs[self.tab_of()] = value
+
+    @property
+    def recipe_file(self) -> JsonFile:
+        return self.recipe_of()
+
+    @property
+    def recipe_path(self) -> Path:
+        return self.recipe_of().path
 
     @property
     def recipe(self) -> dict | None:
@@ -628,6 +650,8 @@ class GenerateStage:
             "params": params,
             "starred": False,
             "tags": [],
+            # The generate tab it was rendered in, for the gallery to tell the tabs apart.
+            "tab": self.tab_of(),
             **(extra or {}),
         }
         if made_from:
@@ -808,8 +832,10 @@ class GenerateStage:
         non-blank prompts in order, the numbering a render uses.
         """
         by_index: dict[int, list[dict]] = {}
+        tab = self.tab_of()
         for image in self.snapshot():
-            if image.get("prompt_index") is not None:
+            # Each tab numbers its own prompts; an image from before tabs is the first tab's.
+            if image.get("prompt_index") is not None and (image.get("tab") or MAIN) == tab:
                 by_index.setdefault(image["prompt_index"], []).append(image)
         texts_made = {image["prompt"] for rows in by_index.values() for image in rows}
         rows = []

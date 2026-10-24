@@ -28,6 +28,7 @@ from .review_stage import ReviewStage
 from .services.refine_runner import RefineLoops
 from .services import set_admin
 from .services.render_queue import RenderQueue
+from .tabs import GenerateTabs
 
 
 IMAGE_SUFFIXES = frameset.IMAGE_SUFFIXES
@@ -84,18 +85,27 @@ class Studio:
         self.frames = Path(frames) if frames else None
         # Before any stage reads its file: a project from before .asset-workbench/ existed.
         adopt_legacy(self.folder)
-        self.prompts = PromptsStage(self.folder)
+        # The choices the page made in this project, read before the shared ones.
+        self.preferences = Preferences(project_file(self.folder, "preferences"))
+        # The generate place's tabs: each its own pipeline, prompts and recipe (tabs.py).
+        # What reads "the" prompts or pipeline reads the current tab's.
+        self.tabs = GenerateTabs(self.folder, self.preferences)
         self.generate = GenerateStage(self.folder)
+        self.generate.tab_of = self.tabs.current_id
+        self.generate.recipe_of = lambda: self.tabs.current().recipe_file
         self.review = ReviewStage()
         self.events = EventLog(self.folder)
         # The line of renders, run on the server one at a time; kept in render_queue.json. Its
-        # worker starts when the app hands it what renders (see web/deps.get_studio).
+        # worker starts when the app hands it what renders (see web/deps.get_studio). Each
+        # render runs for the tab it was asked in.
         self.renders = RenderQueue(self.folder)
+        self.renders.tab_of = self.tabs.current_id
+        self.renders.scope = self.tabs.using
         # The refine loops, run here rather than in the page so they outlive a reload and a
-        # switch to another project; kept in refine.json.
+        # switch to another project; kept in refine.json. A loop belongs to a tab's prompt.
         self.refine = RefineLoops(self.folder)
-        # The choices the page made in this project, read before the shared ones.
-        self.preferences = Preferences(project_file(self.folder, "preferences"))
+        self.refine.tab_of = self.tabs.current_id
+        self.refine.scope = self.tabs.using
         self.active_set: str | None = None
         # What the describe pipeline said about a held render, by (render id, pipeline ref):
         # the likeness checks describe each picture with a ComfyUI run, so a render checked
@@ -120,17 +130,21 @@ class Studio:
             return "a refine loop is running"
         return None
 
-    # ---- the chosen pipeline -----------------------------------------------
+    # ---- the current tab's prompts and pipeline -----------------------------
+
+    @property
+    def prompts(self) -> PromptsStage:
+        """The current generate tab's prompts."""
+        return self.tabs.current().prompts
 
     @property
     def pipeline(self) -> str | None:
-        """The preset ref this project renders with, or None when none was chosen."""
-        value = project_file(self.folder, "pipeline").read().get("pipeline")
-        return value if isinstance(value, str) else None
+        """The preset ref the current tab renders with, or None when none was chosen."""
+        return self.tabs.current().pipeline
 
     @pipeline.setter
     def pipeline(self, ref: str | None) -> None:
-        project_file(self.folder, "pipeline").write({"pipeline": ref})
+        self.tabs.current().pipeline = ref
 
     # ---- the build half ----------------------------------------------------
 

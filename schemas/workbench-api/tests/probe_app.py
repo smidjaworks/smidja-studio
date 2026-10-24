@@ -192,6 +192,19 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/generate/pipeline")
     s.call("PUT", "/generate/pipeline", body={"pipeline": image_ref})
     s.call("PUT", "/generate/pipeline", body={"pipeline": "starter:nope.json"})  # 400
+    # Tabs: a second one, with prompts copied to it, closed, reopened, and back to the first.
+    s.call("GET", "/generate/tabs")
+    s.call("POST", "/generate/tabs", body={"start": "blank", "pipeline": image_ref, "prompts": [{"prompt": "a hare"}]})
+    s.call("POST", "/generate/tabs", body={"start": "blank", "pipeline": "starter:nope.json"})  # 400
+    s.call("PUT", "/generate/tabs/active", body={"id": "1"})
+    s.call("PUT", "/generate/tabs/active", body={"id": "99"})  # 404
+    s.call("POST", "/generate/tabs/{tab_id}/prompts", "/generate/tabs/2/prompts", body={"prompts": [{"prompt": "a fox"}]})
+    s.call("DELETE", "/generate/tabs/{tab_id}", "/generate/tabs/2")
+    s.call("DELETE", "/generate/tabs/{tab_id}", "/generate/tabs/1")  # 400: the last one
+    s.call("POST", "/generate/tabs/{tab_id}/reopen", "/generate/tabs/2/reopen")
+    s.call("POST", "/generate/tabs/{tab_id}/reopen", "/generate/tabs/2/reopen")  # 404: not closed
+    s.call("POST", "/generate/tabs", body={"start": "this"})
+    s.call("PUT", "/generate/tabs/active", body={"id": "1"})
     s.call("GET", "/generate/params", f"/generate/params?workflow={urllib.request.quote(image_ref)}")
     s.call("GET", "/generate/sources", f"/generate/sources?workflow={urllib.request.quote(image_ref)}")
     # The line paused first, so nothing in it runs (and fails on ComfyUI) while it is looked at.

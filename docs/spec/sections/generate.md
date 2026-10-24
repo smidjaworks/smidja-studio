@@ -9,6 +9,27 @@ results arrive. The renders are the raw material of the gallery ([gallery](galle
 be a picture, a video clip or an audio track; those are held and shown alike, but only pictures
 can become frames to build with.
 
+## Tabs
+Several run setups side by side (canvas 2026-10-24, https://claude.ai/artifact/JoywvvxhS2S3ui4DQDNCey,
+A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.js`), one tab
+per setup, shown on every generate step.
+- A **tab** holds its own pipeline, prompts, last recipe and How-card knobs. The pipeline, prompts
+  and render steps are the active tab's; the gallery is the project's (filtered by tab, see
+  [gallery](gallery.md)). A tab is named by its pipeline's model and task (`flux · text to image`),
+  `new tab` before it has one, numbered when two share a pipeline; underlined in its kind's colour,
+  with its prompt count, or a ring and `done/total` while its render runs, or *waiting*.
+- **+ new tab ▾**: *duplicate* this one (pipeline, how, prompts), *blank* (opens on the pipeline
+  step, whose dialog asks at once), a few pipelines no open tab uses (opens on prompts), *every
+  pipeline…* (the pipeline dialog), and *reopen* a closed tab. × closes a tab (not the last, not
+  one with renders in the line); its files and renders stay. The strip's end says how many renders
+  are in the line.
+- Every tab's renders share the project's one line: ComfyUI renders them in turn. The render step
+  shows only its own tab's job and waiting renders; another tab's are named in an **also in the
+  line** bar, each opening its tab.
+- **Knobs** are remembered per tab: the first tab's under `generate.<name>` as before, another's
+  under `generate.t<id>.<name>`; a tab that never chose one starts on the first tab's. Duplicating
+  copies them.
+
 ## Pipeline step
 - Picks one ComfyUI preset (workflow JSON): this game's, everywhere's, or a bundled starter, in one
   lean list (`pipeline_dialog.js`, canvas 2026-10-24 C): the one in use first, then the rest
@@ -98,6 +119,13 @@ can become frames to build with.
   this image, pause / resume the line, and pause, resume or stop one prompt.
 
 ## State
+- **Tabs** (`tabs.py`, `GenerateTabs`), in `tabs.json`: the open tabs, the active one and the
+  closed ones (at most 8 kept; ids are never reused). Tab `1` is the project as before tabs: its
+  `prompts.json`, `pipeline.json` and `recipe.json` stay at the top of `.asset-workbench/`; another
+  tab's are under `tabs/<id>/`. `Studio.prompts` and `Studio.pipeline` are the *current* tab's: the
+  active one on a request, or the one a render or a refine loop was asked in on its thread
+  (`GenerateTabs.using`). A line entry carries its `tab`, and so does every image it makes; the
+  last run, the recipe and the coverage are per tab.
 - Renders run on the **server**, in a line that belongs to the project (`services/render_queue.py`,
   kept in `render_queue.json`); a worker takes them in order. A reload, a project switch or a
   server restart loses nothing: a render cut short comes back as `interrupted` with the images it
@@ -110,19 +138,19 @@ can become frames to build with.
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`).
 
 ## Routes
-`web/routes/`: `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
+`web/routes/`: `tabs.py` (list, new, active, close, reopen, copy prompts), `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
 images.json, backgrounds.json, mark, delete, export*, queue, retry, more, prompts, coverage,
 thumb, image, palette/extract, sources/keep, sources/to-gallery), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
 per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map
-- `static/stages/pipeline.js`, `pipeline_dialog.js`, `generate.js`, `generate_bar.js`,
+- `static/stages/generate_tabs.js`, `pipeline.js`, `pipeline_dialog.js`, `generate.js`, `generate_bar.js`,
   `generate_knobs.js`, `generate_track.js`, `generate_sources.js`, `generate_sweep.js`, `generate_character.js`,
   `generate_palette.js`
 - `static/shared/jobpanel.js`, `imagetile.js`, `pipeline_kind.js`, `param_kinds.js`, `static/state/progress.js`
-- `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
+- `tabs.py`, `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
   `web/render_jobs.py`; `tools/comfy-batch` runs the graph.
-- Tests: `tests/make/` (`test_kept_sources`, `test_music_pipeline`), `tests/e2e/make/` (`test_source_well`, `test_render_controls`, `test_generate_sweep`,
+- Tests: `tests/make/` (`test_generate_tabs`, `test_kept_sources`, `test_music_pipeline`), `tests/e2e/make/` (`test_generate_tabs`, `test_source_well`, `test_render_controls`, `test_generate_sweep`,
   `test_generate_character`, `test_generate_palette`, `test_pipeline_kind`, `test_comfy_status`,
   `test_track_card`).
 
@@ -138,3 +166,7 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   one. Hex codes and the strip are unproven on Qwen: try both on the real ComfyUI before trusting them.
   Saved/named palettes and a palette on a catalog character are not built.
 - Not yet shown to a real ComfyUI everywhere: describe-from-image is built but untested on one.
+- Generate tabs (canvas 2026-10-24): A (strip above the stepper), D (own prompts, copy to tab),
+  F (one gallery, filtered by tab) and G (+ new tab menu, also in the line) built. B, C and E not
+  picked. Compose keeps its set bar; tabs are generate's only. A tab is not renamed by hand: its
+  pipeline names it.

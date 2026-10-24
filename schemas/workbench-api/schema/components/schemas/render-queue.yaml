@@ -72,6 +72,13 @@ RenderEntry:
     body:
       type: object
       additionalProperties: true
+    tab:
+      type: string
+      pattern: '^[0-9]+$'
+      description: >-
+        The generate tab it was asked in: it renders that tab's prompts and keeps that tab's
+        recipe, whichever tab is active when its turn comes. Absent on a render from before tabs
+        (the first tab's).
     label:
       type: string
       maxLength: 80

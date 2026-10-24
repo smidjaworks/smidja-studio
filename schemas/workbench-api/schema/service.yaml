@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 7.1.0
+  version: 7.2.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -88,6 +88,10 @@ tags:
     description: Prompts and styles saved from one project for use in another.
   - name: Workflows
     description: ComfyUI workflow presets, and the one the project renders with.
+  - name: Tabs
+    description: >
+      The generate place's tabs: run setups of one project, each with its own pipeline,
+      prompts and recipe. The pipeline, prompts and render routes act on the active tab.
   - name: Renders
     description: >-
       Rendering the prompts through ComfyUI (comfy-batch), and the renders the project holds.
@@ -278,6 +282,16 @@ paths:
     $ref: ./paths/comfy@health.yaml
   /generate/pipeline:
     $ref: ./paths/generate@pipeline.yaml
+  /generate/tabs:
+    $ref: ./paths/generate@tabs.yaml
+  /generate/tabs/active:
+    $ref: ./paths/generate@tabs@active.yaml
+  /generate/tabs/{tab_id}:
+    $ref: ./paths/generate@tabs@{tab_id}.yaml
+  /generate/tabs/{tab_id}/reopen:
+    $ref: ./paths/generate@tabs@{tab_id}@reopen.yaml
+  /generate/tabs/{tab_id}/prompts:
+    $ref: ./paths/generate@tabs@{tab_id}@prompts.yaml
   /generate/knobs:
     $ref: ./paths/generate@knobs.yaml
   /generate/params:

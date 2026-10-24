@@ -10,7 +10,9 @@ the work leaves for the build half (build sprites) or the catalog (make characte
 - **Layouts**: grid, *by prompt* (under the prompt that made them; earlier takes from before a prompt
   edit stay folded), *by look*, *by sweep* (only when a sweep exists; one table per sweep, rows by
   columns, the same seeds in every cell).
-- **Filters** (`shared/gallery_scope.js`): kept / not kept (remembered), pipelines, runs, text search,
+- **Filters** (`shared/gallery_scope.js`): kept / not kept (remembered), the generate tab (every tab
+  or one, canvas 2026-10-24 F, shown while renders come from more than one tab; each tile then wears
+  its tab's name top left, `.tab-badge`), pipelines, runs, text search,
   star and tag filters; once the full bars scroll away a slim row stands in with a chip per active
   filter (`gallery_top.js`). Sort: rendered, ... (remembered).
 - **Keys**: arrows move, `k` keep, `s` star, `x` select, Del removes, click / shift-click select,
@@ -144,6 +146,9 @@ it was used. `GET /lineage.json`.
 - Tests: `tests/gallery/`, `tests/e2e/gallery/`.
 
 ## Decisions and open
+- Generate tabs (canvas 2026-10-24): one gallery for the project, F built: the tab is a filter
+  and a badge, not a gallery per tab. A render's `tab` is where it was made; one from before tabs
+  is the first tab's.
 - Pick / pack / gallery canvas: all eight boards built (v2.1 / v3.0).
 - Ideas canvas (2026-10-12): 1A, 2B, 3A, 3B and 3C were built (the refine table, background
   refine, likeness on pick and hand-off, the gallery by look); its sweep boards were not picked.

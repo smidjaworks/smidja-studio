@@ -23,7 +23,8 @@ import { MakeCharacter } from "../shared/character_dialog.js";
 import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
-import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
+import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages, tabOf } from "../shared/gallery_scope.js";
+import { tabNames } from "./generate_tabs.js";
 import { KeyHints, Segmented, SelectBox as Dropdown } from "../ui/components.js";
 import { saveBlob } from "../lib/download.js";
 import { useJob, useProgress } from "../state/progress.js";
@@ -67,7 +68,7 @@ function drawnLooks(laid, isDrawn) {
   };
 }
 
-export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, onCharacter }) {
+export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, onBuilt, onToPrompts, onCharacter }) {
   const showBanner = useBanner();
   const track = useProgress();
   // Saving the kept renders: one at a time (the button waits for it), followed image by image.
@@ -111,6 +112,13 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
   const busy = new Set(Object.keys(backgrounds).filter((id) => backgrounds[id].busy));
   const [sort, setSort] = usePref("gallery.sort", "rendered", { valid: (s) => SORTS.some(([id]) => id === s) });
   const [tiles, setTiles] = useTileSize("gallery");
+  // The generate tabs the renders came from, open or closed, by name: a filter and a badge on each
+  // tile while there is more than one (canvas 2026-10-24, F).
+  const tabNamed = tabs ? tabNames([...tabs.tabs, ...tabs.closed], workflows) : {};
+  const tabIds = [...new Set([...(tabs ? tabs.tabs.map((t) => t.id) : []), ...images.map(tabOf)])];
+  const tabList = tabIds.length > 1
+    ? tabIds.map((id) => ({ id, name: tabNamed[id] ? tabNamed[id].name : `tab ${id}` }))
+    : [];
   const scoped = sortImages(applyScope(images, scope, kept, busy), sort, kept);
   const renders = useMarked(scoped, setImages, api.generate.mark, showBanner);
   // "By prompt" lays the same renders out under the prompt that made them. Earlier takes
@@ -381,8 +389,9 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
     playSrc=${api.generate.imageUrl(img.id)}
     kept=${kept.has(img.id)} selected=${renders.selected.has(img.id)} cursor=${at === cursor}
     onClick=${(e) => clickTile(e, img, at)}
-    overlay=${busy.has(img.id) && html`<span class="busy-badge"
-      title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}
+    overlay=${html`${tabList.length > 1 && html`<span class="tab-badge">${tabList.find((t) => t.id === tabOf(img))?.name}</span>`}
+      ${busy.has(img.id) && html`<span class="busy-badge"
+      title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}`}
     onStar=${() => renders.apply([img.id], { starred: !img.starred })}
     onOpen=${() => setOpen(ordered.indexOf(img))}
     tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} />
@@ -437,7 +446,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
         ${images.length === 0
           ? html`<${EmptyState} icon=${IconImage} title="nothing rendered yet">Generate some images first.<//>`
           : html`<div ref=${filtersRef}>
-              <${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} busy=${busy} />
+              <${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} busy=${busy} tabs=${tabList} />
               <${Marks} marked=${renders} items=${scoped} searchable=${true} bulk=${false} />
             </div>
             ${renders.shown.length === 0

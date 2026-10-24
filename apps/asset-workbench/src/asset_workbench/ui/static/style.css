@@ -412,6 +412,51 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .tabs .tab-open { align-self: center; min-width: 0; margin: 0 10px; }
 .tab-open .btn { gap: 4px; }
 
+/* The generate place's tabs (stages/generate_tabs.js, canvas 2026-10-24 A): a run setup each,
+   between the project tabs and the stepper, underlined in its pipeline kind's colour. */
+.run-tabs {
+  flex: none; display: flex; align-items: stretch; min-height: 44px; padding: 0 16px 0 12px;
+  background: var(--bg-bar); border-bottom: 1px solid var(--border-subtle); overflow-x: auto;
+}
+.run-tab {
+  display: flex; align-items: center; gap: 2px; padding-right: 6px;
+  border-bottom: 2px solid transparent; color: var(--text-secondary); white-space: nowrap; --kind: var(--text-tertiary);
+}
+.run-tab.on { background: var(--bg-panel); color: var(--text-primary); border-bottom-color: var(--kind); }
+.run-tab .rt-open {
+  display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 8px 0 14px; border: none; background: none;
+  color: inherit; font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.run-tab:not(.on) .rt-open:hover { color: var(--text-primary); }
+.run-tab .rt-kind { display: inline-flex; width: 12px; color: var(--kind); }
+.run-tab .rt-name { font-weight: 600; color: var(--text-body); }
+.run-tab.on .rt-name { color: var(--text-primary); }
+.run-tab .rt-task { color: var(--text-tertiary); }
+.run-tab .rt-count {
+  font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary);
+  background: var(--bg-panel); border-radius: 9px; padding: 1px 6px;
+}
+.run-tab.on .rt-count { background: var(--bg-panel-hover); color: var(--text-body); }
+.run-tab .rt-progress { font-family: var(--font-mono); font-size: 11px; color: var(--kind); }
+.run-tab .rt-waiting { font-size: 11px; color: var(--accent-warn); }
+.run-tab .rt-ring-track { stroke: var(--bg-panel-hover); }
+.run-tab .rt-ring-done { stroke: var(--kind); }
+.run-tab .close { display: inline-flex; padding: 2px; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
+.run-tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
+.run-tabs .run-tab-new { align-self: center; margin-left: 10px; }
+.run-tabs .run-tab-new .btn { gap: 4px; }
+.run-tabs .run-line { align-self: center; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
+.run-tabs .run-line b { font-weight: 500; color: var(--text-body); }
+/* Another tab's renders in the line, on the render step (canvas 2026-10-24, G). */
+.also-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px;
+  background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+.also-line .also-entry { border: none; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; }
+.also-line .also-entry b { color: var(--text-body); font-weight: 600; }
+.also-line .also-entry:hover b { color: var(--accent-brand); }
+/* Which generate tab a gallery render came from, while there are several (canvas F). */
+.tab-badge { position: absolute; left: 6px; top: 6px; z-index: 1; padding: 1px 7px; border-radius: 4px; font-size: 11px;
+  color: var(--text-primary); background: color-mix(in srgb, var(--bg-app) 85%, transparent); pointer-events: none; }
+
 /* The stepper: the chain as steps joined by hairlines, a full-bleed band. The
    current step sits on a panel with a filled brand dot; a done step's dot is a
    check on green. */

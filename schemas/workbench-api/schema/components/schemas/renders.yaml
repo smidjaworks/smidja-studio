@@ -51,6 +51,12 @@ Render:
       description: Added to the gallery from a kept source picture, not rendered here.
     edit:
       $ref: '#/RenderEdit'
+    tab:
+      type: string
+      pattern: '^[0-9]+$'
+      description: >-
+        The generate tab it was rendered in (`GET /generate/tabs`); a render from before tabs
+        has none and is the first tab's (`1`).
   required:
     - id
     - prompt_index

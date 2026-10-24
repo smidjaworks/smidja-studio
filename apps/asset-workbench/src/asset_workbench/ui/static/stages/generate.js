@@ -13,6 +13,7 @@ import { ImagePicker } from "../shared/imagepicker.js";
 import { SourceField } from "./generate_sources.js";
 import { isKeptId, keptPicture, useKeptSources } from "../shared/kept_sources.js";
 import { RenderBar } from "./generate_bar.js";
+import { tabNames } from "./generate_tabs.js";
 import { CharacterBar, useCharacters } from "./generate_character.js";
 import { PALETTE_OFF, PaletteButton, isPaletteSlot, paletteBlocker, paletteBody, validPalette } from "./generate_palette.js";
 import { SweepPanel } from "./generate_sweep.js";
@@ -44,28 +45,40 @@ const SCOPES = [
   ["batch", "batch", "one seed for all"],
 ];
 const among = (list) => (value) => list.some(([id]) => id === value);
-const sizeKey = (kind) => `generate.size.${kind === "video" ? "video" : "image"}`;
-const PER_PROMPT = "generate.per_prompt";
+// A tab keeps its knobs under its own keys (`generate.t2.strategy`); the first tab's are the
+// project's from before tabs. A tab that never chose one starts on the first tab's.
+const tabKey = (tab, name) => (tab === "1" ? "generate." : `generate.t${tab}.`) + name;
+const sizeName = (kind) => `size.${kind === "video" ? "video" : "image"}`;
 
 // Same range comfy-batch draws its own random seeds from.
 function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
 
-export function GenerateStage({ pipeline, onChanged, goGallery }) {
+export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab, onChanged, goGallery }) {
   const track = useProgress();
-  const { job, queued, cancel, renders, line } = useJob("generate");
+  const { job: anyJob, queued: allQueued, cancel, renders, line } = useJob("generate");
+  // The line is the project's; this page is one tab's. A render of another tab is named in
+  // the "also in the line" bar instead (one this page just asked for is not in the line yet).
+  const entries = (line && line.entries) || [];
+  const elsewhere = (id) => { const e = entries.find((x) => x.id === id); return !!e && (e.tab || "1") !== tab; };
+  const job = anyJob && !elsewhere(anyJob.id) ? anyJob : null;
+  const queued = allQueued.filter((j) => !elsewhere(j.id));
+  const others = entries.filter((e) => (e.tab || "1") !== tab && (e.state === "running" || e.state === "waiting"));
+  const tk = (name) => tabKey(tab, name);
+  const mainPref = (name, fallback, valid) => pref(tabKey("1", name), fallback, valid);
   const showBanner = useBanner();
   const { preset } = usePipelineShape(pipeline);
   const [size, setSize] = useState("");
   const [seed, setSeed] = useState(0);
-  const [strategy, setStrategy] = usePref("generate.strategy", "increment", { valid: among(STRATEGIES) });
-  const [scope, setScope] = usePref("generate.scope", "image", { valid: among(SCOPES) });
+  const [strategy, setStrategy] = usePref(tk("strategy"), mainPref("strategy", "increment", among(STRATEGIES)), { valid: among(STRATEGIES) });
+  const [scope, setScope] = usePref(tk("scope"), mainPref("scope", "image", among(SCOPES)), { valid: among(SCOPES) });
   const [perPrompt, setPerPrompt] = useState(1);
   // A catalog character to render for: its description before every prompt, its references as the
-  // source pictures. Kept per project, so a batch of renders for one character is one pick.
+  // source pictures. Kept per tab, so a batch of renders for one character is one pick.
   const characters = useCharacters();
-  const [asked, setAsked] = usePref("generate.character", null, { valid: (v) => v === null || (typeof v === "object" && typeof v.id === "string") });
+  const isCharacter = (v) => v === null || (typeof v === "object" && typeof v.id === "string");
+  const [asked, setAsked] = usePref(tk("character"), mainPref("character", null, isCharacter), { valid: isCharacter });
   const character = asked && characters.find((c) => c.id === asked.id) ? asked : null;
   // How the project was last rendered, for the clip's knobs to start where they were left.
   const [recipe, setRecipe] = useState(null);
@@ -79,7 +92,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [busy, setBusy] = useState(0); // renders asked for and not yet over, waiting ones too
   // The "edit optional parameters" panel: the fields come from the loaded
   // workflow (and ComfyUI's node info), so they are specific to the pipeline.
-  const [advanced, setAdvanced] = usePref("generate.advanced", false, { valid: (v) => typeof v === "boolean" });
+  const isBool = (v) => typeof v === "boolean";
+  const [advanced, setAdvanced] = usePref(tk("advanced"), mainPref("advanced", false, isBool), { valid: isBool });
   const [fields, setFields] = useState([]);
   const [values, setValues] = useState({});
   // A workflow that starts from a picture asks for one per LoadImage node; the
@@ -90,7 +104,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const sources = slots.filter((s) => !isPaletteSlot(s));
   const hasPaletteSlot = slots.some(isPaletteSlot);
   // Off until switched on; the colours and where they go are the project's, kept between visits.
-  const [palette, setPalette] = usePref("generate.palette", PALETTE_OFF, { valid: validPalette });
+  const [palette, setPalette] = usePref(tk("palette"), mainPref("palette", PALETTE_OFF, validPalette), { valid: validPalette });
   const [chosen, setChosen] = useState({});
   const [picking, setPicking] = useState(null);
   // Source pictures from disk or the library, kept in the project and chosen by a `ref:` id.
@@ -146,7 +160,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   useEffect(() => {
     api.generate.coverage().then((d) => {
       setRecipe(d.recipe || null);
-      const count = ownPref(PER_PROMPT) ?? d.recipe?.images_per_prompt ?? pref(PER_PROMPT, null);
+      const count = ownPref(tk("per_prompt")) ?? d.recipe?.images_per_prompt ?? pref(tabKey("1", "per_prompt"), null);
       if (count) setPerPrompt(count);
     }).catch(() => {}).finally(() => setRecipeRead(true));
   }, []);
@@ -249,11 +263,10 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const audio = kind === "audio";
   useEffect(() => {
     if (!recipeRead || !preset) return;
-    const key = sizeKey(kind);
-    setSize(String(ownPref(key) ?? recipe?.size ?? pref(key, "")));
+    setSize(String(ownPref(tk(sizeName(kind))) ?? recipe?.size ?? pref(tabKey("1", sizeName(kind)), "")));
   }, [recipeRead, preset, kind]);
-  const chooseSize = (value) => { setSize(value); setPref(sizeKey(kind), value); };
-  const choosePerPrompt = (value) => { setPerPrompt(value); setPref(PER_PROMPT, value); };
+  const chooseSize = (value) => { setSize(value); setPref(tk(sizeName(kind)), value); };
+  const choosePerPrompt = (value) => { setPerPrompt(value); setPref(tk("per_prompt"), value); };
   const knobs = useKnobs(pipeline, preset ? kind : null);
   useEffect(() => {
     if (!knobs) return;
@@ -488,7 +501,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           `}
       </div>
 
-      ${remote && !job &&
+      ${others.length > 0 && html`<div class="stage-body"><${AlsoInLine} entries=${others} tabs=${tabs} workflows=${workflows} onTab=${onTab} /></div>`}
+
+      ${remote && !job && others.every((e) => e.state !== "running") &&
       html`<div class="stage-body"><div class="empty-line">
         <span><b>rendering</b> in progress for this project; the result will show here when it ends</span>
       </div></div>`}
@@ -540,4 +555,22 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
     </div>
   `;
+}
+
+// The renders other tabs have in the project's line (canvas 2026-10-24, G): the one going with
+// how far it is, and those waiting, each opening its tab.
+function AlsoInLine({ entries, tabs, workflows, onTab }) {
+  const names = tabNames(tabs ? [...tabs.tabs, ...tabs.closed] : [], workflows);
+  return html`<div class="also-line" role="status">
+    <span class="hint">also in the line</span>
+    ${entries.map((e) => {
+      const id = e.tab || "1";
+      const name = names[id] ? names[id].name : "another tab";
+      const items = e.items || [];
+      const done = items.filter((i) => i.status !== "queued" && i.status !== "running").length;
+      return html`<button key=${e.id} type="button" class="also-entry" title=${"open " + name} onClick=${() => onTab && onTab(id)}>
+        <b>${name}</b> · ${e.state === "running" ? `${done} / ${items.length || "?"}` : "waiting"}
+      </button>`;
+    })}
+  </div>`;
 }

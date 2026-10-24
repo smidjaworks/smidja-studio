@@ -29,6 +29,8 @@ import { Landing } from "./stages/landing.js";
 import { PipelineStage } from "./stages/pipeline.js";
 import { PromptsStage } from "./stages/prompts.js";
 import { GenerateStage } from "./stages/generate.js";
+import { GenerateTabs } from "./stages/generate_tabs.js";
+import { PipelineDialog } from "./stages/pipeline_dialog.js";
 import { GalleryStage } from "./stages/gallery.js";
 import { LibraryView } from "./panels/library.js";
 import { OPEN_ITEM_EVENT } from "./shared/history.js";
@@ -500,8 +502,43 @@ function App() {
 
   const setPipeline = (ref) => {
     setPipelineById((m) => ({ ...m, [activeId]: ref }));
-    api.generate.setPipeline(ref).catch((error) => showBanner(error, true));
+    api.generate.setPipeline(ref).then(() => api.generate.tabs()).then(setGenTabs)
+      .catch((error) => showBanner(error, true));
   };
+
+  // The generate place's tabs, each a run setup of its own (stages/generate_tabs.js): the
+  // pipeline, prompts and render steps are the active tab's, and every tab's renders share
+  // the project's line. Switching tabs draws those steps again for the tab now active.
+  const [genTabs, setGenTabs] = useState(null);
+  const [workflows, setWorkflows] = useState([]);
+  const [everyAsk, setEveryAsk] = useState(false);
+  useEffect(() => {
+    if (!studio) { setGenTabs(null); return; }
+    api.generate.tabs().then(setGenTabs).catch(() => setGenTabs(null));
+  }, [studio && studio.folder, version]);
+  useEffect(() => {
+    if (!studio) return;
+    api.generate.workflows().then((d) => setWorkflows(d.workflows)).catch(() => setWorkflows([]));
+  }, [studio && studio.folder, version]);
+  // The answer of a change to the tabs: the active one's pipeline is the stepper's now.
+  const takeTabs = (data, step) => {
+    setGenTabs(data);
+    const tab = data.tabs.find((t) => t.id === data.active);
+    setPipelineById((m) => ({ ...m, [activeId]: tab ? tab.pipeline : null }));
+    if (step) setStage(activeId, step);
+    bump();
+  };
+  const tabError = (e) => showBanner(e, true);
+  const openGenTab = (id) => api.generate.openTab(id).then((d) => takeTabs(d)).catch(tabError);
+  // A new tab opens on the step it needs next: a pipeline, else prompts; a copy stays where it is.
+  // A duplicate's knobs were copied on the server, so the remembered choices are read again first.
+  const newGenTab = (start, opts = {}) => api.generate.newTab(start, opts)
+    .then((d) => loadPrefs().then(() => takeTabs(d, start === "this" ? null : opts.pipeline ? "prompts" : "pipeline")))
+    .catch(tabError);
+  const closeGenTab = (id) => api.generate.closeTab(id)
+    .then((d) => { takeTabs(d); showBanner("closed the tab; its renders stay in the gallery, and + new tab can reopen it"); })
+    .catch(tabError);
+  const reopenGenTab = (id) => api.generate.reopenTab(id).then((d) => takeTabs(d)).catch(tabError);
 
   // `keepPlace` stays in the place shown (a tab chosen); otherwise the project's steps come up.
   function landOn(data, id, name, keepPlace = false) {
@@ -762,15 +799,17 @@ function App() {
 
   // What each make step draws; every build step is one BuildStage, named by its step.
   const makeViews = {
-    pipeline: () => html`<${PipelineStage} selected=${activePipeline} onSelect=${setPipeline}
+    pipeline: () => html`<${PipelineStage} key=${"tab:" + genTabs?.active} selected=${activePipeline} onSelect=${setPipeline}
       comfyHost=${settings?.comfy_host} onManage=${() => visitGame("pipelines")}
       onContinue=${() => setStage(activeId, "prompts")} />`,
-    prompts: () => html`<${PromptsStage} pipeline=${activePipeline} onChanged=${bump}
+    prompts: () => html`<${PromptsStage} key=${"tab:" + genTabs?.active} pipeline=${activePipeline} onChanged=${bump}
+      tabs=${genTabs} workflows=${workflows} onTabsChanged=${(d, step) => (step ? takeTabs(d, step) : setGenTabs(d))}
       onContinue=${() => setStage(activeId, "generate")}
       onGallery=${() => setStage(activeId, "gallery")} />`,
-    generate: () => html`<${GenerateStage} pipeline=${activePipeline} onChanged=${bump}
+    generate: () => html`<${GenerateStage} key=${"tab:" + genTabs?.active} tab=${genTabs?.active ?? "1"}
+      tabs=${genTabs} workflows=${workflows} onTab=${openGenTab} pipeline=${activePipeline} onChanged=${bump}
       goGallery=${() => setStage(activeId, "gallery")} />`,
-    gallery: () => html`<${GalleryStage} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
+    gallery: () => html`<${GalleryStage} tabs=${genTabs} workflows=${workflows} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
       onCharacter=${(made) => {
         showBanner(`made ${made.name}`);
         bump();
@@ -913,6 +952,13 @@ function App() {
       ${showProject && html`<${PlacesRail} place=${railPlace} onPlace=${goPlace} badges=${badges} />`}
       <div class="shell-col">
 
+      ${inProjects && showProject && half === "make" && genTabs &&
+      html`<${GenerateTabs} tabs=${genTabs.tabs} closed=${genTabs.closed} active=${genTabs.active} workflows=${workflows}
+        line=${renderLine.line} onOpen=${openGenTab} onNew=${newGenTab} onClose=${closeGenTab} onReopen=${reopenGenTab}
+        onEvery=${() => setEveryAsk(true)} />`}
+      ${everyAsk && html`<${PipelineDialog} current=${null} onClose=${() => setEveryAsk(false)}
+        onManage=${() => { setEveryAsk(false); visitGame("pipelines"); }}
+        onUse=${(ref) => { setEveryAsk(false); newGenTab("blank", { pipeline: ref }); }} />`}
       ${inProjects && showProject &&
       html`<${Stepper} half=${half || "make"} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
         handoff=${half === "build" ? null : handoff} onStep=${(name) => setStage(activeId, name)} />`}
