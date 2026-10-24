@@ -42,15 +42,18 @@ export function stamp(frame, cx, cy, radius, hardness, strength, apply) {
   return rect;
 }
 
+// The eraser and the restore brush fade the paint too, or colour-brush pixels would stay on top.
 function eraseAt(frame) {
   return (i, j, c) => {
     frame.mask[i] = frame.mask[i] * (1 - c);
+    frame.paint[j + 3] = frame.paint[j + 3] * (1 - c);
   };
 }
 
 function restoreAt(frame) {
   return (i, j, c) => {
     frame.mask[i] = frame.mask[i] + (frame.orig[j + 3] - frame.mask[i]) * c;
+    frame.paint[j + 3] = frame.paint[j + 3] * (1 - c);
   };
 }
 

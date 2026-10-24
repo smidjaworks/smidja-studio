@@ -7,7 +7,7 @@ import { html } from "../../../html.js";
 import { Check, Slider } from "../../../components.js";
 import { IconBrush, IconEraser, IconPalette } from "../../../icons.js";
 import { unionRect } from "../pixels.js";
-import { recordStroke } from "../store.js";
+import { recordPixels, recordStroke } from "../store.js";
 import { brushFor, inside, stamp } from "./paint.js";
 import { Swatch } from "./options.js";
 
@@ -54,8 +54,9 @@ function BrushOptions({ tool, settings, setSettings, palette }) {
 }
 
 // `action` is what a stamp does (see paint.js `brushFor`); `stroke` names a stroke in the history.
+// The colour brush changes the paint only; the eraser and the restore brush change both layers.
 function brush({ action, stroke: strokeLabel, ...rest }) {
-  const layer = action === "paint" ? "paint" : "mask";
+  const paintOnly = action === "paint";
   return {
     ...rest,
     action,
@@ -68,7 +69,7 @@ function brush({ action, stroke: strokeLabel, ...rest }) {
         last: null,
         targets: ctx.targetFrames().map((f) => ({
           frame: f,
-          before: f[layer].slice(),
+          before: paintOnly ? f.paint.slice() : { mask: f.mask.slice(), paint: f.paint.slice() },
           rect: null,
           apply: inside(f, brushFor(f, action, colour)),
         })),
@@ -82,7 +83,8 @@ function brush({ action, stroke: strokeLabel, ...rest }) {
           const changed = [];
           for (const target of stroke.targets) {
             if (!target.rect) continue;
-            recordStroke(target.frame, strokeLabel, layer, target.rect, target.before);
+            if (paintOnly) recordStroke(target.frame, strokeLabel, "paint", target.rect, target.before);
+            else recordPixels(target.frame, strokeLabel, target.rect, target.before);
             changed.push(target.frame);
           }
           ctx.finishOps(changed);

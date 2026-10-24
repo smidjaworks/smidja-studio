@@ -75,6 +75,23 @@ def test_the_colour_brush_paints_in_the_swatch_colour(workbench, page, tmp_path)
     assert pixel(page, 8, 8) == RED
 
 
+def test_the_eraser_and_the_restore_brush_take_colour_brush_paint_away_too(workbench, page, tmp_path):
+    open_edit(workbench, page, tmp_path)
+    pick(page, "c", "colour brush")
+    page.mouse.click(*centre(page, 8, 8))
+    assert pixel(page, 8, 8) == RED
+
+    pick(page, "e", "eraser")
+    page.mouse.click(*centre(page, 8, 8))
+    assert pixel(page, 8, 8) == CLEAR
+    page.keyboard.press("Control+z")
+    assert pixel(page, 8, 8) == RED
+
+    pick(page, "b", "restore brush")
+    page.mouse.click(*centre(page, 8, 8))
+    assert pixel(page, 8, 8) == BLUE
+
+
 def test_the_magic_wand_selects_the_flat_region_it_is_clicked_on_and_del_clears_it(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
     pick(page, "w", "magic wand")
