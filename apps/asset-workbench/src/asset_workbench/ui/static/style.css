@@ -3139,4 +3139,12 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .lv-live { color: var(--accent-ok); border-color: var(--accent-ok); }
 .lv-live.warn { color: var(--accent-warn); border-color: var(--accent-warn); }
 .lv-held { display: flex; flex-direction: column; gap: 4px; }
+.lv-stage.playing { cursor: default; }
+.lv-stage.playing .lv-sprite { cursor: default; }
+.lv-box { position: absolute; pointer-events: none; outline: 1px solid #4ad0e5; background: rgba(74, 208, 229, .12); }
+.lv-finding { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 6px; background: var(--bg-panel-raised);
+  border-left: 3px solid var(--border-strong); font-size: 12.5px; }
+.lv-finding.warn { border-left-color: var(--accent-warn); }
+.lv-finding.ok { border-left-color: var(--accent-ok); }
+.lv-head .fseg { margin-left: 12px; align-self: center; }
 .game-side .hint.warn { color: var(--accent-warn); }

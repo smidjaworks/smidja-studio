@@ -126,3 +126,34 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(workb
     expect(page.locator(".lv-saved")).to_have_text("saved")
     page.wait_for_timeout(800)
     assert 'name="Exit" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(encoding="utf-8")
+
+
+def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_found(workbench, page):
+    built(workbench)
+    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave", "w": 960, "h": 320, "tile": 32})
+    area_id = made["area_id"]
+    post_json(workbench.base, "/levels/save", {
+        "area_id": area_id, "markers": [{"name": "spawn", "x": 100, "y": 64}],
+        "tiles": [{"name": "ground", "collision": "solid", "cells": [[x, 8, 0, 0] for x in range(30)], "solid": [[0, 0]]}],
+    })
+    page.goto(workbench.base + f"/#/levels?level={area_id}")
+    page.get_by_role("group", name="mode").get_by_role("button", name="▶ play").click()
+    status = page.locator(".lv-inspect [role=status]")
+    # It falls from the spawn onto the solid row, 8 tiles down.
+    expect(status).to_have_text("idle · 100, 256")
+    expect(page.locator(".lv-finding").filter(has_text="No run")).to_be_visible()
+
+    # A switch just clicked keeps the game's keys.
+    page.get_by_text("boxes").click()
+    expect(page.locator(".lv-box")).to_have_count(1)
+    page.keyboard.down("ArrowRight")
+    page.wait_for_timeout(500)
+    page.keyboard.up("ArrowRight")
+    expect(status).to_contain_text(", 256")
+    x = int(status.inner_text().split("·")[1].split(",")[0])
+    assert x > 140
+
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("group", name="mode").get_by_role("button", name="edit")).to_have_attribute("aria-pressed", "true")
+    # Playing changed nothing.
+    assert get_json(workbench.base, f"/levels/level.json?area={area_id}")["level"]["markers"][0]["x"] == 100

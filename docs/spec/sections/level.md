@@ -16,7 +16,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   `Dialog` (name, kind, layer preset, width, height, tile) that makes the area, applies the preset (one
   background per layer, status missing) and saves its level; the editor opens on it.
 - The **editor** (`panels/level_editor.js`, `?level=<area id>`): a head (back to *levels*, the name,
-  size, screens, tile, *saved* / *saving…* / *not saved*, and *export to Godot*, which reads
+  size, screens, tile, *saved* / *saving…* / *not saved*, a `Segmented` *edit* / *▶ play*, and
+  *export to Godot*, which reads
   *● live · Godot* in green while the live link is on, amber when its last write failed), then three
   columns.
   - Left: **layers** front to back (an eye hides one in the page only; the detail is its scroll, or
@@ -62,6 +63,18 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   lists what stays behind and why. *export N files* writes; *nothing to write* when all is unchanged.
   With the link on, every save writes the level, never over a file changed in Godot; a failed live
   write is a warning toast.
+- **Play** (`panels/level_play.js`, *▶ play* in the head): the stage shows only the camera's view and
+  follows a character run through the level; the parallax moves as in the game. It starts on the
+  *spawn* marker (else the first marker, else the left), runs with ← → or A / D, jumps with space, ↑
+  or W, attacks with X; Esc goes back to edit (a switch just clicked keeps the keys; a number field
+  being typed in does not). Solid tiles stop it, one-way ones only from above, the level's floor and
+  sides hold it; its box is half a character's height wide and `actor_h` tall, feet on its point.
+  Each state plays the character's slot for it, found by the slot's animation name (idle / stand,
+  run / walk, jump / fall, attack / slash / swing / hit) and direction (left, else right or none,
+  mirrored); a state with no slot plays idle. The right column: *as* (`SelectBox` of every owner with
+  a slot that has a sheet), run (px/s), jump (tiles), *boxes*, *slow ×0.25*, the state and position,
+  and **what playing found**: a state with no slot, a slot not approved, left played mirrored, no
+  standing height, how high the jump lifts. Nothing is saved; edit's tools, strip and grid are hidden.
 - **Undo**: Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) and the two buttons step through the level's changes,
   up to 100; typing in a field is one step, a drag or a stroke is one. A layer's scroll and repeat are
   its background's, saved at once, and not undone here.
@@ -93,7 +106,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   listed, not drawn.
 - The page saves 500 ms after a change (a drag or a stroke saves when let go); a layer's change is
   saved as its background. Zoom, grid, snap, animate, edge check, the paint tool, the stamp, hidden
-  layers, the camera and the undo steps are the page's only, not kept.
+  layers, the camera, the undo steps and everything of play (who, run, jump, boxes, slow) are the
+  page's only, not kept.
 
 ## Routes
 `web/routes/levels.py`, prefix `/levels`: `overview.json` (cards and the presets), `level.json?area=`
@@ -110,7 +124,8 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   inspectors, slot drawer, undo), `static/panels/level_canvas.js` (`LevelCanvas`, `ScreenStrip`,
   `spriteScale`, `spriteRect`, painting), `static/panels/level_tiles.js` (`useTileset`, `seams`, the
   paint tools `stampAt` / `boxOf` / `fillFrom` / `eraseAt`, `TileLayerCanvas`, `TilePalette`),
-  `static/panels/level_export.js` (`LevelExportDialog`, `exportFolder`), `static/lib/api.js`
+  `static/panels/level_export.js` (`LevelExportDialog`, `exportFolder`), `static/panels/level_play.js`
+  (`usePlay`, `slotFor`, `playable`, `findings`, `PlayPanel`), `static/lib/api.js`
   (`levels`), `IconLevel`
 - `services/levels.py` (`drawing`, `slot_info`, `layers`, `view`, `overview`),
   `services/level_export.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`), and in
@@ -120,7 +135,7 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   area, tile layers and their refusals, refusals, drawing from an atlas),
   `tests/catalog/test_level_export.py` (plan, write, the scene's nodes, changed files kept or
   replaced, the live link, refusals), `tests/e2e/catalog/test_levels_place.py` (make, sprite, marker,
-  drag, card; paint a row, fill, undo; export and the live link).
+  drag, card; paint a row, fill, undo; export and the live link; play: land on a solid row, run, Esc).
 
 ## Decisions and open
 - Canvas 2026-10-24 (https://claude.ai/artifact/7qqafGHjtDRHsr8Py29Cs5), boards L1–L8. The user
@@ -142,5 +157,10 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   slots go. A changed file is never overwritten without *replace*; L8's *add mine as _2* became
   *keep Godot's*. Not built from L8: *open in Godot*, packing per budget, a Tiled `.tmx`, writing
   when a slot the level uses is approved in the catalog (only the level's own saves write).
-- Not yet: patrol paths, a placed catalog Scene, the edit/play/budget switch. The
+- Play (L6, step 4): the game runs in the page (`requestAnimationFrame`), not in Godot, on the
+  level as it is; the try-it room of 6A is this mode, not a page of its own. Not built from L6: the
+  feet-slide measure (it needs the stride read from the run's frames), *taller than planned* (drawn
+  height against the character's planned size), and the findings' buttons (*try 14 fps*, *open the
+  sheet*, *open in catalog*).
+- Not yet: patrol paths, a placed catalog Scene, the budget mode. The
   layers-apart and seams views of L3 are not built; the eye and the strip stand in for them.
