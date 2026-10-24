@@ -1,0 +1,39 @@
+"""The game place at the rail's foot (canvas 2026-10-24, 2A): disk, pipelines, footage sources and
+about as its tabs, the old #/disk address landing on its disk tab."""
+
+from __future__ import annotations
+
+import re
+
+from playwright.sync_api import expect
+
+from e2e.conftest import built, open_stage  # noqa: F401  (built is a fixture)
+
+
+def test_the_game_place_sits_at_the_rail_s_foot_and_keeps_its_tab_in_the_address(built, page):
+    open_stage(page, built, "gallery")
+    expect(page.locator(".place-disk")).to_have_count(0)
+    game = page.locator(".places .place").last
+    expect(game).to_have_class(re.compile(r"\bplace-game\b"))
+    game.click()
+
+    expect(page.get_by_role("tab", name="disk")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("table", name="disk use by source and frame set")).to_contain_text("deer-walk")
+    expect(page.get_by_role("button", name="prune…")).to_be_visible()
+
+    page.get_by_role("tab", name="footage sources").click()
+    expect(page).to_have_url(re.compile(r"#/game\?tab=sources$"))
+    expect(page.locator(".src-list")).to_contain_text("main folder")
+
+    page.get_by_role("tab", name="about").click()
+    expect(page.get_by_role("definition").filter(has_text=str(built.project))).to_be_visible()
+
+    page.reload()
+    expect(page.get_by_role("tab", name="about")).to_have_attribute("aria-selected", "true")
+
+
+def test_an_old_disk_link_opens_the_game_place_on_its_disk_tab(built, page):
+    page.goto(built.base + "/#/disk")
+    expect(page.locator(".place-game")).to_have_attribute("aria-current", "page")
+    expect(page.get_by_role("tab", name="disk")).to_have_attribute("aria-selected", "true")
+    expect(page).to_have_url(re.compile(r"#/game$"))

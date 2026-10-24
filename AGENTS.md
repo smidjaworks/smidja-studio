@@ -63,7 +63,7 @@ samples/                  fox-girl.mp4, the clip the documented runs use
   `preact-structure.md` (frontend), `ui-components.md` and `component-catalog.md`
   (which shared component a control must be), `catalog.md` (the catalog).
 - `docs/spec/sections/`: one short spec per asset-workbench section (shell, prompts,
-  generate, gallery, build, framesets, disk, pick, edit, pack, animate, compose, catalog, log): what it is,
+  generate, gallery, build, framesets, game, disk, pick, edit, pack, animate, compose, catalog, log): what it is,
   its state, its code map and the decisions made. Read the section's spec before changing it.
 - `docs/design/` is the design system the pages share.
 

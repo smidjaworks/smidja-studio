@@ -381,8 +381,8 @@ def test_the_pipeline_dialog_lists_scopes_and_the_choice_survives_a_reload(workb
     open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
     expect(dialog).to_be_visible()
-    expect(dialog.get_by_role("region", name="this project")).to_contain_text("nothing imported")
-    expect(dialog.get_by_role("region", name="global")).to_contain_text("flux.json")
+    expect(dialog.get_by_role("region", name="this game")).to_contain_text("none of this game's own yet")
+    expect(dialog.get_by_role("region", name="everywhere")).to_contain_text("flux.json")
     expect(dialog.get_by_role("region", name="starters")).to_contain_text("sdxl-txt2img.json")
 
     dialog.get_by_role("button", name=re.compile("flux.json")).click()

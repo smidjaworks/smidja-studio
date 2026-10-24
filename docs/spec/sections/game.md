@@ -1,0 +1,39 @@
+# Game (the place)
+
+## Purpose
+The open game's plumbing in one place: what it takes on disk, the ComfyUI pipelines it can use and
+whose they are, the footage folders it reads. What holds for every game (ComfyUI host, the LLM,
+programs, the look, the log) stays in the title bar's settings.
+
+## What the person sees
+- A **place** at the foot of the rail, apart from the making places (*game*, `panels/places.js`,
+  `foot: true`), route `#/game`, the tab in `?tab=` (`disk` is the default; the old `#/disk` lands
+  here). `panels/game.js`: a `PageHead` and `Tabs`.
+- **disk**: the [disk](disk.md) table and prune.
+- **pipelines** (`shared/pipelines_table.js`, canvas 2026-10-24 4A): one table, a row per preset:
+  name, kind, *whose* (`this game`: its `pipelines/` folder; `everywhere`: the workflow folder in
+  settings › comfyui; `starter`: bundled, read-only), whether this ComfyUI has its nodes, what it is
+  *used for* (generate, when chosen; describe, for a text one). A row offers *copy into this game* /
+  *copy everywhere* (a starter: *add to this game* / *add everywhere*; never into a scope that has
+  one of that name), *treat as* (the kind by hand) and *remove…* ([remove dialog](../component-catalog.md)).
+  The tool row filters by kind and imports into this game or everywhere. Generate's pipeline step
+  only chooses, and its *manage pipelines…* opens this tab.
+- **footage sources**: the folders the game reads (`shared/games.js` `SourcesPanel`; the set bar's
+  *+ add footage…* opens the same as a dialog).
+- **about**: the game's name and folder.
+
+## State
+Nothing of its own: the tab is the address's. Pipelines are `GET /generate/workflows`; copying is
+`POST /generate/import` with the row's file and the other scope.
+
+## Code map
+- `static/panels/game.js`, `static/panels/disk.js`, `static/shared/pipelines_table.js`,
+  `static/shared/games.js`, `static/stages/pipeline_dialog.js`
+- Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`
+
+## Decisions and open
+- Canvas 2026-10-24 (https://claude.ai/artifact/6Vo81qc9LfrKQFgZKnW61G): 2A (a place at the rail's foot) over a dialog off the
+  game tab (2B) or a split settings dialog (2C); 4A (one table, scope a column) over two shelves
+  (4B) or badges on the chooser (4C).
+- Open: a Godot export tab (one game-wide Godot folder and live link; today each export asks for
+  its folder).

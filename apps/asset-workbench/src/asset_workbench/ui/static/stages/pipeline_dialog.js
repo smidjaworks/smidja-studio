@@ -1,11 +1,11 @@
 "use strict";
 
-// The pipeline dialog: every ComfyUI preset already imported -- this project's,
-// the global ones, and the bundled starters -- in one list, with import for a
-// new one into either place. Picking a row and pressing "use" hands its ref
-// (scope:name) up; the page saves it with the project. Every card wears its kind
-// (shared/pipeline_kind.js); the side panel says which node decided it and lets a
-// wrong guess be set by hand.
+// The pipeline dialog: every ComfyUI preset the game can use -- this game's, everywhere's and
+// the bundled starters -- to choose one. Picking a row and pressing "use" hands its ref
+// (scope:name) up; the page saves it with the game. Every card wears its kind
+// (shared/pipeline_kind.js) and the side panel says which node decided it. Importing, copying
+// between this game and everywhere, setting a kind and removing are the game place's
+// pipelines tab (canvas 2026-10-24, 4A): "manage pipelines…" goes there.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -13,33 +13,17 @@ import { plural } from "../lib/format.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { Segmented, SelectBox } from "../ui/components.js";
-import { IconCheck, IconImage, IconPlus } from "../ui/icons.js";
-import { FolderBrowser, useFolder } from "../shared/folder_browser.js";
+import { Segmented } from "../ui/components.js";
+import { IconCheck } from "../ui/icons.js";
 import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf, makesLine } from "../shared/pipeline_kind.js";
-import { ChipGroup } from "../ui/chip.js";
+import { WHOSE } from "../shared/pipelines_table.js";
 import { Facts } from "../ui/facts.js";
-import { ConfirmDialog } from "../shared/confirm.js";
 
 const GROUPS = [
-  { scope: "project", title: "this project", empty: "nothing imported for this project yet" },
-  { scope: "global", title: "global", empty: "no global presets yet" },
+  { scope: "project", title: "this game", empty: "none of this game's own yet" },
+  { scope: "global", title: "everywhere", empty: "none kept for every game yet" },
   { scope: "starter", title: "starters", empty: "" },
 ];
-
-const SCOPE_HINT = {
-  project: "kept in this project's pipelines folder",
-  global: "kept in your workflow folder, shared by every project",
-  starter: "bundled with the app; import it to make it yours",
-};
-
-
-// "imported wan.json into this project: a video pipeline, since it saves with VHS_VideoCombine"
-function importedLine(wf, into) {
-  const kind = kindOf(wf.type);
-  const where = into === "project" ? "into this project" : "globally";
-  return `imported ${wf.name} ${where}: ${kind === "image" || kind === "audio" ? "an" : "a"} ${kind} pipeline, since it ${becauseLine(wf)}`;
-}
 
 // What the node check says about one preset: a warning, an all-clear, or that it was not checked.
 function nodeState(compat, wf) {
@@ -51,16 +35,13 @@ function nodeState(compat, wf) {
     : { kind: "ok", text: `all ${wf.class_types.length} are installed in this ComfyUI` };
 }
 
-export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }) {
+// `onManage()` leaves for the game place's pipelines tab.
+export function PipelineDialog({ current, onUse, onClose, onManage }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useState([]);
   // Which presets use a node ComfyUI lacks; null until asked, and `live` false offline.
   const [compat, setCompat] = useState(null);
   const [picked, setPicked] = useState(current || null);
-  const [importing, setImporting] = useState(false);
-  const [removing, setRemoving] = useState(null);
-  const [scope, setScope] = useState("project");
-  const folder = useFolder("workflow");
   // Which kind the cards show: "all", or one of the kinds the presets come in.
   const [only, setOnly] = useState("all");
 
@@ -73,38 +54,6 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
   }, []);
 
   useEffect(() => { api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} })); }, [workflows.length]);
-
-  const startImport = () => { setImporting(true); folder.browse(); };
-
-  const importFile = (filePath, into = scope) =>
-    api.generate.importWorkflow(filePath, into)
-      .then((data) => {
-        setWorkflows(data.workflows);
-        setPicked(data.imported.ref);
-        setImporting(false);
-        showBanner(importedLine(data.imported, into));
-      })
-      .catch((error) => showBanner(error, true));
-
-  const remove = (wf) =>
-    api.generate.removeWorkflow(wf.ref)
-      .then((data) => {
-        setWorkflows(data.workflows);
-        if (picked === wf.ref) setPicked(null);
-        // The server drops the project's choice when it was this one.
-        if (current && data.pipeline == null && onCleared) onCleared();
-        showBanner(`removed ${wf.name}`);
-      })
-      .catch((error) => showBanner(error, true));
-
-  const setKind = (wf, kind) =>
-    api.generate.setKind(wf.ref, kind || null)
-      .then((data) => {
-        setWorkflows(data.workflows);
-        if (onChanged) onChanged();
-        showBanner(kind ? `${wf.name} is treated as ${kind} now` : `${wf.name} is back to its guess, ${data.workflow.type}`);
-      })
-      .catch((error) => showBanner(error, true));
 
   const chosen = workflows.find((w) => w.ref === picked) || null;
   const kindCounts = Object.keys(KINDS)
@@ -159,41 +108,19 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
               ? html`<div class="handoff-field">
                   <div class="pside-head">
                     <span class="card-label">${chosen.name}</span>
-                    ${chosen.scope !== "starter" && html`<button class="btn text small remove" onClick=${() => setRemoving(chosen)}>remove…</button>`}
                   </div>
-                  <span class="hint kind-line"><${KindTag} type=${chosen.type} /> ${SCOPE_HINT[chosen.scope]}</span>
+                  <span class="hint kind-line"><${KindTag} type=${chosen.type} /> ${WHOSE[chosen.scope].word}: ${WHOSE[chosen.scope].hint}</span>
                   <${Facts} items=${[
                     ["needs", chosen.needs.length ? plural(chosen.needs.length, "source image") + " (" + chosen.needs.join(", ") + ")" : "nothing but prompts"],
                     ["makes", KINDS[kindOf(chosen.type)].makes],
                     ["kind", `${kindOf(chosen.type)}, because it ${becauseLine(chosen)}`, { wide: true }],
                     ["nodes", html`<span class=${"nodes " + nodeState(compat, chosen).kind}>${nodeState(compat, chosen).text}</span>`, { wide: true }],
                   ]} />
-                  ${chosen.scope === "starter"
-                    ? html`<div class="handoff-choices">
-                        <button class="btn small tonal" onClick=${() => importFile(chosen.path, "project")}>add to this project</button>
-                        <button class="btn small tonal" onClick=${() => importFile(chosen.path, "global")}>add globally</button>
-                      </div>`
-                    : html`<div class="kind-fix">
-                        <span class="hint">not right? treat it as</span>
-                        <${SelectBox} label="treat it as" value=${chosen.set_by_hand ? chosen.type : ""}
-                          options=${[["", `${chosen.guessed} (the guess)`], ...Object.keys(KINDS).map((k) => [k, k])]}
-                          onChange=${(e) => setKind(chosen, e.currentTarget.value)} />
-                      </div>`}
                 </div>`
-              : html`<p class="hint">pick a pipeline on the left, or import one</p>`}
-
-            <div class="handoff-field">
-              <div class="card-label">import a ComfyUI workflow</div>
-              <${ChipGroup} className="handoff-choices scope-group" label="import into" value=${scope} onChange=${setScope}
-                options=${[["project", "this project"], ["global", "all projects"]]} />
-              <button class="btn tonal" onClick=${importing ? () => setImporting(false) : startImport}>
-                <${IconPlus} size=${14} /> ${importing ? "cancel import" : "import workflow…"}
-              </button>
-            </div>
-            ${importing && html`<div class="handoff-field">
-              <${FolderBrowser} folder=${folder} fileIcon=${IconImage} onFile=${(file) => importFile(file)}
-                empty="no subfolders or workflows here" />
-            </div>`}
+              : html`<p class="hint">pick a pipeline on the left</p>`}
+            <p class="hint">Importing a workflow, copying one between this game and everywhere, setting its kind
+              and removing it are in the game place.</p>
+            ${onManage && html`<button type="button" class="btn tonal small" onClick=${onManage}>manage pipelines…</button>`}
           </div>
         </div>
         <div class="dialog-footer">
@@ -202,9 +129,6 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
             title=${chosen?.type === "text" ? "a text pipeline describes pictures; choose it in the describe dialog" : ""}
             onClick=${() => onUse(picked)}>use this pipeline</button>
         </div>
-      ${removing && html`<${ConfirmDialog} title=${`remove the pipeline “${removing.name}”?`}
-        body="Its imported workflow is deleted; renders made with it stay." action="remove"
-        onConfirm=${() => remove(removing)} onClose=${() => setRemoving(null)} />`}
     </${Dialog}>
   `;
 }

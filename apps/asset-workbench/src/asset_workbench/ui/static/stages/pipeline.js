@@ -91,7 +91,7 @@ function Outcome({ type }) {
   </section>`;
 }
 
-export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onChanged }) {
+export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onManage }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useState([]);
   const [choosing, setChoosing] = useState(false);
@@ -160,12 +160,12 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onCha
             </div>
             ${current && html`<${Shape} wf=${current} />`}
             ${current && html`<${Outcome} type=${current.type} />`}`
-          : html`<${EmptyState} icon=${IconComfy} title="no pipeline chosen">Choose one of the imported pipelines, or
-              import a ComfyUI workflow exported with "Save (API Format)".<//>`}
+          : html`<${EmptyState} icon=${IconComfy} title="no pipeline chosen">Choose one of the imported pipelines; a
+              ComfyUI workflow exported with "Save (API Format)" is imported in the game place's pipelines tab.<//>`}
       </div>
 
-      ${choosing && html`<${PipelineDialog} current=${selected} onChanged=${onChanged}
-        onClose=${() => setChoosing(false)} onCleared=${() => onSelect(null)}
+      ${choosing && html`<${PipelineDialog} current=${selected}
+        onClose=${() => setChoosing(false)} onManage=${onManage && (() => { setChoosing(false); onManage(); })}
         onUse=${(ref) => { onSelect(ref); setChoosing(false); }} />`}
     </div>
   `;

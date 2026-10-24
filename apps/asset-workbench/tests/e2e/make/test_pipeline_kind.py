@@ -30,7 +30,7 @@ def _write(tmp_path, name, graph) -> Path:
     return path
 
 
-def test_a_card_wears_its_kind_and_the_side_panel_says_why_and_takes_a_correction(workbench, page, tmp_path):
+def test_a_card_wears_its_kind_and_the_side_panel_says_why(workbench, page, tmp_path):
     path = _write(tmp_path, "wan-i2v.json", _video_graph())
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
     open_stage(page, workbench, "pipeline")
@@ -46,45 +46,75 @@ def test_a_card_wears_its_kind_and_the_side_panel_says_why_and_takes_a_correctio
     facts = dialog.locator(".facts")
     expect(facts).to_contain_text("a clip per prompt")
     expect(facts).to_contain_text("video, because it saves with VHS_VideoCombine")
+    # Choosing only: the corrections are the game place's.
+    expect(dialog.get_by_role("combobox", name=re.compile("treat"))).to_have_count(0)
+    dialog.get_by_role("button", name="manage pipelines…").click()
+    expect(page.locator(".place-game")).to_have_attribute("aria-current", "page")
+    expect(page.get_by_role("tab", name="pipelines")).to_have_attribute("aria-selected", "true")
+
+
+def _pipelines_tab(page, workbench):
+    page.goto(workbench.base + "/#/game?tab=pipelines")
+    table = page.get_by_role("table", name="pipelines")
+    expect(table).to_be_visible()
+    return table
+
+
+def test_the_pipelines_tab_says_whose_each_is_and_takes_a_kind_by_hand(workbench, page, tmp_path):
+    path = _write(tmp_path, "wan-i2v.json", _video_graph())
+    post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
+    table = _pipelines_tab(page, workbench)
+
+    row = table.get_by_role("row", name=re.compile("wan-i2v.json"))
+    expect(row.locator(".whose")).to_have_text("this game")
+    expect(table.get_by_role("row", name=re.compile("flux.json")).locator(".whose")).to_have_text("everywhere")
+    starter = table.get_by_role("row", name=re.compile("sdxl-txt2img.json"))
+    expect(starter.locator(".whose")).to_have_text("starter")
+    # A starter is the app's own file: it is added first, not corrected in place.
+    expect(starter.get_by_role("combobox")).to_have_count(0)
+    expect(starter.get_by_role("button", name="add to this game")).to_be_visible()
 
     # The guess is wrong for this file: say it is an image pipeline.
-    fix = dialog.get_by_role("combobox", name="treat it as")
+    fix = row.get_by_role("combobox", name="treat wan-i2v.json as")
     expect(fix).to_have_text("video (the guess)")
     fix.click()
     page.get_by_role("option", name="image", exact=True).click()
-    expect(card.locator(".kind-tag")).to_have_text("image")
-    expect(facts).to_contain_text("image, because it was set by hand; the graph looks like video")
+    expect(row.locator(".kind-tag")).to_have_text("image")
     expect(page.locator(".toast", has_text="wan-i2v.json is treated as image now")).to_be_visible()
     by_ref = {w["ref"]: w for w in get_json(workbench.base, "/generate/workflows")["workflows"]}
     assert by_ref["project:wan-i2v.json"]["type"] == "image"
 
-    fix.click()
-    page.get_by_role("option", name="video (the guess)").click()
-    expect(card.locator(".kind-tag")).to_have_text("video")
-
-    # A starter is the app's own file: it is added first, not corrected in place.
-    dialog.get_by_role("button", name=re.compile("sdxl-txt2img.json")).click()
-    expect(dialog.get_by_role("combobox", name="treat it as")).to_have_count(0)
-    expect(dialog.get_by_role("button", name="add to this project")).to_be_visible()
+    # Copied everywhere, it is a row of its own there; removing this game's copy asks first.
+    row.get_by_role("button", name="copy everywhere").click()
+    expect(table.get_by_role("row", name=re.compile("wan-i2v.json"))).to_have_count(2)
+    mine = table.get_by_role("row", name=re.compile("wan-i2v.json")).filter(has=page.locator(".whose-project"))
+    mine.get_by_role("button", name="remove…").click()
+    ask = page.get_by_role("alertdialog", name="remove wan-i2v.json?")
+    expect(ask).to_contain_text("It cannot be undone.")
+    page.keyboard.press("Enter")
+    expect(ask).to_have_count(0)
+    expect(table.get_by_role("row", name=re.compile("wan-i2v.json"))).to_have_count(1)
+    refs = {w["ref"] for w in get_json(workbench.base, "/generate/workflows")["workflows"]}
+    assert "global:wan-i2v.json" in refs and "project:wan-i2v.json" not in refs
 
 
 def test_importing_a_workflow_says_what_kind_it_is_and_why(workbench, page, tmp_path):
     folder = tmp_path / "downloads"
     folder.mkdir()
     _write(folder, "wan-i2v.json", _video_graph())
-    open_stage(page, workbench, "pipeline")
-    dialog = page.locator(".dialog[aria-label='choose a pipeline']")
+    _pipelines_tab(page, workbench)
 
-    dialog.get_by_role("button", name=re.compile("import workflow")).click()
+    page.get_by_role("button", name=re.compile("import workflow")).click()
+    browse = page.locator(".pipes-import")
     # The first listing (the default folder) lands before the typed one, not over it.
-    expect(dialog.locator(".browse-list li").first).to_be_visible()
-    path = dialog.get_by_label("path")
+    expect(browse.locator(".browse-list li").first).to_be_visible()
+    path = browse.get_by_label("path")
     path.fill(str(folder))
     path.press("Enter")
-    dialog.locator(".browse-list").get_by_role("button", name=re.compile("wan-i2v.json")).click()
+    browse.locator(".browse-list").get_by_role("button", name=re.compile("wan-i2v.json")).click()
 
     expect(page.locator(".toast").last).to_contain_text(
-        "imported wan-i2v.json into this project: a video pipeline, since it saves with VHS_VideoCombine")
+        "imported wan-i2v.json into this game: a video pipeline, since it saves with VHS_VideoCombine")
 
 
 def test_a_chosen_video_pipeline_says_its_clips_come_back_and_build_extracts_a_clip_s_frames_and_the_stepper_shows_its_kind(workbench, page, tmp_path):
