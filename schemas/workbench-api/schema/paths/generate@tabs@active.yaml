@@ -1,0 +1,22 @@
+put:
+  tags:
+  - Tabs
+  summary: Make an open tab the active one
+  operationId: openGenerateTab
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/tabs.yaml#/ActiveTabBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tabs.yaml#/GenerateTabs
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

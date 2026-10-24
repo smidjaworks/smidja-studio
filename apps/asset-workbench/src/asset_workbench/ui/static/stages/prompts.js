@@ -9,8 +9,8 @@ import { useJob, useProgress } from "../state/progress.js";
 import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
 import { useBanner } from "../ui/banner.js";
 import { takeOfferedPrompt } from "../state/prompt_offer.js";
-import { NumberField, Segmented, Select, TARGET_MODELS, TextField } from "../ui/components.js";
-import { IconBookmark, IconCheck, IconCopy, IconImage, IconPencil, IconPlus, IconRefine, IconRefresh, IconTrash } from "../ui/icons.js";
+import { MenuButton, NumberField, Segmented, Select, TARGET_MODELS, TextField } from "../ui/components.js";
+import { IconBookmark, IconCheck, IconChevronDown, IconCopy, IconImage, IconPencil, IconPlus, IconRefine, IconRefresh, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
 import { RowRender, RowTakes, StaleNote, useRowRender } from "../shared/row_render.js";
 import { DescribeDialog } from "./describe_dialog.js";
@@ -23,7 +23,8 @@ import { ClipPanel, KindChip, RowSource, TARGET_FOR_KIND, picturesOf, usePipelin
 import { SourcesPicker } from "../shared/sourcespicker.js";
 import { isKeptId, useKeptSources } from "../shared/kept_sources.js";
 import { ImagePicker } from "../shared/imagepicker.js";
-import { isPicture } from "../shared/pipeline_kind.js";
+import { PipelineIcon, isPicture } from "../shared/pipeline_kind.js";
+import { tabNames } from "./generate_tabs.js";
 import { copyText, saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
@@ -52,7 +53,7 @@ const plain = ({ label, prompt, lyrics, axes, yours, refine, source, from_librar
   ({ label, prompt, lyrics: lyrics || undefined, axes, yours, refine, source, from_library });
 const tagsOf = (row) => row.tags || [];
 
-export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
+export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, onChanged, onContinue, onGallery }) {
   const track = useProgress();
   const { job, cancel } = useJob("prompts");
   const showBanner = useBanner();
@@ -689,6 +690,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
           <span class="grow"></span>
           <div class="actions">
             <button class="btn tonal" onClick=${() => setComposerOpen(true)}><${IconPlus} size=${14} /> add my own</button>
+            ${tabs && html`<${CopyToTab} tabs=${tabs} workflows=${workflows} prompts=${kept()} onDone=${onTabsChanged} />`}
             <button class="btn tonal" disabled=${kept().length === 0}
               title="keep these prompts for other projects" onClick=${() => saveToLibrary(kept())}>
               save ${kept().length < rows.length ? "kept " : ""}to library</button>
@@ -823,4 +825,36 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
 
     </div>
   `;
+}
+
+// What a pipeline of each kind wants of a prompt copied to it, beside the tab's name.
+const WANTS = { image: "", video: "needs a start picture each", audio: "needs lyrics" };
+
+// "copy to tab ▾" (canvas 2026-10-24, D): this tab's kept prompts go after another tab's own,
+// or start a new tab, which opens on its pipeline step. The prompts stay here too.
+function CopyToTab({ tabs, workflows, prompts, onDone }) {
+  const showBanner = useBanner();
+  const names = tabNames(tabs.tabs, workflows);
+  const others = tabs.tabs.filter((t) => t.id !== tabs.active);
+  const n = prompts.length;
+  const items = [
+    ...others.map((t) => ({
+      id: t.id, label: names[t.id].name, desc: WANTS[names[t.id].kind] || plural(t.prompts, "prompt"),
+      icon: names[t.id].kind && html`<span class=${"k-icon k-" + names[t.id].kind}><${PipelineIcon} type=${names[t.id].kind} size=${12} /></span>`,
+    })),
+    ...(others.length ? ["divider"] : []),
+    { id: "new", label: "a new tab with these prompts…", desc: "choose its pipeline next" },
+  ];
+  const copy = (prompts) => prompts.map(({ prompt, label, axes, lyrics, source }) => ({ prompt, label, axes, lyrics, source }));
+  const pick = (id) => {
+    if (id === "new") {
+      api.generate.newTab("blank", { prompts: copy(prompts) }).then((d) => onDone(d, "pipeline")).catch((e) => showBanner(e, true));
+      return;
+    }
+    api.generate.copyPrompts(id, copy(prompts))
+      .then((d) => { onDone(d); showBanner(`copied ${plural(n, "prompt")} to ${names[id].name}`); })
+      .catch((e) => showBanner(e, true));
+  };
+  return html`<${MenuButton} title=${`copy ${n < 1 ? "the" : "these " + n} prompts to another tab`} disabled=${n === 0}
+    label=${html`copy to tab <${IconChevronDown} size=${12} />`} items=${items} onPick=${pick} />`;
 }

@@ -64,6 +64,7 @@ from .routes import (
     sources,
     state,
     static,
+    tabs,
 )
 
 # Static's catch-all answers for everything unmatched, so it mounts last.
@@ -73,6 +74,7 @@ ROUTERS = (
     state.router,
     settings.router,
     comfy.router,
+    tabs.router,
     preferences.router,
     browse.router,
     progress.router,

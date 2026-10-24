@@ -1,0 +1,100 @@
+"""The generate place's tabs on the page (canvas 2026-10-24, A + D + F + G): a strip of run
+setups over the stepper, prompts copied from one tab to another, the gallery told apart by
+tab, and another tab's render named on the render step."""
+
+from __future__ import annotations
+
+import re
+
+from playwright.sync_api import expect
+
+from conftest import get_json, post_json, put_json
+from e2e.conftest import choose_pipeline, eventually, hold_comfy, open_stage, rendered, step
+
+
+def _second_tab(workbench, *prompts: str) -> None:
+    """A second tab on flux with these prompts; the first stays the active one."""
+    post_json(workbench.base, "/generate/tabs", {"start": "blank", "pipeline": "global:flux.json",
+                                                 "prompts": [{"prompt": p} for p in prompts]})
+    put_json(workbench.base, "/generate/tabs/active", {"id": "1"})
+
+
+def _tab(page, n: int):
+    return page.locator(".run-tab").nth(n)
+
+
+def test_a_blank_tab_opens_on_the_pipeline_step_and_the_first_keeps_its_prompts(workbench, page):
+    rendered(workbench)
+    choose_pipeline(workbench)
+    open_stage(page, workbench, "generate")
+    expect(page.locator(".run-tab")).to_have_count(1)
+
+    page.get_by_role("button", name="new tab").click()
+    page.get_by_role("menuitem", name=re.compile("^blank")).click()
+
+    expect(page.locator(".run-tab")).to_have_count(2)
+    expect(_tab(page, 1)).to_have_class(re.compile(r"\bon\b"))
+    expect(_tab(page, 1)).to_contain_text("new tab")
+    expect(step(page, "pipeline")).to_have_attribute("aria-current", "step")
+    expect(step(page, "prompts").locator(".step-note")).to_have_text("none yet")
+    # With no pipeline, the pipeline step asks for one at once.
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    _tab(page, 0).locator(".rt-open").click()
+    expect(step(page, "prompts").locator(".step-note")).to_have_text("8 prompts")
+    assert get_json(workbench.base, "/generate/tabs")["active"] == "1"
+
+
+def test_prompts_are_copied_to_another_tab_after_its_own(workbench, page):
+    rendered(workbench)
+    choose_pipeline(workbench)
+    _second_tab(workbench, "a hare")
+    open_stage(page, workbench, "prompts")
+
+    page.get_by_role("button", name="copy to tab").click()
+    page.get_by_role("menuitem").filter(has_text="2 ").first.click()
+
+    expect(page.locator(".toast", has_text="copied 8 prompts")).to_be_visible()
+    counts = {t["id"]: t["prompts"] for t in get_json(workbench.base, "/generate/tabs")["tabs"]}
+    assert counts == {"1": 8, "2": 9}
+
+
+def test_the_gallery_narrows_to_one_tabs_renders_and_marks_each_tile(workbench, page):
+    rendered(workbench)
+    choose_pipeline(workbench)
+    post_json(workbench.base, "/generate/tabs", {"start": "blank", "pipeline": "global:flux.json",
+                                                 "prompts": [{"prompt": "a hare"}]})
+    post_json(workbench.base, "/generate/queue", {"workflow": "global:flux.json"})
+    open_stage(page, workbench, "gallery")
+    tiles = page.locator(".gallery-tile")
+    expect(tiles).to_have_count(9)
+    expect(page.locator(".tab-badge")).to_have_count(9)
+
+    page.get_by_role("group", name="generate tab").get_by_role("button", name=re.compile(r" 2 1$")).click()
+
+    expect(tiles).to_have_count(1)
+    expect(tiles.first).to_contain_text("seed")
+
+
+def test_another_tabs_render_is_named_on_the_render_step(workbench, page):
+    rendered(workbench)
+    choose_pipeline(workbench)
+    post_json(workbench.base, "/generate/tabs", {"start": "blank", "pipeline": "global:flux.json",
+                                                 "prompts": [{"prompt": "a hare"}, {"prompt": "a fox"}]})
+    reached, release = hold_comfy(workbench, at=1)
+    post_json(workbench.base, "/renders", {"kind": "queue", "body": {"workflow": "global:flux.json"}})
+    assert reached.wait(10)
+    put_json(workbench.base, "/generate/tabs/active", {"id": "1"})
+
+    open_stage(page, workbench, "generate")
+
+    also = page.locator(".also-line")
+    expect(also).to_contain_text("also in the line")
+    expect(_tab(page, 1).locator(".rt-ring")).to_have_count(1)
+    also.locator(".also-entry").click()
+    expect(_tab(page, 1)).to_have_class(re.compile(r"\bon\b"))
+    release.set()
+    eventually(lambda: all(e["state"] != "running" for e in get_json(workbench.base, "/renders")["entries"]), seconds=20)

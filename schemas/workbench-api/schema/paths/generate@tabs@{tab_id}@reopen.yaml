@@ -1,0 +1,20 @@
+post:
+  tags:
+  - Tabs
+  summary: Open a closed tab again and make it active
+  operationId: reopenGenerateTab
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/TabId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tabs.yaml#/GenerateTabs
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

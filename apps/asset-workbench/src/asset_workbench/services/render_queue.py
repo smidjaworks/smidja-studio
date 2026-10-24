@@ -28,6 +28,7 @@ import copy
 import threading
 import uuid
 from collections.abc import Callable
+from contextlib import AbstractContextManager as ContextManager, nullcontext
 from pathlib import Path
 
 
@@ -89,6 +90,10 @@ class RenderQueue:
         # caller waiting on it; kept in memory only, the file has a summary.
         self._answers: dict[str, dict] = {}
         self._errors: dict[str, BaseException] = {}
+        # Which generate tab a render is asked in, and how to run it as that tab's (the
+        # Studio points these at its tabs); a render from before tabs is the first tab's.
+        self.tab_of: Callable[[], str] = lambda: "1"
+        self.scope: Callable[[str | None], ContextManager] = lambda tab: nullcontext()
         self.entries: list[dict] = []
         for kept in self.file.read():
             if not _is_entry(kept):
@@ -169,6 +174,7 @@ class RenderQueue:
             "id": entry_id or "rq-" + uuid.uuid4().hex[:12],
             "kind": kind,
             "body": body,
+            "tab": self.tab_of(),
             "label": str(label or "rendering")[:MAX_LABEL],
             "state": "waiting",
             "asked_at": clock.now(),
@@ -192,7 +198,8 @@ class RenderQueue:
         with self._lock:
             if self._runner is not None:
                 # Refused now rather than when its turn comes: no prompts, no such workflow.
-                self._runner.validate(kind, body)
+                with self.scope(self.tab_of()):
+                    self._runner.validate(kind, body)
             if sum(e["state"] == "waiting" for e in self.entries) >= MAX_WAITING:
                 raise ValueError(f"at most {MAX_WAITING} renders can wait")
             if entry_id is not None:
@@ -341,10 +348,12 @@ class RenderQueue:
                     continue
                 entry.update(state="running", started_at=clock.now())
                 kind, body, entry_id = entry["kind"], copy.deepcopy(entry["body"]), entry["id"]
+                tab = entry.get("tab")
                 self._save()
                 self._changed.notify_all()
             try:
-                answer = self._runner.run(entry_id, kind, body, self._keeper(entry_id))
+                with self.scope(tab):
+                    answer = self._runner.run(entry_id, kind, body, self._keeper(entry_id))
             except Exception as e:  # noqa: BLE001 -- handed to whoever waits, kept as text
                 with self._lock:
                     self._errors[entry_id] = e

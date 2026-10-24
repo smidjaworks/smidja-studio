@@ -44,6 +44,10 @@ written for from pictures; a video pipeline without one takes words written for 
   ... prompt" changes the row and the stage keeps the old one for "keep old". A row can compare its
   rounds in a table and match a reference picture.
 - **Export**: download `prompts.json` for forge-prompts and comfy-batch.
+- **Copy to tab ▾** (canvas 2026-10-24, D), in the list's head: the kept prompts go after another
+  generate tab's own (`POST /generate/tabs/{id}/prompts`), each row's second line saying what that
+  tab's pipeline wants of them (a start picture, lyrics); or *a new tab with these prompts…*, which
+  opens on its pipeline step. They stay in this tab too.
 - The prompts **place** in the rail (`panels/prompts_place.js`) shows the library on its own, as a
   full-width page: the saved prompts as a list beside the one picked (`panels/prompts_browser.js`),
   with its text (edit in place), tags, versions with the diff and restore (an edit keeps the earlier
@@ -62,8 +66,10 @@ written for from pictures; a video pipeline without one takes words written for 
   caption | lyrics tabs, with a strip that puts a `[section]` tag on its own line at the cursor.
 
 ## State
-- The batch: `prompts.json` in the project's `.asset-workbench/` (`prompts_stage.py`), including the
-  picture it was made from. Save records a `prompts` activity event.
+- The batch is the active generate tab's ([generate](generate.md), Tabs): the first tab's is
+  `prompts.json` in the project's `.asset-workbench/`, another's `tabs/<id>/prompts.json`
+  (`prompts_stage.py`), including the picture it was made from. Save records a `prompts` activity
+  event. A refine loop belongs to its tab's prompt (`tab` on the session) and runs as that tab's.
 - **Refine loops run on the server** (`services/refine_runner.py`, steps in `web/refine_steps.py`):
   they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
   to resume (without rendering again) or discard. State is `refine.json`. The page polls

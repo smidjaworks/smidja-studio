@@ -9,11 +9,15 @@ import { Segmented, SelectBox } from "../ui/components.js";
 import { Chip } from "../ui/chip.js";
 
 // `busy` narrows to renders whose border is not one flat colour (they key badly in edit).
-export const NO_SCOPE = { kept: "all", pipelines: [], run: null, busy: false };
+// `tab` narrows to the renders of one generate tab (null: every tab's).
+export const NO_SCOPE = { kept: "all", pipelines: [], run: null, busy: false, tab: null };
 
 export function isScoped(scope) {
-  return scope.kept !== "all" || scope.pipelines.length > 0 || scope.run !== null || !!scope.busy;
+  return scope.kept !== "all" || scope.pipelines.length > 0 || scope.run !== null || !!scope.busy || !!scope.tab;
 }
+
+// The generate tab a render was made in; one from before tabs is the first tab's.
+export const tabOf = (image) => image.tab || "1";
 
 // The run folder an image was rendered into (``run-20251008-162200``), from its file path.
 export function runOf(image) {
@@ -33,7 +37,8 @@ export function applyScope(images, scope, kept, busy = NO_BUSY) {
       (scope.kept === "all" || (scope.kept === "kept") === kept.has(image.id)) &&
       (scope.pipelines.length === 0 || scope.pipelines.includes(pipelineOf(image))) &&
       (scope.run === null || runOf(image) === scope.run) &&
-      (!scope.busy || busy.has(image.id))
+      (!scope.busy || busy.has(image.id)) &&
+      (!scope.tab || tabOf(image) === scope.tab)
   );
 }
 
@@ -151,7 +156,9 @@ export const KEPT = [
 
 // `showKept` is off where the keep marks are not known (the picture picker).
 // `busy` is the ids of renders with a busy background; with any, a chip narrows to them.
-export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy = NO_BUSY }) {
+// `tabs` ([{id, name}], the generate tabs that made any of them) narrows to one tab's renders
+// (canvas 2026-10-24, F); with one tab there is nothing to tell apart.
+export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy = NO_BUSY, tabs = [] }) {
   const pipelines = pipelinesOf(images);
   const runs = runsOf(images, kept);
   const labels = runLabels(runs);
@@ -169,6 +176,10 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy 
     <div class="fbar-row">
       ${showKept && html`<${Segmented} label="kept" value=${scope.kept} onChange=${(id) => onChange({ ...scope, kept: id })}
         options=${KEPT.map(([id, text]) => ({ value: id, label: html`${text} <span class="mono">${keptCount(id)}</span>` }))} />`}
+      ${tabs.length > 1 && html`<span class="fbar-sep"></span><${Segmented} label="generate tab" value=${scope.tab || "every"}
+        onChange=${(id) => onChange({ ...scope, tab: id === "every" ? null : id })}
+        options=${[{ value: "every", label: html`every tab <span class="mono">${images.length}</span>` },
+          ...tabs.map((t) => ({ value: t.id, label: html`${t.name} <span class="mono">${images.filter((image) => tabOf(image) === t.id).length}</span>` }))]} />`}
       ${pipelines.length > 1 && html`${showKept && html`<span class="fbar-sep"></span>`}<span class="hint">pipeline</span>
         ${pipelines.map(([name, count]) => html`<${Chip} key=${name} on=${scope.pipelines.includes(name)} count=${count}
           onClick=${() => togglePipeline(name)}>${name}<//>`)}`}

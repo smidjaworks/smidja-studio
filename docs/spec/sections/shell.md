@@ -21,6 +21,9 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   *levels* its areas are drawn as ([levels](level.md)); at its foot, apart from the making places, the
   *game* itself: disk, pipelines, footage sources ([game](game.md)). Every place belongs to the open game, so with
   no game open there is no rail and every address lands on the landing page.
+- **Generate tabs** over the stepper while a generate step is shown: run setups of the open
+  project, each its own pipeline and prompts; the pipeline, prompts and render steps are the active
+  tab's, and switching tabs draws them again for it (see [generate](generate.md), Tabs).
 - **Stepper** joined by hairlines, the half of the place shown: generate's (pipeline, prompts, render,
   gallery) or compose's (pick, edit, sheet, scene; the sheet step is pack and names the sheet's
   animations, see [animate](animate.md)). Each place numbers from 1. A step's id stays what the
@@ -110,7 +113,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   filters, the gallery's `?image=`). The path is the App's, the query is the page's. `?stage=` is an
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it,
   and so does `#/projects[/<id>]/workflow/<step id>`: it is respelled in place, keeping its query.
-- **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`,
+- **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
   `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
 - **The game's** `catalog.sqlite3` and `lineage-thumbs/`, in its `.asset-workbench/`: the catalog, the

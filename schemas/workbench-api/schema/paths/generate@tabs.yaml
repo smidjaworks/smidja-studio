@@ -1,0 +1,38 @@
+get:
+  tags:
+  - Tabs
+  summary: The generate place's tabs
+  operationId: getGenerateTabs
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tabs.yaml#/GenerateTabs
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+post:
+  tags:
+  - Tabs
+  summary: Open a new tab, blank or a copy of the active one, and make it active
+  operationId: newGenerateTab
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/tabs.yaml#/NewTabBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tabs.yaml#/GenerateTabs
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

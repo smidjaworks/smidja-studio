@@ -186,6 +186,13 @@ export const generate = {
   removeWorkflow: (ref) => sendJson("DELETE", `/generate/workflows${query({ ref })}`),
   pipeline: () => getJson("/generate/pipeline"),
   setPipeline: (pipeline) => sendJson("PUT", "/generate/pipeline", { pipeline }),
+  // The generate place's tabs, each its own pipeline and prompts; the steps act on the active one.
+  tabs: () => getJson("/generate/tabs"),
+  newTab: (start, { pipeline = null, prompts = null } = {}) => postJson("/generate/tabs", { start, pipeline, prompts }),
+  openTab: (id) => sendJson("PUT", "/generate/tabs/active", { id }),
+  closeTab: (id) => sendJson("DELETE", `/generate/tabs/${encodeURIComponent(id)}`),
+  reopenTab: (id) => postJson(`/generate/tabs/${encodeURIComponent(id)}/reopen`, {}),
+  copyPrompts: (id, prompts) => postJson(`/generate/tabs/${encodeURIComponent(id)}/prompts`, { prompts }),
   setKind: (ref, kind) => sendJson("PUT", "/generate/workflows/kind", { ref, kind }),
   params: (workflow) => getJson(`/generate/params${query({ workflow })}`),
   sources: (workflow) => getJson(`/generate/sources${query({ workflow })}`),
