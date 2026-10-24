@@ -9,6 +9,8 @@ import shutil
 import zipfile
 from pathlib import Path
 
+from workbench_core.jsonstore import write_atomic
+
 from .. import clock
 
 # What a file name made from a label or an id may not hold.
@@ -108,7 +110,7 @@ def export_folder(items: list[dict], folder: str | Path, *, source: str) -> dict
         shutil.copy2(item["file"], target / name)
         entries.append(_entry(name, item))
     manifest = _free(target, "manifest.json")
-    (target / manifest).write_text(_manifest(entries, skipped, source), encoding="utf-8")
+    write_atomic(target / manifest, _manifest(entries, skipped, source))
     return {
         "folder": str(target), "written": len(entries), "renamed": renamed,
         "manifest": manifest, "skipped": skipped,

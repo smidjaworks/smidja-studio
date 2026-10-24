@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response
 from ...services.lineage_service import LineageService
 from ..deps import get_lineage
 from ..imaging import image_response
-from ..wire import IMAGE_CACHE
+from ..wire import CONTENT_TYPES, IMAGE_CACHE
 
 router = APIRouter()
 
@@ -30,7 +30,7 @@ def history(
 def thumb(name: str, service: LineageService = Depends(get_lineage)) -> Response:
     """A snapshot taken when a link was made; it outlives the item it shows."""
     path = service.thumb(name)
-    media_type = "image/png" if path.suffix == ".png" else "image/jpeg"
+    media_type = CONTENT_TYPES.get(path.suffix.lower(), "image/jpeg")
     return FileResponse(path, media_type=media_type, headers={"Cache-Control": IMAGE_CACHE})
 
 

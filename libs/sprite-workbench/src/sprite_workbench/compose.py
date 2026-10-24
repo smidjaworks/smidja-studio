@@ -56,6 +56,7 @@ from typing import Protocol
 from PIL import Image
 
 from . import anchors as anchor_marks
+from .atomic import write_json
 
 FILE = "compose.json"
 IMAGE = "image:"
@@ -272,8 +273,7 @@ def write(path: str | Path, document: dict) -> None:
     if not document["layers"] and not document.get("base"):
         path.unlink(missing_ok=True)
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(_kept(document), indent=2), encoding="utf-8")
+    write_json(path, _kept(document))
 
 
 def _number(value: object, what: str, low: float, high: float, whole: bool = False) -> float:
@@ -949,7 +949,7 @@ class ComposeStage:
         kept = layers_file(document, base, layout)
         if self.sheet is not None:
             kept.update(sheet=self.sheet.name, animation=self.base_name(document))
-        sidecar.write_text(json.dumps(kept, indent=2), encoding="utf-8")
+        write_json(sidecar, kept)
         return {**manifest, "layers_file": str(sidecar)}
 
 

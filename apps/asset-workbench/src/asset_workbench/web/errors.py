@@ -22,6 +22,14 @@ from ..generate_stage import Busy
 from ..services.llm_service import LlmError
 
 
+def _missing(exc: KeyError) -> str:
+    """What a KeyError says to the page: its own words when it was raised with a sentence
+    ("no such area", "render 3 is no longer held"), else "no such item" -- a bare key (an id, a
+    set's name) means nothing to read on its own."""
+    said = exc.args[0] if exc.args and isinstance(exc.args[0], str) else ""
+    return said if said.startswith(("no ", "not ")) or " is " in said else "no such item"
+
+
 def install_handlers(app: FastAPI) -> None:
     install_stage_handlers(app)
 
@@ -52,7 +60,7 @@ def install_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(KeyError)
     async def _no_such(request: Request, exc: KeyError):
-        return JSONResponse({"error": "no such item"}, status_code=404)
+        return JSONResponse({"error": _missing(exc)}, status_code=404)
 
     @app.exception_handler(Exception)
     async def _bug(request: Request, exc: Exception):

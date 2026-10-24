@@ -146,10 +146,10 @@ def test_a_refused_save_says_why_in_the_one_error_shape(workbench):
         ("/catalog/characters/save", {"name": "x", "directions": 3}, 400, "directions must be one of"),
         ("/catalog/animations/save", {"character_id": character, "anim_type_id": t["idle"], "status": "done"}, 400, "status must be one of"),
         ("/catalog/animations/save", {"anim_type_id": t["idle"]}, 400, "belongs to a character or an asset"),
-        ("/catalog/animations/save", {"character_id": "nobody", "anim_type_id": t["idle"]}, 404, "no such item"),
+        ("/catalog/animations/save", {"character_id": "nobody", "anim_type_id": t["idle"]}, 404, "no such character"),
         ("/catalog/areas/save", {"kind": "level"}, 400, "needs a name"),
-        ("/catalog/characters/remove", {"id": "nobody"}, 404, "no such item"),
-        ("/catalog/layer-presets/apply", {"area_id": "a", "preset_id": "b"}, 404, "no such item"),
+        ("/catalog/characters/remove", {"id": "nobody"}, 404, "no such character"),
+        ("/catalog/layer-presets/apply", {"area_id": "a", "preset_id": "b"}, 404, "no such area"),
     ]
     for path, body, code, message in cases:
         status, answer = post_json(workbench.base, path, body)
@@ -424,8 +424,8 @@ def test_a_character_from_images_refuses_nothing_chosen_and_a_portrait_outside_t
     cases = [
         ({"name": "Mira"}, 400, "pick at least one image"),
         ({"name": "Mira", "render_ids": [images[0]["id"]], "portrait": 3}, 400, "portrait is one of"),
-        ({"name": "Mira", "render_ids": ["nope"]}, 404, "no such item"),
-        ({"name": "Mira", "library_ids": ["nope"]}, 404, "no such item"),
+        ({"name": "Mira", "render_ids": ["nope"]}, 404, "render nope is no longer held"),
+        ({"name": "Mira", "library_ids": ["nope"]}, 404, "no such image in the library: nope"),
         ({"name": " ", "render_ids": [images[0]["id"]]}, 400, "needs a name"),
     ]
     for body, code, message in cases:
@@ -669,7 +669,7 @@ def test_a_scene_is_refused_in_words(workbench):
         ({"character_id": "nobody", "name": "x"}, 404, "no such"),
         ({"id": scene["id"], "status": "done"}, 400, "status must be one of"),
         ({"id": scene["id"], "layers": [{}]}, 400, "a slot or has a label"),
-        ({"id": scene["id"], "layers": [{"animation_id": "nope"}]}, 404, "no such item"),
+        ({"id": scene["id"], "layers": [{"animation_id": "nope"}]}, 404, "no such animation"),
         ({"id": scene["id"], "cues": [{"at_ms": 5}]}, 400, "names a track or has a label"),
         ({"id": scene["id"], "cues": [{"label": "x", "at_ms": -1}]}, 400, "0 ms or later"),
         ({"id": scene["id"], "cues": [{"label": "x", "gain_db": 40}]}, 400, "between -60 and 24"),
@@ -792,7 +792,7 @@ def test_an_assignment_is_refused_in_words(workbench):
     files = _built_files(workbench)
     _, character, t = enemy(workbench)
     for body, code, why in (
-        ({"entry_id": "nope", "character_id": character, "anim_type_id": t["idle"]}, 404, "no such item"),
+        ({"entry_id": "nope", "character_id": character, "anim_type_id": t["idle"]}, 404, "no such entry in the library"),
         ({"entry_id": files["sheet"], "anim_type_id": t["idle"]}, 400, "a character or an asset"),
         ({"entry_id": files["sheet"], "character_id": character, "anim_type_id": t["idle"], "use": "still"}, 400, "only a sheet or an animation"),
         ({"entry_id": files["sheet"], "character_id": character, "anim_type_id": t["idle"], "directions": ["up"]}, 400, "is not one"),

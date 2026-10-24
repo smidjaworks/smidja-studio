@@ -23,6 +23,7 @@ from sprite_packer import export_path, write_exports
 from workbench_events import Animated, BuildEvent, Composed, Cutout, EventSink, Packed, Picked
 
 from ..animate import SUFFIX, animation_args
+from ..atomic import write_json
 from ..chain import Workbench
 from ..compose import ComposeStage
 
@@ -186,7 +187,7 @@ class SaveFlow:
             if engines:
                 renamed = {**atlas, "sheet": {**atlas["sheet"], "file": destination.name}}
                 write_exports(renamed, destination, engines)
-            atlas_file.write_text(json.dumps(atlas, indent=2), encoding="utf-8")
+            write_json(atlas_file, atlas)
         except (OSError, ValueError):
             pass  # the project's sheet holds the animations either way
 

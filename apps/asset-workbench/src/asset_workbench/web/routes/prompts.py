@@ -285,7 +285,6 @@ def from_sources(
             try:
                 file = resolve_reference(studio.folder, render_id[4:])
             except KeyError:
-                # A FileNotFoundError is a 404 that keeps its message (an HTTPException 404 reads "no such endpoint").
                 raise FileNotFoundError("a picture you chose is no longer stored in the project") from None
             images.append({"id": render_id, "prompt": "", "file": str(file)})
             continue
@@ -368,10 +367,7 @@ def edit(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
 @router.get("/prompts/export")
 def export(studio: Studio = Depends(get_studio)):
     """The batch as a prompts.json to download, for forge-prompts and comfy-batch."""
-    try:
-        manifest = studio.prompts.manifest()
-    except ValueError as e:
-        raise HTTPException(400, str(e)) from None
+    manifest = studio.prompts.manifest()
     return json_attachment(json.dumps(manifest, indent=2), "prompts.json")
 
 

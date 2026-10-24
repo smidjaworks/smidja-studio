@@ -106,7 +106,7 @@ ROUTERS = (
 NOT_CHANGES = (
     "/build/pack/layout", "/build/pack/preview", "/build/pack/snap-preview", "/build/pick/group",
     "/build/animate/plan", "/build/compose/plan", "/build/edit/resize", "/build/edit/size",
-    "/catalog/export/game/plan", "/settings/test",
+    "/catalog/export/game/plan", "/generate/palette/extract", "/levels/export/plan", "/settings/test",
 )
 
 

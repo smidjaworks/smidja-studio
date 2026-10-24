@@ -27,6 +27,7 @@ from sprite_workbench import anchors
 from sprite_packer import whole_sheet
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
+from workbench_core.jsonstore import write_atomic
 
 from .. import frameset
 from .catalog_assign import fps_of
@@ -324,6 +325,6 @@ def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | Non
             existing = {}
         if not isinstance(existing, dict):
             existing = {}
-        path.write_text(manifest_text(_manifest(existing, done, opts)), encoding="utf-8")
+        write_atomic(path, manifest_text(_manifest(existing, done, opts)))
         manifest = str(path)
     return {"written": written, "skipped": skipped, "manifest": manifest}
