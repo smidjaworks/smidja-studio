@@ -55,9 +55,9 @@ def test_a_render_sends_the_track_s_length_and_decode_to_their_nodes(workbench, 
     track.get_by_role("button", name="30 s").click()
     track.get_by_text("tiled decode", exact=True).click()
 
-    page.get_by_role("button", name=re.compile(r"^render \d+ tracks?$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ tracks?$")).click()
 
-    expect(page.get_by_role("button", name=re.compile(r"^render \d+ tracks?$"))).to_be_enabled(timeout=15000)
+    expect(page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ tracks?$"))).to_be_enabled(timeout=15000)
     graph = next(c.graphs[0] for c in clients if c.graphs)
     assert graph["37:13"]["inputs"]["max_duration"] == 30
     assert graph["37:43"]["inputs"]["switch"] is False

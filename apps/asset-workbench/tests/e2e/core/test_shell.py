@@ -113,7 +113,7 @@ def test_a_project_closed_from_its_tab_comes_back_from_the_open_menu(workbench, 
     assert meadow  # added again under a new id, from the folder it had
 
 
-def test_the_open_menu_is_only_in_projects(workbench, page):
+def test_the_open_menu_is_in_every_place(workbench, page):
     open_stage(page, workbench, "prompts")
     button = page.get_by_title("open a project")
     expect(button).to_be_visible()
@@ -125,7 +125,7 @@ def test_the_open_menu_is_only_in_projects(workbench, page):
     }""")
     page.locator(".places").get_by_role("button", name="catalog").click()
     expect(page.locator(".tabs .tab")).to_have_count(1)
-    expect(page.get_by_title("open a project")).to_have_count(0)
+    expect(page.get_by_title("open a project")).to_be_visible()
 
 
 @pytest.mark.allow_problems
@@ -151,36 +151,78 @@ def test_the_landing_page_shows_no_project_tabs_but_the_other_places_still_do(ba
     assert problems_beyond_no_project(page) == []
 
 
-def test_the_tabs_stay_in_every_place_lit_only_in_projects_and_going_back_finds_the_step_as_left(workbench, page):
+def test_the_tabs_stay_lit_in_every_place_and_going_back_finds_the_step_as_left(workbench, page):
     open_stage(page, workbench, "prompts")
     expect(page.locator(".tabs-bar")).to_be_visible()
     expect(page.locator(".tabs .tab.on")).to_have_count(1)
-    expect(page.locator(".place-projects")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".place-generate")).to_have_attribute("aria-current", "page")
 
     page.locator(".place-library").click()
-    expect(page.locator(".tabs-bar")).to_be_visible()
-    expect(page.locator(".tabs .tab.on")).to_have_count(0)
+    expect(page.locator(".tabs .tab.on")).to_have_count(1)
     expect(page.locator(".stepper")).to_have_count(0)
+    # The project's activity is there in every place, not only beside its steps.
+    expect(page.get_by_role("button", name=re.compile(r"^activity"))).to_be_visible()
 
     page.locator(".place-prompts").click()
-    expect(page.locator(".tabs-bar")).to_be_visible()
-    expect(page.locator(".tabs .tab.on")).to_have_count(0)
+    expect(page.locator(".tabs .tab.on")).to_have_count(1)
     expect(page.locator(".place-prompts")).to_have_attribute("aria-current", "page")
 
-    page.locator(".place-projects").click()
-    expect(page.locator(".tabs .tab.on")).to_have_count(1)
+    page.locator(".place-generate").click()
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
 
 
-def test_choosing_a_tab_from_the_library_goes_back_to_that_projects_steps(workbench, page):
+def test_choosing_a_tab_keeps_the_place_shown(workbench, page, tmp_path):
+    other = add_project(workbench, tmp_path / "meadow")
+    post_json(workbench.base, "/projects/open", {"id": get_json(workbench.base, "/projects.json")["entries"][0]["id"]})
     open_stage(page, workbench, "prompts")
     page.locator(".place-library").click()
     expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
 
-    page.locator(".tabs .tab").first.click()
-    expect(page.locator(".place-projects")).to_have_attribute("aria-current", "page")
-    expect(page.locator(".tabs .tab").first).to_have_class(re.compile(r"\bon\b"))
+    tab(page, "meadow").click()
+    expect(tab(page, "meadow")).to_have_class(re.compile(r"\bon\b"))
+    expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
+    assert next(e for e in get_json(workbench.base, "/projects.json")["entries"] if e["id"] == other)["is_active"]
+
+
+def test_generate_and_compose_each_show_their_half_of_the_steps_and_come_back_to_the_step_left(workbench, page):
+    open_stage(page, workbench, "prompts")
+    stages = page.get_by_role("navigation", name="stages")
+    expect(stages.locator(".step-group")).to_have_text("generate")
+    expect(stages.locator(".step .step-name")).to_have_text(["pipeline", "prompts", "render", "gallery"])
+    expect(page).to_have_url(re.compile(r"#/projects/(?:[^/]+/)?generate/prompts$"))
+
+    page.locator(".place-compose").click()
+    expect(page.locator(".place-compose")).to_have_attribute("aria-current", "page")
+    expect(stages.locator(".step-group")).to_have_text("compose")
+    expect(stages.locator(".step .step-name")).to_have_text(["pick", "edit", "sheet", "scene"])
+    expect(page.locator(".step.on .step-name")).to_have_text("pick")
+    expect(page).to_have_url(re.compile(r"#/projects/(?:[^/]+/)?compose/pick$"))
+
+    page.locator(".place-generate").click()
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+
+
+def test_generate_ends_on_a_hand_off_to_compose_that_counts_the_sets_waiting(workbench, page):
+    from e2e.conftest import rendered
+    ids = rendered(workbench)
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:3], "name": "deer-walk"})
+    open_stage(page, workbench, "gallery")
+    handoff = page.locator(".step-handoff")
+    expect(handoff).to_contain_text("1 frame set waiting")
+    expect(page.locator(".place-compose .place-badge")).to_have_text("1")
+
+    handoff.click()
+    expect(page.locator(".place-compose")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".step.on .step-name")).to_have_text("pick")
+
+
+def test_old_workflow_links_and_the_old_step_names_still_open_their_step(workbench, page):
+    page.goto(f"{workbench.base}/#/projects/workflow/prompts")
+    expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+    page.goto(f"{workbench.base}/#/projects/compose")
+    expect(page.locator(".step.on .step-name")).to_have_text("pick")
+    page.goto(f"{workbench.base}/#/projects/compose/compose")
+    expect(page.locator(".step.on .step-name")).to_have_text("scene")
 
 
 def test_the_tabs_span_the_window_between_the_title_bar_and_the_rail(workbench, page):

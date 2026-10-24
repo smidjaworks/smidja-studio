@@ -78,23 +78,27 @@ footer. Cancel leaves the page as it was. The landing page's two doors open the 
 Closing a tab forgets the project from the tabs, never its folder.
 
 The project tabs run across the window under the title bar. Below them, a rail down the left
-edge picks the **place**: **projects** (the steps and the activity bar), the **library** of
-everything saved, **prompts**, and the **catalog**. The tabs stay up in every place but are only
-lit in projects; choosing one goes back to that project's steps. The other three places are shared
+edge picks the **place**: **generate** (pipeline, prompts, render, gallery) and **compose** (pick,
+edit, sheet, scene), the open project's steps in two halves, then the **library** of everything
+saved, **prompts**, and the **catalog**. Generate ends on an **on to compose** button, and compose
+shows how many frame sets wait for a pick. The open project's tab and its activity button stay lit
+in every place; choosing another tab keeps the place. The library, prompts and catalog are shared
 by every project and work with none open.
 
 The address follows the page, so a reload, Back or a pasted link lands where you were:
 
 | Address                                                 | Page                                      |
 | ------------------------------------------------------- | ----------------------------------------- |
-| `#/projects/<id>/workflow/<step>`                       | a project's make or build step            |
+| `#/projects/<id>/generate/<step>`                       | a step of generate (`render` and so on)   |
+| `#/projects/<id>/compose/<step>`                        | a step of compose (`pick` ... `scene`)    |
 | `#/catalog/<tab>`                                       | the catalog, on a tab                     |
-| `#/projects/<id>/workflow/gallery?image=<id>`           | the gallery with an image open            |
+| `#/projects/<id>/generate/gallery?image=<id>`           | the gallery with an image open            |
 | `#/library?kind=&q=&project=&sort=&missing=1&item=<id>` | the library, filtered, with an image open |
 | `#/prompts`                                             | the prompts place                         |
 
 The older forms without `<id>` open the active project, an unknown `<id>` is ignored, and `?stage=<step>`
-still works as a way in. A link from when the catalog was a project's view (`#/projects/<id>/catalog/<tab>`)
+still works as a way in. `#/projects/<id>/workflow/<step>` from before generate and compose opens the
+same step. A link from when the catalog was a project's view (`#/projects/<id>/catalog/<tab>`)
 opens the catalog on that tab. Opening an image pushes a history entry (Back closes it); typing in a filter does not.
 
 ## The four stages
@@ -552,8 +556,8 @@ travel into the library entry when you save, and can be changed there too. Libra
 entries saved before this simply read as unmarked.
 
 The **library** place on the rail opens every image ever saved, from any
-project, as a page of its own. It works with no project open; pick **projects** on the
-rail to go back. A search box matches prompts, tags and project
+project, as a page of its own. It works with no project open; pick **generate** or
+**compose** on the rail to go back. A search box matches prompts, tags and project
 names; a project select and a sort (newest, oldest, starred first) narrow the list;
 a **file missing** toggle appears only when a saved file is no longer on disk, and
 those tiles are dimmed and labelled. The star and tag bar, the bulk bar and the
@@ -566,9 +570,9 @@ library index); pipeline just chooses what the later stages work on.
 
 ### The build half
 
-Renders become sprites without leaving the project. The stepper has two halves
-joined at one seam: **make** (pipeline, prompts, generate, gallery) and
-**build** (pick, edit, pack, animate, compose). The build steps are sprite-workbench's own
+Renders become sprites without leaving the project. The steps are two places on the
+rail: **generate** (pipeline, prompts, render, gallery) and **compose** (pick, edit, sheet,
+scene). The build steps are sprite-workbench's own
 pages, mounted in this one. They need a frame set, but not the make half: with
 none, each opens a start page with three doors (see **Import frames** below).
 The set bar over them names the open set. **+ import…** brings frames in from outside (the

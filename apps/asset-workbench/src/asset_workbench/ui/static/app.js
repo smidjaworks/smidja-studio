@@ -18,7 +18,7 @@ import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
 import { MenuButton } from "./ui/components.js";
-import { IconCheck, IconChevronDown, IconClock, IconGear, IconMoon, IconPause, IconPlay, IconPlus, IconTerminal, IconX } from "./ui/icons.js";
+import { IconCheck, IconChevronDown, IconClock, IconGear, IconLayers, IconMoon, IconPause, IconPlay, IconPlus, IconTerminal, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { LogDock, useLogErrors } from "./panels/log.js";
@@ -46,23 +46,30 @@ import { useKeys } from "./lib/keys.js";
 import { useCommands } from "./lib/commands.js";
 import { Loading } from "./ui/empty.js";
 
-// The chain has two halves, joined at one seam: make (prompts to renders) and
-// build (frames to a sheet and its animations, sprite-workbench's own pages). A build step's
-// `event` is the activity event that says it has been saved for a frame set. What each
-// make step draws is `makeViews` in App; the build steps are one BuildStage.
+// The chain has two halves, each a place of the rail: make is *generate* (prompts to renders)
+// and build is *compose* (frames to a sheet and its animations, sprite-workbench's own pages).
+// A step's id is what the server and the stages call it; its name is what the stepper and the
+// address say (the generate step reads "render" and the compose step "scene", so no place holds
+// a step of its own name). A build step's `event` is the activity event that says it has been
+// saved for a frame set. What each make step draws is `makeViews` in App; the build steps are
+// one BuildStage.
 const STEPS = [
   { id: "pipeline", name: "pipeline", half: "make" },
   { id: "prompts", name: "prompts", half: "make" },
-  { id: "generate", name: "generate", half: "make" },
+  { id: "generate", name: "render", half: "make" },
   { id: "gallery", name: "gallery", half: "make" },
   { id: "pick", name: "pick", half: "build", event: "picked" },
   { id: "edit", name: "edit", half: "build", event: "cutout" },
   // The sheet step packs the frames and names the animations the sheet carries.
   { id: "pack", name: "sheet", half: "build", event: "packed" },
-  { id: "compose", name: "compose", half: "build", event: "composed" },
+  { id: "compose", name: "scene", half: "build", event: "composed" },
 ];
 const MAKE_STEPS = STEPS.filter((s) => s.half === "make");
 const BUILD_STEPS = STEPS.filter((s) => s.half === "build");
+// The rail's place for each half, and back.
+const PLACE_OF = { make: "generate", build: "compose" };
+const HALF_OF_PLACE = { generate: "make", compose: "build" };
+const halfOf = (id) => (id === "animate" ? "build" : STEPS.find((s) => s.id === id)?.half ?? null);
 // "animate" was a step of its own; asked for, it opens the sheet step on its animations.
 const STEP_NAMES = [...STEPS.map((s) => s.id), "animate"];
 const BUILD_NAMES = BUILD_STEPS.map((s) => s.id);
@@ -130,7 +137,8 @@ const TAB_NAMES = TABS.map(([id]) => id);
 const INITIAL_ROUTE = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
 const ASKED_STAGE = STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : null;
 // The hash's step is for the project the page was reloaded on, once; ?stage= is for every project.
-const HASH_STAGE = INITIAL_ROUTE?.stage || null;
+// A hash naming compose without a step opens it on pick.
+const HASH_STAGE = INITIAL_ROUTE?.stage || (INITIAL_ROUTE?.half === "build" ? "pick" : null);
 
 // Where a project that was set up before should open: the first step it has not finished.
 export function resumeStage({ studio, pipeline, buildOnly }) {
@@ -141,19 +149,22 @@ export function resumeStage({ studio, pipeline, buildOnly }) {
   return pipeline ? "prompts" : "pipeline";
 }
 
-// The chain as numbered steps joined by hairlines: the current one filled, a
-// step that has left evidence ticked, the rest numbers. `disabled` names steps
-// that cannot be visited yet.
-function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = new Set() }) {
-  const group = (steps, first) =>
-    steps.map(
+// One half of the chain, the steps of the place shown, as numbered steps joined by hairlines:
+// the current one filled, a step that has left evidence ticked, the rest numbers. `disabled`
+// names steps that cannot be visited yet. Generate ends on a hand-off to compose (`handoff`:
+// what waits there), so the two places still read as one chain.
+function Stepper({ half, active, done, disabled, onStep, why, notes = {}, attention = new Set(), handoff = null }) {
+  const steps = half === "make" ? MAKE_STEPS : BUILD_STEPS;
+  return html`<nav class="stepper" aria-label="stages">
+    <span class=${"step-group " + half}><i></i>${PLACE_OF[half]}</span>
+    ${steps.map(
       (s, i) => html`<div class="step-slot" key=${s.id}>
         <button class=${"step" + (s.id === active ? " on" : "") + (done.has(s.id) ? " done" : "") + (attention.has(s.id) ? " attention" : "")}
           aria-current=${s.id === active ? "step" : undefined}
           title=${disabled.has(s.id) ? (why && why[s.id]) || "" : ""}
           disabled=${disabled.has(s.id)} onClick=${() => onStep(s.id)}>
           <span class="step-dot">
-            ${attention.has(s.id) ? "!" : done.has(s.id) && s.id !== active ? html`<${IconCheck} size=${12} />` : first + i + 1}
+            ${attention.has(s.id) ? "!" : done.has(s.id) && s.id !== active ? html`<${IconCheck} size=${12} />` : i + 1}
           </span>
           <span class="step-text">
             <span class="step-name">${s.name}</span>
@@ -162,13 +173,15 @@ function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = 
         </button>
         ${i < steps.length - 1 && html`<span class="step-link"></span>`}
       </div>`
-    );
-  return html`<nav class="stepper" aria-label="stages">
-    <span class="step-group make"><i></i>make</span>
-    ${group(MAKE_STEPS, 0)}
-    <span class="step-seam" role="separator"></span>
-    <span class="step-group build"><i></i>build</span>
-    ${group(BUILD_STEPS, MAKE_STEPS.length)}
+    )}
+    ${handoff && html`<span class="step-link handoff-link"></span>
+      <button class="step-handoff" title="go on to compose" onClick=${handoff.onClick}>
+        <${IconLayers} size=${15} />
+        <span class="step-text">
+          <span class="step-name">on to compose</span>
+          <span class="step-note">${handoff.note}</span>
+        </span>
+      </button>`}
   </nav>`;
 }
 
@@ -181,7 +194,8 @@ function App() {
   const [settings, setSettings] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState(null);
-  // The rail's places. Only projects has steps; the library, the prompts and the catalog
+  // The rail's places. "projects" stands for generate and compose, the open project's steps:
+  // which of the two is lit follows the step shown. The library, the prompts and the catalog
   // are shared by every project and open with one or without.
   const [place, setPlace] = useState(INITIAL_ROUTE?.place ?? "projects");
   const catalogOpen = place === "catalog";
@@ -235,7 +249,7 @@ function App() {
   const jumpFromActivity = (stageName) => {
     if (!pinned) hideActivity();
     if (stageName === "library") setLibraryOpen(true);
-    else setStage(activeId, stageName);
+    else { setPlace("projects"); setStage(activeId, stageName); }
   };
   const closeActivity = () => { if (pinned) setPin(false); else hideActivity(); };
   const { job: liveJob } = useLiveJob();
@@ -401,9 +415,17 @@ function App() {
     if (!projectSettled || (inProjects && !stage)) return;
     const hash = formatRoute({
       place, projectId: inProjects ? listedActive : null, stage, tab: catalogOpen ? catalog.tab : null,
+      half: halfOf(stage),
     });
     if (hashPath(location.hash) !== hash.slice(1)) {
-      history[routeWritten.current ? "pushState" : "replaceState"](null, "", hash);
+      // An older spelling of the place shown (a workflow link) is only respelled: its query stays.
+      const now = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
+      const respelled = now && now.place === place &&
+        (place !== "projects" || ((!now.stage || now.stage === stage) && (!now.projectId || now.projectId === listedActive))) &&
+        (place !== "catalog" || !now.tab || now.tab === catalog.tab);
+      const query = location.hash.includes("?") ? location.hash.slice(location.hash.indexOf("?")) : "";
+      if (respelled) history.replaceState(history.state, "", hash + query);
+      else history[routeWritten.current ? "pushState" : "replaceState"](null, "", hash);
     }
     routeWritten.current = true;
     if (pendingParams.current) {
@@ -420,7 +442,8 @@ function App() {
       // A change of the query alone (the lightbox, Back from it) is the page's own business.
       const same = route.place === place &&
         (route.place !== "catalog" || !route.tab || route.tab === catalog.tab) &&
-        (route.place !== "projects" || (target === activeId && (!route.stage || route.stage === stage)));
+        (route.place !== "projects" || (target === activeId &&
+          (route.stage ? route.stage === stage : !route.half || route.half === halfOf(stage))));
       if (same) return;
       setPlace(route.place);
       if (route.place === "catalog" && route.tab) catalog.setTab(route.tab);
@@ -428,6 +451,7 @@ function App() {
       // Setting the step here would be overwritten by openEntry's stale copy of it, so it goes along.
       if (target !== activeId) openEntry(target, route.stage);
       else if (route.stage) setStage(target, route.stage);
+      else if (route.half) goPlace(PLACE_OF[route.half]);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -443,13 +467,33 @@ function App() {
       .catch(() => setPipelineKind(null));
   }, [studio && studio.folder, activePipeline, version]);
 
+  // The step each half was last on, per project, so generate and compose on the rail go back to it.
+  const lastStep = useRef({});
+  useEffect(() => {
+    const half = halfOf(stage);
+    if (activeId && half) lastStep.current[activeId] = { ...lastStep.current[activeId], [half]: stage };
+  }, [activeId, stage]);
+  // A place of the rail chosen. Generate and compose show the project's steps, on the step that
+  // half was last on: compose starts on pick, generate where the project would resume.
+  const goPlace = (id) => {
+    const half = HALF_OF_PLACE[id];
+    if (!half) { setPlace(id); return; }
+    setPlace("projects");
+    if (!activeId || halfOf(stage) === half) return;
+    const last = lastStep.current[activeId]?.[half];
+    setStage(activeId, last || (half === "build" ? "pick" : resumeStage({ studio, pipeline: activePipeline, buildOnly: false })));
+  };
+
   const setPipeline = (ref) => {
     setPipelineById((m) => ({ ...m, [activeId]: ref }));
     api.generate.setPipeline(ref).catch((error) => showBanner(error, true));
   };
 
-  function landOn(data, id, name) {
-    setLibraryOpen(false);
+  // `keepPlace` stays in the place shown (a tab chosen); otherwise the project's steps come up.
+  function landOn(data, id, name, keepPlace = false) {
+    if (!keepPlace) setLibraryOpen(false);
+    // Marked active at once, so the list read before the open never shows it as a second, unlisted tab.
+    if (id !== CLI_ID) setEntries((list) => list.map((e) => ({ ...e, is_active: e.id === id })));
     setStudio(data);
     setHasFolder(true);
     setOpenAsk(null);
@@ -458,10 +502,10 @@ function App() {
   }
 
   // `name` is a step asked for by the address; it wins over the one the project was last on.
-  function openEntry(id, name) {
+  function openEntry(id, name, keepPlace = false) {
     api.projects
       .open(id)
-      .then((data) => landOn(data, id, name ?? stageById[id]))
+      .then((data) => landOn(data, id, name ?? stageById[id], keepPlace))
       .catch((e) => showBanner(e, true));
   }
 
@@ -565,9 +609,9 @@ function App() {
       .catch((e) => showBanner(e, true));
   }
 
+  // A tab keeps the place shown: every place is the open project's.
   function selectTab(id) {
-    setLibraryOpen(false);
-    if (id !== activeId) openEntry(id);
+    if (id !== activeId) openEntry(id, undefined, true);
   }
 
   // `intent` is "frames" when the footage door (or the menu's frames item) was used.
@@ -608,7 +652,10 @@ function App() {
   const showEmpty = hasFolder === false;
   // The landing page lists the projects itself, so tabs above it would only repeat it.
   const onLanding = inProjects && showEmpty;
-  const activeTab = !inProjects ? null : activeId;
+  const activeTab = activeId;
+  // Which of the rail's places is lit: generate or compose by the step shown, none on the landing.
+  const half = halfOf(stage);
+  const railPlace = inProjects ? (showProject && half ? PLACE_OF[half] : null) : place;
 
   const s = studio ? studio.stages : {};
   const activeSet = studio?.build?.active ?? null;
@@ -644,6 +691,22 @@ function App() {
   // A step that needs a look: the last render left images that failed.
   const attention = new Set(failedImages > 0 ? ["generate"] : []);
 
+  // What waits in compose: frame sets no pick has been saved for yet. The log read is the latest
+  // events only, so when it is full a set older than its oldest event is not counted.
+  const sets = studio?.build?.sets || [];
+  const oldestEvent = events.length >= 50 ? Date.parse(events[events.length - 1].at) : -Infinity;
+  const waiting = sets.filter((x) => !events.some((e) => e.kind === "picked" && e.set === x.name) &&
+    (oldestEvent === -Infinity || Date.parse(x.updated || x.created || "") >= oldestEvent));
+  const badges = waiting.length
+    ? { compose: { count: waiting.length, title: `${plural(waiting.length, "frame set")} not picked yet` } }
+    : {};
+  const handoff = {
+    note: waiting.length ? `${plural(waiting.length, "frame set")} waiting`
+      : activeFrames ? `${activeSet} · ${plural(activeFrames.count, "frame")}`
+      : "no frame sets yet",
+    onClick: () => goPlace("compose"),
+  };
+
   // The guided chain: a step the project is not ready for is not clickable.
   // Generate needs a pipeline and saved prompts; gallery needs renders; the
   // build steps need a frame set, which the gallery's "build sprites" makes.
@@ -661,16 +724,16 @@ function App() {
   // What the palette can do from anywhere: the places, the open project's steps, the app's own
   // switches and every settings tab.
   useCommands("places", PLACES.map((p) => ({
-    id: p.id, label: p.label, detail: p.title, run: () => setPlace(p.id),
+    id: p.id, label: p.label, detail: p.title, run: () => goPlace(p.id),
   })).concat(TABS.map(([id, name]) => ({
     id: "catalog:" + id, label: `catalog › ${name.toLowerCase()}`, detail: "catalog",
     run: () => { catalog.setTab(id); setPlace("catalog"); },
   }))));
   useCommands(studio ? `in ${folderName(studio.folder)}` : "project", showProject ? STEPS.map((step) => ({
-    id: step.id, label: `go to ${step.name}`, detail: `${step.half} step`,
+    id: step.id, label: `go to ${step.name}`, detail: `${PLACE_OF[step.half]} step`,
     disabled: blocked.has(step.id),
     run: () => { setPlace("projects"); setStage(activeId, step.id); },
-  })).concat(inProjects ? [{ id: "activity", label: shown ? "close activity" : "show activity", detail: "title bar", run: toggleActivity }] : []) : []);
+  })).concat([{ id: "activity", label: shown ? "close activity" : "show activity", detail: "title bar", run: toggleActivity }]) : []);
   useCommands("app", [
     { id: "open", label: "open a folder…", detail: "a folder becomes a project", run: () => addProject("idea") },
     { id: "frames", label: "start from frames or video…", detail: "skip the make steps", run: () => addProject("frames") },
@@ -747,7 +810,7 @@ function App() {
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
         <${JobsPill} />
-        ${showProject && inProjects &&
+        ${showProject &&
         html`<button class=${"activity-btn" + (shown ? " on" : "")} aria-pressed=${shown}
           title=${pinned ? "unpin the activity bar" : "recent activity"}
           aria-label=${"activity" + (unseen ? `, ${unseen} new` : "") + (liveJob ? ", a job is running" : "")}
@@ -808,19 +871,19 @@ function App() {
               </button>
             </span>`
           )}
-          ${inProjects && html`<${MenuButton} className="tab-open" title="open a project"
+          <${MenuButton} className="tab-open" title="open a project"
             label=${html`<${IconPlus} size=${14} /> open <${IconChevronDown} size=${12} />`}
-            items=${openItems} onPick=${pickOpen} />`}
+            items=${openItems} onPick=${pickOpen} />
         </div>
       </div>`}
 
       <div class="shell-body">
-      <${PlacesRail} place=${place} onPlace=${setPlace} />
+      <${PlacesRail} place=${railPlace} onPlace=${goPlace} badges=${badges} />
       <div class="shell-col">
 
       ${inProjects && showProject &&
-      html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
-        onStep=${(name) => setStage(activeId, name)} />`}
+      html`<${Stepper} half=${half || "make"} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
+        handoff=${half === "build" ? null : handoff} onStep=${(name) => setStage(activeId, name)} />`}
       ${catalogOpen && html`<nav class="cat-nav" aria-label="catalog"><${CatalogTabs} catalog=${catalog} /></nav>`}
 
       ${inProjects && showProject && leftOver.length > 0 &&
@@ -841,7 +904,7 @@ function App() {
         <div class="work-main">
         ${(placeViews[place] || placeViews.projects)()}
         </div>
-        ${showProject && inProjects && pinned && html`
+        ${showProject && pinned && html`
           <${ActivityRail} version=${version} pinned=${pinned}
             onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
             onJump=${(stageName) => jumpFromActivity(stageName)} />`}
@@ -849,7 +912,7 @@ function App() {
       ${showLog && logOpen && html`<${LogDock} project=${studio?.folder ?? null} onClose=${() => setLogOpen(false)} />`}
       </div>
       </div>
-      ${showProject && inProjects && !pinned && activityOpen && html`
+      ${showProject && !pinned && activityOpen && html`
         <div class=${"rail-layer" + (leaving ? " leaving" : "")}>
           <div class="rail-scrim" onClick=${closeActivity}></div>
           <${ActivityRail} version=${version} pinned=${pinned}

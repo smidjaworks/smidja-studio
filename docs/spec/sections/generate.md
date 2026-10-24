@@ -1,4 +1,7 @@
-# Generate (pipeline and generate steps)
+# Generate (pipeline and render steps)
+
+The steps of the rail's *generate* place; the render step's id is still `generate` (the stepper and the
+address name it "render", see [shell](shell.md)).
 
 ## Purpose
 Pick the ComfyUI pipeline a project renders with, then queue every prompt through it and watch the

@@ -96,7 +96,7 @@ def test_a_video_pipeline_without_a_start_frame_takes_words_written_as_clips(wor
     expect(page.get_by_text("anchor: the subject and what happens")).to_be_visible()
     expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("h3"))
     page.locator("textarea").first.fill("a fox girl runs through snow")
-    expect(page.get_by_role("button", name="generate", exact=True)).to_be_enabled()
+    expect(page.get_by_role("main").get_by_role("button", name="generate", exact=True)).to_be_enabled()
 
 
 def test_choosing_pictures_shows_the_prompt_each_was_made_from(workbench, page, tmp_path):

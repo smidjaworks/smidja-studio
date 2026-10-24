@@ -32,7 +32,7 @@ def test_a_render_that_has_to_wait_is_kept_in_the_servers_line_until_it_starts(w
     reached, release = hold_comfy(workbench)
 
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=RENDER).click()
+    page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
     # The first render has the line; this one waits behind it, on the server.
     page.get_by_role("button", name="queue ").click()
@@ -51,7 +51,7 @@ def test_a_waiting_render_can_be_taken_off_the_line(workbench, page):
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench)
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=RENDER).click()
+    page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
     page.get_by_role("button", name="queue ").click()
     expect(page.locator(".wrow")).to_have_count(1)
@@ -68,7 +68,7 @@ def test_a_render_keeps_going_through_a_reload_and_the_page_finds_it_again(workb
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench)
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=RENDER).click()
+    page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
 
     page.reload()
@@ -87,7 +87,7 @@ def test_pause_holds_the_render_after_its_image_and_resume_finishes_it(workbench
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench, at=2)
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=RENDER).click()
+    page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
 
     page.locator(".job").get_by_role("button", name="pause").click()
@@ -107,7 +107,7 @@ def test_the_title_bar_pill_on_another_stage_shows_a_paused_render_and_resumes_i
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench, at=2)
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=RENDER).click()
+    page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
     page.locator(".job").get_by_role("button", name="pause").click()
     release.set()
@@ -139,7 +139,7 @@ def test_stop_interrupts_the_image_comfyui_is_on_and_offers_the_rest_again(workb
 
     workbench.fakes.comfy = keep
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=RENDER).click()
+    page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
 
     page.locator(".job").get_by_role("button", name=re.compile("^stop")).first.click()
@@ -165,7 +165,7 @@ def test_stop_after_this_image_from_the_menu_lets_it_finish(workbench, page):
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench, at=2)
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=RENDER).click()
+    page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
 
     page.get_by_role("button", name="more ways to stop").click()
@@ -185,7 +185,7 @@ def test_a_prompt_can_be_paused_while_the_others_go_on_and_then_resumed(workbenc
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench, at=1)
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=RENDER).click()
+    page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
 
     page.get_by_role("button", name="pause prompt 2").click()
@@ -208,7 +208,7 @@ def test_a_stopped_prompt_renders_nothing_more_and_the_rest_go_on(workbench, pag
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench, at=1)
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=RENDER).click()
+    page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
 
     page.get_by_role("button", name="stop prompt 3").click()

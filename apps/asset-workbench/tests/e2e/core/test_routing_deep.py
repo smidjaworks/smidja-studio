@@ -26,9 +26,9 @@ def test_the_address_names_the_active_project_and_opening_it_from_a_link_switche
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
     open_stage(page, workbench, "prompts")
-    page.wait_for_url(re.compile(rf"#/projects/{first}/workflow/prompts$"))
+    page.wait_for_url(re.compile(rf"#/projects/{first}/generate/prompts$"))
 
-    page.goto(f"{workbench.base}/#/projects/{second}/workflow/pipeline")
+    page.goto(f"{workbench.base}/#/projects/{second}/generate/pipeline")
 
     def active():
         return next(e["id"] for e in get_json(workbench.base, "/projects.json")["entries"] if e["is_active"])
@@ -40,7 +40,7 @@ def test_the_address_names_the_active_project_and_opening_it_from_a_link_switche
         page.wait_for_timeout(100)
     assert active() == second
     page.wait_for_timeout(300)
-    assert page.url.endswith(f"#/projects/{second}/workflow/pipeline")
+    assert page.url.endswith(f"#/projects/{second}/generate/pipeline")
 
 
 @pytest.mark.parametrize(
@@ -102,23 +102,23 @@ def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
     open_stage(page, workbench, "gallery")
-    page.wait_for_url(re.compile(rf"#/projects/{first}/workflow/gallery$"))
-    page.goto(f"{workbench.base}/#/projects/{second}/workflow/pipeline")
-    page.wait_for_url(re.compile(rf"#/projects/{second}/workflow/pipeline$"))
+    page.wait_for_url(re.compile(rf"#/projects/{first}/generate/gallery$"))
+    page.goto(f"{workbench.base}/#/projects/{second}/generate/pipeline")
+    page.wait_for_url(re.compile(rf"#/projects/{second}/generate/pipeline$"))
     expect(current_step(page)).to_have_text("pipeline")
 
-    page.goto(f"{workbench.base}/#/projects/{first}/workflow/prompts")
+    page.goto(f"{workbench.base}/#/projects/{first}/generate/prompts")
 
     expect(current_step(page)).to_have_text("prompts")
     page.wait_for_timeout(300)
-    assert page.url.endswith(f"#/projects/{first}/workflow/prompts")
+    assert page.url.endswith(f"#/projects/{first}/generate/prompts")
 
 
 def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next_one_opened(workbench, page, tmp_path):
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
-    page.goto(f"{workbench.base}/#/projects/{first}/workflow/generate")
-    expect(current_step(page)).to_have_text("generate")
+    page.goto(f"{workbench.base}/#/projects/{first}/generate/render")
+    expect(current_step(page)).to_have_text("render")
 
     page.locator(".tab", has_text="two").first.click()
 

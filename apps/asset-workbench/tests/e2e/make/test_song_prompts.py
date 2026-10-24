@@ -37,7 +37,7 @@ def test_a_music_pipeline_writes_songs_in_the_mode_chosen(workbench, page, tmp_p
     page.get_by_label("the song: what it is for, its mood, its voice").fill("a boss theme")
     page.get_by_role("group", name="what the writer is given").get_by_role("button", name="instrumental").click()
     page.get_by_label("how many").fill("1")
-    page.get_by_role("button", name="generate", exact=True).click()
+    page.get_by_role("main").get_by_role("button", name="generate", exact=True).click()
 
     row = page.locator(".prow").first
     expect(row.locator(".ptext")).to_have_text("A driving boss theme, pure instrumental.")

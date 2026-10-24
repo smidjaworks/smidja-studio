@@ -44,14 +44,13 @@ def test_the_catalog_is_a_place_in_the_rail_whose_tabs_sit_where_the_steps_were(
     expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
     expect(catalog_row).to_be_visible()
     expect(steps).to_have_count(0)
-    expect(page.get_by_role("button", name="activity")).to_have_count(0)
     expect(page.get_by_role("heading", name="No characters yet")).to_be_visible()
-    # A row of its own height in the steps' place, and no project tab is lit.
+    # A row of its own height in the steps' place; the project's tab stays lit.
     assert catalog_row.bounding_box()["y"] == row["y"] and catalog_row.bounding_box()["height"] == row["height"]
     expect(page.locator(".cat-tabs")).to_have_count(1)
-    expect(page.locator(".tabs .tab.on")).to_have_count(0)
+    expect(page.locator(".tabs .tab.on")).to_have_count(1)
 
-    page.locator(".place-projects").click()
+    page.locator(".place-generate").click()
     expect(steps).to_be_visible()
     expect(page.locator(".cat-view")).to_have_count(0)
 

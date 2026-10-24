@@ -12,18 +12,26 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;
   right-hand actions in scope groups (option A): activity, the log (only when settings › log turns
   it on; see [log](log.md)), ComfyUI status, then dark mode (the moon) and settings.
-  Choosing a project tab returns to projects; the tabs stay up in the library, prompts and catalog.
-- **Places rail** down the left edge (`panels/places.js`): *projects* (with its steps), the *frame
+  The open project's tab is lit in every place, and so is its activity button; choosing another tab
+  opens that project and keeps the place shown.
+- **Places rail** down the left edge (`panels/places.js`): *generate* and *compose* (the open
+  project's steps, one half each; compose carries a count of the frame sets no pick was saved for,
+  read from the latest events), the *frame
   sets* of every project ([frame sets](framesets.md)), the *library* of saved images, the *prompts*
   saved from any project, the *catalog* of what the game needs, and the *levels* its areas are drawn
   as ([levels](level.md)).
-- **Stepper** joined by hairlines: **make** (pipeline, prompts, generate, gallery) then **build** (pick,
-  edit, sheet, compose; the sheet step is pack and names the sheet's animations, see [animate](animate.md)). The current step is filled, one that has left evidence is ticked,
+- **Stepper** joined by hairlines, the half of the place shown: generate's (pipeline, prompts, render,
+  gallery) or compose's (pick, edit, sheet, scene; the sheet step is pack and names the sheet's
+  animations, see [animate](animate.md)). Each place numbers from 1. A step's id stays what the
+  server and the stages call it (`generate`, `compose`); "render" and "scene" are its name, so no
+  place holds a step of its own name. Generate ends on a dashed **on to compose** button saying what
+  waits there (frame sets not picked yet, else the open set). Generate and compose each come back
+  to the step they were last on (compose starts on pick). The current step is filled, one that has left evidence is ticked,
   one that cannot be visited yet is disabled with a reason, one needing attention shows `!`.
   A project opens on its first unfinished step (`resumeStage`): gallery if anything was rendered,
   generate if a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
   build-only projects open on pick.
-- **Open**: a `+ open` menu on the tabs (projects only) leads to the open dialog
+- **Open**: a `+ open` menu on the tabs (in every place) leads to the open dialog
   (`stages/open.js`): a folder browser on the left, closed projects on the right; open the folder as
   a project, or straight onto the build steps (footage door). Closing a tab keeps the project in a
   closed list that the dialog can reopen. Cancel leaves no half-made tab.
@@ -82,10 +90,12 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   (×N); past three the oldest fold into *+N more · clear all*.
 
 ## State
-- **The address** is the route: `#/projects[/<id>]/workflow[/<step>]`, `#/catalog[/<tab>]`,
+- **The address** is the route: `#/projects[/<id>]/generate[/<step>]` and
+  `#/projects[/<id>]/compose[/<step>]` with a step's name (`render`, `scene`), `#/catalog[/<tab>]`,
   `#/library`, `#/prompts`, `#/framesets[?project=<id>]`, then `?key=value` for what a page keeps (the library's open image or
   filters, the gallery's `?image=`). The path is the App's, the query is the page's. `?stage=` is an
-  alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it.
+  alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it,
+  and so does `#/projects[/<id>]/workflow/<step id>`: it is respelled in place, keeping its query.
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`,
   `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
@@ -149,6 +159,11 @@ palette's `/search.json`).
   pinned-tab option A was superseded). Redesign A (scope groups) built.
 - Open step removed; B (`+ open` on the tabs, projects only) with an open dialog and closed projects built.
 - Activity rail slide: A built (7026a22).
+- 2026-10-24, project = game canvas (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh): the
+  *projects* place split into **generate** and **compose** with a hand-off and a count (R-C), the
+  steps renamed render and scene (N1). The tabs and the activity button are live in every place.
+  Next: every place scoped to the open project, which becomes a game with footage folders as
+  sources (G1-G4, S1-S3); the library, prompts and catalog are still shared until then.
 - 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV): the job strip along the bottom covered the pick and
   gallery grids and the log, so running jobs became a pill in the title bar's row (1C, placed in the
   row rather than over it), and the one-at-a-time snackbar became toasts under the title bar (7):

@@ -27,7 +27,7 @@ def test_the_palette_is_off_until_switched_on_and_then_its_colours_go_after_ever
     # an off palette changes nothing about a render
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
     page.keyboard.press("Escape")
-    page.get_by_role("button", name=re.compile(r"^render \d+ images$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images$")).click()
     eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) > before)
     plain = get_json(workbench.base, "/generate/images.json")["images"][before:]
     assert plain and not any("palette" in i["prompt"] for i in plain)
@@ -43,7 +43,7 @@ def test_the_palette_is_off_until_switched_on_and_then_its_colours_go_after_ever
     expect(page.get_by_role("button", name=re.compile(r"^palette\s+off"))).to_have_count(0)
 
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
-    page.get_by_role("button", name=re.compile(r"^render \d+ images$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images$")).click()
     eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) > before)
     made = get_json(workbench.base, "/generate/images.json")["images"][before:]
     assert made and all(i["prompt"].endswith("colour palette: grey (#808080)") for i in made), [i["prompt"] for i in made]
