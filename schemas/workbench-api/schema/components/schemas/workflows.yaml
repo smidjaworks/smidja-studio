@@ -34,6 +34,21 @@ Workflow:
       description: The node that decided the guess.
     set_by_hand:
       type: boolean
+    model:
+      type: [string, 'null']
+      description: >
+        The model it loads, as words from its loader's file name with the storage words
+        (fp16, int8, pruned, ...) dropped; null when no loader names one.
+      examples:
+        - qwen image 2.1
+    title:
+      type: string
+      description: >
+        What the pipeline dialog calls it: the model and its task (`text to image`,
+        `image to video`, `text to song`, ...), or the file name without `.json` when no
+        loader names a model.
+      examples:
+        - sd xl base 1.0 · text to image
     shape:
       type: array
       description: >
@@ -69,6 +84,8 @@ Workflow:
     - guessed
     - because
     - set_by_hand
+    - model
+    - title
     - shape
     - needs
     - class_types

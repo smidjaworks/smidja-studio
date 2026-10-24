@@ -377,13 +377,14 @@ def test_a_refused_overwrite_asks_and_replace_sends_the_same_save_again(workbenc
     assert [p for p in page.problems if not p.startswith("409 ")] == []
 
 
-def test_the_pipeline_dialog_lists_scopes_and_the_choice_survives_a_reload(workbench, page):
+def test_the_pipeline_dialog_lists_by_kind_and_the_choice_survives_a_reload(workbench, page):
     open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
     expect(dialog).to_be_visible()
-    expect(dialog.get_by_role("region", name="this game")).to_contain_text("none of this game's own yet")
-    expect(dialog.get_by_role("region", name="everywhere")).to_contain_text("flux.json")
-    expect(dialog.get_by_role("region", name="starters")).to_contain_text("sdxl-txt2img.json")
+    image = dialog.get_by_role("region", name="image")
+    expect(image.get_by_role("button", name=re.compile("flux.json")).locator(".where")).to_have_text("everywhere")
+    expect(image.get_by_role("button", name=re.compile("sdxl-txt2img.json")).locator(".where")).to_have_text("starter")
+    expect(dialog.get_by_role("region", name="in use")).to_have_count(0)
 
     dialog.get_by_role("button", name=re.compile("flux.json")).click()
     dialog.get_by_role("button", name="use this pipeline").click()
@@ -392,6 +393,10 @@ def test_the_pipeline_dialog_lists_scopes_and_the_choice_survives_a_reload(workb
 
     page.reload()
     expect(page.locator(".preset.on.static")).to_contain_text("flux.json")
+    # The one in use stands first when the dialog opens again.
+    page.get_by_role("button", name="change pipeline").click()
+    expect(dialog.get_by_role("region", name="in use")).to_contain_text("flux.json")
+    expect(dialog.get_by_role("region", name="image")).not_to_contain_text("flux.json")
 
 
 def test_the_generate_page_shows_only_the_latest_runs_images_grouped_by_prompt(workbench, page):
@@ -696,7 +701,7 @@ def test_each_step_says_what_it_holds_and_a_failed_render_marks_the_render_step(
     expect(page.locator(".step.attention")).to_have_count(0)
 
 
-def test_pipeline_cards_say_what_a_preset_needs_and_what_comfyui_lacks(workbench, page, tmp_path):
+def test_pipeline_rows_say_what_a_preset_needs_and_what_comfyui_lacks(workbench, page, tmp_path):
     from make.test_pipeline_cards import Installed
     from make.test_source_images import _img2img
 
@@ -706,16 +711,11 @@ def test_pipeline_cards_say_what_a_preset_needs_and_what_comfyui_lacks(workbench
 
     open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
-    card = dialog.get_by_role("button", name=re.compile("img2img.json"))
-    expect(card).to_contain_text("a picture from a source image")
-    expect(card).to_contain_text("missing VAEDecode")
+    row = dialog.get_by_role("button", name=re.compile("img2img.json"))
+    expect(row).to_contain_text("needs 1 source image")
+    expect(row.locator(".badge.warn")).to_have_text("missing VAEDecode")
+    expect(row.locator(".badge.warn")).to_have_attribute("title", "this ComfyUI lacks VAEDecode")
     expect(dialog.get_by_role("button", name=re.compile("sdxl-txt2img.json"))).to_contain_text("missing")
-
-    card.click()
-    facts = dialog.locator(".facts")
-    expect(facts).to_contain_text("1 source image (the character)")
-    expect(facts).to_contain_text("a picture per prompt")
-    expect(facts).to_contain_text("this ComfyUI lacks VAEDecode")
 
 
 def test_the_gallery_search_narrows_the_renders_and_the_selection_exports_as_a_zip(workbench, page):

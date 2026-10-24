@@ -10,6 +10,7 @@ away. A wrong guess is corrected with a kind set by hand, kept beside the preset
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import threading
 import time
@@ -224,6 +225,49 @@ def _song_shape(path: Path) -> list[dict]:
     return shape
 
 
+# The loader widgets that name a workflow's model, the main one first: a text pipeline
+# has only its text encoder to go by.
+_MODEL_WIDGETS = ("unet_name", "ckpt_name", "model_name", "clip_name")
+# A file name's words from the first of these on say how it was stored, not what it is:
+# qwen_image_2.1_int8_convrot -> qwen image 2.1.
+_STORAGE_WORD = re.compile(r"^(fp\d+|bf16|int\d+|nvfp4|awq|gguf|q\d\w*|scaled|pruned|convrot|dit|ema|e4m3fn|e5m2)$")
+_TASKS = {
+    "image": ("text to image", "image to image"), "video": ("text to video", "image to video"),
+    "audio": ("text to audio", "image to audio"), "text": ("describe image", "describe image"),
+}
+
+
+def read_model(path: Path) -> str | None:
+    """The model a workflow loads, as words from its loader's file name; None when no
+    loader names one (`sd_xl_base_1.0.safetensors` -> `sd xl base 1.0`)."""
+    nodes = _nodes(path)
+    for widget in _MODEL_WIDGETS:
+        for _, inputs in nodes:
+            value = inputs.get(widget)
+            if isinstance(value, str) and value.strip():
+                stem = Path(value.replace("\\", "/")).name
+                stem = stem.rsplit(".", 1)[0] if "." in stem and not stem.rsplit(".", 1)[1].isdigit() else stem
+                words = []
+                for word in re.split(r"[_\-\s]+", stem):
+                    if _STORAGE_WORD.match(word.lower()):
+                        break
+                    if word:
+                        words.append(word.lower())
+                return " ".join(words) or None
+    return None
+
+
+def title_of(name: str, kind: str, model: str | None, needs: list[str], shape: list[dict]) -> str:
+    """What the dialog calls a preset: its model and task (`qwen image 2.1 · image to image`),
+    or the file name without `.json` when no loader names a model."""
+    if model is None:
+        return name.removesuffix(_WORKFLOW_SUFFIX)
+    task = _TASKS.get(kind, _TASKS["image"])[1 if needs else 0]
+    if kind == "audio" and any(fact["label"] == "takes" for fact in shape):
+        task = "text to song"
+    return f"{model} · {task}"
+
+
 def _kind_file(path: Path) -> Path:
     return path.with_name(path.name + _KIND_SUFFIX)
 
@@ -324,14 +368,17 @@ class ComfyService:
     def _entry(path: Path, scope: str) -> dict:
         guessed, because = guess_kind(path)
         by_hand = _kind_set_by_hand(path) if scope != "starter" else None
+        kind = by_hand or guessed
+        shape, needs, model = read_shape(path, kind), _source_labels(path), read_model(path)
         return {
             "name": path.name, "path": str(path), "scope": scope, "ref": f"{scope}:{path.name}",
-            "type": by_hand or guessed, "guessed": guessed, "because": because,
+            "type": kind, "guessed": guessed, "because": because,
             "set_by_hand": by_hand is not None,
-            "shape": read_shape(path, by_hand or guessed),
+            "model": model, "title": title_of(path.name, kind, model, needs, shape),
+            "shape": shape,
             # What the card says before it is chosen: pictures it needs and the
             # nodes it uses (compared with ComfyUI's in `compatibility`).
-            "needs": _source_labels(path), "class_types": sorted(_class_types(path)),
+            "needs": needs, "class_types": sorted(_class_types(path)),
         }
 
     def set_kind(self, ref: str, kind: str | None, project: Path | None = None) -> dict:
