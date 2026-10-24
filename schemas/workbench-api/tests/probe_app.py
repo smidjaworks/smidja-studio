@@ -343,6 +343,15 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/levels/save", body={"area_id": area["id"], "budget_mb": 16})
     s.call("GET", "/levels/budget.json", f"/levels/budget.json?area={area['id']}")
     s.call("GET", "/levels/budget.json", "/levels/budget.json?area=nope")  # 404
+    s.call("GET", "/levels/seam.json", f"/levels/seam.json?background={background['id']}")  # 400: no picture
+    s.call("GET", "/levels/seam.json", "/levels/seam.json?background=nope")  # 404
+    s.call("POST", "/levels/mend", body={"background_id": background["id"], "strip": 32})  # 400: no picture
+    s.call("POST", "/levels/mend", body={"background_id": "nope"})  # 404
+    splitters = s.call("GET", "/levels/split.json")["workflows"]
+    s.call("POST", "/levels/split", body={"area_id": area["id"], "workflow": "global:none.json"})  # 400: no picture
+    if splitters:
+        s.call("POST", "/levels/split", body={"area_id": area["id"], "workflow": splitters[0]["ref"],
+            "upload": {"name": "hills.png", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}})  # 502: no ComfyUI
     s.call("POST", "/levels/save", body={"area_id": area["id"], "tile": 1})  # 400
     made = s.call("POST", "/levels/new", body={"name": "Moss Cave", "preset_id": preset["id"], "w": 1280})
     s.call("POST", "/levels/new", body={"name": "Moss Cave"})  # 400: the name is taken

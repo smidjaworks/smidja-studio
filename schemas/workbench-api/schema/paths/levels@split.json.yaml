@@ -1,0 +1,15 @@
+get:
+  tags:
+  - Levels
+  summary: The workflows a split can run
+  description: >-
+    Picture workflows that take a picture, from the open project (when one is open), the global
+    presets and the starters; those with "layer" in the name first.
+  operationId: getLevelSplitState
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelSplitState

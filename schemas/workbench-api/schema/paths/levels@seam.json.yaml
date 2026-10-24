@@ -1,0 +1,28 @@
+get:
+  tags:
+  - Levels
+  summary: Whether a layer's picture wraps
+  description: >-
+    How far a background's right edge is from its left (the mean colour difference down the
+    seam), and whether that reads as one, so it can repeat across. Reads the picture on every call.
+  operationId: getLevelSeam
+  parameters:
+  - name: background
+    in: query
+    required: true
+    description: The background's id.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelSeam
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

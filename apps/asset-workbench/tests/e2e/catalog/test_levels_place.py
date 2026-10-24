@@ -177,3 +177,58 @@ def test_budget_mode_weighs_what_the_level_loads_and_keeps_its_budget(workbench,
     expect(page.locator(".lv-saved")).to_have_text("saved")
     page.wait_for_timeout(700)
     assert get_json(workbench.base, f"/levels/level.json?area={area_id}")["level"]["budget_mb"] == 8
+
+
+def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(workbench, page):
+    import io
+    import json
+
+    from PIL import Image
+
+    from catalog.test_level_layers import LAYERED, LayersComfyClient
+    from conftest import render
+
+    class Gradient(LayersComfyClient):
+        """Its first layer runs black to white across, so its edges do not meet."""
+
+        def fetch_image(self, filename, subfolder, type):
+            if filename != "layer_0.png":
+                return super().fetch_image(filename, subfolder, type)
+            img = Image.new("RGB", (64, 32))
+            img.putdata([(x * 4, x * 4, x * 4) for _ in range(32) for x in range(64)])
+            out = io.BytesIO()
+            img.save(out, "PNG")
+            return out.getvalue()
+
+    workbench.fakes.comfy = Gradient
+    (workbench.home.parent / "workflows" / "qwen-layered.json").write_text(json.dumps(LAYERED), encoding="utf-8")
+    render(workbench, count=1)
+    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave"})
+    area_id = made["area_id"]
+    post_json(workbench.base, "/catalog/backgrounds/save", {"area_id": area_id, "name": "far hills", "type": "parallax"})
+    page.goto(workbench.base + f"/#/levels?level={area_id}")
+
+    page.get_by_role("button", name="split a picture into layers…").click()
+    dialog = page.get_by_role("dialog", name="split a picture into layers")
+    dialog.locator(".ptile-pick").first.click()
+    dialog.get_by_role("button", name="use this picture").click()
+    expect(dialog.get_by_label("workflow")).to_contain_text("qwen-layered.json")
+    dialog.get_by_role("button", name="split", exact=True).click()
+    # Back to front: the first onto far hills, the second onto a new layer, the empty third left out.
+    expect(dialog.get_by_role("list", name="split layers").locator("li")).to_have_count(3)
+    dialog.get_by_role("button", name="place 2 layers").click()
+    expect(dialog).to_be_hidden()
+    backgrounds = {b["name"]: b for b in get_json(workbench.base, "/catalog.json")["backgrounds"] if b["area_id"] == area_id}
+    assert set(backgrounds) == {"far hills", "split layer 2"}
+    assert all(b["source"]["kind"] == "library" for b in backgrounds.values())
+    expect(page.locator(".lv-side .lv-row", has_text="split layer 2")).to_be_visible()
+
+    page.locator(".lv-side .lv-row", has_text="far hills").click()
+    page.locator(".lv-inspect").get_by_text("repeat across").click()
+    seam = page.locator(".lv-seam")
+    expect(seam).to_contain_text("doesn't meet the left")
+    seam.get_by_role("button", name="mend the seam").click()
+    expect(seam).to_contain_text("The edges meet")
+    expect(page.locator(".lv-inspect").get_by_label("repeat across")).to_be_checked()
+    after = next(b for b in get_json(workbench.base, "/catalog.json")["backgrounds"] if b["name"] == "far hills")
+    assert after["source"]["ref"] != backgrounds["far hills"]["source"]["ref"]

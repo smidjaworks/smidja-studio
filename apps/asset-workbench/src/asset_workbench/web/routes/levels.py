@@ -8,15 +8,29 @@ for the whole catalog; no project needs to be open. A level goes into a Godot ga
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import base64
+import binascii
+from pathlib import Path
 
-from ...catalog.models import LevelBody, LevelWriteBody, NewLevelBody
-from ...services import level_budget, level_export, levels
+from comfy_batch import load_workflow, media_of
+from fastapi import APIRouter, Depends, Request
+
+from ...catalog.models import LevelBody, LevelMendBody, LevelSplitBody, LevelWriteBody, NewLevelBody
+from ...catalog.repository import CatalogRepository
+from ...services import level_budget, level_export, level_layers, levels
+from ...services.catalog_database import CatalogDatabase
 from ...services.catalog_links import link_check
 from ...services.catalog_service import CatalogService
+from ...services.comfy_service import ComfyService
 from ...services.gallery_service import GalleryService
+from ...services.progress import ProgressBoard
 from ...services.registry import Registry
-from ..deps import get_catalog, get_catalog_writer, get_gallery, get_registry
+from ...services.settings_service import SettingsService
+from ..deps import (
+    get_catalog, get_catalog_db, get_catalog_writer, get_comfy, get_gallery, get_progress_board, get_registry,
+    get_settings, progress_id,
+)
+from .describe import MAX_UPLOAD_BYTES
 
 router = APIRouter(prefix="/levels")
 
@@ -109,6 +123,139 @@ def export(
         live = service.level(body.area_id)["export"]["live"]
         service.save_level({"area_id": body.area_id, "export": {"folder": done["folder"], "live": live}})
     return done
+
+
+def _background(snapshot: dict, background_id: str) -> dict:
+    found = next((b for b in snapshot["backgrounds"] if b["id"] == background_id), None)
+    if found is None:
+        raise KeyError(f"no background {background_id}")
+    return found
+
+
+def _snapshot(db: CatalogDatabase) -> dict:
+    """The catalog as it is, read in a session of its own: a split or a mend adds to the library,
+    which writes, so no session may be held across it."""
+    with db.reading() as session:
+        return CatalogService(None if session is None else CatalogRepository(session)).snapshot()
+
+
+@router.get("/seam.json")
+def seam(
+    background: str,
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """Whether a background's right edge runs into its left, so it can repeat across."""
+    found = _background(service.snapshot(), background)
+    path = level_export.picture_files(registry, gallery)(found.get("source"))
+    if path is None:
+        raise ValueError(f"{found['name']} has no picture")
+    return {"background_id": found["id"], **level_layers.seam(path)}
+
+
+@router.post("/mend")
+def mend(
+    body: LevelMendBody,
+    request: Request,
+    db: CatalogDatabase = Depends(get_catalog_db),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+    settings: SettingsService = Depends(get_settings),
+) -> dict:
+    """Blend a background's edges into its middle, keep that as a new library picture and link the
+    background to it; the picture it had stays in the library."""
+    found = _background(_snapshot(db), body.background_id)
+    source = found.get("source") or {}
+    path = level_export.picture_files(registry, gallery)(source)
+    if path is None:
+        raise ValueError(f"{found['name']} has no picture to mend")
+    entry = level_layers.keep(
+        gallery, level_layers.folder_for(settings.library_root(), request.app.state.home, found["area_id"]),
+        level_layers.mended(path, body.strip), label=f"{found['name']} mended", params={"mend": {"strip": body.strip}},
+        parent_id=source.get("ref") if source.get("kind") == "library" else None, op="mend")
+    with db.writing() as session:
+        CatalogService(CatalogRepository(session)).save_background({"id": found["id"], "source": {"kind": "library", "ref": entry["id"]}})
+    return {"background": _background(_snapshot(db), found["id"]), "entry_id": entry["id"],
+            "seam": level_layers.seam(Path(entry["file"]))}
+
+
+def _workflows(comfy: ComfyService, registry: Registry) -> list[dict]:
+    """Picture workflows that take a picture, those named for layers first."""
+    studio = registry.active()
+    found = [w for w in comfy.workflows(studio.folder if studio else None) if w["type"] == "image" and w["needs"]]
+    return sorted(found, key=lambda w: "layer" not in w["name"].lower())
+
+
+@router.get("/split.json")
+def split_state(comfy: ComfyService = Depends(get_comfy), registry: Registry = Depends(get_registry)) -> dict:
+    """The workflows a split can run."""
+    return {"workflows": [{"ref": w["ref"], "name": w["name"], "scope": w["scope"]} for w in _workflows(comfy, registry)]}
+
+
+def _split_picture(body: LevelSplitBody, registry: Registry, gallery: GalleryService) -> tuple[bytes, str, str | None]:
+    """The picture's bytes, a file name for ComfyUI, and the library entry it is (None for a render or a file)."""
+    if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
+        raise ValueError("choose one picture to split")
+    if body.upload is not None:
+        try:
+            data = base64.b64decode(body.upload.data, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError("the dropped file could not be read") from None
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise ValueError("that file is too large to split")
+        return data, f"asset-workbench-split{Path(body.upload.name).suffix.lower() or '.png'}", None
+    if body.render_id is not None:
+        studio = registry.active()
+        if studio is None:
+            raise ValueError("a render is held in a project, and none is open")
+        file, entry = Path(studio.generate.image(body.render_id)["file"]), None  # KeyError: gone
+    else:
+        entry = gallery.entry(body.library_id)
+        if entry is None:
+            raise KeyError(f"no library entry {body.library_id}")
+        file = Path(entry["file"])
+    if media_of(file.name) != "image" or not file.is_file():
+        raise ValueError("that is no picture on disk")
+    return file.read_bytes(), f"asset-workbench-split{file.suffix.lower()}", entry["id"] if entry else None
+
+
+@router.post("/split")
+def split(
+    body: LevelSplitBody,
+    request: Request,
+    db: CatalogDatabase = Depends(get_catalog_db),
+    comfy: ComfyService = Depends(get_comfy),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+    settings: SettingsService = Depends(get_settings),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """Run a workflow on one picture and keep every picture it answers as a library entry, in the
+    order ComfyUI lists them; the page then places them on the area's layers."""
+    area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
+    if area is None:
+        raise KeyError(f"no area {body.area_id}")
+    studio = registry.active()
+    graph = load_workflow(comfy.resolve_workflow(body.workflow, studio.folder if studio else None))
+    data, filename, parent_id = _split_picture(body, registry, gallery)
+    comfy.require_reachable()
+    job = board.job(watch, "splitting into layers", total=1)
+    job.phase("uploading")
+    try:
+        answered = level_layers.split(comfy.client(), graph, data, filename,
+                                      on_node=lambda node: job.phase(f"running {graph.get(node, {}).get('class_type', 'node')}"))
+    finally:
+        job.done()
+    folder = level_layers.folder_for(settings.library_root(), request.app.state.home, area["id"])
+    layers = []
+    for at, raw in enumerate(answered):
+        img = level_layers.opened(raw)
+        entry = level_layers.keep(gallery, folder, img, label=f"{area['name']} layer {at + 1}",
+                                  params={"workflow": body.workflow}, parent_id=parent_id, op="split")
+        layers.append({"entry_id": entry["id"], "w": img.width, "h": img.height, "cover": level_layers.cover(img)})
+    return {"workflow": body.workflow, "layers": layers}
 
 
 @router.post("/new")

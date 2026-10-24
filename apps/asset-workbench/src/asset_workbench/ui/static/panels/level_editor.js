@@ -8,7 +8,8 @@
 // layer turns the pointer into its paint tool (panels/level_tiles.js). Ctrl+Z steps back through the
 // level's changes (not a layer's, which are its background's). *Play* runs a character through the
 // level instead (panels/level_play.js); nothing is changed while playing. *Budget* weighs what it
-// loads in memory (panels/level_budget.js).
+// loads in memory (panels/level_budget.js). A layer that repeats is checked for a seam and can be
+// mended; a picture can be split into layers through ComfyUI (panels/level_split.js).
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -25,6 +26,7 @@ import { LevelCanvas, ScreenStrip } from "./level_canvas.js";
 import { LevelExportDialog } from "./level_export.js";
 import { PlayPanel, findings, playable, slotFor, usePlay } from "./level_play.js";
 import { BudgetMain, BudgetPanel, useBudget } from "./level_budget.js";
+import { LevelSplitDialog } from "./level_split.js";
 import { COLLISIONS, TILE_TOOLS, TILE_TOOL_KEYS, TilePalette, cellList, cellMap, seams, useTileset } from "./level_tiles.js";
 
 const NUMBERS = [
@@ -123,7 +125,39 @@ function MarkerInspector({ marker, onChange, onRemove }) {
   </div>`;
 }
 
-function LayerInspector({ layer, onChange }) {
+// Whether a repeating layer's right edge runs into its left, and mending it when it does not.
+function SeamCheck({ layer, onMended }) {
+  const showBanner = useBanner();
+  const [strip, setStrip] = useState(64);
+  const [busy, setBusy] = useState(false);
+  const [seam] = useAnswer(() => api.levels.seam(layer.id), [layer.id, layer.image], { onError: (e) => showBanner(e, true) });
+  const mend = () => {
+    setBusy(true);
+    api.levels.mend({ background_id: layer.id, strip })
+      .then((answer) => { showBanner(answer.seam.wraps ? "mended: the edges now meet" : "mended, but the edges still differ"); onMended(answer.entry_id); })
+      .catch((e) => showBanner(e, true))
+      .finally(() => setBusy(false));
+  };
+  return html`<div class="lv-seam">
+    <span class="cap">wraps?</span>
+    ${!seam ? html`<span class="hint">measuring…</span>` : html`
+      <div class="lv-seam-edges" aria-label="the right edge beside the left">
+        <span style=${`background-image:url(${layer.image});background-position:right center`}></span>
+        <i class=${seam.wraps ? "" : "warn"}></i>
+        <span style=${`background-image:url(${layer.image});background-position:left center`}></span>
+      </div>
+      <span class=${"hint" + (seam.wraps ? "" : " warn")} role="status">${seam.wraps
+        ? `The edges meet (ΔE ${seam.delta} down the seam).`
+        : `The right edge doesn't meet the left: ΔE ${seam.delta} down the seam.`}</span>
+      ${!seam.wraps && html`<${NumberField} label="strip" unit="px" min=${4} max=${1024} step=${4} value=${String(strip)}
+          onInput=${(e) => { const n = Number(e.currentTarget.value); if (n >= 4 && n <= 1024) setStrip(Math.round(n)); }} />
+        <button type="button" class="btn tonal small" disabled=${busy} onClick=${mend}>${busy ? "mending…" : "mend the seam"}</button>
+        <p class="hint">Blends ${strip} px at each edge into the picture's middle, so the edges meet. Makes a new picture; the old one
+          stays in the library.</p>`}`}
+  </div>`;
+}
+
+function LayerInspector({ layer, onChange, onMended }) {
   return html`<div class="lv-inspect">
     <div class="lv-inspect-head"><b>${layer.name}</b>
       <span class="hint">${layer.type}${layer.variant ? ` · ${layer.variant}` : ""} · ${STATUS_WORDS[layer.status] || layer.status}</span></div>
@@ -133,6 +167,7 @@ function LayerInspector({ layer, onChange }) {
       onInput=${(e) => { const n = typed(e.currentTarget.value); if (n !== null || e.currentTarget.value === "") onChange({ scroll: n }); }} />
       <p class="hint">1 moves with the ground, 0 stays put; blank uses ${layer.suggested}, from its place in the stack.</p>
       <${Switch} label="repeat across" checked=${layer.tileable} onChange=${(e) => onChange({ tileable: e.currentTarget.checked })} />`}
+    ${layer.drawn && layer.image && layer.tileable && html`<${SeamCheck} layer=${layer} onMended=${onMended} />`}
   </div>`;
 }
 
@@ -185,7 +220,8 @@ function LevelInspector({ level, onChange }) {
 
 export function LevelEditor({ areaId, version, onBack }) {
   const showBanner = useBanner();
-  const [data] = useAnswer(() => api.levels.level(areaId), [areaId, version], { onError: (e) => showBanner(e, true) });
+  const [fresh, setFresh] = useState(0); // a split placed: read the level again
+  const [data] = useAnswer(() => api.levels.level(areaId), [areaId, version, fresh], { onError: (e) => showBanner(e, true) });
   const [level, setLevel] = useState(null);
   const [layers, setLayers] = useState([]);
   const [selection, setSelection] = useState(null); // {kind: sprite|marker|layer, index | id}
@@ -205,6 +241,7 @@ export function LevelEditor({ areaId, version, onBack }) {
   const [playAs, setPlayAs] = useState("");
   const [playing, setPlaying] = useState({ run: 140, jump: 3, boxes: false, slow: false });
   const [exporting, setExporting] = useState(false);
+  const [splitting, setSplitting] = useState(false);
   // What the live link last did: null, or the save's `exported` (what was written, or an error).
   const [written, setWritten] = useState(null);
   const [, setSteps] = useState(0); // redraws the undo buttons
@@ -394,6 +431,7 @@ export function LevelEditor({ areaId, version, onBack }) {
             detail=${!l.image ? "no picture" : l.drawn ? `${(l.scroll ?? l.suggested).toFixed(2)}` : l.type}
             hidden=${hidden.has(l.id)} onToggle=${l.drawn ? () => toggle(l.id) : null}
             onClick=${() => setSelection({ kind: "layer", id: l.id })} />`)}
+          <button type="button" class="btn text small lv-split-open" onClick=${() => setSplitting(true)}>split a picture into layers…</button>
         </div>
         <div class="lv-sec">
           <div class="lv-sec-head"><span class="cap">tiles · ${level.tiles.length}</span>
@@ -477,11 +515,14 @@ export function LevelEditor({ areaId, version, onBack }) {
               marking=${marking} onStamp=${setStamp} onMarking=${setMarking}
               onChange=${(patch) => patchItem("tiles", paintIndex, patch)} onRemove=${() => removeItem("tiles", paintIndex)} />`
           : selectedLayer
-          ? html`<${LayerInspector} layer=${selectedLayer} onChange=${(patch) => changeLayer(selectedLayer.id, patch)} />`
+          ? html`<${LayerInspector} layer=${selectedLayer} onChange=${(patch) => changeLayer(selectedLayer.id, patch)}
+              onMended=${(entryId) => setLayers((now) => now.map((l) => (l.id === selectedLayer.id ? { ...l, image: `/library/image/${entryId}` } : l)))} />`
           : html`<${LevelInspector} level=${level} onChange=${change} />`}
       </div>
     </div>
     ${adding && html`<${SlotDrawer} slots=${slots} onPick=${addSprite} onClose=${() => setAdding(false)} />`}
+    ${splitting && html`<${LevelSplitDialog} areaId=${areaId} layers=${layers} onClose=${() => setSplitting(false)}
+      onPlaced=${() => { setSplitting(false); setFresh((n) => n + 1); }} />`}
     ${exporting && html`<${LevelExportDialog} areaId=${areaId} level=${level} onClose=${() => setExporting(false)}
       onExport=${(state) => { setWritten(null); setLevel((now) => ({ ...now, export: state })); }} />`}
   </div>`;
