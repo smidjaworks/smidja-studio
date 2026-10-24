@@ -7,6 +7,8 @@ import sys
 
 import pytest
 
+from asset_workbench.cli import main
+
 
 def run_cli(*args):
     return subprocess.run(
@@ -17,26 +19,35 @@ def run_cli(*args):
     )
 
 
+def in_process(capsys, *args):
+    """``main`` called here rather than in a new Python: only usage, no server, so the second
+    of importing the app again is not worth paying. (exit code, stdout, stderr)"""
+    try:
+        code = main([str(a) for a in args])
+    except SystemExit as exit:  # argparse's own refusals and --help
+        code = exit.code
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
 @pytest.mark.parametrize("args, message", [
     (["ghost"], "no such directory"),
     ([".", "--port", "99999"], "--port"),
     ([".", "-o", "elsewhere"], "unrecognized arguments"),
     ([".", "--stage", "nowhere"], "invalid choice"),
 ])
-def test_cli_refuses_bad_usage_with_exit_2(tmp_path, args, message):
-    result = subprocess.run(
-        [sys.executable, "-m", "asset_workbench", *args],
-        capture_output=True, text=True, check=False, cwd=tmp_path,
-    )
-    assert result.returncode == 2
-    assert message in result.stderr
+def test_cli_refuses_bad_usage_with_exit_2(tmp_path, monkeypatch, capsys, args, message):
+    monkeypatch.chdir(tmp_path)
+    code, _, err = in_process(capsys, *args)
+    assert code == 2
+    assert message in err
 
 
-def test_cli_help_lists_the_stages():
-    result = run_cli("--help")
-    assert result.returncode == 0
-    assert "prompts" in result.stdout
-    assert "generate" in result.stdout
+def test_cli_help_lists_the_stages(capsys):
+    code, out, _ = in_process(capsys, "--help")
+    assert code == 0
+    assert "prompts" in out
+    assert "generate" in out
 
 
 def _serve(tmp_path, *args):

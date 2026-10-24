@@ -201,7 +201,16 @@ class PromptRepository:
         added: list[dict] = []
         ids: list[str | None] = []
         already = 0
+        # The ones already saved, looked up at once rather than a query per item (an import
+        # can bring thousands); SQLite takes some hundreds of values in one IN.
+        keys = list({same(" ".join(str(item.get("prompt", "")).split())) for item in prompts})
         seen: dict[str, SavedPrompt] = {}
+        for start in range(0, len(keys), 500):
+            for row in self.session.exec(
+                select(SavedPrompt).where(col(SavedPrompt.key).in_(keys[start:start + 500]))
+            ):
+                seen[row.key] = row
+        position = None
         for item in prompts:
             text = " ".join(str(item.get("prompt", "")).split())
             if not text:
@@ -211,9 +220,7 @@ class PromptRepository:
                 raise ValueError(f"a saved prompt can be at most {MAX_PROMPT_LENGTH} characters")
             tags = clean_tags(item.get("tags"))
             key = same(text)
-            row = seen.get(key) or self.session.exec(
-                select(SavedPrompt).where(SavedPrompt.key == key)
-            ).first()
+            row = seen.get(key)
             wanted = item.get("parent_id")
             wanted = wanted if isinstance(wanted, str) else None
             lyrics = item.get("lyrics") if isinstance(item.get("lyrics"), str) and item["lyrics"].strip() else None
@@ -232,14 +239,16 @@ class PromptRepository:
                     row.lyrics = row.lyrics or lyrics
                     self.session.add(row)
                 continue
+            position = self._next(SavedPrompt) if position is None else position + 1
             row = SavedPrompt(
                 prompt=text, key=key, label=str(item.get("label", "")), project=project,
-                position=self._next(SavedPrompt), created=stamp(),
+                position=position, created=stamp(),
                 parent_id=self._parent_for(wanted, None), lyrics=lyrics,
             )
             self.session.add(row)
             self.session.flush()
-            self._set_tags(row.id, tags)
+            for tag in tags:  # a new prompt has no tags to clear first
+                self.session.add(PromptTag(prompt_id=row.id, tag=tag))
             seen[key] = row
             ids.append(row.id)
             added.append(self._entry(row, tags, 0, 0))
