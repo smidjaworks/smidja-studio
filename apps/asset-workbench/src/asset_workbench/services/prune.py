@@ -157,9 +157,11 @@ def prunable_by_set(target: Target) -> dict[str, list[dict]]:
 
 
 def _inside(target: Target, path: Path) -> bool:
+    """Under the project's folder or its output root, and neither root itself: the output root
+    usually lies inside the folder, and deleting it would take every stage's work."""
     resolved = path.resolve()
-    return any(resolved.is_relative_to(root.resolve()) and resolved != root.resolve()
-               for root in (target.folder, target.output_root))
+    roots = [root.resolve() for root in (target.folder, target.output_root)]
+    return resolved not in roots and any(resolved.is_relative_to(root) for root in roots)
 
 
 def prune(target: Target, rule_id: str, keys: list[str], remove_set: Callable[[str], object]) -> list[dict]:
