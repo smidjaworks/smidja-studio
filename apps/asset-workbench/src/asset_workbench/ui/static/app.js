@@ -45,6 +45,7 @@ import { TABS, useCatalog } from "./stages/catalog/state.js";
 import { useKeys } from "./lib/keys.js";
 import { useCommands } from "./lib/commands.js";
 import { Loading } from "./ui/empty.js";
+import { MergeDialog, SourcesDialog } from "./shared/games.js";
 
 // The chain has two halves, each a place of the rail: make is *generate* (prompts to renders)
 // and build is *compose* (frames to a sheet and its animations, sprite-workbench's own pages).
@@ -222,6 +223,10 @@ function App() {
   const [visit, setVisit] = useState(0);
   // Bumped after a save, so state (the step ticks) and the tabs re-fetch.
   const [version, setVersion] = useState(0);
+  // The open game's sources dialog ({ adding } opens it on the folder browser), when it is up.
+  const [sourcesAsk, setSourcesAsk] = useState(null);
+  // The shared catalog of before, still to be split into games: asked once a session until done.
+  const [merge, setMerge] = useState(null);
 
   const [entriesLoaded, setEntriesLoaded] = useState(false);
   const refreshProjects = () =>
@@ -258,6 +263,7 @@ function App() {
   const logErrors = useLogErrors(showLog, logOpen);
 
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
+  useEffect(() => { api.games.proposal().then((p) => p.needed && setMerge(p)).catch(() => {}); }, []);
   useEffect(() => { refreshProjects(); }, [version]);
   useEffect(() => {
     api.projects.closed().then((d) => setClosedProjects(d.entries)).catch(() => setClosedProjects([]));
@@ -779,6 +785,8 @@ function App() {
       if (next) setStage(activeId, next);
     }}
     onManage=${() => { pendingParams.current = { project: activeId }; setPlace("framesets"); }}
+    onFootage=${activeId ? () => setSourcesAsk({ adding: true }) : null}
+    game=${(tabs.find((t) => t.id === activeId) || {}).label}
     onNewSet=${() => setStage(activeId, "gallery")}
     onStart=${(step) => setStage(activeId, step)} />`;
   // What each place of the rail (panels/places.js) draws.
@@ -853,6 +861,14 @@ function App() {
       ${paletteOpen &&
       html`<${CommandPalette} onClose=${() => setPaletteOpen(false)} onOpen=${openHit} />`}
 
+      ${sourcesAsk && activeId &&
+      html`<${SourcesDialog} game=${(tabs.find((t) => t.id === activeId) || {}).label || "this game"} adding=${sourcesAsk.adding}
+        onChanged=${bump} onClose=${() => setSourcesAsk(null)} />`}
+
+      ${merge &&
+      html`<${MergeDialog} proposal=${merge} onLater=${() => setMerge(null)}
+        onDone=${() => location.reload()} />`}
+
       ${showSettings && settings &&
       html`<${Settings} settings=${settings} tab=${settingsTab}
         onChanged=${(saved) => { setSettings(saved); recheckComfy(); }}
@@ -865,6 +881,10 @@ function App() {
               key=${t.id} title=${t.path || t.label} onClick=${() => selectTab(t.id)}>
               <span class="dot"></span>
               <span class="label">${t.label}</span>
+              ${t.id === activeTab && html`<span class="tab-menu" onClick=${(ev) => ev.stopPropagation()}>
+                <${MenuButton} title="this game: its sources" label="this game" icon=${html`<${IconChevronDown} size=${12} />`}
+                  items=${[{ id: "sources", label: "sources…", desc: "its folder and the footage it reads" }]}
+                  onPick=${(id) => id === "sources" && setSourcesAsk({ adding: false })} /></span>`}
               <button class="close" title="close"
                 onClick=${(ev) => { ev.stopPropagation(); removeEntry(t.id); }}>
                 <${IconX} size=${13} />
