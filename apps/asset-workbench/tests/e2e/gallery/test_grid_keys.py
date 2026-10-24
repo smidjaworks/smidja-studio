@@ -133,5 +133,5 @@ def test_the_library_has_the_same_key_bar_and_cursor(workbench, page):
 
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Delete")  # the cursor's tile, asked first
-    page.get_by_role("alertdialog", name="remove from the library?").get_by_role("button", name="remove").click()
+    page.get_by_role("alertdialog", name=re.compile(r"from the library\?$")).get_by_role("button", name="remove").click()
     expect(tiles).to_have_count(2)

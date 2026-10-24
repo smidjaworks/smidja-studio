@@ -30,7 +30,7 @@ import { EmptyState } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { PromptRow } from "../shared/prompt_row.js";
 import { ItemMenu } from "../shared/item_menu.js";
-import { ConfirmDialog } from "../shared/confirm.js";
+import { RemoveDialog } from "../shared/remove_dialog.js";
 
 const nameOf = (entry) => entry.label || entry.prompt.slice(0, 40);
 const history = (entry) =>
@@ -90,8 +90,8 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
         onClick=${() => setDraft(entry.prompt)}><${IconPencil} size=${14} /></button>
       <${ItemMenu} label=${"more for " + nameOf(entry)} onRemove=${() => setAsking(true)} />
     <//>
-    ${asking && html`<${ConfirmDialog} title="remove this saved prompt?" body="It is taken out of the prompt library."
-      action="remove" onConfirm=${remove} onClose=${() => setAsking(false)} />`}
+    ${asking && html`<${RemoveDialog} what="this saved prompt" kind="prompt" stays="Renders made from it stay."
+      onConfirm=${remove} onClose=${() => setAsking(false)} />`}
     ${entry.parent_id && html`<div class="hint">a variation of another saved prompt ·
       <${Chip} onClick=${makeRoot}>make it a prompt of its own<//></div>`}
 

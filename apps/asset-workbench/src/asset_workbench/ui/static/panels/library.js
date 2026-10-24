@@ -23,7 +23,7 @@ import { useGridCursor } from "../lib/gridcursor.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
-import { ConfirmDialog } from "../shared/confirm.js";
+import { RemoveDialog } from "../shared/remove_dialog.js";
 import { AssignDialog } from "../shared/assign_dialog.js";
 import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
@@ -405,10 +405,11 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
       onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)} />`}
     ${assigning && html`<${AssignDialog} entry=${assigning} onClose=${() => setAssigning(null)}
       onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${plural(slots.length, "slot")} in the catalog`); }} />`}
-    ${removing && html`<${ConfirmDialog}
-      title=${removing.length === 1 ? "remove from the library?" : `remove ${removing.length} items from the library?`}
-      body="Only the library's list changes: the files stay where they are on disk."
-      action="remove" onConfirm=${() => remove(removing)} onClose=${() => setRemoving(null)} />`}
+    ${removing && html`<${RemoveDialog}
+      what=${removing.length === 1 ? `${tileWhat(removing[0])} from the library` : `${removing.length} items from the library`}
+      action=${removing.length === 1 ? "remove item" : `remove ${removing.length} items`}
+      stays="Only the library's list changes: the files stay where they are on disk."
+      onConfirm=${() => remove(removing)} onClose=${() => setRemoving(null)} />`}
     ${open !== null && lightboxItems.length > 0 && html`<${Lightbox} items=${lightboxItems}
       index=${Math.min(open, lightboxItems.length - 1)} onIndex=${setOpen} onClose=${() => setOpen(null)}
       onMark=${(item, change) => marked.apply([item.id], change)}

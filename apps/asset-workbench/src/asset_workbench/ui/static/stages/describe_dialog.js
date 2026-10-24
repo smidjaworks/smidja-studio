@@ -17,7 +17,7 @@ import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { isSendable, sourceOf } from "../shared/sources.js";
-import { ConfirmDialog } from "../shared/confirm.js";
+import { RemoveDialog } from "../shared/remove_dialog.js";
 import { Thumb } from "../shared/thumb.js";
 
 const SHAPES = [["labelled", "labelled lines"], ["free", "free text"]];
@@ -204,8 +204,8 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
               <button type="button" class="btn text small" onClick=${() => setPresetName(null)}>cancel</button>
               <button type="button" class="btn filled small" disabled=${!presetName.trim()} onClick=${savePreset}>save preset</button>
             </div>`}
-          ${removing && preset && html`<${ConfirmDialog} title=${`remove the preset “${preset.name}”?`}
-            body="The question is taken out of the presets for every project." action="remove"
+          ${removing && preset && html`<${RemoveDialog} what=${`the preset “${preset.name}”`} kind="preset"
+            stays="The question goes from the presets of every game; answers already given stay."
             onConfirm=${removePreset} onClose=${() => setRemoving(false)} />`}
           <p class="hint">Your words go to the model as written. With “labelled lines” it is also asked to
             answer as <code>label: text</code> lines, which become the ticks on the next screen.</p>

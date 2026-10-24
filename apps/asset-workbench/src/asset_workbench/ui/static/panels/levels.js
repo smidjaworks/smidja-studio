@@ -2,8 +2,9 @@
 
 // The levels place: every area of the catalog drawn as a level, a card each (its layers stacked as a
 // picture, its size, who stands in it), and "+ level", which makes a new area with its level and the
-// backgrounds of a layer preset. A card opens the level's editor (?level=<area id>). A level is the
-// catalog's area: its parallax layers are the same rows as catalog › Backgrounds.
+// backgrounds of a layer preset. A card opens the level's editor (?level=<area id>); its ⋯ menu opens
+// or removes it (canvas 2026-10-24, 1A). A level is the catalog's area: its parallax layers are the
+// same rows as catalog › Backgrounds, and removing the level removes the area and them.
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -17,6 +18,8 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
+import { ItemMenu } from "../shared/item_menu.js";
+import { RemoveDialog } from "../shared/remove_dialog.js";
 import { LevelEditor } from "./level_editor.js";
 
 const AREA_KINDS = ["level", "biome", "screen"];
@@ -33,9 +36,10 @@ function Stack({ layers }) {
   </div>`;
 }
 
-function LevelCard({ card, onOpen }) {
+function LevelCard({ card, onOpen, onRemove }) {
   const { area, level, layers, missing, who } = card;
-  return html`<button type="button" class="lv-card" onClick=${onOpen} aria-label=${`open ${area.name}`}>
+  return html`<div class="lv-card">
+    <button type="button" class="lv-card-open" onClick=${onOpen} aria-label=${`open ${area.name}`}>
     <${Stack} layers=${layers} />
     <span class="lv-card-body">
       <span class="lv-card-title"><b>${area.name}</b><span class="hint">${area.kind}</span></span>
@@ -46,7 +50,17 @@ function LevelCard({ card, onOpen }) {
         ${who.map((w) => html`<span key=${w.name} class="chip">${w.name}${w.count > 1 ? ` ×${w.count}` : ""}</span>`)}
       </span>
     </span>
-  </button>`;
+    </button>
+    <span class="lv-card-menu"><${ItemMenu} label=${`more for ${area.name}`}
+      items=${[{ id: "open", label: "open", onPick: onOpen }]} onRemove=${onRemove} /></span>
+  </div>`;
+}
+
+// What goes with a level: the area, its backgrounds (the layers), and what was placed in it.
+function goesWith({ layers, who, markers }) {
+  const placed = who.reduce((sum, w) => sum + w.count, 0);
+  return [["the level and its area in the catalog", 1], ["backgrounds (its layers)", layers.length],
+    ["placed sprites", placed], ["markers", markers || 0]];
 }
 
 function NewLevel({ presets, onMade, onClose }) {
@@ -89,7 +103,8 @@ export function LevelsPlace({ version, onChanged }) {
   const showBanner = useBanner();
   const open = useHashParam("level");
   const [making, setMaking] = useState(false);
-  const [data] = useAnswer(() => (open ? null : api.levels.overview()), [version, open], { onError: (e) => showBanner(e, true) });
+  const [removing, setRemoving] = useState(null);
+  const [data, , load] = useAnswer(() => (open ? null : api.levels.overview()), [version, open], { onError: (e) => showBanner(e, true) });
   const go = (areaId) => setHashParams({ level: areaId }, { push: true });
 
   if (open) return html`<${LevelEditor} key=${open} areaId=${open} version=${version} onChanged=${onChanged}
@@ -109,9 +124,16 @@ export function LevelsPlace({ version, onChanged }) {
             action=${html`<button type="button" class="btn filled" onClick=${() => setMaking(true)}>make a level</button>`}>A level is
             an area of the catalog: its backgrounds are the parallax layers, and the sprites placed in it are the catalog's slots.<//>`
         : html`<div class="lv-cards">
-            ${cards.map((card) => html`<${LevelCard} key=${card.area.id} card=${card} onOpen=${() => go(card.area.id)} />`)}
+            ${cards.map((card) => html`<${LevelCard} key=${card.area.id} card=${card} onOpen=${() => go(card.area.id)}
+              onRemove=${() => setRemoving(card)} />`)}
           </div>`}
     </div>
+    ${removing && html`<${RemoveDialog} what=${removing.area.name} kind="level" goes=${goesWith(removing)}
+      stays="The pictures in the library stay, and so does a scene already exported to the Godot game."
+      onConfirm=${() => api.catalog.areas.remove(removing.area.id)
+        .then(() => { showBanner(`removed ${removing.area.name}`); load(); onChanged(); })
+        .catch((e) => { showBanner(e, true); return false; })}
+      onClose=${() => setRemoving(null)} />`}
     ${making && html`<${NewLevel} presets=${data.presets} onClose=${() => setMaking(false)}
       onMade=${(areaId) => { setMaking(false); onChanged(); go(areaId); }} />`}
   </div>`;

@@ -37,8 +37,9 @@ build half still works on one open set ([build](build.md)); this is the overview
   name, `N frames · size`, `project · updated`; then the set's `History` (which says what it was
   made from), *used by* (the catalog entries linking to the set), and a foot: a red-text
   *remove…* at its start, then *show frames* and *open in pick*.
-- **Remove** asks first (`shared/removeset.js`, the dialog the set bar uses too): the counts of
-  frames, picks, cutouts, sheets and animations, the size, and the sets made from it that stay.
+- **Remove** asks first (`shared/removeset.js`, the dialog the set bar uses too, built on the shared
+  `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, picks, cutouts, sheets and
+  animations, the size, and the sets made from it that stay; *remove set* / *remove N sets*, Enter removes.
   Several sets can be ticked and removed together, across sources; their bar ends with a red *remove N…* and floats above the
   key hints, as the gallery's, so ticking moves no card.
 - A folder of frames opened as it is (an *external* set) is listed but cannot be removed here.

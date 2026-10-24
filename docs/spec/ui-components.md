@@ -184,7 +184,10 @@ one layer, the innermost.
   `stopPropagation()` and `preventDefault()`, and the layers under it never see the
   key.
 - **Remove** (canvas 2026-10-23, 4A) is said "remove…" everywhere and always asks with
-  `ConfirmDialog`. On a thing it is the last, red line of its ⋯ `ItemMenu`; `OpenIn` only opens.
+  `RemoveDialog` (canvas 2026-10-24, 1A): "remove <name>?", a *Goes with it* table when anything
+  else goes, what stays, "It cannot be undone.", and a filled red "remove <kind>" that Enter
+  presses and Esc refuses. `ConfirmDialog` is for every other question, never a remove. A × on a
+  chip (a collection, a saved search) asks the same. On a thing it is the last, red line of its ⋯ `ItemMenu`; `OpenIn` only opens.
   A selection bar ends with a red "remove N…". A drawer or viewer has red-text "remove…" at the
   start of its foot. It is never a trash icon on a tile and never in another menu.
 - **A dialog's size** is one of `Dialog`'s three (5A): `small`, `medium`, `large`. Medium and large

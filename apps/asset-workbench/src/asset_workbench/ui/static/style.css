@@ -3142,9 +3142,12 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 
 /* ---- levels place (panels/levels.js, stages/levels/) ---------------------------------- */
 .lv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-.lv-card { display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden; cursor: pointer; font: inherit; color: inherit;
-  background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
-.lv-card:hover, .lv-card:focus-visible { border-color: var(--accent-brand); }
+.lv-card { position: relative; overflow: hidden; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+.lv-card:hover, .lv-card:has(.lv-card-open:focus-visible) { border-color: var(--accent-brand); }
+.lv-card-open { display: flex; flex-direction: column; width: 100%; text-align: left; padding: 0; border: none; background: none;
+  cursor: pointer; font: inherit; color: inherit; }
+.lv-card-open:focus-visible { outline: none; }
+.lv-card-menu { position: absolute; top: 8px; right: 8px; border-radius: var(--radius-sm); background: var(--bg-panel); }
 .lv-card-pic { position: relative; height: 140px; background: var(--bg-panel-raised); overflow: hidden; }
 .lv-card-pic.empty { display: flex; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 12px;
   background: repeating-linear-gradient(45deg, var(--bg-panel-raised) 0 10px, var(--bg-panel) 10px 20px); }

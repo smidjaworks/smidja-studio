@@ -9,7 +9,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus, IconTrash, IconX } from "../../ui/icons.js";
-import { ConfirmDialog } from "../../shared/confirm.js";
+import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { Avatar, Ring, ROLES } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
@@ -114,8 +114,8 @@ function References({ character, act }) {
     </div>
     <${LinkField} label="add a reference" value=${null}
       onChange=${(link) => link && !refs.some((other) => same(other, link)) && write([...refs, link], "added a reference")} />
-    ${removing && html`<${ConfirmDialog} title="remove this reference?" action="remove"
-      body="The picture stays where it is; only its link to this character goes."
+    ${removing && html`<${RemoveDialog} what="this reference" kind="reference"
+      stays="The picture stays where it is; only its link to this character goes."
       onConfirm=${() => write(refs.filter((other) => other !== removing), "removed a reference")} onClose=${() => setRemoving(null)} />`}
   </div>`;
 }

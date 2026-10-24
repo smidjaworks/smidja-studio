@@ -93,7 +93,7 @@ def test_a_reference_can_be_removed_from_the_catalog_and_the_library_copy_stays(
     expect(page.locator(".cat-ref")).to_have_count(2)
 
     page.locator(".cat-ref").first.get_by_role("button", name="remove this reference…").click()
-    page.get_by_role("alertdialog").get_by_role("button", name="remove", exact=True).click()
+    page.get_by_role("alertdialog").get_by_role("button", name="remove reference").click()
 
     expect(page.locator(".cat-ref")).to_have_count(1)
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2

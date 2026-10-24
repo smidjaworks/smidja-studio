@@ -18,7 +18,8 @@ programs, the look, the log) stays in the title bar's settings.
   one of that name), *treat as* (the kind by hand) and *remove…* ([remove dialog](../component-catalog.md)).
   The tool row filters by kind and imports into this game or everywhere. Generate's pipeline step
   only chooses, and its *manage pipelines…* opens this tab.
-- **footage sources**: the folders the game reads (`shared/games.js` `SourcesPanel`; the set bar's
+- **footage sources**: the folders the game reads (`shared/games.js` `SourcesPanel`; *remove…* on a
+  footage folder asks with the `RemoveDialog`, the sets it stops listing as its table; the set bar's
   *+ add footage…* opens the same as a dialog).
 - **about**: the game's name and folder.
 

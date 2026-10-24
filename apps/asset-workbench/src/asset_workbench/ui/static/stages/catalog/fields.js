@@ -10,7 +10,7 @@ import { TagEditor } from "../../shared/marks.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
 import { IconPlus } from "../../ui/icons.js";
 import { plural } from "../../lib/format.js";
-import { ConfirmDialog } from "../../shared/confirm.js";
+import { RemoveDialog } from "../../shared/remove_dialog.js";
 
 // A control under its caption, `hint` beside the caption. `as="label"` when it holds one input.
 export function Field({ label, hint = "", as = "div", children }) {
@@ -47,15 +47,15 @@ export function TagsField({ tags, onChange, clean = (tag) => tag }) {
 }
 
 // remove… for a catalog item (canvas 2026-10-23, 4A): red text at the start of a drawer's foot or
-// after a form's save and cancel, asking with the shared ConfirmDialog. `what` names it in the
-// question ("this character"); `used` says what uses it and `also` what goes with it, both shown
-// in the dialog.
+// after a form's save and cancel, asking with the shared RemoveDialog (canvas 2026-10-24, 1A).
+// `what` names it in the question ("this character") and without its "this" is the button's
+// ("remove character"); `used` says what uses it and `also` what goes with it.
 export function ConfirmButton({ what = "this", used = "", also = "", onConfirm }) {
   const [asking, setAsking] = useState(false);
-  const body = [used && used[0].toUpperCase() + used.slice(1) + ".", also && also + ".", "It cannot be undone."]
+  const stays = [used && used[0].toUpperCase() + used.slice(1) + ".", also && also[0].toUpperCase() + also.slice(1) + "."]
     .filter(Boolean).join(" ");
   return html`<button type="button" class="btn text remove" onClick=${() => setAsking(true)}>remove…</button>
-    ${asking && html`<${ConfirmDialog} title=${`remove ${what}?`} body=${body} action="remove"
+    ${asking && html`<${RemoveDialog} what=${what} kind=${what.replace(/^(this|the) /, "")} stays=${stays || undefined}
       onConfirm=${onConfirm} onClose=${() => setAsking(false)} />`}`;
 }
 
