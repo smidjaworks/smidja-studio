@@ -349,6 +349,9 @@ Background:
     w: {type: [integer, 'null']}
     h: {type: [integer, 'null']}
     tileable: {type: boolean}
+    scroll:
+      type: [number, 'null']
+      description: How fast a parallax layer moves with the camera (1 with the ground, 0 not at all); null until set.
     variant:
       type: string
       description: Time of day or weather (`night`, `rain`); a variant is a row of its own.
@@ -368,7 +371,7 @@ Background:
       items: {type: string}
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, area_id, name, type, depth, w, h, tileable, variant, status, priority, source, artist, license, notes, tags, created, updated]
+  required: [id, area_id, name, type, depth, w, h, tileable, scroll, variant, status, priority, source, artist, license, notes, tags, created, updated]
 
 AssetType:
   type: object
@@ -453,6 +456,9 @@ Catalog:
     backgrounds:
       type: array
       items: {$ref: '#/Background'}
+    levels:
+      type: array
+      items: {$ref: 'levels.yaml#/Level'}
     layer_presets:
       type: array
       items: {$ref: '#/LayerPreset'}
@@ -470,7 +476,7 @@ Catalog:
       description: Whether the project has a catalog file yet.
     summary:
       $ref: '#/Summary'
-  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, layer_presets, asset_types, assets, exists, summary]
+  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, exists, summary]
 
 Slot:
   type: object
@@ -1123,6 +1129,7 @@ BackgroundBody:
     w: {type: integer}
     h: {type: integer}
     tileable: {type: boolean}
+    scroll: {type: [number, 'null'], minimum: 0, maximum: 4}
     variant: {type: string}
     status:
       $ref: '#/Status'

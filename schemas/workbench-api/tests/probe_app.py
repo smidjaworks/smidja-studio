@@ -316,6 +316,19 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/catalog/layer-presets/apply", body={"area_id": "nope", "preset_id": preset["id"]})  # 404
     background = s.call("POST", "/catalog/backgrounds/save", body={"area_id": area["id"], "name": "sky", "type": "skybox", "w": 640, "h": 360, "tileable": True, "variant": "night", "tags": ["sky"]})
     s.call("POST", "/catalog/backgrounds/save", body={"name": "sky"})  # 400: an area is needed
+    s.call("POST", "/catalog/backgrounds/save", body={"id": background["id"], "scroll": 0.2})
+    s.call("GET", "/levels/overview.json")
+    s.call("GET", "/levels/level.json", f"/levels/level.json?area={area['id']}")  # never saved: the defaults
+    s.call("POST", "/levels/save", body={
+        "area_id": area["id"], "actor_h": 40, "markers": [{"name": "spawn", "x": 32, "y": 288}],
+        "sprites": [{"animation_id": cell["animations"][0]["id"], "x": 300, "y": 296, "flip": True}]})
+    s.call("GET", "/levels/level.json", f"/levels/level.json?area={area['id']}")
+    s.call("GET", "/levels/level.json", "/levels/level.json?area=nope")  # 404
+    s.call("POST", "/levels/save", body={"area_id": area["id"], "tile": 1})  # 400
+    made = s.call("POST", "/levels/new", body={"name": "Moss Cave", "preset_id": preset["id"], "w": 1280})
+    s.call("POST", "/levels/new", body={"name": "Moss Cave"})  # 400: the name is taken
+    s.call("GET", "/levels/overview.json")
+    s.call("POST", "/catalog/areas/remove", body={"id": made["area_id"]})
     s.call("POST", "/catalog/backgrounds/remove", body={"id": background["id"]})
     s.call("POST", "/catalog/layer-presets/remove", body={"id": preset["id"]})
     rule = s.call("POST", "/catalog/tag-rules/save", body={"field": "prompt", "value": "fox", "tag": "fox"})

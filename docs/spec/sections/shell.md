@@ -15,7 +15,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   Choosing a project tab returns to projects; the tabs stay up in the library, prompts and catalog.
 - **Places rail** down the left edge (`panels/places.js`): *projects* (with its steps), the *frame
   sets* of every project ([frame sets](framesets.md)), the *library* of saved images, the *prompts*
-  saved from any project, and the *catalog* of what the game needs.
+  saved from any project, the *catalog* of what the game needs, and the *levels* its areas are drawn
+  as ([levels](level.md)).
 - **Stepper** joined by hairlines: **make** (pipeline, prompts, generate, gallery) then **build** (pick,
   edit, sheet, compose; the sheet step is pack and names the sheet's animations, see [animate](animate.md)). The current step is filled, one that has left evidence is ticked,
   one that cannot be visited yet is disabled with a reason, one needing attention shows `!`.

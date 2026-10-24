@@ -1,0 +1,169 @@
+"""The levels place: each catalog area drawn as a level, and what a placed sprite draws.
+
+A level is an area (its backgrounds are the parallax layers) plus a row of its own in the catalog:
+the size, the camera, the tile size, how tall a character stands, the sprites and the markers. A
+sprite is a pointer to a slot, never a copy: what it draws is read here, on every read, from the
+slot's sheet in the library (the sheet's picture, its atlas, and the frames of the animation the slot
+names). So a walk approved in the catalog shows in every level that uses it.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+
+# The background types drawn behind the level, back to front by depth; the others are listed only.
+DRAWN_TYPES = ("skybox", "parallax", "scene", "overlay")
+
+
+def _manifest(entry: dict | None) -> dict | None:
+    if entry is None or entry.get("kind") != "sheet":
+        return None
+    try:
+        found = json.loads(Path(entry.get("manifest_file") or "").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return found if isinstance(found, dict) and isinstance(found.get("frames"), list) else None
+
+
+def drawing(sheet_ref: str, anim_name: str | None, entry_of: Callable[[str], dict | None], fps: int | None = None) -> dict | None:
+    """What a slot draws: its sheet's picture, and the frames of its animation (each a rectangle of
+    the sheet, where it sits in its untrimmed frame, and how long it shows). None when the sheet is
+    gone or is no sheet."""
+    atlas = _manifest(entry_of(sheet_ref))
+    if atlas is None:
+        return None
+    frames = atlas["frames"]
+    named = next((a for a in atlas.get("animations") or [] if isinstance(a, dict) and a.get("name") == anim_name), None)
+    if named is not None:
+        order = [i for i in named.get("frames") or [] if 0 <= i < len(frames)]
+        durations = list(named.get("durations") or [])
+        loop = named.get("loop", 0) == 0
+    else:
+        order = list(range(len(frames)))
+        durations = []
+        loop = True
+    beat = round(1000 / (fps or 12))
+    durations = [int(d) for d in durations[: len(order)]] + [beat] * max(0, len(order) - len(durations))
+    if not order:
+        return None
+    drawn = []
+    for i in order:
+        frame = frames[i]
+        source = frame.get("source") or {}
+        sw, sh = int(source.get("w") or frame["w"]), int(source.get("h") or frame["h"])
+        pivot = (frame.get("data") or {}).get("pivot") or [sw // 2, sh]
+        drawn.append({
+            "x": frame["x"], "y": frame["y"], "w": frame["w"], "h": frame["h"],
+            "ox": int(source.get("offset_x") or 0), "oy": int(source.get("offset_y") or 0),
+            "sw": sw, "sh": sh, "pivot": [int(pivot[0]), int(pivot[1])],
+        })
+    sheet = atlas.get("sheet") or {}
+    return {
+        "image": f"/library/image/{sheet_ref}",
+        "sheet_w": sheet.get("width"), "sheet_h": sheet.get("height"),
+        "frames": drawn, "durations": durations, "loop": loop,
+    }
+
+
+def _owner(snapshot: dict, slot: dict) -> tuple[str, str, int | None]:
+    """(kind, name, standing height) of the character or asset a slot belongs to."""
+    if slot.get("character_id"):
+        found = next((c for c in snapshot["characters"] if c["id"] == slot["character_id"]), None)
+        return "character", found["name"] if found else "?", (found or {}).get("effective_height")
+    found = next((a for a in snapshot["assets"] if a["id"] == slot.get("asset_id")), None)
+    return "asset", found["name"] if found else "?", None
+
+
+def slot_info(snapshot: dict, slot: dict, entry_of: Callable[[str], dict | None]) -> dict:
+    """A slot as the level shows it: whose, which animation and direction, its status, what it draws."""
+    kind, owner, height = _owner(snapshot, slot)
+    anim_type = next((t for t in snapshot["anim_types"] if t["id"] == slot.get("anim_type_id")), None)
+    draw = drawing(slot["sheet_ref"], slot.get("anim_name"), entry_of, slot.get("fps")) if slot.get("sheet_ref") else None
+    return {
+        "id": slot["id"], "owner_kind": kind, "owner": owner,
+        "animation": slot.get("anim_name") or (anim_type or {}).get("name") or "?",
+        "direction": slot.get("direction") or "", "status": slot.get("status") or "missing",
+        "standing": height, "draw": draw,
+    }
+
+
+def _image(link: dict | None) -> str | None:
+    if not link or not link.get("ok"):
+        return None
+    if link["kind"] == "library":
+        return f"/library/image/{link['ref']}"
+    from urllib.parse import urlencode
+    return "/catalog/frameset/thumb?" + urlencode({"project": link.get("project") or "", "name": link["ref"], "w": 4096})
+
+
+def layers(snapshot: dict, area_id: str) -> list[dict]:
+    """The area's backgrounds back to front, each with its picture and its scroll speed. A layer whose
+    speed was never set moves at a speed its place in the stack suggests, far ones slowest."""
+    mine = sorted((b for b in snapshot["backgrounds"] if b["area_id"] == area_id), key=lambda b: (b["depth"], b["name"]))
+    drawn = [b for b in mine if b["type"] in DRAWN_TYPES]
+    out = []
+    for b in mine:
+        if b["type"] in DRAWN_TYPES:
+            place = drawn.index(b)
+            suggested = 0.0 if b["type"] == "skybox" else round(0.1 + 0.9 * place / max(1, len(drawn) - 1), 2)
+        else:
+            suggested = 1.0
+        out.append({
+            "id": b["id"], "name": b["name"], "type": b["type"], "depth": b["depth"], "variant": b["variant"],
+            "status": b["status"], "w": b["w"], "h": b["h"], "tileable": b["tileable"],
+            "scroll": b.get("scroll"), "suggested": suggested, "drawn": b["type"] in DRAWN_TYPES,
+            "image": _image(b.get("source")),
+        })
+    return out
+
+
+def view(snapshot: dict, level: dict, area_id: str, entry_of: Callable[[str], dict | None]) -> dict:
+    """One level as the editor reads it: the area, the level, its layers, the sprites with what each
+    draws, and every slot with a sheet that could be placed."""
+    area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
+    if area is None:
+        raise KeyError("no such area")
+    slots = {s["id"]: s for s in snapshot["animations"]}
+    infos: dict[str, dict] = {}
+
+    def info(slot_id: str) -> dict:
+        if slot_id not in infos:
+            infos[slot_id] = slot_info(snapshot, slots[slot_id], entry_of)
+        return infos[slot_id]
+
+    sprites = []
+    for sprite in level["sprites"]:
+        slot = sprite.get("animation_id")
+        sprites.append({**sprite, "slot": info(slot) if slot in slots else None})
+    placeable = [info(s["id"]) for s in snapshot["animations"] if s.get("sheet_ref")]
+    placeable.sort(key=lambda s: (s["owner_kind"], s["owner"].lower(), s["animation"], s["direction"]))
+    return {
+        "area": area, "level": {**level, "sprites": sprites},
+        "layers": layers(snapshot, area_id), "slots": placeable,
+    }
+
+
+def overview(snapshot: dict) -> list[dict]:
+    """Every area as a card: its level's size (or none yet), its layers and how far they are, who is in it."""
+    levels = {lv["area_id"]: lv for lv in snapshot.get("levels") or []}
+    slots = {s["id"]: s for s in snapshot["animations"]}
+    out = []
+    for area in snapshot["areas"]:
+        level = levels.get(area["id"])
+        found = layers(snapshot, area["id"])
+        who: dict[str, int] = {}
+        for sprite in (level or {}).get("sprites") or []:
+            slot = slots.get(sprite.get("animation_id"))
+            name = _owner(snapshot, slot)[1] if slot else (sprite.get("name") or "gone")
+            who[name] = who.get(name, 0) + 1
+        out.append({
+            "area": area,
+            "level": None if level is None else {k: level[k] for k in ("w", "h", "view_w", "view_h", "tile", "updated")},
+            "layers": [{"name": b["name"], "image": b["image"], "status": b["status"], "drawn": b["drawn"]} for b in found],
+            "missing": sum(1 for b in found if b["status"] == "missing"),
+            "who": [{"name": n, "count": c} for n, c in who.items()],
+            "markers": len((level or {}).get("markers") or []),
+        })
+    return out

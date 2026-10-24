@@ -1,0 +1,244 @@
+LevelSprite:
+  type: object
+  description: >-
+    A sprite placed in a level: a slot of the catalog, standing on its pivot at (`x`, `y`) in game
+    pixels. `animation_id` is null once the slot is gone; the sprite stays where it was.
+  properties:
+    animation_id: {type: [string, 'null']}
+    name:
+      type: string
+      description: The node's name in the game; blank uses the owner's.
+    x: {type: integer}
+    y: {type: integer}
+    scale:
+      type: number
+      description: Multiplies the height the level's `actor_h` gives the owner (0.05 to 20).
+    flip: {type: boolean}
+  required: [animation_id, name, x, y, scale, flip]
+
+LevelMarker:
+  type: object
+  description: A named point the game looks up (spawn, exit).
+  properties:
+    name: {type: string}
+    x: {type: integer}
+    y: {type: integer}
+  required: [name, x, y]
+
+Level:
+  type: object
+  description: >-
+    An area drawn as a level, in game pixels. `id` is null for an area whose level was never
+    saved: the numbers are then the defaults.
+  properties:
+    id: {type: [string, 'null']}
+    area_id: {type: string}
+    w: {type: integer}
+    h: {type: integer}
+    view_w: {type: integer, description: The game camera's width.}
+    view_h: {type: integer, description: The game camera's height.}
+    tile: {type: integer}
+    actor_h:
+      type: integer
+      description: How many game pixels a character's standing height becomes.
+    sprites:
+      type: array
+      items: {$ref: '#/LevelSprite'}
+    markers:
+      type: array
+      items: {$ref: '#/LevelMarker'}
+    tiles:
+      type: array
+      items: {type: object}
+    created: {type: string, format: date-time}
+    updated: {type: string, format: date-time}
+  required: [id, area_id, w, h, view_w, view_h, tile, actor_h, sprites, markers, tiles, created, updated]
+
+SlotDrawing:
+  type: object
+  description: >-
+    What a slot draws, read from its sheet's atlas in the library: the sheet's picture, and the
+    frames of the animation the slot names (or every frame), each a rectangle of the sheet, where it
+    sits in its untrimmed frame (`ox`, `oy`, `sw`, `sh`) and its pivot there.
+  properties:
+    image: {type: string}
+    sheet_w: {type: [integer, 'null']}
+    sheet_h: {type: [integer, 'null']}
+    frames:
+      type: array
+      items:
+        type: object
+        properties:
+          x: {type: integer}
+          y: {type: integer}
+          w: {type: integer}
+          h: {type: integer}
+          ox: {type: integer}
+          oy: {type: integer}
+          sw: {type: integer}
+          sh: {type: integer}
+          pivot:
+            type: array
+            items: {type: integer}
+        required: [x, y, w, h, ox, oy, sw, sh, pivot]
+    durations:
+      type: array
+      items: {type: integer}
+    loop: {type: boolean}
+  required: [image, sheet_w, sheet_h, frames, durations, loop]
+
+LevelSlot:
+  type: object
+  description: A slot as a level shows it.
+  properties:
+    id: {type: string}
+    owner_kind: {type: string, enum: [character, asset]}
+    owner: {type: string}
+    animation: {type: string}
+    direction: {type: string}
+    status: {type: string}
+    standing: {type: [integer, 'null'], description: The owner's standing height in sheet pixels.}
+    draw:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/SlotDrawing'
+  required: [id, owner_kind, owner, animation, direction, status, standing, draw]
+
+LevelLayer:
+  type: object
+  description: >-
+    One of the area's backgrounds, back to front. `drawn` is false for a type that is not drawn
+    behind the level (a tileset); `scroll` is null until set, and `suggested` is the speed its
+    place in the stack gives it.
+  properties:
+    id: {type: string}
+    name: {type: string}
+    type: {type: string}
+    depth: {type: integer}
+    variant: {type: string}
+    status: {type: string}
+    w: {type: [integer, 'null']}
+    h: {type: [integer, 'null']}
+    tileable: {type: boolean}
+    scroll: {type: [number, 'null']}
+    suggested: {type: number}
+    drawn: {type: boolean}
+    image: {type: [string, 'null']}
+  required: [id, name, type, depth, variant, status, w, h, tileable, scroll, suggested, drawn, image]
+
+LevelView:
+  type: object
+  properties:
+    area:
+      $ref: catalog.yaml#/Area
+    level:
+      allOf:
+        - $ref: '#/Level'
+        - type: object
+          properties:
+            sprites:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/LevelSprite'
+                  - type: object
+                    properties:
+                      slot:
+                        oneOf:
+                          - type: 'null'
+                          - $ref: '#/LevelSlot'
+                    required: [slot]
+    layers:
+      type: array
+      items: {$ref: '#/LevelLayer'}
+    slots:
+      type: array
+      description: Every slot with a sheet, which could be placed.
+      items: {$ref: '#/LevelSlot'}
+  required: [area, level, layers, slots]
+
+LevelCard:
+  type: object
+  properties:
+    area:
+      $ref: catalog.yaml#/Area
+    level:
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            w: {type: integer}
+            h: {type: integer}
+            view_w: {type: integer}
+            view_h: {type: integer}
+            tile: {type: integer}
+            updated: {type: string, format: date-time}
+          required: [w, h, view_w, view_h, tile, updated]
+    layers:
+      type: array
+      items:
+        type: object
+        properties:
+          name: {type: string}
+          image: {type: [string, 'null']}
+          status: {type: string}
+          drawn: {type: boolean}
+        required: [name, image, status, drawn]
+    missing: {type: integer}
+    who:
+      type: array
+      items:
+        type: object
+        properties:
+          name: {type: string}
+          count: {type: integer}
+        required: [name, count]
+    markers: {type: integer}
+  required: [area, level, layers, missing, who, markers]
+
+LevelsOverview:
+  type: object
+  properties:
+    levels:
+      type: array
+      items: {$ref: '#/LevelCard'}
+    presets:
+      type: array
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          name: {type: string}
+          layers: {type: integer}
+        required: [id, name, layers]
+  required: [levels, presets]
+
+LevelBody:
+  type: object
+  description: The numbers sent are changed; a list sent replaces the level's, one left out is kept.
+  properties:
+    area_id: {type: string}
+    w: {type: integer}
+    h: {type: integer}
+    view_w: {type: integer}
+    view_h: {type: integer}
+    tile: {type: integer}
+    actor_h: {type: integer}
+    sprites:
+      type: array
+      items: {$ref: '#/LevelSprite'}
+    markers:
+      type: array
+      items: {$ref: '#/LevelMarker'}
+  required: [area_id]
+
+NewLevelBody:
+  type: object
+  properties:
+    name: {type: string}
+    kind: {type: string, enum: [level, biome, screen]}
+    preset_id: {type: [string, 'null']}
+    w: {type: integer}
+    h: {type: integer}
+    tile: {type: integer}
+  required: [name]

@@ -1,6 +1,6 @@
 # workbench-api
 
-asset-workbench's HTTP API as an OpenAPI 3.1 schema: the 182 operations its page
+asset-workbench's HTTP API as an OpenAPI 3.1 schema: the 187 operations its page
 calls, with their parameters, request bodies, answers and failures, described as
 the server answers today. It is a schema package, not a tool: no command, and
 nothing in it runs the app. Use it to read the API without reading the routes, to

@@ -184,6 +184,7 @@ class BackgroundBody(BaseModel):
     w: int | None = None
     h: int | None = None
     tileable: bool | None = None
+    scroll: float | None = None
     variant: str | None = None
     status: str | None = None
     priority: str | None = None
@@ -220,3 +221,41 @@ class DumpBody(BaseModel):
     format: str
     version: int
     tables: dict
+
+
+class LevelSpriteBody(BaseModel):
+    # A slot of the catalog (its sheet and animation are what is drawn); null keeps a sprite whose slot went.
+    animation_id: str | None = None
+    name: str = ""
+    x: int = 0
+    y: int = 0
+    scale: float = 1.0
+    flip: bool = False
+
+
+class LevelMarkerBody(BaseModel):
+    name: str
+    x: int = 0
+    y: int = 0
+
+
+class LevelBody(BaseModel):
+    area_id: str
+    w: int | None = None
+    h: int | None = None
+    view_w: int | None = None
+    view_h: int | None = None
+    tile: int | None = None
+    actor_h: int | None = None
+    # Sent, the list is replaced; left out, it is kept.
+    sprites: list[LevelSpriteBody] | None = None
+    markers: list[LevelMarkerBody] | None = None
+
+
+class NewLevelBody(BaseModel):
+    name: str
+    kind: str = "level"
+    preset_id: str | None = None
+    w: int | None = None
+    h: int | None = None
+    tile: int | None = None

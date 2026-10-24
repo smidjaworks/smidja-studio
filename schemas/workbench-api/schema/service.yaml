@@ -101,6 +101,8 @@ tags:
     description: The build half's input, made from renders, a folder of images or a video.
   - name: Disk
     description: What each project takes on disk, and the intermediates that can be made again and pruned.
+  - name: Levels
+    description: Each area of the catalog drawn as a level, with its parallax layers, the sprites placed in it and its markers.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
   - name: Edit
@@ -396,6 +398,14 @@ paths:
     $ref: ./paths/disk@prune-plan.yaml
   /disk/prune:
     $ref: ./paths/disk@prune.yaml
+  /levels/overview.json:
+    $ref: ./paths/levels@overview.json.yaml
+  /levels/level.json:
+    $ref: ./paths/levels@level.json.yaml
+  /levels/save:
+    $ref: ./paths/levels@save.yaml
+  /levels/new:
+    $ref: ./paths/levels@new.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
   /build/frames/open:

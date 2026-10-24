@@ -337,6 +337,12 @@ export function IconDisk({ size = 18 }) {
   <//>`;
 }
 
+export function IconLevel({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m3 18 6-8 4 5 3-4 5 7z" /><path d="M3 21h18" /><circle cx="17" cy="6" r="2" />
+  <//>`;
+}
+
 export function IconTerminal({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="m4 17 6-6-6-6" /><path d="M12 19h8" />

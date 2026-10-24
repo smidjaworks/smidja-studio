@@ -206,6 +206,14 @@ class CatalogService:
     def remove_background(self, background_id: str) -> None:
         self._writer.remove_background(background_id)
 
+    def level(self, area_id: str) -> dict:
+        def missing():
+            raise KeyError("no such area")
+        return self._read(lambda repo: repo.level(area_id), missing)
+
+    def save_level(self, data: dict) -> dict:
+        return self._writer.save_level(data)
+
     def save_asset_type(self, data: dict) -> dict:
         return self._writer.save_asset_type(data)
 

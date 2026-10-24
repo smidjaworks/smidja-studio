@@ -1,0 +1,30 @@
+post:
+  tags:
+  - Levels
+  summary: Make a level
+  description: >-
+    A new area of the catalog with its level, and one background to draw per layer of the preset
+    chosen (status missing). A name already taken is refused.
+  operationId: newLevel
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/levels.yaml#/NewLevelBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              area_id: {type: string}
+            required: [area_id]
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
