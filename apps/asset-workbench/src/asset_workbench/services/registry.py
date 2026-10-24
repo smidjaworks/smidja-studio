@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from workbench_core.jsonstore import JsonFile
 
-from .. import projects
+from .. import projects, sources
 from ..generate_stage import Busy
 from ..studio import Studio
 
@@ -64,22 +64,32 @@ class Registry:
         return entries
 
     def known(self) -> list[dict]:
-        """Every project the workbench knows: the list, and a folder opened on the command
-        line that is not on it. Each as ``{id, label, path, frames, output_root}``; the catalog reads
-        frame sets from all of them."""
+        """The folders the open game reads: its own, then each footage folder (see ``sources``),
+        or with no game open every game's. Each as ``{id, label, path, frames, output_root}``, and
+        ``game`` naming the game's folder; the catalog, frame sets and disk read sets from them."""
         with self._lock:
-            found = [
+            games = [
                 {"id": e["id"], "label": e["label"], "path": e["path"], "frames": e.get("frames"),
                  "output_root": e.get("output_root")}
                 for e in self.entries()
             ]
-            listed = {Path(p["path"]).resolve() for p in found}
+            listed = {Path(p["path"]).resolve() for p in games}
             for id, studio in self._open.items():
                 if Path(studio.folder).resolve() not in listed:
                     folder = str(studio.folder)
                     frames = str(studio.frames) if studio.frames else None
-                    found.append({"id": id, "label": Path(folder).name or folder, "path": folder, "frames": frames,
+                    games.append({"id": id, "label": Path(folder).name or folder, "path": folder, "frames": frames,
                                   "output_root": str(studio.output_root)})
+            active = self.active()
+            if active is not None:
+                games = [g for g in games if Path(g["path"]).resolve() == Path(active.folder).resolve()][:1]
+            found = []
+            for game in games:
+                found.append({**game, "game": game["path"]})
+                for source in sources.load(game["path"]):
+                    found.append({"id": f"{game['id']}:{source['id']}", "label": source["label"], "path": source["path"],
+                                  "frames": source["path"], "output_root": source["output_root"],
+                                  "game": game["path"]})
             return found
 
     def add(
@@ -135,6 +145,19 @@ class Registry:
                 closed.close()
             if self.active_id == entry_id:
                 self.active_id = None
+
+    def forget(self, entry_ids: list[str]) -> None:
+        """Take projects off the list for good (they became footage of a game): not offered
+        among the closed ones, and their studios let go."""
+        with self._lock:
+            listed = projects.load(self.projects_path)
+            projects.save([e for e in listed if e["id"] not in entry_ids], self.projects_path)
+            for entry_id in entry_ids:
+                closed = self._open.pop(entry_id, None)
+                if closed is not None and not any(s is closed for s in self._open.values()):
+                    closed.close()
+                if self.active_id == entry_id:
+                    self.active_id = None
 
     def _remember_closed(self, entry: dict) -> None:
         resolved = str(Path(entry["path"]).resolve())

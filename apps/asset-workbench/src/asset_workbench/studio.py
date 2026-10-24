@@ -18,7 +18,7 @@ from pathlib import Path
 
 from workbench_events import Built, Removed
 
-from . import frameset, lineage
+from . import frameset, lineage, sources
 from .events import EventLog
 from .generate_stage import GenerateStage
 from .preferences import Preferences
@@ -134,8 +134,44 @@ class Studio:
 
     # ---- the build half ----------------------------------------------------
 
+    def sources(self) -> list[dict]:
+        """The footage this game reads besides its folder (see ``sources``): each a folder of
+        frames opened as a set, with the output root its picks and cutouts go to. A project
+        opened on a folder of frames (``frames``) has that folder as its first."""
+        found = sources.load(self.folder)
+        external = self._external()
+        if external is not None and not any(sources.same_path(s["path"], external) for s in found):
+            found.insert(0, {"id": "", "label": external.name, "path": str(external), "output_root": str(self.output_root)})
+        return found
+
     def sets(self) -> list[dict]:
-        return project_sets(self.folder, self.frames)
+        """The game's frame sets: those built here, then one per footage folder (``source``
+        naming it) unless a set built here has its name."""
+        built = frameset.list_sets(self.folder)
+        names = {s["name"] for s in built}
+        for source in self.sources():
+            folder = Path(source["path"])
+            if folder.name in names or not folder.is_dir():
+                continue
+            names.add(folder.name)
+            built.append({
+                "name": folder.name, "path": str(folder),
+                "count": sum(1 for f in folder.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES),
+                "created": None, "updated": None, "from": None, "external": True,
+                "source": source["label"], "source_id": source["id"],
+            })
+        return built
+
+    def _footage(self, name: str) -> dict | None:
+        """The footage folder that is the set ``name``, unless a set built here has that name."""
+        if (frameset.frames_root(self.folder) / name / frameset.MANIFEST).is_file():
+            return None
+        return next((s for s in self.sources() if Path(s["path"]).name == name and Path(s["path"]).is_dir()), None)
+
+    def output_root_of(self, name: str | None) -> Path:
+        """Where the build half writes for the set ``name``: its footage folder's output root, else the game's."""
+        footage = self._footage(name) if name else None
+        return Path(footage["output_root"]) if footage else self.output_root
 
     def renders_not_in_set(self) -> list[str]:
         """Kept renders the open frame set was not built from, oldest first.
@@ -161,13 +197,11 @@ class Studio:
 
     def _folder_of(self, name: str) -> Path:
         """Where a set's frames are. KeyError when there is no such set."""
-        external = self._external()
-        # A plain join, not set_path: the external folder's name need not be a
+        # A plain path, not set_path: a footage folder's name need not be a
         # name this app would let anyone give a set.
-        if external is not None and name == external.name and not (
-            frameset.frames_root(self.folder) / name / frameset.MANIFEST
-        ).is_file():
-            return external
+        footage = self._footage(name)
+        if footage is not None:
+            return Path(footage["path"])
         frameset.read_set(self.folder, name)
         return frameset.set_path(self.folder, name)
 
@@ -392,7 +426,7 @@ class Studio:
 
     def footprint(self, name: str) -> dict:
         """What removing a set would delete, for the page to say before it asks. KeyError if none."""
-        return set_admin.footprint(self.folder, self.output_root, name)
+        return set_admin.footprint(self.folder, self.output_root_of(name), name)
 
     def remove_set(self, name: str) -> dict:
         """Delete a set and what the stages built from it; open the newest set left.
@@ -494,7 +528,7 @@ class Studio:
                 from sprite_workbench import Workbench
 
                 self._benches[name] = Workbench(
-                    folder, output_root=self.output_root, on_progress=on_progress
+                    folder, output_root=self.output_root_of(name), on_progress=on_progress
                 )
             return self._benches[name]
 

@@ -60,6 +60,7 @@ from .routes import (
     renders,
     search,
     settings,
+    sources,
     state,
     static,
 )
@@ -67,6 +68,7 @@ from .routes import (
 # Static's catch-all answers for everything unmatched, so it mounts last.
 ROUTERS = (
     projects.router,
+    sources.router,
     state.router,
     settings.router,
     comfy.router,

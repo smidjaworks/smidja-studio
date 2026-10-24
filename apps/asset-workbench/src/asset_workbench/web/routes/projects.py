@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, field_validator
 
 from ... import activity_days
+from ...services.game_merge import GameMerge
 from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...services.thumbs_cache import ThumbCache
@@ -83,6 +84,30 @@ def project_prompts(entry_id: str, registry: Registry = Depends(get_registry)) -
         raise KeyError(entry_id)  # reaches the page as a 404
     prompts = saved_prompts(Path(entry["path"]))
     return {"project": entry["label"], "count": len(prompts), "prompts": prompts}
+
+
+def merger(request: Request) -> GameMerge:
+    return GameMerge(request.app.state.registry, request.app.state.home)
+
+
+@router.get("/games/merge.json")
+def merge_proposal(request: Request) -> dict:
+    """Whether the shared catalog is still to be split into games, and what each project would
+    become: a game, or footage of the project whose folder it is in."""
+    return merger(request).proposal()
+
+
+class MergeBody(BaseModel):
+    # Project id -> the id of the game it joins as footage, or None to stay a game.
+    becomes: dict[str, str | None]
+    # The game that takes the catalog and what no listed project saved; the first game if omitted.
+    rest_to: str | None = None
+
+
+@router.post("/games/merge")
+def merge(body: MergeBody, request: Request) -> dict:
+    """Split the shared catalog into the games chosen, and file footage under its game."""
+    return merger(request).apply(body.becomes, body.rest_to)
 
 
 class LibraryBody(BaseModel):
