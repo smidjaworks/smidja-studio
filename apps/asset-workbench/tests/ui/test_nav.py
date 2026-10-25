@@ -1,0 +1,45 @@
+"""lib/nav.json declares the places rail's items; ui/nav_rail.js draws them and lib/route.js reads their paths."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from asset_workbench.web.routes.static import STATIC
+
+FIELDS = {"id", "label", "icon", "path", "title", "group", "half", "aliases"}
+
+
+def items() -> list[dict]:
+    return json.loads((STATIC / "lib/nav.json").read_text(encoding="utf-8"))
+
+
+def test_every_item_has_the_fields_the_rail_draws():
+    for item in items():
+        assert set(item) <= FIELDS, item["id"]
+        assert {"id", "label", "icon", "path"} <= set(item), item
+        assert re.fullmatch(r"[a-z]+", item.get("group", "foot")), item["id"]  # a class on the button
+
+
+def test_ids_and_paths_are_unique():
+    ids = [item["id"] for item in items()]
+    paths = [item["path"] for item in items()] + [alias for item in items() for alias in item.get("aliases", [])]
+    assert len(ids) == len(set(ids)) and len(paths) == len(set(paths))
+    assert "projects" not in ids  # the App's name for "the open project's steps"
+
+
+def test_paths_are_hashes_of_one_part_or_a_project_view():
+    for item in items():
+        for path in [item["path"], *item.get("aliases", [])]:
+            pattern = r"#/projects/[a-z]+" if item.get("half") else r"#/[a-z]+"
+            assert re.fullmatch(pattern, path), (item["id"], path)
+
+
+def test_each_half_of_the_chain_has_one_place():
+    assert sorted(item["half"] for item in items() if "half" in item) == ["build", "make"]
+
+
+def test_every_icon_is_one_icons_js_has():
+    icons = set(re.findall(r"^export function Icon(\w+)\(", (STATIC / "ui/icons.js").read_text(encoding="utf-8"), re.M))
+    named = {item["id"]: "".join(word.capitalize() for word in item["icon"].split("-")) for item in items()}
+    assert {id: name for id, name in named.items() if name not in icons} == {}
