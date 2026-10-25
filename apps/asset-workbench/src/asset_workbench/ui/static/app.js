@@ -15,6 +15,7 @@ import { BannerProvider, useBanner } from "./ui/banner.js";
 import { JobsPill, ProgressProvider, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
+import { ServerHealthProvider } from "./state/server.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
 import { MenuButton } from "./ui/components.js";
@@ -1007,6 +1008,6 @@ await loadPrefs();
 applyRememberedTheme();
 
 render(
-  html`<${BannerProvider}><${ComfyHealthProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//><//>`,
+  html`<${BannerProvider}><${ServerHealthProvider}><${ComfyHealthProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//><//><//>`,
   document.getElementById("app")
 );

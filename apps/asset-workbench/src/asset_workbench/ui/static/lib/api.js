@@ -333,6 +333,9 @@ export const editors = {
   open: (body) => postJson("/editors/open", body),
 };
 
+// Whether this server answers at all (state/server.js).
+export const health = () => getJson("/health");
+
 // Whether ComfyUI answers; `force` asks it now instead of reusing an answer a few seconds old.
 export const comfy = {
   health: (force = false) => getJson(`/comfy/health${force ? "?force=true" : ""}`),

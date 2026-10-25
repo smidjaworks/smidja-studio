@@ -105,6 +105,10 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
   holds them all). One may carry an action (*undo*, *show*). The same message again counts up
   (×N); past three the oldest fold into *+N more · clear all*.
+- **Server not answering** (`state/server.js`): the page asks `GET /health` every 5 s (3 s while
+  it is down, never while the tab is hidden). Two missed asks in a row (4 s each at most) open an
+  error toast, *the workbench server is not answering*, with *check again*; it stays until the
+  server answers, then gives way to *answers again*. A × keeps it shut until the next time.
 
 ## State
 - **The address** is the route: `#/projects[/<id>]/generate[/<step>]` and
@@ -150,7 +154,7 @@ until the API's `events.yaml` is regenerated from it.
 `web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
 games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
 prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py`, `editors.py`,
-`browse.py`, `quit.py`, `static.py`, `build_ui.py`, `audit.py` ([log](log.md)), `search.py` (the
+`browse.py`, `health.py` (`GET /health`, liveness), `quit.py`, `static.py`, `build_ui.py`, `audit.py` ([log](log.md)), `search.py` (the
 palette's `/search.json`).
 
 ## Code map

@@ -1,0 +1,15 @@
+get:
+  tags:
+  - Server
+  summary: Whether this server answers
+  description: >-
+    Looks nothing up, so a busy server answers at once. The page asks every few seconds and
+    warns while it does not answer. Needs no open project.
+  operationId: checkServer
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Ok
