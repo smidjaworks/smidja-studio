@@ -520,7 +520,7 @@ def test_the_edit_work_is_kept_and_read_back(site):
     _, kind, body = get(base, "/edit/work.json")
     found = json.loads(body)
     assert kind.startswith("application/json")
-    assert found["frames"] == {"0": {"key": None, "mask": mask, "paint": None}}
+    assert found["frames"] == {"0": {"source": None, "layers": [{"id": "mask", "kind": "mask", "png": mask}]}}
     assert found["behind"] is True and found["cutouts"] is False
 
     status, payload = post(base, "/edit/work", {"frames": {"0": {"mask": "nope"}}, "revision": revision})

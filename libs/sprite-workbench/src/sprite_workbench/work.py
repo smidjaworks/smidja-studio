@@ -20,11 +20,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .atomic import write_json
+from .layers import upgrade
 
 DIRNAME = ".edit"
 STATE = ".state.json"
 ASIDE = "aside"
-VERSION = 1
+VERSION = 2  # 1 kept the first wire format's key, mask and paint; 2 keeps the stack as `work`
 
 _STAMPS: dict[tuple[str, int, int], str] = {}
 
@@ -71,7 +72,7 @@ def _mark(output: Path, what: str) -> str:
 def read(output: Path, paths: list[Path]) -> dict:
     """The work that fits the frames as they are now, by index, and the stems that do not.
 
-    ``frames`` maps an index to ``{"key", "mask", "paint"}`` as the page sends them.
+    ``frames`` maps an index to its work as a stack (``layers.upgrade``), whatever format it was kept in.
     """
     where = folder(output)
     by_stem = {path.stem: index for index, path in enumerate(paths)}
@@ -86,7 +87,9 @@ def read(output: Path, paths: list[Path]) -> dict:
             if entry is None or index is None or entry.get("source") != stamp(paths[index]):
                 aside.append(file.stem)
                 continue
-            frames[index] = {"key": entry.get("key"), "mask": entry.get("mask"), "paint": entry.get("paint")}
+            # A file from before the stack (v1) holds the first format's fields; read as a stack.
+            work = entry.get("work") if entry.get("v", 1) >= 2 else {k: entry.get(k) for k in ("key", "mask", "paint")}
+            frames[index] = upgrade(work)
     return {"frames": frames, "set_aside": aside}
 
 
@@ -109,14 +112,7 @@ def keep(output: Path, paths: list[Path], frames: dict[int, dict | None]) -> str
         if spec is None:
             file.unlink(missing_ok=True)
             continue
-        write_json(file, {
-            "v": VERSION,
-            "source": source,
-            "key": spec.get("key"),
-            "mask": spec.get("mask"),
-            "paint": spec.get("paint"),
-            "at": now(),
-        })
+        write_json(file, {"v": VERSION, "source": source, "work": upgrade(spec), "at": now()})
     return _mark(output, "changed")
 
 

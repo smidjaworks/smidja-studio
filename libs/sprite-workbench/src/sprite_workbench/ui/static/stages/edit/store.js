@@ -6,11 +6,9 @@
 // upstream writes other frames into the same folder, so what is held is
 // dropped when the folder's revision moves on.
 //
-// A frame record holds its original pixels, its base (the original, or the
-// keyed frame once "remove background" ran on it), a mask of what stays, a
-// paint layer, and the ops that got it there with a cursor into them. Ops
-// are recorded here and replayed here; the tools that produce them live in
-// tools/.
+// A frame record is built here (makeFrame) from the model: its source and
+// layer stack (model/layers.js) and the ops that got it there
+// (model/history.js); the tools that produce the ops live in tools/.
 //
 // The hand work is also kept on the server as it changes (work.py): a frame's
 // `kept` is the version last sent, and a reload picks the work up again as one
@@ -18,17 +16,9 @@
 
 import * as api from "../../api.js";
 import { layOver, remember, remembered } from "../../hooks.js";
-import {
-  alphaOf,
-  imageDataOf,
-  isBlank,
-  maskUrl,
-  paintUrl,
-  sliceRect,
-  writeRect,
-} from "./pixels.js";
-
-const HISTORY_CAP = 40;
+import { imageDataOf } from "./pixels.js";
+import { DEFAULT_STACK, KINDS, layerData, layerOf, makeLayer, setSource, workOf } from "./model/layers.js";
+import { canRedo, canUndo, jumpTo, recordPatch, recordSwap, startHistory } from "./model/history.js";
 
 const STORE = new Map();
 const MAX_FOLDERS = 3;
@@ -172,6 +162,27 @@ export function bgKnobs(bg) {
 
 // ---- loading ---------------------------------------------------------------
 
+// A frame record: its original pixels, its source (the original, or what a source operation made
+// of it) and layer stack (model/layers.js), its history (model/history.js), a version every finished
+// op bumps and `kept`, the version last kept on the server. `base`, `mask`, `paint` and `key` read
+// the source and the default stack's layers by their old names.
+function makeFrame(index, image) {
+  const orig = new Uint8ClampedArray(image.data);
+  const frame = { index, width: image.width, height: image.height, orig, source: orig.slice(), sourceOp: null, layers: [] };
+  frame.layers = DEFAULT_STACK.map(([id, kind]) => makeLayer(frame, id, kind));
+  startHistory(frame);
+  Object.assign(frame, { version: 0, kept: 0, thumb: null });
+  for (const [name, id] of [["mask", "mask"], ["paint", "paint"]]) {
+    Object.defineProperty(frame, name, {
+      get: () => layerOf(frame, id).data,
+      set: (data) => (layerOf(frame, id).data = data),
+    });
+  }
+  Object.defineProperty(frame, "base", { get: () => frame.source });
+  Object.defineProperty(frame, "key", { get: () => (frame.sourceOp ? frame.sourceOp.knobs : null) });
+  return frame;
+}
+
 export async function ensureLoaded(folder, index) {
   const store = storeFor(folder);
   const held = store.frames.get(index);
@@ -183,22 +194,7 @@ export async function ensureLoaded(folder, index) {
       .source(index, store.revision)
       .then(imageDataOf)
       .then((image) => {
-        const orig = new Uint8ClampedArray(image.data);
-        const frame = {
-          index,
-          width: image.width,
-          height: image.height,
-          orig,
-          base: orig.slice(),
-          mask: alphaOf(orig),
-          paint: new Uint8ClampedArray(orig.length),
-          key: null,
-          ops: [{ type: "open", label: "open frame" }],
-          cursor: 1,
-          version: 0,
-          kept: 0,
-          thumb: null,
-        };
+        const frame = makeFrame(index, image);
         // A load that outlived its revision is not this one's frame.
         if (storeFor(folder) === store) store.frames.set(index, frame);
         return frame;
@@ -211,134 +207,73 @@ export async function ensureLoaded(folder, index) {
 
 // ---- history ---------------------------------------------------------------
 
-function pushOp(frame, op) {
-  frame.ops.length = frame.cursor;
-  frame.ops.push(op);
-  if (frame.ops.length > HISTORY_CAP + 1) frame.ops.splice(1, frame.ops.length - HISTORY_CAP - 1);
-  frame.cursor = frame.ops.length;
-}
-
-function applyOp(frame, op, side) {
-  const state = op[side];
-  if (op.type === "stroke") {
-    writeRect(frame[op.layer], frame.width, op.rect, state, op.layer === "paint" ? 4 : 1);
-  } else if (op.type === "pixels") {
-    writeRect(frame.mask, frame.width, op.rect, state.mask, 1);
-    writeRect(frame.paint, frame.width, op.rect, state.paint, 4);
-  } else if (op.type === "key" || op.type === "reset") {
-    frame.base = state.base.slice();
-    frame.mask = state.mask.slice();
-    if (state.paint) frame.paint = state.paint.slice();
-    frame.key = state.key;
-  }
-}
-
-// Move the cursor to `cursor` (1 = just opened), undoing or redoing on
-// the way.
-export function jumpTo(frame, cursor) {
-  cursor = Math.max(1, Math.min(frame.ops.length, cursor));
-  while (frame.cursor > cursor) applyOp(frame, frame.ops[--frame.cursor], "before");
-  while (frame.cursor < cursor) applyOp(frame, frame.ops[frame.cursor++], "after");
-}
+export { canRedo, canUndo, jumpTo };
 
 export function touched(frame) {
   return !!frame && frame.cursor > 1;
 }
 
-export function canUndo(frame) {
-  return !!frame && frame.cursor > 1;
-}
-
-export function canRedo(frame) {
-  return !!frame && frame.cursor < frame.ops.length;
-}
-
-function snapshot(frame, withPaint) {
-  return {
-    base: frame.base.slice(),
-    mask: frame.mask.slice(),
-    paint: withPaint ? frame.paint.slice() : null,
-    key: frame.key,
-  };
-}
-
 // ---- recording what the tools did --------------------------------------
 
-// A finished brush stroke on `layer` over `rect`, named `label` in the
+// A finished brush stroke on the layer `layer` over `rect`, named `label` in the
 // history; `before` is the whole layer as it was when the stroke began.
 export function recordStroke(frame, label, layer, rect, before) {
-  const channels = layer === "paint" ? 4 : 1;
-  pushOp(frame, {
-    type: "stroke",
-    label,
-    layer,
-    rect,
-    before: sliceRect(before, frame.width, rect, channels),
-    after: sliceRect(frame[layer], frame.width, rect, channels),
-  });
+  recordPatch(frame, label, [layer], rect, { [layer]: before });
 }
 
 // A finished pencil stroke, or an action on the selection (select.js), over `rect`, which can
 // change both layers; `before` is the whole of each as they were when it began.
 export function recordPixels(frame, label, rect, before) {
-  const slice = (layers) => ({
-    mask: sliceRect(layers.mask, frame.width, rect, 1),
-    paint: sliceRect(layers.paint, frame.width, rect, 4),
-  });
-  pushOp(frame, { type: "pixels", label, rect, before: slice(before), after: slice(frame) });
+  recordPatch(frame, label, ["mask", "paint"], rect, before);
 }
 
-// The server's keyed version of the frame becomes its base.
+// The server's keyed version of the frame becomes its source.
 export function applyKey(frame, keyed, knobs) {
-  const before = snapshot(frame, false);
-  frame.base = new Uint8ClampedArray(keyed.data);
-  frame.mask = alphaOf(frame.base);
-  frame.key = knobs;
   const label = knobs.method && knobs.method !== "smooth" ? `remove background (${knobs.method})` : "remove background";
-  pushOp(frame, { type: "key", label, before, after: snapshot(frame, false) });
+  recordSwap(frame, label, (f) => setSource(f, new Uint8ClampedArray(keyed.data), { op: "remove-background", knobs }));
 }
 
 // Back to the original pixels, as one undoable op.
 export function resetFrame(frame) {
-  const before = snapshot(frame, true);
-  frame.base = frame.orig.slice();
-  frame.mask = alphaOf(frame.orig);
-  frame.paint = new Uint8ClampedArray(frame.orig.length);
-  frame.key = null;
-  pushOp(frame, { type: "reset", label: "reset frame", before, after: snapshot(frame, true) });
+  recordSwap(frame, "reset frame", (f) => {
+    setSource(f, f.orig.slice(), null);
+    for (const layer of f.layers) layer.data = KINDS[layer.kind].initial(f);
+  });
 }
 
 // The work kept on the server for this frame, laid over it as one op, so undoing it is the frame
-// as it opened. `entry` is the server's {key, mask, paint}, as exportFrame sends them.
+// as it opened. `entry` is the server's {source, layers}, as workOf sends them; a layer the frame
+// has no slot for is added on top.
 export async function restoreFrame(frame, entry) {
-  const before = snapshot(frame, true);
-  const layer = async (url) => imageDataOf(await (await fetch(url)).blob());
-  if (entry.key) {
-    frame.base = new Uint8ClampedArray((await imageDataOf(await api.edit.keyed(frame.index, entry.key))).data);
-    frame.key = entry.key;
-  }
-  frame.mask = entry.mask ? alphaOf((await layer(entry.mask)).data) : alphaOf(frame.base);
-  if (entry.paint) frame.paint = new Uint8ClampedArray((await layer(entry.paint)).data);
-  pushOp(frame, { type: "reset", label: "kept work", before, after: snapshot(frame, true) });
+  const decode = async (url) => imageDataOf(await (await fetch(url)).blob());
+  const source = entry.source
+    ? new Uint8ClampedArray((await imageDataOf(await api.edit.keyed(frame.index, entry.source.knobs))).data)
+    : null;
+  const layers = await Promise.all((entry.layers || []).map(async (l) => ({ ...l, data: layerData(l.kind, await decode(l.png)) })));
+  recordSwap(frame, "kept work", (f) => {
+    if (source) setSource(f, source, entry.source);
+    for (const kept of layers) {
+      let layer = layerOf(f, kept.id);
+      if (!layer) f.layers.push((layer = makeLayer(f, kept.id, kept.kind)));
+      layer.data = kept.data;
+      layer.visible = kept.visible !== false;
+      layer.opacity = kept.opacity ?? 1;
+    }
+  });
   frame.version++;
   frame.kept = frame.version;
 }
 
 // ---- what goes up on save -----------------------------------------------
 
-// The key's knobs, and each layer only if it differs from what the key alone
-// gives. Read off the pixels, not the ops in force: the history is capped, so
-// an old erase can have left it while its op is long gone, and undoing back to
-// the start must still send nothing. Null when nothing was done to the frame.
-// The size preview sends the whole set's hand work after every change, so what
-// one frame came to is kept until its version moves on (every finished op bumps it).
+// The frame's work as the server takes it (model/layers.js workOf): read off the pixels, not the
+// ops in force: the history is capped, so an old erase can have left it while its op is long gone,
+// and undoing back to the start must still send nothing. Null when nothing was done to the frame.
+// The size preview sends the whole set's hand work after every change, so what one frame came to
+// is kept until its version moves on (every finished op bumps it).
 function exportFrame(frame) {
   if (frame.exported && frame.exported.version === frame.version) return frame.exported.entry;
-  let entry = { key: frame.key };
-  const keyed = alphaOf(frame.base);
-  if (frame.mask.some((v, i) => v !== keyed[i])) entry.mask = maskUrl(frame);
-  if (!isBlank(frame.paint)) entry.paint = paintUrl(frame);
-  if (!entry.key && !entry.mask && !entry.paint) entry = null;
+  const entry = workOf(frame);
   frame.exported = { version: frame.version, entry };
   return entry;
 }
