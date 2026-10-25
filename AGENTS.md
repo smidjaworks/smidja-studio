@@ -22,6 +22,8 @@ libs/
                           model per kind, old rows upgraded on read
   workbench-audit/        the audit trail's marks: @audited, the call's
                           context, request middleware, the sink (stdlib only)
+  workbench-export/       writing exports out: names, a game folder that keeps
+                          what was edited there, bundles (stdlib only)
 docs/                     design/ (design system), spec/ (conventions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use;
                           workflows/, real ComfyUI exports the tests load
@@ -37,13 +39,19 @@ site/                     the public project page: static HTML + CSS, no build
   background-remover, sprite-packer and animation-builder as libraries, and
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
-  sprite-workbench, workbench-core, workbench-events and workbench-audit, all
-  through uv path sources. It repeats
+  sprite-workbench, workbench-core, workbench-events, workbench-audit and
+  workbench-export, all through uv path sources. It repeats
   sprite-workbench's own path sources, since uv reads those from the root
   project only.
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`
   and `alembic` (the catalog, `src/asset_workbench/catalog/`). Changing an
   entity needs a new alembic revision; a test fails when they disagree.
+- An export is a module in `src/asset_workbench/exports/` that gathers what it
+  holds and answers a `workbench_export.FileSet`; anything written into a
+  user's game folder goes through `workbench_export.GameFolder` (it plans each
+  file and keeps what was changed there), never by hand. workbench-export knows
+  nothing of the app: catalog words and engine formats stay out of it (the
+  formats are sprite-packer's). See `exports/__init__.py`.
 - What the audit trail records is marked in the code with `workbench_audit`'s
   `@audited` (or `audited_calls` on a tool's client where the app hands it
   out); never mark a tool itself. The trail is kept in `audit.sqlite3`, apart
