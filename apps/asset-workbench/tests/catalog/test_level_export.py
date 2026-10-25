@@ -114,3 +114,27 @@ def test_a_folder_that_is_not_a_godot_game_is_refused(workbench, tmp_path):
     ):
         status, answer = post_json(workbench.base, "/levels/export", {"area_id": area, **body})
         assert status == 400 and why in json.dumps(answer), answer
+
+
+def test_props_go_as_sprites_one_file_a_picture_and_a_gone_picture_is_held(workbench, tmp_path):
+    game = _game(tmp_path)
+    area = _level(workbench)
+    gif = next(e for e in get_json(workbench.base, "/library.json")["entries"] if e["file"].endswith(".gif"))
+    post_json(workbench.base, "/levels/save", {"area_id": area, "props": [
+        {"picture": gif["id"], "name": "crate", "x": 100, "y": 288, "solid": True},
+        {"picture": gif["id"], "name": "vines", "x": 50, "y": 100, "front": True},
+        {"picture": "gone", "name": "lost", "x": 0, "y": 0},
+    ]})
+
+    _, plan = post_json(workbench.base, "/levels/export/plan", {"area_id": area, "folder": str(game)})
+    assert {"name": "lost", "why": "its picture is gone"} in plan["held"]
+    _, done = post_json(workbench.base, "/levels/export", {"area_id": area, "folder": str(game)})
+    assert [p for p in done["written"] if "/props/" in p] == ["levels/moss_cave/props/crate.png"]
+    lines = (game / "levels/moss_cave/moss_cave.tscn").read_text(encoding="utf-8").splitlines()
+    crate = lines.index('[node name="Crate" type="StaticBody2D" parent="."]')
+    imp = next(i for i, line in enumerate(lines) if 'type="AnimatedSprite2D"' in line)
+    vines = lines.index('[node name="Vines" type="Sprite2D" parent="."]')
+    # The mist is an overlay: drawn over the characters and the props in front.
+    mist = lines.index('[node name="Mist" type="Parallax2D" parent="."]')
+    assert crate < imp < vines < mist
+    assert '[node name="Shape" type="CollisionShape2D" parent="Crate"]' in lines

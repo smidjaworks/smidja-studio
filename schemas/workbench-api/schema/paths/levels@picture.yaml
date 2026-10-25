@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Levels
+  summary: Choose a picture for a level
+  description: >-
+    A picture to place in the level, as a prop or a background layer, answered as a library entry:
+    a library entry stays the one it is; a render of the open project or a dropped file is kept as a
+    new one under the level's folder of the library. Places nothing: the page saves the prop with
+    `/levels/save`, or the layer with `/catalog/backgrounds/save`.
+  operationId: chooseLevelPicture
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/levels.yaml#/LevelPictureBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelPicture
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

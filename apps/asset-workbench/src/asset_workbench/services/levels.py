@@ -1,8 +1,9 @@
 """The levels place: each catalog area drawn as a level, and what a placed sprite draws.
 
 A level is an area (its backgrounds are the parallax layers) plus a row of its own in the catalog:
-the size, the camera, the tile size, how tall a character stands, the sprites and the markers. A
-sprite is a pointer to a slot, never a copy: what it draws is read here, on every read, from the
+the size, the camera, the tile size, how tall a character stands, the sprites, the props and the
+markers. A prop is a library picture placed as it is (a crate, a tree). A sprite is a pointer to a
+slot, never a copy: what it draws is read here, on every read, from the
 slot's sheet in the library (the sheet's picture, its atlas, and the frames of the animation the slot
 names). So a walk approved in the catalog shows in every level that uses it.
 """
@@ -10,11 +11,16 @@ names). So a walk approved in the catalog shows in every level that uses it.
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
+
+from PIL import Image
 
 from .catalog_assign import manifest_of
 
-# The background types drawn behind the level, back to front by depth; the others are listed only.
+# The background types drawn, back to front by depth; the others are listed only.
 DRAWN_TYPES = ("skybox", "parallax", "scene", "overlay")
+# Drawn in front of the tiles and everything placed in the level; the other drawn types are behind.
+FRONT_TYPES = ("overlay",)
 
 
 def _manifest(entry: dict | None) -> dict | None:
@@ -65,6 +71,19 @@ def drawing(sheet_ref: str, anim_name: str | None, entry_of: Callable[[str], dic
     }
 
 
+def picture(entry_id: str | None, entry_of: Callable[[str], dict | None]) -> dict | None:
+    """What a prop draws: its library picture and its size in px, or None when the entry or its file is gone."""
+    entry = entry_of(entry_id) if entry_id else None
+    if entry is None or not entry.get("file"):
+        return None
+    try:
+        with Image.open(Path(entry["file"])) as img:
+            w, h = img.size
+    except OSError:
+        return None
+    return {"image": f"/library/image/{entry_id}", "w": w, "h": h}
+
+
 def _owner(snapshot: dict, slot: dict) -> tuple[str, str, int | None]:
     """(kind, name, standing height) of the character or asset a slot belongs to."""
     if slot.get("character_id"):
@@ -112,14 +131,14 @@ def layers(snapshot: dict, area_id: str) -> list[dict]:
             "id": b["id"], "name": b["name"], "type": b["type"], "depth": b["depth"], "variant": b["variant"],
             "status": b["status"], "w": b["w"], "h": b["h"], "tileable": b["tileable"],
             "scroll": b.get("scroll"), "suggested": suggested, "drawn": b["type"] in DRAWN_TYPES,
-            "image": _image(b.get("source")),
+            "front": b["type"] in FRONT_TYPES, "image": _image(b.get("source")),
         })
     return out
 
 
 def view(snapshot: dict, level: dict, area_id: str, entry_of: Callable[[str], dict | None]) -> dict:
-    """One level as the editor reads it: the area, the level, its layers, the sprites with what each
-    draws, and every slot with a sheet that could be placed."""
+    """One level as the editor reads it: the area, the level, its layers, the sprites and props with
+    what each draws, and every slot with a sheet that could be placed."""
     area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
     if area is None:
         raise KeyError("no such area")
@@ -135,10 +154,17 @@ def view(snapshot: dict, level: dict, area_id: str, entry_of: Callable[[str], di
     for sprite in level["sprites"]:
         slot = sprite.get("animation_id")
         sprites.append({**sprite, "slot": info(slot) if slot in slots else None})
+    pictures: dict[str, dict | None] = {}
+    props = []
+    for prop in level.get("props") or []:
+        ref = prop.get("picture")
+        if ref and ref not in pictures:
+            pictures[ref] = picture(ref, entry_of)
+        props.append({**prop, "draw": pictures.get(ref) if ref else None})
     placeable = [info(s["id"]) for s in snapshot["animations"] if s.get("sheet_ref")]
     placeable.sort(key=lambda s: (s["owner_kind"], s["owner"].lower(), s["animation"], s["direction"]))
     return {
-        "area": area, "level": {**level, "sprites": sprites},
+        "area": area, "level": {**level, "sprites": sprites, "props": props},
         "layers": layers(snapshot, area_id), "slots": placeable,
     }
 

@@ -1,8 +1,13 @@
 "use strict";
 
 // The level drawn in game pixels, scaled to the view: the area's layers behind (each shifted for the
-// camera by its scroll, so a slow far layer lags), the sprites at their feet, the markers, the tile
-// grid and the camera's frame. Sprites and markers are dragged here; everything else is the editor's.
+// camera by its scroll, so a slow far layer lags), the tiles, the props and sprites at their feet,
+// the layers in front, the markers, the tile grid and the camera's frame. Sprites, props and markers
+// are dragged here; a right click asks the editor for a menu (on a thing, or on the level where it
+// was pressed). Everything else is the editor's.
+//
+// A prop is a picture standing on its bottom centre at (x, y), its own pixels times its scale. Those
+// marked `front` are drawn over the characters, the others behind them.
 //
 // A sprite stands on its pivot (edit's anchors; the bottom centre when none was set) at (x, y). It is
 // drawn as tall as the level's `actor_h` makes a character's standing height, times its own scale, so
@@ -41,25 +46,43 @@ export function spriteRect(level, sprite, slot) {
   return { left: sprite.x - f.pivot[0] * s, top: sprite.y - f.pivot[1] * s, width: f.sw * s, height: f.sh * s };
 }
 
-function Sprite({ level, sprite, slot, ms, selected, onDown }) {
+function Sprite({ level, sprite, slot, ms, selected, onDown, onMenu }) {
   const draw = slot?.draw;
   const box = spriteRect(level, sprite, slot);
   const label = `${sprite.name || slot?.owner || "sprite"}${slot ? ` · ${slot.animation}` : ""}`;
   const cls = "lv-sprite" + (selected ? " on" : "") + (draw ? "" : " none") + (slot && slot.status !== "approved" ? " unapproved" : "");
   if (!draw) {
     return html`<div class=${cls} title=${slot ? `${label}: no sheet yet` : `${label}: its slot is gone`}
-      style=${`left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`} onPointerDown=${onDown}></div>`;
+      style=${`left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`} onPointerDown=${onDown}
+      onContextMenu=${onMenu}></div>`;
   }
   const s = spriteScale(level, sprite, slot);
   const f = draw.frames[frameAt(draw, ms)];
   const pivot = draw.frames[0].pivot;
   return html`<div class=${cls} title=${label}
     style=${`left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;` +
-      (sprite.flip ? `transform:scaleX(-1);transform-origin:${pivot[0] * s}px 0;` : "")} onPointerDown=${onDown}>
+      (sprite.flip ? `transform:scaleX(-1);transform-origin:${pivot[0] * s}px 0;` : "")} onPointerDown=${onDown} onContextMenu=${onMenu}>
     <span style=${`left:${f.ox * s}px;top:${f.oy * s}px;width:${f.w * s}px;height:${f.h * s}px;` +
       `background-image:url("${draw.image}");background-size:${draw.sheet_w * s}px ${draw.sheet_h * s}px;` +
       `background-position:${-f.x * s}px ${-f.y * s}px`}></span>
   </div>`;
+}
+
+// Where a prop's picture sits around its feet, in game pixels.
+export function propRect(prop) {
+  const d = prop.draw;
+  const w = (d ? d.w : 24) * (d ? prop.scale : 1);
+  const h = (d ? d.h : 24) * (d ? prop.scale : 1);
+  return { left: prop.x - w / 2, top: prop.y - h, width: w, height: h };
+}
+
+function Prop({ prop, selected, onDown, onMenu }) {
+  const box = propRect(prop);
+  const cls = "lv-prop" + (selected ? " on" : "") + (prop.draw ? "" : " none");
+  return html`<div class=${cls} title=${prop.draw ? prop.name || "prop" : `${prop.name || "prop"}: its picture is gone`}
+    style=${`left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;` +
+      (prop.draw ? `background-image:url("${prop.draw.image}");` : "") + (prop.flip ? "transform:scaleX(-1);" : "")}
+    onPointerDown=${onDown} onContextMenu=${onMenu}></div>`;
 }
 
 function Layer({ layer, level, cameraX }) {
@@ -72,14 +95,15 @@ function Layer({ layer, level, cameraX }) {
       `background-size:auto ${level.h}px;background-position:${shift}px 0`}></div>`;
 }
 
-// `selection` is {kind: "sprite"|"marker", index}; `onMove(kind, index, x, y)` while dragging,
+// `selection` is {kind: "sprite"|"prop"|"marker", index}; `onMove(kind, index, x, y)` while dragging,
 // `onDone()` when let go (a drag or a paint stroke). `tileImage(layer)` is a tile layer's tileset
 // picture. `paint`, while a tile layer is selected, turns the pointer into its tool: {index, tool,
 // stamp, onEdit(fn(map, bounds)), onPick(stamp)}; `onBegin()` before a drag or a stroke changes anything.
 // `player` (play mode) is the body being played, {x, y, facing, ms, box, slot, mirrored, boxes}: the
-// stage then shows only the camera's view, following it, and takes no pointer.; alt-click picks the tile under it.
+// stage then shows only the camera's view, following it, and takes no pointer; alt-click picks the tile under it.
+// `onMenu({kind, index, at})` on a right click: `kind` "level" with `point` (game px) on the level itself.
 export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect, onMove, onDone, zoom, cameraX, grid, snap, animate,
-  tileImage, paint, showSeams, onBegin, player }) {
+  tileImage, paint, showSeams, onBegin, player, onMenu }) {
   const [ms, setMs] = useState(0);
   const [hover, setHover] = useState(null);
   const drag = useRef(null);
@@ -113,6 +137,15 @@ export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect
     d.moved = true;
     const [x, y] = snapped(d.x + dx, d.y + dy);
     onMove(d.kind, d.index, clamp(x, 0, level.w), clamp(y, 0, level.h));
+  };
+  const menu = (kind, index) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!onMenu || player) return;
+    if (kind !== "level") onSelect({ kind, index });
+    const box = e.currentTarget.closest(".lv-stage").getBoundingClientRect();
+    const point = { x: clamp(Math.round((e.clientX - box.left) / zoom), 0, level.w), y: clamp(Math.round((e.clientY - box.top) / zoom), 0, level.h) };
+    onMenu({ kind, index, point, at: { x: e.clientX, y: e.clientY } });
   };
   const up = () => {
     if (drag.current?.moved) onDone();
@@ -160,6 +193,9 @@ export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect
   };
 
   const drawn = layers.filter((l) => l.drawn && !hidden.has(l.id));
+  const props = level.props || [];
+  const propAt = (front) => !hidden.has("props") && props.map((prop, i) => !!prop.front === front && html`<${Prop} key=${"p" + i} prop=${prop}
+    selected=${selection?.kind === "prop" && selection.index === i} onDown=${down("prop", i, prop)} onMenu=${menu("prop", i)} />`);
   const painting = !!paint;
   const t = level.tile;
   const ghost = painting && hover && (stroke.current?.tool === "box"
@@ -175,20 +211,25 @@ export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect
     : `transform:scale(${zoom})`;
   return html`<div class=${"lv-stage" + (painting ? " painting" : "") + (player ? " playing" : "")} style=${stage}
     onPointerDown=${player ? null : painting ? paintDown : () => onSelect(null)} onPointerMove=${player ? null : painting ? (e) => paintMove(e) : move}
-    onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${() => painting && !stroke.current && setHover(null)}>
+    onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${() => painting && !stroke.current && setHover(null)}
+    onContextMenu=${player ? null : menu("level", -1)}>
     <div class="lv-world" style=${`width:${level.w}px;height:${level.h}px;${world}`}>
-      ${drawn.map((l) => html`<${Layer} key=${l.id} layer=${l} level=${level} cameraX=${cameraX} />`)}
+      ${drawn.filter((l) => !l.front).map((l) => html`<${Layer} key=${l.id} layer=${l} level=${level} cameraX=${cameraX} />`)}
       ${(level.tiles || []).map((layer, i) => !hidden.has(`tiles:${i}`) && html`<${TileLayerCanvas} key=${"t" + i} layer=${layer}
         level=${level} image=${tileImage(layer)} showSeams=${showSeams && (!painting || paint.index === i)} />`)}
       ${grid && html`<div class="lv-grid" style=${`background-size:${level.tile}px ${level.tile}px`}></div>`}
       ${ghost && html`<div class=${"lv-ghost" + (paint.tool === "erase" ? " erase" : "")}
         style=${`left:${ghost.left * t}px;top:${ghost.top * t}px;width:${ghost.w * t}px;height:${ghost.h * t}px`}></div>`}
+      ${propAt(false)}
       ${!hidden.has("sprites") && level.sprites.map((sprite, i) => html`<${Sprite} key=${i} level=${level} sprite=${sprite}
         slot=${slotOf(sprite.animation_id)} ms=${animate ? ms + i * 137 : 0}
-        selected=${selection?.kind === "sprite" && selection.index === i} onDown=${down("sprite", i, sprite)} />`)}
+        selected=${selection?.kind === "sprite" && selection.index === i} onDown=${down("sprite", i, sprite)} onMenu=${menu("sprite", i)} />`)}
+      ${propAt(true)}
+      ${drawn.filter((l) => l.front).map((l) => html`<${Layer} key=${l.id} layer=${l} level=${level} cameraX=${cameraX} />`)}
       ${!hidden.has("markers") && level.markers.map((m, i) => html`<div key=${i}
         class=${"lv-marker" + (selection?.kind === "marker" && selection.index === i ? " on" : "")}
-        style=${`left:${m.x}px;top:${m.y}px`} onPointerDown=${down("marker", i, m)} title=${`${m.name} · ${m.x}, ${m.y}`}>
+        style=${`left:${m.x}px;top:${m.y}px`} onPointerDown=${down("marker", i, m)} onContextMenu=${menu("marker", i)}
+        title=${`${m.name} · ${m.x}, ${m.y}`}>
         <span>${m.name}</span></div>`)}
       ${player && player.slot && html`<${Sprite} level=${level} slot=${player.slot} ms=${player.ms}
         sprite=${{ x: player.x, y: player.y, scale: 1, flip: player.mirrored, name: player.slot.owner }} />`}

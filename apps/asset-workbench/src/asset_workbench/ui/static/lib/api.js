@@ -409,6 +409,8 @@ export const levels = {
   // One picture through a workflow that answers layers; each comes back as a library picture.
   splitState: () => getJson("/levels/split.json"),
   split: (body, progressId) => postJson("/levels/split", body, watching(progressId)),
+  // A picture to place (a prop, a background layer) as a library entry: {entry_id, w, h, name}.
+  picture: (body) => postJson("/levels/picture", body),
   export: (body) => postJson("/levels/export", body),
 };
 

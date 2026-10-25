@@ -1,10 +1,14 @@
-"""The levels place: an area drawn as a level, its sprites and markers, and what a sprite draws."""
+"""The levels place: an area drawn as a level, its sprites, props and markers, and what a sprite draws."""
 
 from __future__ import annotations
 
+import base64
+import io
 import json
 
-from conftest import get_json, post_json
+from PIL import Image
+
+from conftest import get_json, post_json, render
 
 from asset_workbench.services import levels
 
@@ -109,6 +113,64 @@ def test_a_level_is_refused_in_words(workbench):
         assert why in json.dumps(answer)
     status, _ = post_json(workbench.base, "/levels/new", {"name": "Whispering Woods 1-1"})
     assert status == 400
+
+
+def _picture(wb):
+    image = render(wb, count=1)[0]
+    post_json(wb.base, "/gallery/keep", {"id": image["id"]})
+    post_json(wb.base, "/gallery/save", {})
+    return next(e for e in get_json(wb.base, "/library.json")["entries"] if e.get("render_id") == image["id"])
+
+
+def test_a_prop_is_a_library_picture_placed_as_it_is(workbench):
+    area = _level(workbench)
+    entry = _picture(workbench)
+
+    status, saved = post_json(workbench.base, "/levels/save", {"area_id": area, "props": [
+        {"picture": entry["id"], "name": "crate", "x": 200, "y": 320, "scale": 0.5, "front": True, "solid": True},
+        {"picture": "gone", "x": 10, "y": 20},
+    ]})
+    assert status == 200, saved
+    assert saved["props"][0] == {"picture": entry["id"], "name": "crate", "x": 200, "y": 320, "scale": 0.5,
+                                 "flip": False, "front": True, "solid": True}
+    _, kept = post_json(workbench.base, "/levels/save", {"area_id": area, "markers": []})
+    assert kept["props"] == saved["props"]
+    crate, lost = get_json(workbench.base, f"/levels/level.json?area={area}")["level"]["props"]
+    assert crate["draw"]["image"] == f"/library/image/{entry['id']}" and crate["draw"]["w"] > 0
+    assert lost["draw"] is None
+
+    for prop, why in (({"scale": 0}, "scale is between 0.01 and 20"), ({"x": "left"}, "valid integer"),
+                      ({"picture": "x" * 65}, "library entry's id")):
+        status, answer = post_json(workbench.base, "/levels/save", {"area_id": area, "props": [prop]})
+        assert status == 400 and why in json.dumps(answer), (prop, answer)
+
+
+def test_a_picture_for_the_level_is_answered_as_a_library_entry(workbench):
+    area = _level(workbench)
+    entry = _picture(workbench)
+
+    status, same = post_json(workbench.base, "/levels/picture", {"area_id": area, "library_id": entry["id"]})
+    assert status == 200 and same["entry_id"] == entry["id"], same
+    png = io.BytesIO()
+    Image.new("RGBA", (30, 20), (120, 80, 40, 255)).save(png, "PNG")
+    status, kept = post_json(workbench.base, "/levels/picture", {"area_id": area, "upload": {
+        "name": "crate.png", "data": base64.b64encode(png.getvalue()).decode()}})
+    assert status == 200, kept
+    assert (kept["w"], kept["h"], kept["name"]) == (30, 20, "crate") and kept["entry_id"] != entry["id"]
+    assert kept["entry_id"] in {e["id"] for e in get_json(workbench.base, "/library.json")["entries"]}
+
+    status, answer = post_json(workbench.base, "/levels/picture", {"area_id": area})
+    assert status == 400 and "choose one picture" in json.dumps(answer)
+    status, _ = post_json(workbench.base, "/levels/picture", {"area_id": "nowhere", "library_id": entry["id"]})
+    assert status == 404
+
+
+def test_an_overlay_is_a_layer_in_front_of_the_characters(workbench):
+    area = _level(workbench)
+    post_json(workbench.base, "/catalog/backgrounds/save", {"area_id": area, "name": "hills", "type": "parallax"})
+    post_json(workbench.base, "/catalog/backgrounds/save", {"area_id": area, "name": "mist", "type": "overlay", "depth": 5})
+    layers = {l["name"]: l for l in get_json(workbench.base, f"/levels/level.json?area={area}")["layers"]}
+    assert layers["mist"]["front"] is True and layers["hills"]["front"] is False
 
 
 def _tileset(wb, area, **body):

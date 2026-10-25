@@ -10,14 +10,18 @@ A scene is described by::
     {
       "name": "WhisperingWoods11",
       "size": [1920, 360],                       # the level, for the camera's limits
-      "parallax": [{"name", "texture", "scroll", "width", "scale", "repeat"}],   # back to front
+      "parallax": [{"name", "texture", "scroll", "width", "scale", "repeat", "front"}],   # back to front
       "tiles":    [{"name", "tileset", "cells": [[x, y, atlas_x, atlas_y], ...], "scale"}],
       "sprites":  [{"name", "frames", "animation", "x", "y", "scale", "flip", "offset": [ox, oy]}],
+      "props":    [{"name", "texture", "x", "y", "w", "h", "scale", "flip", "front", "solid"}],
       "markers":  [{"name", "x", "y"}],
     }
 
 ``frames`` is the path of a ``SpriteFrames`` ``.tres`` (see :func:`sprite_packer.godot_sprite_frames`);
-``offset`` moves the frame so the sprite's pivot sits on its position (Godot centres a frame).
+``offset`` moves the frame so the sprite's pivot sits on its position (Godot centres a frame). A prop
+is a picture standing on its bottom centre at (x, y), ``w`` by ``h`` px before ``scale``: a
+``Sprite2D``, inside a ``StaticBody2D`` with a box the picture's size when it is ``solid``. Nodes are
+drawn in the order they are written, so the layers and props marked ``front`` come after the sprites.
 """
 
 from __future__ import annotations
@@ -100,7 +104,7 @@ def godot_tileset(
 
 def godot_level_scene(scene: dict) -> str:
     """The level as a ``.tscn``: a ``Node2D`` root holding its parallax layers (back to front), tile
-    layers, sprites and markers, and a ``Camera2D`` held inside the level's size."""
+    layers, props, sprites and markers, and a ``Camera2D`` held inside the level's size."""
     resources: dict[tuple[str, str], str] = {}
 
     def resource(kind: str, path: str) -> str:
@@ -109,6 +113,7 @@ def godot_level_scene(scene: dict) -> str:
             resources[key] = str(len(resources) + 1)
         return resources[key]
 
+    shapes: list[str] = []
     nodes: list[str] = []
     taken: set[str] = set()
     root = node_name(scene.get("name") or "Level", "Level")
@@ -119,7 +124,7 @@ def godot_level_scene(scene: dict) -> str:
         nodes.extend(props)
         return name
 
-    for layer in scene.get("parallax") or []:
+    def parallax(layer: dict) -> None:
         name = _unique(taken, node_name(layer.get("name"), "Layer"))
         scale = float(layer.get("scale") or 1)
         props = [f"scroll_scale = {_vec(float(layer.get('scroll', 1)), 1)}"]
@@ -131,6 +136,29 @@ def godot_level_scene(scene: dict) -> str:
             picture.append(f"scale = {_vec(scale, scale)}")
         node("Picture", "Sprite2D", name, picture)
 
+    def prop(item: dict) -> None:
+        name = _unique(taken, node_name(item.get("name"), "Prop"))
+        scale = float(item.get("scale") or 1)
+        w, h = float(item.get("w") or 0), float(item.get("h") or 0)
+        at = _vec(item.get("x", 0), item.get("y", 0))
+        picture = [f'texture = ExtResource("{resource("Texture2D", item["texture"])}")', f"offset = {_vec(0, -h / 2)}"]
+        if scale != 1:
+            picture.append(f"scale = {_vec(scale, scale)}")
+        if item.get("flip"):
+            picture.append("flip_h = true")
+        if not item.get("solid"):
+            node(name, "Sprite2D", ".", [f"position = {at}", *picture])
+            return
+        shape = f"RectangleShape2D_{len(shapes) + 1}"
+        shapes.extend(["", f'[sub_resource type="RectangleShape2D" id="{shape}"]', f"size = {_vec(w * scale, h * scale)}"])
+        node(name, "StaticBody2D", ".", [f"position = {at}"])
+        node("Shape", "CollisionShape2D", name, [f"position = {_vec(0, -h * scale / 2)}", f'shape = SubResource("{shape}")'])
+        node("Picture", "Sprite2D", name, picture)
+
+    for layer in scene.get("parallax") or []:
+        if not layer.get("front"):
+            parallax(layer)
+
     for layer in scene.get("tiles") or []:
         name = _unique(taken, node_name(layer.get("name"), "Tiles"))
         data = ", ".join(str(b) for b in tile_map_data(layer.get("cells") or []))
@@ -139,6 +167,10 @@ def godot_level_scene(scene: dict) -> str:
         if scale != 1:
             props.append(f"scale = {_vec(scale, scale)}")
         node(name, "TileMapLayer", ".", props)
+
+    for item in scene.get("props") or []:
+        if not item.get("front"):
+            prop(item)
 
     for sprite in scene.get("sprites") or []:
         name = _unique(taken, node_name(sprite.get("name"), "Sprite"))
@@ -157,6 +189,13 @@ def godot_level_scene(scene: dict) -> str:
             props.append("flip_h = true")
         node(name, "AnimatedSprite2D", ".", props)
 
+    for item in scene.get("props") or []:
+        if item.get("front"):
+            prop(item)
+    for layer in scene.get("parallax") or []:
+        if layer.get("front"):
+            parallax(layer)
+
     for marker in scene.get("markers") or []:
         name = _unique(taken, node_name(marker.get("name"), "Marker"))
         node(name, "Marker2D", ".", [f"position = {_vec(marker.get('x', 0), marker.get('y', 0))}"])
@@ -167,10 +206,11 @@ def godot_level_scene(scene: dict) -> str:
             "limit_left = 0", "limit_top = 0", f"limit_right = {int(size[0])}", f"limit_bottom = {int(size[1])}",
         ])
 
-    head = [f"[gd_scene load_steps={len(resources) + 1} format=3]", ""]
+    head = [f"[gd_scene load_steps={len(resources) + len(shapes) // 3 + 1} format=3]", ""]
     for (kind, path), rid in resources.items():
         head.append(f'[ext_resource type="{kind}" path={_quoted(path)} id="{rid}"]')
-    if resources:
+    head += shapes if resources else shapes[1:]
+    if resources or shapes:
         head.append("")
     head.append(f'[node name="{root}" type="Node2D"]')
     return "\n".join(head + nodes + [""])

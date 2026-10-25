@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 7.4.0
+  version: 7.5.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -110,7 +110,7 @@ tags:
   - name: Disk
     description: What each project takes on disk, and the intermediates that can be made again and pruned.
   - name: Levels
-    description: Each area of the catalog drawn as a level, with its parallax layers, the sprites placed in it and its markers.
+    description: Each area of the catalog drawn as a level, with its parallax layers, the characters and props placed in it and its markers.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
   - name: Edit
@@ -458,6 +458,8 @@ paths:
     $ref: ./paths/levels@split.json.yaml
   /levels/split:
     $ref: ./paths/levels@split.yaml
+  /levels/picture:
+    $ref: ./paths/levels@picture.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
   /build/frames/open:
