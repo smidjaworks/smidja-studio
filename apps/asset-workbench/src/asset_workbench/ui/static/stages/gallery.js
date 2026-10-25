@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
-import { IconArrowRight, IconImage } from "../ui/icons.js";
+import { IconArrowRight, IconChevronDown, IconChevronRight, IconImage } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { toggleTrack } from "../shared/track_player.js";
@@ -472,7 +472,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
                     <div class="gallery-grid">${g.items.filter(isDrawn).map((img) => tile(img, ordered.indexOf(img)))}</div>
                     ${g.earlier.length > 0 && html`<button type="button" class="group-earlier"
                       aria-expanded=${unfolded.has(g.index)} onClick=${() => toggleEarlier(g.index)}>
-                      ${unfolded.has(g.index) ? "▾" : "▸"} earlier take, before the prompt was edited · ${g.earlier.length}
+                      ${unfolded.has(g.index) ? html`<${IconChevronDown} size="sm" />` : html`<${IconChevronRight} size="sm" />`} earlier take, before the prompt was edited · ${g.earlier.length}
                       image${g.earlier.length === 1 ? "" : "s"}</button>`}
                     ${unfolded.has(g.index) && g.earlier.length > 0 &&
                       html`<div class="gallery-grid">${g.earlier.filter(isDrawn).map((img) => tile(img, ordered.indexOf(img)))}</div>`}
@@ -489,7 +489,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
       ${onOpenLibrary && libraryCount > 0 && html`<div class="gallery-foot">
         <span>${plural(libraryCount, "image")} in the library</span>
         <button type="button" class="rl-open" onClick=${onOpenLibrary}>
-          open the library <${IconArrowRight} size=${11} /></button>
+          open the library <${IconArrowRight} size="xs" /></button>
       </div>`}
       ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
         onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)}

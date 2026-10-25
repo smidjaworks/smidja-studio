@@ -214,7 +214,7 @@ def test_character_size_opens_from_the_set_bar_and_turns_off_for_an_item(workben
     open_stage(page, workbench, "edit")
     expect(page.locator(".size-strip")).to_contain_text("2 of 6 off size")
 
-    page.get_by_role("button", name="this set ▾").click()
+    page.get_by_role("button", name="this set").click()
     page.get_by_role("menuitem", name=re.compile(r"character size")).click()
     expect(page.get_by_role("dialog", name="normalise character size")).to_be_visible()
     page.get_by_role("button", name="cancel").click()
@@ -237,5 +237,5 @@ def test_the_set_bar_buttons_sit_ten_pixels_apart(workbench, page, tmp_path):
     import_set(workbench, tmp_path, walker, count=2)
     open_stage(page, workbench, "edit")
     imp = page.get_by_role("button", name="+ import…").bounding_box()
-    this = page.get_by_role("button", name="this set ▾").bounding_box()
+    this = page.get_by_role("button", name="this set").bounding_box()
     assert 8 <= this["x"] - (imp["x"] + imp["width"]) <= 12

@@ -52,8 +52,8 @@ export function BackgroundsTab({ data, act, open }) {
 
   return html`<div class="cat-page">
     <${PageHead} title="backgrounds" hint="what each level or area needs, layer by layer">
-      <button type="button" class="btn tonal" onClick=${() => setEditing("new")}><${IconPlus} size=${14} /> area</button>
-      <button type="button" class="btn filled" disabled=${data.areas.length === 0} onClick=${() => open({ kind: "background", id: null })}><${IconPlus} size=${14} /> background</button><//>
+      <button type="button" class="btn tonal" onClick=${() => setEditing("new")}><${IconPlus} size="md" /> area</button>
+      <button type="button" class="btn filled" disabled=${data.areas.length === 0} onClick=${() => open({ kind: "background", id: null })}><${IconPlus} size="md" /> background</button><//>
     ${editing === "new" && html`<${AreaForm} item=${{}} backgrounds=${data.backgrounds} presets=${presets} act=${act} onApply=${apply} onDone=${(saved) => setEditing(saved && saved.id ? saved.id : null)} />`}
     ${data.areas.length === 0 && editing !== "new"
       ? html`<${EmptyState} icon=${IconPlus} title="no areas yet"

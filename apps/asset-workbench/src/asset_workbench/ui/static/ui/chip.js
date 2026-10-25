@@ -20,7 +20,7 @@ export function Chip({ on, onClick, onRemove, removeLabel, role, count, title, d
   const body = html`${children}${count != null && count !== false && html` <span class="mono">${count}</span>`}`;
   if (onRemove) {
     return html`<span class=${cls}>${body}
-      <button type="button" aria-label=${removeLabel || "clear " + (label || "")} onClick=${onRemove}><${IconX} size=${9} /></button></span>`;
+      <button type="button" aria-label=${removeLabel || "clear " + (label || "")} onClick=${onRemove}><${IconX} size="xs" /></button></span>`;
   }
   const state =
     role === "radio" ? { "aria-checked": !!on } : role === "tab" ? { "aria-selected": !!on } : on === undefined ? {} : { "aria-pressed": !!on };
@@ -47,5 +47,5 @@ export function ChipGroup({ label, options, value, onChange, kind = "radio", cla
 // prompt's. `onRemove` clears it.
 export function TagChip({ tag, onRemove, removeLabel }) {
   return html`<span class="tag-chip live">${tag}
-    <button type="button" aria-label=${removeLabel || "remove tag " + tag} onClick=${onRemove}><${IconX} size=${9} /></button></span>`;
+    <button type="button" aria-label=${removeLabel || "remove tag " + tag} onClick=${onRemove}><${IconX} size="xs" /></button></span>`;
 }

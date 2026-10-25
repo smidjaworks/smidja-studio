@@ -213,7 +213,7 @@ function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit, sea
               ? html`${row.label.slice(0, at)}<b>${row.label.slice(at, at + hit.length)}</b>${row.label.slice(at + hit.length)}`
               : row.label}</span>
             ${row.desc && html`<span class="dd-desc">${row.desc}</span>`}
-            ${isOn(row) && html`<span class="dd-check"><${IconCheck} size=${13} /></span>`}
+            ${isOn(row) && html`<span class="dd-check"><${IconCheck} size="sm" /></span>`}
           </span>
           ${row.detail && html`<span class="dd-detail">${row.detail}</span>`}
         </div>`];
@@ -324,7 +324,7 @@ export function SelectBox({
       aria-haspopup="listbox" aria-expanded=${open} aria-controls=${id} aria-label=${label} data-value=${String(value ?? "")}
       onClick=${() => (open ? close(false) : show())}>
       <span class="dd-value">${text}</span>
-      <span class=${"dd-chev" + (open ? " up" : "")}><${IconChevronDown} size=${chip ? 12 : 14} /></span>
+      <span class=${"dd-chev" + (open ? " up" : "")}><${IconChevronDown} size=${chip ? "sm" : "md"} /></span>
     </button>
     ${open && rows.length > 0 &&
     html`<${Options} listRef=${listRef} id=${id} style=${style} rows=${shown} hi=${hi} onPick=${pick} onHover=${setHi}
@@ -338,7 +338,8 @@ export function SelectBox({
 // or "divider"; `mark` is a short tag drawn before the label and `on` ticks the item that was
 // used last, which is where the list opens. `onPick(id)` hears the chosen one. Placed, closed
 // and keyed like SelectBox. With `icon` the trigger is a bare icon button (named by `label`,
-// which is then only for assistive technology) instead of a tonal one.
+// which is then only for assistive technology) instead of a tonal one; `caret` draws a chevron
+// after the label, for a menu named in words ("this set", "+ add").
 /**
  * @param {{
  *   label: Children,
@@ -348,9 +349,10 @@ export function SelectBox({
  *   disabled?: boolean,
  *   className?: string,
  *   icon?: any,
+ *   caret?: boolean,
  * }} props
  */
-export function MenuButton({ label, title, items, onPick, disabled, className = "", icon = null }) {
+export function MenuButton({ label, title, items, onPick, disabled, className = "", icon = null, caret = false }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const [id] = useState(() => `dd-menu-${++listSeq}`);
@@ -397,7 +399,7 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
       onFocusOut=${(e) => { if (open && !(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) close(false); }}>
     <button type="button" ref=${boxRef} class=${(icon ? "icon-btn" : "btn tonal small") + (open ? " open" : "")} disabled=${disabled} title=${title}
       aria-haspopup="menu" aria-expanded=${open} aria-controls=${id} aria-label=${icon ? label : undefined}
-      onClick=${() => (open ? close(false) : show())}>${icon || label}</button>
+      onClick=${() => (open ? close(false) : show())}>${icon || label}${!icon && caret && html`<${IconChevronDown} size="sm" />`}</button>
     ${open && html`<div class="dd-list" ref=${listRef} id=${id} style=${style} tabindex="-1" role="menu" aria-label=${typeof label === "string" ? label : title}>
       ${items.map((item, n) => {
         if (item === "divider") return html`<div key=${"d" + n} class="dd-divider" role="separator"></div>`;
@@ -410,7 +412,7 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
             ${item.mark && html`<span class="dd-mark" aria-hidden="true">${item.mark}</span>`}
             ${item.icon && html`<span class="dd-icon" aria-hidden="true">${item.icon}</span>`}
             <span class="dd-label">${item.label}</span>
-            ${item.on && html`<span class="dd-check"><${IconCheck} size=${13} /></span>`}
+            ${item.on && html`<span class="dd-check"><${IconCheck} size="sm" /></span>`}
           </span>
           ${item.desc && html`<span class="dd-detail">${item.desc}</span>`}
         </div>`;
@@ -507,7 +509,7 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }) 
         <span class="dd-main">
           ${item.icon && html`<span class="dd-icon" aria-hidden="true">${item.icon}</span>`}
           <span class="dd-label">${item.label}</span>
-          ${item.on && html`<span class="dd-check"><${IconCheck} size=${13} /></span>`}
+          ${item.on && html`<span class="dd-check"><${IconCheck} size="sm" /></span>`}
           ${(item.key || item.desc) && html`<span class="ctx-key">${item.key || item.desc}</span>`}
         </span>
       </div>`;
@@ -591,7 +593,7 @@ export function ComboBox({ value, options, onInput, placeholder, label }) {
       html`<button type="button" class=${"dd-chev split" + (open ? " up" : "")} tabindex="-1"
         aria-label="show options"
         onMouseDown=${(e) => { e.preventDefault(); setAll(true); setHi(-1); setOpen(!open); }}>
-        <${IconChevronDown} size=${14} /></button>`}
+        <${IconChevronDown} size="md" /></button>`}
     </div>
     ${open && shown.length > 0 &&
     html`<${Options} listRef=${listRef} id=${id} style=${style} rows=${shown} hi=${hi} onPick=${pick} onHover=${setHi}
@@ -732,7 +734,7 @@ export function QueryInput({ value, onChange, keys, suggestions, placeholder, la
       onClick=${() => inputRef.current && inputRef.current.focus()}>
       ${chips.map((chip) => html`<span class="tag-chip live" key=${chip}>${chip}
         <button type="button" aria-label=${"remove " + chip} onClick=${(e) => { e.stopPropagation(); drop(chip); }}>
-          <${IconX} size=${9} /></button></span>`)}
+          <${IconX} size="xs" /></button></span>`)}
       <input type="text" class="dd-input" ref=${inputRef} value=${draft}
         placeholder=${chips.length ? "" : placeholder} role="combobox" aria-expanded=${visible}
         aria-controls=${id} aria-label=${label} autocomplete="off" spellcheck="false"
@@ -791,7 +793,7 @@ export function NumberField({
         ${stepper && html`<button type="button" class="num-btn" tabindex="-1" aria-label="decrease"
           disabled=${n !== null && n <= lo}
           onMouseDown=${(e) => e.preventDefault()} onClick=${() => nudge(-1, false)}>
-          <${IconMinus} size=${12} /></button>`}
+          <${IconMinus} size="sm" /></button>`}
         <input type="text" inputmode="decimal" class=${"num-input" + (stepper ? "" : " left")}
           value=${text} placeholder=${placeholder} aria-label=${label} aria-invalid=${bad}
           disabled=${disabled}
@@ -806,9 +808,9 @@ export function NumberField({
         ${stepper && html`<button type="button" class="num-btn" tabindex="-1" aria-label="increase"
           disabled=${n !== null && n >= hi}
           onMouseDown=${(e) => e.preventDefault()} onClick=${() => nudge(1, false)}>
-          <${IconPlus} size=${12} /></button>`}
+          <${IconPlus} size="sm" /></button>`}
         ${action && html`<button type="button" class="num-btn" title=${action.label} aria-label=${action.label}
-          disabled=${action.disabled} onClick=${action.onClick}><${action.icon} size=${14} /></button>`}
+          disabled=${action.disabled} onClick=${action.onClick}><${action.icon} size="md" /></button>`}
       </div>
       ${bad && html`<span class="dd-err">${n === null ? "enter a number" : `must be ${range}`}</span>`}
     </div>
@@ -1136,7 +1138,7 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
         <${TextField} label="hex" value=${hexText} onInput=${(e) => typedHex(e.currentTarget.value)} />
         ${onSample && html`<button type="button" class=${"icon-btn color-sample" + (sampling ? " on" : "")} aria-pressed=${sampling}
           title=${sampling ? "click a pixel to take its colour · esc puts the colour back" : "pick the colour from the frame"}
-          aria-label="pick from the frame" onClick=${arm}><${IconPipette} size=${15} /></button>`}
+          aria-label="pick from the frame" onClick=${arm}><${IconPipette} size="md" /></button>`}
         <${Segmented} label="sliders" value=${mode} options=${[["hsv", "HSV"], ["rgb", "RGB"]]} onChange=${setMode} />
       </div>
       ${sampling && html`<span class="color-caption color-sampling">picking: click a pixel · esc puts it back</span>`}

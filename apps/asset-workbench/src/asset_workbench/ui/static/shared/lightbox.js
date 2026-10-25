@@ -53,7 +53,7 @@ function TextBlock({ label, text, onCopy }) {
       <span class="lbx-label">${label}</span>
       <span class="grow"></span>
       ${text && html`<button class="btn tonal small" onClick=${() => onCopy(text)}>
-        <${IconCopy} size=${12} /> copy</button>`}
+        <${IconCopy} size="sm" /> copy</button>`}
     </div>
     <p class=${"lbx-text" + (text ? "" : " none")}>${text || "not recorded"}</p>
   </section>`;
@@ -130,7 +130,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   const tools = html`
         ${onMark && html`<button type="button" class=${"icon-btn" + (item.starred ? " on" : "")} aria-pressed=${!!item.starred}
           aria-label=${item.starred ? "starred" : "star"} title=${item.starred ? "starred (s)" : "star (s)"}
-          onClick=${() => onMark(item, { starred: !item.starred })}><${IconStar} size=${14} filled=${!!item.starred} /></button>`}
+          onClick=${() => onMark(item, { starred: !item.starred })}><${IconStar} size="md" filled=${!!item.starred} /></button>`}
         ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} wide />`}
         <${ItemMenu} items=${[
             { id: "full", label: "open full file", onPick: () => window.open(item.fullSrc || item.src, "_blank", "noopener") },
@@ -141,7 +141,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
         <span class="grow"></span>
         ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>${useLabel}</button>`}
         ${onKeep && !onMark && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
-          ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}`;
+          ${kept ? html`<${IconCheck} size="sm" /> kept` : "keep"}</button>`}`;
   return html`<${ViewerShell} label="image details" main=${main} onClose=${onClose} tools=${tools} foot=${foot}
     title=${`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${index + 1} of ${items.length}`}
     tabs=${tabs.length > 1 && html`<${Tabs} label="image details" tabs=${tabs} value=${shownTab} onChange=${setTab} />`}>
@@ -151,7 +151,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
               onAdd=${(tag) => onMark(item, { add_tags: [tag] })}
               onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />
             ${onKeep && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
-              ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
+              ${kept ? html`<${IconCheck} size="sm" /> kept` : "keep"}</button>`}
           </div>`}
           ${!track && html`<${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
               <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />`}

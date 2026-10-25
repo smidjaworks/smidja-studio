@@ -109,7 +109,7 @@ export function PipelinesTab({ current, onCleared, onChanged }) {
       <${Segmented} label="import into" value=${into} onChange=${setInto}
         options=${[{ value: "project", label: "this game" }, { value: "global", label: "everywhere" }]} />
       <button type="button" class="btn filled small" onClick=${() => { if (importing) setImporting(false); else { setImporting(true); folder.browse(); } }}>
-        <${IconPlus} size=${13} /> ${importing ? "cancel import" : "import workflow…"}</button>
+        <${IconPlus} size="sm" /> ${importing ? "cancel import" : "import workflow…"}</button>
     </div>
     ${importing && html`<div class="pipes-import">
       <${FolderBrowser} folder=${folder} fileIcon=${IconImage} onFile=${importFile} empty="no subfolders or workflows here" />

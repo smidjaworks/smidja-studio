@@ -51,7 +51,7 @@ export function CoverageTab({ data, matrix, open, onGo }) {
       <${Chip} on=${mustOnly} onClick=${() => setMustOnly(!mustOnly)}>must only<//>
       <${Chip} on=${hideDone} onClick=${() => setHideDone(!hideDone)}>hide complete<//>
       <span class="grow"></span>
-      <${MenuButton} className="cat-export-menu" label=${html`export <${IconChevronDown} size=${12} />`}
+      <${MenuButton} className="cat-export-menu" label=${html`export <${IconChevronDown} size="sm" />`}
         title="hand the catalog on: a list for an artist, or the sheets for the game"
         items=${[
           { id: "hand-off", label: "hand-off markdown…", desc: "what is still to do, for an artist" },

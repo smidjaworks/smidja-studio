@@ -8,7 +8,7 @@
 import { html } from "../lib/html.js";
 import { IconCopy, IconGrid, IconHand, IconImage, IconLayers, IconPin, IconTrash } from "../ui/icons.js";
 
-const icon = (Icon) => Icon && html`<${Icon} size=${14} />`;
+const icon = (Icon) => Icon && html`<${Icon} size="md" />`;
 
 const tidy = (items) => {
   const out = [];

@@ -59,7 +59,7 @@ export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, on
     "divider",
     ...offered(workflows, tabs).map((w) => ({
       id: "wf:" + w.ref, label: w.title || w.name,
-      icon: html`<span class=${"k-icon k-" + kindOf(w.type)}><${PipelineIcon} type=${w.type} size=${12} /></span>`,
+      icon: html`<span class=${"k-icon k-" + kindOf(w.type)}><${PipelineIcon} type=${w.type} size="sm" /></span>`,
     })),
     { id: "every", label: "every pipeline…", desc: "the pipeline dialog" },
     ...(closed.length ? ["divider", ...closed.slice(0, 4).map((t) => ({
@@ -84,9 +84,9 @@ export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, on
         title=${t.pipeline ? `${name}${task ? " · " + task : ""} (${fileName(t.pipeline)})` : "no pipeline chosen yet"}>
         <button type="button" class="rt-open" aria-pressed=${on} onClick=${() => !on && onOpen(t.id)}>
           ${status && status.running
-            ? html`<${IconRing} className="rt-ring" size=${14} spin=${!status.total}
+            ? html`<${IconRing} className="rt-ring" size="md" spin=${!status.total}
                 percent=${status.total ? (100 * status.done) / status.total : 0} />`
-            : html`<span class="rt-kind" aria-hidden="true">${kind && html`<${PipelineIcon} type=${kind} size=${12} />`}</span>`}
+            : html`<span class="rt-kind" aria-hidden="true">${kind && html`<${PipelineIcon} type=${kind} size="sm" />`}</span>`}
           <b class="rt-name">${name}</b>
           ${task && html`<span class="rt-task">· ${task}</span>`}
           ${status && status.running
@@ -96,11 +96,11 @@ export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, on
             : html`<span class="rt-count" title=${plural(t.prompts, "prompt")}>${t.prompts}</span>`}
         </button>
         ${tabs.length > 1 && html`<button type="button" class="close" title="close this tab; its renders stay in the gallery"
-          aria-label=${"close " + name} onClick=${() => onClose(t.id)}><${IconX} size=${12} /></button>`}
+          aria-label=${"close " + name} onClick=${() => onClose(t.id)}><${IconX} size="sm" /></button>`}
       </span>`;
     })}
     <${MenuButton} className="run-tab-new" title="open another tab: a run setup of its own"
-      label=${html`<${IconPlus} size=${13} /> new tab <${IconChevronDown} size=${12} />`}
+      label=${html`<${IconPlus} size="sm" /> new tab <${IconChevronDown} size="sm" />`}
       items=${items} onPick=${pick} />
     <span class="grow"></span>
     ${(rendering > 0 || waiting > 0) && html`<span class="run-line">the line

@@ -19,6 +19,7 @@ import { text, whole } from "./state.js";
 import { plural } from "../../lib/format.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { DirectionsDialog } from "./directions.js";
+import { IconChevronRight } from "../../ui/icons.js";
 
 // Compass order, clockwise from up (the server's order); the layout puts each one where it points.
 const COMPASS = {
@@ -109,7 +110,7 @@ export function CellDrawer({ data, drawer, act, reload, onClose, onOpenSet, onUs
       <button type="button" class="btn filled" disabled=${picked.length === 0} onClick=${() => save()}>save${picked.length > 1 ? ` ${picked.length} directions` : ""}</button>`}>
       ${toMake.length > 0 && onUseProject && html`<div class="cat-stage-note dirs-offer">
         <span>${toMake.map(directionLabel).join(", ")} ${toMake.length === 1 ? "has" : "have"} no frames yet; make ${toMake.length === 1 ? "it" : "them"} from ${directions.filter(isSet).map(directionLabel).join(", ")}</span>
-        <button type="button" class="btn tonal small" onClick=${() => setMaking(true)}>make ${toMake.length} more ▸</button></div>`}
+        <button type="button" class="btn tonal small" onClick=${() => setMaking(true)}>make ${toMake.length} more <${IconChevronRight} size="sm" /></button></div>`}
       ${directions.length > 1 && html`<${Field} label="directions" hint="pick the ones this change is for">
         <div class="cat-compass-row">
           <${Compass} name=${owner.name} layout=${layout} rows=${rows} picked=${picked} onToggle=${toggle} />

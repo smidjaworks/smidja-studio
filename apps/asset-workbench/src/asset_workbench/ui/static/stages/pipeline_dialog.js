@@ -42,7 +42,7 @@ function Row({ wf, kind, compat, picked, onPick, onUse }) {
   return html`<button type="button" class=${"prow-pick k-" + kind + (wf.ref === picked ? " on" : "")}
     aria-pressed=${wf.ref === picked} title=${makesLine(wf)}
     onClick=${() => onPick(wf.ref)} onDblClick=${() => onUse(wf.ref)}>
-    <span class="pp-icon"><${PipelineIcon} type=${kind} size=${15} /></span>
+    <span class="pp-icon"><${PipelineIcon} type=${kind} size="md" /></span>
     <span class="pp-text">
       <span class="pp-title">${wf.title || wf.name}</span>
       <span class="pp-sub">${sub}</span>

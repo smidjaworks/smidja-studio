@@ -84,14 +84,14 @@ export function BannerProvider({ children }) {
 function Toast({ toast, onClose }) {
   const Icon = ICONS[toast.kind];
   return html`<div class=${"toast " + toast.kind} role=${toast.kind === "error" ? "alert" : "status"}>
-    <span class="toast-icon"><${Icon} size=${16} /></span>
+    <span class="toast-icon"><${Icon} size="lg" /></span>
     <div class="toast-body">
       <span class="toast-text">${toast.text}</span>
       ${toast.count > 1 && html`<span class="toast-count">×${toast.count}</span>`}
       ${toast.action && html`<button type="button" class="btn text small"
         onClick=${() => { toast.action.onClick(); onClose(); }}>${toast.action.label}</button>`}
     </div>
-    <button type="button" class="icon-btn" aria-label="dismiss" title="dismiss" onClick=${onClose}><${IconX} size=${12} /></button>
+    <button type="button" class="icon-btn" aria-label="dismiss" title="dismiss" onClick=${onClose}><${IconX} size="sm" /></button>
   </div>`;
 }
 

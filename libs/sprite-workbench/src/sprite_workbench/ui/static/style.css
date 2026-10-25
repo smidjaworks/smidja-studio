@@ -695,7 +695,7 @@ canvas.pixels {
 .hud-chip.selected { display: inline-flex; align-items: stretch; padding: 0; pointer-events: auto; border-color: #00aaff; color: #8fd3ff; }
 .hud-chip.selected button { all: unset; cursor: pointer; padding: 3px 7px; font-size: 10px; }
 .hud-chip.selected button:hover { color: var(--text-primary); }
-.hud-chip.selected .deselect { border-left: 1px solid rgba(0, 170, 255, .4); }
+.hud-chip.selected .deselect { display: inline-flex; align-items: center; border-left: 1px solid rgba(0, 170, 255, .4); }
 .selection-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-strong); vertical-align: -1px; margin-right: 4px; }
 .panel-body .check-row input { flex: none; width: auto; }
 .selection-section .pills { width: 100%; }
@@ -856,7 +856,7 @@ canvas.pixels {
 .fold-head:hover { background: var(--bg-panel-hover); }
 .fold-head:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
 .fold.open > .fold-head { color: var(--text-primary); }
-.fold-chev { display: inline-block; flex: none; width: 10px; font-size: 9px; color: var(--text-tertiary); transition: transform .2s ease; }
+.fold-chev { display: inline-flex; flex: none; width: 10px; color: var(--text-tertiary); transition: transform .2s ease; }
 .fold.open .fold-chev, .fold-more[aria-expanded="true"] .fold-chev { transform: rotate(90deg); }
 .fold-title { flex: none; }
 .fold-sum {
@@ -1079,8 +1079,7 @@ canvas.pixels {
 .cell:focus-visible { border-color: var(--accent-info); }
 .cell.selected { border-color: var(--accent-info); }
 .cell img { display: block; width: 100%; height: auto; user-select: none; }
-.cell.selected::before {
-  content: "\2713";
+.cell-tick {
   position: absolute;
   top: 4px;
   left: 4px;
@@ -1093,8 +1092,6 @@ canvas.pixels {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
 }
 .badge {
   position: absolute;
@@ -1535,7 +1532,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .anchor-chips .mark-chip { position: absolute; transform: translateY(-120%); background: rgba(24, 26, 31, .9); }
 .anchor-chips .mark-chip.below { transform: translate(8px, 8px); }
 .anchor-chips .mark-chip.side { transform: translate(10px, -50%); }
-.film-marks { position: absolute; left: 3px; top: 3px; font-size: 10px; line-height: 14px; padding: 0 3px; border-radius: 3px; background: rgba(0, 0, 0, .55); color: var(--text-tertiary); }
+.film-marks { position: absolute; left: 3px; top: 3px; display: inline-flex; align-items: center; height: 14px; padding: 0 3px; border-radius: 3px; background: rgba(0, 0, 0, .55); color: var(--text-tertiary); }
 .film-marks.on { color: var(--accent-ok, #7fd18a); }
 /* The marks of a frame as a list, the selected one lit (panel.js AnchorsSection). */
 .mark-list { display: flex; flex-direction: column; gap: 2px; }
@@ -1544,10 +1541,10 @@ button.size-chip:hover { color: var(--text-primary); }
 .mark-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 4px 0 8px; border: 0; background: none; color: var(--text-body); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
 .mark-row.on .mark-pick { color: var(--text-primary); }
 .mark-row.ghost .mark-pick { color: var(--text-tertiary); }
-.mark-glyph { width: 16px; flex: none; text-align: center; color: var(--text-secondary); }
+.mark-glyph { width: 16px; flex: none; display: inline-flex; justify-content: center; color: var(--text-secondary); }
 .mark-row.on .mark-glyph { color: var(--accent-brand); }
 .mark-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mark-x { width: 22px; height: 22px; margin-right: 4px; flex: none; border: 0; border-radius: 4px; background: none; color: var(--text-tertiary); cursor: pointer; }
+.mark-x { width: 22px; height: 22px; margin-right: 4px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: none; color: var(--text-tertiary); cursor: pointer; }
 .mark-x:hover { color: var(--accent-danger); background: color-mix(in srgb, var(--accent-danger) 12%, transparent); }
 .mark-rule { border-top: 1px solid var(--border-subtle); }
 .mark-pick:focus-visible, .mark-x:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }

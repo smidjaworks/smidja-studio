@@ -38,7 +38,7 @@ def test_a_mirror_is_linked_at_once_and_the_other_directions_go_view_then_clip(w
     imp, kinds = _scene(workbench, tmp_path)
     open_catalog(workbench, page)
     page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
-    page.get_by_role("button", name="make 3 more ▸").click()
+    page.get_by_role("button", name="make 3 more").click()
 
     dialog = page.get_by_role("dialog", name="missing directions")
     expect(dialog).to_contain_text("Moss Imp's idle: the missing directions")
@@ -68,7 +68,7 @@ def test_closed_while_the_views_render_it_opens_again_where_it_was(workbench, pa
     _scene(workbench, tmp_path)
     open_catalog(workbench, page)
     page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
-    page.get_by_role("button", name="make 3 more ▸").click()
+    page.get_by_role("button", name="make 3 more").click()
     dialog = page.get_by_role("dialog", name="missing directions")
     dialog.get_by_role("group", name="right made by").get_by_role("button", name="skip").click()
     dialog.get_by_role("group", name="down made by").get_by_role("button", name="skip").click()
@@ -77,6 +77,6 @@ def test_closed_while_the_views_render_it_opens_again_where_it_was(workbench, pa
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
 
-    page.get_by_role("button", name="make 3 more ▸").click()
+    page.get_by_role("button", name="make 3 more").click()
     expect(dialog.get_by_role("region", name="up view").locator(".fedit-result img")).to_have_count(4, timeout=20000)
     expect(dialog.get_by_role("region", name="down view")).to_have_count(0)

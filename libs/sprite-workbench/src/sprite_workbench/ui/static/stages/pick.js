@@ -10,7 +10,7 @@ import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
 import { StageHead } from "../chrome.js";
-import { IconWarn } from "../icons.js";
+import { IconCheck, IconChevronDown, IconChevronUp, IconWarn } from "../icons.js";
 import { Lightbox, NumberField, Select, Slider, Switch } from "../components.js";
 import { tileInRow } from "../gridnav.js";
 import { DEFAULT_FLAG, percent, surveyOf } from "../sizes.js";
@@ -349,7 +349,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
         aria-expanded=${view.grouping && knobs.unique} disabled=${!knobs.unique}
         title=${knobs.unique ? "what ends a run" : "frames are not grouped into runs while near-duplicates is off"}
         onClick=${() => setView("grouping", !view.grouping)}>
-        ${groupingSummary(knobs)} ${view.grouping && knobs.unique ? "▴" : "▾"}
+        ${groupingSummary(knobs)} ${view.grouping && knobs.unique ? html`<${IconChevronUp} size="sm" />` : html`<${IconChevronDown} size="sm" />`}
       </button>
       ${Toolbar && html`<${Toolbar} frames=${frames} selected=${selected} setSelected=${choose} />`}
       <span class="grow"></span>
@@ -372,7 +372,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     </div>
     ${sizeSurvey && offIndices.length > 0 &&
       html`<div class="size-note" role="note">
-        <${IconWarn} size=${18} />
+        <${IconWarn} size="xl" />
         <div class="grow">${sizeAdvice(sizeSurvey, offIndices, scope, standing)}</div>
         <button type="button" class=${"size-chip filter" + (offOnly ? " on" : "")} aria-pressed=${offOnly}
                 title="show only the frames that are off size" onClick=${() => setOffOnly(!offOnly)}>
@@ -401,6 +401,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
                 run ${frame.group} ×${frame.group_size} · ${fmt(frame.sharpness)}
               </span>
               <span class="mark" title="suggested, not picked"></span>
+              ${selected.has(i) && html`<span class="cell-tick" aria-hidden="true"><${IconCheck} size="xs" stroke=${3} /></span>`}
               ${driftOf(i) && driftOf(i).off &&
                 html`<span class="size-chip warn size-badge" title=${`${heights[i]} px against a median of ${sizeSurvey.target} px`}>
                   ${heights[i]} px · ${percent(driftOf(i).drift)}</span>`}

@@ -110,7 +110,7 @@ function Detail({ entry, onFind }) {
     <div class="log-links">
       ${entry.request_id && html`<button type="button" class="btn text small" onClick=${() => onFind(entry.request_id)}>all of ${entry.request_id}</button>`}
       ${entry.job_id && html`<button type="button" class="btn text small" onClick=${() => onFind(entry.job_id)}>all of job ${entry.job_id}</button>`}
-      <button type="button" class="btn text small" onClick=${copy}><${IconCopy} size=${12} /> copy</button>
+      <button type="button" class="btn text small" onClick=${copy}><${IconCopy} size="sm" /> copy</button>
     </div>
   </div>`;
 }
@@ -253,7 +253,7 @@ export function LogDock({ project, onClose }) {
           : html`<span class="log-strip-text">nothing yet</span>`}
         ${warns > 0 && html`<span class="log-count warn">${warns} warn</span>`}
         ${errors > 0 && html`<span class="log-count error">${errors} error</span>`}
-        <span class="log-chevron up"><${IconChevronDown} size=${14} /></span>
+        <span class="log-chevron up"><${IconChevronDown} size="md" /></span>
       </button>
     </section>`;
   }
@@ -261,7 +261,7 @@ export function LogDock({ project, onClose }) {
   return html`<section class="log-dock" aria-label="log" style=${{ height: height + "px" }}>
     <div class="log-grip" role="separator" aria-orientation="horizontal" aria-label="resize the log" onPointerDown=${drag}></div>
     <div class="log-bar">
-      <span class="log-title"><${IconTerminal} size=${13} />log</span>
+      <span class="log-title"><${IconTerminal} size="sm" />log</span>
       <span class=${"log-live" + (held ? " held" : live ? " on" : "")}>${held ? "held" : live ? "live" : "…"}</span>
       <${Segmented} label="level" value=${level} onChange=${setLevel}
         options=${LEVELS.map(([value, label]) => ({ value, label }))} />
@@ -280,13 +280,13 @@ export function LogDock({ project, onClose }) {
       <button type="button" class="btn tonal small" aria-pressed=${held}
         title=${held ? "follow the newest again" : "hold the tail where it is"}
         onClick=${() => (held ? resume() : setHeld(true))}>
-        ${held ? html`<${IconPlay} size=${12} /> follow` : html`<${IconPause} size=${12} /> hold`}
+        ${held ? html`<${IconPlay} size="sm" /> follow` : html`<${IconPause} size="sm" /> hold`}
       </button>
       <button type="button" class="icon-btn" title="collapse to one line" aria-label="collapse the log" onClick=${() => setCollapsed(true)}>
-        <${IconChevronDown} size=${14} />
+        <${IconChevronDown} size="md" />
       </button>
       <button type="button" class="icon-btn" title="close the log" aria-label="close the log" onClick=${onClose}>
-        <${IconX} size=${14} />
+        <${IconX} size="md" />
       </button>
     </div>
     <div class="log-list mono" ref=${listRef} onScroll=${onScroll} role="log" aria-live="off">

@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Check, ColorBox, Switch, useAnchoredList } from "../ui/components.js";
-import { IconPlus, IconX } from "../ui/icons.js";
+import { IconChevronDown, IconPlus, IconX } from "../ui/icons.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
@@ -85,7 +85,7 @@ export function PaletteButton({ value, onChange, hasSlot, pictures }) {
         ? html`<span class="palette-dots" aria-label=${`${value.colors.length} colours`}>
             ${value.colors.slice(0, 6).map((c, i) => html`<i key=${i} style=${{ background: c }}></i>`)}</span>`
         : html`<span class="palette-off">off</span>`}
-      <span class="palette-caret" aria-hidden="true">▾</span>
+      <span class="palette-caret" aria-hidden="true"><${IconChevronDown} size="sm" /></span>
     </button>
     ${open && html`<div class="dd-list palette-pop" ref=${popRef} style=${style} role="dialog" aria-label="palette">
       <div class="palette-switch">
@@ -98,10 +98,10 @@ export function PaletteButton({ value, onChange, hasSlot, pictures }) {
             <${ColorBox} label=${`colour ${i + 1}`} value=${c} onInput=${(e) => setColour(i, e.currentTarget.value)}
               palette=${() => value.colors} paletteLabel="in this palette" />
             <button type="button" class="palette-x" aria-label=${`remove colour ${i + 1}`} onClick=${() => removeColour(i)}>
-              <${IconX} size=${10} /></button>
+              <${IconX} size="xs" /></button>
           </span>`)}
           <button type="button" class="palette-add" aria-label="add a colour" disabled=${value.colors.length >= MAX_COLOURS}
-            onClick=${addColour}><${IconPlus} size=${14} /></button>
+            onClick=${addColour}><${IconPlus} size="md" /></button>
         </div>
         <div class="palette-tools">
           <button type="button" class="btn tonal small" disabled=${pictures.length === 0}

@@ -127,11 +127,11 @@ export function Landing({ entries, onOpen, onNew }) {
       <div class="proj-card new">
         <span class="proj-name">start a new game</span>
         <button class="door" onClick=${() => onNew("idea")}>
-          <span class="proj-icon"><${IconText} size=${16} /></span>
+          <span class="proj-icon"><${IconText} size="lg" /></span>
           <span class="door-text"><b>from an idea</b><span>prompts, then renders</span></span>
         </button>
         <button class="door" onClick=${() => onNew("frames")}>
-          <span class="proj-icon"><${IconFilm} size=${16} /></span>
+          <span class="proj-icon"><${IconFilm} size="lg" /></span>
           <span class="door-text"><b>from footage</b><span>a video or a folder of frames</span></span>
         </button>
       </div>

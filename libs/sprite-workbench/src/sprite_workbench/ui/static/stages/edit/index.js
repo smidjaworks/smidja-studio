@@ -68,6 +68,7 @@ import { EditPanel } from "./panel.js";
 import { Filmstrip } from "./filmstrip.js";
 import { CompareView, VARIANTS } from "./compare.js";
 import { ResizedView } from "./resized.js";
+import { IconX } from "../../icons.js";
 
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
 const GRID_ZOOM = 8;
@@ -729,7 +730,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           html`<span class="hud-chip selected" onPointerDown=${(event) => event.stopPropagation()}>
             <button type="button" title="pixels selected on this frame; click for the selection section"
                     onClick=${() => setSettings({ section: "selection" })}>${frame.selectionCount} px selected</button>
-            <button type="button" class="deselect" title="deselect (ctrl+d)" aria-label="deselect" onClick=${dropSelection}>✕</button>
+            <button type="button" class="deselect" title="deselect (ctrl+d)" aria-label="deselect" onClick=${dropSelection}><${IconX} size="xs" /></button>
           </span>`}
           ${survey && survey.frames[active] && survey.frames[active].height > 0 &&
           html`<button type="button" class=${"hud-chip size-chip" + (survey.frames[active].off ? " warn" : "")}

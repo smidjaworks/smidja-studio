@@ -50,7 +50,7 @@ export function FolderBrowser({ folder, onFile, chosen = null, fileIcon: FileIco
         value=${path} placeholder="paste a path…"
         onInput=${(e) => setPath(e.currentTarget.value)} onEnter=${(e) => browse(e.currentTarget.value)} />
       <button class="btn tonal" title="up one folder" disabled=${parent == null} onClick=${() => browse(parent)}>
-        <${IconArrowUp} size=${14} /> up
+        <${IconArrowUp} size="md" /> up
       </button>
     </div>
     <ul class=${"browse-list" + (className ? " " + className : "")}>
@@ -58,7 +58,7 @@ export function FolderBrowser({ folder, onFile, chosen = null, fileIcon: FileIco
         const dir = entry.kind !== "file";
         return html`<li key=${entry.path} class=${!dir && chosen === entry.path ? "on" : ""}>
           <button onClick=${() => (dir ? browse(entry.path) : onFile(entry.path))}>
-            ${dir ? html`<${IconFolder} size=${14} />` : FileIcon && html`<${FileIcon} size=${14} />`} ${entry.name}
+            ${dir ? html`<${IconFolder} size="md" />` : FileIcon && html`<${FileIcon} size="md" />`} ${entry.name}
             ${badge && badge(entry)}
           </button>
         </li>`;

@@ -20,12 +20,12 @@ export function ItemMenu({ label = "more actions", title = "more actions", items
   const byId = new Map(own.map((item) => [item.id, item]));
   const entries = [
     ...own.map(({ id, label: text, icon, disabled, desc }) => ({ id, label: text, icon, disabled, desc })),
-    ...(onRemove ? [...(own.length ? ["divider"] : []), { id: "remove", label: REMOVE, icon: html`<${IconTrash} size=${14} />`, danger: true }] : []),
+    ...(onRemove ? [...(own.length ? ["divider"] : []), { id: "remove", label: REMOVE, icon: html`<${IconTrash} size="md" />`, danger: true }] : []),
   ];
   // A click here is about the menu, not the tile or card under it.
   const apart = (event) => event.stopPropagation();
   return html`<span class="item-menu" onClick=${apart} onDblClick=${apart}>
-    <${MenuButton} icon=${html`<${IconMore} size=${14} />`} label=${label} title=${title} items=${entries}
+    <${MenuButton} icon=${html`<${IconMore} size="md" />`} label=${label} title=${title} items=${entries}
       onPick=${(id) => (id === "remove" ? onRemove() : byId.get(id).onPick())} />
   </span>`;
 }

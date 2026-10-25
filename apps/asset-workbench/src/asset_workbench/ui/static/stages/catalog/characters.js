@@ -69,7 +69,7 @@ function Requirements({ data, character, act }) {
   const added = Object.keys(extras).filter((id) => extras[id] === "add" && !base.has(id));
   const addable = data.anim_types.filter((a) => !(base.has(a.id) && extras[a.id] !== "remove") && extras[a.id] !== "add");
   const chip = (typeId, text, cls, onClick, label) => html`<${Chip} key=${typeId + cls} className=${"cat-req " + cls}
-    title=${label} label=${label} onClick=${onClick}>${text}${cls === "" || cls === "added" ? html` <${IconX} size=${11} />` : ""}<//>`;
+    title=${label} label=${label} onClick=${onClick}>${text}${cls === "" || cls === "added" ? html` <${IconX} size="xs" />` : ""}<//>`;
   return html`<div class="cat-section">
     <div class="cat-row"><h3>requires</h3>
       <${SelectBox} label="template" value=${character.template_id || NO_TEMPLATE} placeholder="no template"
@@ -109,7 +109,7 @@ function References({ character, act }) {
         ${linkThumb(link, byId, 160)
           ? html`<${Thumb} className="pic" src=${linkThumb(link, byId, 160)} lazy=${false} />` : html`<span class="hint">missing</span>`}
         <button type="button" class="icon-btn" aria-label="remove this reference…" title="remove this reference…"
-          onClick=${() => setRemoving(link)}><${IconTrash} size=${12} /></button>
+          onClick=${() => setRemoving(link)}><${IconTrash} size="sm" /></button>
       </span>`)}
     </div>
     <${LinkField} label="add a reference" value=${null}
@@ -233,7 +233,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet }) {
   return html`<div class="cat-page cat-split">
     <div class="cat-list">
       <div class="cat-row"><h2>characters</h2><span class="grow"></span>
-        <button type="button" class="btn tonal" onClick=${() => { setVariantOf(""); setChosen("new"); }}><${IconPlus} size=${14} /> character</button></div>
+        <button type="button" class="btn tonal" onClick=${() => { setVariantOf(""); setChosen("new"); }}><${IconPlus} size="md" /> character</button></div>
       ${order.length === 0 ? html`<p class="hint">No characters yet. Fill in the form and add the first.</p>` : html`<div class="panel">
         ${order.map((c) => html`<button type="button" key=${c.id} class=${"cat-item" + (c.id === chosen ? " on" : "") + (c.variant_of ? " variant" : "")}
           aria-pressed=${c.id === chosen} onClick=${() => { setVariantOf(""); setChosen(c.id); }}>

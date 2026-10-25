@@ -51,7 +51,7 @@ export function applyFilter(items, filter) {
 // The star of one picture. Over a thumbnail it is the round button that shows on hover; `inline`
 // puts it in a row of actions, always shown, and lets the click reach the row; `readOnly` only marks a starred one (an empty space of
 // the same width when not starred, so a list stays lined up). `label` names what is starred.
-export function StarButton({ on, onClick, size = 14, inline = false, readOnly = false, label = "this image" }) {
+export function StarButton({ on, onClick, size = "md", inline = false, readOnly = false, label = "this image" }) {
   if (readOnly) {
     return on
       ? html`<span class="star-mark" role="img" aria-label="starred" title="starred"><${IconStar} size=${size} filled=${true} /></span>`
@@ -104,7 +104,7 @@ export function FilterBar({ items, totals, filter, onChange, shown, searchable =
     <div class="fbar-row">
       <${Segmented} label="show" value=${filter.starredOnly} onChange=${(starredOnly) => onChange({ ...filter, starredOnly })}
         options=${[[false, html`all <span class="mono">${all}</span>`],
-          [true, html`<${IconStar} size=${11} filled=${true} /> starred <span class="mono">${starCount}</span>`]]} />
+          [true, html`<${IconStar} size="xs" filled=${true} /> starred <span class="mono">${starCount}</span>`]]} />
       ${(chips.length > 0 || picked.length > 0) && html`<span class="fbar-sep"></span>`}
       ${[...picked, ...chips].map(([tag, count]) => html`<${Chip} key=${tag} on=${filter.tags.includes(tag)} count=${count}
         onClick=${() => toggleTag(tag)}>${tag}<//>`)}
@@ -174,7 +174,7 @@ export function SelectionBar({ count, label, onClear, under = null, children }) 
     <div class="bulk-row">
       <span class="bulk-count">${count} selected
         <button type="button" class="icon-btn" aria-label="clear selection" title="clear selection (esc)"
-          onClick=${onClear}><${IconX} size=${12} /></button></span>
+          onClick=${onClear}><${IconX} size="sm" /></button></span>
       ${children}
     </div>
     ${under}
@@ -203,9 +203,9 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
       <span class="bulk-group">
         ${onKeep && html`<button type="button" class="btn tonal small" onClick=${onKeep}
           title=${allKept ? "take the selected renders out of the kept" : "keep the selected renders"}>
-          <${IconCheck} size=${12} /> ${allKept ? "un-keep" : "keep"}</button>`}
+          <${IconCheck} size="sm" /> ${allKept ? "un-keep" : "keep"}</button>`}
         <button type="button" class="btn tonal small" onClick=${onStar}>
-          <${IconStar} size=${12} filled=${allStarred} /> ${allStarred ? "unstar" : "star"}</button>
+          <${IconStar} size="sm" filled=${allStarred} /> ${allStarred ? "unstar" : "star"}</button>
       </span>
       <span class="bulk-tag">
         <${TextField} bare className="tagedit-input bulk-input" label=${"tag " + count + " images"} placeholder="add a tag…"
@@ -216,13 +216,13 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
             }
           }} />
         <button type="button" class="btn text small" disabled=${tags.length === 0}
-          aria-expanded=${untagging} onClick=${() => setUntagging(!untagging)}>untag ▾</button>
+          aria-expanded=${untagging} onClick=${() => setUntagging(!untagging)}>untag <${IconChevronDown} size="sm" /></button>
       </span>
       <span class="grow"></span>
       ${onExport && html`<button type="button" class="btn tonal small" onClick=${onExport}>export ${count}…</button>`}
-      ${more.length > 0 && html`<${MenuButton} label=${html`more <${IconChevronDown} size=${12} />`} title="more actions" items=${more} onPick=${pickMore} />`}
+      ${more.length > 0 && html`<${MenuButton} label=${html`more <${IconChevronDown} size="sm" />`} title="more actions" items=${more} onPick=${pickMore} />`}
       ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
-        build sprites <${IconArrowRight} size=${12} /></button>`}
+        build sprites <${IconArrowRight} size="sm" /></button>`}
       ${onDelete && html`<${RemoveSelected} count=${count} onClick=${onDelete} />`}
   <//>`;
 }
@@ -312,5 +312,5 @@ export function PickTick({ on, onClick }) {
   return html`<button type="button" class=${"sel-box" + (on ? " on" : "")} aria-pressed=${on}
     aria-label=${on ? "deselect" : "select for bulk marks"}
     onClick=${(e) => { e.stopPropagation(); onClick(); }}>
-    ${on && html`<${IconCheck} size=${11} />`}</button>`;
+    ${on && html`<${IconCheck} size="xs" />`}</button>`;
 }

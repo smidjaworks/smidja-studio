@@ -236,7 +236,10 @@ a comment rather than swallowing silently.
 Icons are hand-copied from Lucide (ISC) and inlined in `icons.js`, the same
 "copy just what's used" approach as `vendor/`. Each is a small function taking a
 `size` prop, rendering an `<svg stroke="currentColor" aria-hidden="true">`. Add
-an icon by copying its paths in; do not add an icon package.
+an icon by copying its paths in; do not add an icon package. The size is a name from
+`ICON` (`xs` 10, `sm` 12, `md` 14, `lg` 16, `xl` 18; the roles are in
+`component-catalog.md`), and a fold's chevron, a menu's ⋯ or a close's ✕ is an icon, never
+a text glyph.
 
 ## Accessibility and interaction
 

@@ -76,7 +76,7 @@ def test_shapes_clear_and_undo(workbench, page, tmp_path):
     expect(page.locator(".mark-chip", has_text="hitbox")).to_have_count(1)
 
     # The clear menu says what each line takes; "all hurtboxes" leaves the hitbox.
-    section.get_by_role("button", name="clear ▾").click()
+    section.get_by_role("button", name="clear", exact=True).click()
     menu = page.get_by_role("menu")
     expect(menu.get_by_role("menuitem", name=re.compile(r"all hurtboxes\s*1"))).to_be_visible()
     expect(menu.get_by_role("menuitem", name=re.compile(r"all points\s*0"))).to_have_attribute("aria-disabled", "true")

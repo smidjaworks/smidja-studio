@@ -63,7 +63,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
       </div>
       <div class="fsv-bar">
         <button type="button" class="btn tonal small" aria-label=${playing ? "pause" : "play"} title=${playing ? "pause (space)" : "play (space)"}
-          onClick=${() => setPlaying((p) => !p)}>${playing ? html`<${IconPause} size=${14} />` : html`<${IconPlay} size=${14} />`}</button>
+          onClick=${() => setPlaying((p) => !p)}>${playing ? html`<${IconPause} size="md" />` : html`<${IconPlay} size="md" />`}</button>
         <span class="mono hint fsv-at">frame ${index + 1} / ${count}</span>
         <span class="grow"></span>
         <div class="fsv-fps"><${NumberField} label="fps" value=${fps} min=${1} max=${60} step=${1} onInput=${(e) => setFps(e.currentTarget.value)} /></div>
@@ -75,7 +75,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
   const foot = html`
     ${onRemove && html`<button class="btn text remove" onClick=${() => onRemove(set)}>remove…</button>`}
     <span class="grow"></span>
-    <button class="btn filled" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size=${12} /></button>`;
+    <button class="btn filled" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size="sm" /></button>`;
   return html`<${ViewerShell} className="fsv" label=${`${set.name}: frames`} main=${main} panelLabel="frame set details"
     title=${set.name} titleTip=${set.path} foot=${foot} onClose=${onClose}>
         <${Facts} className="fsv-facts" items=${[

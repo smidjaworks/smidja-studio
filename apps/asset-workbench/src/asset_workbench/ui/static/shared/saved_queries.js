@@ -40,7 +40,7 @@ export function SavedQueries({ label, kept, query, onPick, onRemove, onSave, nou
       ${kept.map((k) => html`<span class="saved-query" key=${k.id}>
         <${Chip} on=${k.query === typed} title=${k.query} count=${k.count} onClick=${() => onPick(k)}>${k.name}<//>
         <button type="button" class="icon-btn" aria-label=${`remove the ${noun} ${k.name}`}
-          title=${`remove this ${noun}…`} onClick=${() => setRemoving(k)}><${IconX} size=${10} /></button>
+          title=${`remove this ${noun}…`} onClick=${() => setRemoving(k)}><${IconX} size="xs" /></button>
       </span>`)}
       ${offer && html`<${Chip} onClick=${() => setNaming("")}>${saveLabel}<//>`}
     </div>`}

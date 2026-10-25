@@ -32,7 +32,7 @@ export function MediaBadge({ item }) {
   const media = mediaOf(item);
   if (media === "image") return null;
   return html`<span class=${"media-badge k-" + media} title=${media === "video" ? "a video clip" : "an audio track"}>
-    <${PipelineIcon} type=${media} size=${12} /></span>`;
+    <${PipelineIcon} type=${media} size="sm" /></span>`;
 }
 
 // An unknown kind (an older server, a typo in a hand-set one) is drawn as an image, the common case.
@@ -51,7 +51,7 @@ export function becauseLine(wf) {
   return kindOf(wf.type) === "text" ? `reads with ${wf.because} and saves no file` : `saves with ${wf.because}`;
 }
 
-export function PipelineIcon({ type, size = 16 }) {
+export function PipelineIcon({ type, size = "lg" }) {
   const Icon = KINDS[kindOf(type)].icon;
   return html`<${Icon} size=${size} />`;
 }
@@ -59,7 +59,7 @@ export function PipelineIcon({ type, size = 16 }) {
 // The kind as a small coloured tag; the colour comes from style.css's --kind-* tokens.
 export function KindTag({ type, title }) {
   const kind = kindOf(type);
-  return html`<span class=${"kind-tag k-" + kind} title=${title}><${PipelineIcon} type=${kind} size=${11} />${kind}</span>`;
+  return html`<span class=${"kind-tag k-" + kind} title=${title}><${PipelineIcon} type=${kind} size="xs" />${kind}</span>`;
 }
 
 const KEPT = { project: "this project", global: "global", starter: "bundled starter" };

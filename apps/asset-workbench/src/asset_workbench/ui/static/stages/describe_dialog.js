@@ -238,7 +238,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
             ? html`<button class="btn tonal" disabled=${!lines("rules").length} onClick=${() => setStyleName("")}>save style as…</button>`
             : html`<${TextField} bare className="" label="style name" placeholder="style name" value=${styleName}
                 onInput=${(e) => setStyleName(e.currentTarget.value)} />
-              <button class="btn tonal" disabled=${!styleName.trim()} onClick=${saveStyle}><${IconCheck} size=${13} /> save</button>`}
+              <button class="btn tonal" disabled=${!styleName.trim()} onClick=${saveStyle}><${IconCheck} size="sm" /> save</button>`}
           <button class="btn tonal" disabled=${!ticked.length} onClick=${() => insert(true)}>replace anchor</button>
           <button class="btn filled" disabled=${!ticked.length} onClick=${() => insert(false)}>insert ${ticked.length}</button>`}
       </div>

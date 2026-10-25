@@ -13,7 +13,7 @@ import { RenderLightbox } from "./lightbox.js";
 import { clock } from "../state/progress.js";
 import { ImageTile } from "./imagetile.js";
 import { MenuButton } from "../ui/components.js";
-import { IconChevronDown, IconPause, IconPlay, IconStop, IconX } from "../ui/icons.js";
+import { IconAlert, IconCheck, IconChevronDown, IconPause, IconPlay, IconSpinner, IconStop, IconX } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 import { pad, plural } from "../lib/format.js";
 
@@ -49,8 +49,7 @@ function Segments({ states, label, now, max }) {
 }
 
 function Spinner() {
-  return html`<svg class="jspin" width="18" height="18" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" /></svg>`;
+  return html`<${IconSpinner} className="jspin" stroke=${3} />`;
 }
 
 // ---- prompts ---------------------------------------------------------------
@@ -168,10 +167,8 @@ export function RenderResult({ images, prompts, failed, stopped, unfinished = []
   return html`<div class=${"job" + (bad && !stopped ? " err" : stopped ? " stopped" : "")}>
     <div class="job-head">
       ${stopped
-        ? html`<span class="jtick warn"><${IconStop} size=${18} /></span>`
-        : html`<svg class=${"jtick" + (bad ? " warn" : "")} width="18" height="18" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d=${bad ? "M12 7v6M12 17h.01" : "M20 6 9 17l-5-5"} /></svg>`}
+        ? html`<span class="jtick warn"><${IconStop} size="xl" /></span>`
+        : html`<${bad ? IconAlert : IconCheck} className=${"jtick" + (bad ? " warn" : "")} stroke=${3} />`}
       <span class="job-title">${title}</span>
       <span class="grow"></span>
       ${stopped && unfinished.length > 0 && onRetry && html`<button class="btn tonal small" onClick=${() => onRetry(unfinished)}>
@@ -270,19 +267,19 @@ export function RenderJob({ job, prompts, onStop, controls, waiting = 0 }) {
   };
   return html`<div class=${"job" + (paused ? " paused" : "")}>
     <div class="job-head">
-      ${paused ? html`<span class="jspin still"><${IconPause} size=${16} /></span>` : html`<${Spinner} />`}
+      ${paused ? html`<span class="jspin still"><${IconPause} size="lg" /></span>` : html`<${Spinner} />`}
       <span class="job-title">${title}</span>
       ${paused && !pausing && html`<span class="rchip hold">paused</span>`}
       <span class="grow"></span>
       ${controls && html`
         ${paused
-          ? html`<button type="button" class="btn tonal small" onClick=${controls.resume}><${IconPlay} size=${14} /> resume</button>`
+          ? html`<button type="button" class="btn tonal small" onClick=${controls.resume}><${IconPlay} size="md" /> resume</button>`
           : html`<button type="button" class="btn tonal small" disabled=${job.cancelling}
-              title="hold once the image ComfyUI is on is done" onClick=${controls.pause}><${IconPause} size=${14} /> pause</button>`}
+              title="hold once the image ComfyUI is on is done" onClick=${controls.pause}><${IconPause} size="md" /> pause</button>`}
         <span class="split">
           <button type="button" class="btn tonal small stopper" disabled=${job.cancelling}
-            title="stop now: the image ComfyUI is on is interrupted" onClick=${() => stop("now")}><${IconStop} size=${14} /> stop</button>
-          <${MenuButton} label="more ways to stop" icon=${html`<${IconChevronDown} size=${14} />`} disabled=${job.cancelling}
+            title="stop now: the image ComfyUI is on is interrupted" onClick=${() => stop("now")}><${IconStop} size="md" /> stop</button>
+          <${MenuButton} label="more ways to stop" icon=${html`<${IconChevronDown} size="md" />`} disabled=${job.cancelling}
             items=${STOPS(waiting)} onPick=${stop} />
         </span>`}
       ${!controls && onStop && html`<button class="btn tonal" disabled=${job.cancelling} onClick=${onStop}>stop after this image</button>`}
@@ -328,11 +325,11 @@ export function RenderJob({ job, prompts, onStop, controls, waiting = 0 }) {
             ${controls && open && !isStopped && !job.cancelling && html`
               ${isHeld
                 ? html`<button type="button" class="icon-btn on" title="resume this prompt" aria-label=${"resume " + which}
-                    onClick=${() => controls.prompt(job.id, pi, "release")}><${IconPlay} size=${12} /></button>`
+                    onClick=${() => controls.prompt(job.id, pi, "release")}><${IconPlay} size="sm" /></button>`
                 : html`<button type="button" class="icon-btn" title="pause this prompt; the others go on" aria-label=${"pause " + which}
-                    onClick=${() => controls.prompt(job.id, pi, "hold")}><${IconPause} size=${12} /></button>`}
+                    onClick=${() => controls.prompt(job.id, pi, "hold")}><${IconPause} size="sm" /></button>`}
               <button type="button" class="icon-btn danger" title="stop this prompt" aria-label=${"stop " + which}
-                onClick=${() => controls.prompt(job.id, pi, "stop")}><${IconStop} size=${12} /></button>`}
+                onClick=${() => controls.prompt(job.id, pi, "stop")}><${IconStop} size="sm" /></button>`}
           </div>
         </div>
         <div class="rtext-col"><div class="rtext">${p.prompt}</div><${WrittenFrom} p=${p} /></div>
@@ -362,7 +359,7 @@ export function WaitingRenders({ queued, onCancel }) {
         <span class="wlabel">${waitingLabel(q)}</span>
         <span class="hint">${q.entry && q.entry.asked_at ? "asked " + q.entry.asked_at.slice(11, 16) : ""}</span>
         <button type="button" class="icon-btn" aria-label=${"take render " + (n + 1) + " off the line"}
-          disabled=${q.cancelling} onClick=${() => onCancel(q.id)}><${IconX} size=${12} /></button>
+          disabled=${q.cancelling} onClick=${() => onCancel(q.id)}><${IconX} size="sm" /></button>
       </li>`)}
     </ol>
   </div>`;

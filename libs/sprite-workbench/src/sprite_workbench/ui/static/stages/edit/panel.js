@@ -12,7 +12,7 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
 import { Check, ColorBox, NumberField, Segmented, Select, Slider, TextField } from "../../components.js";
-import { IconContrast, IconGrid } from "../../icons.js";
+import { IconChevronDown, IconChevronRight, IconContrast, IconCrosshair, IconDiamond, IconGrid, IconRect, IconRectDashed, IconX } from "../../icons.js";
 import { Pills } from "./pills.js";
 import { MODES } from "./select.js";
 import { SHAPES, boundsOf, countOf, entryOf, isConvex, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
@@ -32,7 +32,7 @@ const METHODS = {
 function Section({ title, summary, open, onToggle, className = "", children }) {
   return html`<section class=${"panel-section fold" + (open ? " open" : "") + (className ? " " + className : "")}>
     <button type="button" class="panel-head fold-head" aria-expanded=${open} onClick=${onToggle}>
-      <span class="fold-chev" aria-hidden="true">▸</span>
+      <span class="fold-chev" aria-hidden="true"><${IconChevronRight} size="xs" /></span>
       <span class="fold-title">${title}</span>
       <span class="panel-meta fold-sum" title=${summary}>${summary}</span>
     </button>
@@ -112,7 +112,7 @@ function BackgroundSection({
           onInput=${(defringe) => setBg({ defringe })} />`}
     ${extra.length > 0 &&
       html`<button type="button" class="fold-more" aria-expanded=${more} title=${extra.join(", ")} onClick=${onToggleMore}>
-        <span class="fold-chev" aria-hidden="true">▸</span>${more ? "less" : `more · ${extra.join(", ")}`}
+        <span class="fold-chev" aria-hidden="true"><${IconChevronRight} size="xs" /></span>${more ? "less" : `more · ${extra.join(", ")}`}
       </button>`}
     ${more && !colourKey && method !== "outline" &&
       html`<${Range} label="sample depth" unit="px" min="1" max="8" value=${bg.border}
@@ -131,12 +131,12 @@ function BackgroundSection({
       <button type="button" class=${"btn tonal square" + (previewMask ? " on" : "")} disabled=${comparing}
               title=${previewMask ? "show the frame" : "preview the mask"} aria-label="preview the mask"
               aria-pressed=${previewMask} onClick=${onTogglePreview}>
-        <${IconContrast} size=${15} />
+        <${IconContrast} size="md" />
       </button>
       <button type="button" class=${"btn tonal square" + (comparing ? " on" : "")} disabled=${!hasFrame}
               title=${comparing ? "close compare" : "compare methods: the frame keyed every way, side by side"}
               aria-pressed=${comparing} onClick=${onToggleCompare}>
-        <${IconGrid} size=${15} />
+        <${IconGrid} size="md" />
       </button>
     </div>
   <//>`;
@@ -186,7 +186,7 @@ function SelectionSection({
     <div class="selection-keep">
       <span class="panel-hint">tools paint inside it · shift adds · alt takes away</span>
       <button type="button" class="fold-more" aria-expanded=${more} title="how far darker and lighter go" onClick=${() => setMore(!more)}>
-        <span class="fold-chev" aria-hidden="true">▸</span>${more ? "less" : `step ${select.shade}%`}
+        <span class="fold-chev" aria-hidden="true"><${IconChevronRight} size="xs" /></span>${more ? "less" : `step ${select.shade}%`}
       </button>
     </div>
     ${more &&
@@ -284,7 +284,13 @@ function MarkFields({ fields, value, onChange }) {
 }
 
 // A glyph and a name for each kind of mark, in the list.
-const GLYPH = { pivot: "⌖", hurtbox: "▭", hitbox: "⬚", point: "◆" };
+// What each kind of mark is drawn as in its row, the shape it has on the canvas.
+const GLYPH = {
+  pivot: html`<${IconCrosshair} size="md" />`,
+  hurtbox: html`<${IconRect} size="md" />`,
+  hitbox: html`<${IconRectDashed} size="md" />`,
+  point: html`<${IconDiamond} size="sm" filled=${true} />`,
+};
 const BOX_SHAPES = SHAPES.filter(([key]) => key === "rect" || key === "ellipse" || key === "capsule");
 
 // The marks of the active frame (anchors.js) as a list: one row each, the selected one drawn lit and
@@ -346,7 +352,7 @@ function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCou
     </button>
     ${remove}
   </div>`;
-  const x = (title, onClick) => html`<button type="button" class="mark-x" title=${title} aria-label=${title} onClick=${onClick}>✕</button>`;
+  const x = (title, onClick) => html`<button type="button" class="mark-x" title=${title} aria-label=${title} onClick=${onClick}><${IconX} size="sm" /></button>`;
   const boxChip = (value) => {
     const b = boundsOf(value);
     return shapeOf(value) === "polygon" ? `outline · ${value.points.length} pts` : `${shapeOf(value)} ${b[2]}×${b[3]}`;
@@ -392,9 +398,9 @@ function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCou
     <div class="mark-head">
       <span class="cap">this frame · ${plural(count, "mark")}</span>
       <span class="mark-tools">
-        ${MenuButton && html`<${MenuButton} label="+ add ▾" title="place a pivot, a box or a named point" items=${addItems} onPick=${addPick} />`}
+        ${MenuButton && html`<${MenuButton} label="+ add" caret title="place a pivot, a box or a named point" items=${addItems} onPick=${addPick} />`}
         ${MenuButton && marked(held) > 0 &&
-        html`<${MenuButton} label="clear ▾" title="take marks off this frame or the whole set" items=${clearItems} onPick=${clearPick} />`}
+        html`<${MenuButton} label="clear" caret title="take marks off this frame or the whole set" items=${clearItems} onPick=${clearPick} />`}
       </span>
     </div>
     <div class="mark-list" role="group" aria-label="marks on this frame">

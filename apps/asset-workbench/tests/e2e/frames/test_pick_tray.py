@@ -162,7 +162,7 @@ def test_import_offers_folder_video_and_renders_and_this_set_holds_the_copies(wo
     page.get_by_role("dialog", name="import frames").get_by_role("button", name="cancel").click()
 
     page.get_by_role("button", name="this set").click()
-    held = page.get_by_role("menu", name="this set ▾")
+    held = page.get_by_role("menu", name="this set")
     for action in ("duplicate", "mirrored copy", "remove set"):
         expect(held.get_by_role("menuitem", name=action)).to_be_visible()
     page.keyboard.press("Escape")

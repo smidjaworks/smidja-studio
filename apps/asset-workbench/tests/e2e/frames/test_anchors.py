@@ -51,7 +51,7 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
     expect(section.locator(".fold-sum")).to_have_text("pivot · hurtbox · 1/6")
     # The marks on the frame are a list; a point is named from the add menu, then clicked on.
     expect(section.locator(".mark-row")).to_have_count(2)
-    section.get_by_role("button", name="+ add ▾").click()
+    section.get_by_role("button", name="+ add", exact=True).click()
     page.get_by_role("menuitem", name=re.compile(r"^point…")).click()
     section.get_by_label("new point").fill("hand")
     section.get_by_role("button", name="+ point").click()

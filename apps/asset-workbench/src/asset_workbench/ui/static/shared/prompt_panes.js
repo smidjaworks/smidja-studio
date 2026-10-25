@@ -12,7 +12,7 @@ import { useBanner } from "../ui/banner.js";
 import { Chip, TagChip } from "../ui/chip.js";
 import { TextField } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { IconTrash } from "../ui/icons.js";
+import { IconChevronDown, IconChevronRight, IconTrash } from "../ui/icons.js";
 import {
   PromptDiff,
   PromptSearch,
@@ -89,7 +89,7 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
     </div>`}
     meta=${html`
       ${expandable && html`<${Chip} expanded=${open} title=${open ? "hide the variations" : "show the variations"}
-        onClick=${() => setOpen(!open)}>${open ? "▾" : "▸"} ${plural(entry.variations, "variation")}<//>`}
+        onClick=${() => setOpen(!open)}>${open ? html`<${IconChevronDown} size="sm" />` : html`<${IconChevronRight} size="sm" />`} ${plural(entry.variations, "variation")}<//>`}
       ${entry.versions > 0 && html`<${Chip} title="see the earlier texts of this prompt"
         onClick=${() => setTimeline(true)}>v${entry.versions + 1}<//>`}
       ${!nested && entry.parent_id && html`<span class="hint">a variation</span>`}
@@ -176,7 +176,7 @@ export function StylesPane({ styles, rules, hasPrompts, onSave, onAddToRules, on
       ${styles.map((style) => html`<div class="plib-item" key=${style.id}>
         <div class="plib-meta"><b class="plib-name">${style.name}</b><span class="grow"></span>
           <button type="button" class="icon-btn" aria-label=${"remove the style " + style.name}
-            title="remove the style…" onClick=${() => setRemoving(style)}><${IconTrash} size=${14} /></button></div>
+            title="remove the style…" onClick=${() => setRemoving(style)}><${IconTrash} size="md" /></button></div>
         <div class="plib-text">${style.line}</div>
         <div class="plib-meta">
           <span class="hint">${style.project || ""}${style.project && style.created ? " · " : ""}${savedOn(style.created)}</span>
