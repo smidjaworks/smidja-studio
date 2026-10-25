@@ -112,6 +112,7 @@ LIB_DEPENDENTS = {
                          {"core", "make", "refine", "gallery", "frames"}),
     # The marks sit on the renders, the LLM and ComfyUI clients and every changing request.
     "workbench-audit": (set(), {"core", "make", "refine", "llm"}),
+    "workbench-export": (set(), {"export"}),
 }
 
 # Never worth a test run.

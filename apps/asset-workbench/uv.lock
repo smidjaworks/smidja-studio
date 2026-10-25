@@ -86,6 +86,7 @@ dependencies = [
     { name = "workbench-audit" },
     { name = "workbench-core" },
     { name = "workbench-events" },
+    { name = "workbench-export" },
 ]
 
 [package.dev-dependencies]
@@ -113,6 +114,7 @@ requires-dist = [
     { name = "workbench-audit", editable = "../../libs/workbench-audit" },
     { name = "workbench-core", editable = "../../libs/workbench-core" },
     { name = "workbench-events", editable = "../../libs/workbench-events" },
+    { name = "workbench-export", editable = "../../libs/workbench-export" },
 ]
 
 [package.metadata.requires-dev]
@@ -2055,6 +2057,16 @@ dev = [
     { name = "pytest", specifier = ">=8.3.0" },
     { name = "pyyaml", specifier = ">=6.0" },
 ]
+
+[[package]]
+name = "workbench-export"
+version = "0.1.0"
+source = { editable = "../../libs/workbench-export" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 
 [[package]]
 name = "zipp"

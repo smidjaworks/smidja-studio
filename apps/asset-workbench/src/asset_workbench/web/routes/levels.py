@@ -93,7 +93,7 @@ def save(
     if not saved["export"]["live"]:
         return saved
     try:
-        done = level_export.write(saved["export"]["folder"], *_files(service, registry, gallery, body.area_id), conflicts="keep")
+        done = level_export.write(saved["export"]["folder"], _files(service, registry, gallery, body.area_id), conflicts="keep")
     except (OSError, ValueError) as error:
         return {**saved, "exported": {"error": str(error)}}
     return {**saved, "exported": done}
@@ -107,7 +107,7 @@ def export_plan(
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """What writing the level into the game would do to each file, and what is held back. Writes nothing."""
-    return level_export.plan(body.folder, *_files(service, registry, gallery, body.area_id))
+    return level_export.plan(body.folder, _files(service, registry, gallery, body.area_id))
 
 
 @router.post("/export")
@@ -119,7 +119,7 @@ def export(
 ) -> dict:
     """Write the level into the game, and remember the folder. A file changed in Godot since it was
     written stops the write (``ask``), is left (``keep``) or is written over (``replace``)."""
-    done = level_export.write(body.folder, *_files(service, registry, gallery, body.area_id), conflicts=body.conflicts)
+    done = level_export.write(body.folder, _files(service, registry, gallery, body.area_id), conflicts=body.conflicts)
     if not done["stopped"]:
         live = service.level(body.area_id)["export"]["live"]
         service.save_level({"area_id": body.area_id, "export": {"folder": done["folder"], "live": live}})

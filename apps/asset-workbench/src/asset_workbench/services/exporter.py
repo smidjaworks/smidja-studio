@@ -4,17 +4,14 @@ from __future__ import annotations
 
 import io
 import json
-import re
 import shutil
 import zipfile
 from pathlib import Path
 
 from workbench_core.jsonstore import write_atomic
+from workbench_export import UNSAFE_IN_NAMES
 
 from .. import clock
-
-# What a file name made from a label or an id may not hold.
-UNSAFE_IN_NAMES = re.compile(r"[^A-Za-z0-9._-]+")
 
 # What the manifest keeps of an image or a library entry. Anything else (paths on
 # this machine, thumbnails' cache keys) means nothing to whoever unpacks the export.
