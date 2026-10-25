@@ -231,50 +231,54 @@ export function loopSelection(points, width, height) {
 
 // ---- what is done to the selected pixels -------------------------------------
 
+// Each action writes the frame's role layers `layers` ({ cut, paint }, model/session.js).
+
 // A new colour for each selected pixel, written as the frame shows it: into the paint layer at the
-// pixel's own alpha, the mask cleared under a pixel that is not whole so the alpha stays what it was.
+// pixel's own alpha, the cut cleared under a pixel that is not whole so the alpha stays what it was.
 // `recolour(r, g, b)` returns the new [r, g, b]; see-through pixels are left alone unless `fill`.
-function paintSelected(frame, selection, recolour, fill = false) {
+function paintSelected(frame, { cut, paint: layer }, selection, recolour, fill = false) {
   const px = shown(frame);
+  const paint = layer.data;
+  const mask = cut.data;
   for (let i = 0; i < selection.length; i++) {
     if (!selection[i]) continue;
     const j = i * 4;
     const a = fill ? 255 : px[j + 3];
     if (!a) continue;
     const [r, g, b] = recolour(px[j], px[j + 1], px[j + 2]);
-    frame.paint[j] = r;
-    frame.paint[j + 1] = g;
-    frame.paint[j + 2] = b;
-    frame.paint[j + 3] = a;
-    if (a < 255) frame.mask[i] = 0;
+    paint[j] = r;
+    paint[j + 1] = g;
+    paint[j + 2] = b;
+    paint[j + 3] = a;
+    if (a < 255) mask[i] = 0;
   }
 }
 
-// Every selected pixel gone: mask and paint both, as the pencil erases.
-export function eraseSelected(frame, selection) {
+// Every selected pixel gone: cut and paint both, as the pencil erases.
+export function eraseSelected(frame, { cut, paint }, selection) {
   for (let i = 0; i < selection.length; i++) {
     if (!selection[i]) continue;
-    frame.mask[i] = 0;
-    frame.paint[i * 4 + 3] = 0;
+    cut.data[i] = 0;
+    paint.data[i * 4 + 3] = 0;
   }
 }
 
 // Every selected pixel the colour `rgb`, whole; the outside ring is filled too, so a new outline can be drawn.
-export function fillSelected(frame, selection, rgb) {
-  paintSelected(frame, selection, () => rgb, true);
+export function fillSelected(frame, layers, selection, rgb) {
+  paintSelected(frame, layers, selection, () => rgb, true);
 }
 
 // Each selected pixel `amount` (0..1) of the way to black (negative) or to white (positive).
-export function shadeSelected(frame, selection, amount) {
+export function shadeSelected(frame, layers, selection, amount) {
   const to = amount < 0 ? 0 : 255;
   const t = Math.abs(amount);
-  paintSelected(frame, selection, (r, g, b) => [r + (to - r) * t, g + (to - g) * t, b + (to - b) * t].map(Math.round));
+  paintSelected(frame, layers, selection, (r, g, b) => [r + (to - r) * t, g + (to - g) * t, b + (to - b) * t].map(Math.round));
 }
 
 // Each selected pixel in the hue and saturation of `rgb`, keeping its own lightness.
-export function recolourSelected(frame, selection, rgb) {
+export function recolourSelected(frame, layers, selection, rgb) {
   const [h, s] = hsl(...rgb);
-  paintSelected(frame, selection, (r, g, b) => rgbOf(h, s, hsl(r, g, b)[2]));
+  paintSelected(frame, layers, selection, (r, g, b) => rgbOf(h, s, hsl(r, g, b)[2]));
 }
 
 function hsl(r, g, b) {

@@ -11,5 +11,5 @@ export default {
   viewClass: "hand",
   withoutFrame: true,
   Options: Hint,
-  down: (ctx, event) => ctx.startPan(event),
+  down: (ctx, event) => ctx.view.startPan(event),
 };

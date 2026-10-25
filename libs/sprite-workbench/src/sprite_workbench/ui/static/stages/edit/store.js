@@ -18,7 +18,7 @@ import * as api from "../../api.js";
 import { layOver, remember, remembered } from "../../hooks.js";
 import { imageDataOf } from "./pixels.js";
 import { DEFAULT_STACK, KINDS, layerData, layerOf, makeLayer, setSource, workOf } from "./model/layers.js";
-import { canRedo, canUndo, jumpTo, recordPatch, recordSwap, startHistory } from "./model/history.js";
+import { canRedo, canUndo, jumpTo, recordSwap, startHistory } from "./model/history.js";
 
 const STORE = new Map();
 const MAX_FOLDERS = 3;
@@ -164,22 +164,13 @@ export function bgKnobs(bg) {
 
 // A frame record: its original pixels, its source (the original, or what a source operation made
 // of it) and layer stack (model/layers.js), its history (model/history.js), a version every finished
-// op bumps and `kept`, the version last kept on the server. `base`, `mask`, `paint` and `key` read
-// the source and the default stack's layers by their old names.
+// op bumps and `kept`, the version last kept on the server.
 function makeFrame(index, image) {
   const orig = new Uint8ClampedArray(image.data);
   const frame = { index, width: image.width, height: image.height, orig, source: orig.slice(), sourceOp: null, layers: [] };
   frame.layers = DEFAULT_STACK.map(([id, kind]) => makeLayer(frame, id, kind));
   startHistory(frame);
   Object.assign(frame, { version: 0, kept: 0, thumb: null });
-  for (const [name, id] of [["mask", "mask"], ["paint", "paint"]]) {
-    Object.defineProperty(frame, name, {
-      get: () => layerOf(frame, id).data,
-      set: (data) => (layerOf(frame, id).data = data),
-    });
-  }
-  Object.defineProperty(frame, "base", { get: () => frame.source });
-  Object.defineProperty(frame, "key", { get: () => (frame.sourceOp ? frame.sourceOp.knobs : null) });
   return frame;
 }
 
@@ -213,19 +204,7 @@ export function touched(frame) {
   return !!frame && frame.cursor > 1;
 }
 
-// ---- recording what the tools did --------------------------------------
-
-// A finished brush stroke on the layer `layer` over `rect`, named `label` in the
-// history; `before` is the whole layer as it was when the stroke began.
-export function recordStroke(frame, label, layer, rect, before) {
-  recordPatch(frame, label, [layer], rect, { [layer]: before });
-}
-
-// A finished pencil stroke, or an action on the selection (select.js), over `rect`, which can
-// change both layers; `before` is the whole of each as they were when it began.
-export function recordPixels(frame, label, rect, before) {
-  recordPatch(frame, label, ["mask", "paint"], rect, before);
-}
+// ---- what actions do to a frame ---------------------------------------
 
 // The server's keyed version of the frame becomes its source.
 export function applyKey(frame, keyed, knobs) {

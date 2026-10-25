@@ -35,7 +35,7 @@ export function Filmstrip({ frames, held, revision, active, checked, sizes = nul
       >
         <img src=${loaded && loaded.thumb ? loaded.thumb : api.edit.sourceUrl(f.index, 128, revision)}
              alt=${f.name} draggable="false" loading="lazy" />
-        ${loaded && loaded.key && html`<span class="keyed-mark">✓</span>`}
+        ${loaded && loaded.sourceOp && html`<span class="keyed-mark">✓</span>`}
         ${sizes && sizes[f.index] && sizes[f.index].height > 0 &&
           html`<span class="film-height" title="the character's height in this frame">${sizes[f.index].height}</span>`}
         ${marks && html`<span class=${"film-marks" + (marks.has(f.index) ? " on" : "")}

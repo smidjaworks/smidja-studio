@@ -1,9 +1,8 @@
 "use strict";
 
 // The anchors tool: place a pivot, boxes and named points. The marks and their
-// arithmetic are ../anchors.js; the placing work, which keeps state the canvas
-// draws (a box being dragged, polygon corners, a freehand loop), is still in
-// index.js and reached here through `ctx.anchors`.
+// arithmetic are ../anchors.js; the placing work is ../placing.js, reached
+// here through `ctx.anchors` with the half-made shapes the canvas draws.
 
 import { html } from "../../../html.js";
 import { Check } from "../../../components.js";
@@ -40,11 +39,12 @@ export default {
   down: (ctx, event, p) => ctx.anchors.start(event, p),
   // The rubber band from the last polygon corner to the pointer.
   hover(ctx, p) {
-    if (ctx.live.current.corners) ctx.anchors.rubber(p);
+    if (ctx.anchors.corners()) ctx.anchors.rubber(p);
   },
   onKey(ctx, event, key) {
     const a = ctx.anchors;
-    const { corners, loop } = ctx.live.current;
+    const corners = a.corners();
+    const loop = a.loop();
     if (key === "escape" && (corners || loop)) {
       a.dropDraft();
       return true;
@@ -80,7 +80,7 @@ export default {
   },
   // Marks have their own undo, ahead of the frame's strokes while this tool is in hand.
   history: {
-    can: (ctx, dir) => !!(ctx.store[dir < 0 ? "anchorHistory" : "anchorRedo"] || []).length,
+    can: (ctx, dir) => !!ctx.anchors.history(dir < 0 ? "anchorHistory" : "anchorRedo").length,
     step: (ctx, dir) => (dir < 0 ? ctx.anchors.stepMarks("anchorHistory", "anchorRedo") : ctx.anchors.stepMarks("anchorRedo", "anchorHistory")),
   },
 };

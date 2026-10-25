@@ -29,7 +29,7 @@ export default {
   down(ctx, event, p) {
     const x = Math.floor(p.x);
     const y = Math.floor(p.y);
-    const { tolerance, contiguous, selectHow } = ctx.live.current.settings;
+    const { tolerance, contiguous, selectHow } = ctx.settings.get();
     ctx.selection.pick((f) => wandSelection(f, x, y, tolerance, contiguous), howOf(event, selectHow));
   },
   onKey: nudgeKey,
