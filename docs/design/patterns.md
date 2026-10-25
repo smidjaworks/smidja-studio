@@ -4,7 +4,7 @@ How the components are put together. Each pattern names the components it is mad
 of (see [`../spec/component-catalog.md`](../spec/component-catalog.md)) and the
 rules that hold it in place. A section's own spec in
 [`../spec/sections/`](../spec/sections/README.md) says what a view holds; this
-says how every view is laid out. All of them are drawn in `pen/patterns.pen`.
+says how every view is laid out.
 
 ## The shell
 

@@ -35,6 +35,3 @@ pipeline's shape card (28), a missing thumbnail (26–28).
   the icon itself is `aria-hidden`.
 - **New icons are Lucide.** Add the path to `ui/icons.js` and the name to the
   catalogue; never inline an `<svg>` (`test_no_hand_rolled.py`).
-
-In the `.pen` files the icons are drawn from Pencil's Lucide set at the same
-names and sizes, so a design and the page agree.

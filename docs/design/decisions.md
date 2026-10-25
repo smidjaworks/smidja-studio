@@ -20,7 +20,7 @@ patterns, drift and decisions, with asset-workbench's stylesheet as the source. 
 generated from the stylesheets (`scripts/design-tokens.py`), and `tests/ui/test_design_system.py`
 fails when it is stale, when colour.md misses a token or when a font size is used that
 typography.md does not list. One `reference.html` loads the live stylesheet, so it cannot drift;
-the two hand-copied pages are gone. The system is drawn in `pen/`.
+the two hand-copied pages are gone.
 
 Nothing in the page changed. Where the stylesheet breaks the rules the break is counted in
 `drift.md`, not fixed: each is a small change of look to make on purpose. The spacing scale is

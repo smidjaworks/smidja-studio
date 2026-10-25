@@ -188,4 +188,4 @@ Anything else written as a value in component CSS is drift.
 2. Give it a value in all three blocks (dark, light, dusk) unless dark's is
    right for dusk, as with `--id-*`.
 3. `python scripts/design-tokens.py`, then add it to the role table and the
-   value table above, then redraw its swatch in `pen/foundations.pen`.
+   value table above.

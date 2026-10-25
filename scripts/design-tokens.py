@@ -2,7 +2,7 @@
 """Write docs/design/tokens.json from the stylesheets' :root blocks.
 
 The stylesheets are the truth; tokens.json is their values per theme in one file,
-for the .pen files (docs/design/pen/) and anything else that draws the system
+for design tools, mockups and anything else that draws the system
 outside the page. Standard library only: run it with any Python 3.11+.
 
     python scripts/design-tokens.py            # rewrite tokens.json
