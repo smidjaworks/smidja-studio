@@ -16,6 +16,7 @@ import shutil
 import threading
 from pathlib import Path
 
+from sprite_workbench import operations
 from workbench_events import Built, Removed
 
 from . import frameset, lineage, sources
@@ -389,27 +390,10 @@ class Studio:
         stage = bench.edit
         if not stage.paths:
             raise ValueError(f"{source} has no frames to make a set from")
-        if op == "remove-background":
-            if key is None:
-                raise ValueError("removing the background needs the key's knobs")
-            images, info = stage.composed_set(frames, key=key, indices=indices)
-            suffix, detail = "nobg", {"method": key.get("method") or "smooth"}
-        elif op == "resize":
-            if size is None:
-                raise ValueError("a resize needs a size")
-            images, info = stage.composed_set(frames, size=size)
-            width, height = info["to"]
-            suffix = "art" if info["size"] == "art" else str(width) if width == height else f"{width}x{height}"
-            detail = {"size": f"{width}x{height}"}
-        elif op == "normalise":
-            if normalise is None:
-                raise ValueError("normalising needs the character height to bring frames to")
-            images, info = stage.composed_set(frames, normalise=normalise)
-            height = info["median"] if normalise.get("target") in (None, "", "median") else normalise["target"]
-            suffix = f"h{height}"
-            detail = {"height": f"{height} px"}
-        else:
-            raise ValueError(f"op must be one of {', '.join(frameset.DERIVED)}")
+        operation = operations.get(op)
+        knobs = {"key": key, "size": size, "normalise": normalise}[operation.field]
+        images, info = operations.run(stage, op, frames, knobs, indices)
+        suffix, detail = operation.suffix(knobs, info), operation.detail(knobs, info)
         # The source's name made into a stem a set name may hold, with room left for the suffix.
         name = frameset.free_name(self.folder, f"{frameset.slug(source)}-{suffix}")
         named = list(zip((path.name for path in stage.paths), images))
@@ -418,10 +402,12 @@ class Studio:
         whole = len(frameset.read_set(self.folder, source)["frames"]) if self._has_manifest(source) else None
         if whole is not None and len(named) < whole:
             built["notes"].append(f"made from the {len(named)} picked frames of {source}, not all {whole}")
-        self._link_set(built, [{**self.set_node(source), "role": frameset.DERIVED[op]}],
+        self._link_set(built, [{**self.set_node(source), "role": operation.role}],
                        op=op, detail=next(iter(detail.values())))
-        return {**self._opened(built, "new", op), "resize": info if op == "resize" else None,
-                "normalise": info if op == "normalise" else None}
+        answer = {other: None for other, each in operations.REGISTRY.items() if each.answers_info}
+        if operation.answers_info:
+            answer[op] = info
+        return {**self._opened(built, "new", op), **answer}
 
     def duplicate(self, name: str, *, source: str | None = None) -> dict:
         """An unchanged copy of a set (the open one by default), opened."""
