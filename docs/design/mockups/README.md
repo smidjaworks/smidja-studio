@@ -1,8 +1,8 @@
 # Feature mockups
 
 Design studies for individual features, kept apart from the system itself. The
-authority is one level up — [`../README.md`](../README.md) and the
-`reference-dark.html` / `reference-light.html` pair draw the shared language;
+authority is one level up — [`../README.md`](../README.md) and
+[`../reference.html`](../reference.html) draw the shared language;
 these pages only propose where a new feature sits inside it.
 
 Each mockup is a standalone, theme-aware HTML page built on the live tokens from

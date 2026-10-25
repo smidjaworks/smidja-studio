@@ -8,6 +8,25 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-25 · The system codified as it runs
+The README had grown into one page that was both the rules and a token table, copied by hand from
+sprite-workbench's stylesheet, which stopped being the reference when sprite-workbench became a
+library of stages. Ten tokens the app had added (the `-bg` tints, warn, the kinds, `--bg-log`,
+`--rail-scrim`, the identity colours) were in no table, and the two reference pages drew stale
+copies of the tokens.
+
+The folder is now foundations (colour, typography, layout, icons, interaction, voice), components,
+patterns, drift and decisions, with asset-workbench's stylesheet as the source. `tokens.json` is
+generated from the stylesheets (`scripts/design-tokens.py`), and `tests/ui/test_design_system.py`
+fails when it is stale, when colour.md misses a token or when a font size is used that
+typography.md does not list. One `reference.html` loads the live stylesheet, so it cannot drift;
+the two hand-copied pages are gone. The system is drawn in `pen/`.
+
+Nothing in the page changed. Where the stylesheet breaks the rules the break is counted in
+`drift.md`, not fixed: each is a small change of look to make on purpose. The spacing scale is
+the 2px grid the stylesheet uses (6 and 10 are as common as 8 and 12), not the 4px one the old
+README claimed and the stylesheet never kept.
+
 ## 2026-10-23 · The open-in menu opens, it does not configure
 The open-in menus ended with "manage programs in settings…". A menu on every tile is for opening
 the picture; which programs it offers is a setting, kept in settings › programs only. This
@@ -138,7 +157,7 @@ what was done, and what was left alone on purpose.
 | --------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Focus ring on the custom controls | a soft glow (`box-shadow`)                                                           | the app's solid 2px `--accent-info` outline, 1px offset                                                                        | Plain inputs, switches and rail items already use that ring. Two focus languages on one page reads as a bug. Error focus uses `--accent-danger` in the same shape.               |
 | Field caption size                | 11px in a `.fields` row, 12px above a stacked `.field`                               | 12px both                                                                                                                      | The prompts stage showed both in one form.                                                                                                                                       |
-| Type sizes                        | 10, 10.5, 11, 11.5, 12, 12.5, 12.75, 13, 13.5, 14, 15, 16, 17                        | 10.5, 11, 12, 12.5, 13, 14, 16 (see [Typography](README.md#typography))                                                        | Half-pixel sizes were drift, not decisions.                                                                                                                                      |
+| Type sizes                        | 10, 10.5, 11, 11.5, 12, 12.5, 12.75, 13, 13.5, 14, 15, 16, 17                        | 10.5, 11, 12, 12.5, 13, 14, 16 (see [Typography](foundations/typography.md))                                                        | Half-pixel sizes were drift, not decisions.                                                                                                                                      |
 | Pill radius                       | `20px` on `.keep` and `.pcount`, `999px` elsewhere                                   | `999px` for every pill                                                                                                         | Same shape, one value.                                                                                                                                                           |
 | Gallery tile caption              | an unkept tile read "keep" in green                                                  | tertiary grey until kept, then green "✓ kept"                                                                                  | Green means done everywhere else (the stepper tick, the prompts' kept pill). A green word on an unkept tile read as already kept, under a header saying "0 kept".                |
 | Gallery tile selection            | a corner checkbox, plus a blue border, a 1px shadow and a keyboard ring that stacked | no checkbox: a click selects; one inset blue edge and a 16% wash; the keyboard cursor is a faint grey ring, blue once selected | The click already selected, so the checkbox only repeated it, and three blue outlines on one tile read as noise. The library panel keeps its checkbox because its click focuses. |
@@ -164,7 +183,7 @@ what was done, and what was left alone on purpose.
   kind badge (it sits on an arbitrary image), and the logo gradient.
 - **`.hi` and its siblings** (the activity rail's history item) keep their short,
   generic name because sprite-workbench uses the same one. New component classes
-  take a prefix instead; see [Class names](README.md#class-names).
+  take a prefix instead; see [Class names](components.md#class-names).
 - **Gallery "keep" versus the prompts "✓ keep" pill.** They are different things
   (an action on a tile, a toggle on a row) and keep their own shapes. Only the
   colour meaning was wrong, and that is fixed.

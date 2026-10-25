@@ -79,7 +79,10 @@ site/                     the public project page: static HTML + CSS, no build
 - `docs/spec/sections/`: one short spec per asset-workbench section (shell, board, prompts,
   generate, gallery, build, framesets, game, disk, pick, edit, pack, animate, compose, catalog, log): what it is,
   its state, its code map and the decisions made. Read the section's spec before changing it.
-- `docs/design/` is the design system the pages share.
+- `docs/design/` is the design system the pages share: foundations (colour,
+  type, layout, icons, interaction, voice), components, patterns, drift. A
+  changed token reruns `python scripts/design-tokens.py` (`tokens.json`); a test
+  fails until it and `foundations/colour.md` agree with the stylesheet.
 
 ## Rules
 
