@@ -55,7 +55,9 @@ const tagsOf = (row) => row.tags || [];
 
 export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, onChanged, onContinue, onGallery }) {
   const track = useProgress();
-  const { job, cancel } = useJob("prompts");
+  // A write belongs to the tab it was started in: another tab's prompts are neither hidden nor held by it.
+  const tab = tabs?.active ?? "1";
+  const { job, cancel } = useJob("prompts", { tab });
   const showBanner = useBanner();
   const [anchor, setAnchor] = useState("");
   // How many to write is remembered; whether to add or replace is not, so a list is never
@@ -220,7 +222,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     };
     setIncomplete(null);
     track(label, (id) => api.prompts.generate(body, id), {
-      stage: "prompts",
+      stage: "prompts", tab,
       outcome: (data) =>
         data && data.incomplete ? `Wrote ${data.added} of ${asked} prompts` : null,
     })
@@ -269,7 +271,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       bases: Object.keys(edited).length ? edited : null, labels: labelsOf(ids),
     };
     track("writing clip prompts", (id) => api.prompts.fromSources(body, id), {
-      stage: "prompts",
+      stage: "prompts", tab,
       outcome: (data) => (data && data.incomplete ? `Wrote ${data.added} of ${ids.length} clip prompts` : null),
     })
       .then((data) => {
@@ -319,7 +321,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       rules: rules.trim() || null, existing: rows.map(plain),
       labels: row.source.label ? { [row.source.render_id]: row.source.label } : null,
     };
-    track("rewriting a clip prompt", (id) => api.prompts.fromSources(body, id), { stage: "prompts" })
+    track("rewriting a clip prompt", (id) => api.prompts.fromSources(body, id), { stage: "prompts", tab })
       .then((data) => {
         const written = data.prompts.slice(data.prompts.length - data.added);
         setRows((rs) => rs.map((r) => (r.uid !== uid ? r : written.length
@@ -669,18 +671,13 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         </div>`}
       </div>
 
-      ${job &&
-      html`<div class="stage-body">
-        <${PromptsJob} job=${job} count=${Number(count)} onStop=${cancel} />
-      </div>`}
-
       ${!job && incomplete &&
       html`<div class="stage-body">
         <${PromptsOutcome} incomplete=${incomplete} received=${rows.length} wanted=${incomplete.wanted}
           onKeep=${() => setIncomplete(null)} onRetry=${generate} />
       </div>`}
 
-      ${!job && (rows.length > 0 || composerOpen) &&
+      ${(rows.length > 0 || composerOpen) &&
       html`<div class="stage-head section">
           <span class="stage-title">prompts</span>
           <span class="pcount">${rows.length}</span>
@@ -797,6 +794,11 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
               onPaste=${() => setPasteOpen(true)} onClose=${() => setComposerOpen(false)} />`}
           </div>
         </div>`}
+
+      ${job &&
+      html`<div class="stage-body">
+        <${PromptsJob} job=${job} count=${Number(count)} onStop=${cancel} />
+      </div>`}
 
       ${pasteOpen && html`<${PasteDialog} rows=${rows} onAdd=${addPasted} onClose=${() => setPasteOpen(false)} />`}
 

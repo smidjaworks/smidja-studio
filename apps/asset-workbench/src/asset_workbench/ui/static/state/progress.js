@@ -296,7 +296,8 @@ export function ProgressProvider({ children }) {
     return result;
   };
 
-  // opts.stage: which stage shows this job in full. opts.outcome(result): a
+  // opts.stage: which stage shows this job in full; opts.tab: which generate tab it belongs to,
+  // so another tab's same stage neither shows it nor waits on it. opts.outcome(result): a
   // sentence when the finished job has something to flag, else nothing.
   // opts.render: {kind, body}: a render. It goes into the project's line instead of being
   // run here; `run` is not called. opts.onStart() hears when its turn comes.
@@ -308,7 +309,7 @@ export function ProgressProvider({ children }) {
     live.current.add(id);
     if (opts.onId) opts.onId(id);
     setJobs((all) => [...all, {
-      id, label, stage: opts.stage || null, running: true, queued: false, cancelling: false,
+      id, label, stage: opts.stage || null, tab: opts.tab ?? null, running: true, queued: false, cancelling: false,
       phase: null, done: 0, total: null, items: [], elapsed_ms: 0, problem: null,
     }]);
 
@@ -544,13 +545,14 @@ export function useProgress() {
 }
 
 // The newest job this stage started, plus the controls. Calling it also tells
-// the provider this stage is on screen, so the strip steps aside.
-export function useJob(stage) {
+// the provider this stage is on screen, so the strip steps aside. With opts.tab, only
+// the jobs started in that generate tab count.
+export function useJob(stage, opts = {}) {
   const { jobs, line, cancel, show, dismiss, setViewer, renders } = useContext(JobContext);
   useEffect(() => show(stage), [stage]);
   // Jobs waiting their turn are listed apart: the stage's panel is for the one
   // that is actually going.
-  const mine = jobs.filter((j) => j.stage === stage);
+  const mine = jobs.filter((j) => j.stage === stage && (opts.tab == null || j.tab === opts.tab));
   const job = [...mine].reverse().find((j) => !j.queued) || null;
   const queued = mine.filter((j) => j.queued && j.running).sort((a, b) => (a.place || 0) - (b.place || 0));
   // With no id, this stage's own newest job (a waiting one counts). The provider's no-id fallback is
