@@ -95,10 +95,21 @@ def test_a_fast_drag_is_a_straight_line_with_no_gaps(workbench, page, tmp_path):
     assert painted(page) == {}
 
 
-def test_the_right_button_erases_a_pixel_and_a_size_of_two_covers_a_square(workbench, page, tmp_path):
+def test_a_right_drag_erases_and_a_size_of_two_covers_a_square(workbench, page, tmp_path):
     open_pencil(workbench, page, tmp_path)
+    # A still right click is the frame's menu, and erases nothing.
     page.mouse.click(*centre(page, 3, 3), button="right")
-    assert painted(page) == {(3, 3): (0, 0, 0, 0)}
+    expect(page.get_by_role("menu", name="frame menu")).to_be_visible()
+    assert painted(page) == {}
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("menu")).to_have_count(0)
+
+    page.mouse.move(*centre(page, 3, 3))
+    page.mouse.down(button="right")
+    page.mouse.move(*centre(page, 5, 3), steps=4)
+    page.mouse.up(button="right")
+    assert painted(page) == {(3, 3): (0, 0, 0, 0), (4, 3): (0, 0, 0, 0), (5, 3): (0, 0, 0, 0)}
+    expect(page.get_by_role("menu")).to_have_count(0)
 
     page.locator(".edit-options .pills button", has_text=re.compile(r"^2$")).click()
     page.mouse.click(*centre(page, 8, 8))

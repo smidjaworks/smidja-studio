@@ -7,10 +7,10 @@ import { ColorBox } from "../../../components.js";
 import { Pills } from "../pills.js";
 import { HOWS } from "../select.js";
 
-// `palette` gives the frame's own colours as the picker opens.
-export function Swatch({ settings, setSettings, palette }) {
+// `palette` gives the frame's own colours as the picker opens; `sample` arms its pipette (ColorBox onSample).
+export function Swatch({ settings, setSettings, palette, sample = null }) {
   return html`<span class="option">colour
-    <${ColorBox} label="colour" value=${settings.colour} palette=${palette}
+    <${ColorBox} label="colour" value=${settings.colour} palette=${palette} onSample=${sample}
       onInput=${(e) => setSettings({ colour: e.currentTarget.value })} />
   </span>`;
 }

@@ -40,14 +40,14 @@ function stampTo(ctx, stroke, p, pressure) {
   stroke.last = { x: cx, y: cy };
 }
 
-function BrushOptions({ tool, settings, setSettings, palette }) {
+function BrushOptions({ tool, settings, setSettings, palette, sample }) {
   return html`<${Slider} layout="option" label="size" min="1" max="200" value=${settings.size}
       onInput=${(e) => setSettings({ size: Number(e.currentTarget.value) })} />
     <${Slider} layout="option" label="hardness" min="0" max="100" value=${settings.hardness} unit="%"
       onInput=${(e) => setSettings({ hardness: Number(e.currentTarget.value) })} />
     <${Slider} layout="option" label="opacity" min="1" max="100" value=${settings.opacity} unit="%"
       onInput=${(e) => setSettings({ opacity: Number(e.currentTarget.value) })} />
-    ${tool.action === "paint" && html`<${Swatch} settings=${settings} setSettings=${setSettings} palette=${palette} />`}
+    ${tool.action === "paint" && html`<${Swatch} settings=${settings} setSettings=${setSettings} palette=${palette} sample=${sample} />`}
     <span class="vsep"></span>
     <${Check} label="pen pressure" checked=${settings.pressure}
       onChange=${(e) => setSettings({ pressure: e.currentTarget.checked })} />`;

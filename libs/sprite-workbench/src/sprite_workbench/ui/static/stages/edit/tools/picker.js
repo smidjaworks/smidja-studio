@@ -35,7 +35,7 @@ function ShadeTray({ trayRef, style, shades, colour, close, onPick }) {
   </div>`;
 }
 
-function PickerOptions({ settings, setSettings, palette, shades }) {
+function PickerOptions({ settings, setSettings, palette, shades, sample }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const moreRef = useRef(null);
@@ -46,7 +46,7 @@ function PickerOptions({ settings, setSettings, palette, shades }) {
   const more = found.length - common.length;
   const take = (colour) => { setSettings({ colour }); setOpen(false); };
 
-  return html`<${Swatch} settings=${settings} setSettings=${setSettings} palette=${palette} />
+  return html`<${Swatch} settings=${settings} setSettings=${setSettings} palette=${palette} sample=${sample} />
     <span class="shade-row" ref=${wrapRef}
       onKeyDown=${(e) => { if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }}
       onFocusOut=${(e) => { if (open && !(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) setOpen(false); }}>

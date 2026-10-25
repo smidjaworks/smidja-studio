@@ -1,7 +1,7 @@
 "use strict";
 
 // The pencil: whole pixels, 1 to 4 wide, joined by a straight line between the
-// pointer's samples. The right button erases; alt lends the picker; [ ] step the size.
+// pointer's samples. A right drag erases (a still right click is the frame's menu); alt lends the picker; [ ] step the size.
 
 import { html } from "../../../html.js";
 import { IconPencil } from "../../../icons.js";
@@ -14,11 +14,11 @@ import { Hint, Swatch } from "./options.js";
 const PENCIL_SIZES = [[1, "1 px"], [2, "2"], [3, "3"], [4, "4"]];
 const PENCIL_MODES = [["draw", "draw"], ["erase", "erase"]];
 
-function PencilOptions({ tool, settings, setSettings, palette }) {
+function PencilOptions({ tool, settings, setSettings, palette, sample }) {
   return html`<span class="option-label">size</span>
     <${Pills} value=${settings.pixelSize} options=${PENCIL_SIZES}
       onPick=${(pixelSize) => setSettings({ pixelSize })} />
-    <${Swatch} settings=${settings} setSettings=${setSettings} palette=${palette} />
+    <${Swatch} settings=${settings} setSettings=${setSettings} palette=${palette} sample=${sample} />
     <span class="vsep"></span>
     <${Pills} value=${settings.pencilMode} options=${PENCIL_MODES}
       onPick=${(pencilMode) => setSettings({ pencilMode })} />
@@ -69,7 +69,7 @@ function start(ctx, event, p, erase) {
 
 export default {
   id: "pencil", label: "pencil", Icon: IconPencil, key: "p", sep: true, alt: "picker",
-  hint: "click paints one pixel · drag draws a line · right-click erases · alt picks a colour · [ ] resize",
+  hint: "click paints one pixel · drag draws a line · right-drag erases · right-click for the menu · alt picks a colour · [ ] resize",
   cursor: "pixel",
   cursorSide: (settings) => settings.pixelSize,
   Options: PencilOptions,

@@ -17,8 +17,8 @@ PNG per frame, which pack and animate read next.
   into the picker, `[ ]` resize the brush. The colour brush paints on the paint layer; the eraser
   and the restore brush fade that paint as well as changing the mask, so painted pixels erase too.
 - **Pixel tools**: the pencil lays down whole pixels, 1 to 4 wide (options bar: size, colour,
-  draw / erase), with a straight line between the pointer's samples; the right button erases. The
-  picker takes the colour of a pixel. Their pointer is a square on the pixel they act on.
+  draw / erase), with a straight line between the pointer's samples; a right drag erases (a still
+  right click is the frame's menu). The picker takes the colour of a pixel. Their pointer is a square on the pixel they act on.
 - **Nearby shades**: while the picker is in hand, the options bar shows the shades around the
   pointer (`pixels.js` `nearbyShades`: every distinct colour in a `window` x `window` square, kept
   when within `close` of the pixel's own, a CIE Lab distance, about a percent of the lightness
@@ -29,7 +29,24 @@ PNG per frame, which pack and animate read next.
 - **Colour**: every colour (pencil, picker, colour brush, the background's key colour) is a
   `ColorBox`: a swatch that opens a square, H/S/V or R/G/B sliders with numbers, the hex, *in
   this frame* (its ten most used colours, `pixels.js` `topColours`, read as it opens) and the
-  last ten picked anywhere (browser storage).
+  last ten picked anywhere (browser storage). A pipette beside the hex (`onSample`) takes the colour
+  from the frame without leaving the tool in hand: armed, the picker stays open and follows the pixel
+  under the pointer, a click takes it (a see-through pixel keeps it armed, a click off the frame gives
+  up), Esc puts the colour back.
+- **Right-click menus** (`menus.js`, the shared `ContextMenu`), each only a way in to what edit
+  already does:
+  - *on the frame*: the pixel under the press (swatch, hex, x and y), then *use as the colour*,
+    *key this colour out* (sets the key colour and removes the background, not for `checker` or
+    `outline`), *select this region* or *this colour everywhere* (the wand at the tolerance in the
+    settings); with a selection its actions (erase, fill, recolour, darker, lighter, invert,
+    deselect), without one *select the whole sprite* and *its edge* (band 1 px); undo, redo, real
+    size, fit, pixel grid. A right press that moves is the tool's right drag instead.
+  - *on an anchor mark*, while the marks show (anchors tool or section): copy it to the next frame,
+    the checked or every frame; snap a pivot to the foot line; a box's other shapes (rect, ellipse,
+    capsule) or *make convex*; delete. The press selects the mark too. Undone with the marks' undo.
+  - *on a filmstrip tile*: check or uncheck it, check from it to the end, check every frame; copy
+    anchors from the frame before, take its anchors off, remove the background on that frame alone,
+    reset its hand work; copy it as a PNG.
 - **Canvas**: the frame at its own pixels on a checkerboard; zoom 0.25x-32x (`+ - 0 1`, wheel; from
   1x up in whole steps), `1:1` in the zoom box for the real size, and a pixel grid switch (`#`,
   drawn from 8x). HUD chips for frame number, size, the saved size, batch size, the character's
@@ -146,7 +163,7 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 ## Code map
 - `sw-static/stages/edit/`: `index.js` (state, pointer and key work; the only file the host
   imports), `store.js`, `pixels.js`, `select.js` (the selection's rules and actions + the ants), `toolbars.js`, `panel.js`, `filmstrip.js`,
-  `sizestrip.js`, `resized.js`, `compare.js`, `anchors.js` (pure functions + the overlay), `pills.js` (a captioned `Segmented`)
+  `sizestrip.js`, `resized.js`, `compare.js`, `menus.js` (the right-click menus' items), `anchors.js` (pure functions + the overlay), `pills.js` (a captioned `Segmented`)
 - `sw-static/stages/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
   colour, `wand.js`, `lasso.js` (and the arrows' nudge), `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
@@ -159,7 +176,7 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 - Tests: `libs/sprite-workbench/tests/{test_edit,test_resize,test_size,test_anchors}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
-  test_edit_tools,test_edit_select}.py`.
+  test_edit_tools,test_edit_select,test_edit_context_menu}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a
@@ -195,6 +212,13 @@ only the mask and paint layers they leave.
   wand that selects (the magic eraser goes), with the lasso, ants, the chip's ✕ and Photoshop's
   keys, built; W2 (a wand with an erase | select mode) and W3 (wand and eraser in one rail slot)
   not picked. Open: picking the kept outline colour by hand, a rectangle marquee.
+- Right-click menus (canvas 2026-10-25): B (a list headed by the pixel's colour), D (filmstrip tile)
+  and E (anchor mark) built; A (a plain list) and C (radial) not picked. The pencil's right button:
+  R2, a still click is the menu and a drag erases; R1 (the menu always) and R3 (shift+right) not
+  picked. Not in the menus as drawn: opening a tile in the frame viewer (edit has none) and renaming
+  a point (it needs a dialog).
+- Colour pipette: P2, inside the picker beside the hex, built; P1 (beside every swatch) and P3 (both,
+  plus Chrome's screen eyedropper) not picked.
 - Item history (lineage): A built; B, C open. See [gallery](gallery.md).
 - Colour picker: C (square + H/S/V sliders + the frame's colours) built as the shared
   `ColorBox`, drawn by hand rather than with iro.js, whose single SVG stack has no room for a

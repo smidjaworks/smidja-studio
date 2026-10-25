@@ -24,7 +24,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, Segmented, Slider, ZoomBox } from "../../components.js";
+import { Check, ContextMenu, Segmented, Slider, ZoomBox } from "../../components.js";
 import { SizeStrip } from "./sizestrip.js";
 import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
@@ -57,6 +57,7 @@ import { EditPanel } from "./panel.js";
 import { useKeys } from "../../keys.js";
 import { Filmstrip } from "./filmstrip.js";
 import { CompareView, VARIANTS } from "./compare.js";
+import { canvasMenu, markAt, markMenu, tileMenu } from "./menus.js";
 import { ResizedView } from "./resized.js";
 import { plural } from "../../format.js";
 
@@ -135,6 +136,18 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const [hovering, setHovering] = useState(false);
   const [hover, setHover] = useState(null); // the pixel the picker last read, for its nearby shades
   const [selLoop, setSelLoop] = useState(null); // the lasso's loop while it is drawn, in frame pixels
+  // The right-click menu up (menus.js): { at, on: "canvas" | "tile" | "mark", ... }.
+  const [menu, setMenu] = useState(null);
+  // A right press on the frame that has not moved yet: a still click opens the menu, a drag is the
+  // tool's own right drag (the pencil erases).
+  const rightPress = useRef(null);
+  // A colour picker's pipette, armed (ColorBox onSample): the next click on the frame is its colour.
+  const sampler = useRef(null);
+  const [sampling, setSampling] = useState(false);
+  const sample = (s) => {
+    sampler.current = s;
+    setSampling(!!s);
+  };
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(store.saved);
   const [tick, setTick] = useState(0);
@@ -486,17 +499,53 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     const loaded = !!store.frames.get(live.current.active);
     const p = loaded && canvas.current ? pixelAt(event) : null;
     if (event.button === 2) {
-      if (tool.rightDown && p) gesture.current = tool.rightDown(ctx, event, p) || null;
+      rightPress.current = { x: event.clientX, y: event.clientY, p, tool, event };
+      capture(event);
       return;
     }
-    if (event.button !== 0 || (!p && !tool.withoutFrame)) return;
+    if (event.button !== 0) return;
+    if (sampler.current) {
+      takeSample(event, p);
+      return;
+    }
+    if (!p && !tool.withoutFrame) return;
     gesture.current = tool.down(ctx, event, p) || null;
   };
+
+  // A click with a colour picker's pipette armed: the pixel's colour, if it has one. No mousedown
+  // follows, so the picker keeps the focus and stays open; a see-through pixel keeps it armed (the
+  // press goes no further, where the picker would hear it as a press elsewhere), off the frame gives up.
+  function takeSample(event, p) {
+    event.preventDefault();
+    const at = p && colourAt(p);
+    if (at && at.alpha) {
+      sampler.current.take(at.hex);
+      sample(null);
+    } else if (at) {
+      event.stopPropagation();
+      showBanner("that pixel is see-through; click one with a colour, or esc", true);
+    } else {
+      sampler.current.cancel();
+      sample(null);
+    }
+  }
 
   const onPointerMove = (event) => {
     readPixel(event);
     const tool = toolById(effectiveTool());
     const loaded = canvas.current && store.frames.get(live.current.active);
+    const right = rightPress.current;
+    if (right && Math.hypot(event.clientX - right.x, event.clientY - right.y) > 3) {
+      // Moved: no menu. The tool's right drag starts where the press was.
+      rightPress.current = null;
+      if (right.tool.rightDown && right.p) {
+        gesture.current = right.tool.rightDown(ctx, right.event, right.p) || null;
+      }
+    }
+    if (sampler.current && loaded && !gesture.current) {
+      const at = colourAt(pixelAt(event));
+      if (at && at.alpha) sampler.current.preview(at.hex);
+    }
     if (cursorEl.current) {
       const p = viewportPoint(event);
       const now = live.current;
@@ -522,8 +571,12 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     if (tool.hover && loaded) tool.hover(ctx, pixelAt(event));
   };
 
-  // Up, cancelled or capture lost (which follows an up): the gesture ends once.
-  const onPointerUp = () => {
+  // Up, cancelled or capture lost (which follows an up): the gesture ends once. A right press let
+  // go where it was is the frame's menu.
+  const onPointerUp = (event) => {
+    const right = rightPress.current;
+    rightPress.current = null;
+    if (right && event && event.type === "pointerup") openFrameMenu(right);
     const going = gesture.current;
     gesture.current = null;
     if (going) going.end();
@@ -863,8 +916,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   // ``patch`` is a change to the panel's knobs that a caller has just set and
   // that React may not have applied yet: compare's "use this".
-  async function removeBackground(patch = {}) {
-    const indices = targetIndices();
+  // `only` keys those frames instead of this one and the checked (a filmstrip tile's menu).
+  async function removeBackground(patch = {}, only = null) {
+    const indices = only || targetIndices();
     const knobs = bgKnobs({ ...live.current.settings.bg, ...patch });
     if (onDerive) {
       await derive({ op: "remove-background", knobs, indices });
@@ -1008,6 +1062,130 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const undo = () => step(-1);
   const redo = () => step(1);
 
+  // ---- the right-click menus (menus.js)
+
+  const menuActs = {
+    useColour: (colour) => setSettings({ colour }),
+    keyOut: (colour) => {
+      const patch = { mode: "colour", colour };
+      setBg(patch);
+      removeBackground(patch);
+    },
+    selectColour: (px, contiguous) =>
+      pickSelection((f) => sel.wandSelection(f, px.x, px.y, live.current.settings.tolerance, contiguous), "replace"),
+    selectSprite: () => pickSelection((f) => sel.opaqueSelection(f), "replace"),
+    selectEdge: () => pickSelection((f) => sel.selectBy(f, { ...live.current.settings.select, mode: "band", width: 1 }).selection, "replace"),
+    onSelection,
+    invert: invertSelection,
+    deselect: dropSelection,
+    undo,
+    redo,
+    actualSize: () => actualSize(store.frames.get(live.current.active)),
+    fit: () => fit(store.frames.get(live.current.active)),
+    toggleGrid: () => setSettings({ pixelGrid: !live.current.settings.pixelGrid }),
+    // The filmstrip's
+    toggleChecked: (index) => toggleChecked(index),
+    checkFrom: (index) => setChecked((was) => new Set([...was, ...live.current.frames.map((f) => f.index).filter((i) => i >= index)])),
+    checkAll,
+    copyAnchors: (from, to) => {
+      snapshot();
+      setHeld(marks.copyFrom(currentMarks(), from, to));
+    },
+    clearAnchors: (index) => {
+      snapshot();
+      setHeld(marks.clearKind(currentMarks(), "all", [index]));
+    },
+    removeOn: (index) => removeBackground({}, [index]),
+    resetOn: (index) => {
+      const f = store.frames.get(index);
+      if (!f) return;
+      resetFrame(f);
+      finishOps([f]);
+    },
+    copyPng: (index) => copyPng(index),
+    // A mark's
+    copyMark: ({ kind, name, value }, indices) => {
+      const a = live.current.active;
+      snapshot();
+      setHeld(marks.place(currentMarks(), (indices || frameIndices()).filter((i) => i !== a), kind, value, name));
+    },
+    setMark: ({ kind, name }, value) => {
+      snapshot();
+      setHeld(marks.place(currentMarks(), [live.current.active], kind, value, name));
+    },
+    convex: (kind) => anchorActs.makeConvex(kind),
+    deleteMark: ({ kind, name }) => {
+      snapshot();
+      setHeld(marks.clear(currentMarks(), [live.current.active], kind, name));
+    },
+  };
+
+  // A right click on the frame: the menu of the mark under it while the marks show, else the frame's.
+  function openFrameMenu(right) {
+    const at = { x: right.x, y: right.y };
+    const { settings: s, active: a } = live.current;
+    if (right.p && (effectiveTool() === "anchors" || s.section === "anchors")) {
+      const mark = markAt(marks.entryOf(currentMarks(), a), right.p, live.current.zoom);
+      if (mark) {
+        setAnchors(mark.kind === "point" ? { place: "point", point: mark.name } : { place: mark.kind });
+        setMenu({ on: "mark", at, mark });
+        return;
+      }
+    }
+    setMenu({ on: "canvas", at, px: right.p ? colourAt(right.p) : null });
+  }
+
+  // A frame as it shows, on the clipboard as a PNG; the server's copy of one not opened yet.
+  async function copyPng(index) {
+    try {
+      const f = store.frames.get(index);
+      let blob;
+      if (f) {
+        const c = document.createElement("canvas");
+        c.width = f.width;
+        c.height = f.height;
+        const g = c.getContext("2d");
+        const out = g.createImageData(f.width, f.height);
+        composite(f, out, fullRect(f), false);
+        g.putImageData(out, 0, 0);
+        blob = await new Promise((done) => c.toBlob(done, "image/png"));
+      } else {
+        blob = await (await fetch(api.edit.sourceUrl(index, null, store.revision))).blob();
+      }
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      showBanner(`copied frame ${index + 1} as a PNG`);
+    } catch (error) {
+      showBanner("could not copy the frame: " + (error.message || error), true);
+    }
+  }
+
+  function menuProps(m) {
+    const a = live.current.active;
+    if (m.on === "tile") {
+      const held = currentMarks();
+      return tileMenu({
+        index: m.index, count: frames.length, checked: checked.has(m.index),
+        carries: !!held.frames[m.index], hasPrevious: !!held.frames[m.index - 1],
+        touched: touched(store.frames.get(m.index)), busy,
+      }, menuActs);
+    }
+    if (m.on === "mark") {
+      const s = surveyed(a);
+      return markMenu({
+        mark: m.mark, index: a, count: frames.length,
+        checkedOthers: [...checked].filter((i) => i !== a).sort((x, y) => x - y),
+        foot: s ? s.foot + 1 : null,
+      }, menuActs);
+    }
+    const f = store.frames.get(a);
+    const s = live.current.settings;
+    return canvasMenu({
+      px: m.px, selected: !!(f && f.selection), keyed: s.bg.method !== "checker" && s.bg.method !== "outline",
+      colour: s.colour, canUndo: canUndo(f) || (!!chosenTool.history && chosenTool.history.can(ctx, -1)),
+      canRedo: canRedo(f) || (!!chosenTool.history && chosenTool.history.can(ctx, 1)), grid: s.pixelGrid, hasFrame: !!f,
+    }, menuActs);
+  }
+
   function jumpHistory(cursor) {
     if (!frame) return;
     jumpTo(frame, cursor);
@@ -1081,6 +1259,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     } else if (ctrl && key === "a") {
       event.preventDefault();
       checkAll();
+    } else if (key === "escape" && sampler.current) {
+      sampler.current.cancel();
+      sample(null);
     } else if (key === "escape" && live.current.comparing) {
       setComparing(false);
     } else if (key === " ") {
@@ -1188,6 +1369,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       onRedo=${redo}
       checkedCount=${checked.size}
       palette=${framePalette}
+      sample=${sample}
       shades=${shades}
     />
 
@@ -1211,7 +1393,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
             ${sizeToggle}
           <//>`
         : html`<div
-        class=${"edit-viewport" + (currentTool.viewClass ? " " + currentTool.viewClass : "")}
+        class=${"edit-viewport" + (sampling ? " sampling" : currentTool.viewClass ? " " + currentTool.viewClass : "")}
         ref=${viewport}
         onPointerDown=${onPointerDown}
         onMouseDown=${(event) => event.button === 1 && event.preventDefault()}
@@ -1243,7 +1425,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
               width=${frame.width} height=${frame.height} zoom=${zoom}
               selected=${settings.anchors.place === "point" ? "point:" + settings.anchors.point : settings.anchors.place} />`}
         </div>`}
-        ${currentTool.cursor &&
+        ${currentTool.cursor && !sampling &&
         html`<div class=${"brush-cursor" + (pixelLike ? " pixel" : "")} ref=${cursorEl}
              style=${`width:${cursorSide}px;height:${cursorSide}px;display:${hovering ? "block" : "none"}`}></div>`}
         ${loop &&
@@ -1295,7 +1477,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         parts=${{
           background: {
             bg: settings.bg, setBg, busy, hasFrame: !!frame, target, previewMask, derives: !!onDerive,
-            palette: framePalette,
+            palette: framePalette, sample,
             onTogglePreview: () => setPreviewMask((p) => !p),
             comparing, onToggleCompare: () => setComparing((c) => !c),
             onRemove: () => removeBackground(),
@@ -1304,7 +1486,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           selection: {
             select: settings.select, setSelect, count: frame ? frame.selectionCount || 0 : 0,
             outline: store.outline || null, target, hasFrame: !!frame,
-            colour: settings.colour, setColour: (colour) => setSettings({ colour }), palette: framePalette,
+            colour: settings.colour, setColour: (colour) => setSettings({ colour }), palette: framePalette, sample,
             onSelect: selectNow, onInvert: invertSelection, onNone: dropSelection, onAct: onSelection,
           },
           size: {
@@ -1337,6 +1519,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       onToggleChecked=${toggleChecked}
       onCheckAll=${checkAll}
       onClearChecked=${() => setChecked(new Set())}
+      onMenu=${(index, at) => setMenu({ on: "tile", at, index })}
     />
     ${normalising && Normalise &&
       html`<${Normalise}
@@ -1353,6 +1536,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           setNormalising(false);
         }}
       />`}
+    ${menu && html`<${ContextMenu} at=${menu.at} ...${menuProps(menu)} onClose=${() => setMenu(null)}
+      onPick=${(id) => { const item = menuProps(menu).items.find((x) => x.id === id); if (item) item.run(); }} />`}
   </div>`;
 }
 

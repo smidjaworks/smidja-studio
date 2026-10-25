@@ -54,7 +54,7 @@ function bgSummary(bg) {
 
 function BackgroundSection({
   bg, setBg, busy, hasFrame, target, previewMask, onTogglePreview, comparing, onToggleCompare, onRemove,
-  open, onToggle, more, onToggleMore, derives, palette,
+  open, onToggle, more, onToggleMore, derives, palette, sample,
 }) {
   const method = bg.method;
   const smooth = method === "smooth";
@@ -80,7 +80,7 @@ function BackgroundSection({
     ${colourKey &&
       html`<div class="knob-row">
         <span class="row-label">colour</span>
-        <${ColorBox} label="key colour" value=${bg.colour} palette=${palette}
+        <${ColorBox} label="key colour" value=${bg.colour} palette=${palette} onSample=${sample}
           onInput=${(e) => setBg({ colour: e.currentTarget.value })} />
       </div>`}
     ${!smooth && html`<${Pills} label="pixel grid" value=${bg.grid}
@@ -147,7 +147,7 @@ function BackgroundSection({
 // Folded it says how many pixels are held.
 // What each rule takes is its pill's title (select.js has the arithmetic).
 function SelectionSection({
-  select, setSelect, count, outline, target, hasFrame, colour, setColour, palette, onSelect, onInvert, onNone, onAct,
+  select, setSelect, count, outline, target, hasFrame, colour, setColour, palette, sample, onSelect, onInvert, onNone, onAct,
   open, onToggle,
 }) {
   const [more, setMore] = useState(false);
@@ -181,7 +181,7 @@ function SelectionSection({
       ${act("recolour", "recolour", "the colour's hue on the selected pixels, their lightness kept")}
       ${act("darker", "darker", `${select.shade}% of the way to black`)}
       ${act("lighter", "lighter", `${select.shade}% of the way to white`)}
-      <${ColorBox} label="fill and recolour colour" value=${colour} palette=${palette} onInput=${(e) => setColour(e.currentTarget.value)} />
+      <${ColorBox} label="fill and recolour colour" value=${colour} palette=${palette} onSample=${sample} onInput=${(e) => setColour(e.currentTarget.value)} />
     </div>
     <div class="selection-keep">
       <span class="panel-hint">tools paint inside it · shift adds · alt takes away</span>

@@ -4,14 +4,14 @@
 // showing the edited pixels once the frame has been touched and the
 // server's thumbnail until then, with a check to put it in the batch.
 // Select all and clear lead the strip, so the batch is one click away
-// whichever panel section is open.
+// whichever panel section is open. A right click on a tile is its menu (`onMenu`, menus.js).
 
 import { html } from "../../html.js";
 import * as api from "../../api.js";
 
 // `held` is the store's map of loaded frames, read for thumbs and key marks.
 // `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
-export function Filmstrip({ frames, held, revision, active, checked, sizes = null, marks = null, onSelect, onToggleChecked, onCheckAll, onClearChecked }) {
+export function Filmstrip({ frames, held, revision, active, checked, sizes = null, marks = null, onSelect, onToggleChecked, onCheckAll, onClearChecked, onMenu = null }) {
   const all = frames.length > 0 && frames.every((f) => checked.has(f.index));
   return html`<div class="filmstrip">
     <div class="film-batch" role="group" aria-label="batch">
@@ -31,6 +31,7 @@ export function Filmstrip({ frames, held, revision, active, checked, sizes = nul
         class=${"film-tile" + (on ? " on" : "") + (dim ? " dim" : "") + (sizes && sizes[f.index] && sizes[f.index].off ? " off" : "")}
         title=${f.name}
         onClick=${() => onSelect(f.index)}
+        onContextMenu=${onMenu && ((event) => { event.preventDefault(); onMenu(f.index, { x: event.clientX, y: event.clientY }); })}
       >
         <img src=${loaded && loaded.thumb ? loaded.thumb : api.edit.sourceUrl(f.index, 128, revision)}
              alt=${f.name} draggable="false" loading="lazy" />

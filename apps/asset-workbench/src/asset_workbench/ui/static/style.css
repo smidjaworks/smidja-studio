@@ -1526,6 +1526,10 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .color-hex { display: flex; align-items: center; gap: 8px; }
 .dd-list.color-pop .color-hex .knob { display: inline-flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .color-hex input { padding: 5px 8px; font-family: var(--font-mono); }
+/* The pipette (onSample): lit while the next click on the page's pixels is the colour. */
+.color-sample { flex: none; width: 28px; height: 28px; }
+.color-hex .icon-btn.color-sample.on, .color-hex .icon-btn.color-sample.on:hover { background: var(--accent-brand); color: var(--accent-brand-text); }
+.color-sampling { color: var(--accent-brand); }
 .color-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(20px, 1fr)); gap: 4px; }
 .color-chip { height: 20px; padding: 0; cursor: pointer; border: 1px solid var(--border-strong); border-radius: 3px; }
 .color-chip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
@@ -1564,6 +1568,15 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .dd-opt.danger .dd-icon { color: var(--accent-danger); }
 .dd-opt.off { opacity: .45; cursor: default; }
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }
+/* ContextMenu (ui/components.js): MenuButton's list at the pointer, a shortcut at each row's right. */
+.ctx-menu { min-width: 220px; max-width: 320px; }
+.ctx-menu .dd-main { width: 100%; }
+.ctx-key { margin-left: auto; padding-left: 16px; flex: none; font: 11px var(--font-mono); color: var(--text-tertiary); }
+.ctx-head { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; padding: 6px 10px; border-bottom: 1px solid var(--border-subtle);
+  font-size: 11px; color: var(--text-secondary); }
+.ctx-swatch { flex: none; width: 22px; height: 22px; border: 1px solid var(--border-strong); border-radius: 4px; }
+.ctx-head .ctx-hex { font: 12px var(--font-mono); color: var(--text-primary); }
+.ctx-dot { width: 12px; height: 12px; border: 1px solid var(--border-strong); border-radius: 3px; }
 /* The open game's tab: a menu (sources…) beside its name. */
 .tab .tab-menu { display: inline-flex; }
 .tab .tab-menu .icon-btn { width: 20px; height: 20px; color: var(--text-secondary); }

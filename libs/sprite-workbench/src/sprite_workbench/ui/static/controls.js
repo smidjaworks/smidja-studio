@@ -8,7 +8,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
-import { IconCheck, IconChevronDown, IconMinus, IconPlus, IconX } from "./icons.js";
+import { IconCheck, IconChevronDown, IconMinus, IconPipette, IconPlus, IconX } from "./icons.js";
 
 // `ariaLabel` names a switch that has no caption of its own (one in a table row).
 export function Switch({ label, title, checked, onChange, ariaLabel }) {
@@ -348,6 +348,92 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
   </div>`;
 }
 
+// MenuButton's list opened at the pointer instead of under a button: a right-click's. `at` is the
+// press in the window ({ x, y }); items are MenuButton's, plus `key`, the shortcut drawn at the
+// right, and `on`, a tick. `head` is drawn above them (what the menu is about). The list takes the
+// focus as it opens and moves away from the window's edges; Esc, a press outside it, a scroll or
+// another window closes it, and `onClose` hears that as it hears a pick.
+export function ContextMenu({ at, label, items, head = null, onPick, onClose }) {
+  const listRef = useRef(null);
+  const acts = items.filter((i) => i !== "divider");
+  const [hi, setHi] = useState(() => Math.max(0, acts.findIndex((a) => !a.disabled)));
+  const [style, setStyle] = useState({ left: `${at.x}px`, top: `${at.y}px`, opacity: 0 });
+  const live = useRef(onClose);
+  live.current = onClose;
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const w = list.offsetWidth;
+    const h = Math.min(list.offsetHeight, vh - 2 * EDGE);
+    const left = at.x + w + EDGE > vw ? Math.max(EDGE, at.x - w) : at.x;
+    const top = at.y + h + EDGE > vh ? Math.max(EDGE, Math.min(at.y, vh - EDGE) - h) : at.y;
+    setStyle({ left: `${left}px`, top: `${top}px`, maxHeight: `${vh - 2 * EDGE}px` });
+    list.focus({ preventScroll: true });
+  }, [at.x, at.y]);
+
+  useEffect(() => {
+    const away = (e) => { if (!(listRef.current && listRef.current.contains(e.target))) live.current(); };
+    const gone = () => live.current();
+    window.addEventListener("pointerdown", away, true);
+    window.addEventListener("resize", gone);
+    window.addEventListener("blur", gone);
+    window.addEventListener("scroll", gone, true);
+    return () => {
+      window.removeEventListener("pointerdown", away, true);
+      window.removeEventListener("resize", gone);
+      window.removeEventListener("blur", gone);
+      window.removeEventListener("scroll", gone, true);
+    };
+  }, []);
+
+  const pick = (item) => { if (item.disabled) return; onClose(); onPick(item.id); };
+  const step = (by) => {
+    let n = hi;
+    for (let k = 0; k < acts.length; k++) {
+      n = (n + by + acts.length) % acts.length;
+      if (!acts[n].disabled) return setHi(n);
+    }
+  };
+  // Every key stops here, so the page under the menu does not act on it as well.
+  const keys = (e) => {
+    e.stopPropagation();
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      step(e.key === "ArrowDown" ? 1 : -1);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (acts[hi]) pick(acts[hi]);
+    } else if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      onClose();
+    }
+  };
+  useScrollToHighlight(listRef, true, hi);
+  let n = -1;
+  return html`<div class="dd-list ctx-menu" ref=${listRef} style=${style} tabindex="-1" role="menu" aria-label=${label}
+      onKeyDown=${keys} onContextMenu=${(e) => e.preventDefault()}>
+    ${head && html`<div class="ctx-head">${head}</div>`}
+    ${items.map((item, i) => {
+      if (item === "divider") return html`<div key=${"d" + i} class="dd-divider" role="separator"></div>`;
+      const mine = ++n;
+      return html`<div key=${item.id} role="menuitem" aria-disabled=${!!item.disabled}
+        class=${"dd-opt" + (mine === hi ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
+        onMouseMove=${() => !item.disabled && mine !== hi && setHi(mine)}
+        onMouseDown=${(e) => { e.preventDefault(); if (e.button === 0) pick(item); }}>
+        <span class="dd-main">
+          ${item.icon && html`<span class="dd-icon" aria-hidden="true">${item.icon}</span>`}
+          <span class="dd-label">${item.label}</span>
+          ${item.on && html`<span class="dd-check"><${IconCheck} size=${13} /></span>`}
+          ${(item.key || item.desc) && html`<span class="ctx-key">${item.key || item.desc}</span>`}
+        </span>
+      </div>`;
+    })}
+  </div>`;
+}
+
 export function Select({ label, title, value, options, onChange, disabled, searchable }) {
   return html`<div class="knob" title=${title}>
     <span class="knob-label">${label}</span>
@@ -622,6 +708,11 @@ export function TextField({
 // edited and the last ones picked anywhere. `value` is "#rrggbb"; `onInput` hears every move,
 // in the event shape the other controls send. `palette` is called as the picker opens and
 // returns the "#rrggbb" colours it offers under `paletteLabel` (none: the row is left out).
+// `onSample`, from a page with pixels to pick from (edit), puts a pipette beside the hex. Pressed,
+// it hands the page `{ preview(hex), take(hex), cancel() }` for the pointer moving over a pixel,
+// clicking one or giving up; the picker stays open and shows the colour under the pointer. When
+// the picker ends it itself (Esc, a press elsewhere, the pipette again, closing) the page hears
+// `onSample(null)`.
 
 const RECENTS_KEY = "colour-recents";
 const RECENTS_MAX = 10;
@@ -721,7 +812,7 @@ function ColorChips({ colours, onPick }) {
   </div>`;
 }
 
-export function ColorBox({ value, onInput, label = "colour", palette = null, paletteLabel = "in this frame", disabled }) {
+export function ColorBox({ value, onInput, label = "colour", palette = null, paletteLabel = "in this frame", disabled, onSample = null }) {
   const [open, setOpen] = useState(false);
   const [hsv, setHsv] = useState(() => rgbToHsv(parseHex(value) || { r: 0, g: 0, b: 0 }));
   const [hexText, setHexText] = useState(String(value ?? ""));
@@ -737,6 +828,10 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
   const rgb = hsvToRgb(hsv);
   const hex = toHex(rgb);
   const current = String(value ?? "").toLowerCase();
+  const [sampling, setSampling] = useState(false);
+  // The sampler's calls come later, from the page: they read these rather than a render's values.
+  const latest = useRef({});
+  latest.current = { current, onInput, onSample, sampling };
 
   // A colour set from outside (the picker tool, undo) moves the picker.
   useEffect(() => {
@@ -762,6 +857,50 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
     if (toHex(c) !== current) onInput(changed(toHex(c)));
   };
 
+  // The pipette: the colour as it was when armed, put back if the pick is given up.
+  const before = useRef(null);
+  const stopSampling = (back, tell) => {
+    setSampling(false);
+    latest.current.sampling = false;
+    if (back) { setHsv(back); setHexText(toHex(hsvToRgb(back))); }
+    if (tell && latest.current.onSample) latest.current.onSample(null);
+  };
+  const arm = () => {
+    if (sampling) { stopSampling(before.current, true); return; }
+    const back = hsv;
+    before.current = hsv;
+    const live = () => latest.current.sampling;
+    setSampling(true);
+    latest.current.sampling = true;
+    onSample({
+      preview: (c) => {
+        const p = live() && parseHex(c);
+        if (p) { setHsv((was) => hsvToward(p, was)); setHexText(toHex(p)); }
+      },
+      take: (c) => {
+        const p = live() && parseHex(c);
+        if (!p) return;
+        stopSampling(null, false);
+        setHsv((was) => hsvToward(p, was));
+        setHexText(toHex(p));
+        if (toHex(p) !== latest.current.current) latest.current.onInput(changed(toHex(p)));
+        if (popRef.current) popRef.current.focus();
+      },
+      cancel: () => { if (live()) stopSampling(back, false); },
+    });
+  };
+  // A press anywhere the page did not take as the pick gives it up. On the way back up, so the
+  // page's own handler (which takes the pixel) has run first.
+  useEffect(() => {
+    if (!sampling) return undefined;
+    const away = (e) => {
+      if (latest.current.sampling && !(wrapRef.current && wrapRef.current.contains(e.target))) stopSampling(before.current, true);
+    };
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [sampling]);
+  useEffect(() => () => { if (latest.current.sampling && latest.current.onSample) latest.current.onSample(null); }, []);
+
   const show = () => {
     opened.current = current;
     setRecents(loadRecents());
@@ -769,6 +908,7 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
     setOpen(true);
   };
   const close = (refocus) => {
+    if (latest.current.sampling) stopSampling(before.current, true);
     setOpen(false);
     setHexText(hex);
     if (hex !== opened.current) keepRecent(hex);
@@ -788,8 +928,16 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
     ]);
 
   return html`<span class="color-field" ref=${wrapRef}
-      onKeyDown=${(e) => { if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); close(true); } }}
-      onFocusOut=${(e) => { if (open && !(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) close(false); }}>
+      onKeyDown=${(e) => {
+        if (e.key !== "Escape" || !open) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (sampling) stopSampling(before.current, true);
+        else close(true);
+      }}
+      onFocusOut=${(e) => {
+        if (open && !sampling && !(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) close(false);
+      }}>
     <button type="button" ref=${boxRef} class=${"color-box" + (open ? " open" : "")} style=${{ background: value }}
       disabled=${disabled} title=${value} aria-label=${`${label} ${value}`}
       aria-haspopup="dialog" aria-expanded=${open} aria-controls=${id}
@@ -817,8 +965,12 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
       </div>`)}
       <div class="color-hex">
         <${TextField} label="hex" value=${hexText} onInput=${(e) => typedHex(e.currentTarget.value)} />
+        ${onSample && html`<button type="button" class=${"icon-btn color-sample" + (sampling ? " on" : "")} aria-pressed=${sampling}
+          title=${sampling ? "click a pixel to take its colour · esc puts the colour back" : "pick the colour from the frame"}
+          aria-label="pick from the frame" onClick=${arm}><${IconPipette} size=${15} /></button>`}
         <${Segmented} label="sliders" value=${mode} options=${[["hsv", "HSV"], ["rgb", "RGB"]]} onChange=${setMode} />
       </div>
+      ${sampling && html`<span class="color-caption color-sampling">picking: click a pixel · esc puts it back</span>`}
       ${recents.length > 0 && html`<span class="color-caption">recent</span>
         <${ColorChips} colours=${recents} onPick=${take} />`}
     </div>`}
