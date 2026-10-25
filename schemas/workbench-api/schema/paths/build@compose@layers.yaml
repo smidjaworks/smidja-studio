@@ -23,6 +23,8 @@ put:
               description: >-
                 One of the sheet's animations; null for the sheet's first. Left out, the one
                 chosen before stays.
+            holds:
+              $ref: ../components/schemas/stages.yaml#/ComposeHolds
           required: [layers]
   responses:
     '200':

@@ -21,7 +21,7 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
 - Knobs: format, scale, resample (`nearest`, `bilinear`, `bicubic`), background. The timing is the
   base animation's own (*run's own · 7 · 12 fps · loops*, with *change it on the sheet →*); fps,
   loop, reverse and boomerang come back only when the sheet has no animation and the base is
-  every frame of it (*make an animation on the sheet →*).
+  every frame of it (*make an animation on the sheet →*). With holds it adds *N positions held here*.
 - **Layer list**: each layer has a visibility check, a thumbnail and a name (up to 8 layers, at
   most 96 played positions). A layer whose set is gone stays in the document, shown as gone.
 - **Source drawer** (*+ add layer*, or *replace* in the inspector): tabs *sheets* (first: every
@@ -33,12 +33,14 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
 - **Player**: base and layers drawn where the server says. Tools: *move* (drag the selected layer
   on the frame in view) and *turn* (rotate clockwise about the grip). Arrows nudge (shift = 5 px),
   Del lets it follow the hand again, ctrl+d copies the previous frame's key. *Show the point*
-  draws the point it rides.
+  draws the point it rides. *position k plays [ms]* holds the position in view longer (empty plays
+  it as the base does; the base's ms is the placeholder), *×2* doubles it; `h` doubles it too and
+  shift+h lets it go, with or without a layer selected.
 - **Inspector**: duplicate / replace / remove, the layer's set and its frame window, the point and grip, its place on the frame in view, and how its
   frames line up with the base (see modes). A change applies to **this frame**, **from here**, or
   **all frames** (`SCOPES`).
-- **Timeline**: one column per composed position; rows for the base frame, the layer frame, where
-  it was moved (a key), and in front or behind. Frames and positions are numbered from 1, like
+- **Timeline**: one column per composed position; rows for the base frame, how long it plays
+  (held ones in the accent), the layer frame, where it was moved (a key), and in front or behind. Frames and positions are numbered from 1, like
   everywhere else on the page.
 
 ## Document (`compose.json`, one per base set)
@@ -56,6 +58,11 @@ by the base frame's file stem (so numbers survive a re-sorted folder), each `{dx
   up again), `fit` (its frames spread over the base's positions), `once` (plays from position `at`
   then rests: `before` / `after` are `first`, `last` or `hidden`), `pin` (each position names the
   frame it shows; null hides it).
+- `holds`: `{"<composed position, from 0>": ms}` (10 to 60000), the scene's own: a position plays
+  that long in the composed file and the layers file, while the sheet's animation, game export and
+  other scenes keep the base's timing. Over a base with no animation the holds go over the fps knob
+  and count positions before reverse, as animate's do. A hold past the composed length is kept and
+  plays nowhere. `PUT /compose/layers` without `holds` keeps them; `{}` lets them go.
 - A frame without a key follows the hand with the layer's own offset; between two keys it is worked
   out (`between`: `hold`, `linear`, `ease`; `missing`: `hold`, `interpolate`, `hide`).
 
@@ -65,10 +72,12 @@ by the base frame's file stem (so numbers survive a re-sorted folder), each `{dx
   (`compose.clean`) and answers the state plus a plan.
 - Composed frames are drawn into a cache folder (`<output>/compose/<set>-drawn/`) only when the
   document, resample or any source file changed; animate's stage then times and encodes them.
-- Each position plays as long as its base frame does in the base animation, and the file loops
-  as it does (`ComposeStage._timed`).
+- Each position plays as long as its base frame does in the base animation, or its hold, and the
+  file loops as it does (`ComposeStage._timed`, which hands the holds to animate as its `holds`).
+  A stretched position only plays longer: a `time` layer is still sampled where it begins.
 - Save writes `anims/<set>.<animation>-compose.<ext>` and a `.layers.json` beside it (the sockets
-  for an engine that puts the layers together itself, naming the sheet and the animation); it
+  for an engine that puts the layers together itself, naming the sheet and the animation, with
+  `durations` per composed position, holds included, unless the file is reversed or boomeranged); it
   refuses an existing layers file unless overwrite is on.
 
 ## Routes
@@ -96,6 +105,9 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   at the base's positions, so a frame of it shorter than a base frame can be skipped.
 - Shipped as 9785ea3. The attach-layers canvas had A / B / C layouts plus D / E / F drawn with
   nothing picked at the time; the built page is its own take, so ask before reshaping it.
+- 2026-10-25: a scene position can be held longer. Holds are compose's own (not written to the
+  sheet's animation) and only stretch a position; inserting repeated positions or freezing one
+  layer were not picked. No canvas: one field, ×2, `h` and a timeline row.
 - Imported pictures live in `<output>/compose/<set>-images/<name>/` (`WithImages` in `compose.py`),
   uploaded from the page so a layer outlives the gallery; not removed with the layer, since undo
   may bring it back. A plan row's `child` counts inside the window, `file` in the whole set.

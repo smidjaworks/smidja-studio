@@ -52,3 +52,29 @@ def test_compose_without_a_sheet_sends_you_back_to_the_sheet(workbench, page, tm
     expect(note).to_be_visible()
     note.get_by_role("button", name="back to the sheet").click()
     expect(page.get_by_role("button", name=re.compile(r"^save sheet"))).to_be_visible()
+
+
+def test_a_held_position_plays_longer_in_the_scene_only(workbench, page, tmp_path):
+    dot_sheet(workbench, tmp_path, [20, 30, 40, 50], "hero")
+    store(workbench, "walk", fps=8)
+
+    open_stage(page, workbench, "compose")
+    # A gif keeps hundredths of a second: 125 ms plays 130.
+    expect(page.locator(".compose .stage-head")).to_contain_text("4 positions · 520 ms")
+    field = page.get_by_role("textbox", name="position 1 plays")
+    expect(field).to_have_attribute("placeholder", "125")
+    field.fill("400")
+    expect(page.locator(".tl-hold.on")).to_have_text("400 ms")
+    expect(page.locator(".compose .stage-head")).to_contain_text("4 positions · 790 ms")
+    expect(page.locator(".compose-timing")).to_contain_text("1 position held here")
+    # The sheet's own animation keeps its timing.
+    expect(page.locator(".compose-timing")).to_contain_text("walk's own · 4 · 8 fps")
+
+    page.locator(".tl-hold").nth(2).click()
+    page.keyboard.press("h")
+    expect(page.locator(".tl-hold.on")).to_have_count(2)
+    expect(page.locator(".tl-hold").nth(2)).to_have_text("250 ms")
+    page.keyboard.press("Shift+H")
+    expect(page.locator(".tl-hold.on")).to_have_count(1)
+    page.keyboard.press("Control+z")
+    expect(page.locator(".tl-hold.on")).to_have_count(2)

@@ -1557,6 +1557,9 @@ button.size-chip:hover { color: var(--text-primary); }
 .tl-order.behind { border-color: var(--accent-warn); background: var(--accent-warn-bg); color: var(--accent-warn); }
 .tl-order.front { background: var(--bg-panel-raised); }
 .tl-order.none { border-style: dashed; opacity: .5; cursor: default; }
+.tl-hold { padding: 2px 0; border: 0; background: none; cursor: pointer; font: 10.5px var(--font-mono); color: var(--text-tertiary); }
+.tl-hold.on { color: var(--accent-brand); font-weight: 600; }
+.compose-held { color: var(--accent-brand); }
 
 /* Compose sources: the drawer that adds or replaces a layer's pictures, a layer's thumbnail,
    the strip of a set's frames that picks the ones it uses, and the drop onto the preview. */

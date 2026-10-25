@@ -1232,6 +1232,18 @@ AnimateSaved:
         - output
         - animation
 
+ComposeHolds:
+  type: object
+  description: >-
+    Composed positions (from 0, as strings) held to milliseconds of their own, 10 to 60000.
+    Holds are compose's own: they stretch the composed animation and its layers file, never the
+    sheet's animation. A hold past the composed length is kept and plays nowhere. In a body,
+    left out keeps the ones before and an empty object lets them all go.
+  additionalProperties:
+    type: integer
+    minimum: 10
+    maximum: 60000
+
 ComposeLayer:
   type: object
   description: >-
@@ -1425,6 +1437,8 @@ ComposeState:
           type: array
           items:
             $ref: '#/ComposeLayer'
+        holds:
+          $ref: '#/ComposeHolds'
       required: [version, layers]
     gone:
       type: array
