@@ -1,3 +1,4 @@
+// @ts-check
 "use strict";
 
 // Small text and number helpers the pages share.

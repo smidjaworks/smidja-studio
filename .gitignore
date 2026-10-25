@@ -28,6 +28,9 @@ prompts/
 renders/
 out/
 
+# Generated from schemas/workbench-api (generate-types.sh)
+apps/asset-workbench/types/api.d.ts
+
 # Scratch
 tools/frame-extractor/test/
 docs/demos/

@@ -90,6 +90,8 @@ site/                     the public project page: static HTML + CSS, no build
   flag and rerun `examples/run.ps1`/`run.sh`; do not edit the quoted output.
 - Never hand-roll a dropdown, number field, switch or other control that has a
   shared component.
+- The page stays `.js` with no build step; types are JSDoc that `tsc` checks in
+  modules starting with `// @ts-check` (`docs/spec/preact-conventions.md`, Types).
 - A change to asset-workbench's routes, bodies or answers changes
   `schemas/workbench-api/schema/` in the same commit. `openapi.yaml` and
   `docs/api.html` are generated and untracked (`bundle-schema.sh`, `generate-docs.sh`), never

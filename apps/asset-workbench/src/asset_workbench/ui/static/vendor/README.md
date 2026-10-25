@@ -15,4 +15,6 @@ maps to `preact.module.js` with an import map — that is the only wiring the
 three files need.
 
 To update: download the three files over the ones here, keeping the versions
-in this table in step. Nothing else in the project touches them.
+in this table in step, and check `*.d.ts` beside them still declare what the
+page uses: they are hand-written types for the type check (tsc reads them
+instead of the minified files) and are never loaded by the page.

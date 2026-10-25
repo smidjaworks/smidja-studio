@@ -30,8 +30,14 @@ export function usePlayer(count, msOf, { playing: start = true } = {}) {
 // A call the page wants soon but not on every keystroke: retuning a layout,
 // re-timing an animation. The latest callback is the one that fires, so a
 // closure over fresh state is safe to pass on every render.
+/**
+ * @template {(...args: any[]) => void} F
+ * @param {F} callback
+ * @param {number} ms
+ * @returns {(...args: Parameters<F>) => void}
+ */
 export function useDebounced(callback, ms) {
-  const timer = useRef(null);
+  const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
   const latest = useRef(callback);
   latest.current = callback;
   return (...args) => {

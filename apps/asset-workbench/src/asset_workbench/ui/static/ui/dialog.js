@@ -1,3 +1,4 @@
+// @ts-check
 "use strict";
 
 // The modal shell every dialog shares: the scrim (a click on it closes), the
@@ -25,6 +26,20 @@ import { IconX } from "./icons.js";
 // locked       a dialog busy with a job: neither Escape nor a click on the scrim closes it
 // role         "alertdialog" for a question that must be answered
 // onKey        `(event, key)` the dialog's own keys, asked before Escape; true when it took one
+/**
+ * @param {{
+ *   label: string,
+ *   onClose: () => void,
+ *   size?: "" | "small" | "medium" | "large",
+ *   wide?: boolean,
+ *   className?: string,
+ *   scrimClass?: string,
+ *   locked?: boolean,
+ *   role?: "dialog" | "alertdialog",
+ *   onKey?: ((event: KeyboardEvent, key: string) => boolean | void) | null,
+ *   children?: Children,
+ * }} props
+ */
 export function Dialog({ label, onClose, size = "", wide = false, className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }) {
   useKeys((event, key) => {
     if (onKey && onKey(event, key)) return true;
@@ -38,7 +53,7 @@ export function Dialog({ label, onClose, size = "", wide = false, className = ""
 
   const boxRef = useRef(null);
   useEffect(() => {
-    const before = document.activeElement;
+    const before = /** @type {HTMLElement | null} */ (document.activeElement);
     const box = boxRef.current;
     if (box && !box.contains(document.activeElement)) box.focus({ preventScroll: true });
     return () => {
@@ -58,6 +73,16 @@ export function Dialog({ label, onClose, size = "", wide = false, className = ""
 // `step` is a quieter line after the title ("1 of 2 · choose a picture"); `children` sit between
 // the title and the close button (a view switch, a row of rounds; a `.grow` among them places them);
 // `closeTitle` says more than "close" where closing does something.
+/**
+ * @param {{
+ *   title: Children,
+ *   step?: Children,
+ *   onClose: () => void,
+ *   disabled?: boolean,
+ *   closeTitle?: string,
+ *   children?: Children,
+ * }} props
+ */
 export function DialogHeader({ title, step, onClose, disabled = false, closeTitle = "close", children }) {
   return html`<div class="dialog-header">
     <span>${title}${step && html`<span class="dsc-step">${step}</span>`}</span>

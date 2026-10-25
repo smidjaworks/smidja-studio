@@ -1,3 +1,4 @@
+// @ts-check
 "use strict";
 
 // Small shared hooks: a debounce, a server answer that follows its inputs, the theme and dark mode,
@@ -9,8 +10,14 @@ import { pref, setPref } from "./prefs.js";
 // A call the page wants soon but not on every keystroke. The latest callback
 // is the one that fires, so a closure over fresh state is safe to pass every
 // render.
+/**
+ * @template {(...args: any[]) => void} F
+ * @param {F} callback
+ * @param {number} ms
+ * @returns {(...args: Parameters<F>) => void}
+ */
 export function useDebounced(callback, ms) {
-  const timer = useRef(null);
+  const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
   const latest = useRef(callback);
   latest.current = callback;
   return (...args) => {
@@ -25,8 +32,15 @@ export function useDebounced(callback, ms) {
 // Returns [answer, setAnswer, reload]; `initial` until the first answer; `onError` hears a failure;
 // `reload()` asks again now (after a change the page made itself). `empty`, when given, is the
 // answer while nothing is asked and after a failure, so nothing an older input answered lingers.
+/**
+ * @template T
+ * @param {() => Promise<T> | null | undefined | false} ask
+ * @param {ReadonlyArray<unknown>} deps
+ * @param {{ delay?: number, onError?: ((error: Error) => void) | null, initial?: T | null, empty?: T | null }} [options]
+ * @returns {[T | null, StateSetter<T | null>, () => void]}
+ */
 export function useAnswer(ask, deps, { delay = 0, onError = null, initial = null, empty } = {}) {
-  const [answer, setAnswer] = useState(initial);
+  const [answer, setAnswer] = useState(/** @type {T | null} */ (initial));
   const [asked, setAsked] = useState(0);
   useEffect(() => {
     let current = true;
@@ -40,7 +54,7 @@ export function useAnswer(ask, deps, { delay = 0, onError = null, initial = null
         if (onError) onError(error);
       });
     };
-    const timer = delay ? setTimeout(run, delay) : null;
+    const timer = delay ? setTimeout(run, delay) : undefined;
     if (!delay) run();
     return () => {
       current = false;

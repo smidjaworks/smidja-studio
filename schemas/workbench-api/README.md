@@ -18,6 +18,7 @@ cd schemas/workbench-api
 uv sync
 sh bundle-schema.sh     # src/workbench_api/openapi.yaml, which is generated and not tracked
 sh generate-docs.sh     # docs/api.html, the same
+sh generate-types.sh    # apps/asset-workbench/types/api.d.ts, the page's API types, the same
 ```
 
 Python 3.11 and [uv](https://docs.astral.sh/uv/). The package has no runtime
