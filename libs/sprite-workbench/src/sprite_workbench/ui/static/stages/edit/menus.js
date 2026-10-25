@@ -138,3 +138,26 @@ export function markMenu({ mark, index, count, checkedOthers, foot }, acts) {
     ]),
   };
 }
+
+// On a row of the layers strip (canvas 2026-10-25, D): make, rename and lay out layers, then clear or
+// delete one. `slot` is the layout's entry; `checked` how many other frames are checked.
+export function layerMenu({ slot, solo, canMerge, canRemove, checked, busy }, acts) {
+  return {
+    label: `${slot.name} menu`,
+    head: html`<span>${slot.name}</span><span>${slot.kind === "mask" ? "mask" : "pixels"}</span>`,
+    items: tidy([
+      { id: "new", label: "new paint layer above", key: "shift N", run: () => acts.add("pixels") },
+      { id: "new-mask", label: "new mask above", run: () => acts.add("mask") },
+      { id: "duplicate", label: "duplicate", key: "ctrl J", disabled: busy, run: () => acts.duplicate(slot.id) },
+      { id: "rename", label: "rename…", key: "F2", run: () => acts.rename(slot.id) },
+      "divider",
+      { id: "merge", label: "merge down", key: "ctrl E", disabled: !canMerge || busy, run: () => acts.mergeDown(slot.id) },
+      { id: "solo", label: solo ? "show all layers" : "show only this", desc: "alt+click the eye", run: () => acts.solo(slot.id) },
+      { id: "visible", label: slot.visible ? "hide" : "show", key: "/", run: () => acts.toggle(slot.id) },
+      "divider",
+      { id: "clear", label: "clear on this frame", run: () => acts.clearHere(slot.id) },
+      checked > 0 && { id: "clear-checked", label: `clear on the ${checked} checked frames`, run: () => acts.clearChecked(slot.id) },
+      { id: "delete", label: "delete layer", danger: true, disabled: !canRemove, run: () => acts.remove(slot.id) },
+    ]),
+  };
+}

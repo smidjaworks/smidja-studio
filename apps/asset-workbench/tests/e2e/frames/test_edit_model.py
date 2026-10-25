@@ -1,6 +1,6 @@
 """Edit's frame model in the page (stages/edit/model/): the layer stack composites exactly as the
 fixed base + mask + paint did, a hidden or faded layer counts for nothing or part, and the history's
-two ops undo and redo any layer."""
+two ops undo and redo any layer; the set's layout lays every frame out, a step at a time."""
 
 from __future__ import annotations
 
@@ -8,12 +8,13 @@ from e2e.frames.test_edit_tools import open_edit
 
 
 def model_run(page, script: str):
-    """Run `script` with the model's modules in scope as `layers` and `history`; its value comes back."""
+    """Run `script` with the model's modules in scope as `layers`, `history` and `layout`; its value comes back."""
     return page.evaluate(
         "async (script) => {"
         " const layers = await import('/build-ui/stages/edit/model/layers.js');"
         " const history = await import('/build-ui/stages/edit/model/history.js');"
-        " return await new Function('layers', 'history', script)(layers, history); }",
+        " const layout = await import('/build-ui/stages/edit/model/layout.js');"
+        " return await new Function('layers', 'history', 'layout', script)(layers, history, layout); }",
         script,
     )
 
@@ -24,7 +25,7 @@ FRAME = """
   const rand = () => (seed = (seed * 16807) % 2147483647) % 256;
   const fill = (len) => Uint8ClampedArray.from({ length: len }, rand);
   const frame = { width, height, source: fill(n * 4), sourceOp: null, layers: [] };
-  frame.layers = layers.DEFAULT_STACK.map(([id, kind]) => layers.makeLayer(frame, id, kind));
+  frame.layers = [["mask", "mask"], ["paint", "pixels"]].map(([id, kind]) => layers.makeLayer(frame, id, kind));
   frame.layers[0].data = fill(n);
   const paint = fill(n * 4);
   for (let i = 0; i < n; i += 3) paint[i * 4 + 3] = 0;  // some pixels unpainted
@@ -96,3 +97,60 @@ def test_a_patch_and_a_swap_undo_and_redo_any_layer(workbench, page, tmp_path):
       };
     """)
     assert result == {"steps": ["open", "patch", "swap"], "undone": True, "redone": True, "moved": True}
+
+
+def test_the_sets_layout_lays_every_frame_out_and_its_steps_undo(workbench, page, tmp_path):
+    """Adding, moving, merging and deleting a layer changes every frame held, and each is one step
+    that undoes and redoes; the seq tells a layout step from a frame's."""
+    open_edit(workbench, page, tmp_path)
+    found = model_run(page, """
+      const make = (index) => {
+        const f = { index, width: 2, height: 1, source: new Uint8ClampedArray([9, 9, 9, 255, 9, 9, 9, 255]), sourceOp: null, layers: [] };
+        f.orig = f.source.slice();
+        return f;
+      };
+      const lay = layout.defaultLayout();
+      const frames = new Map([[0, make(0)], [1, make(1)]]);
+      frames.forEach((f) => layout.conform(f, lay));
+      const ids = (f) => f.layers.map((l) => l.id).join(",");
+      const out = { start: ids(frames.get(0)) };
+      const slot = { id: "paint-2", kind: "pixels", name: "shine", visible: true, opacity: 1 };
+      layout.doLayout(lay, frames, { type: "add", label: "new layer", slot, at: 2, data: null });
+      out.added = ids(frames.get(1));
+      frames.get(0).layers[2].data.set([0, 0, 255, 255], 0);
+      frames.get(0).layers[1].data.set([255, 0, 0, 255], 0);
+      layout.doLayout(lay, frames, { type: "move", label: "move", from: 2, to: 1 });
+      out.moved = ids(frames.get(0));
+      // shine (blue) is now under paint (red): merging paint down lays red over blue.
+      const up = layers.layerOf(frames.get(0), "paint"), low = layers.layerOf(frames.get(0), "paint-2");
+      const data = new Map([[0, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: layout.mergedData(frames.get(0), up, low) }]]);
+      layout.doLayout(lay, frames, { type: "merge", label: "merge", upper: { ...layout.slotOf(lay, "paint") }, at: 2, lower: "paint-2", data });
+      out.merged = ids(frames.get(0));
+      out.mergedPx = Array.from(layers.layerOf(frames.get(0), "paint-2").data.slice(0, 4));
+      layout.stepLayout(lay, frames, -1);
+      out.unmerged = ids(frames.get(0)) + " " + Array.from(layers.layerOf(frames.get(0), "paint").data.slice(0, 4));
+      layout.stepLayout(lay, frames, -1);
+      layout.stepLayout(lay, frames, -1);
+      out.back = ids(frames.get(1)) + " " + lay.active;
+      layout.stepLayout(lay, frames, 1);
+      out.redone = ids(frames.get(1));
+      const seqLayout = layout.undoable(lay).seq;
+      const f = frames.get(0);
+      history.startHistory(f);
+      history.recordSwap(f, "x", () => {});
+      out.later = f.ops[1].seq > seqLayout;
+      out.canRemoveOnlyMask = layout.canRemove(lay, "mask");
+      return out;
+    """)
+    assert found == {
+        "start": "mask,paint",
+        "added": "mask,paint,paint-2",
+        "moved": "mask,paint-2,paint",
+        "merged": "mask,paint-2",
+        "mergedPx": [255, 0, 0, 255],
+        "unmerged": "mask,paint-2,paint 255,0,0,255",
+        "back": "mask,paint paint",
+        "redone": "mask,paint,paint-2",
+        "later": True,
+        "canRemoveOnlyMask": False,
+    }

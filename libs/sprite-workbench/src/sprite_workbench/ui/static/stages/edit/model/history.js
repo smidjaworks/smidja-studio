@@ -15,11 +15,18 @@ import { KINDS, layerOf } from "./layers.js";
 
 export const HISTORY_CAP = 40;
 
+// One count for every op, a frame's and the set's layout's (model/layout.js), so undo can tell
+// which came last.
+let SEQ = 0;
+export const nextSeq = () => ++SEQ;
+
 export const OPS = {
   patch: {
     apply(frame, op, side) {
       for (const [id, slices] of Object.entries(op.layers)) {
+        // A layer the set's layout has taken away since: its pixels went with it.
         const layer = layerOf(frame, id);
+        if (!layer) continue;
         writeRect(layer.data, frame.width, op.rect, slices[side], KINDS[layer.kind].channels);
       }
     },
@@ -36,11 +43,12 @@ export function registerOp(type, op) {
 }
 
 export function startHistory(frame) {
-  frame.ops = [{ type: "open", label: "open frame" }];
+  frame.ops = [{ type: "open", label: "open frame", seq: 0 }];
   frame.cursor = 1;
 }
 
 export function push(frame, op) {
+  op.seq = nextSeq();
   frame.ops.length = frame.cursor;
   frame.ops.push(op);
   if (frame.ops.length > HISTORY_CAP + 1) frame.ops.splice(1, frame.ops.length - HISTORY_CAP - 1);
@@ -90,10 +98,14 @@ export function snapshot(frame) {
   return { source: frame.source.slice(), sourceOp: frame.sourceOp, layers: layersNow(frame) };
 }
 
+// A layer the frame did not have then (the layout gained it since) starts as its kind starts.
 function restore(frame, state) {
   frame.source = state.source.slice();
   frame.sourceOp = state.sourceOp;
-  for (const layer of frame.layers) layer.data = state.layers[layer.id].slice();
+  for (const layer of frame.layers) {
+    const was = state.layers[layer.id];
+    layer.data = was ? was.slice() : KINDS[layer.kind].initial(frame);
+  }
 }
 
 // `change(frame)` replaces the source or the layers wholesale; recorded as one step.

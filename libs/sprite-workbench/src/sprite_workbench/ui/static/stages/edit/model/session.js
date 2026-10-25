@@ -9,9 +9,10 @@ import { unionRect } from "../pixels.js";
 import { recordPatch, layersNow } from "./history.js";
 import { layerFor } from "./layers.js";
 
+// A role can stand for several layers (`paints`); its target entry is then a list.
 export function beginEdit(frames, roles, drew) {
   const targets = frames.map((frame) => {
-    const ids = roles.map((role) => layerFor(frame, role).id);
+    const ids = [...new Set(roles.flatMap((role) => [layerFor(frame, role)].flat().map((layer) => layer.id)))];
     return { frame, ids, layers: Object.fromEntries(roles.map((role) => [role, layerFor(frame, role)])), before: layersNow(frame, ids), rect: null };
   });
   return {

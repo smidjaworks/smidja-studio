@@ -86,6 +86,39 @@ def under_new_source(layers: tuple[Layer, ...]) -> tuple[Layer, ...]:
     return tuple(layer for layer in layers if not kind(layer.kind).follows_source)
 
 
+@dataclass(frozen=True)
+class Slot:
+    """One layer of a set's layout: every frame of the set has it, in this order, shown or hidden
+    and as opaque as here; what is painted on it is each frame's own."""
+
+    id: str
+    kind: str
+    name: str
+    visible: bool = True
+    opacity: float = 1.0
+
+
+def conform(source: Image.Image, stack: tuple[Layer, ...], layout: tuple[Slot, ...] | None) -> tuple[Layer, ...]:
+    """A frame's stack laid out as the set's layout says: the layout's order, visibility and
+    opacity, a layer the layout no longer has left out. A slot the frame has no pixels for is how
+    the layer starts, which for a mask is the source's alpha (it cuts what is under it to the
+    silhouette) and for pixels is nothing. No layout: the stack as it is."""
+    if layout is None:
+        return stack
+    held = {layer.id: layer for layer in stack}
+    out = []
+    for slot in layout:
+        layer = held.get(slot.id)
+        if layer is not None and layer.kind == slot.kind:
+            image = layer.image
+        elif slot.kind == "mask":
+            image = source.convert("RGBA").getchannel("A")
+        else:
+            continue
+        out.append(Layer(slot.id, slot.kind, image, slot.visible, slot.opacity))
+    return tuple(out)
+
+
 # The stack the page has always kept, by the names its first wire format used.
 CUT, PAINT = "mask", "paint"
 DEFAULT = ((CUT, "mask"), (PAINT, "pixels"))

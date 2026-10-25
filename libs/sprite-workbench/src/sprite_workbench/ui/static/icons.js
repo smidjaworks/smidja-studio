@@ -517,3 +517,26 @@ export function IconFirst({ size = 18 }) {
 export function IconLast({ size = 18 }) {
   return html`<${Icon} size=${size}><path d="m7 18 6-6-6-6" /><path d="M17 6v12" /><//>`;
 }
+
+export function IconEye({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
+    <circle cx="12" cy="12" r="3" />
+  <//>`;
+}
+
+export function IconEyeOff({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+    <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+    <path d="m2 2 20 20" />
+  <//>`;
+}
+
+export function IconLock({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  <//>`;
+}

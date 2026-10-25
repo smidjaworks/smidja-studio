@@ -54,12 +54,6 @@ export function registerKind(name, kind) {
   KINDS[name] = kind;
 }
 
-// The stack every frame starts with, as the page has always kept it.
-export const DEFAULT_STACK = [
-  ["mask", "mask"],
-  ["paint", "pixels"],
-];
-
 export function makeLayer(frame, id, kind) {
   return { id, kind, data: KINDS[kind].initial(frame), visible: true, opacity: 1 };
 }
@@ -70,8 +64,8 @@ export function layerOf(frame, id) {
 
 const TINT = [226, 121, 63]; // the brand orange, for a mask shown on its own
 
-// The frame as it shows, drawn into `out` (ImageData) over `rect`. `view.only` names a mask layer to
-// show on its own as a flat tint, so the checker shows through what is gone.
+// The frame as it shows, drawn into `out` (ImageData) over `rect`. `view.only` names a layer to show
+// on its own: a mask as a flat tint, so the checker shows through what is gone; pixels as they are.
 export function composite(frame, out, rect, view = {}) {
   const { width, source, layers } = frame;
   const d = out.data;
@@ -82,6 +76,13 @@ export function composite(frame, out, rect, view = {}) {
     for (let x = rect.x; x < rect.x + rect.w; x++) {
       const i = y * width + x;
       const j = i * 4;
+      if (only && only.kind === "pixels") {
+        d[j] = only.data[j];
+        d[j + 1] = only.data[j + 1];
+        d[j + 2] = only.data[j + 2];
+        d[j + 3] = only.data[j + 3];
+        continue;
+      }
       if (only) {
         d[j] = TINT[0];
         d[j + 1] = TINT[1];
@@ -151,16 +152,20 @@ export function workOf(frame) {
 }
 
 // The layers a tool works on, by role, so a tool names what it does rather than a layer: the cut
-// is the mask that says what stays (the topmost mask), the paint is the layer painted on (the
-// frame's `active` layer when it is a pixels layer, else the topmost one). A layers panel moves
-// `active`; the tools follow.
+// is the mask that says what stays, the paint is the layer painted on; each is the frame's `active`
+// layer when that is of its kind, else the topmost of the kind. `paints` is every pixels layer: the
+// eraser takes a spot out of the whole frame, not only the layer in hand. The layers strip moves
+// `active` (model/layout.js); the tools follow.
 export const ROLES = {
-  cut: (frame) => topmost(frame, "mask"),
-  paint: (frame) => {
-    const chosen = frame.active ? layerOf(frame, frame.active) : null;
-    return chosen && chosen.kind === "pixels" ? chosen : topmost(frame, "pixels");
-  },
+  cut: (frame) => chosen(frame, "mask"),
+  paint: (frame) => chosen(frame, "pixels"),
+  paints: (frame) => frame.layers.filter((layer) => layer.kind === "pixels"),
 };
+
+function chosen(frame, kind) {
+  const active = frame.active ? layerOf(frame, frame.active) : null;
+  return active && active.kind === kind ? active : topmost(frame, kind);
+}
 
 function topmost(frame, kind) {
   for (let k = frame.layers.length - 1; k >= 0; k--) if (frame.layers[k].kind === kind) return frame.layers[k];
