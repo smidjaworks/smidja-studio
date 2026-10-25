@@ -306,8 +306,8 @@ EditWork:
       propertyNames:
         pattern: '^\d+$'
       additionalProperties:
-        $ref: '#/FrameEdits'
-      description: The kept work by frame index, as the page sends it.
+        $ref: '#/FrameWork'
+      description: The kept work by frame index, as a stack whatever format it was kept in.
     set_aside:
       type: array
       items:

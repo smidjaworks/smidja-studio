@@ -30,7 +30,8 @@ import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
 import { remember, remembered } from "../../hooks.js";
 import { percent } from "../../sizes.js";
-import { composite, fullRect, hexToRgb, imageDataOf, nearbyShades, thumbOf, topColours, unionRect } from "./pixels.js";
+import { fullRect, hexToRgb, imageDataOf, nearbyShades, thumbOf, topColours, unionRect } from "./pixels.js";
+import { composite } from "./model/layers.js";
 import * as marks from "./anchors.js";
 import * as sel from "./select.js";
 import { TOOLS, toolById } from "./tools/index.js";
@@ -320,7 +321,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     }
     const ctx = canvas.current.getContext("2d");
     display.current = ctx.createImageData(frame.width, frame.height);
-    composite(frame, display.current, fullRect(frame), previewMask);
+    composite(frame, display.current, fullRect(frame), { only: previewMask ? "mask" : null });
     ctx.putImageData(display.current, 0, 0);
   }, [frame, frame && frame.version, previewMask, comparing, showSaved, tick]);
 
@@ -395,7 +396,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     dirty.current = null;
     const f = store.frames.get(live.current.active);
     if (!rect || !f || !display.current || !canvas.current) return;
-    composite(f, display.current, rect, live.current.previewMask);
+    composite(f, display.current, rect, { only: live.current.previewMask ? "mask" : null });
     canvas.current.getContext("2d").putImageData(display.current, 0, 0, rect.x, rect.y, rect.w, rect.h);
   };
 
@@ -1226,7 +1227,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         c.height = f.height;
         const g = c.getContext("2d");
         const out = g.createImageData(f.width, f.height);
-        composite(f, out, fullRect(f), false);
+        composite(f, out, fullRect(f));
         g.putImageData(out, 0, 0);
         blob = await new Promise((done) => c.toBlob(done, "image/png"));
       } else {

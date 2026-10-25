@@ -1,11 +1,10 @@
 "use strict";
 
-// The arithmetic on a frame's arrays: a fetched image as raw RGBA, the
-// composite of base + mask + paint that gets drawn, the rect bookkeeping a
-// stroke needs, and the PNGs the layers leave as. Nothing here knows about
-// tools or history; a "frame" is the record store.js builds.
+// The arithmetic on a frame's arrays: a fetched image as raw RGBA, the rect
+// bookkeeping a stroke needs, colours. Nothing here knows about tools or
+// history; a frame's layers and how they composite are model/layers.js's.
 
-const TINT = [226, 121, 63]; // the brand orange, for the mask preview
+import { composite } from "./model/layers.js";
 
 export function makeCanvas(width, height) {
   const canvas = document.createElement("canvas");
@@ -33,42 +32,6 @@ export function alphaOf(rgba) {
 export function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-// The frame as it is right now, drawn into `out` over `rect`: base under
-// the mask's alpha, the paint over that. With previewMask on, the mask
-// itself as a flat tint so the checker shows through what is gone.
-export function composite(frame, out, rect, previewMask) {
-  const { width, base, mask, paint } = frame;
-  const d = out.data;
-  for (let y = rect.y; y < rect.y + rect.h; y++) {
-    for (let x = rect.x; x < rect.x + rect.w; x++) {
-      const i = y * width + x;
-      const j = i * 4;
-      if (previewMask) {
-        d[j] = TINT[0];
-        d[j + 1] = TINT[1];
-        d[j + 2] = TINT[2];
-        d[j + 3] = mask[i];
-        continue;
-      }
-      const ap = paint[j + 3];
-      if (ap === 0) {
-        d[j] = base[j];
-        d[j + 1] = base[j + 1];
-        d[j + 2] = base[j + 2];
-        d[j + 3] = mask[i];
-        continue;
-      }
-      const sa = ap / 255;
-      const ba = (mask[i] / 255) * (1 - sa);
-      const oa = sa + ba;
-      d[j] = (paint[j] * sa + base[j] * ba) / oa;
-      d[j + 1] = (paint[j + 1] * sa + base[j + 1] * ba) / oa;
-      d[j + 2] = (paint[j + 2] * sa + base[j + 2] * ba) / oa;
-      d[j + 3] = oa * 255;
-    }
-  }
 }
 
 // ---- rects -----------------------------------------------------------------
@@ -107,30 +70,6 @@ export function writeRect(layer, width, rect, data, channels) {
 
 export function isBlank(layer) {
   return !new Uint32Array(layer.buffer).some((v) => v !== 0);
-}
-
-// ---- the layers as PNGs ----------------------------------------------------
-
-function layerUrl(frame, fill) {
-  const canvas = makeCanvas(frame.width, frame.height);
-  const ctx = canvas.getContext("2d");
-  const image = ctx.createImageData(frame.width, frame.height);
-  fill(image.data);
-  ctx.putImageData(image, 0, 0);
-  return canvas.toDataURL("image/png");
-}
-
-export function maskUrl(frame) {
-  return layerUrl(frame, (d) => {
-    for (let i = 0; i < frame.mask.length; i++) {
-      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255;
-      d[i * 4 + 3] = frame.mask[i];
-    }
-  });
-}
-
-export function paintUrl(frame) {
-  return layerUrl(frame, (d) => d.set(frame.paint));
 }
 
 // The colours most of an image is drawn in, most used first, for a colour picker to offer.
@@ -196,7 +135,7 @@ export function thumbOf(frame) {
   const full = makeCanvas(frame.width, frame.height);
   const ctx = full.getContext("2d");
   const image = ctx.createImageData(frame.width, frame.height);
-  composite(frame, image, fullRect(frame), false);
+  composite(frame, image, fullRect(frame));
   ctx.putImageData(image, 0, 0);
   const tile = makeCanvas(64, 64);
   const scale = Math.min(64 / frame.width, 64 / frame.height);

@@ -46,7 +46,7 @@ def test_kept_work_comes_back_by_frame(stage):
     found = stage.work()
 
     assert list(found["frames"]) == [1]
-    assert found["frames"][1]["mask"] == erased()
+    assert found["frames"][1] == {"source": None, "layers": [{"id": "mask", "kind": "mask", "png": erased()}]}
     assert found["set_aside"] == []
     assert found["behind"] is True and found["cutouts"] is False
 
@@ -136,3 +136,18 @@ def test_the_cutouts_read_as_images_without_the_work(stage):
     stage.save({})
 
     assert len(images_in(stage.output)) == FRAMES
+
+
+def test_a_file_kept_before_the_stack_reads_back_as_one(stage):
+    """Work kept in the first format (file v1: key, mask, paint) comes back as a stack."""
+    import json
+
+    from sprite_workbench.work import folder, stamp
+
+    folder(stage.output).mkdir(parents=True)
+    file = folder(stage.output) / f"{stage.paths[0].stem}.json"
+    file.write_text(json.dumps({"v": 1, "source": stamp(stage.paths[0]), "key": None, "mask": erased(), "paint": None}))
+
+    assert stage.work()["frames"][0] == {"source": None, "layers": [{"id": "mask", "kind": "mask", "png": erased()}]}
+    stage.save({})
+    assert cutout(stage, 0).getpixel((0, 0))[3] == 0

@@ -19,7 +19,11 @@
 // The edge of the image is see-through for a band and nothing for the outside ring.
 
 import { html } from "../../html.js";
-import { composite, fullRect, lab } from "./pixels.js";
+import { fullRect, lab } from "./pixels.js";
+import { composite } from "./model/layers.js";
+import { antsPath, combine, countOf, rectOf, shift } from "./model/mask.js";
+
+export { antsPath, combine, countOf, rectOf, shift };
 
 // The rules, as the selection section's pills offer them.
 export const MODES = [
@@ -31,7 +35,7 @@ export const MODES = [
 // The frame's pixels as they show, RGBA.
 export function shown(frame) {
   const out = { data: new Uint8ClampedArray(frame.width * frame.height * 4) };
-  composite(frame, out, fullRect(frame), false);
+  composite(frame, out, fullRect(frame));
   return out.data;
 }
 
@@ -138,17 +142,6 @@ export function selectBy(frame, rule) {
   return { selection, count: countOf(selection), outline };
 }
 
-// `picked` laid onto `old` (either may be null): "replace", "add" or "take". Null when nothing is left.
-export function combine(old, picked, how = "replace") {
-  if (how === "replace" || !old) return how === "take" ? null : picked;
-  const out = old.slice();
-  for (let i = 0; i < out.length; i++) {
-    if (how === "add") out[i] = out[i] | picked[i];
-    else if (picked[i]) out[i] = 0;
-  }
-  return countOf(out) ? out : null;
-}
-
 // How a press combines with the selection there is: shift adds, alt takes away, else what the
 // options bar is set to.
 export const howOf = (event, set = "replace") => (event.shiftKey ? "add" : event.altKey ? "take" : set);
@@ -234,74 +227,6 @@ export function loopSelection(points, width, height) {
     }
   }
   return out;
-}
-
-// The selection moved by (dx, dy) pixels; what moves off the frame is dropped.
-export function shift(selection, width, height, dx, dy) {
-  const out = new Uint8Array(selection.length);
-  for (let y = 0; y < height; y++) {
-    const ty = y + dy;
-    if (ty < 0 || ty >= height) continue;
-    for (let x = 0; x < width; x++) {
-      const tx = x + dx;
-      if (tx >= 0 && tx < width && selection[y * width + x]) out[ty * width + tx] = 1;
-    }
-  }
-  return out;
-}
-
-// The edge between selected and unselected pixels as one SVG path in frame pixels, for the marching
-// ants: horizontal edges first, then vertical, a run along one row or column drawn as one segment.
-export function antsPath(selection, width, height) {
-  const at = (x, y) => x >= 0 && y >= 0 && x < width && y < height && selection[y * width + x] === 1;
-  const parts = [];
-  for (let y = 0; y <= height; y++) {
-    let run = -1;
-    for (let x = 0; x <= width; x++) {
-      const edge = x < width && at(x, y) !== at(x, y - 1);
-      if (edge && run < 0) run = x;
-      if (!edge && run >= 0) {
-        parts.push(`M${run} ${y}H${x}`);
-        run = -1;
-      }
-    }
-  }
-  for (let x = 0; x <= width; x++) {
-    let run = -1;
-    for (let y = 0; y <= height; y++) {
-      const edge = y < height && at(x, y) !== at(x - 1, y);
-      if (edge && run < 0) run = y;
-      if (!edge && run >= 0) {
-        parts.push(`M${x} ${run}V${y}`);
-        run = -1;
-      }
-    }
-  }
-  return parts.join("");
-}
-
-export function countOf(selection) {
-  let n = 0;
-  if (selection) for (let i = 0; i < selection.length; i++) n += selection[i];
-  return n;
-}
-
-// The bounding rect of the selection, or null when it is empty.
-export function rectOf(selection, width) {
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -1;
-  let y1 = -1;
-  for (let i = 0; i < selection.length; i++) {
-    if (!selection[i]) continue;
-    const x = i % width;
-    const y = (i - x) / width;
-    if (x < x0) x0 = x;
-    if (x > x1) x1 = x;
-    if (y < y0) y0 = y;
-    if (y > y1) y1 = y;
-  }
-  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
 // ---- what is done to the selected pixels -------------------------------------
