@@ -24,40 +24,21 @@ or a prop without a picture.
 
 from __future__ import annotations
 
-import hashlib
 import io
-import json
-import re
 from collections.abc import Callable
 from pathlib import Path
 
 from PIL import Image
 from sprite_packer import godot_level_scene, godot_sprite_frames, godot_tileset
-from workbench_core.jsonstore import write_atomic_bytes
+from workbench_export import FileSet, GameFolder, Held, slug, unique
 
 from .. import frameset
 from . import levels
 from .catalog_assign import manifest_of
 from .catalog_links import known_project, set_named
 
-LEDGER = ".workbench.json"
 # The picture files Godot imports as they are.
 GODOT_PICTURES = (".png", ".jpg", ".jpeg", ".webp")
-CONFLICTS = ("ask", "keep", "replace")
-
-
-def slug(text: str, fallback: str = "level") -> str:
-    """Lowercase letters and digits joined by underscores: a file or node name Godot and the
-    game export both take; ``fallback`` when nothing is left."""
-    return re.sub(r"[^a-z0-9]+", "_", str(text).lower()).strip("_") or fallback
-
-
-def _unique(taken: set[str], wanted: str) -> str:
-    name, n = wanted, 2
-    while name in taken:
-        name, n = f"{wanted}_{n}", n + 1
-    taken.add(name)
-    return name
 
 
 def game_folder(folder: str) -> Path:
@@ -107,15 +88,15 @@ def _size(path: Path) -> tuple[int, int]:
 
 
 def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[dict | None], Path | None],
-              entry_of: Callable[[str], dict | None]) -> tuple[str, dict[str, bytes], list[dict]]:
-    """The level as files: (the scene's path, {path under the game folder: bytes}, what was held back)."""
+              entry_of: Callable[[str], dict | None]) -> FileSet:
+    """The level as files under the game folder, the scene first, and what was held back."""
     area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
     if area is None:
         raise KeyError("no such area")
     name = slug(area["name"])
     base = f"levels/{name}"
     files: dict[str, bytes] = {}
-    held: list[dict] = []
+    held: list[Held] = []
     copied: dict[tuple[str, str], str] = {}
 
     def copy(folder: str, label: str, path: Path) -> str:
@@ -123,7 +104,7 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
         if key not in copied:
             taken = {p.rsplit("/", 1)[-1].rsplit(".", 1)[0] for p in files if p.startswith(f"{base}/{folder}/")}
             data, suffix = _picture(path)
-            rel = f"{base}/{folder}/{_unique(taken, slug(label, folder))}{suffix}"
+            rel = f"{base}/{folder}/{unique(taken, slug(label, folder))}{suffix}"
             files[rel] = data
             copied[key] = rel
         return copied[key]
@@ -135,7 +116,7 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
             continue
         path = picture_of(backgrounds[layer["id"]].get("source"))
         if path is None:
-            held.append({"name": layer["name"], "why": "no picture"})
+            held.append(Held(layer["name"], "no picture"))
             continue
         w, h = _size(path)
         parallax.append({
@@ -149,10 +130,10 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
         background = backgrounds.get(layer.get("tileset_id"))
         path = picture_of(background.get("source")) if background else None
         if path is None:
-            held.append({"name": layer["name"], "why": "its tileset has no picture"})
+            held.append(Held(layer["name"], "its tileset has no picture"))
             continue
         if not layer["cells"]:
-            held.append({"name": layer["name"], "why": "nothing painted"})
+            held.append(Held(layer["name"], "nothing painted"))
             continue
         src = layer["src"]
         w, h = _size(path)
@@ -177,14 +158,14 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
         why = ("its slot is gone" if info is None else "not approved" if info["status"] != "approved"
                else "no sheet" if info["draw"] is None else None)
         if why:
-            held.append({"name": label, "why": why})
+            held.append(Held(label, why))
             continue
         ref = slot["sheet_ref"]
         if ref not in sheets:
             entry = entry_of(ref)
             atlas = manifest_of(entry) if entry else {}
             if not isinstance(atlas.get("sheet"), dict):  # gone since the slot was read
-                held.append({"name": label, "why": "no sheet"})
+                held.append(Held(label, "no sheet"))
                 continue
             png = copy("sprites", f"{info['owner']} {info['animation']}", Path(entry["file"]))
             exported = {**atlas, "sheet": {**atlas["sheet"], "file": "res://" + png}}
@@ -214,7 +195,7 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
         entry = entry_of(prop["picture"]) if prop.get("picture") else None
         path = Path(entry["file"]) if entry and entry.get("file") else None
         if path is None or not path.is_file():
-            held.append({"name": label, "why": "its picture is gone"})
+            held.append(Held(label, "its picture is gone"))
             continue
         w, h = _size(path)
         props.append({
@@ -227,56 +208,20 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
         "name": area["name"], "size": [level["w"], level["h"]], "parallax": parallax, "tiles": tiles,
         "sprites": sprites, "props": props, "markers": level["markers"],
     }).encode()
-    return scene, files, held
+    return FileSet(files=files, held=held, primary=scene)
 
 
-def _hash(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+def _target(folder: str, files: FileSet) -> GameFolder:
+    """The game's folder, with the level's ledger beside its scene."""
+    return GameFolder(game_folder(folder), ledger=f"{files.primary.rsplit('/', 1)[0]}/.workbench.json")
 
 
-def _ledger(root: Path, scene: str) -> dict[str, str]:
-    try:
-        found = json.loads((root / scene).parent.joinpath(LEDGER).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return found.get("files") or {} if isinstance(found, dict) else {}
-
-
-def plan(folder: str, scene: str, files: dict[str, bytes], held: list[dict]) -> dict:
+def plan(folder: str, files: FileSet) -> dict:
     """What a write would do to each file, without writing."""
-    root = game_folder(folder)
-    ledger = _ledger(root, scene)
-    rows = []
-    for rel in sorted(files, key=lambda p: (p != scene, p)):
-        target = root / rel
-        if not target.is_file():
-            state = "new"
-        else:
-            there = _hash(target.read_bytes())
-            state = ("unchanged" if there == _hash(files[rel]) else "update" if ledger.get(rel) == there else "changed")
-        rows.append({"path": rel, "size": len(files[rel]), "state": state})
-    counts = {s: sum(1 for r in rows if r["state"] == s) for s in ("new", "update", "unchanged", "changed")}
-    return {"folder": str(root), "scene": "res://" + scene, "rows": rows, "counts": counts, "held": held}
+    return {**_target(folder, files).plan(files), "scene": "res://" + files.primary}
 
 
-def write(folder: str, scene: str, files: dict[str, bytes], held: list[dict], conflicts: str = "ask") -> dict:
+def write(folder: str, files: FileSet, conflicts: str = "ask") -> dict:
     """Write the level into the game. A file changed in Godot stops the write (``ask``), is left as it
     is (``keep``) or is written over (``replace``). Answers the plan and what was written."""
-    if conflicts not in CONFLICTS:
-        raise ValueError(f"conflicts is one of {', '.join(CONFLICTS)}")
-    answer = plan(folder, scene, files, held)
-    if conflicts == "ask" and answer["counts"]["changed"]:
-        return {**answer, "written": [], "stopped": True}
-    root = Path(answer["folder"])
-    ledger = _ledger(root, scene)
-    written = []
-    for row in answer["rows"]:
-        if row["state"] == "unchanged" or (row["state"] == "changed" and conflicts == "keep"):
-            if row["state"] == "unchanged":
-                ledger[row["path"]] = _hash(files[row["path"]])
-            continue
-        write_atomic_bytes(root / row["path"], files[row["path"]])
-        ledger[row["path"]] = _hash(files[row["path"]])
-        written.append(row["path"])
-    write_atomic_bytes((root / scene).parent / LEDGER, json.dumps({"files": ledger}, indent=1, sort_keys=True).encode())
-    return {**answer, "written": written, "stopped": False}
+    return {**_target(folder, files).write(files, conflicts), "scene": "res://" + files.primary}

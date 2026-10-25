@@ -28,12 +28,12 @@ from sprite_packer import whole_sheet
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
 from workbench_core.jsonstore import write_atomic
+from workbench_export import DEFAULT_PATTERN, make_id, slug
 
 from .. import frameset
 from .catalog_assign import fps_of
 from .catalog_links import known_project, set_named
 from .character_sizes import _measures
-from .level_export import slug
 from .registry import Registry
 
 ENGINES = {"godot": (".tres",), "unity": (".png.meta",), "plain": ()}
@@ -43,34 +43,8 @@ WHICH = {
     "review": ("approved", "needs_review"),
     "all": ("approved", "needs_review", "in_progress", "planned", "missing"),
 }
-DEFAULT_PATTERN = "{character}/{animation}_{direction}"
 MANIFEST = "assets.json"
-_TOKENS = ("character", "animation", "direction")
 _STATE = {"approved": "approved", "needs_review": "review", "in_progress": "in progress", "planned": "planned", "missing": "missing"}
-
-
-def make_id(pattern: str, character: str, animation: str, direction: str) -> str:
-    """The id a pattern gives: its tokens filled with slugs, empty parts and separators tidied away.
-
-    ValueError for a pattern with no token (every sheet would share one id) or an unknown ``{token}``.
-    """
-    used = re.findall(r"\{(\w*)\}", pattern)
-    unknown = [t for t in used if t not in _TOKENS]
-    if unknown:
-        raise ValueError(f"id pattern has no {{{unknown[0]}}}; use {', '.join('{' + t + '}' for t in _TOKENS)}")
-    if not used:
-        raise ValueError("id pattern needs at least one of {character}, {animation}, {direction}")
-    filled = pattern.format(character=slug(character, ""), animation=slug(animation, ""), direction=slug(direction, ""))
-    parts = []
-    for part in filled.replace("\\", "/").split("/"):
-        part = re.sub(r"[^a-z0-9_-]+", "", part.lower()).strip("_-")
-        # A direction left empty (a one-direction character) leaves a dangling "walk_": tidy it.
-        part = re.sub(r"_{2,}", "_", part)
-        if part:
-            parts.append(part)
-    if not parts:
-        raise ValueError("id pattern gives an empty id")
-    return "/".join(parts)
 
 
 def _options(body: dict) -> dict:

@@ -1,0 +1,47 @@
+# workbench-export
+
+Writing exports out of a workbench. The host gathers what an export holds (which sheets, which
+pictures, what is held back and why) and makes the files' bytes; this library names them, keeps
+them inside the folder they go to, and writes them there without losing what the folder's owner
+changed. It is a library only: no command, no pages, and no dependencies outside the standard
+library.
+
+asset-workbench's exports are its users (`src/asset_workbench/exports/`). The engine file formats
+(Godot `.tres`/`.tscn`, Unity `.meta`) are not here: `tools/sprite-packer` writes them.
+
+## What it holds
+
+| Module      | What it gives                                                                         |
+| ----------- | ------------------------------------------------------------------------------------- |
+| `names.py`  | `slug`, `unique`, `make_id` (an id from a pattern), `inside`, `UNSAFE_IN_NAMES`        |
+| `files.py`  | `FileSet` (path -> bytes or a file to copy, `held`, `primary`), `Held(name, why)`     |
+| `target.py` | `GameFolder`: `plan(files)` and `write(files, conflicts)` over a ledger of what it wrote |
+
+## A game folder
+
+```python
+from workbench_export import FileSet, GameFolder, Held
+
+files = FileSet(
+    files={"levels/cave/cave.tscn": scene_bytes, "levels/cave/tiles/rock.png": Path("rock.png")},
+    held=[Held("ghost", "its slot is gone")],
+    primary="levels/cave/cave.tscn",
+)
+target = GameFolder(game_dir, ledger="levels/cave/.workbench.json")
+target.plan(files)               # rows: path, size, state, recorded; counts; held
+target.write(files, "ask")       # stops on a changed file; "keep" leaves it, "replace" writes it
+```
+
+Each file is *new* (nothing there), *unchanged* (the same bytes), an *update* (what is there is
+what was written last) or *changed* (edited since, or never written by the workbench:
+`recorded` false). The ledger, `{"files": {path: sha256}}`, is a dot-file Godot and Unity skip.
+`plan(files, compare=False)` answers without reading the new bytes, for an export that makes them
+only when it writes; a file that is there is then an update or changed.
+
+A path that leaves the folder (`../x`, an absolute path) is held back, never written.
+
+## Tests
+
+```powershell
+uv run pytest
+```
