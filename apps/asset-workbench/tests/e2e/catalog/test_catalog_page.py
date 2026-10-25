@@ -36,7 +36,11 @@ def test_the_catalog_is_a_place_in_the_rail_whose_tabs_sit_where_the_steps_were(
     open_stage(page, workbench, "gallery")
     steps = page.get_by_role("navigation", name="stages")
     expect(steps).to_be_visible()
-    row = steps.bounding_box()
+    # The generate tabs come in after the steps and sit over them: measure once they are there.
+    # The catalog's row takes the place of both, so it starts where they start.
+    tabs = page.get_by_label("generate tabs")
+    expect(tabs).to_be_visible()
+    row = {"y": tabs.bounding_box()["y"], "height": steps.bounding_box()["height"]}
 
     page.locator(".place-catalog").click()
 
