@@ -5,7 +5,7 @@
 // touch, each new, an update, unchanged, or changed in Godot since the workbench wrote it. A changed
 // file stops the write until the user says keep Godot's or replace. What the level holds that does
 // not go (a sprite whose slot is not approved, a layer without a picture) is listed under it. The
-// server plans and writes (services/level_export.py).
+// server plans and writes (exports/level.py).
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -16,10 +16,10 @@ import { useAction } from "../ui/action.js";
 import { Segmented, Switch } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Loading } from "../ui/empty.js";
-import { FolderField } from "../shared/exportdialog.js";
+import { FolderField, conflictChoices } from "../shared/exportdialog.js";
 
 const STATES = { new: ["new", "info"], update: ["update", "info"], unchanged: ["unchanged", ""], changed: ["changed in Godot", "warn"] };
-const CONFLICTS = [["keep", "keep Godot's"], ["replace", "replace"]];
+const CONFLICTS = conflictChoices("Godot's");
 
 // The folder a level is exported to: its own, else the one the catalog's game export last used.
 export const exportFolder = (level) => level.export.folder || pref("export.game", null)?.folder || "";

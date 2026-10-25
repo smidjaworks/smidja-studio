@@ -163,6 +163,9 @@ class GameExportBody(BaseModel):
     frame_data: bool = True
     manifest: bool = True
     hold_drift: bool = True
+    # A file changed in the game since it was exported: stop (ask), leave it (keep) or write over it.
+    conflicts: str | None = None
+    # Before conflicts: true is conflicts replace.
     replace: bool = False
     # The animations ticked in the dialog; left out, the sheets the plan ticks by itself.
     only: list[str] | None = None
@@ -195,7 +198,8 @@ def game_export_write(
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """Pack the ticked sheets into the game's folder, each with its atlas (and the engine's file), and
-    keep an assets.json of them."""
+    keep an assets.json of them. A file changed in the game stops the write unless conflicts says
+    keep or replace."""
     return game_export.export(service.snapshot(), registry, body.model_dump(exclude={"only"}), body.only, atlas_of=_atlas_of(gallery))
 
 

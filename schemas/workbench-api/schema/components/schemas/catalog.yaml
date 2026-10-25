@@ -683,10 +683,18 @@ GameExportBody:
       type: boolean
       default: true
       description: Untick (hold back) a sheet whose frames' height drifts past 10% of the character's.
+    conflicts:
+      type: [string, 'null']
+      enum: [ask, keep, replace, null]
+      description: >-
+        A file in the folder changed since the workbench wrote it, or never written by it: stop
+        the export and write nothing (`ask`, the default), leave it and write the rest (`keep`), or
+        write over it (`replace`).
     replace:
       type: boolean
       default: false
-      description: Overwrite a sheet whose png is already there instead of skipping it.
+      deprecated: true
+      description: From before `conflicts`; true, with no `conflicts`, is `conflicts` replace.
     only:
       type: [array, 'null']
       description: The animations ticked, by id. Left out, the plan's own ticks.
@@ -727,7 +735,9 @@ GameExportRow:
       type: boolean
     state:
       type: string
-      description: What the row says about itself (approved, height off 31%, exists, set gone ...).
+      description: >-
+        What the row says about itself (approved, height off 31%, set gone, changed in game, not
+        written here ...).
     tone:
       type: string
       enum: [ok, warn]
@@ -766,6 +776,17 @@ GameExportRow:
     frames_played:
       type: integer
       description: How many frames the sheet animation plays (a frame may come more than once).
+    paths:
+      type: array
+      description: >-
+        Its files as the game's folder has them, when a folder that is there was given. Planned
+        without packing, so a file that is there is an `update` or `changed`, never `unchanged`.
+      items:
+        $ref: './common.yaml#/ExportFile'
+    write:
+      type: string
+      enum: [new, update, changed]
+      description: Its worst file's state; `changed` makes the row's state "changed in game" or "not written here".
   required: [animation_id, id, files, size, state, tone, on, exportable]
 
 SheetAnimations:
@@ -801,7 +822,10 @@ GameExportPlan:
       description: The `assets.json` text the ticked rows would give.
     engine:
       type: string
-  required: [rows, manifest, engine]
+    counts:
+      $ref: './common.yaml#/ExportCounts'
+      description: The ticked rows' files by state (all zero without a folder).
+  required: [rows, manifest, engine, counts]
 
 GameExported:
   type: object
@@ -819,6 +843,7 @@ GameExported:
             items:
               type: string
         required: [id, files]
+      description: The sheets with a file written, and only the files written.
     skipped:
       type: array
       items:
@@ -832,7 +857,23 @@ GameExported:
     manifest:
       type: [string, 'null']
       description: The path of the `assets.json` written; null when none was.
-  required: [written, skipped, manifest]
+    stopped:
+      type: boolean
+      description: True when a changed file stopped the export (`conflicts` ask); nothing was written.
+    rows:
+      type: array
+      description: Every packed file and its state in the folder before the write.
+      items:
+        type: object
+        properties:
+          path: {type: string}
+          size: {type: integer}
+          state: {type: string, enum: [new, update, unchanged, changed]}
+          recorded: {type: boolean}
+        required: [path, size, state, recorded]
+    counts:
+      $ref: './common.yaml#/ExportCounts'
+  required: [written, skipped, manifest, stopped, rows, counts]
 
 CharacterSizes:
   type: object

@@ -444,11 +444,15 @@ app through them.
 source is a frame set, at the chosen statuses, becomes a sheet in the game's folder. The id of a
 sheet is `pattern` (default `{character}/{animation}_{direction}`) with each token slugged, and is
 also its path. `exports/game.py` plans (`POST /catalog/export/game/plan`, writes nothing)
-and writes (`POST /catalog/export/game`) with `PackStage(...).save(force=True)`, adds `.tres`
-(Godot) or `.png.meta` (Unity), and merges `assets.json` (owner → animation → direction →
-entry; direction is `default` when the cell has none). Rows are held back, not dropped: height
-drift over 10% of the character's standing height (or the set's median), files already there
-without *replace*, an id another row has. A gone set or an empty one cannot be ticked.
+and writes (`POST /catalog/export/game`): each sheet is packed with `PackStage(...).save(force=True)`
+into a temporary folder under its own name, with `.tres` (Godot) or `.png.meta` (Unity), then written
+through workbench-export's `GameFolder` (a `.workbench.json` ledger at the folder's root): a file
+with the same bytes is not written again, and one changed in the folder since (or never written by
+the workbench) stops the export (`conflicts: ask`), is left (`keep`) or is written over (`replace`).
+`assets.json` is merged after (owner → animation → direction → entry; direction is `default` when
+the cell has none). Rows are held back, not dropped: height drift over 10% of the character's
+standing height (or the set's median), an id another row has. A gone set or an empty one cannot be
+ticked.
 
 Markdown, grouped by character, is the hand-off to an artist:
 

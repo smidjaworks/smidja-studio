@@ -120,12 +120,16 @@ assign*. *make another on this sheet →* (drawn on E2) is not built.
 Packs the catalog's approved animations into the game's folder. Left column: engine (Godot, Unity or plain),
 game folder, an id pattern (`{character}/{animation}_{direction}`), *which sheets* (approved,
 + review, all), frame
-data (pivots, boxes, points), an `assets.json` manifest, *hold back sets whose height drifts*, and
-*replace existing files*. Right: exactly what would be written, a row per sheet with a state badge, and
-the manifest. A sheet is held back (unticked, and says why) when its frames' height drifts from
-the character's, its files are already there, or its set is gone; any row can be ticked anyway.
+data (pivots, boxes, points), an `assets.json` manifest and *hold back sets whose height drifts*.
+Right: exactly what would be written, a row per sheet with a state badge, and the manifest. A sheet
+is held back (unticked, and says why) when its frames' height drifts from the character's or its set
+is gone; any row can be ticked anyway. With a folder chosen, a sheet whose file was changed in the
+game since it was exported says *changed in game*, one whose file the workbench never wrote *not
+written here*; the dialog then counts them and asks *keep the game's* (the default) or *replace*,
+as the level's export to Godot does (`conflictChoices` in `shared/exportdialog.js`). The foot counts
+the ticked files: new, to update, changed. A sheet whose bytes are the same is not written again.
 Nothing outside the game folder is written (an id is `a-z 0-9 _ -` parts). Plan and write both
-run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`). A slot that names
+run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`, `exports/game.py`). A slot that names
 one of its sheet's animations exports that animation (its frames in its order, its milliseconds
 and loop, read from the library sheet's atlas), and `assets.json` names it (`"animation": "walk"`);
 one that names none plays every frame at the slot's fps. Each exported sheet carries one animation,
@@ -167,6 +171,11 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
+- Game export and the level's export to Godot write one way (2026-10-25): both go through
+  workbench-export's `GameFolder`, a sha256 ledger of what was written. The game export's ledger is
+  `.workbench.json` at the folder's root, a level's beside its scene. The *replace existing files*
+  switch is gone; `replace: true` in a body still means `conflicts: replace`. A game exported before
+  this has no ledger, so its sheets read *not written here* until one export replaces them.
 - Make the missing directions (feature ideas canvas 4A·3, 2026-10-24) is built on edit with Qwen:
   no turnaround, one edited frame starts an H3 clip, since a walk seen from behind is not the side
   walk turned. Not built: the job pill's *needs a look* when the views wait, a pick kept in the

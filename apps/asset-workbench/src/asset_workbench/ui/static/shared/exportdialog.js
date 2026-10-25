@@ -41,6 +41,10 @@ function ContactFields({ knobs, onChange }) {
   </div>`;
 }
 
+// What to do with a file changed in a game's folder since the workbench wrote it, for a Segmented:
+// `whose` names the copy kept ("Godot's", "the game's"). The level and the game export ask the same.
+export const conflictChoices = (whose) => [["keep", `keep ${whose}`], ["replace", "replace"]];
+
 // A folder chooser inside the dialog: the path to type, and a list to walk.
 // `label` and `hint` say what the folder is for; the defaults are the image export's.
 export function FolderField({

@@ -88,6 +88,28 @@ MarkBody:
   required:
     - ids
 
+ExportFile:
+  type: object
+  description: >-
+    A file an export writes into a game's folder, as the folder has it: `new`, an `update` of what
+    the workbench wrote last, `unchanged` (the same bytes), or `changed` there since. `recorded` is
+    false for a file the workbench never wrote (it is then `changed` when it is there).
+  properties:
+    path: {type: string, description: 'Under the folder, with forward slashes.'}
+    state: {type: string, enum: [new, update, unchanged, changed]}
+    recorded: {type: boolean}
+  required: [path, state, recorded]
+
+ExportCounts:
+  type: object
+  description: How many files an export would leave in each state.
+  properties:
+    new: {type: integer}
+    update: {type: integer}
+    unchanged: {type: integer}
+    changed: {type: integer}
+  required: [new, update, unchanged, changed]
+
 FolderExportBody:
   type: object
   properties:
