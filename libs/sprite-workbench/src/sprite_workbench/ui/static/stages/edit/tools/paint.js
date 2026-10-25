@@ -42,23 +42,29 @@ export function stamp(frame, cx, cy, radius, hardness, strength, apply) {
   return rect;
 }
 
-// The eraser and the restore brush fade the paint too, or colour-brush pixels would stay on top.
-function eraseAt(frame) {
+// `layers` is a session target's role layers (model/session.js): `cut`, the mask of what stays,
+// and `paint`. The eraser and the restore brush fade the paint too, or colour-brush pixels would
+// stay on top.
+function eraseAt({ cut, paint }) {
+  const mask = cut.data;
+  const p = paint.data;
   return (i, j, c) => {
-    frame.mask[i] = frame.mask[i] * (1 - c);
-    frame.paint[j + 3] = frame.paint[j + 3] * (1 - c);
+    mask[i] = mask[i] * (1 - c);
+    p[j + 3] = p[j + 3] * (1 - c);
   };
 }
 
-function restoreAt(frame) {
+function restoreAt(frame, { cut, paint }) {
+  const mask = cut.data;
+  const p = paint.data;
   return (i, j, c) => {
-    frame.mask[i] = frame.mask[i] + (frame.orig[j + 3] - frame.mask[i]) * c;
-    frame.paint[j + 3] = frame.paint[j + 3] * (1 - c);
+    mask[i] = mask[i] + (frame.orig[j + 3] - mask[i]) * c;
+    p[j + 3] = p[j + 3] * (1 - c);
   };
 }
 
-function paintAt(frame, rgb) {
-  const paint = frame.paint;
+function paintAt({ paint: layer }, rgb) {
+  const paint = layer.data;
   return (i, j, c) => {
     const ap = paint[j + 3] / 255;
     const oa = c + ap * (1 - c);
@@ -69,27 +75,32 @@ function paintAt(frame, rgb) {
   };
 }
 
-// What a brush does to each pixel a stamp covers on `frame`: "erase",
+// The roles each brush action changes (model/layers.js ROLES).
+export const BRUSH_ROLES = { erase: ["cut", "paint"], restore: ["cut", "paint"], paint: ["paint"] };
+
+// What a brush does to each pixel a stamp covers on `frame`'s role `layers`: "erase",
 // "restore" or "paint" (in `colour`).
-export function brushFor(frame, action, colour) {
-  if (action === "erase") return eraseAt(frame);
-  if (action === "restore") return restoreAt(frame);
-  return paintAt(frame, hexToRgb(colour));
+export function brushFor(frame, layers, action, colour) {
+  if (action === "erase") return eraseAt(layers);
+  if (action === "restore") return restoreAt(frame, layers);
+  return paintAt(layers, hexToRgb(colour));
 }
 
-// The pencil: a pixel is the colour, whole, or it is gone (mask and paint both), never a blend.
-export function pencilFor(frame, colour, erase) {
+// The pencil: a pixel is the colour, whole, or it is gone (cut and paint both), never a blend.
+export function pencilFor({ cut, paint }, colour, erase) {
   const rgb = hexToRgb(colour);
+  const mask = cut.data;
+  const p = paint.data;
   return (i, j) => {
     if (erase) {
-      frame.mask[i] = 0;
-      frame.paint[j + 3] = 0;
+      mask[i] = 0;
+      p[j + 3] = 0;
       return;
     }
-    frame.paint[j] = rgb[0];
-    frame.paint[j + 1] = rgb[1];
-    frame.paint[j + 2] = rgb[2];
-    frame.paint[j + 3] = 255;
+    p[j] = rgb[0];
+    p[j + 1] = rgb[1];
+    p[j + 2] = rgb[2];
+    p[j + 3] = 255;
   };
 }
 

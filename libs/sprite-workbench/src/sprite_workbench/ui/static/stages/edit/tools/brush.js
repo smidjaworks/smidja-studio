@@ -6,17 +6,15 @@
 import { html } from "../../../html.js";
 import { Check, Slider } from "../../../components.js";
 import { IconBrush, IconEraser, IconPalette } from "../../../icons.js";
-import { unionRect } from "../pixels.js";
-import { recordPixels, recordStroke } from "../store.js";
-import { brushFor, inside, stamp } from "./paint.js";
+import { BRUSH_ROLES, brushFor, inside, stamp } from "./paint.js";
 import { Swatch } from "./options.js";
 
 const pressureOf = (ctx, event) =>
-  ctx.live.current.settings.pressure && event.pointerType === "pen" && event.pressure > 0 ? event.pressure : 1;
+  ctx.settings.get().pressure && event.pointerType === "pen" && event.pressure > 0 ? event.pressure : 1;
 
 // Stamps from where the stroke was to `p`, close enough together to leave no gap.
 function stampTo(ctx, stroke, p, pressure) {
-  const set = ctx.live.current.settings;
+  const set = ctx.settings.get();
   const radius = Math.max(0.5, set.size / 2);
   const hardness = set.hardness / 100;
   const strength = (set.opacity / 100) * pressure;
@@ -29,12 +27,8 @@ function stampTo(ctx, stroke, p, pressure) {
     const t = steps ? k / steps : 1;
     const x = from.x + (cx - from.x) * t;
     const y = from.y + (cy - from.y) * t;
-    for (const target of stroke.targets) {
-      const rect = stamp(target.frame, x, y, radius, hardness, strength, target.apply);
-      if (rect) {
-        target.rect = unionRect(target.rect, rect);
-        ctx.drew(target.frame, rect);
-      }
+    for (const target of stroke.session.targets) {
+      stroke.session.touched(target, stamp(target.frame, x, y, radius, hardness, strength, target.apply));
     }
   }
   stroke.last = { x: cx, y: cy };
@@ -54,9 +48,8 @@ function BrushOptions({ tool, settings, setSettings, palette, sample }) {
 }
 
 // `action` is what a stamp does (see paint.js `brushFor`); `stroke` names a stroke in the history.
-// The colour brush changes the paint only; the eraser and the restore brush change both layers.
+// The colour brush changes the paint only; the eraser and the restore brush the cut and the paint.
 function brush({ action, stroke: strokeLabel, ...rest }) {
-  const paintOnly = action === "paint";
   return {
     ...rest,
     action,
@@ -64,31 +57,18 @@ function brush({ action, stroke: strokeLabel, ...rest }) {
     cursorSide: (settings) => settings.size,
     Options: BrushOptions,
     down(ctx, event, p) {
-      const colour = ctx.live.current.settings.colour;
-      const stroke = {
-        last: null,
-        targets: ctx.targetFrames().map((f) => ({
-          frame: f,
-          before: paintOnly ? f.paint.slice() : { mask: f.mask.slice(), paint: f.paint.slice() },
-          rect: null,
-          apply: inside(f, brushFor(f, action, colour)),
-        })),
-      };
-      ctx.capture(event);
+      const colour = ctx.settings.get().colour;
+      const session = ctx.doc.edit(ctx.doc.targets(), BRUSH_ROLES[action]);
+      for (const target of session.targets) {
+        target.apply = inside(target.frame, brushFor(target.frame, target.layers, action, colour));
+      }
+      const stroke = { last: null, session };
+      ctx.view.capture(event);
       stampTo(ctx, stroke, p, pressureOf(ctx, event));
       return {
         coalesced: true,
-        move: (sample) => stampTo(ctx, stroke, ctx.pixelAt(sample), pressureOf(ctx, sample)),
-        end() {
-          const changed = [];
-          for (const target of stroke.targets) {
-            if (!target.rect) continue;
-            if (paintOnly) recordStroke(target.frame, strokeLabel, "paint", target.rect, target.before);
-            else recordPixels(target.frame, strokeLabel, target.rect, target.before);
-            changed.push(target.frame);
-          }
-          ctx.finishOps(changed);
-        },
+        move: (sample) => stampTo(ctx, stroke, ctx.view.pixelAt(sample), pressureOf(ctx, sample)),
+        end: () => ctx.doc.commit(session, strokeLabel),
       };
     },
   };

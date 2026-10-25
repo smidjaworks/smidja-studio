@@ -21,12 +21,20 @@
 //   history                      { can(ctx, dir), step(ctx, dir) }: an undo of its own, asked
 //                                before the frame's (dir -1 undo, +1 redo); step is true when it moved
 //
-// `ctx` is index.js's toolbox: store, live (fresh settings, zoom, active ...),
-// frame(), targetFrames(), pixelAt(event), colourAt(p), drew(frame, rect),
-// finishOps(frames), capture(event), startPan(event), setSettings, showBanner,
-// selection ({ pick(fn, how), nudge(dx, dy), loop(points) }: the wand's and the
-// lasso's way to the selection, select.js) and anchors (the placing work still
-// kept in index.js).
+// `ctx` is what a tool gets, in groups; a tool imports nothing from the editor or the store:
+//   doc        frame() the frame on the canvas; targets() it and every checked frame of its size;
+//              edit(frames, roles) an edit session over the layers playing `roles` ("cut", "paint":
+//              model/layers.js ROLES) on those frames -- its targets carry `frame` and `layers`,
+//              `touched(target, rect)` grows the step and draws it; commit(session, label) records
+//              one history step per frame that changed (model/session.js)
+//   view       pixelAt(event), colourAt(p), capture(event), startPan(event), zoom()
+//   settings   get() the settings now, set(patch)
+//   selection  pick(fn, how), nudge(dx, dy), loop(points): the wand's and the lasso's way to the
+//              selection (select.js, model/mask.js)
+//   anchors    the anchors tool's placing work (placing.js) and the half-made shapes: start,
+//              corners(), loop(), rubber, dropDraft, dropCorner, closePolygon, acceptLoop, nudge,
+//              stepMarks, history(which), acts
+//   ui         banner(message, isError)
 
 import anchors from "./anchors.js";
 import { colour, eraser, restore } from "./brush.js";

@@ -73,7 +73,7 @@ export default {
   cursorSide: () => 1,
   Options: PickerOptions,
   down(ctx, event, p) {
-    const at = ctx.colourAt(p);
-    if (at && at.alpha) ctx.setSettings({ colour: at.hex });
+    const at = ctx.view.colourAt(p);
+    if (at && at.alpha) ctx.settings.set({ colour: at.hex });
   },
 };

@@ -26,16 +26,16 @@ export default {
   hint: "drag a loop to select · shift adds · alt takes away · arrows nudge · ctrl+d deselects",
   Options: HowOptions,
   down(ctx, event, p) {
-    const how = howOf(event, ctx.live.current.settings.selectHow);
+    const how = howOf(event, ctx.settings.get().selectHow);
     const points = [[p.x, p.y]];
-    ctx.capture(event);
+    ctx.view.capture(event);
     ctx.selection.loop(points);
     return {
       move(sample) {
-        const q = ctx.pixelAt(sample);
+        const q = ctx.view.pixelAt(sample);
         const last = points[points.length - 1];
         // A point every few screen pixels is fine enough for a loop round pixels.
-        if (Math.hypot(q.x - last[0], q.y - last[1]) * ctx.live.current.zoom < 3) return;
+        if (Math.hypot(q.x - last[0], q.y - last[1]) * ctx.view.zoom() < 3) return;
         points.push([q.x, q.y]);
         ctx.selection.loop([...points]);
       },

@@ -149,3 +149,23 @@ export function workOf(frame) {
   if (!frame.sourceOp && !layers.length) return null;
   return { source: frame.sourceOp, layers };
 }
+
+// The layers a tool works on, by role, so a tool names what it does rather than a layer: the cut
+// is the mask that says what stays (the topmost mask), the paint is the layer painted on (the
+// frame's `active` layer when it is a pixels layer, else the topmost one). A layers panel moves
+// `active`; the tools follow.
+export const ROLES = {
+  cut: (frame) => topmost(frame, "mask"),
+  paint: (frame) => {
+    const chosen = frame.active ? layerOf(frame, frame.active) : null;
+    return chosen && chosen.kind === "pixels" ? chosen : topmost(frame, "pixels");
+  },
+};
+
+function topmost(frame, kind) {
+  for (let k = frame.layers.length - 1; k >= 0; k--) if (frame.layers[k].kind === kind) return frame.layers[k];
+  return null;
+}
+
+// The layer playing `role` on the frame.
+export const layerFor = (frame, role) => ROLES[role](frame);
