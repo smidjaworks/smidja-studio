@@ -24,71 +24,49 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, ContextMenu, Segmented, Slider, ZoomBox } from "../../components.js";
+import { ContextMenu, Segmented, ZoomBox } from "../../components.js";
 import { SizeStrip } from "./sizestrip.js";
 import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
 import { remember, remembered } from "../../hooks.js";
 import { percent } from "../../sizes.js";
-import { fullRect, hexToRgb, imageDataOf, nearbyShades, thumbOf, topColours, unionRect } from "./pixels.js";
+import { fullRect, nearbyShades, unionRect } from "./pixels.js";
 import { composite } from "./model/layers.js";
 import * as marks from "./anchors.js";
 import { makePlacing } from "./placing.js";
 import { beginEdit } from "./model/session.js";
+import { makePointer } from "./pointer.js";
+import { LoopPopover, SizeGuides } from "./overlays.js";
+import { makeActions } from "./actions.js";
+import { makeView } from "./view.js";
+import { useKeptWork } from "./keptwork.js";
+import { makeSelecting } from "./selecting.js";
+import { makeMenus } from "./frame_menus.js";
+import { makeKeys } from "./editkeys.js";
 import * as sel from "./select.js";
-import { TOOLS, toolById } from "./tools/index.js";
+import { toolById } from "./tools/index.js";
 import {
   SETTINGS,
-  applyKey,
   bgKnobs,
   canRedo,
   canUndo,
-  dirtyWork,
   ensureLoaded,
   exportStore,
-  jumpTo,
   normaliseKnobs,
   recallSettings,
   rememberSettings,
-  resetFrame,
   resizeKnobs,
-  restoreFrame,
   storeFor,
   touched,
 } from "./store.js";
 import { OptionsBar, ToolRail } from "./toolbars.js";
 import { EditPanel } from "./panel.js";
-import { useKeys } from "../../keys.js";
 import { Filmstrip } from "./filmstrip.js";
 import { CompareView, VARIANTS } from "./compare.js";
-import { canvasMenu, markAt, markMenu, tileMenu } from "./menus.js";
 import { ResizedView } from "./resized.js";
-import { plural } from "../../format.js";
 
-const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 32;
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
 const GRID_ZOOM = 8;
-
-function pct(share) {
-  return `${Math.round(share * 100)}%`;
-}
-
-// The freehand loop waiting to be accepted: how finely the outline follows it, whether it is taken
-// as its convex hull, and what it became.
-function LoopPopover({ count, corners, simplify, onSimplify, convex, onConvex, onAgain, onAccept }) {
-  return html`<div class="lasso-pop" role="group" aria-label="freehand shape" onPointerDown=${(e) => e.stopPropagation()}>
-    <span class="option-label">freehand</span>
-    <${Slider} layout="option" label="simplify" min="0" max="100" value=${simplify}
-      onInput=${(e) => onSimplify(Number(e.currentTarget.value))} />
-    <${Check} label="make convex" checked=${convex} onChange=${(e) => onConvex(e.currentTarget.checked)} />
-    <span class="lasso-count">${count} points → ${corners} corners</span>
-    <div class="pair">
-      <button type="button" class="btn tonal small" onClick=${onAgain}>draw again</button>
-      <button type="button" class="btn filled small" disabled=${corners < 3} onClick=${onAccept}>accept</button>
-    </div>
-  </div>`;
-}
 
 // `Normalise`, when the host passes one with `onDerive`, is the dialog behind the size strip's
 // "normalise…"; it is handed the knobs, the hand work and what to derive with. `sizeAsk` is a count
@@ -154,10 +132,6 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   };
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(store.saved);
-  // The hand work kept on the server (work.py): { state: "kept" | "keeping" | "failed", at, error }.
-  const [keep, setKeep] = useState(() => (store.keptAt ? { state: "kept", at: store.keptAt } : null));
-  const keepTimer = useRef(0);
-  const keeping = useRef(Promise.resolve());
   const [tick, setTick] = useState(0);
   const showBanner = useBanner();
 
@@ -225,6 +199,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     return alt && chosen.alt ? chosen.alt : chosen.id;
   };
   const bump = () => setTick((t) => t + 1);
+  const { keep, keepWork, keepSoon } = useKeptWork({ store, folder, stage, setBusy, setSaved, showBanner, bump });
 
   useEffect(() => {
     api.edit
@@ -237,52 +212,6 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         setFrames(data.frames);
       })
       .catch((error) => showBanner(error, true));
-  }, []);
-
-  // The work kept for this set, picked up once per set and revision. Busy until it is: a save
-  // before then would be made without what the page has not laid over its frames yet.
-  useEffect(() => {
-    if (store.restored) return;
-    store.restored = true;
-    setBusy(true);
-    api.edit
-      .work()
-      .then(async (found) => {
-        for (const [index, entry] of Object.entries(found.frames)) {
-          const f = await ensureLoaded(folder, Number(index));
-          if (storeFor(folder) !== store) return;
-          await restoreFrame(f, entry);
-          f.thumb = thumbOf(f);
-        }
-        if (found.set_aside.length) {
-          showBanner(`kept work on ${plural(found.set_aside.length, "frame")} not put back: the frame changed since (${found.set_aside.join(", ")})`, true);
-        }
-        if (found.at) {
-          store.keptAt = found.at;
-          setKeep({ state: "kept", at: found.at });
-        }
-        // Cutouts saved from all of this work already: the button moves on.
-        if (found.cutouts && !found.behind) {
-          store.saved = true;
-          setSaved(true);
-        }
-        bump();
-      })
-      .catch((error) => {
-        store.restored = false;
-        showBanner(error, true);
-      })
-      .finally(() => setBusy(false));
-  }, []);
-
-  // Keep what is left to keep on the way out of the page or the step.
-  useEffect(() => {
-    const flush = () => keepWork();
-    window.addEventListener("pagehide", flush);
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      flush();
-    };
   }, []);
 
   // The active frame: load it, fit it the first time its size is seen.
@@ -401,272 +330,54 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     canvas.current.getContext("2d").putImageData(display.current, 0, 0, rect.x, rect.y, rect.w, rect.h);
   };
 
-  // ---- zoom and pan
+  // ---- zoom and pan (view.js)
 
-  function fit(f) {
-    const v = viewport.current;
-    if (!v || !f) return;
-    const vw = v.clientWidth;
-    const vh = v.clientHeight;
-    let z = Math.min(MAX_ZOOM, (vw - 40) / f.width, (vh - 40) / f.height);
-    z = z >= 1 ? Math.floor(z) : Math.max(MIN_ZOOM, z);
-    setZoom(z);
-    setPan({ x: Math.round((vw - f.width * z) / 2), y: Math.round((vh - f.height * z) / 2) });
-  }
+  const { fit, zoomBy, actualSize } = makeView({
+    active,
+    live,
+    pan,
+    setCorners,
+    setLasso,
+    setLoop,
+    setPan,
+    setRubber,
+    setZoom,
+    settings,
+    viewport,
+    zoom,
+  });
 
-  function zoomBy(factor, centre) {
-    const { zoom: z0, pan: p0 } = live.current;
-    const v = viewport.current;
-    if (!v) return; // compare or the saved size is showing, with no canvas to zoom
-    const c = centre || { x: v.clientWidth / 2, y: v.clientHeight / 2 };
-    let z = z0 * factor;
-    // From 1x up, whole zooms only, so every pixel is the same size on screen; always a step.
-    if (z >= 1) z = factor > 1 ? Math.max(Math.round(z), Math.floor(z0) + 1) : Math.min(Math.round(z), Math.ceil(z0) - 1);
-    z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
-    setPan({ x: c.x - ((c.x - p0.x) * z) / z0, y: c.y - ((c.y - p0.y) * z) / z0 });
-    setZoom(z);
-  }
+  // ---- pointer work (pointer.js)
 
-  // The frame at one screen pixel to a pixel, in the middle: its real size.
-  function actualSize(f) {
-    const v = viewport.current;
-    if (!v || !f) return;
-    setZoom(1);
-    setPan({ x: Math.round((v.clientWidth - f.width) / 2), y: Math.round((v.clientHeight - f.height) / 2) });
-  }
-
-  useEffect(() => {
-    setCorners(null);
-    setRubber(null);
-    setLasso(null);
-    setLoop(null);
-  }, [settings.tool, settings.anchors.place, settings.anchors.shape, active]);
-
-  // ---- pointer work
-
-  const viewportPoint = (event) => {
-    const r = viewport.current.getBoundingClientRect();
-    return { x: event.clientX - r.left, y: event.clientY - r.top };
-  };
-
-  const pixelAt = (event) => {
-    const r = canvas.current.getBoundingClientRect();
-    const f = store.frames.get(live.current.active);
-    return {
-      x: ((event.clientX - r.left) / r.width) * f.width,
-      y: ((event.clientY - r.top) / r.height) * f.height,
-    };
-  };
-
-  // The frames a stroke or a key lands on: the active one and every
-  // checked one that is loaded and the same size.
-  const targetFrames = () => {
-    const { active: a, checked: c } = live.current;
-    const first = store.frames.get(a);
-    if (!first) return [];
-    const list = [first];
-    c.forEach((index) => {
-      const f = store.frames.get(index);
-      if (f && f !== first && f.width === first.width && f.height === first.height) list.push(f);
-    });
-    return list;
-  };
-
-  // Read through `live`, so the keys' handler (bound once) checks the frames there are now.
-  const checkAll = () => setChecked(new Set(live.current.frames.map((f) => f.index)));
-
-  const targetIndices = () => {
-    const { active: a, checked: c } = live.current;
-    return [a, ...[...c].filter((i) => i !== a)];
-  };
-
-  // Send the frames changed since they were last kept, one send after another. Whatever save or
-  // a new set does next waits for it, so it is made of the work as it is on screen.
-  function keepWork() {
-    clearTimeout(keepTimer.current);
-    keeping.current = keeping.current.then(async () => {
-      const { frames: changed, versions } = dirtyWork(store);
-      if (!versions.size) return;
-      setKeep((was) => ({ ...was, state: "keeping" }));
-      try {
-        const answer = await api.edit.keep(changed, stage.revision);
-        versions.forEach((version, f) => (f.kept = version));
-        store.keptAt = answer.at;
-        setKeep({ state: "kept", at: answer.at });
-      } catch (error) {
-        setKeep({ state: "failed", error: error.message || String(error) });
-      }
-    });
-    return keeping.current;
-  }
-
-  const keepSoon = () => {
-    clearTimeout(keepTimer.current);
-    keepTimer.current = setTimeout(keepWork, 600);
-  };
-
-  // After an op landed on some frames: new thumbs, a fresh full draw. What was
-  // saved no longer says what is on the canvas, so the button saves again.
-  // The work is kept a moment later, so a burst of strokes is one send.
-  const finishOps = (touchedFrames) => {
-    if (store.saved) {
-      store.saved = false;
-      setSaved(false);
-    }
-    touchedFrames.forEach((f) => {
-      f.version++;
-      f.thumb = thumbOf(f);
-    });
-    keepSoon();
-    if (raf.current) {
-      cancelAnimationFrame(raf.current);
-      raf.current = 0;
-      dirty.current = null;
-    }
-    bump();
-  };
-
-  // The colour of the pixel under the pointer as the frame shows it; null off the frame or where
-  // nothing is drawn.
-  function colourAt(p) {
-    const f = store.frames.get(live.current.active);
-    const x = Math.floor(p.x);
-    const y = Math.floor(p.y);
-    if (!f || !display.current || x < 0 || y < 0 || x >= f.width || y >= f.height) return null;
-    const j = (y * f.width + x) * 4;
-    const d = display.current.data;
-    return { x, y, alpha: d[j + 3], hex: "#" + [d[j], d[j + 1], d[j + 2]].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") };
-  }
-
-  // The chip in the corner: which pixel the pointer is on and what colour it is.
-  function readPixel(event) {
-    if (!readoutEl.current || !canvas.current) return;
-    const at = colourAt(pixelAt(event));
-    readoutEl.current.style.visibility = at ? "visible" : "hidden";
-    if (!at) return;
-    // The picker's shades follow the pointer; they stay where it left when it goes to the bar.
-    if (effectiveTool() === "picker") setHover((was) => (was && was.x === at.x && was.y === at.y ? was : { x: at.x, y: at.y }));
-    readoutSwatch.current.style.background = at.alpha ? at.hex : "transparent";
-    readoutText.current.textContent = `x ${at.x} · y ${at.y} · ${at.alpha ? at.hex.slice(1) : "clear"}`;
-  }
-
-  // The frame's own colours, read as a colour picker opens.
-  const framePalette = () => topColours(display.current);
-
-  const capture = (event) => viewport.current.setPointerCapture(event.pointerId);
-
-  // A pan: the gesture the hand returns, and the middle button's under any tool.
-  const startPan = (event) => {
-    const from = viewportPoint(event);
-    const pan0 = live.current.pan;
-    capture(event);
-    return {
-      move(sample) {
-        const p = viewportPoint(sample);
-        setPan({ x: pan0.x + (p.x - from.x), y: pan0.y + (p.y - from.y) });
-      },
-      end() {},
-    };
-  };
-
-  const onPointerDown = (event) => {
-    // The middle button pans under any tool, as in Figma.
-    if (event.button === 1) {
-      event.preventDefault();
-      gesture.current = startPan(event);
-      return;
-    }
-    const tool = toolById(effectiveTool());
-    const loaded = !!store.frames.get(live.current.active);
-    const p = loaded && canvas.current ? pixelAt(event) : null;
-    if (event.button === 2) {
-      rightPress.current = { x: event.clientX, y: event.clientY, p, tool, event };
-      capture(event);
-      return;
-    }
-    if (event.button !== 0) return;
-    if (sampler.current) {
-      takeSample(event, p);
-      return;
-    }
-    if (!p && !tool.withoutFrame) return;
-    gesture.current = tool.down(ctx, event, p) || null;
-  };
-
-  // A click with a colour picker's pipette armed: the pixel's colour, if it has one. No mousedown
-  // follows, so the picker keeps the focus and stays open; a see-through pixel keeps it armed (the
-  // press goes no further, where the picker would hear it as a press elsewhere), off the frame gives up.
-  function takeSample(event, p) {
-    event.preventDefault();
-    const at = p && colourAt(p);
-    if (at && at.alpha) {
-      sampler.current.take(at.hex);
-      sample(null);
-    } else if (at) {
-      event.stopPropagation();
-      showBanner("that pixel is see-through; click one with a colour, or esc", true);
-    } else {
-      sampler.current.cancel();
-      sample(null);
-    }
-  }
-
-  const onPointerMove = (event) => {
-    readPixel(event);
-    const tool = toolById(effectiveTool());
-    const loaded = canvas.current && store.frames.get(live.current.active);
-    const right = rightPress.current;
-    if (right && Math.hypot(event.clientX - right.x, event.clientY - right.y) > 3) {
-      // Moved: no menu. The tool's right drag starts where the press was.
-      rightPress.current = null;
-      if (right.tool.rightDown && right.p) {
-        gesture.current = right.tool.rightDown(ctx, right.event, right.p) || null;
-      }
-    }
-    if (sampler.current && loaded && !gesture.current) {
-      const at = colourAt(pixelAt(event));
-      if (at && at.alpha) sampler.current.preview(at.hex);
-    }
-    if (cursorEl.current) {
-      const p = viewportPoint(event);
-      const now = live.current;
-      if (tool.cursor === "pixel") {
-        // The square follows the pixel the pointer is on, not the pointer.
-        if (loaded) {
-          const at = pixelAt(event);
-          const reach = (tool.cursorSide(now.settings) - 1) >> 1;
-          cursorEl.current.style.left = now.pan.x + (Math.floor(at.x) - reach) * now.zoom + "px";
-          cursorEl.current.style.top = now.pan.y + (Math.floor(at.y) - reach) * now.zoom + "px";
-        }
-      } else {
-        cursorEl.current.style.left = p.x + "px";
-        cursorEl.current.style.top = p.y + "px";
-      }
-    }
-    const going = gesture.current;
-    if (going) {
-      const samples = going.coalesced && event.getCoalescedEvents ? event.getCoalescedEvents() : [];
-      for (const sample of samples.length ? samples : [event]) going.move(sample);
-      return;
-    }
-    if (tool.hover && loaded) tool.hover(ctx, pixelAt(event));
-  };
-
-  // Up, cancelled or capture lost (which follows an up): the gesture ends once. A right press let
-  // go where it was is the frame's menu.
-  const onPointerUp = (event) => {
-    const right = rightPress.current;
-    rightPress.current = null;
-    if (right && event && event.type === "pointerup") openFrameMenu(right);
-    const going = gesture.current;
-    gesture.current = null;
-    if (going) going.end();
-  };
-
-  const onWheel = (event) => {
-    event.preventDefault();
-    zoomBy(event.deltaY < 0 ? 1.25 : 0.8, viewportPoint(event));
-  };
+  const { viewportPoint, pixelAt, targetFrames, checkAll, targetIndices, finishOps, colourAt, readPixel, framePalette, capture, startPan, onPointerDown, takeSample, onPointerMove, onPointerUp, onWheel } = makePointer({
+    active,
+    bump,
+    canvas,
+    checked,
+    cursorEl,
+    dirty,
+    display,
+    effectiveTool,
+    gesture,
+    keepSoon,
+    live,
+    raf,
+    readoutEl,
+    readoutSwatch,
+    readoutText,
+    rightPress,
+    sample,
+    sampler,
+    setChecked,
+    setHover,
+    setPan,
+    setSaved,
+    showBanner,
+    store,
+    viewport,
+    zoomBy,
+    late: () => ({ ctx, openFrameMenu }),
+  });
 
   // ---- anchors (placing.js)
 
@@ -690,7 +401,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     view: { pixelAt, colourAt, capture, startPan, zoom: () => live.current.zoom },
     settings: { get: () => live.current.settings, set: setSettings },
     ui: { banner: showBanner },
-    selection: { pick: pickSelection, nudge: (dx, dy) => nudgeSelection(dx, dy), loop: setSelLoop },
+    // Reached at call time: the selection's actions are made further down (selecting.js).
+    selection: { pick: (pick, how) => pickSelection(pick, how), nudge: (dx, dy) => nudgeSelection(dx, dy), loop: setSelLoop },
     anchors: {
       start: startPlacing,
       corners: () => live.current.corners,
@@ -715,403 +427,113 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   };
   ctxRef.current = ctx;
 
-  // ---- actions
+  // ---- actions (actions.js)
 
-  // ``patch`` is a change to the panel's knobs that a caller has just set and
-  // that React may not have applied yet: compare's "use this".
-  // `only` keys those frames instead of this one and the checked (a filmstrip tile's menu).
-  async function removeBackground(patch = {}, only = null) {
-    const indices = only || targetIndices();
-    const knobs = bgKnobs({ ...live.current.settings.bg, ...patch });
-    if (onDerive) {
-      await derive({ op: "remove-background", knobs, indices });
-      return;
-    }
-    setBusy(true);
-    try {
-      const changed = [];
-      for (const index of indices) {
-        const f = await ensureLoaded(folder, index);
-        const keyed = await imageDataOf(await api.edit.keyed(index, knobs));
-        applyKey(f, keyed, knobs);
-        changed.push(f);
-      }
-      finishOps(changed);
-    } catch (error) {
-      showBanner(error, true);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { removeBackground, derive, resizeSet, report } = makeActions({
+    finishOps,
+    folder,
+    frame,
+    frames,
+    keepWork,
+    live,
+    onDerive,
+    setBusy,
+    showBanner,
+    stage,
+    store,
+    survey,
+    targetIndices,
+  });
 
-  // A new set made from this one by the host; this page is made again on it,
-  // so nothing here changes.
-  async function derive(body) {
-    setBusy(true);
-    try {
-      await keepWork();
-      await onDerive({ ...body, frames: exportStore(store), revision: stage.revision });
-    } catch (error) {
-      showBanner(error, true);
-    } finally {
-      setBusy(false);
-    }
-  }
+  // ---- the selection (select.js) (selecting.js)
 
-  const resizeSet = () => derive({ op: "resize", size: resizeKnobs(live.current.settings.resize) });
+  const { pickSelection, selectNow, invertSelection, dropSelection, nudgeSelection, onSelection, reset, step, undo, redo } = makeSelecting({
+    bump,
+    ctx,
+    ctxRef,
+    finishOps,
+    frame,
+    live,
+    store,
+    targetFrames,
+    late: () => ({ selectionHere }),
+  });
 
-  // The sizes as a markdown table, for a note or an issue; the page keeps no file of it.
-  async function report() {
-    if (!survey) return;
-    const rows = survey.frames.map(
-      (f, i) =>
-        `| ${String(i + 1).padStart(3, "0")} | ${f.height} px | ${f.off ? percent(f.drift) : "within " + survey.flag + "%"} |`
-    );
-    const text = [
-      `character height, ${survey.frames.length} frames · median ${survey.median} px · ${survey.min}–${survey.max} px`,
-      "",
-      "| frame | height | against the median |",
-      "| ----- | ------ | ------------------ |",
-      ...rows,
-    ].join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      showBanner(`copied the size report (${rows.length} rows)`);
-    } catch (error) {
-      showBanner("could not copy the report: " + (error.message || error), true);
-    }
-  }
+  // ---- the right-click menus (menus.js) (frame_menus.js)
 
-  // ---- the selection (select.js)
-
-  // What `pick(frame)` selects, laid onto each target frame's selection: "replace", "add" or "take".
-  // The wand, the lasso and the section's rules all come here.
-  function pickSelection(pick, how) {
-    for (const f of targetFrames()) sel.hold(f, sel.combine(f.selection, pick(f), how));
-    bump();
-  }
-
-  // The selection section's rule, run on this frame and every checked one; shift on the button adds,
-  // alt takes away.
-  function selectNow(event) {
-    const rule = live.current.settings.select;
-    let outline = null;
-    pickSelection((f) => {
-      const picked = sel.selectBy(f, rule);
-      if (f.index === live.current.active) outline = picked.outline;
-      return picked.selection;
-    }, event ? sel.howOf(event) : "replace");
-    store.outline = outline;
-  }
-
-  // What is not selected, on the same frames; a frame with nothing selected becomes all selected.
-  function invertSelection() {
-    for (const f of targetFrames()) {
-      sel.hold(f, f.selection ? f.selection.map((v) => 1 - v) : new Uint8Array(f.width * f.height).fill(1));
-    }
-    bump();
-  }
-
-  // No pixel selected on any frame held.
-  function dropSelection() {
-    store.frames.forEach((f) => sel.hold(f, null));
-    bump();
-  }
-
-  // The selection moved by whole pixels on the target frames; false when this frame has none.
-  function nudgeSelection(dx, dy) {
-    if (!selectionHere()) return false;
-    for (const f of targetFrames()) {
-      if (f.selection) sel.hold(f, sel.shift(f.selection, f.width, f.height, dx, dy));
-    }
-    bump();
-    return true;
-  }
-
-  // One action on the selected pixels of every target frame that has some, as one history step each.
-  function onSelection(kind) {
-    const s = live.current.settings;
-    const rgb = hexToRgb(s.colour);
-    const shade = s.select.shade / 100;
-    const session = ctx.doc.edit(targetFrames().filter((f) => f.selection), ["cut", "paint"]);
-    for (const target of session.targets) {
-      const { frame: f, layers } = target;
-      if (kind === "erase") sel.eraseSelected(f, layers, f.selection);
-      else if (kind === "fill") sel.fillSelected(f, layers, f.selection, rgb);
-      else if (kind === "recolour") sel.recolourSelected(f, layers, f.selection, rgb);
-      else sel.shadeSelected(f, layers, f.selection, kind === "darker" ? -shade : shade);
-      session.touched(target, sel.rectOf(f.selection, f.width));
-    }
-    ctx.doc.commit(session, `${kind} selection`);
-  }
-
-  function reset() {
-    if (!frame) return;
-    resetFrame(frame);
-    finishOps([frame]);
-  }
-
-  // The selected tool's own history goes first (the anchors' marks), then the frame's.
-  function step(dir) {
-    const own = toolById(live.current.settings.tool).history;
-    if (own && own.step(ctxRef.current, dir)) return;
-    const f = store.frames.get(live.current.active);
-    if (!(dir < 0 ? canUndo(f) : canRedo(f))) return;
-    jumpTo(f, f.cursor + dir);
-    finishOps([f]);
-  }
-  const undo = () => step(-1);
-  const redo = () => step(1);
-
-  // ---- the right-click menus (menus.js)
-
-  const menuActs = {
-    useColour: (colour) => setSettings({ colour }),
-    keyOut: (colour) => {
-      const patch = { mode: "colour", colour };
-      setBg(patch);
-      removeBackground(patch);
-    },
-    selectColour: (px, contiguous) =>
-      pickSelection((f) => sel.wandSelection(f, px.x, px.y, live.current.settings.tolerance, contiguous), "replace"),
-    selectSprite: () => pickSelection((f) => sel.opaqueSelection(f), "replace"),
-    selectEdge: () => pickSelection((f) => sel.selectBy(f, { ...live.current.settings.select, mode: "band", width: 1 }).selection, "replace"),
-    onSelection,
-    invert: invertSelection,
-    deselect: dropSelection,
-    undo,
-    redo,
-    actualSize: () => actualSize(store.frames.get(live.current.active)),
-    fit: () => fit(store.frames.get(live.current.active)),
-    toggleGrid: () => setSettings({ pixelGrid: !live.current.settings.pixelGrid }),
-    // The filmstrip's
-    toggleChecked: (index) => toggleChecked(index),
-    checkFrom: (index) => setChecked((was) => new Set([...was, ...live.current.frames.map((f) => f.index).filter((i) => i >= index)])),
+  const { menuActs, openFrameMenu, copyPng, menuProps, jumpHistory, stepFrame, save, saveAndContinue } = makeMenus({
+    active,
+    actualSize,
+    anchorActs,
+    busy,
+    canvas,
     checkAll,
-    copyAnchors: (from, to) => {
-      snapshot();
-      setHeld(marks.copyFrom(currentMarks(), from, to));
-    },
-    clearAnchors: (index) => {
-      snapshot();
-      setHeld(marks.clearKind(currentMarks(), "all", [index]));
-    },
-    removeOn: (index) => removeBackground({}, [index]),
-    resetOn: (index) => {
-      const f = store.frames.get(index);
-      if (!f) return;
-      resetFrame(f);
-      finishOps([f]);
-    },
-    copyPng: (index) => copyPng(index),
-    // A mark's
-    copyMark: ({ kind, name, value }, indices) => {
-      const a = live.current.active;
-      snapshot();
-      setHeld(marks.place(currentMarks(), (indices || frameIndices()).filter((i) => i !== a), kind, value, name));
-    },
-    setMark: ({ kind, name }, value) => {
-      snapshot();
-      setHeld(marks.place(currentMarks(), [live.current.active], kind, value, name));
-    },
-    convex: (kind) => anchorActs.makeConvex(kind),
-    deleteMark: ({ kind, name }) => {
-      snapshot();
-      setHeld(marks.clear(currentMarks(), [live.current.active], kind, name));
-    },
-  };
+    checked,
+    colourAt,
+    ctx,
+    currentMarks,
+    dropSelection,
+    effectiveTool,
+    finishOps,
+    fit,
+    frame,
+    frameIndices,
+    frames,
+    held,
+    invertSelection,
+    keepWork,
+    live,
+    onContinue,
+    onDerive,
+    onSaved,
+    onSelection,
+    pickSelection,
+    redo,
+    removeBackground,
+    saved,
+    setActive,
+    setAnchors,
+    setBg,
+    setBusy,
+    setChecked,
+    setHeld,
+    setMenu,
+    setSaved,
+    setSettings,
+    settings,
+    showBanner,
+    snapshot,
+    stage,
+    store,
+    survey,
+    surveyed,
+    undo,
+    late: () => ({ chosenTool, toggleChecked }),
+  });
 
-  // A right click on the frame: the menu of the mark under it while the marks show, else the frame's.
-  function openFrameMenu(right) {
-    const at = { x: right.x, y: right.y };
-    const { settings: s, active: a } = live.current;
-    if (right.p && (effectiveTool() === "anchors" || s.section === "anchors")) {
-      const mark = markAt(marks.entryOf(currentMarks(), a), right.p, live.current.zoom);
-      if (mark) {
-        setAnchors(mark.kind === "point" ? { place: "point", point: mark.name } : { place: mark.kind });
-        setMenu({ on: "mark", at, mark });
-        return;
-      }
-    }
-    setMenu({ on: "canvas", at, px: right.p ? colourAt(right.p) : null });
-  }
+  // ---- keys (editkeys.js)
 
-  // A frame as it shows, on the clipboard as a PNG; the server's copy of one not opened yet.
-  async function copyPng(index) {
-    try {
-      const f = store.frames.get(index);
-      let blob;
-      if (f) {
-        const c = document.createElement("canvas");
-        c.width = f.width;
-        c.height = f.height;
-        const g = c.getContext("2d");
-        const out = g.createImageData(f.width, f.height);
-        composite(f, out, fullRect(f));
-        g.putImageData(out, 0, 0);
-        blob = await new Promise((done) => c.toBlob(done, "image/png"));
-      } else {
-        blob = await (await fetch(api.edit.sourceUrl(index, null, store.revision))).blob();
-      }
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      showBanner(`copied frame ${index + 1} as a PNG`);
-    } catch (error) {
-      showBanner("could not copy the frame: " + (error.message || error), true);
-    }
-  }
-
-  function menuProps(m) {
-    const a = live.current.active;
-    if (m.on === "tile") {
-      const held = currentMarks();
-      return tileMenu({
-        index: m.index, count: frames.length, checked: checked.has(m.index),
-        carries: !!held.frames[m.index], hasPrevious: !!held.frames[m.index - 1],
-        touched: touched(store.frames.get(m.index)), busy,
-      }, menuActs);
-    }
-    if (m.on === "mark") {
-      const s = surveyed(a);
-      return markMenu({
-        mark: m.mark, index: a, count: frames.length,
-        checkedOthers: [...checked].filter((i) => i !== a).sort((x, y) => x - y),
-        foot: s ? s.foot + 1 : null,
-      }, menuActs);
-    }
-    const f = store.frames.get(a);
-    const s = live.current.settings;
-    return canvasMenu({
-      px: m.px, selected: !!(f && f.selection), keyed: s.bg.method !== "checker" && s.bg.method !== "outline",
-      colour: s.colour, canUndo: canUndo(f) || (!!chosenTool.history && chosenTool.history.can(ctx, -1)),
-      canRedo: canRedo(f) || (!!chosenTool.history && chosenTool.history.can(ctx, 1)), grid: s.pixelGrid, hasFrame: !!f,
-    }, menuActs);
-  }
-
-  function jumpHistory(cursor) {
-    if (!frame) return;
-    jumpTo(frame, cursor);
-    finishOps([frame]);
-  }
-
-  function stepFrame(delta) {
-    const n = live.current.frames.length;
-    if (!n) return;
-    setActive((a) => (a + delta + n) % n);
-  }
-
-  async function save() {
-    setBusy(true);
-    try {
-      await keepWork();
-      const size = onDerive ? null : resizeKnobs(live.current.settings.resize);
-      const withMarks = !marks.isEmpty(held) || store.anchored;
-      const anchorBody = withMarks ? marks.toServer(held, survey, live.current.settings.anchors.follow) : null;
-      const data = await api.edit.save(exportStore(store), size, stage.revision, anchorBody);
-      store.anchored = !marks.isEmpty(held);
-      const sized = data.resize ? `, at ${data.resize.to[0]}×${data.resize.to[1]} (${data.resize.resample_used})` : "";
-      showBanner(
-        `written to ${data.output} (${data.written} images, ${data.keyed} keyed, ` +
-          `${data.edited} edited by hand, ${pct(data.cleared)} cleared${sized})` +
-          (data.resize && data.resize.note ? `. ${data.resize.note}` : "")
-      );
-      store.saved = true;
-      setSaved(true);
-      if (onSaved) onSaved();
-      return true;
-    } catch (error) {
-      showBanner(error, true);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // One button, two presses: the first saves and says what was written,
-  // the second moves on -- a re-save would only be refused anyway.
-  async function saveAndContinue() {
-    if (saved) {
-      if (onContinue) onContinue();
-    } else {
-      await save();
-    }
-  }
-
-  // ---- keys
-
-  const selectionHere = () => {
-    const f = store.frames.get(live.current.active);
-    return !!(f && f.selection);
-  };
-
-  const tookKey = (event, key) => {
-    const own = toolById(live.current.settings.tool).onKey;
-    return !!own && own(ctxRef.current, event, key);
-  };
-
-  // The page's keys are one layer (keys.js): a dialog over the page, or the viewer, takes them
-  // first; a key typed into a field is the field's.
-  useKeys((event, key) => {
-    const ctrl = event.ctrlKey || event.metaKey;
-    if (ctrl && key === "z") {
-      event.preventDefault();
-      event.shiftKey ? redo() : undo();
-    } else if (ctrl && key === "y") {
-      event.preventDefault();
-      redo();
-    } else if (ctrl && key === "a") {
-      event.preventDefault();
-      checkAll();
-    } else if (key === "escape" && sampler.current) {
-      sampler.current.cancel();
-      sample(null);
-    } else if (key === "escape" && live.current.comparing) {
-      setComparing(false);
-    } else if (key === " ") {
-      event.preventDefault();
-      setSpaceHeld(true);
-    } else if (key === "alt") {
-      event.preventDefault();
-      setAltHeld(true);
-    } else if (tookKey(event, key)) {
-      // the selected tool's own key
-    } else if ((key === "delete" || key === "backspace") && selectionHere()) {
-      event.preventDefault();
-      onSelection("erase");
-    } else if ((key === "escape" || (ctrl && key === "d")) && selectionHere()) {
-      event.preventDefault();
-      dropSelection();
-    } else if (ctrl && event.shiftKey && key === "i") {
-      event.preventDefault();
-      invertSelection();
-    } else if (key === "[" || key === "]") {
-      const s = live.current.settings;
-      const step = key === "[" ? -Math.max(1, Math.round(s.size / 10)) : Math.max(1, Math.round(s.size / 10));
-      setSettings({ size: Math.max(1, Math.min(200, s.size + step)) });
-    } else if (key === "+" || key === "=") {
-      zoomBy(1.5);
-    } else if (key === "-") {
-      zoomBy(1 / 1.5);
-    } else if (key === "0") {
-      fit(store.frames.get(live.current.active));
-    } else if (key === "1") {
-      actualSize(store.frames.get(live.current.active));
-    } else if (key === "#") {
-      setSettings({ pixelGrid: !live.current.settings.pixelGrid });
-    } else if (key === "arrowleft") {
-      stepFrame(-1);
-    } else if (key === "arrowright") {
-      stepFrame(1);
-    } else {
-      const picked = TOOLS.find((t) => t.key === key);
-      if (picked && !ctrl) setSettings({ tool: picked.id });
-      else return false;
-    }
-    return true;
-  }, {
-    onUp: (event, key) => {
-      if (key === " ") setSpaceHeld(false);
-      if (key === "alt") setAltHeld(false);
-    },
+  const { selectionHere, tookKey } = makeKeys({
+    actualSize,
+    checkAll,
+    ctxRef,
+    dropSelection,
+    fit,
+    invertSelection,
+    live,
+    onSelection,
+    redo,
+    sample,
+    sampler,
+    setAltHeld,
+    setComparing,
+    setSettings,
+    setSpaceHeld,
+    step,
+    stepFrame,
+    store,
+    undo,
+    zoomBy,
   });
 
   // ---- derived
@@ -1340,24 +762,5 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       />`}
     ${menu && html`<${ContextMenu} at=${menu.at} ...${menuProps(menu)} onClose=${() => setMenu(null)}
       onPick=${(id) => { const item = menuProps(menu).items.find((x) => x.id === id); if (item) item.run(); }} />`}
-  </div>`;
-}
-
-// The lines drawn over the frame: the set's median height and the row the feet stand on, this
-// frame's character box, and its height. The wrap is the frame, so a row is a top in px.
-function SizeGuides({ survey, index, zoom }) {
-  const f = survey.frames[index];
-  if (!f.height) return null;
-  const feet = survey.line != null ? survey.line : Math.max(...survey.frames.filter((x) => x.height).map((x) => x.foot + 1));
-  const medianTop = feet - survey.median;
-  return html`<div class="size-guides">
-    <div class="guide" style=${`top:${medianTop * zoom}px`}></div>
-    <span class="size-chip guide-chip" style=${`top:${medianTop * zoom}px;right:6px`}>set median ${survey.median} px</span>
-    <div class="guide foot" style=${`top:${feet * zoom}px`}></div>
-    <span class="size-chip ok guide-chip" style=${`top:${feet * zoom + 12}px;left:6px`}>foot line · y ${feet}</span>
-    <div class=${"guide-box" + (f.off ? " off" : "")}
-         style=${`left:${f.left * zoom}px;top:${f.top * zoom}px;width:${f.width * zoom}px;height:${f.height * zoom}px`}></div>
-    <span class=${"size-chip guide-chip" + (f.off ? " warn" : "")}
-          style=${`left:${f.left * zoom}px;top:${f.top * zoom - 14}px`}>${f.height} px${f.off ? ` · ${percent(f.drift)}` : ""}</span>
   </div>`;
 }
