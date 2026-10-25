@@ -163,6 +163,14 @@ export function hold(frame, selection) {
   frame.selectionPath = frame.selection ? antsPath(frame.selection, frame.width, frame.height) : "";
 }
 
+// Every pixel the frame shows with any alpha: the whole sprite (the frame menu's).
+export function opaqueSelection(frame) {
+  const px = shown(frame);
+  const out = new Uint8Array(frame.width * frame.height);
+  for (let i = 0; i < out.length; i++) out[i] = px[i * 4 + 3] > 0 ? 1 : 0;
+  return out;
+}
+
 // The magic wand: the pixels the frame shows within `tolerance` (0-100, per channel) of the one at
 // (x, y), flood-filled from it (4-neighbour) or anywhere when not `contiguous`. See-through pixels
 // are never taken; a click on one picks nothing.

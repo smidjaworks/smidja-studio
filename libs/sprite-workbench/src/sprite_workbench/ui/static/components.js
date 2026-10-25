@@ -12,7 +12,7 @@ import { useKeys } from "./keys.js";
 // The general controls are asset-workbench's (controls.js is a copy of its ui/components.js,
 // compared by its tests/ui/test_copies.py); a stage imports them from here or from there.
 export {
-  Check, ColorBox, Combo, ComboBox, KeyHints, MenuButton, NumberField, QueryInput, Segmented, Select, SelectBox, Switch, Tabs,
+  Check, ColorBox, Combo, ComboBox, ContextMenu, KeyHints, MenuButton, NumberField, QueryInput, Segmented, Select, SelectBox, Switch, Tabs,
   TextField,
 } from "./controls.js";
 

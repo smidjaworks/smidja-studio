@@ -14,7 +14,8 @@
 //   Options                      its part of the options bar: ({ tool, settings, setSettings, checkedCount })
 //   down(ctx, event, p)          the left button went down at frame pixel p; returns a gesture
 //                                { move(sample), end(), coalesced } to follow the drag, or nothing
-//   rightDown(ctx, event, p)     the same for the right button
+//   rightDown(ctx, event, p)     the same for a right drag (it starts once the pointer moves; a still
+//                                right click is the frame menu, menus.js)
 //   hover(ctx, p)                the pointer moved with no gesture going
 //   onKey(ctx, event, key)       a key while it is the selected tool; true when it took it
 //   history                      { can(ctx, dir), step(ctx, dir) }: an undo of its own, asked

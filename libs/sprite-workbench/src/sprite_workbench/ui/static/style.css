@@ -515,6 +515,7 @@ input[type="range"] { accent-color: var(--accent-info); }
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 .edit-viewport.hand { cursor: grab; }
+.edit-viewport.sampling { cursor: crosshair; } /* a colour picker's pipette is armed */
 .edit-viewport.hand:active { cursor: grabbing; }
 .frame-wrap {
   position: absolute;
