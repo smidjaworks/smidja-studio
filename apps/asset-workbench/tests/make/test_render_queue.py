@@ -135,7 +135,10 @@ def test_comfyui_stopping_answering_fails_the_render_and_pauses_the_line_for_the
             raise Unreachable("ComfyUI at http://fake:8188 stopped answering")
 
     clients = capture_comfy(workbench, on_wait=die_once)
+    # Both in line before the first runs, so one is waiting when ComfyUI goes.
+    post_json(workbench.base, "/renders/pause", {})
     first, second = _ask(workbench), _ask(workbench)
+    post_json(workbench.base, "/renders/resume", {})
 
     failed = _ended(workbench, first)
     assert failed["state"] == "failed" and "stopped answering" in failed["error"]
