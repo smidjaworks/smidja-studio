@@ -213,7 +213,7 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   catalog.py` (`level`, `save_level`, `_level_props`, `_level_tiles`), `catalog/db/level.py`, migration `0016_levels.py`
 - Tests: `tests/catalog/test_levels.py` (routes, defaults, lists kept and replaced, removed slot and
   area, tile layers and their refusals, refusals, drawing from an atlas),
-  `tests/catalog/test_level_export.py` (plan, write, the scene's nodes, changed files kept or
+  `tests/export/test_level_export.py` (plan, write, the scene's nodes, changed files kept or
   replaced, the live link, refusals), `tests/catalog/test_level_budget.py` (a sheet counted once,
   bytes, what a smaller sheet takes, the budget kept and refused), `tests/catalog/test_level_layers.py`
   (a seam measured and mended into a new picture, refusals; a split keeping only saved pictures, in
