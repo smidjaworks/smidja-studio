@@ -40,7 +40,7 @@ export function useAction({ inline = false } = {}) {
       .catch((error) => {
         if (error && error.cancelled) return false;
         if (inline && mounted.current) setProblem(error && error.message ? error.message : String(error));
-        else showBanner(error, true);
+        else showBanner.error(error);
         return false;
       })
       .finally(() => {

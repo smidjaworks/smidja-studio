@@ -53,7 +53,7 @@ export function GameExport({ onClose }) {
     const timer = setTimeout(() => {
       api.catalog.gamePlan({ ...body, only: plan ? chosen : null })
         .then((answer) => current && setPlan(answer))
-        .catch((e) => { if (current) { setPlan(null); showBanner(e, true); } });
+        .catch((e) => { if (current) { setPlan(null); showBanner.error(e); } });
     }, plan ? 350 : 0);
     return () => { current = false; clearTimeout(timer); };
   }, [key]);

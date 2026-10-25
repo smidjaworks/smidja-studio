@@ -28,7 +28,7 @@ export const savedOn = (iso) => dayText(iso);
 // `options(query)` adds to what is asked (the drawer lists roots when nothing is typed).
 export function usePromptSearch({ revision, prefKey, options = () => ({}) }) {
   const showBanner = useBanner();
-  const fail = (e) => showBanner(e, true);
+  const fail = (e) => showBanner.error(e);
   const [query, setQuery] = usePref(prefKey, "", { scope: "global" });
   const [limit, setLimit] = useState(PAGE);
   const [tick, setTick] = useState(0); // up when the view changed the library itself
@@ -57,7 +57,7 @@ export function usePromptSearch({ revision, prefKey, options = () => ({}) }) {
 // The search box and the row of saved searches under it, with naming the one typed.
 export function PromptSearch({ search }) {
   const showBanner = useBanner();
-  const fail = (e) => showBanner(e, true);
+  const fail = (e) => showBanner.error(e);
   const { query, facets, searches, asked, change, changed } = search;
   const saveSearch = (name) =>
     api.promptLibrary.saveSearch(name, query)
@@ -94,7 +94,7 @@ export function PromptText({ entry, draft, setDraft, onSaved, className = "plib-
   const showBanner = useBanner();
   if (draft === null) return html`<div class=${className}>${entry.prompt}</div>`;
   const save = () =>
-    api.promptLibrary.edit(entry.id, draft).then(() => { setDraft(null); onSaved(); }).catch((e) => showBanner(e, true));
+    api.promptLibrary.edit(entry.id, draft).then(() => { setDraft(null); onSaved(); }).catch((e) => showBanner.error(e));
   return html`<label class="field">
       <textarea aria-label="edit the saved prompt" rows=${rows} value=${draft} onInput=${(e) => setDraft(e.currentTarget.value)}></textarea></label>
     ${chat && html`<section class="regen" aria-label="ask the writer">
@@ -113,14 +113,14 @@ export function usePromptVersions(entry, { deps = [], skip = false, onRestored }
   const showBanner = useBanner();
   const [picked, setPicked] = useState(null); // the id of the version being compared
   const [answer] = useAnswer(() => (skip ? null : api.promptLibrary.versions(entry.id)), [entry.id, skip, ...deps],
-    { onError: (e) => showBanner(e, true) });
+    { onError: (e) => showBanner.error(e) });
   const versions = answer && answer.versions;
   const now = versions && versions[0];
   const chosen = versions && (versions.find((v) => v.id === picked) || versions[1] || versions[0]);
   const restore = () =>
     api.promptLibrary.restore(entry.id, chosen.id)
-      .then(() => { showBanner("restored that version"); setPicked(null); onRestored(); })
-      .catch((e) => showBanner(e, true));
+      .then(() => { showBanner.done("restored that version"); setPicked(null); onRestored(); })
+      .catch((e) => showBanner.error(e));
   return { versions, now, chosen, pick: setPicked, restore };
 }
 

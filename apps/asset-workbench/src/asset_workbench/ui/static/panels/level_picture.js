@@ -27,7 +27,7 @@ export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }) {
     };
     api.levels.picture(body)
       .then((answer) => { rememberPicture(choice); onPlaced(answer); })
-      .catch((e) => { showBanner(e, true); setBusy(false); });
+      .catch((e) => { showBanner.error(e); setBusy(false); });
   };
 
   return html`<${Dialog} size="large" className="lv-picture" label=${title} locked=${busy} onClose=${onClose}>

@@ -123,7 +123,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   const shownTab = tabs.some(([id]) => id === tab) ? tab : "details";
   const main = html`<div class="lbx-stage" onClick=${closeOnSelf(onClose)}>
       <${Media} item=${item} src=${item.fullSrc || item.src} className="lbx-img" song=${true}
-        clip=${{ onBuild: onBuildClip, onSaved: onFrameSaved, onError: (e) => showBanner(e, true) }} />
+        clip=${{ onBuild: onBuildClip, onSaved: onFrameSaved, onError: (e) => showBanner.error(e) }} />
       <${StageNav} index=${index} last=${last} onGo=${(at) => onIndex(at)} />
       <div class="lbx-hint">left / right step · ${mediaOf(item) === "video" ? "space plays · , . a frame · [ ] the range · " : mediaOf(item) === "audio" ? "space plays · " : ""}${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del removes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
     </div>`;

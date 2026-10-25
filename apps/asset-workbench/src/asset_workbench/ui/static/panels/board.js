@@ -62,7 +62,7 @@ function BoardPictureDialog({ onPicked, onClose }) {
     const body = isSendable(choice.kind) ? { [sourceOf(choice).field]: choice.id } : { upload: { name: choice.name, data: choice.data } };
     api.board.picture(body)
       .then((answer) => { rememberPicture(choice); onPicked(answer); })
-      .catch((e) => { showBanner(e, true); setBusy(false); });
+      .catch((e) => { showBanner.error(e); setBusy(false); });
   };
   return html`<${Dialog} size="large" className="bd-picture" label="a picture for the board" locked=${busy} onClose=${onClose}>
     <${DialogHeader} title="a picture for the board" disabled=${busy} onClose=${onClose} />
@@ -189,7 +189,7 @@ export function BoardPlace({ onGenerate, handoffNote, tabs = null, workflows = [
     pending.current = body;
     const timer = setTimeout(() => {
       pending.current = null;
-      api.board.save(body).then(() => setSaving("saved")).catch((e) => { setSaving("failed"); showBanner(e, true); });
+      api.board.save(body).then(() => setSaving("saved")).catch((e) => { setSaving("failed"); showBanner.error(e); });
     }, SAVE_AFTER);
     return () => clearTimeout(timer);
   }, [doc]);
@@ -265,7 +265,7 @@ export function BoardPlace({ onGenerate, handoffNote, tabs = null, workflows = [
       readImageFile(file)
         .then((f) => api.board.picture({ upload: { name: f.name, data: f.data } }))
         .then((answer) => addPicture(answer, { x: p.x + i * 30, y: p.y + i * 30 }))
-        .catch((e) => showBanner(e, true));
+        .catch((e) => showBanner.error(e));
     });
   };
 
@@ -313,7 +313,7 @@ export function BoardPlace({ onGenerate, handoffNote, tabs = null, workflows = [
   const reverse = (id) => change((d) => ({ ...d, edges: d.edges.map((e) => (e.id === id ? { ...e, from: e.to, to: e.from } : e)) }));
   const coloursFrom = (item) => coloursOf(pictureUrl(item, 200))
     .then((colours) => addSwatch({ x: item.x, y: item.y + item.h + 16 }, colours))
-    .catch((e) => showBanner(e, true));
+    .catch((e) => showBanner.error(e));
   // ---- making ----
   const keepMade = (owners, link) => {
     const ids = new Set(owners.map((o) => o.id));
@@ -323,9 +323,9 @@ export function BoardPlace({ onGenerate, handoffNote, tabs = null, workflows = [
     setMaking(null);
     keepMade(scope.owners, link);
     if (answer && onTabs) onTabs(answer);
-    if (link.kind === "character") showBanner(`made ${link.label}; it is in the catalog`);
+    if (link.kind === "character") showBanner.done(`made ${link.label}; it is in the catalog`);
     else if (thenOpen && onOpenTab) onOpenTab(link.tab);
-    else showBanner(`wrote ${link.label}; they wait in generate`);
+    else showBanner.done(`wrote ${link.label}; they wait in generate`);
   };
   const giveColours = (scope) => {
     const colours = paletteOf(docRef.current, scope);
@@ -333,11 +333,11 @@ export function BoardPlace({ onGenerate, handoffNote, tabs = null, workflows = [
     const from = colours.length ? Promise.resolve(colours)
       : Promise.all(pictures.slice(0, 4).map((p) => coloursOf(pictureUrl(p, 200)))).then((all) => [...new Set(all.flat())].slice(0, 16));
     from.then((list) => {
-      if (!list.length) { showBanner("there are no colours here: add a swatch or a picture", true); return; }
+      if (!list.length) { showBanner.error("there are no colours here: add a swatch or a picture"); return; }
       const link = handPalette(tabs, list);
       keepMade(scope.owners, link);
       showBanner(`${list.length} colours are the palette of generate's tab ${link.tab} now, switched on`);
-    }).catch((e) => showBanner(e, true));
+    }).catch((e) => showBanner.error(e));
   };
   // "describe the pictures": what the describe pipeline sees, as a note under each picture.
   const describeAll = (scope) => {
@@ -346,7 +346,7 @@ export function BoardPlace({ onGenerate, handoffNote, tabs = null, workflows = [
       const notes = pictures.filter((p) => said[p.id]).map((p) => ({ id: newId(), kind: "note", x: p.x, y: p.y + p.h + 28,
         w: Math.max(220, p.w), h: 140, text: said[p.id] }));
       if (notes.length) change((d) => ({ ...d, items: regroup([...d.items, ...notes]) }));
-    }).catch((e) => { if (!e.cancelled) showBanner(e, true); });
+    }).catch((e) => { if (!e.cancelled) showBanner.error(e); });
   };
   // "start from a sentence": the writer's notes three to a row, its palette under them, all selected.
   const started = ({ notes, colours }) => {

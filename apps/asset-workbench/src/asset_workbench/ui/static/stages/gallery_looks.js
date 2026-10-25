@@ -39,8 +39,8 @@ export function useLooks(onMarks) {
     setLooks(data.looks);
     if (data.images && data.images.length && onMarks) onMarks(data.images);
     const n = data.untagged ? data.untagged.length : 0;
-    if (n) showBanner(`${plural(n, "render")} not tagged with ${n === 1 ? "its" : "their"} look: ${
-      n === 1 ? "it has" : "they have"} the most tags allowed already`, true);
+    if (n) showBanner.error(`${plural(n, "render")} not tagged with ${n === 1 ? "its" : "their"} look: ${
+      n === 1 ? "it has" : "they have"} the most tags allowed already`);
   };
   // `add` files the renders under the looks already made instead of grouping afresh.
   const group = (ids, add = false) => {
@@ -48,11 +48,11 @@ export function useLooks(onMarks) {
     return track(add ? "adding to the looks" : "grouping by look",
       (id) => api.gallery.group({ ids, workflow: pick.workflow || null, add }, id), { stage: "looks" })
       .then((data) => { if (!data.cancelled) took(data); })
-      .catch((e) => { if (!e.cancelled) showBanner(e, true); })
+      .catch((e) => { if (!e.cancelled) showBanner.error(e); })
       .finally(() => setRunning(false));
   };
-  const merge = (from, into) => api.gallery.merge(from, into).then(took).catch((e) => showBanner(e, true));
-  const rename = (at, tag) => api.gallery.rename(at, tag).then(took).catch((e) => showBanner(e, true));
+  const merge = (from, into) => api.gallery.merge(from, into).then(took).catch((e) => showBanner.error(e));
+  const rename = (at, tag) => api.gallery.rename(at, tag).then(took).catch((e) => showBanner.error(e));
   const progress = job && job.running
     ? jobLine(job) : "";
   return { looks, pick, running, progress, group, merge, rename, stop: () => cancel() };

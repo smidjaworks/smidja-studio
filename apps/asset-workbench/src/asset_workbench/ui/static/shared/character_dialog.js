@@ -53,7 +53,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
         const text = (data.items || []).map((item) => item.text).filter(Boolean).join(" ").trim();
         setDescription(text || String(data.raw || "").trim());
       })
-      .catch((e) => { if (!e.cancelled) showBanner(e, true); })
+      .catch((e) => { if (!e.cancelled) showBanner.error(e); })
       .finally(() => setDescribing(false));
   };
 

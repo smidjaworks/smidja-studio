@@ -63,7 +63,7 @@ export function FolderField({
         setParent(payload.parent);
         setEntries(payload.entries);
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
 
   return html`<div class="exp-folder">
     <label class="field"><span>${label}</span>

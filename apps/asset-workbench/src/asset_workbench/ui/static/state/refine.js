@@ -94,12 +94,17 @@ export function RefineProvider({ children }) {
   const { jobs } = useJobs();
   const sessions = useRef([]);
   const [, tick] = useState(0);
-  // How to close the toast the last loop that ended unwatched put up.
+  // How to close the toast the last loop that ended unwatched put up; it is one keyed toast,
+  // so the next loop's news takes its place.
   const notice = useRef(null);
   const showBanner = useBanner();
   const setNotice = (next) => {
-    if (notice.current) notice.current();
-    notice.current = next && showBanner(next.text, { ms: NOTICE_MS, action: { label: "show", onClick: () => show(next.id) } });
+    if (!next) {
+      if (notice.current) notice.current();
+      notice.current = null;
+      return;
+    }
+    notice.current = showBanner.info(next.text, { key: "refine-notice", ms: NOTICE_MS, action: { label: "show", onClick: () => show(next.id) } });
   };
   const opener = useRef(null);
   const followed = useRef(new Map()); // job id -> how to settle its tracked promise
@@ -192,7 +197,7 @@ export function RefineProvider({ children }) {
 
   const stop = (s) => {
     update(s, { stopped: true });
-    if (!s.local) api.refine.stop(s.id).then(load).catch((e) => showBanner(e, true));
+    if (!s.local) api.refine.stop(s.id).then(load).catch((e) => showBanner.error(e));
   };
 
   // Ask the writer again for a round, with the keep list as it is now.
@@ -219,7 +224,7 @@ export function RefineProvider({ children }) {
   };
   const discard = (s) => {
     update(s, { unseen: false });
-    api.refine.discard(s.id).then((server) => { absorb(s, server); tick((n) => n + 1); }).catch((e) => showBanner(e, true));
+    api.refine.discard(s.id).then((server) => { absorb(s, server); tick((n) => n + 1); }).catch((e) => showBanner.error(e));
   };
 
   // The loop for a prompt, if there is one. Labels are nearly always unique; when they are not,

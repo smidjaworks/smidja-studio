@@ -30,14 +30,14 @@ export function RemoveSheet({ sets, onClose, onDone }) {
   const showBanner = useBanner();
   const key = sets.map((s) => `${s.project || ""}/${s.name}`).join("\n");
   const [found] = useAnswer(() => Promise.all(sets.map(footprint)), [key],
-    { onError: (e) => { showBanner(e, true); onClose(); } });
+    { onError: (e) => { showBanner.error(e); onClose(); } });
 
   const remove = async () => {
     const results = [];
     try {
       for (const set of sets) results.push(await removeOne(set));
     } catch (e) {
-      showBanner(e, true);
+      showBanner.error(e);
     }
     // Whatever went is gone even when a later one failed, so the page hears of it either way.
     if (results.length) onDone(results);

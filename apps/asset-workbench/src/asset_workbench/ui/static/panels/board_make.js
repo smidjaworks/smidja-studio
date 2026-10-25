@@ -197,7 +197,7 @@ export function CharacterDialog({ doc, scope, onMade, onClose }) {
     setDescribing(true);
     describePictures(track, pictures.filter((p) => p.id === portrait))
       .then((said) => { if (said[portrait]) setLook((l) => (l.trim() ? l.trim() + "\n\n" : "") + said[portrait]); })
-      .catch((e) => { if (!e.cancelled) showBanner(e, true); })
+      .catch((e) => { if (!e.cancelled) showBanner.error(e); })
       .finally(() => setDescribing(false));
   };
   const submit = () => {

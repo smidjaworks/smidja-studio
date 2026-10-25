@@ -43,13 +43,13 @@ export function SourcesPanel({ adding: startAdding = false, onChanged, onBusy })
   const folder = useFolder("folder");
   const { busy, run } = useAction();
 
-  useEffect(() => { api.sources.list().then(setListing).catch((e) => showBanner(e, true)); }, []);
+  useEffect(() => { api.sources.list().then(setListing).catch((e) => showBanner.error(e)); }, []);
   useEffect(() => { if (adding) folder.browse(); }, [adding]);
   useEffect(() => { onBusy && onBusy(busy); }, [busy]);
 
   const changed = (answer) => { setListing(answer); onChanged && onChanged(); };
   const add = () => run(() => api.sources.add(folder.path), { onDone: (answer) => { changed(answer); setAdding(false); } });
-  const remove = (id) => api.sources.remove(id).then(changed).catch((e) => { showBanner(e, true); return false; });
+  const remove = (id) => api.sources.remove(id).then(changed).catch((e) => { showBanner.error(e); return false; });
 
   return html`<div class="src-body">
     <p class="hint">The folders this game reads. The main folder keeps the game's prompts, renders, library and

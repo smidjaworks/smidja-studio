@@ -73,7 +73,7 @@ export function PaletteButton({ value, onChange, hasSlot, pictures }) {
     setChoosing(false);
     api.generate.paletteFrom(id, 5)
       .then((d) => set({ on: true, colors: d.colors }))
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   };
 
   const live = value.on && value.colors.length > 0;

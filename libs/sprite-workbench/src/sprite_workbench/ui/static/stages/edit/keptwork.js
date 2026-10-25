@@ -39,7 +39,7 @@ export function useKeptWork({ store, folder, stage, setBusy, setSaved, showBanne
           f.thumb = thumbOf(f);
         }
         if (found.set_aside.length) {
-          showBanner(`kept work on ${plural(found.set_aside.length, "frame")} not put back: the frame changed since (${found.set_aside.join(", ")})`, true);
+          showBanner.error(`kept work on ${plural(found.set_aside.length, "frame")} not put back: the frame changed since (${found.set_aside.join(", ")})`);
         }
         if (found.at) {
           store.keptAt = found.at;
@@ -54,7 +54,7 @@ export function useKeptWork({ store, folder, stage, setBusy, setSaved, showBanne
       })
       .catch((error) => {
         store.restored = false;
-        showBanner(error, true);
+        showBanner.error(error);
       })
       .finally(() => setBusy(false));
   }, []);

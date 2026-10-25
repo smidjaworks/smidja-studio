@@ -211,7 +211,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
         setPosition(0);
       } catch (error) {
         setPlan(null);
-        showBanner(error, true);
+        showBanner.error(error);
       }
     },
     { initial: true }
@@ -251,7 +251,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   const base = baseOf(knobs, sheet.count);
   const toggle = (src) => {
     const now = base.includes(src) ? base.filter((f) => f !== src) : [...base, src].sort((a, b) => a - b);
-    if (!now.length) { showBanner("an animation plays at least one frame", true); return; }
+    if (!now.length) { showBanner.error("an animation plays at least one frame"); return; }
     history.record(before());
     changed();
     const next = { ...knobs, frames: now.length === sheet.count ? [] : now };
@@ -286,15 +286,15 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
       showBanner(`"${data.name}" saved on ${folderName(data.sheet)}`);
       onStored(data.animations, data.name);
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     }
   };
   const writeFile = async () => {
     try {
       const data = await api.animate.export({ name: item.name, knobs: payload(pickFile(knobs)) });
-      showBanner(`written to ${data.output}` + (data.note ? ` (${data.note})` : ""));
+      showBanner.done(`written to ${data.output}` + (data.note ? ` (${data.note})` : ""));
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     }
   };
   const remove = async () => {
@@ -306,7 +306,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
       live.current.dirty = false;
       onRemoved(data.animations);
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     }
   };
 
@@ -436,7 +436,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
       setSheet(data);
       setChosen((now) => (now && (now === "+new" || data.animations.some((a) => a.name === now))
         ? now : data.animations.length ? data.animations[0].name : "+new"));
-    }).catch((error) => showBanner(error, true));
+    }).catch((error) => showBanner.error(error));
     return () => { live = false; };
   }, [version]);
 

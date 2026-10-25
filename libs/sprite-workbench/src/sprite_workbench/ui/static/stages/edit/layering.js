@@ -55,7 +55,7 @@ export function makeLayering(env) {
 
   function full() {
     if (layout.layers.length < MAX_LAYERS) return false;
-    showBanner(`a set holds ${MAX_LAYERS} layers at most`, true);
+    showBanner.error(`a set holds ${MAX_LAYERS} layers at most`);
     return true;
   }
 
@@ -130,7 +130,7 @@ export function makeLayering(env) {
     const slot = slotOf(layout, id);
     if (!slot) return;
     if (!canRemove(layout, id)) {
-      showBanner(`the set keeps one ${slot.kind === "mask" ? "mask" : "paint layer"} at least`, true);
+      showBanner.error(`the set keeps one ${slot.kind === "mask" ? "mask" : "paint layer"} at least`);
       return;
     }
     const data = new Map();
@@ -144,7 +144,7 @@ export function makeLayering(env) {
     const upper = slotOf(layout, id);
     const lower = upper && mergeTarget(layout, id);
     if (!lower) {
-      showBanner("merge down takes two shown layers of one kind", true);
+      showBanner.error("merge down takes two shown layers of one kind");
       return;
     }
     await loadAll();

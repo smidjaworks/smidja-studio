@@ -38,7 +38,7 @@ export function SweepPanel({ pipeline, renders, unit = "images", disabled, onSwe
   const [open, setOpen] = useState(false);
   const [fields] = useAnswer(() => (open && pipeline
     ? api.generate.params(pipeline).then((d) => d.fields.filter((f) => sweepable(f) && !SEEDS.has(f.widget)))
-    : null), [open, pipeline], { initial: [], onError: (e) => showBanner(e, true) });
+    : null), [open, pipeline], { initial: [], onError: (e) => showBanner.error(e) });
   const [axes, setAxes] = useState([{ key: "", text: "" }]);
 
   const byKey = Object.fromEntries(fields.map((f) => [keyOf(f), f]));

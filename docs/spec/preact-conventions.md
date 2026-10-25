@@ -188,10 +188,12 @@ held by a provider mounted once at the root in `app.js`
 (`<${BannerProvider}><${ProgressProvider}><${App}/>`), and reached anywhere
 through a hook.
 
-- **`useBanner()`** returns `showBanner(textOrError)`. An `Error` shows its
-  message and styles as an error and lingers longer; a string is news. This is
-  the one way the page reports anything — a refused save, a bad value, a
-  finished write. Never fail silently.
+- **`useBanner()`** returns the toaster, `showBanner`: say the kind,
+  `showBanner.done(text)` for a finished write, `.error(textOrError)` for a
+  refused save or a bad value (it stays until closed), `.warn` and `.info`.
+  Each takes `ToastOptions` (`action`, `sticky`, `ms`, `key`) and answers a
+  function that closes the toast. This is the one way the page reports
+  anything. Never fail silently.
 - **`useProgress()`** returns `track(label, (id) => api.call(..., id))` for the
   requests that take a while (opening a project, decoding a video). It sends the
   progress id to the server, polls `/progress/{id}` every 250ms until the

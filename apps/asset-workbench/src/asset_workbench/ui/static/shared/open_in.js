@@ -93,8 +93,8 @@ export function OpenIn({ target, label = "open in another program", wide = false
     rememberEditor(id);
     api.editors
       .open({ editor: id, ...target })
-      .then((answer) => showBanner(`opened a copy in ${answer.editor}`))
-      .catch((error) => showBanner(error, true));
+      .then((answer) => showBanner.done(`opened a copy in ${answer.editor}`))
+      .catch((error) => showBanner.error(error));
   };
 
   // A click or double click here is about the editor, not the tile or frame under it.

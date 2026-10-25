@@ -97,7 +97,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
   const [choosing, setChoosing] = useState(false);
 
   const load = () =>
-    api.generate.workflows().then((d) => setWorkflows(d.workflows)).catch((e) => showBanner(e, true));
+    api.generate.workflows().then((d) => setWorkflows(d.workflows)).catch((e) => showBanner.error(e));
   useEffect(() => { load(); }, [selected, choosing]);
 
   // With nothing chosen the dialog is the only thing to do, so open it.
@@ -116,13 +116,13 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
     window.open(comfyHost, "_blank", "noopener");
     const path = current?.path;
     if (!path) {
-      showBanner("opened ComfyUI");
+      showBanner.done("opened ComfyUI");
       return;
     }
     if (await copyText(path)) {
-      showBanner("opened ComfyUI — preset path copied; load it with Workflow › Open or by dragging the file in");
+      showBanner.done("opened ComfyUI — preset path copied; load it with Workflow › Open or by dragging the file in");
     } else {
-      showBanner(`opened ComfyUI — load this preset: ${path}`);
+      showBanner.done(`opened ComfyUI — load this preset: ${path}`);
     }
   };
 

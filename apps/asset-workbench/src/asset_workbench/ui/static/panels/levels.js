@@ -71,7 +71,7 @@ function NewLevel({ presets, onMade, onClose }) {
     setBusy(true);
     api.levels.make({ name: d.name.trim(), kind: d.kind, preset_id: d.preset_id || null, w: Number(d.w), h: Number(d.h), tile: Number(d.tile) })
       .then((made) => onMade(made.area_id))
-      .catch((error) => { setBusy(false); showBanner(error, true); });
+      .catch((error) => { setBusy(false); showBanner.error(error); });
   };
   const options = [{ value: "", label: "none" }, ...presets.map((p) => ({ value: p.id, label: p.name, detail: plural(p.layers, "layer") }))];
   return html`<${Dialog} label="new level" size="small" onClose=${onClose} locked=${busy}>
@@ -104,7 +104,7 @@ export function LevelsPlace({ version, onChanged }) {
   const open = useHashParam("level");
   const [making, setMaking] = useState(false);
   const [removing, setRemoving] = useState(null);
-  const [data, , load] = useAnswer(() => (open ? null : api.levels.overview()), [version, open], { onError: (e) => showBanner(e, true) });
+  const [data, , load] = useAnswer(() => (open ? null : api.levels.overview()), [version, open], { onError: (e) => showBanner.error(e) });
   const go = (areaId) => setHashParams({ level: areaId }, { push: true });
 
   if (open) return html`<${LevelEditor} key=${open} areaId=${open} version=${version} onChanged=${onChanged}
@@ -131,8 +131,8 @@ export function LevelsPlace({ version, onChanged }) {
     ${removing && html`<${RemoveDialog} what=${removing.area.name} kind="level" goes=${goesWith(removing)}
       stays="The pictures in the library stay, and so does a scene already exported to the Godot game."
       onConfirm=${() => api.catalog.areas.remove(removing.area.id)
-        .then(() => { showBanner(`removed ${removing.area.name}`); load(); onChanged(); })
-        .catch((e) => { showBanner(e, true); return false; })}
+        .then(() => { showBanner.done(`removed ${removing.area.name}`); load(); onChanged(); })
+        .catch((e) => { showBanner.error(e); return false; })}
       onClose=${() => setRemoving(null)} />`}
     ${making && html`<${NewLevel} presets=${data.presets} onClose=${() => setMaking(false)}
       onMade=${(areaId) => { setMaking(false); onChanged(); go(areaId); }} />`}

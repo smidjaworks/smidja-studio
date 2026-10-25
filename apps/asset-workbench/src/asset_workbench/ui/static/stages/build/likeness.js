@@ -45,7 +45,7 @@ export function useLikeness(set) {
         setFine([]);
         setFilter(data.odd.length ? "odd" : "all");
       })
-      .catch((e) => { if (!e.cancelled) showBanner(e, true); })
+      .catch((e) => { if (!e.cancelled) showBanner.error(e); })
       .finally(() => setRunning(false));
   };
 

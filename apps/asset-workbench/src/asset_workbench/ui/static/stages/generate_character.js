@@ -17,7 +17,7 @@ import { useAnswer } from "../lib/hooks.js";
 // The characters of the catalog with what the bar needs of each; none while it is empty or unread.
 export function useCharacters() {
   const showBanner = useBanner();
-  const [characters] = useAnswer(() => api.catalog.read().then((d) => d.characters), [], { initial: [], onError: (e) => showBanner(e, true) });
+  const [characters] = useAnswer(() => api.catalog.read().then((d) => d.characters), [], { initial: [], onError: (e) => showBanner.error(e) });
   return characters;
 }
 

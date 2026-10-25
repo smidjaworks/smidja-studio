@@ -17,6 +17,8 @@ const ASK_MS = 4000;
 // One missed ask is noise (a reload, a slow request); this many in a row is a server gone.
 const DOWN_AFTER = 2;
 
+const TOAST_KEY = "server-health";
+
 export const DOWN_TEXT = "The workbench server is not answering. Start it again; the page picks up where it was.";
 
 export function ServerHealthProvider({ children }) {
@@ -24,8 +26,8 @@ export function ServerHealthProvider({ children }) {
   const [asked, setAsked] = useState(0); // counts asks, so a failed one still sets the next
   const misses = useRef(0);
   const asking = useRef(false);
-  // The open toast's close, while the server is down and the toast is up.
-  const closeToast = useRef(null);
+  // Whether the down toast is up; the toast is keyed, so "answers again" takes its place.
+  const toastUp = useRef(false);
   const down = misses.current >= DOWN_AFTER;
 
   const check = useCallback(async () => {
@@ -37,9 +39,8 @@ export function ServerHealthProvider({ children }) {
         new Promise((_, reject) => setTimeout(() => reject(new Error("no answer")), ASK_MS)),
       ]);
       if (misses.current >= DOWN_AFTER) {
-        if (closeToast.current) closeToast.current();
-        closeToast.current = null;
-        showBanner("The workbench server answers again.", { kind: "done" });
+        toastUp.current = false;
+        showBanner.done("The workbench server answers again.", { key: TOAST_KEY });
       }
       misses.current = 0;
     } catch {
@@ -52,9 +53,10 @@ export function ServerHealthProvider({ children }) {
   }, []);
 
   // "check again" closes the toast with its click; it opens again if the server still does not answer.
-  const again = () => { closeToast.current = null; check().then(() => { if (misses.current >= DOWN_AFTER && !closeToast.current) warn(); }); };
+  const again = () => { toastUp.current = false; check().then(() => { if (misses.current >= DOWN_AFTER && !toastUp.current) warn(); }); };
   function warn() {
-    closeToast.current = showBanner(DOWN_TEXT, { kind: "error", sticky: true, action: { label: "check again", onClick: again } });
+    toastUp.current = true;
+    showBanner.error(DOWN_TEXT, { key: TOAST_KEY, action: { label: "check again", onClick: again } });
   }
 
   useEffect(() => {

@@ -32,7 +32,7 @@ export function makeActions(env) {
       }
       finishOps(changed);
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     } finally {
       setBusy(false);
     }
@@ -46,7 +46,7 @@ export function makeActions(env) {
       await keepWork();
       await onDerive({ ...body, frames: exportStore(store), revision: stage.revision });
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     } finally {
       setBusy(false);
     }
@@ -70,9 +70,9 @@ export function makeActions(env) {
     ].join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      showBanner(`copied the size report (${rows.length} rows)`);
+      showBanner.done(`copied the size report (${rows.length} rows)`);
     } catch (error) {
-      showBanner("could not copy the report: " + (error.message || error), true);
+      showBanner.error("could not copy the report: " + (error.message || error));
     }
   }
 

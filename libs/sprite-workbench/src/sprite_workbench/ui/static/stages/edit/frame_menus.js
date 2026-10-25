@@ -115,9 +115,9 @@ export function makeMenus(env) {
         blob = await (await fetch(api.edit.sourceUrl(index, null, store.revision))).blob();
       }
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      showBanner(`copied frame ${index + 1} as a PNG`);
+      showBanner.done(`copied frame ${index + 1} as a PNG`);
     } catch (error) {
-      showBanner("could not copy the frame: " + (error.message || error), true);
+      showBanner.error("could not copy the frame: " + (error.message || error));
     }
   }
 
@@ -170,7 +170,7 @@ export function makeMenus(env) {
       const data = await api.edit.save(exportStore(store), size, stage.revision, anchorBody);
       store.anchored = !marks.isEmpty(held);
       const sized = data.resize ? `, at ${data.resize.to[0]}×${data.resize.to[1]} (${data.resize.resample_used})` : "";
-      showBanner(
+      showBanner.done(
         `written to ${data.output} (${data.written} images, ${data.keyed} keyed, ` +
           `${data.edited} edited by hand, ${pct(data.cleared)} cleared${sized})` +
           (data.resize && data.resize.note ? `. ${data.resize.note}` : "")
@@ -180,7 +180,7 @@ export function makeMenus(env) {
       if (onSaved) onSaved();
       return true;
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
       return false;
     } finally {
       setBusy(false);

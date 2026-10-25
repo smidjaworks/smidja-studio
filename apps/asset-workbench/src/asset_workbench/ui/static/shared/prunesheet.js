@@ -30,7 +30,7 @@ export function PruneSheet({ project, onClose, onDone }) {
         setPlan(found.rules);
         setOff(new Set(found.rules.filter((r) => !r.default).map((r) => r.id)));
       })
-      .catch((e) => { if (current) { showBanner(e, true); onClose(); } });
+      .catch((e) => { if (current) { showBanner.error(e); onClose(); } });
     return () => { current = false; };
   }, [project]);
 
@@ -47,7 +47,7 @@ export function PruneSheet({ project, onClose, onDone }) {
         const items = ticked.flatMap((r) => r.items.map((i) => ({ project: i.project, rule: r.id, key: i.key })));
         onDone(await api.disk.prune(items));
       } catch (e) {
-        showBanner(e, true);
+        showBanner.error(e);
       }
     });
 

@@ -41,17 +41,17 @@ export function CopyFromGame({ kind, onCopied, onClose }) {
       const others = d.entries.filter((e) => !e.is_active);
       setGames(others);
       if (others.length) setGame(others[0].id);
-    }).catch((e) => showBanner(e, true));
+    }).catch((e) => showBanner.error(e));
   }, []);
   const [found] = useAnswer(() => game && how.ask(game, query.trim()), [game, query],
-    { delay: 200, onError: (e) => showBanner(e, true), empty: null });
+    { delay: 200, onError: (e) => showBanner.error(e), empty: null });
   useEffect(() => setChosen(new Set()), [game]);
 
   const entries = found ? found.entries : [];
   const toggle = (id) => setChosen((was) => { const next = new Set(was); next.has(id) ? next.delete(id) : next.add(id); return next; });
   const copy = () => run(() => how.copy(game, [...chosen]), {
     onDone: () => {
-      showBanner(`copied ${plural(chosen.size, how.noun)}`);
+      showBanner.done(`copied ${plural(chosen.size, how.noun)}`);
       onCopied && onCopied();
       onClose();
     },

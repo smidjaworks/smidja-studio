@@ -118,7 +118,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
       const data = await api.pick.group(next);
       setFrames(data.frames);
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     }
   }, { key: "pick.knobs" });
 
@@ -151,7 +151,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
           /* storage can be blocked; the picking matters more */
         }
       })
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
   }, []);
 
   useEffect(() => {
@@ -286,13 +286,13 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
   const save = async () => {
     try {
       const data = await api.pick.save([...selected].sort((a, b) => a - b));
-      showBanner(`written to ${data.output} (${data.written} frames)`);
+      showBanner.done(`written to ${data.output} (${data.written} frames)`);
       // Edit opens on its normalise dialog once, for the picks just saved.
       remember("size.arm", { armed: normaliseOnSave && offIndices.length > 0 });
       if (onSaved) onSaved();
       if (onContinue) onContinue();
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     }
   };
 

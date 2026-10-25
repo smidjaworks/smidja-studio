@@ -369,9 +369,9 @@ export function ProgressProvider({ children }) {
     if (!current || !current.running) return;
     if (current.render) {
       if (current.queued) {
-        api.renders.remove(current.id).then(adopt).catch((e) => showBanner(e, true));
+        api.renders.remove(current.id).then(adopt).catch((e) => showBanner.error(e));
       } else {
-        api.renders.stopOne(current.id, false).catch((e) => showBanner(e, true));
+        api.renders.stopOne(current.id, false).catch((e) => showBanner.error(e));
       }
       change(current.id, (j) => ({ ...j, cancelling: true }));
       return;
@@ -381,7 +381,7 @@ export function ProgressProvider({ children }) {
       givingUp.current.get(current.id)();
       return;
     }
-    api.cancelJob(current.id).catch((e) => showBanner(e, true));
+    api.cancelJob(current.id).catch((e) => showBanner.error(e));
     change(current.id, (j) => ({ ...j, cancelling: true }));
   }, [showBanner]);
 

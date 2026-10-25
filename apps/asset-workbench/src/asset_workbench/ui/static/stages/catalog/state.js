@@ -39,7 +39,7 @@ export function useCatalog(enabled) {
   const reload = () =>
     Promise.all([api.catalog.read(), api.catalog.coverage()])
       .then(([read, covered]) => { setData(read); setMatrix(covered); })
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
 
   useEffect(() => {
     if (!enabled) return;
@@ -52,7 +52,7 @@ export function useCatalog(enabled) {
   const act = (promise, message) =>
     promise
       .then((result) => { if (message) showBanner(message); return reload().then(() => result); })
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
 
   const setTab = (name) => {
     setTabState(name);

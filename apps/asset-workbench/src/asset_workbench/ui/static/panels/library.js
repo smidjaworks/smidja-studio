@@ -140,7 +140,7 @@ function useLibraryPages(q, sort, showBanner) {
     const run = () =>
       api.library.search(q, { sort, limit: same ? Math.max(PAGE, (page.entries || []).length) : PAGE })
         .then((d) => current && setPage({ key, entries: d.entries, total: d.total }))
-        .catch((e) => { if (current) { setPage({ key, entries: [], total: 0 }); showBanner(e, true); } });
+        .catch((e) => { if (current) { setPage({ key, entries: [], total: 0 }); showBanner.error(e); } });
     const timer = setTimeout(run, same || page.key === null ? 0 : SEARCH_DELAY);
     return () => { current = false; clearTimeout(timer); };
   }, [key, tick]);
@@ -153,7 +153,7 @@ function useLibraryPages(q, sort, showBanner) {
         const held = new Set(now.entries.map((e) => e.id));
         return { ...now, entries: [...now.entries, ...d.entries.filter((e) => !held.has(e.id))], total: d.total };
       }))
-      .catch((e) => showBanner(e, true))
+      .catch((e) => showBanner.error(e))
       .finally(() => { asking.current = false; });
   };
   const setEntries = (change) =>
@@ -173,7 +173,7 @@ const NO_FACETS = { total: 0, kinds: {}, projects: [], tags: [], missing: 0, mat
 
 export function LibraryView({ game, onOpenSet, onOpenRenders }) {
   const showBanner = useBanner();
-  const fail = (e) => showBanner(e, true);
+  const fail = (e) => showBanner.error(e);
   // The filters and the open image are kept in the address (?kind=&q=&sort=&missing=1&item=<id>),
   // so a reload or a pasted link brings the same view back.
   const asked = hashParams();
@@ -264,7 +264,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
         marked.deselect(ids);
         if (ids.includes(focus)) setFocus(null);
         pages.setEntries((now) => now.filter((e) => !ids.includes(e.id)));
-        showBanner(`removed ${plural(chosen.length, "item")} from the library`);
+        showBanner.done(`removed ${plural(chosen.length, "item")} from the library`);
         again();
         return true;
       })
@@ -277,7 +277,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
       .exportZip(chosen.map((entry) => entry.id))
       .then((blob) => {
         saveBlob(blob, "library.zip");
-        showBanner(`exported ${noun(chosen.length)} as library.zip`);
+        showBanner.done(`exported ${noun(chosen.length)} as library.zip`);
         return true;
       })
       .catch((e) => { fail(e); return false; });
@@ -285,7 +285,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
     api.library
       .exportFolder(chosen.map((entry) => entry.id), folder)
       .then((r) => {
-        showBanner(`copied ${noun(r.written)} to ${r.folder}` + (r.renamed ? ` · ${r.renamed} renumbered, the old ones kept` : ""));
+        showBanner.done(`copied ${noun(r.written)} to ${r.folder}` + (r.renamed ? ` · ${r.renamed} renumbered, the old ones kept` : ""));
         return true;
       })
       .catch((e) => { fail(e); return false; });
@@ -404,7 +404,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
     ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
       onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)} />`}
     ${assigning && html`<${AssignDialog} entry=${assigning} onClose=${() => setAssigning(null)}
-      onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${plural(slots.length, "slot")} in the catalog`); }} />`}
+      onDone=${(slots) => { setAssigning(null); showBanner.done(`assigned to ${plural(slots.length, "slot")} in the catalog`); }} />`}
     ${removing && html`<${RemoveDialog}
       what=${removing.length === 1 ? `${tileWhat(removing[0])} from the library` : `${removing.length} items from the library`}
       action=${removing.length === 1 ? "remove item" : `remove ${removing.length} items`}

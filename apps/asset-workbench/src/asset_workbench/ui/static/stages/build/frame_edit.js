@@ -56,7 +56,7 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
         setWorkflows(usable);
         if (!usable.some((w) => w.ref === workflow) && usable.length) setWorkflow(usable[0].ref);
       })
-      .catch((e) => { setWorkflows([]); onBanner(e, true); });
+      .catch((e) => { setWorkflows([]); onBanner.error(e); });
   }, []);
   useEffect(() => {
     if (!workflow) return;
@@ -158,7 +158,7 @@ function EditResults({ set, asked, taken, onClose, onMade, onBanner }) {
     setBusy(true);
     api.build.make({ render_ids: use, name: name.trim(), from_set: set, mode: clash && replace ? "replace" : "new" })
       .then(onMade)
-      .catch((e) => { setBusy(false); onBanner(e, true); });
+      .catch((e) => { setBusy(false); onBanner.error(e); });
   };
 
   return html`<${Dialog} label="edit with Qwen" size="medium" className="fedit" locked=${busy} onClose=${onClose}>

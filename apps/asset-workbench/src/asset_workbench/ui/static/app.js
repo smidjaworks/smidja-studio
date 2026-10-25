@@ -419,7 +419,7 @@ function App() {
     api.projects.open(id)
       .then((data) => landOn(data, id, null))
       .then(refreshProjects)
-      .catch((e) => showBanner(e, true))
+      .catch((e) => showBanner.error(e))
       .then(settle);
   }, [entriesLoaded, projectSettled]);
   useEffect(() => {
@@ -506,7 +506,7 @@ function App() {
   const setPipeline = (ref) => {
     setPipelineById((m) => ({ ...m, [activeId]: ref }));
     api.generate.setPipeline(ref).then(() => api.generate.tabs()).then(setGenTabs)
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
   };
 
   // The generate place's tabs, each a run setup of its own (stages/generate_tabs.js): the
@@ -531,7 +531,7 @@ function App() {
     if (step) setStage(activeId, step);
     bump();
   };
-  const tabError = (e) => showBanner(e, true);
+  const tabError = (e) => showBanner.error(e);
   const openGenTab = (id) => api.generate.openTab(id).then((d) => takeTabs(d)).catch(tabError);
   // A new tab opens on the step it needs next: a pipeline, else prompts; a copy stays where it is.
   // A duplicate's knobs were copied on the server, so the remembered choices are read again first.
@@ -539,7 +539,7 @@ function App() {
     .then((d) => loadPrefs().then(() => takeTabs(d, start === "this" ? null : opts.pipeline ? "prompts" : "pipeline")))
     .catch(tabError);
   const closeGenTab = (id) => api.generate.closeTab(id)
-    .then((d) => { takeTabs(d); showBanner("closed the tab; its renders stay in the gallery, and + new tab can reopen it"); })
+    .then((d) => { takeTabs(d); showBanner.done("closed the tab; its renders stay in the gallery, and + new tab can reopen it"); })
     .catch(tabError);
   const reopenGenTab = (id) => api.generate.reopenTab(id).then((d) => takeTabs(d)).catch(tabError);
 
@@ -560,7 +560,7 @@ function App() {
     api.projects
       .open(id)
       .then((data) => landOn(data, id, name ?? stageById[id], keepPlace))
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   }
 
   // From the library: back to the frame set an output was built from, or to the
@@ -571,7 +571,7 @@ function App() {
       .then(([, id]) =>
         api.build.open(lineage.set).then(() => api.state()).then((data) => landOn(data, id, step))
       )
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   }
 
   // The project at `path` made the open one, without leaving the place shown: the catalog's
@@ -589,7 +589,7 @@ function App() {
     api.projects
       .openPath(lineage.project_path)
       .then(([data, id]) => landOn(data, id, "gallery"))
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   }
 
   // A step of an item's history was opened (shared/history.js): go where the item is and
@@ -659,7 +659,7 @@ function App() {
         if (id === activeId) { setStudio(null); setHasFolder(false); }
         refreshProjects();
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   }
 
   // A tab keeps the place shown: every place is the open project's.
@@ -677,7 +677,7 @@ function App() {
     api.projects
       .openPath(entry.path, { label: entry.label, output_root: entry.output_root || undefined })
       .then(([data, id]) => landOn(data, id, null))
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   }
 
   const openItems = [
@@ -814,7 +814,7 @@ function App() {
       goGallery=${() => setStage(activeId, "gallery")} />`,
     gallery: () => html`<${GalleryStage} tabs=${genTabs} workflows=${workflows} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
       onCharacter=${(made) => {
-        showBanner(`made ${made.name}`);
+        showBanner.done(`made ${made.name}`);
         bump();
         showCharacter(made.id);
         catalog.setTab("characters");
@@ -823,7 +823,7 @@ function App() {
       onToPrompts=${() => setStage(activeId, "prompts")}
       onBuilt=${(result, then) => {
         const count = result.frames.length;
-        showBanner(`built ${result.name}: ${plural(count, "frame")}` +
+        showBanner.done(`built ${result.name}: ${plural(count, "frame")}` +
           (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
         bump();
         setStage(activeId, then);
@@ -990,8 +990,8 @@ function App() {
           : ""}.`}</span>
         <span class="grow"></span>
         <button class="btn filled small" title="carry on, in the order they were asked for"
-          onClick=${() => renderLine.resume().catch((e) => showBanner(e, true))}><${IconPlay} size="sm" /> resume</button>
-        <button class="btn text small" title="take them off the line" onClick=${() => renderLine.clear().catch((e) => showBanner(e, true))}>clear the line</button>
+          onClick=${() => renderLine.resume().catch((e) => showBanner.error(e))}><${IconPlay} size="sm" /> resume</button>
+        <button class="btn text small" title="take them off the line" onClick=${() => renderLine.clear().catch((e) => showBanner.error(e))}>clear the line</button>
       </div>`}
 
       <main>

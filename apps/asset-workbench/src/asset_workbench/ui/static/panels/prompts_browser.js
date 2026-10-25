@@ -66,7 +66,7 @@ export function PromptsBrowser({ revision, onChanged }) {
 
 function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
   const showBanner = useBanner();
-  const fail = (e) => showBanner(e, true);
+  const fail = (e) => showBanner.error(e);
   const [draft, setDraft] = useState(null); // the text being edited, or null
   const [gone, setGone] = useState(false); // removed: its versions are no longer asked for
   const [asking, setAsking] = useState(false);
@@ -85,7 +85,7 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
     <${PageHead} className="pdetail-head" title=${nameOf(entry)}
       hint=${`${entry.project || ""}${entry.project ? " · " : ""}saved ${savedOn(entry.created)}`}>
       <button type="button" class="icon-btn" aria-label="copy the prompt" title="copy"
-        onClick=${() => copyText(entry.prompt).then((ok) => ok && showBanner("prompt copied"))}><${IconCopy} size="md" /></button>
+        onClick=${() => copyText(entry.prompt).then((ok) => ok && showBanner.done("prompt copied"))}><${IconCopy} size="md" /></button>
       <button type="button" class="icon-btn" aria-label="edit the text" title="edit; the old text is kept as a version"
         onClick=${() => setDraft(entry.prompt)}><${IconPencil} size="md" /></button>
       <${ItemMenu} label=${"more for " + nameOf(entry)} onRemove=${() => setAsking(true)} />

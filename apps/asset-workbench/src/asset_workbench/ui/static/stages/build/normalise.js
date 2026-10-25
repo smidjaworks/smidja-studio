@@ -111,7 +111,7 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
   }, [knobs]);
 
   const [survey] = useAnswer(() => api.build.editSize({ frames: hands(), normalise: sent, revision }), [sentKey],
-    { delay: 200, onError: (error) => showBanner(error, true) });
+    { delay: 200, onError: (error) => showBanner.error(error) });
 
   // A tick says "this frame is rescaled": ticking one the band keeps forces it, unticking one
   // the band flags keeps it as it is.

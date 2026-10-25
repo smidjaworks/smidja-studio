@@ -114,7 +114,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const [picking, setPicking] = useState(null);
   // Source pictures from disk or the library, kept in the project and chosen by a `ref:` id.
   const keep = useKeptSources();
-  const showError = (e) => showBanner(e, true);
+  const showError = (e) => showBanner.error(e);
   // The names kept pictures are shown by, for the rows written from them.
   const labelsOf = (ids) => {
     const named = ids.filter(isKeptId).map((id) => [id, keep.kept[id]?.label]).filter(([, label]) => label);
@@ -137,7 +137,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     // Left for another project: the server already writes to that one, so this list stays unapplied.
     if (api.projects.opened() !== project.current) return;
     if (writingNow || synced.current === null || JSON.stringify(kept) === synced.current) return;
-    api.prompts.edit(kept, picture).catch((e) => showBanner(e, true)); // the page is gone; the toast is not
+    api.prompts.edit(kept, picture).catch((e) => showBanner.error(e)); // the page is gone; the toast is not
   }, []);
 
   useEffect(() => {
@@ -152,7 +152,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
           ? [...data.prompts, { index: first, label: offer.label, prompt: offer.prompt, axes: [], tags: [], yours: true, fresh: true }]
           : data.prompts);
         if (offer) {
-          showBanner("added the prompt from the details view; render it from its row");
+          showBanner.done("added the prompt from the details view; render it from its row");
         }
         if (data.defaults?.target_model) setTarget(data.defaults.target_model);
         if (data.request?.anchor) setAnchor(data.request.anchor);
@@ -160,7 +160,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         if (data.request?.song) setSong(data.request.song);
         if (data.request?.image) setReference(data.request.image);
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   }, []);
 
   // The target model follows the pipeline's kind until the person picks one themselves.
@@ -175,17 +175,17 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     setRevision((n) => n + 1);
     return Promise.all([api.promptLibrary.search("", { limit: 1 }), api.promptLibrary.facets()])
       .then(([found, facets]) => setSaved({ total: found.total, tags: facets.tags.map(([tag]) => tag) }))
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   };
   const loadStyles = () =>
-    api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner(e, true));
+    api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner.error(e));
   useEffect(() => { loadSaved(); loadStyles(); }, []);
 
   // The undo is a toast with the button; it and the rows it keeps go after a while, the rows
   // being only worth keeping briefly.
   useEffect(() => {
     if (!undo) return undefined;
-    const close = showBanner(undo.message, { kind: "done", ms: UNDO_MS, action: { label: "undo", onClick: undoReplace } });
+    const close = showBanner.done(undo.message, { ms: UNDO_MS, action: { label: "undo", onClick: undoReplace } });
     const t = setTimeout(() => setUndo(null), UNDO_MS);
     return () => { clearTimeout(t); close(); };
   }, [undo]);
@@ -235,7 +235,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         onChanged && onChanged();
       })
       .catch((e) => {
-        showBanner(e, true);
+        showBanner.error(e);
         setRows((rs) => rs.map((r) => (r.rewriting ? { ...r, rewriting: false } : r)));
       })
       .finally(() => setBusy(false));
@@ -282,7 +282,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         if (replacing) setUndo({ rows: previous, sync: true, message: `Replaced ${previous.length} prompts with ${data.added} clip prompts` });
         onChanged && onChanged();
       })
-      .catch((e) => showBanner(e, true))
+      .catch((e) => showBanner.error(e))
       .finally(() => setBusy(false));
   };
   // Another picture for one clip prompt; its words stay, and say what the old picture was until rewritten.
@@ -329,7 +329,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
           : { ...r, rewriting: false })));
       })
       .catch((e) => {
-        showBanner(e, true);
+        showBanner.error(e);
         setRows((rs) => rs.map((r) => (r.uid === uid ? { ...r, rewriting: false } : r)));
       })
       .finally(() => setBusy(false));
@@ -344,7 +344,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const saveRefines = (updates) => {
     const next = rows.map((r, i) => (updates.has(i) ? { ...r, refine: updates.get(i) } : r));
     setRows(next);
-    api.prompts.edit(next.filter((r) => !r.culled).map(plain), reference).catch((e) => showBanner(e, true));
+    api.prompts.edit(next.filter((r) => !r.culled).map(plain), reference).catch((e) => showBanner.error(e));
   };
   const saveRefine = (index, refine) => saveRefines(new Map([[index, refine]]));
   // A loop's rounds go onto its row as they finish, whether its panel is open or not, and when
@@ -381,7 +381,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     setRows(previous);
     // A replace changed the batch on the server; a style only changed this page's rows.
     // No picture is sent: undoing a replace does not change what the batch was made from.
-    if (undo.sync) api.prompts.edit(previous.map(plain)).catch((e) => showBanner(e, true));
+    if (undo.sync) api.prompts.edit(previous.map(plain)).catch((e) => showBanner.error(e));
   };
 
   const yoursCount = rows.filter((r) => r.yours).length;
@@ -396,7 +396,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const addPasted = (items, skipped) => {
     addOwn(items);
     setPasteOpen(false);
-    showBanner(`added ${plural(items.length, "prompt")} of your own` + (skipped ? ` · ${skipped} already there` : ""));
+    showBanner.done(`added ${plural(items.length, "prompt")} of your own` + (skipped ? ` · ${skipped} already there` : ""));
   };
   // Your own prompt becomes the anchor, so the writer can make variations of it. The old
   // anchor and rules are kept for the same one-step undo "from an image" has.
@@ -421,7 +421,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const toggle = (index, key) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r, [key]: !r[key] } : r)));
   const copyRow = (prompt) => {
-    copyText(prompt).then((ok) => ok && showBanner("prompt copied"));
+    copyText(prompt).then((ok) => ok && showBanner.done("prompt copied"));
   };
 
   // Only the kept prompts are committed; a culled one stays in the list until
@@ -438,7 +438,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         setRows(data.prompts.map((row, i) => ({ ...row, tags: tagsOf(sent[i] || {}), rid: (sent[i] || {}).rid })));
         onChanged && onChanged();
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
 
   // Render from the list: one row, or all that are behind their renders.
   const rr = useRowRender({ rows, apply, onChanged });
@@ -466,13 +466,13 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         parent_id: row.from_library || null })))
       .then((r) => {
         const n = r.added.length;
-        showBanner(
+        showBanner.done(
           `saved ${plural(n, "prompt")} to the library` +
             (r.already ? ` · ${r.already} already there` : "")
         );
         return loadSaved();
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
 
   // Rows are keyed by their index, and removing one leaves a gap, so a new one
   // takes the next number above the highest rather than the row count.
@@ -485,7 +485,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const editing = rows.map((r, i) => (r.editing ? i : -1)).filter((i) => i >= 0);
   const replaceSaved = (entry) => editing.length === 1 && editRow(editing[0], entry.prompt, entry.lyrics ? { lyrics: entry.lyrics } : {});
   const untagSaved = (entry, tag) =>
-    api.promptLibrary.tag(entry.id, { remove_tags: [tag] }).then(loadSaved).catch((e) => showBanner(e, true));
+    api.promptLibrary.tag(entry.id, { remove_tags: [tag] }).then(loadSaved).catch((e) => showBanner.error(e));
   // Tags offered when typing one: those in the library and those on this batch.
   const knownTags = [...new Set([...saved.tags, ...rows.flatMap(tagsOf)])];
   const saveStyle = (name) =>
@@ -495,10 +495,10 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         showBanner(r.replaced ? `replaced the style “${r.style.name}”` : `saved the style “${r.style.name}”`);
         return loadStyles().then(() => true);
       })
-      .catch((e) => { showBanner(e, true); return false; });
+      .catch((e) => { showBanner.error(e); return false; });
   const addToRules = (style) => {
     setRules((now) => (now.includes(style.line) ? now : now.trim() ? `${now.trimEnd()}\n${style.line}` : style.line));
-    showBanner(`added “${style.name}” to the rules; the next prompts written follow it`);
+    showBanner.done(`added “${style.name}” to the rules; the next prompts written follow it`);
   };
   // Every prompt not culled gets the style's line after it; one that already says it is left alone.
   const appendToAll = (style) => {
@@ -513,9 +513,9 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     setUndo({ rows: previous, sync: false, message: `Added “${style.name}” to ${plural(changed, "prompt")}` });
   };
   const removeStyle = (style) =>
-    api.promptLibrary.removeStyle(style.id).then(loadStyles).catch((e) => showBanner(e, true));
+    api.promptLibrary.removeStyle(style.id).then(loadStyles).catch((e) => showBanner.error(e));
   const removeSaved = (entry) =>
-    api.promptLibrary.remove(entry.id).then(loadSaved).catch((e) => showBanner(e, true));
+    api.promptLibrary.remove(entry.id).then(loadSaved).catch((e) => showBanner.error(e));
 
   // Lines the model read off a picture: the subject lines go to the anchor, the
   // way-it-is-drawn lines to the rules. Adding keeps what was written; the previous
@@ -529,7 +529,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     if (forRules.length) setRules([rules.trim(), ...forRules].filter(Boolean).join("\n"));
     if (source.image) { setReference(source.image); setReferenceGone(false); }
     setFromPrompt(null);
-    showBanner(`inserted ${forAnchor.length + forRules.length} lines from ${source.name}`);
+    showBanner.done(`inserted ${forAnchor.length + forRules.length} lines from ${source.name}`);
   };
   const undoDescribe = () => {
     setAnchor(describeUndo.anchor);
@@ -542,15 +542,15 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const save = () =>
     apply()
       .then(() => api.prompts.save())
-      .then((r) => { showBanner(`saved to ${r.output}`); onContinue && onContinue(); })
-      .catch((e) => showBanner(e, true));
+      .then((r) => { showBanner.done(`saved to ${r.output}`); onContinue && onContinue(); })
+      .catch((e) => showBanner.error(e));
 
   // Edits are applied first so the file is what the page shows, not the last save.
   const exportFile = () =>
     apply()
       .then(() => api.prompts.exportFile())
-      .then((blob) => { saveBlob(blob, "prompts.json"); showBanner("exported prompts.json"); })
-      .catch((e) => showBanner(e, true));
+      .then((blob) => { saveBlob(blob, "prompts.json"); showBanner.done("exported prompts.json"); })
+      .catch((e) => showBanner.error(e));
 
   return html`
     <div class="stage prompts-stage">
@@ -850,12 +850,12 @@ function CopyToTab({ tabs, workflows, prompts, onDone }) {
   const copy = (prompts) => prompts.map(({ prompt, label, axes, lyrics, source }) => ({ prompt, label, axes, lyrics, source }));
   const pick = (id) => {
     if (id === "new") {
-      api.generate.newTab("blank", { prompts: copy(prompts) }).then((d) => onDone(d, "pipeline")).catch((e) => showBanner(e, true));
+      api.generate.newTab("blank", { prompts: copy(prompts) }).then((d) => onDone(d, "pipeline")).catch((e) => showBanner.error(e));
       return;
     }
     api.generate.copyPrompts(id, copy(prompts))
-      .then((d) => { onDone(d); showBanner(`copied ${plural(n, "prompt")} to ${names[id].name}`); })
-      .catch((e) => showBanner(e, true));
+      .then((d) => { onDone(d); showBanner.done(`copied ${plural(n, "prompt")} to ${names[id].name}`); })
+      .catch((e) => showBanner.error(e));
   };
   return html`<${MenuButton} title=${`copy ${n < 1 ? "the" : "these " + n} prompts to another tab`} disabled=${n === 0}
     label=${html`copy to tab <${IconChevronDown} size="sm" />`} items=${items} onPick=${pick} />`;
