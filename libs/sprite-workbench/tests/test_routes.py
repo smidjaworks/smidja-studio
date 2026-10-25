@@ -525,3 +525,15 @@ def test_the_edit_work_is_kept_and_read_back(site):
 
     status, payload = post(base, "/edit/work", {"frames": {"0": {"mask": "nope"}}, "revision": revision})
     assert status == 400 and "mask for frame 0" in payload["error"]
+
+
+def test_a_save_takes_a_layer_stack_as_well_as_the_first_format(site):
+    base, workbench, out = site
+    size = Image.open(workbench.edit.paths[0]).size
+    gone = layer_png(size, {})  # a mask with nothing kept: the frame is cleared
+    stack = {"source": None, "layers": [{"id": "mask", "kind": "mask", "png": gone}]}
+
+    status, payload = post(base, "/edit/save", {"frames": {"0": stack}})
+
+    assert status == 200 and payload["edited"] == 1
+    assert payload["cleared"] > 0

@@ -28,6 +28,7 @@ import base64
 import binascii
 import hashlib
 import json
+import re
 import shutil
 import threading
 from collections import OrderedDict
@@ -54,7 +55,9 @@ from frame_picker.images import find_images
 from PIL import Image
 
 from . import anchors as anchor_marks
+from . import layers as layer_kinds
 from . import work as kept_work
+from .layers import Layer
 from .outputs import drop_stale, images_in
 from .positions import at
 from .pack import _whole
@@ -68,7 +71,11 @@ KEYED_CACHE = 32
 LAYER_PREFIX = "data:image/png;base64,"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 PREVIOUS = ".previous"  # the cutouts a save replaced, beside the new ones
-MAX_LAYER = 16 << 20  # characters of data URL; a full-HD RGBA layer is a few MB
+MAX_LAYER = 16 << 20
+MAX_LAYERS = 16
+LAYER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+# What a frame's source can be made by: the key is the one frame operation there is.
+SOURCE_OPS = ("remove-background",)  # characters of data URL; a full-HD RGBA layer is a few MB
 
 RGB = tuple[int, int, int]
 
@@ -181,13 +188,16 @@ def edit_settings(knobs: dict) -> EditSettings:
 
 @dataclass(frozen=True)
 class FrameEdits:
-    """What the page did to one frame: the key it applied, if any, and the
-    hand work on top -- a mask (mode L, the alpha the frame ends up with) and
-    a paint layer (RGBA, composited over it)."""
+    """What the page did to one frame: the key it applied as the frame's source, if any,
+    and the stack of layers on top (see ``layers``)."""
 
     key: EditSettings | None
-    mask: Image.Image | None
-    paint: Image.Image | None
+    layers: tuple[Layer, ...] = ()
+
+    @property
+    def edited(self) -> bool:
+        """Whether there is hand work on top of the source."""
+        return bool(self.layers)
 
 
 def _hex(color: RGB) -> str:
@@ -358,11 +368,7 @@ class EditStage:
             image = self._keyed_image(index, edit.key)
         else:
             image = self._original(index)
-        if edit is not None and edit.mask is not None:
-            image.putalpha(edit.mask)
-        if edit is not None and edit.paint is not None:
-            image = Image.alpha_composite(image, edit.paint)
-        return image
+        return layer_kinds.fold(image, edit.layers) if edit is not None else image
 
     def composed_set(
         self,
@@ -392,7 +398,7 @@ class EditStage:
                 if not 0 <= index < len(self.paths):
                     raise ValueError(f"no frame {index} to key")
                 held = edits.get(index)
-                edits[index] = FrameEdits(key=settings, mask=None, paint=held.paint if held else None)
+                edits[index] = FrameEdits(key=settings, layers=layer_kinds.under_new_source(held.layers) if held else ())
         resize = resize_settings(size)
         again = normalise_settings(normalise)
         if resize is not None and again is not None:
@@ -550,9 +556,12 @@ class EditStage:
     def decode_edits(self, frames: dict | None) -> dict[int, FrameEdits]:
         """The page's per-frame edits, checked and decoded. Never writes.
 
-        ``frames`` maps a frame index to ``{"key": knobs | None, "mask":
-        data URL | None, "paint": data URL | None}``. Every complaint is a
-        ValueError naming the frame and the layer.
+        ``frames`` maps a frame index to its work: ``{"source": {"op",
+        "knobs"} | None, "layers": [{"id", "kind", "png", "visible",
+        "opacity"}]}``, or in the first format ``{"key": knobs | None,
+        "mask": data URL | None, "paint": data URL | None}`` (see
+        ``layers.upgrade``). Every complaint is a ValueError naming the frame
+        and the layer.
         """
         decoded: dict[int, FrameEdits] = {}
         for raw_index, spec in (frames or {}).items():
@@ -562,17 +571,50 @@ class EditStage:
             spec = spec or {}
             if not isinstance(spec, dict):
                 raise ValueError(f"edits for frame {index} must be an object")
-            key = edit_settings(spec["key"]) if spec.get("key") is not None else None
-            size = _frame_size(at(self.paths, index))
-            mask = paint = None
-            if spec.get("mask") is not None:
-                mask = _decode_layer(index, "mask", spec["mask"], size).getchannel("A")
-            if spec.get("paint") is not None:
-                paint = _decode_layer(index, "paint", spec["paint"], size)
-            if key is None and mask is None and paint is None:
+            spec = layer_kinds.upgrade(spec)
+            key = self._decode_source(index, spec.get("source"))
+            stack = self._decode_layers(index, spec.get("layers") or [])
+            if key is None and not stack:
                 continue
-            decoded[index] = FrameEdits(key=key, mask=mask, paint=paint)
+            decoded[index] = FrameEdits(key=key, layers=stack)
         return decoded
+
+    def _decode_source(self, index: int, source: object) -> EditSettings | None:
+        """A frame's source operation off the wire; the key is the one there is."""
+        if source is None:
+            return None
+        if not isinstance(source, dict):
+            raise ValueError(f"the source of frame {index} must be an object")
+        if source.get("op") not in SOURCE_OPS:
+            raise ValueError(f"the source of frame {index} must be one of {', '.join(SOURCE_OPS)}")
+        return edit_settings(source.get("knobs") or {})
+
+    def _decode_layers(self, index: int, raw: object) -> tuple[Layer, ...]:
+        """A frame's layer stack off the wire, bottom first, each checked against the frame."""
+        if not isinstance(raw, list):
+            raise ValueError(f"the layers of frame {index} must be a list")
+        if len(raw) > MAX_LAYERS:
+            raise ValueError(f"frame {index} has more than {MAX_LAYERS} layers")
+        size = _frame_size(at(self.paths, index))
+        stack, seen = [], set()
+        for entry in raw:
+            if not isinstance(entry, dict):
+                raise ValueError(f"each layer of frame {index} must be an object")
+            layer_id = entry.get("id")
+            if not isinstance(layer_id, str) or not LAYER_ID.fullmatch(layer_id):
+                raise ValueError(f"a layer of frame {index} has no usable id ({layer_id!r})")
+            if layer_id in seen:
+                raise ValueError(f"frame {index} has two layers called {layer_id}")
+            seen.add(layer_id)
+            kind = layer_kinds.kind(entry.get("kind"))
+            opacity = entry.get("opacity", 1)
+            if isinstance(opacity, bool) or not isinstance(opacity, (int, float)) or not 0 <= opacity <= 1:
+                raise ValueError(f"the opacity of {layer_id} on frame {index} must be 0 to 1")
+            image = _decode_layer(index, layer_id, entry.get("png"), size)
+            if kind.mode == "L":
+                image = image.getchannel("A")
+            stack.append(Layer(layer_id, kind.name, image, bool(entry.get("visible", True)), float(opacity)))
+        return tuple(stack)
 
     def save(
         self,
@@ -640,7 +682,7 @@ class EditStage:
                 {
                     "file": str(target),
                     "keyed": edit is not None and edit.key is not None,
-                    "edited": edit is not None and (edit.mask is not None or edit.paint is not None),
+                    "edited": edit is not None and edit.edited,
                     "settings": edit.key.as_knobs() if edit and edit.key else None,
                     "cleared": share,
                 }

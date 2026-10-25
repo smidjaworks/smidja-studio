@@ -12,7 +12,7 @@ from __future__ import annotations
 import base64
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from ...chain import Workbench
 from ...services.saves import SaveFlow
@@ -55,11 +55,17 @@ def _knobs(
 
 
 class FrameEditsBody(BaseModel):
-    """One frame's edits: the key's knobs (or none) and two PNG data URLs."""
+    """One frame's work: ``source`` and ``layers`` (a stack), or the first format's ``key``,
+    ``mask`` and ``paint``. The stage reads either (``layers.upgrade``) and checks every value."""
+
+    model_config = ConfigDict(extra="allow")
 
     key: dict | None = None
     mask: str | None = None
     paint: str | None = None
+
+    def spec(self) -> dict:
+        return self.model_dump(exclude_unset=True)
 
 
 class HandWorkBody(BaseModel):
@@ -71,10 +77,7 @@ class HandWorkBody(BaseModel):
     revision: str | None = None
 
     def edits(self) -> dict[int, dict]:
-        return {
-            index: {"key": body.key, "mask": body.mask, "paint": body.paint}
-            for index, body in (self.frames or {}).items()
-        }
+        return {index: body.spec() for index, body in (self.frames or {}).items()}
 
 
 class EditSaveBody(HandWorkBody):
@@ -95,10 +98,7 @@ class SizeSurveyBody(BaseModel):
     revision: str | None = None
 
     def edits(self) -> dict[int, dict]:
-        return {
-            index: {"key": body.key, "mask": body.mask, "paint": body.paint}
-            for index, body in (self.frames or {}).items()
-        }
+        return {index: body.spec() for index, body in (self.frames or {}).items()}
 
 
 @router.get("/edit/frames.json")
@@ -164,7 +164,7 @@ def keep_work(body: KeepWorkBody, workbench: Workbench = Depends(get_workbench))
     # Sent a moment after every change, so a reload or a restart loses none of it.
     workbench.require_revision("edit", body.revision)
     return workbench.edit.keep_work(
-        {index: None if spec is None else spec.model_dump() for index, spec in body.frames.items()}
+        {index: None if spec is None else spec.spec() for index, spec in body.frames.items()}
     )
 
 
