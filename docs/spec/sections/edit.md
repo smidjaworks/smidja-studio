@@ -137,24 +137,40 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   the resize first, then place them. (In the host a resize is a derive, so this rarely meets.)
 
 ## State
+- **The frame model** (`model/`, the same on the server in `layers.py`): a frame is a read-only
+  **source** (the original, or what a source operation made of it: the key, `sourceOp`) and an
+  ordered **stack of layers** over it, each `{id, kind, data, visible, opacity}`. A layer kind is a
+  record (`model/layers.js` `KINDS`): `mask` (one channel, replaces the alpha under it; starts
+  again from a new source's alpha) and `pixels` (RGBA, laid over). Every frame starts with the
+  stack `mask` then `paint`. `composite` folds the stack generically (a mask shown alone is a
+  view of it). Tools never name a layer: they ask for a **role** (`ROLES`: `cut`, the topmost
+  mask; `paint`, the frame's `active` pixels layer, else the topmost), so a layers panel can
+  later move what they paint on. The selection is a mask (`model/mask.js`).
+- **History** (`model/history.js`): per frame, ops with a cursor (cap 40). An op type is a
+  record in `OPS`; there are two: `patch` (a rect of some layers, before and after: a stroke, a
+  pencil line, an action on the selection) and `swap` (the whole source and stack: a key, a reset,
+  kept work laid on). A tool records through an **edit session** (`model/session.js`): it keeps
+  each target's before, grows the rect it touched, draws it and commits one patch per frame.
 - Per-folder frame store (`store.js`), module state on purpose, so a stage switch remounts the
-  component without losing work. Per frame: original pixels, base (original or the keyed frame),
-  a **mask** (alpha that stays), a **paint** layer, and the op history with a cursor (cap 40).
-  Dropped when the folder's revision moves on. Tool settings survive remounts (`SETTINGS`) and
-  are remembered between visits.
+  component without losing work. Dropped when the folder's revision moves on. Tool settings
+  survive remounts (`SETTINGS`) and are remembered between visits.
 - **Kept work** (`work.py`): the hand work is kept on disk as it goes, so a reload, a restart or
   a day off loses none of it. Each finished op schedules a send 600 ms later (a burst of strokes is
   one) of the frames whose `version` moved past `kept`: `POST edit/work`, the same per-frame
   entries as the save, null for a frame with nothing left. One file per frame,
   `cutouts/<set>/.edit/<stem>.json`, holding a stamp of the frame it was made on, and
   `.edit/.state.json` (when the work changed, when the cutouts were saved). Opening the page reads
-  `edit/work.json` and lays each frame's work over it as one "kept work" op: undo goes back to the
+  `edit/work.json` (always as stacks; a file kept in the first format reads as one) and lays each
+  frame's work over it as one "kept work" swap, adding a layer it has no slot for: undo goes back to the
   frame as it opened, but strokes from before the reload are not in the history. The page is busy
   until that is done. Work whose frame changed (or left the set) is not put back; a banner names it,
   and new work under its name moves it to `.edit/aside/`. The foot says "work kept · 12:04"
   ("keeping work…", or "work not kept: …" in red). Not in the audit log, being sent on every stroke.
-- Save sends, per touched frame, the key's knobs and the two layers as PNG data URLs (after the
-  last kept-work send). The server lays them over the kept work, so a frame the page has not
+- The wire: a frame's work is `{source: {op, knobs} | null, layers: [{id, kind, png, visible,
+  opacity}]}` with only the layers that differ from how they start; the first format
+  (`{key, mask, paint}`) is still read, as the stack it stands for (`layers.upgrade`), and writes
+  byte-identical cutouts. At most 16 layers, ids `[a-z][a-z0-9_-]{0,31}`.
+- Save sends every touched frame's work (after the last kept-work send). The server lays them over the kept work, so a frame the page has not
   loaded still carries its own, keys again with the same library call, bakes the layers in, and
   writes. A frame with a key and no hand work equals what `remove-background` writes; a frame with
   no work is an RGBA copy, so the folder is whole. Saving again with nothing touched writes the
@@ -177,38 +193,69 @@ and `edit/work` (the kept work), `edit/save`.
 Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frames get 409.
 
 ## Code map
-- `sw-static/stages/edit/`: `index.js` (state, pointer and key work; the only file the host
-  imports), `store.js`, `pixels.js`, `select.js` (the selection's rules and actions + the ants), `toolbars.js`, `panel.js`, `filmstrip.js`,
-  `sizestrip.js`, `resized.js`, `compare.js`, `menus.js` (the right-click menus' items), `anchors.js` (pure functions + the overlay), `pills.js` (a captioned `Segmented`)
+- `sw-static/stages/edit/`: `index.js` (`EditStage`: its state, effects and layout; the only file
+  the host imports). Each concern is a `make<Name>(env)` called where its section was (a name made
+  further down comes through `env.late()`): `pointer.js` (pointer, wheel, readout, `finishOps`),
+  `keptwork.js` (`useKeptWork`), `selecting.js` (the selection's actions, undo, redo, reset),
+  `frame_menus.js` (the right-click menus, save), `editkeys.js`, `actions.js` (remove background,
+  resize as a new set, the report), `view.js` (zoom and pan), `placing.js` (the anchors tool's
+  placing work), `overlays.js` (freehand popover, size guides). Also `store.js` (frame store,
+  loading, kept-work bookkeeping, settings), `pixels.js` (raw RGBA, rects, colours), `select.js`
+  (the selection's rules and actions + the ants), `toolbars.js`, `panel.js`, `filmstrip.js`,
+  `sizestrip.js`, `resized.js`, `compare.js`, `menus.js` (the right-click menus' items),
+  `anchors.js` (the marks' arithmetic + the overlay), `pills.js` (a captioned `Segmented`)
+- `sw-static/stages/edit/model/`: `layers.js` (kinds, roles, composite, the wire), `history.js`
+  (op types, the cursor), `session.js` (a tool's edit), `mask.js` (mask arithmetic)
 - `sw-static/stages/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
   colour, `wand.js`, `lasso.js` (and the arrows' nudge), `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
 - `panel.js` `EditPanel`: the folding sections are one list (`SECTIONS`); `index.js` hands each its
   props as `parts[id]` and the save row as `foot`, so a new section is one entry and one part
-- `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `work.py` (kept work), `resize.py`, `size.py`,
+- `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `layers.py` (layer kinds and
+  the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors
 - `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`
 - `static/stages/build/normalise.js`
 - Tests: `libs/sprite-workbench/tests/{test_edit,test_edit_work,test_resize,test_size,test_anchors}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
-  test_edit_tools,test_edit_select,test_edit_context_menu}.py`.
+  test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a
 press, a drag, a key and an undo do (`down` returns a gesture that follows the drag). `index.js`
-knows tools only through these records and hands them a `ctx` (frames, targets, pixel under the
-pointer, draw, record, pan). A new tool is a file there, a line in `TOOLS`, its defaults in
-`store.js` `SETTINGS`, and a test in `tests/e2e/frames/`. Its strokes go into the frame's history
-through `store.js` (`recordStroke`, `recordPixels`); a selecting tool goes through
-`ctx.selection` (`pick`, `nudge`, `loop`); the server never sees a tool,
-only the mask and paint layers they leave.
+knows tools only through these records, and a tool imports nothing from the editor or the store:
+it gets a `ctx` in groups (`tools/index.js` says what each holds): `doc` (the frame, the targets,
+`edit(frames, roles)` and `commit(session, label)`), `view`, `settings`, `selection`, `anchors`,
+`ui`. A painting tool opens an edit session on the roles it changes (`cut`, `paint`), writes the
+target layers' pixels, says where with `touched`, and commits one step; a selecting tool goes
+through `ctx.selection` (`pick`, `nudge`, `loop`). A new tool is a file there, a line in `TOOLS`,
+its defaults in `store.js` `SETTINGS`, and a test in `tests/e2e/frames/`. The server never sees a
+tool, only the layers it leaves.
+
+## Adding a layer kind
+An entry in `model/layers.js` `KINDS` (channels, how one pixel is laid over what is under it,
+how it starts, when it reads as untouched, whether a new source resets it) and the same kind in
+`layers.py` `KINDS` (PIL mode, how it is folded, `follows_source`), plus its name in the
+`LayerWork` enum of the schema. A page test pins its composite to the server's fold.
+
+## Adding an operation
+A set operation (a new set made from this one, through the host's derive) is a record in
+`operations.py`: its scope (`frame` or `set`), how it runs over the hand work, how the new set is
+named and described, its source's role in the lineage and the derive field its knobs come in.
+`Studio.derive` and `frameset.DERIVED` read the registry. A frame's source operation (the key) is
+also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `model/history.js`
+`OPS`.
 
 ## Decisions and open
-- Tools as records (`tools/`), so adding one touches one file; the anchors' placing work (box
-  drag, polygon, freehand loop) is still in `index.js`, reached through `ctx.anchors`. Open:
-  move it into its own module, and set operations (key, resize, normalise) as a server-side
-  registry.
+- Tools as records (`tools/`), so adding one touches one file.
+- Editor core (2026-10-25): asked whether the editor had a generic structure (layers, masks, tool
+  interfaces, APIs), it had only the tool records; the user picked an internal model first, a
+  layers panel later. Built in steps: operations as a registry, a source and a layer stack on the
+  server and the page (both wire formats read), two generic op types, edit sessions and roles
+  behind a narrow tool `ctx`, the anchors' placing work out of `index.js` (`placing.js`) and
+  `index.js` split by concern (1642 -> 766 lines). Open: a layers panel (a design first), the
+  op history kept across reloads, moving `EditStage`'s remaining state into a store hook.
 - Panel redesign: A (fold to a summary) built and merged; B tabs, C nodes, D contextual bars and
   E layers not picked.
 - Resize and remove background make a new linked set (since 0bbd09f), never an in-place edit.

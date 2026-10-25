@@ -51,6 +51,12 @@ uv run asset-workbench
   the page's mask and composites the page's paint, writing the same file
   the command would. A save that carries a size then resizes the whole set
   as one, and a preview answers one frame as that save would write it.
+  A frame's hand work is a source (the original, or the key) and a stack
+  of layers over it (`layers.py`: a `mask` replaces the alpha under it, a
+  `pixels` layer is laid over); the first wire format (`key`, `mask`,
+  `paint`) is read as the stack it stands for. What a set can be made by
+  (remove background, resize, normalise) is a registry (`operations.py`)
+  a host's derive reads.
   The hand work itself is kept as the page goes (`work.py`, one file per
   frame in `cutouts/<set>/.edit/`) and a reload picks it up again; a save
   and `composed_set` compose from it, so saving again never writes an
