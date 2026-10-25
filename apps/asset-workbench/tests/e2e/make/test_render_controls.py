@@ -294,8 +294,11 @@ def test_comfyui_stopping_answering_pauses_the_line_and_says_why(workbench, page
     workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=die_once)
     open_stage(page, workbench, "generate")
     body = {"workflow": "flux.json", "images_per_prompt": 1}
+    # Both in line before the first runs, so one is waiting when ComfyUI goes.
+    post_json(workbench.base, "/renders/pause", {})
     for _ in range(2):
         post_json(workbench.base, "/renders", {"kind": "queue", "body": body})
+    post_json(workbench.base, "/renders/resume", {})
 
     note = page.locator(".waiting-note")
     expect(note).to_contain_text("ComfyUI stopped answering", timeout=15000)
