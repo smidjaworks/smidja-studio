@@ -64,10 +64,10 @@ function Card({
     <div class="cap">${caption || html`<span class="name">${item.seed != null ? "seed " + item.seed : item.label || "from disk"}</span>`}
       ${onKeep && html`<button type="button" class="kept-mark" aria-pressed=${kept}
         aria-label=${kept ? "kept; click to stop keeping it" : "keep this render"}
-        onClick=${stopping(onKeep)}>${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}</div>
+        onClick=${stopping(onKeep)}>${kept ? html`<${IconCheck} size="sm" /> kept` : "keep"}</button>`}</div>
     ${hasTools && html`<div class="cap tools">
       ${onOpen && html`<button type="button" class="icon-btn" aria-label=${openLabel} title=${openTitle}
-        onClick=${stopping(onOpen)}><${IconExpand} size=${14} /></button>`}
+        onClick=${stopping(onOpen)}><${IconExpand} size="md" /></button>`}
       ${tools}
     </div>`}
     <${TagChips} tags=${item.tags} />
@@ -88,8 +88,8 @@ function Card({
 function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar }) {
   const cls = "rbox " + ((status === "queued" && skipping) || status === "skipped" ? "skip" : status);
   let body = html`<span class="rbox-note">${(skipping && status === "queued") || status === "skipped" ? "not rendered" : "queued"}</span>`;
-  if (status === "held") body = html`<span class="rbox-note"><${IconPause} size=${18} />held</span>`;
-  else if (status === "aborted") body = html`<span class="rbox-note"><${IconStop} size=${16} />interrupted</span>`;
+  if (status === "held") body = html`<span class="rbox-note"><${IconPause} size="xl" />held</span>`;
+  else if (status === "aborted") body = html`<span class="rbox-note"><${IconStop} size="lg" />interrupted</span>`;
   if (status === "done" && src) body = html`${playSrc && mediaOf(item) === "audio" ? html`<${TrackWave} src=${playSrc} title=${alt} />` : html`<img src=${src} alt=${alt} />`}<${MediaBadge} item=${item} />`;
   else if (status === "running")
     body = html`<div class="rrun">
@@ -134,10 +134,10 @@ function Pick({ thumb, caption, sub, on = false, order = null, refused = null, s
       ${thumb}
     </button>
     ${badge}
-    ${starred && html`<span class="ptile-star" title="starred"><${IconStar} size=${12} filled=${true} /></span>`}
+    ${starred && html`<span class="ptile-star" title="starred"><${IconStar} size="sm" filled=${true} /></span>`}
     ${order !== null && html`<span class="ptile-n">${order}</span>`}
     ${onEnlarge && !refused && html`<button type="button" class="ptile-zoom" aria-label="enlarge" title="enlarge (space)"
-      onClick=${onEnlarge}><${IconExpand} size=${13} /></button>`}
+      onClick=${onEnlarge}><${IconExpand} size="sm" /></button>`}
     <div class="ptile-cap"><span>${refused ? "not a picture" : caption}</span>${sub && html`<small>${sub}</small>`}</div>
   </div>`;
 }

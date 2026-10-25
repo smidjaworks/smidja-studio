@@ -75,10 +75,10 @@ export function FolderField({
       </div></label>
     ${open && html`<div class="exp-browse">
       <button type="button" class="btn text small" disabled=${parent == null} onClick=${() => browse(parent)}>
-        <${IconArrowUp} size=${13} /> up</button>
+        <${IconArrowUp} size="sm" /> up</button>
       <ul class="browse-list">
         ${entries.map((entry) => html`<li key=${entry.path}><button type="button" onClick=${() => browse(entry.path)}>
-          <${IconFolder} size=${14} /> ${entry.name}</button></li>`)}
+          <${IconFolder} size="md" /> ${entry.name}</button></li>`)}
       </ul>
       ${entries.length === 0 && html`<p class="hint">no subfolders here</p>`}
     </div>`}

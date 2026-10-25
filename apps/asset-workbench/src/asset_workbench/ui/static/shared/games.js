@@ -20,7 +20,7 @@ import { RemoveDialog } from "./remove_dialog.js";
 
 function SourceRow({ icon: Icon, label, kind, path, what, onRemove, busy }) {
   return html`<li class="src-row">
-    <${Icon} size=${18} />
+    <${Icon} size="xl" />
     <span class="src-name">
       <span>${label} <span class="src-kind">${kind}</span></span>
       <span class="src-path" title=${path}>${path}</span>

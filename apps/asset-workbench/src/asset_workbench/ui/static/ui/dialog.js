@@ -87,6 +87,6 @@ export function DialogHeader({ title, step, onClose, disabled = false, closeTitl
   return html`<div class="dialog-header">
     <span>${title}${step && html`<span class="dsc-step">${step}</span>`}</span>
     ${children}
-    <button type="button" class="icon-btn" title=${closeTitle} aria-label="close" disabled=${disabled} onClick=${onClose}><${IconX} size=${15} /></button>
+    <button type="button" class="icon-btn" title=${closeTitle} aria-label="close" disabled=${disabled} onClick=${onClose}><${IconX} size="md" /></button>
   </div>`;
 }

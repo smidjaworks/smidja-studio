@@ -27,12 +27,16 @@ PATTERNS = {
     "an inline svg (ui/icons.js)": (r"<svg\b", {
         "app:ui/icons.js",
         "sprite:icons.js",
-        "app:shared/jobpanel.js",  # the job's spinner and tick, animated by CSS
         "sprite:components.js",  # HeightBars, a chart
         "app:shared/track_player.js",  # a track's waveform, a chart
         "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
         "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
     }),
+    # a fold's ▾ ▴ ▸, a menu's ⋯, a drag handle's ⋮, a close's ✕, a mark's ⌖ ◆ outside a comment;
+    # ×, …, → and › stay text (sizes, counts, waiting, a path through menus)
+    "a text glyph for an icon (ui/icons.js)": (r"(?m)^(?!\s*(//|\*)).*[▾▴▸⋯⋮✕✖⌖◆▭⬚]", set()),
+    "an icon at a size off the scale (ICON: xs sm md lg xl)": (
+        r"<\$\{(Icon\w*|PipelineIcon|StarButton|action\.icon|tool\.Icon|t\.Icon)\}[^>]*size=\$\{(9|1\d)\}", set()),
     "a catalog field (fields.js Field)": (r'class="knob cat-field"', {
         "app:stages/catalog/fields.js",
         "app:shared/assign_dialog.js",  # shared/ sits below stages/catalog/ in the layers

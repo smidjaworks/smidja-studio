@@ -239,10 +239,10 @@ export const fitZoom = (zoom, tallest, room) => (zoom === "fit" ? Math.max(1, Ma
 export function Transport({ playing, onToggle, onStep, keys = false }) {
   const say = (what, key) => (keys ? `${what} (${key})` : what);
   return html`<span class="anim-transport">
-    <button type="button" class="icon-btn" aria-label="a frame back" title=${say("a frame back", "←")} onClick=${() => onStep(-1)}><${IconStepBack} size=${14} /></button>
+    <button type="button" class="icon-btn" aria-label="a frame back" title=${say("a frame back", "←")} onClick=${() => onStep(-1)}><${IconStepBack} size="md" /></button>
     <button type="button" class="icon-btn anim-play" aria-label=${playing ? "pause" : "play"} title=${say(playing ? "pause" : "play", "space")}
-      onClick=${onToggle}>${playing ? html`<${IconPause} size=${14} />` : html`<${IconPlay} size=${14} />`}</button>
-    <button type="button" class="icon-btn" aria-label="a frame on" title=${say("a frame on", "→")} onClick=${() => onStep(1)}><${IconStepForward} size=${14} /></button>
+      onClick=${onToggle}>${playing ? html`<${IconPause} size="md" />` : html`<${IconPlay} size="md" />`}</button>
+    <button type="button" class="icon-btn" aria-label="a frame on" title=${say("a frame on", "→")} onClick=${() => onStep(1)}><${IconStepForward} size="md" /></button>
   </span>`;
 }
 

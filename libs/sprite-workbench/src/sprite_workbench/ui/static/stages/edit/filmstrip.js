@@ -8,6 +8,7 @@
 
 import { html } from "../../html.js";
 import * as api from "../../api.js";
+import { IconDiamond } from "../../icons.js";
 
 // `held` is the store's map of loaded frames, read for thumbs and key marks.
 // `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
@@ -41,7 +42,7 @@ export function Filmstrip({ frames, held, revision, active, checked, sizes = nul
         ${sizes && sizes[f.index] && sizes[f.index].height > 0 &&
           html`<span class="film-height" title="the character's height in this frame">${sizes[f.index].height}</span>`}
         ${marks && html`<span class=${"film-marks" + (marks.has(f.index) ? " on" : "")}
-              title=${marks.has(f.index) ? "this frame carries anchors" : "no anchors on this frame"}>${marks.has(f.index) ? "◆" : "◇"}</span>`}
+              title=${marks.has(f.index) ? "this frame carries anchors" : "no anchors on this frame"}><${IconDiamond} size="xs" filled=${marks.has(f.index)} /></span>`}
         <button
           class=${"tile-check" + (isChecked ? " on" : "")}
           title=${isChecked ? "uncheck" : "check for a batch"}

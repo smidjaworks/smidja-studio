@@ -1910,6 +1910,8 @@ video.lbx-img { background: #000; }
 .fchip { padding: 3px 10px; border-radius: 12px; cursor: pointer; font: inherit; font-size: 11.5px;
   color: var(--text-secondary); background: var(--bg-panel); border: 1px solid var(--border-strong); }
 .fchip .mono { opacity: .65; }
+/* A chevron in a line of text (a chip's fold, "earlier take") sits on the text's middle. */
+.fchip > svg, .group-earlier > svg { vertical-align: -2px; }
 .fchip.on { color: var(--text-primary); background: var(--accent-info-bg); border-color: var(--accent-info); }
 /* The bare search and tag boxes: one input look, sized per place. */
 .fbar-find, .tagedit-input, .fbar-search, .plib-search { height: 30px; padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--text-primary);
@@ -3240,11 +3242,11 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   font: 600 11px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); text-align: left; }
 .lv-group:hover { color: var(--text-primary); }
 .lv-group-name { flex: 1; min-width: 0; }
-.lv-chev { width: 10px; flex: none; font-size: 10px; color: var(--text-tertiary); }
+.lv-chev { width: 10px; flex: none; display: inline-flex; color: var(--text-tertiary); }
 .lv-plane { display: flex; align-items: center; gap: 6px; justify-content: space-between; margin: 4px 0; padding: 6px 8px; cursor: pointer;
   border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: none; font: inherit; font-size: 12px; color: var(--text-secondary); }
 .lv-plane:hover { color: var(--text-primary); border-color: var(--accent-brand); }
-.lv-grip { width: 10px; flex: none; font-size: 10px; letter-spacing: -2px; color: var(--text-tertiary); cursor: grab; opacity: 0; }
+.lv-grip { width: 10px; flex: none; display: inline-flex; color: var(--text-tertiary); cursor: grab; opacity: 0; }
 .lv-row:hover .lv-grip, .lv-row.on .lv-grip { opacity: 1; }
 .lv-row.drop { box-shadow: inset 0 2px 0 var(--accent-brand); }
 .lv-thumb { width: 28px; height: 18px; flex: none; border-radius: 3px; background: var(--bg-panel-raised) center / cover no-repeat;

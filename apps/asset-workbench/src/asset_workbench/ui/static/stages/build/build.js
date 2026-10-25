@@ -31,7 +31,7 @@ import { AssignDialog } from "../../shared/assign_dialog.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { folderName, plural } from "../../lib/format.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
-import { IconFilm } from "../../ui/icons.js";
+import { IconChevronDown, IconFilm } from "../../ui/icons.js";
 import { useAnswer } from "../../lib/hooks.js";
 
 // One frame of the pick grid, named by its position in the open set.
@@ -110,7 +110,7 @@ function NewerRenders({ ids, set, onAdd, onChoose }) {
   const add = () => run(onAdd).then(() => setShown(false));
   return html`<span class="newer" ref=${wrapRef}>
     <button type="button" ref=${chipRef} class="newer-chip" aria-expanded=${shown} onClick=${() => setShown(!shown)}>
-      +${plural(ids.length, "kept render")} not in the set ▾</button>
+      +${plural(ids.length, "kept render")} not in the set <${IconChevronDown} size="sm" /></button>
     ${shown && html`<div class="newer-pop" role="dialog" aria-label="kept renders not in the frame set">
       <span class="newer-label">kept, and not in ${set}</span>
       <div class="newer-thumbs">
@@ -185,7 +185,7 @@ function SetBar({ step, state, game, replace, onReplace, onOpen, onNewSet, onAdd
       checked=${replace} onChange=${(e) => onReplace(e.currentTarget.checked)} />
     <${MenuButton} label="+ import…" title="frames from a folder, a video or your renders" items=${IMPORTS}
       onPick=${onImport} />
-    <${MenuButton} label="this set ▾" title="copy, flip or remove the open set" items=${THIS_SET(state.active, !!(active && active.external), step)}
+    <${MenuButton} label="this set" caret title="copy, flip or remove the open set" items=${THIS_SET(state.active, !!(active && active.external), step)}
       disabled=${!state.active} onPick=${onThisSet} />
   </div>`;
 }
@@ -372,7 +372,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
     ? [
       ...THIS_SET(state.active, !!(activeSet && activeSet.external), name)
         .filter((item) => item !== "divider")
-        .map((item) => ({ id: item.id, label: item.label, detail: "this set ▾ · " + item.desc, disabled: item.disabled, run: () => thisSet(item.id) })),
+        .map((item) => ({ id: item.id, label: item.label, detail: "this set · " + item.desc, disabled: item.disabled, run: () => thisSet(item.id) })),
       ...IMPORTS.map((item) => ({ id: "import:" + item.id, label: "import " + item.label, detail: "+ import… · " + item.desc, run: () => importFrom(item.id) })),
     ]
     : []);

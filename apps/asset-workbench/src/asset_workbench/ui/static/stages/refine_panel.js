@@ -366,7 +366,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
           <button class="btn text" onClick=${() => setChoosing(null)}>cancel</button>
           <span class="grow"></span>
           <button class="btn filled" disabled=${!choosing.picked}
-            onClick=${() => { setPicture(choosing.picked); setChoosing(null); }}><${IconCheck} size=${13} /> use this picture</button>
+            onClick=${() => { setPicture(choosing.picked); setChoosing(null); }}><${IconCheck} size="sm" /> use this picture</button>
         </div>
     </${Dialog}>`}`;
 }

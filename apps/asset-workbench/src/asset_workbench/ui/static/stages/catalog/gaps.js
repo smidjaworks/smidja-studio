@@ -134,7 +134,7 @@ export function GapsTab({ data, matrix, open }) {
                 <span class="who"><b>${g.name}</b> <span class="hint">${g.detail}</span></span>
                 <span class="sum"><span>${g.lines.length} to do</span>${must > 0 && html`<span class="pri must">${must} must</span>`}</span>
                 <${Ring} percent=${percentOf(g, data, matrix)} />
-                <span class=${"chev" + (open_ ? " open" : "")}><${IconChevronDown} size=${14} /></span>
+                <span class=${"chev" + (open_ ? " open" : "")}><${IconChevronDown} size="md" /></span>
               </button>
               ${open_ && g.lines.map((line, i) => html`<button type="button" key=${i} class="cat-gi" onClick=${() => edit(line)}>
                 <span><b>${line.what}</b>${nextOf(line) && html` <span class="hint">next: ${nextOf(line).label}</span>`}</span>

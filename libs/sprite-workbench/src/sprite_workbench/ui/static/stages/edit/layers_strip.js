@@ -69,7 +69,7 @@ export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, na
     <div class="layers-head">
       <span>LAYERS</span>
       <button type="button" class="layers-icon" title="new paint layer (shift+N)" aria-label="new paint layer" onClick=${() => acts.add("pixels")}>
-        <${IconPlus} size=${15} />
+        <${IconPlus} size="md" />
       </button>
       <button type="button" class="layers-icon" title="fold the layers" aria-label="fold the layers" onClick=${() => onOpen(false)}>‹</button>
     </div>
@@ -102,7 +102,7 @@ export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, na
                   aria-label=${`${slot.visible ? "hide" : "show"} ${slot.name}`}
                   title=${slot.visible ? "hide (alt+click: show only this)" : "show (alt+click: show only this)"}
                   onClick=${(event) => (event.altKey ? acts.onSolo(slot.id) : acts.toggle(slot.id))}>
-            ${slot.visible ? html`<${IconEye} size=${15} />` : html`<${IconEyeOff} size=${15} />`}
+            ${slot.visible ? html`<${IconEye} size="md" />` : html`<${IconEyeOff} size="md" />`}
           </button>
         </li>`;
       })}
@@ -114,7 +114,7 @@ export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, na
             <span class="layer-kind">${frame && frame.sourceOp ? "background removed" : "original"} · read-only</span>
           </span>
         </span>
-        <span class="layers-icon" title="the source is changed by remove background or reset"><${IconLock} size=${13} /></span>
+        <span class="layers-icon" title="the source is changed by remove background or reset"><${IconLock} size="sm" /></span>
       </li>
     </ul>
     <div class="layers-foot">
@@ -127,7 +127,7 @@ export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, na
                 title="lay this layer onto the one under it (ctrl+E)" onClick=${() => active && acts.mergeDown(active.id)}>merge ↓</button>
         <button type="button" class="layers-icon" aria-label="more layer actions" title="more layer actions"
                 onClick=${(event) => active && acts.onMenu(active.id, { x: event.clientX, y: event.clientY })}>
-          <${IconMore} size=${15} />
+          <${IconMore} size="md" />
         </button>
       </div>
     </div>

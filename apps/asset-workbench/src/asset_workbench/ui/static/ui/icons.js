@@ -8,91 +8,100 @@
 
 import { html } from "../lib/html.js";
 
-function Icon({ size = 18, children }) {
+// The sizes an icon is drawn at, by name: xs for a chip's ✕ or an arrow in a line of text, sm for
+// chevrons and small buttons, md for toolbar and title-bar buttons and a panel's close, lg and xl for
+// a player's play or a job's state. A number is still taken, for display art (a rail place, an
+// empty state, a pipeline's shape).
+export const ICON = { xs: 10, sm: 12, md: 14, lg: 16, xl: 18 };
+
+const px = (size) => ICON[size] || size;
+
+// `filled` fills the shape in currentColor (a starred star, a pinned pin, a small stop); `stroke`
+// is the line's width; `className` goes on the <svg>.
+function Icon({ size = "xl", filled = false, stroke = 2, className, children }) {
   return html`<svg
-    width=${size}
-    height=${size}
+    class=${className}
+    width=${px(size)}
+    height=${px(size)}
     viewBox="0 0 24 24"
-    fill="none"
+    fill=${filled ? "currentColor" : "none"}
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width=${stroke}
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
   >${children}</svg>`;
 }
 
-export function IconGear({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconGear(props) {
+  return html`<${Icon} ...${props}>
     <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
     <circle cx="12" cy="12" r="3" />
   <//>`;
 }
 
-export function IconPlus({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconPlus(props) {
+  return html`<${Icon} ...${props}>
     <path d="M5 12h14" />
     <path d="M12 5v14" />
   <//>`;
 }
 
-export function IconX({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconX(props) {
+  return html`<${Icon} ...${props}>
     <path d="M18 6 6 18" />
     <path d="m6 6 12 12" />
   <//>`;
 }
 
-export function IconPause({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconPause(props) {
+  return html`<${Icon} ...${props}>
     <rect x="14" y="4" width="4" height="16" rx="1" />
     <rect x="6" y="4" width="4" height="16" rx="1" />
   <//>`;
 }
 
-export function IconPlay({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconPlay(props) {
+  return html`<${Icon} ...${props}>
     <polygon points="6 3 20 12 6 21 6 3" />
   <//>`;
 }
 
 // Lucide's skip-back / skip-forward, drawn as one frame's step.
-export function IconStepBack({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconStepBack(props) {
+  return html`<${Icon} ...${props}>
     <polygon points="19 20 9 12 19 4 19 20" />
     <line x1="5" x2="5" y1="19" y2="5" />
   <//>`;
 }
 
-export function IconStepForward({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconStepForward(props) {
+  return html`<${Icon} ...${props}>
     <polygon points="5 4 15 12 5 20 5 4" />
     <line x1="19" x2="19" y1="5" y2="19" />
   <//>`;
 }
 
 // `filled`: a solid square, for a small stop button.
-export function IconStop({ size = 18, filled = false }) {
-  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${filled ? "currentColor" : "none"}
-    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect width="14" height="14" x="5" y="5" rx="2" /></svg>`;
+export function IconStop(props) {
+  return html`<${Icon} ...${props}><rect width="14" height="14" x="5" y="5" rx="2" /><//>`;
 }
 
-export function IconCheck({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconCheck(props) {
+  return html`<${Icon} ...${props}>
     <path d="M20 6 9 17l-5-5" />
   <//>`;
 }
 
-export function IconArrowRight({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconArrowRight(props) {
+  return html`<${Icon} ...${props}>
     <path d="M5 12h14" />
     <path d="m12 5 7 7-7 7" />
   <//>`;
 }
 
-export function IconTrash({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconTrash(props) {
+  return html`<${Icon} ...${props}>
     <path d="M3 6h18" />
     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
     <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
@@ -101,79 +110,79 @@ export function IconTrash({ size = 18 }) {
   <//>`;
 }
 
-export function IconFolder({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconFolder(props) {
+  return html`<${Icon} ...${props}>
     <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
   <//>`;
 }
 
 // The rail's two places that make things: generate (renders) and compose (frames into sheets).
-export function IconSparkles({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconSparkles(props) {
+  return html`<${Icon} ...${props}>
     <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z" />
     <path d="M19 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z" />
   <//>`;
 }
 
-export function IconLayers({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconLayers(props) {
+  return html`<${Icon} ...${props}>
     <path d="M12 3l9 5-9 5-9-5Z" />
     <path d="M3 13l9 5 9-5" />
     <path d="M3 17l9 5 9-5" />
   <//>`;
 }
 
-export function IconArrowUp({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconArrowUp(props) {
+  return html`<${Icon} ...${props}>
     <path d="m5 12 7-7 7 7" />
     <path d="M12 19V5" />
   <//>`;
 }
 
 // Lucide "target": aim a prompt at what you want.
-export function IconRefine({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconRefine(props) {
+  return html`<${Icon} ...${props}>
     <circle cx="12" cy="12" r="10" />
     <circle cx="12" cy="12" r="6" />
     <circle cx="12" cy="12" r="2" />
   <//>`;
 }
 
-export function IconMoon({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconMoon(props) {
+  return html`<${Icon} ...${props}>
     <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
   <//>`;
 }
 
-export function IconClock({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconClock(props) {
+  return html`<${Icon} ...${props}>
     <circle cx="12" cy="12" r="10" />
     <path d="M12 6v6l4 2" />
   <//>`;
 }
 
-export function IconPencil({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconPencil(props) {
+  return html`<${Icon} ...${props}>
     <path d="M12 20h9" />
     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
   <//>`;
 }
 
-export function IconCopy({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconCopy(props) {
+  return html`<${Icon} ...${props}>
     <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
     <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
   <//>`;
 }
 
-export function IconActivity({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconActivity(props) {
+  return html`<${Icon} ...${props}>
     <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
   <//>`;
 }
 
-export function IconAlert({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconAlert(props) {
+  return html`<${Icon} ...${props}>
     <circle cx="12" cy="12" r="10" />
     <path d="M12 8v4" />
     <path d="M12 16h.01" />
@@ -182,26 +191,31 @@ export function IconAlert({ size = 18 }) {
 
 // How far something has come, as a ring: a track and the part done (classes -track and -fill on
 // `className`, coloured by CSS); `spin` turns a third of it round while there is no count.
-export function IconRing({ percent = 0, spin = false, size = 16, className = "ring" }) {
+export function IconRing({ percent = 0, spin = false, size = "lg", className = "ring" }) {
   const r = 6;
   const round = 2 * Math.PI * r;
-  return html`<svg class=${className + (spin ? " spin" : "")} width=${size} height=${size} viewBox="0 0 16 16" aria-hidden="true">
+  return html`<svg class=${className + (spin ? " spin" : "")} width=${px(size)} height=${px(size)} viewBox="0 0 16 16" aria-hidden="true">
     <circle cx="8" cy="8" r=${r} class=${className + "-track"} />
     <circle cx="8" cy="8" r=${r} class=${className + "-fill"} transform="rotate(-90 8 8)"
       stroke-dasharray=${`${spin ? round * 0.3 : (round * percent) / 100} ${round}`} />
   </svg>`;
 }
 
-export function IconInfo({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+// Lucide "loader-circle": three quarters of a ring, turned by its CSS while a job works.
+export function IconSpinner(props) {
+  return html`<${Icon} ...${props}><path d="M12 3a9 9 0 1 0 9 9" /><//>`;
+}
+
+export function IconInfo(props) {
+  return html`<${Icon} ...${props}>
     <circle cx="12" cy="12" r="10" />
     <path d="M12 16v-4" />
     <path d="M12 8h.01" />
   <//>`;
 }
 
-export function IconWarn({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconWarn(props) {
+  return html`<${Icon} ...${props}>
     <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
     <path d="M12 9v4" />
     <path d="M12 17h.01" />
@@ -209,8 +223,8 @@ export function IconWarn({ size = 18 }) {
 }
 
 // The three pipeline kinds a ComfyUI preset can be, told apart at a glance.
-export function IconImage({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconImage(props) {
+  return html`<${Icon} ...${props}>
     <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
     <circle cx="9" cy="9" r="2" />
     <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
@@ -218,12 +232,12 @@ export function IconImage({ size = 18 }) {
 }
 
 // Lucide "text" (a few lines): a pipeline that answers in words.
-export function IconText({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="M17 6.1H3" /><path d="M21 12.1H3" /><path d="M15.1 18H3" /><//>`;
+export function IconText(props) {
+  return html`<${Icon} ...${props}><path d="M17 6.1H3" /><path d="M21 12.1H3" /><path d="M15.1 18H3" /><//>`;
 }
 
-export function IconFilm({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconFilm(props) {
+  return html`<${Icon} ...${props}>
     <rect width="18" height="18" x="3" y="3" rx="2" />
     <path d="M7 3v18" />
     <path d="M3 7.5h4" />
@@ -236,8 +250,8 @@ export function IconFilm({ size = 18 }) {
 }
 
 // Lucide "audio-lines": any sound a pipeline makes (music, speech, effects), not only a song.
-export function IconAudio({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconAudio(props) {
+  return html`<${Icon} ...${props}>
     <path d="M2 10v3" />
     <path d="M6 6v11" />
     <path d="M10 3v18" />
@@ -250,10 +264,10 @@ export function IconAudio({ size = 18 }) {
 // The ComfyUI brand mark (blue tile, yellow glyph), inlined from the official
 // logo. A real two-color logo, so unlike the line icons above it carries its
 // own brand fills rather than drawing in currentColor.
-export function IconComfy({ size = 18 }) {
+export function IconComfy({ size = "xl" }) {
   return html`<svg
-    width=${size}
-    height=${size}
+    width=${px(size)}
+    height=${px(size)}
     viewBox="0 0 84 84"
     fill="none"
     aria-hidden="true"
@@ -266,121 +280,155 @@ export function IconComfy({ size = 18 }) {
   </svg>`;
 }
 
-export function IconChevronDown({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="m6 9 6 6 6-6" /><//>`;
+export function IconChevronDown(props) {
+  return html`<${Icon} ...${props}><path d="m6 9 6 6 6-6" /><//>`;
 }
 
-export function IconChevronLeft({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="m15 18-6-6 6-6" /><//>`;
+export function IconChevronUp(props) {
+  return html`<${Icon} ...${props}><path d="m18 15-6-6-6 6" /><//>`;
 }
 
-export function IconChevronRight({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="m9 18 6-6-6-6" /><//>`;
+// The marks edit places on a frame, each the shape it is drawn as: a pivot (Lucide "crosshair"),
+// a hurtbox (Lucide "rectangle-horizontal"), a hitbox (Lucide "square-dashed") and a named point
+// (Lucide "diamond", drawn filled).
+export function IconCrosshair(props) {
+  return html`<${Icon} ...${props}>
+    <circle cx="12" cy="12" r="10" /><path d="M22 12h-4" /><path d="M6 12H2" /><path d="M12 6V2" /><path d="M12 22v-4" />
+  <//>`;
 }
 
-export function IconMinus({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="M5 12h14" /><//>`;
+export function IconRect(props) {
+  return html`<${Icon} ...${props}><rect width="20" height="12" x="2" y="6" rx="2" /><//>`;
+}
+
+export function IconRectDashed(props) {
+  return html`<${Icon} ...${props}>
+    <path d="M5 3a2 2 0 0 0-2 2" /><path d="M19 3a2 2 0 0 1 2 2" /><path d="M21 19a2 2 0 0 1-2 2" /><path d="M5 21a2 2 0 0 1-2-2" />
+    <path d="M9 3h1" /><path d="M9 21h1" /><path d="M14 3h1" /><path d="M14 21h1" />
+    <path d="M3 9v1" /><path d="M21 9v1" /><path d="M3 14v1" /><path d="M21 14v1" />
+  <//>`;
+}
+
+export function IconDiamond(props) {
+  return html`<${Icon} ...${props}>
+    <path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z" />
+  <//>`;
+}
+
+export function IconChevronLeft(props) {
+  return html`<${Icon} ...${props}><path d="m15 18-6-6 6-6" /><//>`;
+}
+
+export function IconChevronRight(props) {
+  return html`<${Icon} ...${props}><path d="m9 18 6-6-6-6" /><//>`;
+}
+
+export function IconMinus(props) {
+  return html`<${Icon} ...${props}><path d="M5 12h14" /><//>`;
 }
 
 // Lucide "maximize-2".
-export function IconExpand({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconExpand(props) {
+  return html`<${Icon} ...${props}>
     <path d="M15 3h6v6" /><path d="m21 3-7 7" /><path d="m3 21 7-7" /><path d="M9 21H3v-6" />
   <//>`;
 }
 
 // Lucide "external-link".
-export function IconExternal({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconExternal(props) {
+  return html`<${Icon} ...${props}>
     <path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
   <//>`;
 }
 
 // Lucide "ellipsis".
-export function IconMore({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconMore(props) {
+  return html`<${Icon} ...${props}>
     <circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />
   <//>`;
 }
 
+// Lucide "grip-vertical": a handle to drag a row by.
+export function IconGrip(props) {
+  return html`<${Icon} ...${props}>
+    <circle cx="9" cy="12" r="1" /><circle cx="9" cy="5" r="1" /><circle cx="9" cy="19" r="1" />
+    <circle cx="15" cy="12" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="19" r="1" />
+  <//>`;
+}
+
 // Lucide "rotate-cw".
-export function IconRefresh({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconRefresh(props) {
+  return html`<${Icon} ...${props}>
     <path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" />
   <//>`;
 }
 
 // Lucide "dice-5".
-export function IconDice({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconDice(props) {
+  return html`<${Icon} ...${props}>
     <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
     <path d="M16 8h.01" /><path d="M8 8h.01" /><path d="M8 16h.01" /><path d="M16 16h.01" /><path d="M12 12h.01" />
   <//>`;
 }
 
 // Lucide "star"; `filled` is the starred state.
-export function IconStar({ size = 18, filled = false }) {
-  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${filled ? "currentColor" : "none"}
-    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>`;
+export function IconStar(props) {
+  return html`<${Icon} ...${props}><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /><//>`;
 }
 
 // Lucide "pin"; `filled` is the pinned state.
-export function IconPin({ size = 18, filled = false }) {
-  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${filled ? "currentColor" : "none"}
-    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M12 17v5" /><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></svg>`;
+export function IconPin(props) {
+  return html`<${Icon} ...${props}><path d="M12 17v5" /><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /><//>`;
 }
 
 // Lucide "bookmark".
-export function IconBookmark({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /><//>`;
+export function IconBookmark(props) {
+  return html`<${Icon} ...${props}><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /><//>`;
 }
 
-// Lucide "library".
 // A list with ticks: the catalog, what exists and what is still missing.
-export function IconChecklist({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconChecklist(props) {
+  return html`<${Icon} ...${props}>
     <path d="m3 6 1.5 1.5L7 5" /><path d="m3 12 1.5 1.5L7 11" /><path d="M3 18h4" />
     <path d="M10 6h11" /><path d="M10 12h11" /><path d="M10 18h11" />
   <//>`;
 }
 
 // A stack of discs: how much room a project takes.
-export function IconDisk({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconDisk(props) {
+  return html`<${Icon} ...${props}>
     <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
   <//>`;
 }
 
-export function IconSliders({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconSliders(props) {
+  return html`<${Icon} ...${props}>
     <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
   <//>`;
 }
 
-export function IconLevel({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconLevel(props) {
+  return html`<${Icon} ...${props}>
     <path d="m3 18 6-8 4 5 3-4 5 7z" /><path d="M3 21h18" /><circle cx="17" cy="6" r="2" />
   <//>`;
 }
 
-export function IconTerminal({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconTerminal(props) {
+  return html`<${Icon} ...${props}>
     <path d="m4 17 6-6-6-6" /><path d="M12 19h8" />
   <//>`;
 }
 
-export function IconLibrary({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconLibrary(props) {
+  return html`<${Icon} ...${props}>
     <path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" />
   <//>`;
 }
 
 // The edit stage's tools and toolbars (sprite-workbench's pages load this file through the import map).
 
-export function IconHand({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconHand(props) {
+  return html`<${Icon} ...${props}>
     <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />
     <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" />
     <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" />
@@ -388,23 +436,23 @@ export function IconHand({ size = 18 }) {
   <//>`;
 }
 
-export function IconBrush({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconBrush(props) {
+  return html`<${Icon} ...${props}>
     <path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08" />
     <path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z" />
   <//>`;
 }
 
-export function IconEraser({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconEraser(props) {
+  return html`<${Icon} ...${props}>
     <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
     <path d="M22 21H7" />
     <path d="m5 11 9 9" />
   <//>`;
 }
 
-export function IconPalette({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconPalette(props) {
+  return html`<${Icon} ...${props}>
     <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
     <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
     <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
@@ -413,8 +461,8 @@ export function IconPalette({ size = 18 }) {
   <//>`;
 }
 
-export function IconWand({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconWand(props) {
+  return html`<${Icon} ...${props}>
     <path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72" />
     <path d="m14 7 3 3" />
     <path d="M5 6v4" />
@@ -427,45 +475,45 @@ export function IconWand({ size = 18 }) {
 }
 
 // A loop of rope with its tail, for the lasso.
-export function IconLasso({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconLasso(props) {
+  return html`<${Icon} ...${props}>
     <path d="M7 22a5 5 0 0 1-2-4" />
     <path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1" />
     <path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
   <//>`;
 }
 
-export function IconPipette({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconPipette(props) {
+  return html`<${Icon} ...${props}>
     <path d="m2 22 1-1h3l9-9" />
     <path d="M3 21v-3l9-9" />
     <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" />
   <//>`;
 }
 
-export function IconUndo({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconUndo(props) {
+  return html`<${Icon} ...${props}>
     <path d="M3 7v6h6" />
     <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
   <//>`;
 }
 
-export function IconRedo({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconRedo(props) {
+  return html`<${Icon} ...${props}>
     <path d="M21 7v6h-6" />
     <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
   <//>`;
 }
 
-export function IconContrast({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconContrast(props) {
+  return html`<${Icon} ...${props}>
     <circle cx="12" cy="12" r="10" />
     <path d="M12 18a6 6 0 0 0 0-12v12z" />
   <//>`;
 }
 
-export function IconGrid({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconGrid(props) {
+  return html`<${Icon} ...${props}>
     <rect width="7" height="7" x="3" y="3" rx="1" />
     <rect width="7" height="7" x="14" y="3" rx="1" />
     <rect width="7" height="7" x="14" y="14" rx="1" />
@@ -473,60 +521,60 @@ export function IconGrid({ size = 18 }) {
   <//>`;
 }
 
-export function IconAnchor({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconAnchor(props) {
+  return html`<${Icon} ...${props}>
     <circle cx="12" cy="12" r="3" />
     <path d="M12 2v5M12 17v5M2 12h5M17 12h5" />
   <//>`;
 }
 
 // Lucide "repeat": loop.
-export function IconRepeat({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconRepeat(props) {
+  return html`<${Icon} ...${props}>
     <path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" />
     <path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" />
   <//>`;
 }
 
 // Lucide "volume-2" and "volume-x".
-export function IconVolume({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconVolume(props) {
+  return html`<${Icon} ...${props}>
     <path d="M11 5 6 9H2v6h4l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" />
   <//>`;
 }
 
-export function IconMute({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconMute(props) {
+  return html`<${Icon} ...${props}>
     <path d="M11 5 6 9H2v6h4l5 4z" /><path d="m22 9-6 6" /><path d="m16 9 6 6" />
   <//>`;
 }
 
 // Lucide "maximize": fullscreen.
-export function IconFullscreen({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconFullscreen(props) {
+  return html`<${Icon} ...${props}>
     <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" />
     <path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
   <//>`;
 }
 
 // Lucide "chevron-first" / "chevron-last": to the first or last frame.
-export function IconFirst({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="m17 18-6-6 6-6" /><path d="M7 6v12" /><//>`;
+export function IconFirst(props) {
+  return html`<${Icon} ...${props}><path d="m17 18-6-6 6-6" /><path d="M7 6v12" /><//>`;
 }
 
-export function IconLast({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="m7 18 6-6-6-6" /><path d="M17 6v12" /><//>`;
+export function IconLast(props) {
+  return html`<${Icon} ...${props}><path d="m7 18 6-6-6-6" /><path d="M17 6v12" /><//>`;
 }
 
-export function IconEye({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconEye(props) {
+  return html`<${Icon} ...${props}>
     <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
     <circle cx="12" cy="12" r="3" />
   <//>`;
 }
 
-export function IconEyeOff({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconEyeOff(props) {
+  return html`<${Icon} ...${props}>
     <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
     <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
     <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
@@ -534,8 +582,8 @@ export function IconEyeOff({ size = 18 }) {
   <//>`;
 }
 
-export function IconLock({ size = 18 }) {
-  return html`<${Icon} size=${size}>
+export function IconLock(props) {
+  return html`<${Icon} ...${props}>
     <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
   <//>`;

@@ -530,9 +530,9 @@ function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss }) 
       ${live && html`<span class="mono">${clock(job.elapsed_ms)}</span>`}
       ${live && onPause && html`<button type="button" class="icon-btn" title=${job.paused ? "resume" : "pause after this image"}
         aria-label=${job.paused ? "resume rendering" : "pause rendering"} onClick=${onPause}>
-        ${job.paused ? html`<${IconPlay} size=${13} />` : html`<${IconPause} size=${13} />`}</button>`}
+        ${job.paused ? html`<${IconPlay} size="sm" />` : html`<${IconPause} size="sm" />`}</button>`}
       ${live && onAbort && html`<button type="button" class="icon-btn danger" title="stop now" aria-label="stop rendering now"
-        disabled=${job.cancelling} onClick=${onAbort}><${IconStop} size=${13} /></button>`}
+        disabled=${job.cancelling} onClick=${onAbort}><${IconStop} size="sm" /></button>`}
       ${job.queued && html`<button class="btn tonal small" onClick=${onCancel}>cancel</button>`}
       ${onView && html`<button class="btn text small" onClick=${onView}>view</button>`}
       ${!job.running && html`<button class="btn tonal small" onClick=${onDismiss}>dismiss</button>`}

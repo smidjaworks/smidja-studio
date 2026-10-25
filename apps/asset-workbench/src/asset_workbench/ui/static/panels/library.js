@@ -109,9 +109,9 @@ function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
     ]}
     foot=${canOpen && html`<div class="lib-drawer-actions">
         <button class="btn filled small" onClick=${() => onOpenSet(lineage)}>
-          open the frame set <${IconArrowRight} size=${12} /></button>
+          open the frame set <${IconArrowRight} size="sm" /></button>
         <button class="btn tonal small" onClick=${() => onOpenRenders(lineage)}>
-          the renders <${IconArrowRight} size=${12} /></button>
+          the renders <${IconArrowRight} size="sm" /></button>
       </div>`}>
     ${prompt && html`<div class="lib-drawer-prompt mono" title=${prompt}>${prompt}</div>`}
     ${entry.origin && html`<${History} key=${entry.id} kind="library" id=${entry.id} />`}

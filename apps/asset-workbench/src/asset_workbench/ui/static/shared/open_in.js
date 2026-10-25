@@ -99,7 +99,7 @@ export function OpenIn({ target, label = "open in another program", wide = false
 
   // A click or double click here is about the editor, not the tile or frame under it.
   const apart = (event) => event.stopPropagation();
-  const icon = html`<${IconExternal} size=${14} />`;
+  const icon = html`<${IconExternal} size="md" />`;
   if (offered.length === 1) {
     return html`<span class="open-in" onClick=${apart} onDblClick=${apart}>
       <button type="button" class=${wide ? "btn tonal" : "icon-btn"} aria-label=${`open a copy in ${last.name}`}

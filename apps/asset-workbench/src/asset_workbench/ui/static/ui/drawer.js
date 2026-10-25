@@ -23,7 +23,7 @@ export function Drawer({ title, titleTip, hint, meta = [], lead = null, label, o
       ${lead}
       <div class="grow drawer-title"><h2 title=${titleTip}>${title}</h2>${hint && html`<div class="hint">${hint}</div>`}
         ${meta.filter(Boolean).map((line, i) => html`<div class="hint" key=${i}>${line}</div>`)}</div>
-      <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
+      <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size="md" /></button>
     </div>
     <div class="cat-drawer-body">${children}</div>
     ${foot && html`<div class="cat-drawer-foot">${foot}</div>`}

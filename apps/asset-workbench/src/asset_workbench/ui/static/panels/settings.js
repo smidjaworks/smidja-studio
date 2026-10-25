@@ -87,7 +87,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   };
 
   const field = ([k, label]) => html`<label class="field" key=${k}>
-    <span>${label}${marks[k] === "saved" && html` <span class="field-saved"><${IconCheck} size=${11} /> saved</span>`}</span>
+    <span>${label}${marks[k] === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> saved</span>`}</span>
     <${TextField} bare className="" value=${form[k] ?? ""}
       onInput=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, [k]: v })); if (marks[k] && marks[k] !== "saved") mark([k], null); }}
       onBlur=${() => keepField(k)} onEnter=${() => keepField(k)} />
@@ -146,7 +146,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
           <p class="hint">The ComfyUI host must be reachable for the generate stage. A field is kept when you leave it.</p>`}
 
         ${tab === "llm" && html`<div class="field" key="llm_provider">
-            <span>LLM provider${marks.llm_provider === "saved" && html` <span class="field-saved"><${IconCheck} size=${11} /> saved</span>`}</span>
+            <span>LLM provider${marks.llm_provider === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> saved</span>`}</span>
             <${SelectBox} label="LLM provider" value=${provider}
               options=${providers.map((p) => [p.id, p.label, p.needs_key ? "needs a key" : ""])}
               onChange=${(e) => pickProvider(e.currentTarget.value)} />
@@ -164,7 +164,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
             ${marks.llm_api_key && marks.llm_api_key !== "saved" && html`<p class="note-error">${marks.llm_api_key}</p>`}
           </div>
           <div class="field" key="target_model">
-            <span>target model${marks.target_model === "saved" && html` <span class="field-saved"><${IconCheck} size=${11} /> saved</span>`}</span>
+            <span>target model${marks.target_model === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> saved</span>`}</span>
             <${SelectBox} label="target model" value=${form.target_model ?? "qwen"} options=${TARGET_MODELS}
               onChange=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, target_model: v })); keep({ target_model: v }); }} />
           </div>
@@ -177,7 +177,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
           <div class="test">
             <div class="test-row">
               <button class="btn tonal small" disabled=${test.status === "testing"} onClick=${runTest}>
-                <${IconActivity} size=${14} /> ${test.status === "testing" ? "testing…" : "test connection"}
+                <${IconActivity} size="md" /> ${test.status === "testing" ? "testing…" : "test connection"}
               </button>
               ${test.status === "idle"
                 ? html`<span class="test-hint">sends one tiny completion to this endpoint</span>`
@@ -188,9 +188,9 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
               ${test.status === "testing"
                 ? html`<span class="test-spinner"></span><span>testing ${form.llm_model || "the model"}…</span>`
                 : test.status === "ok"
-                ? html`<span class="ico"><${IconCheck} size=${15} /></span>
+                ? html`<span class="ico"><${IconCheck} size="md" /></span>
                     <span>connected<span class="test-meta"> · replied in ${test.ms} ms · ${test.model}</span></span>`
-                : html`<span class="ico"><${IconAlert} size=${15} /></span>
+                : html`<span class="ico"><${IconAlert} size="md" /></span>
                     <span class="test-err">${test.error}${test.hint && html`<span class="test-hint-line">${test.hint}</span>`}</span>`}
             </div>`}
           </div>

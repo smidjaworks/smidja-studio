@@ -322,9 +322,9 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
             showPoints=${points} resample=${knobs.resample} v=${stage.revision} />
         </div>
         <div class="controls compose-controls">
-          <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size=${14} /></button>
+          <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size="md" /></button>
           <span class="count">${order.length ? k + 1 : 0} / ${order.length}</span>
-          <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size=${14} /></button>
+          <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size="md" /></button>
           ${layout && html`<${HoldField} position=${position} held=${holds[String(position)] ?? null} own=${ownMs(position)}
             onHold=${(ms) => hold(position, ms, `hold-${position}`)} />`}
           <${Pills} value=${tool} options=${[["move", "move"], ["turn", "turn"]]} onPick=${setTool} />

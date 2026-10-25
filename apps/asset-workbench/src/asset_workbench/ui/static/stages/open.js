@@ -41,7 +41,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
             : html`<ul class="browse-list">
                 ${closed.map((entry) => html`<li key=${entry.path}>
                   <button title=${entry.path} onClick=${() => onReopen(entry)}>
-                    <${IconFolder} size=${14} /> ${entry.label}
+                    <${IconFolder} size="md" /> ${entry.label}
                   </button>
                 </li>`)}
               </ul>`}

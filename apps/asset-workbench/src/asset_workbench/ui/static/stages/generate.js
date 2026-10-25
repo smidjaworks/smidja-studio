@@ -421,7 +421,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
                 <div class="recipe-label">what</div>
             <div class="preset-list">
               <div class="preset on static">
-                <span class="p-icon"><${PipelineIcon} type=${preset?.type} size=${16} /></span>
+                <span class="p-icon"><${PipelineIcon} type=${preset?.type} size="lg" /></span>
                 <span class="p-name">${preset?.name || pipeline}</span>
                 ${preset && html`<${KindTag} type=${preset.type} />`}
               </div>
@@ -520,7 +520,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
       html`<div class="stage-head section">
           <span class="stage-title">this run</span>
           <span class="grow"></span>
-          <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
+          <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size="md" /></button>
         </div>
         <div class="stage-body">
           <${RenderResult} images=${runImages} prompts=${prompts} failed=${failed} stopped=${stopped} unfinished=${unfinished} onRetry=${retry}
@@ -533,7 +533,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
         <div class="empty-line">
           <span><b>${plural(images.length, "image")}</b> in this project</span>
           <span class="grow"></span>
-          <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
+          <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size="md" /></button>
         </div>
       </div>`}
       <${RenderBar} prompts=${prompts.length} per=${per} seconds=${seconds} blocker=${blocker} unit=${unit}

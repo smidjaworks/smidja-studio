@@ -7,7 +7,7 @@ import { useRef, useState } from "../../../vendor/hooks.module.js";
 import { html } from "../../../html.js";
 import { Slider } from "../../../components.js";
 import { useAnchoredList } from "../../../controls.js";
-import { IconPipette } from "../../../icons.js";
+import { IconChevronDown, IconChevronUp, IconPipette } from "../../../icons.js";
 import { Swatch } from "./options.js";
 
 const IN_BAR = 10;
@@ -54,7 +54,7 @@ function PickerOptions({ settings, setSettings, palette, shades, sample }) {
       ${shades
         ? html`${common.map((s) => html`<${ShadeChip} key=${s.hex} shade=${s} under=${shades.under} colour=${settings.colour} onPick=${take} />`)}
           ${more > 0 && html`<button type="button" ref=${moreRef} class=${"shade-more" + (open ? " open" : "")}
-            aria-haspopup="dialog" aria-expanded=${open} onClick=${() => setOpen(!open)}>+${more} more ${open ? "▴" : "▾"}</button>`}`
+            aria-haspopup="dialog" aria-expanded=${open} onClick=${() => setOpen(!open)}>+${more} more ${open ? html`<${IconChevronUp} size="sm" />` : html`<${IconChevronDown} size="sm" />`}</button>`}`
         : html`<span class="option-hint">point at a pixel to see the shades around it</span>`}
       ${open && shades && html`<${ShadeTray} trayRef=${trayRef} style=${style} shades=${shades}
         colour=${settings.colour} close=${settings.pickerClose} onPick=${take} />`}

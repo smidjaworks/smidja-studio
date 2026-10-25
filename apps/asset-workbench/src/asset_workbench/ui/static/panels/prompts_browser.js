@@ -85,9 +85,9 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
     <${PageHead} className="pdetail-head" title=${nameOf(entry)}
       hint=${`${entry.project || ""}${entry.project ? " · " : ""}saved ${savedOn(entry.created)}`}>
       <button type="button" class="icon-btn" aria-label="copy the prompt" title="copy"
-        onClick=${() => copyText(entry.prompt).then((ok) => ok && showBanner("prompt copied"))}><${IconCopy} size=${14} /></button>
+        onClick=${() => copyText(entry.prompt).then((ok) => ok && showBanner("prompt copied"))}><${IconCopy} size="md" /></button>
       <button type="button" class="icon-btn" aria-label="edit the text" title="edit; the old text is kept as a version"
-        onClick=${() => setDraft(entry.prompt)}><${IconPencil} size=${14} /></button>
+        onClick=${() => setDraft(entry.prompt)}><${IconPencil} size="md" /></button>
       <${ItemMenu} label=${"more for " + nameOf(entry)} onRemove=${() => setAsking(true)} />
     <//>
     ${asking && html`<${RemoveDialog} what="this saved prompt" kind="prompt" stays="Renders made from it stay."

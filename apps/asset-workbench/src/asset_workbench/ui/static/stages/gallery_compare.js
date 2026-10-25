@@ -41,7 +41,7 @@ function Prompt({ item, items }) {
 
 function KeepButton({ kept, onClick, label }) {
   return html`<button type="button" class=${"btn small " + (kept ? "tonal on" : "filled")} aria-pressed=${kept}
-    onClick=${onClick}>${kept ? html`<${IconCheck} size=${12} /> kept` : label || "keep"}</button>`;
+    onClick=${onClick}>${kept ? html`<${IconCheck} size="sm" /> kept` : label || "keep"}</button>`;
 }
 
 function Columns({ items, focus, setFocus, kept, onKeep, onStar, onDrop }) {

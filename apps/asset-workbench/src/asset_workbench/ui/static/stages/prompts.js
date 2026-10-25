@@ -559,12 +559,12 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         <${KindChip} preset=${shape.preset} />
         <span class="grow"></span>
         <button type="button" class=${"btn tonal small" + (libraryOpen ? " on" : "")} aria-expanded=${libraryOpen}
-          onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size=${13} /> prompt library
+          onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size="sm" /> prompt library
           <span class="pcount">${saved.total + styles.length}</span></button>
       </div>
       <div class="stage-body">
         ${shape.fromPictures && !kindNoteShut && rows.some((r) => !r.culled) && !rows.some((r) => r.source) && html`<div class="kind-note" role="status">
-          <${IconImage} size=${16} />
+          <${IconImage} size="lg" />
           <span>These ${kept().length} prompts were written for pictures. <b>${shape.preset.name.replace(/\.json$/, "")}</b> makes a clip from a picture${
             picturesOf(rows, images).length ? `, and ${picturesOf(rows, images).length} of their renders are here to start from` : ""}.</span>
           <span class="grow"></span>
@@ -597,7 +597,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         </div>`}
         ${(!shape.fromPictures || wordsOpen) && html`<div class="describe-row">
           <button type="button" class="btn tonal small" onClick=${() => setDescribeOpen("new")}>
-            <${IconImage} size=${13} /> from an image</button>
+            <${IconImage} size="sm" /> from an image</button>
           ${(fromPrompt || reference) && html`<span class="made-from">
             ${fromPrompt
               ? html`<span class="hint">made from <b>${fromPrompt}</b></span>`
@@ -629,7 +629,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
               value: id,
               disabled: id === "refill" && !culledCount,
               title: id === "refill" && !culledCount ? "cull a prompt first" : "",
-              label: html`<${Ico} size=${14} />${text}${id === "refill" && html`<span class="pcount">${culledCount}</span>`}`,
+              label: html`<${Ico} size="md" />${text}${id === "refill" && html`<span class="pcount">${culledCount}</span>`}`,
             }))} />`}
           ${fromPictures
             ? html`<span class="clip-count">one prompt per picture · <b>${plural(clipPics.length, "picture")}</b></span>`
@@ -664,7 +664,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         ${rows.length === 0 && !composerOpen && html`<div class="own-start">
           <div class="own-or"><span>or skip the writer</span></div>
           <div class="actions">
-            <button type="button" class="btn tonal" onClick=${() => setComposerOpen(true)}><${IconPlus} size=${14} /> write a prompt myself</button>
+            <button type="button" class="btn tonal" onClick=${() => setComposerOpen(true)}><${IconPlus} size="md" /> write a prompt myself</button>
             <button type="button" class="btn tonal" onClick=${() => setPasteOpen(true)}>paste a list of prompts</button>
             <span class="hint">Your prompts go straight into the batch, no model needed.</span>
           </div>
@@ -686,7 +686,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
           html`<span class="pcount keep">${kept().length} keep</span>`}
           <span class="grow"></span>
           <div class="actions">
-            <button class="btn tonal" onClick=${() => setComposerOpen(true)}><${IconPlus} size=${14} /> add my own</button>
+            <button class="btn tonal" onClick=${() => setComposerOpen(true)}><${IconPlus} size="md" /> add my own</button>
             ${tabs && html`<${CopyToTab} tabs=${tabs} workflows=${workflows} prompts=${kept()} onDone=${onTabsChanged} />`}
             <button class="btn tonal" disabled=${kept().length === 0}
               title="keep these prompts for other projects" onClick=${() => saveToLibrary(kept())}>
@@ -772,21 +772,21 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
                 <div class="rowacts">
                   <${RowRender} rr=${rr} at=${i} />
                   <button class="icon-btn" title="edit" onClick=${() => toggle(i, "editing")}>
-                    <${IconPencil} size=${15} /></button>
+                    <${IconPencil} size="md" /></button>
                   <button class="icon-btn" title="copy" onClick=${() => copyRow(row.prompt)}>
-                    <${IconCopy} size=${15} /></button>
+                    <${IconCopy} size="md" /></button>
                   <button class="icon-btn" title="save to the library" aria-label="save to the library"
-                    onClick=${() => saveToLibrary([row])}><${IconBookmark} size=${15} /></button>
+                    onClick=${() => saveToLibrary([row])}><${IconBookmark} size="md" /></button>
                   <button class="icon-btn" title="rewrite this prompt" disabled=${writing}
-                    onClick=${() => toggle(i, "regen")}><${IconRefresh} size=${15} /></button>
+                    onClick=${() => toggle(i, "regen")}><${IconRefresh} size="md" /></button>
                   ${!(music || row.lyrics) && html`<button class="icon-btn" title="refine this prompt: render it, see what came out, improve it"
                     aria-label="refine this prompt" disabled=${writing || !rr.ready || rr.states[i].slot == null}
-                    onClick=${() => openRefine(i)}><${IconRefine} size=${15} /></button>`}
+                    onClick=${() => openRefine(i)}><${IconRefine} size="md" /></button>`}
                   <button class=${"keep" + (row.culled ? " off" : "")} title="keep / cull"
                     onClick=${() => toggle(i, "culled")}>
-                    <${IconCheck} size=${13} /><span>${row.culled ? "culled" : "keep"}</span></button>
+                    <${IconCheck} size="sm" /><span>${row.culled ? "culled" : "keep"}</span></button>
                   <button class="icon-btn" title="remove this prompt" aria-label="remove this prompt" onClick=${() => removeRow(i)}>
-                    <${IconTrash} size=${15} /></button>
+                    <${IconTrash} size="md" /></button>
                 </div>
               </div>`
             )}
@@ -842,7 +842,7 @@ function CopyToTab({ tabs, workflows, prompts, onDone }) {
   const items = [
     ...others.map((t) => ({
       id: t.id, label: names[t.id].name, desc: WANTS[names[t.id].kind] || plural(t.prompts, "prompt"),
-      icon: names[t.id].kind && html`<span class=${"k-icon k-" + names[t.id].kind}><${PipelineIcon} type=${names[t.id].kind} size=${12} /></span>`,
+      icon: names[t.id].kind && html`<span class=${"k-icon k-" + names[t.id].kind}><${PipelineIcon} type=${names[t.id].kind} size="sm" /></span>`,
     })),
     ...(others.length ? ["divider"] : []),
     { id: "new", label: "a new tab with these prompts…", desc: "choose its pipeline next" },
@@ -858,5 +858,5 @@ function CopyToTab({ tabs, workflows, prompts, onDone }) {
       .catch((e) => showBanner(e, true));
   };
   return html`<${MenuButton} title=${`copy ${n < 1 ? "the" : "these " + n} prompts to another tab`} disabled=${n === 0}
-    label=${html`copy to tab <${IconChevronDown} size=${12} />`} items=${items} onPick=${pick} />`;
+    label=${html`copy to tab <${IconChevronDown} size="sm" />`} items=${items} onPick=${pick} />`;
 }

@@ -14,7 +14,7 @@ import { TOOLS } from "./tools/index.js";
 export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, checkedCount = 0, palette, sample = null, shades = null }) {
   return html`<div class="edit-options">
     <span class="tool-name">
-      <span class="tool-glyph"><${tool.Icon} size=${13} /></span>
+      <span class="tool-glyph"><${tool.Icon} size="sm" /></span>
       ${tool.label}
     </span>
     <span class="vsep"></span>
@@ -22,10 +22,10 @@ export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUn
     html`<${tool.Options} tool=${tool} settings=${settings} setSettings=${setSettings} checkedCount=${checkedCount} palette=${palette} sample=${sample} shades=${shades} />`}
     <span class="grow"></span>
     <button class="square-btn" title="undo (ctrl+z)" disabled=${!canUndo} onClick=${onUndo}>
-      <${IconUndo} size=${14} />
+      <${IconUndo} size="md" />
     </button>
     <button class="square-btn" title="redo (ctrl+shift+z)" disabled=${!canRedo} onClick=${onRedo}>
-      <${IconRedo} size=${14} />
+      <${IconRedo} size="md" />
     </button>
   </div>`;
 }
@@ -40,7 +40,7 @@ export function ToolRail({ current, onPick }) {
           title=${t.label + " (" + t.key + ")"}
           onClick=${() => onPick(t.id)}
         >
-          <${t.Icon} size=${16} />
+          <${t.Icon} size="lg" />
           <span class="tool-key">${t.key}</span>
         </button>`
     )}

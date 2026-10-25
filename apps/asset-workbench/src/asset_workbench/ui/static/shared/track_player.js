@@ -167,12 +167,12 @@ export function TrackTile({ id, src, lyrics, label }) {
     ${heard
       ? html`<span class="track-pill" onClick=${stop} onDblClick=${stop}>
           <button type="button" class="track-btn small" aria-label=${state.on ? `pause ${label}` : `play ${label}`}
-            onClick=${p.toggle}>${state.on ? html`<${IconPause} size=${11} />` : html`<${IconPlay} size=${11} />`}</button>
+            onClick=${p.toggle}>${state.on ? html`<${IconPause} size="xs" />` : html`<${IconPlay} size="xs" />`}</button>
           <span class="track-time">${playText(state.at)}</span>
         </span>
         <span class="track-foot"><span style=${`width: ${done * 100}%`}></span></span>`
       : html`<button type="button" class="track-btn big" aria-label=${`play ${label}`} title="play here (p)"
-          onClick=${(e) => { stop(e); p.toggle(); }} onDblClick=${stop}><${IconPlay} size=${18} /></button>`}
+          onClick=${(e) => { stop(e); p.toggle(); }} onDblClick=${stop}><${IconPlay} size="xl" /></button>`}
   </div>`;
 }
 
@@ -214,21 +214,21 @@ export function TrackStage({ item, src, song = true }) {
       </div>
       <div class="track-controls">
         <button type="button" class="track-btn big" aria-label=${state.on ? "pause" : "play"} title=${state.on ? "pause" : "play"}
-          onClick=${p.toggle}>${state.on ? html`<${IconPause} size=${16} />` : html`<${IconPlay} size=${16} />`}</button>
+          onClick=${p.toggle}>${state.on ? html`<${IconPause} size="lg" />` : html`<${IconPlay} size="lg" />`}</button>
         <span class="track-time">${playText(state.at)} / ${playText(state.length > 0 ? state.length : found && found.seconds)}</span>
         <span class="grow"></span>
         <button type="button" class=${"icon-btn" + (p.loop ? " on" : "")} aria-pressed=${p.loop} aria-label="loop"
-          title="loop" onClick=${() => p.setLoop(!p.loop)}><${IconRepeat} size=${15} /></button>
+          title="loop" onClick=${() => p.setLoop(!p.loop)}><${IconRepeat} size="md" /></button>
         <button type="button" class="btn text small track-speed" title="playback speed" onClick=${p.nextSpeed}>${p.speed}×</button>
         <button type="button" class=${"icon-btn" + (p.muted ? " on" : "")} aria-pressed=${p.muted} aria-label="mute"
           title=${p.muted ? "unmute" : "mute"} onClick=${() => p.setMuted(!p.muted)}>
-          ${p.muted ? html`<${IconMute} size=${15} />` : html`<${IconVolume} size=${15} />`}</button>
+          ${p.muted ? html`<${IconMute} size="md" />` : html`<${IconVolume} size="md" />`}</button>
       </div>
     </section>
     ${song && html`<section class="track-song" aria-label="the song">
       <div class="track-song-about">
         <div class="track-song-head"><span class="lbx-label">caption</span>
-          ${item.prompt && html`<button type="button" class="btn text small" onClick=${() => copy(item.prompt)}><${IconCopy} size=${12} /> copy</button>`}</div>
+          ${item.prompt && html`<button type="button" class="btn text small" onClick=${() => copy(item.prompt)}><${IconCopy} size="sm" /> copy</button>`}</div>
         <p class="track-caption">${item.prompt || "not recorded"}</p>
         ${sung
           ? html`<div class="song-line">
@@ -238,7 +238,7 @@ export function TrackStage({ item, src, song = true }) {
       </div>
       ${sung && html`<div class="track-lyrics">
         <div class="track-song-head"><span class="lbx-label">lyrics</span>
-          <button type="button" class="btn text small" onClick=${() => copy(item.lyrics)}><${IconCopy} size=${12} /> copy</button></div>
+          <button type="button" class="btn text small" onClick=${() => copy(item.lyrics)}><${IconCopy} size="sm" /> copy</button></div>
         <div class="track-lyrics-text">
           ${blocksOf(item.lyrics).map((b, i) => html`<div class="track-block" key=${i}>
             ${b.tag && html`<span class="track-tag">[${b.tag}]</span>`}

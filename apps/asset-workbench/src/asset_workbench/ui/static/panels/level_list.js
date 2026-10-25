@@ -18,6 +18,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MenuButton, Segmented, TextField } from "../ui/components.js";
+import { IconChevronDown, IconChevronRight, IconGrip, IconMore } from "../ui/icons.js";
 
 export const VIEWS = ["layers", "things", "markers"];
 
@@ -33,7 +34,7 @@ function Thumb({ image, tile = false }) {
 
 function Head({ label, detail, open, onToggle }) {
   return html`<button type="button" class="lv-group" aria-expanded=${open} onClick=${onToggle}>
-    <span class="lv-chev" aria-hidden="true">${open ? "▾" : "▸"}</span>
+    <span class="lv-chev" aria-hidden="true">${open ? html`<${IconChevronDown} size="xs" />` : html`<${IconChevronRight} size="xs" />`}</span>
     <span class="lv-group-name">${label}</span>
     ${detail != null && html`<span class="lv-row-detail">${detail}</span>`}
   </button>`;
@@ -44,7 +45,7 @@ function Row({ on, label, detail, warn, image, tile, hidden, onToggle, onClick, 
   return html`<div class=${"lv-row" + (on ? " on" : "") + (drag?.over ? " drop" : "")} style=${depth ? `padding-left:${depth * 14}px` : ""}
     draggable=${!!drag} onDragStart=${drag?.start} onDragOver=${drag?.hover} onDrop=${drag?.drop} onDragEnd=${drag?.end}
     onContextMenu=${onMenu}>
-    ${drag && html`<span class="lv-grip" aria-hidden="true" title="drag to reorder">⋮⋮</span>`}
+    ${drag && html`<span class="lv-grip" aria-hidden="true" title="drag to reorder"><${IconGrip} size="xs" /></span>`}
     ${image !== undefined && html`<${Thumb} image=${image} tile=${tile} />`}
     ${onToggle && html`<button type="button" class=${"lv-eye" + (hidden ? " off" : "")} aria-pressed=${!hidden}
       aria-label=${`${hidden ? "show" : "hide"} ${label}`} title=${hidden ? "show" : "hide"} onClick=${onToggle}></button>`}
@@ -101,7 +102,7 @@ export function LevelList({ view, onView, layers, level, slotOf, selection, hidd
     body = html`
       ${group("front", "in front", front.map((l, at) => layerRow(l, "front", at)))}
       ${!needle && html`<button type="button" class="lv-plane" onClick=${() => onView("things")}>
-        <span>play plane: things and markers</span><span class="lv-row-detail">${placed} ›</span></button>`}
+        <span>play plane: things and markers</span><span class="lv-row-detail">${placed} <${IconChevronRight} size="xs" /></span></button>`}
       ${group("tiles", "tiles", tiles.map(([l, i], at) => html`<${Row} key=${"t" + i} label=${l.name} on=${isOn("tiles", i)}
         image=${tilesets.get(l.tileset_id)?.image || null} tile=${true}
         detail=${l.cells.length === 0 ? "empty" : l.collision === "one_way" ? "one way" : l.collision}
@@ -134,7 +135,7 @@ export function LevelList({ view, onView, layers, level, slotOf, selection, hidd
       return html`<div key=${"g" + key}>
         <button type="button" class="lv-row lv-many" aria-expanded=${shown}
           onClick=${() => setOpened((now) => { const next = new Set(now); if (next.has(key)) next.delete(key); else next.add(key); return next; })}>
-          <span class="lv-chev" aria-hidden="true">${shown ? "▾" : "▸"}</span>
+          <span class="lv-chev" aria-hidden="true">${shown ? html`<${IconChevronDown} size="xs" />` : html`<${IconChevronRight} size="xs" />`}</span>
           <span class="lv-row-name">${slot?.owner || "slot gone"} <span class="hint">×${items.length}</span></span>
           <span class="lv-row-detail">${slot ? slot.animation : ""}</span>
         </button>
@@ -171,7 +172,7 @@ export function LevelList({ view, onView, layers, level, slotOf, selection, hidd
     </div>
     <div class="lv-list-foot">
       <${MenuButton} label="+ add" title="add to the level" items=${addItems} onPick=${onAdd} />
-      ${view === "layers" && html`<${MenuButton} label="⋯" title="more for the layers"
+      ${view === "layers" && html`<${MenuButton} label="more for the layers" icon=${html`<${IconMore} size="md" />`} title="more for the layers"
         items=${[{ id: "split", label: "split a picture into layers…" }]} onPick=${onSplit} />`}
     </div>
   </div>`;

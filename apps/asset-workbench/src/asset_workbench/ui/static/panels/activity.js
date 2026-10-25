@@ -196,7 +196,7 @@ function LiveCard({ job, cancel }) {
       <span class="mono rl-live-time">${clock(job.elapsed_ms)}</span>
       <button class="rl-stop" title="stop" aria-label=${"stop " + job.label}
         disabled=${job.cancelling} onClick=${cancel}>
-        <${IconStop} size=${11} filled />
+        <${IconStop} size="xs" filled />
       </button>
     </div>
     <${ProgressBar} job=${job} />
@@ -221,7 +221,7 @@ function Row({ event, last, expanded, onToggle, onActivate }) {
   const Icon = shape.icon;
   const expandable = event.kind === "rendered";
   return html`<div class=${"rl" + (last ? " last" : "")}>
-    <span class=${"rl-node" + (shape.tint ? " " + shape.tint : "")}><${Icon} size=${13} /></span>
+    <span class=${"rl-node" + (shape.tint ? " " + shape.tint : "")}><${Icon} size="sm" /></span>
     <div class=${"rl-card" + (expanded ? " open" : "")}>
       <div class="rl-top">
         <button class="rl-main" disabled=${!shape.stage}
@@ -231,7 +231,7 @@ function Row({ event, last, expanded, onToggle, onActivate }) {
         <span class="rl-time mono" title=${event.at}>${ago(event.at)}</span>
         ${expandable && html`<button class=${"rl-chev" + (expanded ? " open" : "")}
           aria-expanded=${expanded} aria-label=${expanded ? "hide details" : "show details"}
-          onClick=${onToggle}><${IconChevronDown} size=${13} /></button>`}
+          onClick=${onToggle}><${IconChevronDown} size="sm" /></button>`}
       </div>
       ${event.kind === "rendered" && html`<${Thumbs} ids=${event.image_ids} />`}
       ${shape.quote && html`<div class="rl-quote mono">${shape.quote}</div>`}
@@ -245,7 +245,7 @@ function Row({ event, last, expanded, onToggle, onActivate }) {
         ${shape.chips.map((chip) => html`<span class="rl-chip mono" key=${chip}>${chip}</span>`)}
         <span class="grow"></span>
         ${shape.open && html`<button class="rl-open" onClick=${() => onActivate(event, shape)}>
-          ${shape.open} <${IconArrowRight} size=${11} /></button>`}
+          ${shape.open} <${IconArrowRight} size="xs" /></button>`}
       </div>`}
     </div>
   </div>`;
@@ -301,9 +301,9 @@ export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
       <button class=${"icon-btn rail-pin" + (pinned ? " on" : "")} aria-pressed=${pinned}
         title=${pinned ? "unpin: show it only when opened" : "pin beside the page"}
         aria-label=${pinned ? "unpin activity" : "pin activity beside the page"} onClick=${onPin}>
-        <${IconPin} size=${15} filled=${pinned} /></button>
+        <${IconPin} size="md" filled=${pinned} /></button>
       <button class="icon-btn" title="close activity" aria-label="close activity" onClick=${onClose}>
-        <${IconX} size=${15} /></button>
+        <${IconX} size="md" /></button>
     </div>
         ${events.length > 0 && html`<${Segmented} className="rl-filter" label="filter activity" value=${filter} onChange=${setFilter}
           options=${FILTERS.map((f) => ({ value: f.id, className: "rl-count", label: html`
@@ -312,7 +312,7 @@ export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
         ${live && html`<${LiveCard} job=${live} cancel=${cancel} />`}
         ${events.length === 0
           ? html`<${EmptyState} inline className="rail-empty" title="nothing yet"
-              action=${html`<button class="rl-open" onClick=${() => onJump("prompts")}>start with prompts <${IconArrowRight} size=${11} /></button>`}>Write
+              action=${html`<button class="rl-open" onClick=${() => onJump("prompts")}>start with prompts <${IconArrowRight} size="xs" /></button>`}>Write
               prompts, render a batch or keep an image and each step lands here, newest first.<//>`
           : html`<div class="rail-list">
               ${shown.length === 0 && html`<${EmptyState} inline className="rail-empty">no ${FILTERS.find((f) => f.id === filter).label} yet<//>`}
@@ -329,7 +329,7 @@ export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
               </section>`)}
             </div>`}
         <div class="rail-foot">
-          <${IconClock} size=${13} />
+          <${IconClock} size="sm" />
           <span>this session · kept items live in the library</span>
         </div>
     ${open && html`<${BatchView} event=${open} onClose=${() => setOpen(null)} />`}

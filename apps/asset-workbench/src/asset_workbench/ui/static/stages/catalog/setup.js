@@ -63,7 +63,7 @@ function AnimTypes({ data, act }) {
   return html`<${EditableList} title="animation types" hint="the master list every character draws from" add="animation type"
     items=${data.anim_types} Form=${AnimTypeForm} formProps=${{ data, act }}
     line=${(a) => html`<b>${a.name}</b> <span class="hint">${a.category} · ${a.loops ? "loops" : "plays once"}${a.frames ? ` · ${a.frames} frames` : ""}${a.fps ? ` at ${a.fps} fps` : ""}</span>`}
-    tools=${(a, i) => html`<button type="button" class="icon-btn" title="move up" aria-label=${`move ${a.name} up`} disabled=${i === 0} onClick=${() => move(i, -1)}><${IconArrowUp} size=${14} /></button>`} />`;
+    tools=${(a, i) => html`<button type="button" class="icon-btn" title="move up" aria-label=${`move ${a.name} up`} disabled=${i === 0} onClick=${() => move(i, -1)}><${IconArrowUp} size="md" /></button>`} />`;
 }
 
 // ---- templates ------------------------------------------------------------------------
@@ -113,9 +113,9 @@ function PresetForm({ item, act, onDone }) {
         <${Field} label="type">
           <${SelectBox} label=${`layer ${i + 1} type`} value=${l.type} options=${LAYER_TYPES} onChange=${(e) => layer(i, { type: e.currentTarget.value })} /><//>
         <button type="button" class="icon-btn" title="remove layer" aria-label=${`remove layer ${i + 1}`}
-          onClick=${() => setD({ ...d, layers: d.layers.filter((_, at) => at !== i) })}><${IconTrash} size=${14} /></button>
+          onClick=${() => setD({ ...d, layers: d.layers.filter((_, at) => at !== i) })}><${IconTrash} size="md" /></button>
       </div>`)}
-      <button type="button" class="btn text small" onClick=${() => setD({ ...d, layers: [...d.layers, { name: "", type: "parallax" }] })}><${IconPlus} size=${13} /> layer</button>
+      <button type="button" class="btn text small" onClick=${() => setD({ ...d, layers: [...d.layers, { name: "", type: "parallax" }] })}><${IconPlus} size="sm" /> layer</button>
     </div>
     <${FormActions} canSave=${d.name.trim()} onSave=${save} onCancel=${onDone}>
       ${item.id && html`<${ConfirmButton} what="this preset" onConfirm=${remove} />`}

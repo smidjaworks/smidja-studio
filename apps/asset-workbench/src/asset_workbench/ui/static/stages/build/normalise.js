@@ -140,7 +140,7 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
 
   return html`<${Dialog} label="normalise character size" size="large" locked=${busy} onClose=${onClose} className="norm-dialog">
     <${DialogHeader} onClose=${onClose} disabled=${busy}
-      title=${html`normalise character size <span class="hint norm-sub">${frames.length} frames · opens from the size strip and from this set ▾</span>`} />
+      title=${html`normalise character size <span class="hint norm-sub">${frames.length} frames · opens from the size strip and from “this set”</span>`} />
     <div class="dialog-body norm-body">
       <div class="norm-side">
         <div class="cap">target</div>

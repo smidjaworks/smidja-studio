@@ -602,7 +602,7 @@ export function LevelEditor({ areaId, version, onBack }) {
   const screens = Math.ceil(level.w / level.view_w);
   return html`<div class="stage lv-editor">
     <div class="lv-head">
-      <button type="button" class="btn text small" onClick=${onBack}><${IconChevronLeft} size=${14} /> levels</button>
+      <button type="button" class="btn text small" onClick=${onBack}><${IconChevronLeft} size="md" /> levels</button>
       <h1 class="lv-title">${data.area.name}</h1>
       <span class="hint">${data.area.kind} · ${level.w} × ${level.h} · ${plural(screens, "screen")} · ${level.tile} px tiles</span>
       <span class=${"hint lv-saved" + (saved === "not saved" ? " warn" : "")} role="status">${saved}</span>
@@ -624,9 +624,9 @@ export function LevelEditor({ areaId, version, onBack }) {
           <${Segmented} label="zoom" value=${zoomMode} options=${[["fit", "fit"], ["1", "1×"], ["2", "2×"], ["4", "4×"]]} onChange=${setZoomMode} />
         </div>` : html`<div class="lv-tools">
           <button type="button" class="icon-btn" aria-label="undo" title="undo (ctrl+z)" disabled=${!h.past.length} onClick=${undo}>
-            <${IconUndo} size=${15} /></button>
+            <${IconUndo} size="md" /></button>
           <button type="button" class="icon-btn" aria-label="redo" title="redo (ctrl+shift+z)" disabled=${!h.future.length} onClick=${redo}>
-            <${IconRedo} size=${15} /></button>
+            <${IconRedo} size="md" /></button>
           ${paint && html`<${Segmented} label="paint tool" value=${tool} onChange=${setTool}
             options=${TILE_TOOLS.map(([value, label]) => ({ value, label, title: `${label} (${Object.keys(TILE_TOOL_KEYS).find((k) => TILE_TOOL_KEYS[k] === value)})` }))} />
             <span class="hint">painting ${selectedTiles.name}${!stamp && tool !== "erase" ? ": pick a tile in the inspector" : ""}</span>`}

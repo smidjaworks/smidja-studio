@@ -99,7 +99,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
                 <${ImageTile} pick mini className="mc-thumb" on=${image.id === portrait} title=${odd ? odd.reason : "make it the portrait"}
                   thumb=${html`<${Thumb} item=${renderRef(image.id, image.media)} alt=${image.prompt} />`} onClick=${() => setPortrait(image.id)} />
                 ${chosen.length > 1 && html`<button type="button" class="icon-btn mc-leave" aria-label="leave this one out"
-                  title="leave it out" onClick=${() => leave(image.id)}><${IconX} size=${11} /></button>`}
+                  title="leave it out" onClick=${() => leave(image.id)}><${IconX} size="xs" /></button>`}
                 ${odd && html`<span class="lk-differs" title=${odd.reason}>differs</span>`}
               </li>`;
             })}

@@ -114,7 +114,7 @@ export function LevelsPlace({ version, onChanged }) {
   return html`<div class="stage">
     <${PageHead} title="levels" count=${data !== null && plural(cards.length, "level")}
       hint="every area of the catalog, drawn as a level: its parallax, who stands where">
-      <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setMaking(true)}><${IconPlus} size=${14} /> level</button>
+      <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setMaking(true)}><${IconPlus} size="md" /> level</button>
     <//>
     <div class="stage-body">
       ${data === null

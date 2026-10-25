@@ -37,10 +37,10 @@ export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting =
     <span class="grow"></span>
     ${!rendering && html`<span class=${"render-state " + (blocker ? "blocked" : "ready")}>
       ${blocker
-        ? html`<${IconAlert} size=${16} /> ${blocker}`
-        : html`<${IconCheck} size=${16} /> ready`}
+        ? html`<${IconAlert} size="lg" /> ${blocker}`
+        : html`<${IconCheck} size="lg" /> ready`}
     </span>`}
-    ${!blocker && rendering && html`<span class="render-state ready"><${IconCheck} size=${16} />
+    ${!blocker && rendering && html`<span class="render-state ready"><${IconCheck} size="lg" />
       rendering${waiting ? `, ${waiting} waiting` : ""}</span>`}
     <button class="btn filled" disabled=${!!blocker} onClick=${onRender}>
       ${rendering ? `queue ${count(total, unit)}` : `render ${count(total, unit)}`}</button>

@@ -54,7 +54,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | the parts of a dialog, each its own panel           | `Tabs` (`ui/components.js`)                                          | a `.fseg`, a row of `.btn`s                  |
 | the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/components.js`), with `useGridCursor` for the cursor | a hand-written `.key-hints` div              |
 | a filter that is on or off                          | `Chip` with `on` (`ui/chip.js`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`          |
-| an icon                                             | an export of `ui/icons.js`                                           | an inline `<svg>`, an icon font              |
+| an icon                                             | an export of `ui/icons.js`, sized `xs`–`xl`                          | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font   |
 | telling the user anything                           | `useBanner()`                                                        | `alert()`, a stage-local message line        |
 | removing a thing                                    | `ItemMenu`'s last line; `RemoveSelected` in a bar                    | a trash icon on a tile, "delete"             |
 | a request that takes a while                        | `useProgress()` / `useJob(stage)`                                    | a stage-local spinner and poll loop          |

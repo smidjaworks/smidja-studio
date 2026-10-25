@@ -168,7 +168,7 @@ function Stepper({ half, active, done, disabled, onStep, why, notes = {}, attent
           title=${disabled.has(s.id) ? (why && why[s.id]) || "" : ""}
           disabled=${disabled.has(s.id)} onClick=${() => onStep(s.id)}>
           <span class="step-dot">
-            ${attention.has(s.id) ? "!" : done.has(s.id) && s.id !== active ? html`<${IconCheck} size=${12} />` : i + 1}
+            ${attention.has(s.id) ? "!" : done.has(s.id) && s.id !== active ? html`<${IconCheck} size="sm" />` : i + 1}
           </span>
           <span class="step-text">
             <span class="step-name">${s.name}</span>
@@ -180,7 +180,7 @@ function Stepper({ half, active, done, disabled, onStep, why, notes = {}, attent
     )}
     ${handoff && html`<span class="step-link handoff-link"></span>
       <button class="step-handoff" title="go on to compose" onClick=${handoff.onClick}>
-        <${IconLayers} size=${15} />
+        <${IconLayers} size="md" />
         <span class="step-text">
           <span class="step-name">on to compose</span>
           <span class="step-note">${handoff.note}</span>
@@ -732,7 +732,7 @@ function App() {
   const notes = {
     pipeline: activePipeline
       ? html`<span class="step-kind">${pipelineKind && html`<span class=${"k-icon k-" + kindOf(pipelineKind)} title=${kindOf(pipelineKind) + " pipeline"}>
-          <${PipelineIcon} type=${pipelineKind} size=${11} /></span>`}${String(activePipeline).split(":").pop().replace(/\.json$/, "")}</span>`
+          <${PipelineIcon} type=${pipelineKind} size="xs" /></span>`}${String(activePipeline).split(":").pop().replace(/\.json$/, "")}</span>`
       : "choose one",
     prompts: (s.prompts?.count || 0) > 0 ? plural(s.prompts.count, "prompt") : "none yet",
     generate: failedImages > 0 ? `${failedImages} failed, retry`
@@ -876,7 +876,7 @@ function App() {
           title=${pinned ? "unpin the activity bar" : "recent activity"}
           aria-label=${"activity" + (unseen ? `, ${unseen} new` : "") + (liveJob ? ", a job is running" : "")}
           onClick=${toggleActivity}>
-          <${IconClock} size=${15} />
+          <${IconClock} size="md" />
           <span class="activity-label">activity</span>
           ${liveJob && html`<span class="jdot live"></span>`}
           ${unseen > 0 && html`<span class="activity-badge mono">${unseen > 9 ? "9+" : unseen}</span>`}
@@ -887,7 +887,7 @@ function App() {
           title=${logOpen ? "close the log" : "the log: what changed, and what was sent to ComfyUI and the LLM"}
           aria-label=${"log" + (logErrors ? `, ${logErrors} new ${logErrors === 1 ? "error" : "errors"}` : "")}
           onClick=${() => setLogOpen(!logOpen)}>
-          <${IconTerminal} size=${15} />
+          <${IconTerminal} size="md" />
           <span class="activity-label">log</span>
           ${logErrors > 0 && html`<span class="activity-badge mono error">${logErrors > 9 ? "9+" : logErrors}</span>`}
         </button>
@@ -897,10 +897,10 @@ function App() {
         <span class="bar-group">
           <button class="icon-btn bar-icon" aria-pressed=${dark} onClick=${toggleDark}
             aria-label="dark mode" title=${dark ? "dark mode on — turn off for your theme (settings › appearance)" : "dark mode"}>
-            <${IconMoon} size=${15} />
+            <${IconMoon} size="md" />
           </button>
           <button class="icon-btn bar-icon" title="settings" aria-label="settings" onClick=${() => setShowSettings(true)}>
-            <${IconGear} size=${15} />
+            <${IconGear} size="md" />
           </button>
         </span>
       </header>
@@ -935,17 +935,17 @@ function App() {
               <span class="dot"></span>
               <span class="label">${t.label}</span>
               ${t.id === activeTab && html`<span class="tab-menu" onClick=${(ev) => ev.stopPropagation()}>
-                <${MenuButton} title="this game: its sources" label="this game" icon=${html`<${IconChevronDown} size=${12} />`}
+                <${MenuButton} title="this game: its sources" label="this game" icon=${html`<${IconChevronDown} size="sm" />`}
                   items=${[{ id: "sources", label: "sources…", desc: "its folder and the footage it reads" }]}
                   onPick=${(id) => id === "sources" && setSourcesAsk({ adding: false })} /></span>`}
               <button class="close" title="close"
                 onClick=${(ev) => { ev.stopPropagation(); removeEntry(t.id); }}>
-                <${IconX} size=${13} />
+                <${IconX} size="sm" />
               </button>
             </span>`
           )}
           <${MenuButton} className="tab-open" title="open a project"
-            label=${html`<${IconPlus} size=${14} /> open <${IconChevronDown} size=${12} />`}
+            label=${html`<${IconPlus} size="md" /> open <${IconChevronDown} size="sm" />`}
             items=${openItems} onPick=${pickOpen} />
         </div>
       </div>`}
@@ -968,7 +968,7 @@ function App() {
 
       ${inProjects && showProject && leftOver.length > 0 &&
       html`<div class="waiting-note held" role="status">
-        <${IconPause} size=${15} />
+        <${IconPause} size="md" />
         <span><b>Rendering is paused:</b> ${heldBy === "comfy"
           ? `ComfyUI stopped answering, so ${leftOver.length === 1 ? "the render" : `the ${leftOver.length} renders`} after it ${leftOver.length === 1 ? "waits" : "wait"}. Start ComfyUI again, then resume.`
           : html`the workbench restarted${cutOff
@@ -978,7 +978,7 @@ function App() {
           : ""}.`}</span>
         <span class="grow"></span>
         <button class="btn filled small" title="carry on, in the order they were asked for"
-          onClick=${() => renderLine.resume().catch((e) => showBanner(e, true))}><${IconPlay} size=${13} /> resume</button>
+          onClick=${() => renderLine.resume().catch((e) => showBanner(e, true))}><${IconPlay} size="sm" /> resume</button>
         <button class="btn text small" title="take them off the line" onClick=${() => renderLine.clear().catch((e) => showBanner(e, true))}>clear the line</button>
       </div>`}
 

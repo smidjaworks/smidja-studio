@@ -26,7 +26,7 @@ export function ViewerShell({ label, className = "", main, panelLabel, title, ti
         <span class="lbx-title" title=${titleTip}>${title}</span>
         <span class="grow"></span>
         ${tools}
-        <button type="button" class="icon-btn" aria-label="close" title="close (esc)" onClick=${onClose}><${IconX} size=${14} /></button>
+        <button type="button" class="icon-btn" aria-label="close" title="close (esc)" onClick=${onClose}><${IconX} size="md" /></button>
       </div>
       ${tabs}
       <div class="lbx-body">${children}</div>
@@ -39,9 +39,9 @@ export function ViewerShell({ label, className = "", main, panelLabel, title, ti
 export function StageNav({ index, last, onGo, noun = "image" }) {
   return html`
     <button type="button" class="btn tonal small lbx-nav prev" aria-label=${"previous " + noun}
-      disabled=${index <= 0} onClick=${() => onGo(index - 1)}><${IconChevronLeft} size=${16} /></button>
+      disabled=${index <= 0} onClick=${() => onGo(index - 1)}><${IconChevronLeft} size="lg" /></button>
     <button type="button" class="btn tonal small lbx-nav next" aria-label=${"next " + noun}
-      disabled=${index >= last} onClick=${() => onGo(index + 1)}><${IconChevronRight} size=${16} /></button>`;
+      disabled=${index >= last} onClick=${() => onGo(index + 1)}><${IconChevronRight} size="lg" /></button>`;
 }
 
 // A viewer's keys, as one modal layer (nothing under it hears a key; Escape closes even from a

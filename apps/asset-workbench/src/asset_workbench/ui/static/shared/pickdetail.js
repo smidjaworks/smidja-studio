@@ -27,7 +27,7 @@ export function PickDetail({ img, hint = "point at a picture to read the prompt 
       ${img.from === "frameset" && html`<span class="mono">${plural(img.count, "frame")} · ${img.group}</span>`}
       <span class="grow"></span>
       ${img.prompt && html`<button type="button" class="btn text small" onClick=${copy}>
-        <${IconCopy} size=${12} /> ${copied === img.id ? "copied" : "copy"}</button>`}
+        <${IconCopy} size="sm" /> ${copied === img.id ? "copied" : "copy"}</button>`}
     </div>
     <p class="pick-detail-prompt">${img.prompt || (img.from === "frameset" ? img.id : "This picture has no prompt; it is described before its clip prompt is written.")}</p>
   </aside>`;

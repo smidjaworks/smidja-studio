@@ -103,7 +103,7 @@ function suggestion(taken) {
 
 // One frame's verdict: the same character as the rest, or what differs and a way to leave it out.
 function Verdict({ odd, onLeaveOut }) {
-  if (!odd) return html`<span class="lk-same"><${IconCheck} size=${11} /> same</span>`;
+  if (!odd) return html`<span class="lk-same"><${IconCheck} size="xs" /> same</span>`;
   return html`<span class="lk-differs-wrap">
     <span class="lk-differs" title=${odd.reason}>differs</span>
     <span class="lk-reason" title=${odd.reason}>${odd.reason || "the model did not say why"}</span>
@@ -193,7 +193,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
                   <span class="hint" title=${image.prompt}>${image.prompt}</span>
                 </div>
                 <span class="mono hint">seed ${image.seed}</span>
-                <${StarButton} readOnly size=${12} on=${!!image.starred} />
+                <${StarButton} readOnly size="sm" on=${!!image.starred} />
                 ${match.checked(image.id) && html`<${Verdict} odd=${match.oddOf(image.id)}
                   onLeaveOut=${() => setOut((now) => new Set([...now, image.id]))} />`}
               </li>`)}

@@ -26,7 +26,7 @@ export function ComfyStatus({ onSettings }) {
   const mark = html`<span class="cdot"></span>
     <span class="comfy-status-label">ComfyUI</span>
     ${ok === false && html`<span class="comfy-status-off">offline</span>
-      <${IconChevronDown} size=${12} />`}`;
+      <${IconChevronDown} size="sm" />`}`;
   return html`<${MenuButton} className=${"comfy-status " + state + (checking ? " checking" : "")}
     icon=${mark} title=${`ComfyUI ${where}`} items=${items}
     label=${ok === null ? "ComfyUI: checking" : ok ? "ComfyUI: running" : "ComfyUI: not reachable"}
@@ -38,11 +38,11 @@ export function ComfyOffline({ what = "rendering" }) {
   const { ok, host, checking, recheck } = useComfyHealth();
   if (ok !== false) return null;
   return html`<div class="comfy-offline" role="alert">
-    <${IconAlert} size=${16} />
+    <${IconAlert} size="lg" />
     <span>ComfyUI is not reachable at <span class="mono">${host}</span>, so ${what} will fail.
       Start it, or change the host in settings.</span>
     <span class="grow"></span>
     <button type="button" class="btn tonal small" disabled=${checking} onClick=${recheck}>
-      <${IconRefresh} size=${14} /> ${checking ? "checking…" : "check again"}</button>
+      <${IconRefresh} size="md" /> ${checking ? "checking…" : "check again"}</button>
   </div>`;
 }

@@ -68,7 +68,7 @@ function SetDrawer({ set, onClose, onOpen, onShow, onRemove }) {
     foot=${html`<div class="lib-drawer-actions">
       ${!set.external && html`<button class="btn text small remove" onClick=${() => onRemove([set])}>remove…</button>`}
       <button class="btn tonal small" onClick=${() => onShow(set)}>show frames</button>
-      <button class="btn filled small" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size=${12} /></button>
+      <button class="btn filled small" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size="sm" /></button>
     </div>`}>
     ${!set.external && html`<${History} key=${keyOf(set)} kind="frameset" id=${set.name} project=${set.project_path}
       empty="Not made from another set, and nothing has been made from it yet." />`}
@@ -163,8 +163,8 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
   const menuOf = (s) => html`<${ItemMenu} label=${`${s.name}: show frames, open in pick or remove`}
     title="show frames, open in pick, or remove" onRemove=${s.external ? null : () => ask([s])}
     items=${[
-      { id: "show", label: "show frames", icon: html`<${IconExpand} size=${14} />`, onPick: () => show(s) },
-      { id: "open", label: "open in pick", icon: html`<${IconArrowRight} size=${14} />`, onPick: () => open(s) },
+      { id: "show", label: "show frames", icon: html`<${IconExpand} size="md" />`, onPick: () => show(s) },
+      { id: "open", label: "open in pick", icon: html`<${IconArrowRight} size="md" />`, onPick: () => open(s) },
     ]} />`;
   const badgeOf = (s) => (s.from
     ? html`<span class="kind-badge fs-badge" title=${`made from ${s.from}`}>↩ ${s.from}</span>`

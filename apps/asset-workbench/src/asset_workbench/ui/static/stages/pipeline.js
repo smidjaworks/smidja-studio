@@ -81,8 +81,8 @@ function Outcome({ type }) {
     <ol class="outcome-steps">
       ${steps.map(([state, title, detail]) => html`<li key=${title} class=${"outcome-step " + state}>
         <span class="outcome-title">
-          ${state === "ok" && html`<${IconCheck} size=${13} />`}
-          ${state === "warn" && html`<${IconAlert} size=${13} />`}
+          ${state === "ok" && html`<${IconCheck} size="sm" />`}
+          ${state === "warn" && html`<${IconAlert} size="sm" />`}
           ${title}
         </span>
         <span class="outcome-detail">${detail}</span>
@@ -120,7 +120,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
       return;
     }
     if (await copyText(path)) {
-      showBanner("opened ComfyUI — preset path copied; load it with Workflow ▸ Open or by dragging the file in");
+      showBanner("opened ComfyUI — preset path copied; load it with Workflow › Open or by dragging the file in");
     } else {
       showBanner(`opened ComfyUI — load this preset: ${path}`);
     }
@@ -136,13 +136,13 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
             title=${comfyHost
               ? "open ComfyUI and copy the selected preset's path"
               : "set the ComfyUI host in settings first"}>
-            <${IconComfy} size=${15} /> open in ComfyUI
+            <${IconComfy} size="md" /> open in ComfyUI
           </button>
           <button class="btn tonal" onClick=${() => setChoosing(true)}>
-            <${IconPlus} size=${14} /> ${selected ? "change pipeline" : "choose pipeline"}
+            <${IconPlus} size="md" /> ${selected ? "change pipeline" : "choose pipeline"}
           </button>
           <button class="btn filled" disabled=${!selected} onClick=${onContinue}>
-            continue to prompts <${IconArrowRight} size=${14} />
+            continue to prompts <${IconArrowRight} size="md" />
           </button>
         </div>
       </div>
@@ -155,7 +155,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
                 <span class="p-name">${current?.name || selected}</span>
                 <span class="p-type">${current ? current.scope : ""}</span>
                 ${current && html`<${KindTag} type=${current.type} />`}
-                <span class="p-check"><${IconCheck} size=${15} /></span>
+                <span class="p-check"><${IconCheck} size="md" /></span>
               </div>
             </div>
             ${current && html`<${Shape} wf=${current} />`}

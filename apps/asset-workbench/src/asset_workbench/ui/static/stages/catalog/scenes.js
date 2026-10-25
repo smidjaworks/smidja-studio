@@ -64,7 +64,7 @@ function SceneDrawer({ data, scene, character, act, onClose }) {
         ${form.layers.map((layer, i) => html`<div key=${i} class="cat-scene-layer">
           <span class="grow">${layer.animation_id ? named.get(layer.animation_id) || "a slot" : layer.label}</span>
           ${!layer.animation_id && html`<span class="badge">no slot</span>`}
-          <button type="button" class="icon-btn" aria-label="remove this layer" title="remove this layer (kept until save)" onClick=${() => moveLayer(i)}><${IconTrash} size=${12} /></button>
+          <button type="button" class="icon-btn" aria-label="remove this layer" title="remove this layer (kept until save)" onClick=${() => moveLayer(i)}><${IconTrash} size="sm" /></button>
         </div>`)}
         <div class="cat-row">
           <${SelectBox} label="add a slot as a layer" placeholder="add a slot…" value="" searchable=${options.length > 8} options=${options}
@@ -116,7 +116,7 @@ export function ScenesView({ data, character, act }) {
     })}
     <div class="cat-row cat-scene-add">
       <${TextField} label="" placeholder="a new scene's name, like sword swing" value=${name} onInput=${(e) => setName(e.currentTarget.value)} />
-      <button type="button" class="btn tonal" disabled=${!name.trim()} onClick=${add}><${IconPlus} size=${14} /> scene</button>
+      <button type="button" class="btn tonal" disabled=${!name.trim()} onClick=${add}><${IconPlus} size="md" /> scene</button>
       <span class="hint">or save one from compose: it offers to add itself here</span>
     </div>
     ${shown && html`<${SceneDrawer} key=${shown.id + shown.updated} data=${data} scene=${shown} character=${character} act=${act} onClose=${() => setOpen(null)} />`}

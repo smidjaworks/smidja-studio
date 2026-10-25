@@ -38,7 +38,7 @@ export function KindChip({ preset }) {
   const kind = kindOf(preset.type);
   const what = preset.needs && preset.needs.length ? `a ${KINDS[kind].unit} from a picture` : KINDS[kind].makes;
   return html`<span class=${"kind-chip k-" + kind} title=${"the pipeline chosen for this project: " + preset.name}>
-    <${PipelineIcon} type=${kind} size=${13} /><b>${kind}</b> · ${what}
+    <${PipelineIcon} type=${kind} size="sm" /><b>${kind}</b> · ${what}
     <span class="kind-chip-name">${preset.name.replace(/\.json$/, "")}</span></span>`;
 }
 
@@ -77,7 +77,7 @@ export function ClipPanel({
           <${SourcePicture} image=${img} w=${200} lazy=${true} />
           <span class="clip-n">${i + 1}</span>
           <button type="button" class="clip-drop" title="remove this picture from the list" aria-label=${"remove picture " + (i + 1)}
-            disabled=${disabled} onClick=${() => onRemove(img.id)}><${IconX} size=${11} /></button>
+            disabled=${disabled} onClick=${() => onRemove(img.id)}><${IconX} size="xs" /></button>
           <span class="clip-cap" title=${img.kept ? img.label : img.prompt}>${img.kept
             ? `${keptWord(img)} · ${img.label}` : img.prompt || "no prompt; described first"}</span>
           <button type="button" class="btn text small" aria-expanded=${!!open[img.id]}
@@ -98,7 +98,7 @@ export function ClipPanel({
           </div>`}
         </li>`)}
         <li><button type="button" class="clip-add" disabled=${disabled} onClick=${onChoose}>
-          <${IconPlus} size=${16} /><span>${pictures.length ? "change pictures…" : "choose pictures…"}</span></button></li>
+          <${IconPlus} size="lg" /><span>${pictures.length ? "change pictures…" : "choose pictures…"}</span></button></li>
       </ul>
       <label class="field clip-note"><span>what moves <span class="hint">(optional, for every clip)</span></span>
         <textarea value=${note} disabled=${disabled} onInput=${(e) => onNote(e.target.value)}
@@ -124,7 +124,7 @@ export function RowSource({ source, rows, used, pipelineName, disabled, onChange
       : from ? `from ${from.label}'s picture` : "from a picture"}</span>
     ${!used && html`<span class="hint">not used by ${pipelineName || "this pipeline"}</span>`}
     ${used && html`<button type="button" class="btn text small" disabled=${disabled} onClick=${onChange}>
-      <${IconImage} size=${12} /> change picture</button>`}
+      <${IconImage} size="sm" /> change picture</button>`}
     ${source.prompt && html`<button type="button" class="btn text small" aria-expanded=${showBase}
       title="the text this clip prompt was written from" onClick=${() => setShowBase(!showBase)}>${showBase ? "hide base" : "base"}</button>`}
     ${showBase && html`<p class="row-source-base" aria-label="written from">${source.prompt}</p>`}

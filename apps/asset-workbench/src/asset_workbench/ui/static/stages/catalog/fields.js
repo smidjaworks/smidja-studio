@@ -85,7 +85,7 @@ export function EditableList({ title, hint, add, items, empty = null, Form, form
   const done = () => setEditing(null);
   return html`<section class="cat-section panel">
     <div class="cat-row"><h2>${title}</h2><span class="hint">${hint}</span><span class="grow"></span>${actions}
-      <button type="button" class="btn tonal" onClick=${() => setEditing("new")}><${IconPlus} size=${14} /> ${add}</button></div>
+      <button type="button" class="btn tonal" onClick=${() => setEditing("new")}><${IconPlus} size="md" /> ${add}</button></div>
     ${children}
     ${editing === "new" && html`<${Form} item=${{}} onDone=${done} ...${formProps} />`}
     <div class="cat-rows">

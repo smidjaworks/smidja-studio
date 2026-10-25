@@ -104,7 +104,7 @@ export function initials(name) {
 export function Avatar({ name, size = "m", src = "", starred = false }) {
   if (!src) return html`<span class=${`av av-${identity(name)} ${size}`} aria-hidden="true">${initials(name)}</span>`;
   return html`<span class="avw" aria-hidden="true"><span class=${`av ph ${size}`}><${Thumb} src=${src} fallback=${initials(name)} /></span>
-    ${starred && html`<span class="mini"><${IconStar} size=${9} filled=${true} /></span>`}</span>`;
+    ${starred && html`<span class="mini"><${IconStar} size="xs" filled=${true} /></span>`}</span>`;
 }
 
 // How much of a row is approved, as a ring.

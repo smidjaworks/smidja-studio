@@ -359,9 +359,9 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
               : null}
           </div>
           <div class="controls">
-            <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size=${14} /></button>
+            <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size="md" /></button>
             <span class="count">${order.length ? position + 1 : 0} / ${order.length}</span>
-            <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size=${14} /></button>
+            <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size="md" /></button>
           </div>
         </div>`
       : html`<div class="checker"><span class="placeholder">set the knobs to see the animation</span></div>`}

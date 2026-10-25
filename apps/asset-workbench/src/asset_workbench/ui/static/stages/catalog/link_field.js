@@ -27,7 +27,7 @@ export function describeLink(link) {
 
 function Star({ on, small }) {
   return html`<span class=${"bd " + (on ? "star" : "star off") + (small ? " sm dot" : "")} title=${on ? "starred in the library" : "not starred"}>
-    <${IconStar} size=${small ? 10 : 12} filled=${on} />${!small && (on ? " starred" : " not starred")}</span>`;
+    <${IconStar} size=${small ? "xs" : "sm"} filled=${on} />${!small && (on ? " starred" : " not starred")}</span>`;
 }
 
 // The viewer for one or several pictures at full size. A library entry's star can be toggled in it.
@@ -120,7 +120,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
           ${thumb ? html`<${Thumb} className="pic" src=${thumb} alt=${`portrait${subject ? " of " + subject : ""}`} lazy=${false} />` : html`<span class="hint">reading…</span>`}
           ${value.kind === "library" ? html`<${Star} on=${!!(entry && entry.starred)} />` : html`<span class="bd kind">frame set</span>`}
           <button type="button" class="bd big" title="view at full size" aria-label="view the portrait at full size"
-            onClick=${() => setViewing(true)}><${IconExpand} size=${14} /></button>
+            onClick=${() => setViewing(true)}><${IconExpand} size="md" /></button>
         </div>`}
     ${value && html`<div class="pt-cap"><b class=${gone ? "broken" : ""}>${name}${gone ? " (missing)" : ""}</b>
       <small>${gone ? "choose another, or clear it" : value.kind === "frameset" ? `frame set in ${folderName(value.project)} · shows its first frame` : `library · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`}</small></div>

@@ -227,7 +227,7 @@ def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(wo
     post_json(workbench.base, "/catalog/backgrounds/save", {"area_id": area_id, "name": "far hills", "type": "parallax"})
     page.goto(workbench.base + f"/#/levels?level={area_id}")
 
-    page.locator(".lv-list-foot").get_by_role("button", name="⋯").click()
+    page.locator(".lv-list-foot").get_by_role("button", name="more for the layers").click()
     page.get_by_role("menuitem", name="split a picture into layers…").click()
     dialog = page.get_by_role("dialog", name="split a picture into layers")
     dialog.locator(".ptile-pick").first.click()

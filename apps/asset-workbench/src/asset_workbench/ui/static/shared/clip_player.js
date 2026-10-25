@@ -202,28 +202,28 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }) {
           </div>`}
       <div class="clip-controls">
         ${frames > 0 && html`<button type="button" class="icon-btn" aria-label="first frame" title="first frame"
-          onClick=${() => goFrame(whole ? 0 : a)}><${IconFirst} size=${15} /></button>
+          onClick=${() => goFrame(whole ? 0 : a)}><${IconFirst} size="md" /></button>
           <button type="button" class="icon-btn" aria-label="previous frame" title="previous frame (,)"
-            onClick=${() => goFrame(frame - 1)}><${IconStepBack} size=${14} /></button>`}
+            onClick=${() => goFrame(frame - 1)}><${IconStepBack} size="md" /></button>`}
         <button type="button" class="track-btn big" aria-label=${on ? "pause" : "play"} title=${on ? "pause (space)" : "play (space)"}
-          onClick=${toggle}>${on ? html`<${IconPause} size=${16} />` : html`<${IconPlay} size=${16} />`}</button>
+          onClick=${toggle}>${on ? html`<${IconPause} size="lg" />` : html`<${IconPlay} size="lg" />`}</button>
         ${frames > 0 && html`<button type="button" class="icon-btn" aria-label="next frame" title="next frame (.)"
-          onClick=${() => goFrame(frame + 1)}><${IconStepForward} size=${14} /></button>
+          onClick=${() => goFrame(frame + 1)}><${IconStepForward} size="md" /></button>
           <button type="button" class="icon-btn" aria-label="last frame" title="last frame"
-            onClick=${() => goFrame(whole ? last : b)}><${IconLast} size=${15} /></button>`}
+            onClick=${() => goFrame(whole ? last : b)}><${IconLast} size="md" /></button>`}
         <span class="clip-count">${frames ? html`<b>frame ${frame + 1} / ${frames}</b>` : ""}
           <span class="hint mono">${playText(t, { cents: true })}${frames ? ` · ${fps} fps` : ` / ${playText(seconds, { cents: true })}`}</span></span>
         <span class="grow"></span>
         <${Segmented} label="speed" value=${speed} onChange=${setSpeed} options=${SPEEDS} />
         <button type="button" class=${"icon-btn" + (loop ? " on" : "")} aria-pressed=${loop} aria-label="loop"
-          title=${whole ? "loop (l)" : "loop the range (l)"} onClick=${() => setLoop(!loop)}><${IconRepeat} size=${15} /></button>
+          title=${whole ? "loop (l)" : "loop the range (l)"} onClick=${() => setLoop(!loop)}><${IconRepeat} size="md" /></button>
         <button type="button" class=${"icon-btn" + (muted ? " on" : "")} aria-pressed=${muted} aria-label="mute"
           title=${muted ? "unmute" : "mute"} onClick=${() => setMuted(!muted)}>
-          ${muted ? html`<${IconMute} size=${15} />` : html`<${IconVolume} size=${15} />`}</button>
+          ${muted ? html`<${IconMute} size="md" />` : html`<${IconVolume} size="md" />`}</button>
         <${Segmented} label="zoom" value=${zoom} onChange=${setZoom} options=${ZOOMS} />
         <button type="button" class="icon-btn" aria-label="full screen" title="full screen"
           onClick=${() => view.current && view.current.requestFullscreen && view.current.requestFullscreen()}>
-          <${IconFullscreen} size=${15} /></button>
+          <${IconFullscreen} size="md" /></button>
       </div>
       ${frames > 0 && html`<div class="clip-range">
         <span class="hint">${whole

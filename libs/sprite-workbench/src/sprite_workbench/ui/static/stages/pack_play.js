@@ -78,10 +78,10 @@ export function SheetPlayer({ src, layout, fps, pixelated }) {
     <div class="sheet-side">
       <div class="controls">
         <span class="anim-transport">
-          <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" onClick=${() => step(-1)}><${IconStepBack} size=${14} /></button>
+          <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" onClick=${() => step(-1)}><${IconStepBack} size="md" /></button>
           <button type="button" class="icon-btn anim-play" aria-label=${playing ? "pause" : "play"} title=${playing ? "pause" : "play"}
-            onClick=${() => setPlaying((p) => !p)}>${playing ? html`<${IconPause} size=${14} />` : html`<${IconPlay} size=${14} />`}</button>
-          <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" onClick=${() => step(1)}><${IconStepForward} size=${14} /></button>
+            onClick=${() => setPlaying((p) => !p)}>${playing ? html`<${IconPause} size="md" />` : html`<${IconPlay} size="md" />`}</button>
+          <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" onClick=${() => step(1)}><${IconStepForward} size="md" /></button>
         </span>
       </div>
       <span class="stats"><span class="sheet-at">frame ${at + 1} / ${count}</span> · ${rate} fps</span>
