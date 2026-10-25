@@ -105,3 +105,48 @@ def test_a_picture_taken_off_the_board_waits_for_the_disk_place(workbench):
     found = prune.scan(target)["board-pictures"]
     assert [c.key for c in found] == [gone["source"]["ref"]]
     assert next(r for r in prune.RULES if r.id == "board-pictures").risk == "way-back"
+
+
+def test_what_a_thing_was_made_into_is_kept_on_it():
+    kept = clean({"items": [
+        {"id": "g", "kind": "group", "name": "Ember", "made": [
+            {"kind": "character", "label": "character Ember", "ref": "c1"},
+            {"kind": "prompts", "label": "6 prompts", "tab": "2", "extra": 1},
+            {"kind": "spell", "label": "?"}, "nope"]},
+        {"id": "n", "kind": "note", "text": "x", "made": [{"kind": "palette", "label": "p"}] * 20},
+    ]})
+    group, note = kept["items"]
+    assert group["made"] == [{"kind": "character", "label": "character Ember", "ref": "c1"},
+                             {"kind": "prompts", "label": "6 prompts", "tab": "2"}]
+    assert len(note["made"]) == 12
+    assert "made" not in clean({"items": [{"id": "s", "kind": "swatch", "made": []}]})["items"][0]
+
+
+def test_a_board_picture_is_described_by_its_file_name(workbench):
+    _, kept = _upload(workbench.base)
+    status, read = post_json(workbench.base, "/prompts/describe", {"board": kept["source"]["ref"], "question": "what is it?"})
+    assert status == 200, read
+    assert post_json(workbench.base, "/prompts/describe", {"board": "000000000000.png", "question": "?"})[0] == 404
+
+
+def test_a_character_made_from_board_pictures_keeps_them_in_the_library(workbench):
+    _, a = _upload(workbench.base, "a.png", _png(colour=(10, 20, 30)))
+    _, b = _upload(workbench.base, "b.png", _png(colour=(30, 20, 10)))
+    names = [a["source"]["ref"], b["source"]["ref"]]
+
+    status, made = post_json(workbench.base, "/catalog/characters/from-images",
+                             {"name": "Ember", "board_pictures": names, "portrait": 1})
+    assert status == 200, made
+    library = get_json(workbench.base, "/library.json")["entries"]
+    character = next(c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == made["id"])
+    refs = [link["ref"] for link in character["references"]]
+    assert len(library) == 2 and set(refs) == {e["id"] for e in library}
+    assert character["portrait"]["ref"] == refs[1]
+    # The library holds copies the board's pruning cannot reach.
+    assert all("board" not in e["file"].replace("\\", "/").split("/")[-2] for e in library)
+
+    # The same pictures again are not kept twice.
+    post_json(workbench.base, "/catalog/characters/from-images", {"name": "Ember II", "board_pictures": names[:1]})
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
+    assert post_json(workbench.base, "/catalog/characters/from-images",
+                     {"name": "x", "board_pictures": ["000000000000.png"]})[0] == 404

@@ -25,7 +25,7 @@ BoardItem:
     One thing on the board: its frame (`x`, `y` its top left, `w`, `h`) and what it holds by its
     `kind`. A picture has `source` and `name`; a note `text` (markdown, 20 000 characters at most)
     and `page` when it is a long note; a swatch `colours`; a group `name`. Any but a group may name
-    the group it belongs to.
+    the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
   properties:
     id: {type: string, pattern: '^[A-Za-z0-9_-]{1,24}$'}
     kind: {type: string, enum: [picture, note, swatch, group]}
@@ -43,7 +43,25 @@ BoardItem:
       type: array
       maxItems: 16
       items: {type: string, pattern: '^#[0-9a-f]{6}$'}
+    made:
+      type: array
+      maxItems: 12
+      items:
+        $ref: '#/BoardMade'
   required: [id, kind, x, y, w, h]
+
+BoardMade:
+  type: object
+  description: >
+    One thing a board thing was made into, a link the page follows: a character in the catalog
+    (`ref` its id), prompts written into a generate tab (`tab`), a palette handed to a tab (`tab`).
+    The board does not check that it is still there.
+  properties:
+    kind: {type: string, enum: [character, prompts, palette]}
+    label: {type: string, maxLength: 80}
+    ref: {type: string, maxLength: 64}
+    tab: {type: string, maxLength: 8}
+  required: [kind, label]
 
 BoardSource:
   type: object
@@ -104,3 +122,28 @@ BoardPicture:
     h: {type: integer}
     name: {type: string}
   required: [source, w, h, name]
+
+BoardSentenceBody:
+  type: object
+  properties:
+    sentence: {type: string, minLength: 1, maxLength: 600, description: One line about the game.}
+  required: [sentence]
+
+BoardStart:
+  type: object
+  description: What the writer made of the sentence, for the page to place; nothing is placed yet.
+  properties:
+    notes:
+      type: array
+      maxItems: 6
+      items:
+        type: object
+        properties:
+          title: {type: string, maxLength: 80}
+          text: {type: string, maxLength: 600}
+        required: [title, text]
+    colours:
+      type: array
+      maxItems: 8
+      items: {type: string, pattern: '^#[0-9a-f]{6}$'}
+  required: [notes, colours]

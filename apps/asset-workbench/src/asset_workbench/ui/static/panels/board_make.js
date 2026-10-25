@@ -1,0 +1,281 @@
+"use strict";
+
+// Making things from the board (idea board canvas 2026-10-25, M): what a group or a selection holds
+// becomes a character in the catalog, prompts in a generate tab, or the palette of a tab. Each is
+// remembered on the thing it was made from (`made`, drawn as chips the person can follow). Also the
+// empty board's "start from a sentence" (R1): the writer turns one line into notes and a palette.
+//
+// What is read from the board: the notes' text, each picture described first by the describe
+// pipeline (optional), the swatches' colours and the firm relations between the things (a loose one
+// is a "reminds me of" and is left out, as its switch says).
+
+import { useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import * as api from "../lib/api.js";
+import { plural } from "../lib/format.js";
+import { pref, setPref, tabKey } from "../lib/prefs.js";
+import { titleOf } from "../lib/markdown.js";
+import { useAction } from "../ui/action.js";
+import { useBanner } from "../ui/banner.js";
+import { Check, NumberField, Segmented, SelectBox, TextField } from "../ui/components.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { useProgress } from "../state/progress.js";
+import { ROLES } from "../shared/catalog_status.js";
+import { ImageTile } from "../shared/imagetile.js";
+import { TARGET_FOR_KIND, kindOf } from "../shared/pipeline_kind.js";
+import { membersOf, nameOf, pictureUrl } from "./board_model.js";
+
+const DESCRIBE = "Describe this picture for an image prompt: the subject, its look, colours and art style. " +
+  "One short paragraph. Leave out the background unless it is the subject.";
+const MAX_COUNT = 50;
+const MAX_PALETTE = 16;
+
+// What a make acts on: a group's things (and the things of the groups inside it), or the things
+// selected (a selected group counts as its things). `owners` are what the made link is kept on.
+export function scopeOf(items, ids) {
+  const picked = items.filter((it) => ids.has(it.id));
+  const inside = (groupId, seen = new Set()) => {
+    if (seen.has(groupId)) return [];
+    seen.add(groupId);
+    return membersOf(items, groupId).flatMap((it) => (it.kind === "group" ? inside(it.id, seen) : [it]));
+  };
+  const things = new Map();
+  for (const it of picked) for (const t of it.kind === "group" ? inside(it.id) : [it]) things.set(t.id, t);
+  const group = picked.length === 1 && picked[0].kind === "group" ? picked[0] : null;
+  return { things: [...things.values()], group, owners: picked };
+}
+
+// The scope's parts the writer can read.
+function partsOf(doc, scope) {
+  const things = scope.things;
+  const ids = new Set(things.map((t) => t.id));
+  const byId = new Map(doc.items.map((it) => [it.id, it]));
+  const colours = [...new Set(things.filter((t) => t.kind === "swatch").flatMap((t) => t.colours))].slice(0, MAX_PALETTE);
+  return {
+    pictures: things.filter((t) => t.kind === "picture"),
+    notes: things.filter((t) => t.kind === "note" && t.text.trim()),
+    colours,
+    relations: doc.edges.filter((e) => !e.loose && (ids.has(e.from) || ids.has(e.to)) && byId.get(e.from) && byId.get(e.to))
+      .map((e) => `${nameOf(byId.get(e.from), titleOf)} — ${e.label || "related to"} → ${nameOf(byId.get(e.to), titleOf)}`),
+    // A group's make may also read the notes of no group: the board's loose thoughts about the game.
+    loose: scope.group ? doc.items.filter((it) => it.kind === "note" && !it.group && it.text.trim() && !ids.has(it.id)) : [],
+  };
+}
+
+// A board picture as describe and the catalog take it.
+const pictureBody = (p) => (p.source.kind === "library" ? { library_id: p.source.ref } : { board: p.source.ref });
+
+// One describe per picture, in turn; {item id: text}. Stops at the first failure.
+export async function describePictures(track, pictures) {
+  const said = {};
+  for (const [i, p] of pictures.entries()) {
+    const label = `describing ${nameOf(p, titleOf) || "a picture"} (${i + 1} of ${pictures.length})`;
+    const data = await track(label, (id) => api.describe.run({ ...pictureBody(p), question: DESCRIBE, shape: "free" }, id), { stage: "board" });
+    if (data.cancelled) break;
+    said[p.id] = (data.items || []).map((x) => x.text).filter(Boolean).join(" ").trim() || String(data.raw || "").trim();
+  }
+  return said;
+}
+
+// What the writer is given: the scope's name, its notes, the pictures as described, the relations and
+// the colours, each as a short section.
+export function ideaOf({ name, notes, described, relations, colours }) {
+  const parts = [];
+  if (name) parts.push(`Subject: ${name}`);
+  if (notes.length) parts.push("Notes:\n" + notes.map((n) => n.text.trim()).join("\n\n"));
+  if (described.length) parts.push("Reference pictures:\n" + described.map(([n, d]) => `- ${n ? n + ": " : ""}${d}`).join("\n"));
+  if (relations.length) parts.push("Relations:\n" + relations.map((r) => `- ${r}`).join("\n"));
+  if (colours.length) parts.push(`Palette: ${colours.join(" ")}`);
+  return parts.join("\n\n");
+}
+
+const pipelinesOf = (workflows) => workflows.filter((w) => w.type !== "text");
+const titleOfPipeline = (w) => (w.title || w.name || w.ref).replace(/\.json$/, "");
+
+// "prompts…": what the writer reads, how many, for which pipeline and into which tab.
+export function PromptsDialog({ doc, scope, tabs, workflows, onMade, onClose }) {
+  const track = useProgress();
+  const parts = partsOf(doc, scope);
+  const name = scope.group?.name || (scope.owners.length === 1 ? nameOf(scope.owners[0], titleOf) : "");
+  const pipelines = pipelinesOf(workflows);
+  const open = tabs?.tabs || [];
+  const active = open.find((t) => t.id === tabs?.active);
+  const [read, setRead] = useState({ pictures: parts.pictures.length > 0, notes: true, colours: true, relations: true, loose: false });
+  const [count, setCount] = useState(6);
+  const [into, setInto] = useState("new");
+  const [pipeline, setPipeline] = useState(active?.pipeline || pipelines[0]?.ref || "");
+  const [step, setStep] = useState("");
+  const { busy, problem, run } = useAction({ inline: true });
+
+  const tab = open.find((t) => t.id === into);
+  const chosen = pipelines.find((w) => w.ref === (tab ? tab.pipeline : pipeline));
+  const target = TARGET_FOR_KIND[kindOf(chosen?.type)] || "qwen";
+  const anything = (read.pictures && parts.pictures.length) || (read.notes && parts.notes.length) ||
+    (read.colours && parts.colours.length) || (read.relations && parts.relations.length) || (read.loose && parts.loose.length) || name;
+  const n = Math.max(1, Math.min(MAX_COUNT, Number(count) || 1));
+  const why = !anything ? "there is nothing here to write from"
+    : into === "new" && !pipeline ? "choose a pipeline: there is none yet"
+    : tab && !tab.pipeline ? "that tab has no pipeline yet" : "";
+
+  const write = (thenOpen) => run(async () => {
+    setStep(read.pictures && parts.pictures.length ? "describing the pictures…" : "writing…");
+    const said = read.pictures ? await describePictures(track, parts.pictures) : {};
+    // The tab is opened (or made) first: the writer writes into the active one.
+    const tabs2 = into === "new" ? await api.generate.newTab("blank", { pipeline }) : await api.generate.openTab(into);
+    const tabId = tabs2.active;
+    setStep("writing…");
+    const existing = into === "new" ? null : (await api.prompts.read()).prompts;
+    const idea = ideaOf({
+      name,
+      notes: [...(read.notes ? parts.notes : []), ...(read.loose ? parts.loose : [])],
+      described: parts.pictures.filter((p) => said[p.id]).map((p) => [p.name, said[p.id]]),
+      relations: read.relations ? parts.relations : [],
+      colours: read.colours ? parts.colours : [],
+    });
+    const data = await track(`writing ${plural(n, "prompt")} from the board`,
+      (id) => api.prompts.generate({ idea, count: n, target_model: target, existing }, id), { stage: "prompts", tab: tabId });
+    if (data.cancelled) return;
+    await api.prompts.save();
+    onMade({ kind: "prompts", label: `${plural(data.added, "prompt")} · tab ${tabId}`, tab: tabId }, tabs2, thenOpen);
+  });
+
+  const reads = [
+    ["pictures", parts.pictures.length && `${plural(parts.pictures.length, "picture")}, described first`],
+    ["notes", parts.notes.length && (parts.notes.length === 1 ? `the note: "${parts.notes[0].text.trim().slice(0, 40)}…"` : plural(parts.notes.length, "note"))],
+    ["colours", parts.colours.length && `${plural(parts.colours.length, "colour")}, as the palette`],
+    ["relations", parts.relations.length && plural(parts.relations.length, "relation")],
+    ["loose", parts.loose.length && `the board's loose notes (${parts.loose.length})`],
+  ].filter(([, label]) => label);
+
+  return html`<${Dialog} label="prompts from the board" locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${`prompts from ${name || plural(scope.things.length, "thing")}`} disabled=${busy} onClose=${onClose} />
+    <div class="dialog-body bd-make">
+      <div class="handoff-field"><span class="cap">the writer reads</span>
+        ${reads.length ? reads.map(([key, label]) => html`<${Check} key=${key} label=${label} checked=${read[key]} disabled=${busy}
+          onChange=${() => setRead((r) => ({ ...r, [key]: !r[key] }))} />`)
+          : html`<span class="hint">only the name: put notes or pictures in it first</span>`}
+      </div>
+      <div class="bd-make-row">
+        <${NumberField} label="how many" value=${count} min=${1} max=${MAX_COUNT} disabled=${busy} onInput=${(e) => setCount(e.currentTarget.value)} />
+        <label class="handoff-field"><span class="cap">into</span>
+          <${SelectBox} label="into tab" value=${into} disabled=${busy}
+            options=${[["new", "a new tab"], ...open.map((t) => [t.id, `tab ${t.id}`, t.pipeline ? titleOfPipeline(pipelines.find((w) => w.ref === t.pipeline) || { ref: t.pipeline }) : "no pipeline"])]}
+            onChange=${(e) => setInto(e.currentTarget.value)} /></label>
+        ${into === "new" && html`<label class="handoff-field grow"><span class="cap">for</span>
+          <${SelectBox} label="pipeline" value=${pipeline} disabled=${busy || !pipelines.length} placeholder="no pipelines yet"
+            options=${pipelines.map((w) => [w.ref, titleOfPipeline(w)])} onChange=${(e) => setPipeline(e.currentTarget.value)} /></label>`}
+      </div>
+      <span class="hint">${read.pictures && parts.pictures.length ? "Each picture is described by the describe pipeline, then " : ""}the
+        writer writes ${plural(n, "prompt")} for ${target}; they wait in the tab's prompts step.</span>
+      ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
+    </div>
+    <div class="dialog-footer">
+      <span class="hint grow">${busy ? step : why}</span>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
+      <button type="button" class="btn tonal" disabled=${busy || !!why} onClick=${() => write(false)}>write, stay here</button>
+      <button type="button" class="btn filled" disabled=${busy || !!why} onClick=${() => write(true)}>write, open in generate</button>
+    </div>
+  <//>`;
+}
+
+// "character in the catalog…": the pictures become its references (kept in the library on the way),
+// one of them the portrait; the notes start its look.
+export function CharacterDialog({ doc, scope, onMade, onClose }) {
+  const showBanner = useBanner();
+  const track = useProgress();
+  const parts = partsOf(doc, scope);
+  const pictures = parts.pictures;
+  const [name, setName] = useState(scope.group?.name || (pictures.length === 1 ? pictures[0].name : ""));
+  const [role, setRole] = useState("other");
+  const [look, setLook] = useState(parts.notes.map((n) => n.text.trim()).join("\n\n").slice(0, 2000));
+  const [portrait, setPortrait] = useState(pictures[0]?.id);
+  const [describing, setDescribing] = useState(false);
+  const { busy, problem, run } = useAction({ inline: true });
+  const clean = name.trim();
+
+  const describe = () => {
+    setDescribing(true);
+    describePictures(track, pictures.filter((p) => p.id === portrait))
+      .then((said) => { if (said[portrait]) setLook((l) => (l.trim() ? l.trim() + "\n\n" : "") + said[portrait]); })
+      .catch((e) => { if (!e.cancelled) showBanner(e, true); })
+      .finally(() => setDescribing(false));
+  };
+  const submit = () => {
+    const library = pictures.filter((p) => p.source.kind === "library");
+    const board = pictures.filter((p) => p.source.kind === "board");
+    const order = [...library, ...board];
+    run(() => api.catalog.characters.fromImages({
+      name: clean, role, description: look.trim(), portrait: order.findIndex((p) => p.id === portrait),
+      library_ids: library.map((p) => p.source.ref), board_pictures: board.map((p) => p.source.ref),
+    }), { onDone: (saved) => onMade({ kind: "character", label: `character ${clean}`, ref: saved.id }) });
+  };
+
+  return html`<${Dialog} label="a character from the board" locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${`a character from ${plural(pictures.length, "picture")}`} disabled=${busy} onClose=${onClose} />
+    <div class="dialog-body bd-make">
+      <label class="handoff-field"><span class="cap">name</span>
+        <${TextField} bare label="character name" value=${name} maxLength=${64} placeholder="Ember"
+          onInput=${(e) => setName(e.currentTarget.value)} /></label>
+      <div class="handoff-field"><span class="cap">role</span>
+        <${Segmented} wide label="role" value=${role} onChange=${setRole} options=${ROLES.map((r) => [r, r])} /></div>
+      <div class="handoff-field"><span class="cap">portrait · the others are its references</span>
+        <div class="bd-make-pictures">
+          ${pictures.map((p) => html`<${ImageTile} key=${p.id} pick mini on=${p.id === portrait} label=${p.name || "a picture"}
+            title="make it the portrait" onClick=${() => setPortrait(p.id)}
+            thumb=${html`<img src=${pictureUrl(p, 160)} alt=${p.name || ""} loading="lazy" />`} />`)}
+        </div>
+      </div>
+      <div class="handoff-field"><span class="cap">look</span>
+        <textarea class="cat-notes" rows="4" aria-label="look description" value=${look}
+          placeholder="what it looks like, for the prompts that will draw it" onInput=${(e) => setLook(e.currentTarget.value)}></textarea>
+        <div class="handoff-choices">
+          <button type="button" class="btn tonal small" disabled=${describing || busy || !portrait} onClick=${describe}>
+            ${describing ? "describing…" : "add what the portrait shows"}</button>
+        </div>
+      </div>
+      <span class="hint">The pictures are kept in the library; the character links to them.</span>
+      ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
+    </div>
+    <div class="dialog-footer">
+      <span class="hint grow"></span>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
+      <button type="button" class="btn filled" disabled=${busy || describing || !clean} onClick=${submit}>${busy ? "making…" : "make character"}</button>
+    </div>
+  <//>`;
+}
+
+// "palette for generate": the colours become the active tab's palette, switched on; the rest of
+// that palette's choices (in the words, as a picture, snapped) stay as they were.
+export function handPalette(tabs, colours) {
+  const tab = tabs?.active || "1";
+  const key = tabKey(tab, "palette");
+  const was = pref(key, null, (v) => v && typeof v === "object");
+  setPref(key, { prompt: true, picture: false, snap: false, ...(was || {}), on: true, colors: colours.slice(0, MAX_PALETTE) });
+  return { kind: "palette", label: `palette · tab ${tab}`, tab };
+}
+
+// The palette of a scope: its swatches' colours.
+export const paletteOf = (doc, scope) => partsOf(doc, scope).colours;
+
+// "start from a sentence…": one line in, notes and a palette out, for the page to place.
+export function SentenceDialog({ onStarted, onClose }) {
+  const [sentence, setSentence] = useState("");
+  const { busy, problem, run } = useAction({ inline: true });
+  const start = () => run(() => api.board.fromSentence(sentence.trim()), { onDone: onStarted });
+  return html`<${Dialog} label="start from a sentence" locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title="start from a sentence" disabled=${busy} onClose=${onClose} />
+    <div class="dialog-body bd-make">
+      <label class="handoff-field"><span class="cap">what is the game about?</span>
+        <${TextField} bare label="the game in a sentence" value=${sentence} maxLength=${600} autoFocus disabled=${busy}
+          placeholder="a cozy platformer about a fox who carries lanterns through a forest at dusk"
+          onInput=${(e) => setSentence(e.currentTarget.value)} onEnter=${() => sentence.trim() && start()} /></label>
+      <span class="hint">The writer turns it into a few notes and a palette to begin with. Change or remove any of them after.</span>
+      ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
+    </div>
+    <div class="dialog-footer">
+      <span class="hint grow">${busy ? "writing…" : ""}</span>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
+      <button type="button" class="btn filled" disabled=${busy || !sentence.trim()} onClick=${start}>start</button>
+    </div>
+  <//>`;
+}

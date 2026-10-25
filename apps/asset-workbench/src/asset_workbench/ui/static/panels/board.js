@@ -10,6 +10,8 @@
 // board is looked at from is remembered per game. The canvas (board_canvas.js) draws it and takes
 // the pointer; this file holds the document, the menus, the keys and the bar over the selection.
 // "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.
+// A group or a selection is made into things from its right-click menu (board_make.js, canvas M):
+// a character, prompts in a generate tab, a tab's palette; each is kept on it as a link.
 
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -19,6 +21,7 @@ import { useKeys } from "../lib/keys.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { titleOf, toggleTodo } from "../lib/markdown.js";
 import { useBanner } from "../ui/banner.js";
+import { useProgress } from "../state/progress.js";
 import { ColorBox, ComboBox, ContextMenu, KeyHints, MenuButton, Segmented, Switch, TextField } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Loading } from "../ui/empty.js";
@@ -29,6 +32,7 @@ import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
 import { isSendable, sourceOf } from "../shared/sources.js";
 import { BoardCanvas, Minimap, ZOOM_MAX, ZOOM_MIN } from "./board_canvas.js";
 import { RELATIONS, bounds, coloursOf, fitted, groupAt, membersOf, nameOf, newId, pictureUrl } from "./board_model.js";
+import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
 
 const VIEW_PREF = "board.view";
 const HISTORY = 100;
@@ -146,8 +150,11 @@ function Relations({ doc, item, onPick }) {
   </div>`;
 }
 
-export function BoardPlace({ onGenerate, handoffNote }) {
+// `tabs` and `workflows` are generate's, for making prompts; `onTabs(answer)` takes a change to the
+// tabs, `onOpenTab(id)` opens one on its prompts, `onCharacter(id)` shows a character in the catalog.
+export function BoardPlace({ onGenerate, handoffNote, tabs = null, workflows = [], onTabs, onOpenTab, onCharacter }) {
   const showBanner = useBanner();
+  const track = useProgress();
   const [doc, setDoc] = useState(null);
   const [failed, setFailed] = useState(null);
   const [saving, setSaving] = useState("saved");
@@ -157,6 +164,8 @@ export function BoardPlace({ onGenerate, handoffNote }) {
   const [editing, setEditing] = useState(null);
   const [menu, setMenu] = useState(null);
   const [picking, setPicking] = useState(null);
+  // A make dialog: { what: "prompts" | "character" | "sentence", scope }.
+  const [making, setMaking] = useState(null);
   const [focusTick, setFocusTick] = useState(0);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const docRef = useRef(null);
@@ -305,6 +314,61 @@ export function BoardPlace({ onGenerate, handoffNote }) {
   const coloursFrom = (item) => coloursOf(pictureUrl(item, 200))
     .then((colours) => addSwatch({ x: item.x, y: item.y + item.h + 16 }, colours))
     .catch((e) => showBanner(e, true));
+  // ---- making ----
+  const keepMade = (owners, link) => {
+    const ids = new Set(owners.map((o) => o.id));
+    change((d) => ({ ...d, items: d.items.map((it) => (ids.has(it.id) ? { ...it, made: [...(it.made || []), link].slice(-12) } : it)) }));
+  };
+  const made = (scope) => (link, answer, thenOpen) => {
+    setMaking(null);
+    keepMade(scope.owners, link);
+    if (answer && onTabs) onTabs(answer);
+    if (link.kind === "character") showBanner(`made ${link.label}; it is in the catalog`);
+    else if (thenOpen && onOpenTab) onOpenTab(link.tab);
+    else showBanner(`wrote ${link.label}; they wait in generate`);
+  };
+  const giveColours = (scope) => {
+    const colours = paletteOf(docRef.current, scope);
+    const pictures = scope.things.filter((t) => t.kind === "picture");
+    const from = colours.length ? Promise.resolve(colours)
+      : Promise.all(pictures.slice(0, 4).map((p) => coloursOf(pictureUrl(p, 200)))).then((all) => [...new Set(all.flat())].slice(0, 16));
+    from.then((list) => {
+      if (!list.length) { showBanner("there are no colours here: add a swatch or a picture", true); return; }
+      const link = handPalette(tabs, list);
+      keepMade(scope.owners, link);
+      showBanner(`${list.length} colours are the palette of generate's tab ${link.tab} now, switched on`);
+    }).catch((e) => showBanner(e, true));
+  };
+  // "describe the pictures": what the describe pipeline sees, as a note under each picture.
+  const describeAll = (scope) => {
+    const pictures = scope.things.filter((t) => t.kind === "picture");
+    describePictures(track, pictures).then((said) => {
+      const notes = pictures.filter((p) => said[p.id]).map((p) => ({ id: newId(), kind: "note", x: p.x, y: p.y + p.h + 28,
+        w: Math.max(220, p.w), h: 140, text: said[p.id] }));
+      if (notes.length) change((d) => ({ ...d, items: regroup([...d.items, ...notes]) }));
+    }).catch((e) => { if (!e.cancelled) showBanner(e, true); });
+  };
+  // "start from a sentence": the writer's notes three to a row, its palette under them, all selected.
+  const started = ({ notes, colours }) => {
+    setMaking(null);
+    const p = centreOfView();
+    const w = 260;
+    const across = Math.min(3, notes.length);
+    const left = Math.round(p.x - (across * (w + 24)) / 2);
+    const top = Math.round(p.y - 160);
+    const placed = notes.map((n, i) => ({ id: newId(), kind: "note", x: left + (i % 3) * (w + 24), y: top + Math.floor(i / 3) * 200,
+      w, h: 176, text: (n.title ? `## ${n.title}\n\n` : "") + n.text }));
+    const rows = Math.ceil(notes.length / 3);
+    const swatch = colours.length ? [{ id: newId(), kind: "swatch", x: left, y: top + rows * 200, w: Math.max(120, colours.length * 30 + 16), h: 46, colours }] : [];
+    change((d) => ({ ...d, items: regroup([...d.items, ...placed, ...swatch]) }));
+    setSelection(new Set([...placed, ...swatch].map((it) => it.id)));
+    setSelEdge(null);
+  };
+  const followMade = (item, link) => {
+    if (link.kind === "character") { if (onCharacter) onCharacter(link.ref); }
+    else if (link.tab && onOpenTab) onOpenTab(link.tab);
+  };
+
   const toFront = (id) => change((d) => {
     const it = d.items.find((x) => x.id === id);
     return { ...d, items: [...d.items.filter((x) => x.id !== id), it] };
@@ -338,7 +402,7 @@ export function BoardPlace({ onGenerate, handoffNote }) {
 
   // ---- keys, paste, drop ----
   useKeys((e, key) => {
-    if (!doc || picking || menu) return false;
+    if (!doc || picking || menu || making) return false;
     const ctrl = e.ctrlKey || e.metaKey;
     const one = selection.size === 1 ? docRef.current.items.find((it) => selection.has(it.id)) : null;
     if (ctrl && key === "z") { if (e.shiftKey) redo(); else undo(); }
@@ -397,12 +461,14 @@ export function BoardPlace({ onGenerate, handoffNote }) {
       const it = doc.items.find((x) => x.id === menu.id);
       if (!it) return [];
       if (selection.size > 1) return [
+        ...makeItems(scopeOf(doc.items, selection)),
         { id: "group", label: "group them", key: "ctrl G" },
         ...(selection.size === 2 ? [{ id: "relate", label: "relate them", key: "L" }] : []),
         "divider",
         { id: "remove", label: `remove ${selection.size}`, key: "del", danger: true },
       ];
       return [
+        ...makeItems(scopeOf(doc.items, new Set([it.id]))),
         ...(it.kind === "note" ? [{ id: "edit", label: "write", key: "enter" }, { id: "page", label: it.page ? "make it a note" : "make it a page" }] : []),
         ...(it.kind === "group" || it.kind === "picture" ? [{ id: "rename", label: "name it…" }] : []),
         ...(it.kind === "picture" ? [{ id: "colours", label: "its colours, as a swatch" }] : []),
@@ -421,9 +487,29 @@ export function BoardPlace({ onGenerate, handoffNote }) {
       { id: "fit", label: "fit the board", key: "F", disabled: !doc.items.length },
     ];
   };
+  // The make section of a thing's or a selection's menu, for what the scope holds.
+  const makeItems = (scope) => {
+    const has = (kind) => scope.things.some((t) => t.kind === kind);
+    const words = has("note") || has("picture") || !!scope.group?.name;
+    const items = [
+      ...(has("picture") ? [{ id: "make-character", label: "character in the catalog…", desc: "its pictures, one the portrait" }] : []),
+      ...(words ? [{ id: "make-prompts", label: "prompts…", desc: "written from it into a generate tab" }] : []),
+      ...(has("swatch") || has("picture") ? [{ id: "make-palette", label: "palette for generate", desc: "the active tab's, switched on" }] : []),
+      ...(has("picture") ? [{ id: "describe", label: "describe the pictures", desc: "a note under each" }] : []),
+    ];
+    return items.length ? [...items, "divider"] : [];
+  };
   const pickMenu = (id) => {
     const m = menu;
     setMenu(null);
+    if (id.startsWith("make-") || id === "describe") {
+      const scope = scopeOf(docRef.current.items, selection.size > 1 ? selection : new Set([m.id]));
+      if (id === "make-prompts") setMaking({ what: "prompts", scope });
+      else if (id === "make-character") setMaking({ what: "character", scope });
+      else if (id === "make-palette") giveColours(scope);
+      else describeAll(scope);
+      return;
+    }
     if (m.kind === "edge") {
       if (id === "name") setFocusTick((n) => n + 1);
       else if (id === "loose") patchEdge(m.id, { loose: !doc.edges.find((e) => e.id === m.id)?.loose });
@@ -480,6 +566,13 @@ export function BoardPlace({ onGenerate, handoffNote }) {
   if (failed) return html`<div class="bd-place"><p class="hint">the board could not be read: ${failed}</p></div>`;
   if (!doc) return html`<${Loading} />`;
   const one = selection.size === 1 ? doc.items.find((it) => selection.has(it.id)) : null;
+  // What the board itself made waits in generate: "10 prompts from 2 groups wait there".
+  const promptLinks = doc.items.filter((it) => (it.made || []).some((m) => m.kind === "prompts"));
+  const madeCount = promptLinks.flatMap((it) => it.made.filter((m) => m.kind === "prompts"))
+    .reduce((n, m) => n + (parseInt(m.label, 10) || 0), 0);
+  const handoff = madeCount
+    ? `${plural(madeCount, "prompt")} from ${plural(promptLinks.length, promptLinks.every((it) => it.kind === "group") ? "group" : "thing")} wait there`
+    : handoffNote;
   const groupsCount = doc.items.filter((it) => it.kind === "group").length;
 
   return html`<div class="bd-place">
@@ -506,7 +599,8 @@ export function BoardPlace({ onGenerate, handoffNote }) {
         onDone=${() => setDoc((d) => ({ ...d, items: regroup(d.items) }))}
         onRelate=${relate} onMenu=${setMenu} onAddNote=${(p) => addNote(p)}
         onRename=${(id) => { setSelection(new Set([id])); setSelEdge(null); setFocusTick((n) => n + 1); }}
-        onEdgeLabel=${(id) => { setSelection(new Set()); setSelEdge(id); setFocusTick((n) => n + 1); }} />
+        onEdgeLabel=${(id) => { setSelection(new Set()); setSelEdge(id); setFocusTick((n) => n + 1); }}
+        onMade=${followMade} />
       ${!doc.items.length && html`<div class="bd-empty">
         <${IconBoard} size=${20} />
         <b>What is the game about?</b>
@@ -516,19 +610,26 @@ export function BoardPlace({ onGenerate, handoffNote }) {
           <button type="button" class="btn tonal" onClick=${() => setPicking(centreOfView())}>+ pictures…</button>
           <button type="button" class="btn tonal" onClick=${() => addNote(centreOfView())}>+ note</button>
           <button type="button" class="btn tonal" onClick=${() => addNote(centreOfView(), true)}>+ page</button>
+          <button type="button" class="btn filled" onClick=${() => setMaking({ what: "sentence" })}>start from a sentence…</button>
         </span>
+        <span class="hint">start from a sentence: the writer turns one line into a few notes and a palette to begin with</span>
       </div>`}
       <${SelectionBar} doc=${doc} selection=${selection} selEdge=${selEdge} focusTick=${focusTick}
         onItem=${(id, patch) => patchItem(id, patch)} onEdge=${patchEdge} onAction=${action} />
       ${one && html`<${Relations} doc=${doc} item=${one} onPick=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
       <${Minimap} doc=${doc} view=${view} size=${size} onView=${setView} />
       ${onGenerate && html`<button type="button" class="bd-handoff" onClick=${onGenerate} title="go on to generate">
-        <span class="bd-handoff-title">on to generate →</span><span class="hint">${handoffNote}</span>
+        <span class="bd-handoff-title">on to generate →</span><span class="hint">${handoff}</span>
       </button>`}
     </div>
     <${KeyHints} keys=${[["dbl-click", "note"], ["ctrl V", "paste"], ["ctrl G", "group"], ["L", "relate two"], ["drag ●", "relate"],
       ["del", "remove"], ["ctrl Z", "undo"], ["space", "pan"], ["F", "fit"]]} />
     ${menu && html`<${ContextMenu} at=${menu.at} label="the board" items=${menuItems()} onPick=${pickMenu} onClose=${() => setMenu(null)} />`}
+    ${making?.what === "prompts" && html`<${PromptsDialog} doc=${doc} scope=${making.scope} tabs=${tabs} workflows=${workflows}
+      onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}
+    ${making?.what === "character" && html`<${CharacterDialog} doc=${doc} scope=${making.scope}
+      onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}
+    ${making?.what === "sentence" && html`<${SentenceDialog} onStarted=${started} onClose=${() => setMaking(null)} />`}
     ${picking && html`<${BoardPictureDialog} onClose=${() => setPicking(null)}
       onPicked=${(answer) => { addPicture(answer, picking); setPicking(null); }} />`}
   </div>`;

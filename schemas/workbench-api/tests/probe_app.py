@@ -216,7 +216,8 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/board/picture", body={"upload": {"name": "x.png", "data": "bm9wZQ=="}})  # 400: no picture
     s.call("POST", "/board/picture", body={"library_id": "nope"})  # 404
     s.call("PUT", "/board/board.json", body={"items": [
-        {"id": "g", "kind": "group", "x": 0, "y": 0, "w": 400, "h": 300, "name": "Fox Girl"},
+        {"id": "g", "kind": "group", "x": 0, "y": 0, "w": 400, "h": 300, "name": "Fox Girl",
+         "made": [{"kind": "prompts", "label": "6 prompts", "tab": "2"}, {"kind": "palette", "label": "palette", "tab": "2"}]},
         {"id": "p", "kind": "picture", "x": 10, "y": 10, "w": 40, "h": 30, "source": kept["source"], "name": "fox", "group": "g"},
         {"id": "n", "kind": "note", "x": 500, "y": 0, "w": 200, "h": 120, "text": "# Sword\n- [ ] draw it", "page": True},
         {"id": "s", "kind": "swatch", "x": 0, "y": 320, "w": 120, "h": 30, "colours": ["#c84b2c"]},
@@ -224,6 +225,9 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/board/board.json")
     s.call("GET", "/board/picture/{name}", "/board/picture/" + kept["source"]["ref"])
     s.call("GET", "/board/picture/{name}", "/board/picture/000000000000.png")  # 404
+    s.call("POST", "/board/from-sentence", body={"sentence": "a fox who carries lanterns"})  # no writer here
+    s.call("POST", "/board/from-sentence", body={"sentence": ""})  # 400
+    s.call("POST", "/prompts/describe", body={"board": "000000000000.png", "question": "what is it?"})  # 404
     s.call("GET", "/generate/params", f"/generate/params?workflow={urllib.request.quote(image_ref)}")
     s.call("GET", "/generate/sources", f"/generate/sources?workflow={urllib.request.quote(image_ref)}")
     # The line paused first, so nothing in it runs (and fails on ComfyUI) while it is looked at.

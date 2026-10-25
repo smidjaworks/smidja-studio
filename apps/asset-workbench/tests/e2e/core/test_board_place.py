@@ -4,6 +4,7 @@ pictures, groups and relations between things, kept as the board changes."""
 from __future__ import annotations
 
 import base64
+import json
 import io
 import os
 import re
@@ -12,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json, put_json
+from conftest import Answers, get_json, post_json, put_json
 
 SHOTS = os.environ.get("BOARD_SHOTS")
 
@@ -128,3 +129,80 @@ def test_the_board_hands_off_to_generate(workbench, page):
     page.goto(workbench.base + "/#/board")
     page.get_by_role("button", name=re.compile("on to generate")).click()
     expect(page.locator(".place-generate")).to_have_attribute("aria-current", "page")
+
+
+def _hero(base):
+    """A group holding a picture, a note and a swatch: Ember, the hero."""
+    fox = _picture(base)
+    put_json(base, "/board/board.json", {"items": [
+        {"id": "g", "kind": "group", "x": 20, "y": 20, "w": 520, "h": 360, "name": "Ember"},
+        {"id": "fox", "kind": "picture", "x": 50, "y": 70, "w": 160, "h": 120, "source": fox["source"], "name": "fox", "group": "g"},
+        {"id": "note", "kind": "note", "x": 240, "y": 70, "w": 220, "h": 120, "text": "carries a lantern, shy", "group": "g"},
+        {"id": "sw", "kind": "swatch", "x": 50, "y": 230, "w": 120, "h": 46, "colours": ["#c84b2c", "#f0bb5a"], "group": "g"},
+    ], "edges": []})
+
+
+def _make(page, what):
+    page.locator(".bd-group-title", has_text="Ember").click(button="right")
+    page.get_by_role("menuitem", name=re.compile(what)).click()
+
+
+def test_a_group_is_made_into_prompts_in_a_new_tab(workbench, page):
+    _hero(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    _make(page, "prompts")
+    dialog = page.locator(".dialog[aria-label='prompts from the board']")
+    expect(dialog).to_contain_text("prompts from Ember")
+    dialog.get_by_label(re.compile("picture, described first")).uncheck()
+    dialog.get_by_role("button", name="write, stay here").click()
+
+    chip = page.locator(".bd-group .bd-made .chip")
+    expect(chip).to_contain_text(re.compile(r"→ \d+ prompts? · tab 2"))
+    tabs = get_json(workbench.base, "/generate/tabs")
+    assert tabs["active"] == "2" and len(tabs["tabs"]) == 2
+    assert get_json(workbench.base, "/prompts.json")["prompts"], "the new tab holds what was written"
+    board = _saved(workbench.base, lambda b: b["items"][0].get("made"))
+    assert board["items"][0]["made"][0]["kind"] == "prompts" and board["items"][0]["made"][0]["tab"] == "2"
+    expect(page.locator(".bd-handoff")).to_contain_text(re.compile(r"prompts? from 1 group wait there"))
+    _shot(page, "made")
+
+    # The chip goes to the tab's prompts.
+    chip.click()
+    expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+
+
+def test_a_group_is_made_into_a_character_and_its_palette_handed_to_generate(workbench, page):
+    _hero(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    _make(page, "character in the catalog")
+    dialog = page.locator(".dialog[aria-label='a character from the board']")
+    expect(dialog.get_by_label("character name")).to_have_value("Ember")
+    expect(dialog.get_by_label("look description")).to_have_value("carries a lantern, shy")
+    dialog.get_by_role("button", name="make character").click()
+    expect(page.locator(".bd-group .bd-made .chip").first).to_have_text("→ character Ember")
+    characters = get_json(workbench.base, "/catalog.json")["characters"]
+    ember = next(c for c in characters if c["name"] == "Ember")
+    assert ember["description"] == "carries a lantern, shy" and len(ember["references"]) == 1
+
+    _make(page, "palette for generate")
+    expect(page.locator(".bd-group .bd-made .chip").nth(1)).to_have_text("→ palette · tab 1")
+    board = _saved(workbench.base, lambda b: len(b["items"][0].get("made", [])) == 2)
+    assert [m["kind"] for m in board["items"][0]["made"]] == ["character", "palette"]
+
+    page.locator(".bd-group .bd-made .chip").first.click()
+    expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
+
+
+def test_an_empty_board_starts_from_a_sentence(workbench, page):
+    reply = json.dumps({"notes": [{"title": "The hero", "text": "A shy fox with a lantern."},
+                                  {"title": "The world", "text": "A forest at dusk."}], "colours": ["#c84b2c", "#2e5c46"]})
+    workbench.fakes.llm = lambda: Answers(reply)
+    page.goto(workbench.base + "/#/board")
+    page.get_by_role("button", name="start from a sentence…").click()
+    page.get_by_label("the game in a sentence").fill("a cozy platformer about a fox")
+    page.get_by_role("button", name="start", exact=True).click()
+    expect(page.locator(".bd-note")).to_have_count(2)
+    expect(page.locator(".bd-note h4, .bd-note h3").first).to_contain_text("The hero")
+    board = _saved(workbench.base, lambda b: len(b["items"]) == 3)
+    assert sorted(i["kind"] for i in board["items"]) == ["note", "note", "swatch"]
+    assert next(i for i in board["items"] if i["kind"] == "swatch")["colours"] == ["#c84b2c", "#2e5c46"]

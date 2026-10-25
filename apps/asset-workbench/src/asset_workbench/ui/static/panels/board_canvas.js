@@ -52,8 +52,10 @@ function Swatch({ item }) {
   </div>`;
 }
 
+const MADE_TITLE = { character: "open the character in the catalog", prompts: "open the prompts in generate", palette: "open generate, where the palette is on" };
+
 export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, editing, onEdit, onNoteText, mdFor,
-  onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, made = {} }) {
+  onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, onMade }) {
   const stage = useRef(null);
   const drag = useRef(null);
   const [box, setBox] = useState(null);
@@ -202,8 +204,10 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   const groups = doc.items.filter((it) => it.kind === "group");
   const things = doc.items.filter((it) => it.kind !== "group");
   const frame = (it) => `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
-  const chips = (it) => (made[it.id] || []).length > 0 && html`<span class="bd-made">
-    ${made[it.id].map((m, i) => html`<span key=${i} class="chip ok">→ ${m}</span>`)}</span>`;
+  // What a thing was made into (board_make.js), each a link to it.
+  const chips = (it) => (it.made || []).length > 0 && html`<span class="bd-made" onPointerDown=${(e) => e.stopPropagation()}>
+    ${it.made.map((m, i) => html`<button type="button" key=${i} class="chip ok" title=${MADE_TITLE[m.kind]}
+      onClick=${() => onMade(it, m)}>→ ${m.label}</button>`)}</span>`;
 
   return html`<div ref=${stage} class=${"bd-stage" + (space ? " panning" : "")} tabindex="-1"
     style=${`background-position:${view.x}px ${view.y}px;background-size:${24 * view.zoom}px ${24 * view.zoom}px`}

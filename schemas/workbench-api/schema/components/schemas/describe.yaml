@@ -103,8 +103,8 @@ Upload:
 DescribeBody:
   type: object
   description: >
-    Exactly one picture (a render, a library entry, an uploaded file or a reference
-    an earlier describe kept) and the question to ask about it.
+    Exactly one picture (a render, a library entry, an uploaded file, a reference
+    an earlier describe kept or a picture of the board's own) and the question to ask about it.
   properties:
     render_id:
       type: [string, 'null']
@@ -117,6 +117,9 @@ DescribeBody:
     reference:
       type: [string, 'null']
       description: A file name in the project's `references/` folder.
+    board:
+      type: [string, 'null']
+      description: A board picture's file name (`BoardSource.ref` of kind `board`).
     question:
       type: string
     shape:

@@ -20,6 +20,7 @@ from pathlib import Path
 from .. import gallery, lineage
 from ..studio import Studio
 from .gallery_service import GalleryService
+from .references import resolve_reference, store_reference
 from .registry import Registry
 from .settings_service import SettingsService
 
@@ -89,6 +90,35 @@ class SaveFlow:
             found.update({e["render_id"]: e for e in entries})
         return [found[render_id] for render_id in render_ids]
 
+    def library_files(self, studio: Studio, files: list[Path]) -> list[dict]:
+        """The library entry of each picture file (a board picture), in order; one not there yet is kept.
+
+        Each is copied into the project's references first, where nothing prunes it: with no library
+        folder that copy is what the entry points at, and the board may let go of its own file.
+        """
+        pictures = [resolve_reference(studio.folder, store_reference(studio.folder, f.read_bytes(), f.suffix))
+                    for f in files]
+        root = self._settings.library_root()
+        _, label = self._registry.project_identity(studio.folder.name)
+        stem = _UNSAFE_IN_NAMES.sub("_", label) + "-"
+
+        def held() -> dict[str, dict]:
+            return {os.path.normcase(e["file"]): e for e in self._gallery.annotated_entries()}
+
+        def landed(picture: Path) -> str:
+            """Where ``_copy_in`` puts the picture's entry: its copy in the library folder, or itself."""
+            return os.path.normcase(str(((root / f"{stem}{picture.name}") if root else picture).resolve()))
+
+        library = held()
+        missing = [p for p in dict.fromkeys(pictures) if landed(p) not in library]
+        if missing:
+            entries, notes = self._copy_in(studio, [{"file": str(p), "label": p.stem, "media": "image"} for p in missing])
+            if len(entries) != len(missing):
+                raise ValueError(notes[0] if notes else "could not keep the pictures in the library")
+            self._record(entries, notes)
+            library = held()
+        return [library[landed(p)] for p in pictures]
+
     def _copy_in(
         self, studio: Studio, images: list[dict], report: Report | None = None
     ) -> tuple[list[dict], list[str]]:
@@ -154,6 +184,8 @@ class SaveFlow:
 
 def _kept_from(studio: Studio, image: dict, entry: dict) -> dict | None:
     """Link a library entry to the render it was kept from; the origin it carries."""
+    if not image.get("id"):
+        return None  # a picture that is no render (a board picture) has nothing to lead back to
     child = lineage.node(
         lineage.ref("library", None, entry["id"]),
         file=entry["file"], label=entry.get("label"), prompt=entry.get("prompt"), seed=entry.get("seed"),

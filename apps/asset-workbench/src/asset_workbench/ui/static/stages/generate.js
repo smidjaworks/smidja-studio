@@ -25,7 +25,7 @@ import { Combo, NumberField, Select, Switch } from "../ui/components.js";
 import { IconArrowRight, IconComfy, IconDice } from "../ui/icons.js";
 import { KindTag, PipelineIcon, UNITS, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
-import { ownPref, pref, setPref, usePref } from "../lib/prefs.js";
+import { ownPref, pref, setPref, tabKey, usePref } from "../lib/prefs.js";
 import { paramKind } from "../shared/param_kinds.js";
 import { pad, plural } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
@@ -45,9 +45,8 @@ const SCOPES = [
   ["batch", "batch", "one seed for all"],
 ];
 const among = (list) => (value) => list.some(([id]) => id === value);
-// A tab keeps its knobs under its own keys (`generate.t2.strategy`); the first tab's are the
-// project's from before tabs. A tab that never chose one starts on the first tab's.
-const tabKey = (tab, name) => (tab === "1" ? "generate." : `generate.t${tab}.`) + name;
+// A tab keeps its knobs under its own keys (lib/prefs.js tabKey). A tab that never chose one starts
+// on the first tab's.
 const sizeName = (kind) => `size.${kind === "video" ? "video" : "image"}`;
 
 // Same range comfy-batch draws its own random seeds from.

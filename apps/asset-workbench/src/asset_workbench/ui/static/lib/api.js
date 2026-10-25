@@ -534,6 +534,8 @@ export const board = {
   /** @returns {Promise<Answer<"chooseBoardPicture">>} */
   picture: (body) => postJson("/board/picture", body),
   pictureUrl: (ref) => "/board/picture/" + encodeURIComponent(ref),
+  /** @returns {Promise<Answer<"startBoardFromSentence">>} */
+  fromSentence: (sentence) => postJson("/board/from-sentence", { sentence }),
 };
 
 export const levels = {

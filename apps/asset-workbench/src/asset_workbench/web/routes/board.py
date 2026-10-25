@@ -3,6 +3,7 @@
 The board is ``board.py``'s: items (pictures, markdown notes, colour swatches, groups) and the
 relations drawn between them. A picture put on it is a library entry pointed at, or a file of the
 board's own: a dropped or pasted file, or a render copied so the gallery can let go of it.
+An empty board can be started from a sentence, which the writer turns into notes and a palette.
 """
 
 from __future__ import annotations
@@ -17,9 +18,11 @@ from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import BaseModel, Field
 
+from ...services.board_writer import MAX_SENTENCE, start_from_sentence
 from ...services.gallery_service import GalleryService
+from ...services.llm_service import LlmService
 from ...studio import Studio
-from ..deps import get_gallery, get_studio
+from ..deps import get_gallery, get_llm, get_studio
 from .describe import MAX_UPLOAD_BYTES
 
 router = APIRouter(prefix="/board")
@@ -43,6 +46,10 @@ class BoardPictureBody(BaseModel):
     render_id: str | None = None
     library_id: str | None = None
     upload: BoardUpload | None = None
+
+
+class SentenceBody(BaseModel):
+    sentence: str = Field(min_length=1, max_length=MAX_SENTENCE)
 
 
 @router.get("/board.json")
@@ -95,3 +102,11 @@ def picture(body: BoardPictureBody, studio: Studio = Depends(get_studio),
 @router.get("/picture/{name}")
 def picture_file(name: str, studio: Studio = Depends(get_studio)) -> FileResponse:
     return FileResponse(studio.board.picture_file(name))
+
+
+@router.post("/from-sentence")
+def from_sentence(body: SentenceBody, llm: LlmService = Depends(get_llm)) -> dict:
+    """{notes: [{title, text}], colours} written from one sentence. Places nothing: the page does."""
+    completer = llm.completer()
+    with llm.explaining():
+        return start_from_sentence(completer, body.sentence)

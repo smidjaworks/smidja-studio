@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Board
+  summary: Start a board from a sentence
+  description: >-
+    The writer's model turns one sentence about the game into a few notes (a title and a few
+    sentences each) and a palette. Places nothing: the page puts them on the board and saves it.
+  operationId: startBoardFromSentence
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardSentenceBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardStart
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream
