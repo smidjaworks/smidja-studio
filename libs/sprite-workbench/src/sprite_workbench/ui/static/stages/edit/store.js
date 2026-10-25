@@ -11,6 +11,10 @@
 // paint layer, and the ops that got it there with a cursor into them. Ops
 // are recorded here and replayed here; the tools that produce them live in
 // tools/.
+//
+// The hand work is also kept on the server as it changes (work.py): a frame's
+// `kept` is the version last sent, and a reload picks the work up again as one
+// "kept work" op over the frame as opened. The ops before it are not kept.
 
 import * as api from "../../api.js";
 import { layOver, remember, remembered } from "../../hooks.js";
@@ -192,6 +196,7 @@ export async function ensureLoaded(folder, index) {
           ops: [{ type: "open", label: "open frame" }],
           cursor: 1,
           version: 0,
+          kept: 0,
           thumb: null,
         };
         // A load that outlived its revision is not this one's frame.
@@ -303,6 +308,22 @@ export function resetFrame(frame) {
   pushOp(frame, { type: "reset", label: "reset frame", before, after: snapshot(frame, true) });
 }
 
+// The work kept on the server for this frame, laid over it as one op, so undoing it is the frame
+// as it opened. `entry` is the server's {key, mask, paint}, as exportFrame sends them.
+export async function restoreFrame(frame, entry) {
+  const before = snapshot(frame, true);
+  const layer = async (url) => imageDataOf(await (await fetch(url)).blob());
+  if (entry.key) {
+    frame.base = new Uint8ClampedArray((await imageDataOf(await api.edit.keyed(frame.index, entry.key))).data);
+    frame.key = entry.key;
+  }
+  frame.mask = entry.mask ? alphaOf((await layer(entry.mask)).data) : alphaOf(frame.base);
+  if (entry.paint) frame.paint = new Uint8ClampedArray((await layer(entry.paint)).data);
+  pushOp(frame, { type: "reset", label: "kept work", before, after: snapshot(frame, true) });
+  frame.version++;
+  frame.kept = frame.version;
+}
+
 // ---- what goes up on save -----------------------------------------------
 
 // The key's knobs, and each layer only if it differs from what the key alone
@@ -320,6 +341,19 @@ function exportFrame(frame) {
   if (!entry.key && !entry.mask && !entry.paint) entry = null;
   frame.exported = { version: frame.version, entry };
   return entry;
+}
+
+// The frames changed since they were last kept, as the work route takes them: null for one whose
+// work is all undone. `versions` is what each was at, to mark kept once the server has them.
+export function dirtyWork(store) {
+  const frames = {};
+  const versions = new Map();
+  store.frames.forEach((frame, index) => {
+    if (frame.version === frame.kept) return;
+    frames[index] = exportFrame(frame);
+    versions.set(frame, frame.version);
+  });
+  return { frames, versions };
 }
 
 // Every touched frame in the store, by index, as the save route wants it.

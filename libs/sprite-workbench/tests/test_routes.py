@@ -486,6 +486,7 @@ def test_an_edit_write_made_on_other_frames_than_the_page_opened_with_is_refused
 
     for path, body in (
         ("/edit/save", {"frames": {}, "revision": opened_with}),
+        ("/edit/work", {"frames": {"0": None}, "revision": opened_with}),
         ("/edit/resize", {"index": 0, "size": {"width": 8}, "revision": opened_with}),
     ):
         status, payload = post(base, path, body)
@@ -505,3 +506,22 @@ def test_a_negative_frame_index_is_no_such_frame_not_the_last_one(site, path):
         get(base, path)
 
     assert exc.value.code == 404
+
+
+def test_the_edit_work_is_kept_and_read_back(site):
+    base, workbench, out = site
+    revision = workbench.state()["stages"]["edit"]["revision"]
+    size = Image.open(workbench.edit.paths[0]).size
+    mask = layer_png(size, {(0, 0): (255, 255, 255, 255)})
+
+    status, payload = post(base, "/edit/work", {"frames": {"0": {"mask": mask}, "1": None}, "revision": revision})
+    assert status == 200 and payload["kept"] == 2 and payload["at"]
+
+    _, kind, body = get(base, "/edit/work.json")
+    found = json.loads(body)
+    assert kind.startswith("application/json")
+    assert found["frames"] == {"0": {"key": None, "mask": mask, "paint": None}}
+    assert found["behind"] is True and found["cutouts"] is False
+
+    status, payload = post(base, "/edit/work", {"frames": {"0": {"mask": "nope"}}, "revision": revision})
+    assert status == 400 and "mask for frame 0" in payload["error"]

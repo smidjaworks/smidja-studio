@@ -873,6 +873,16 @@ canvas.pixels {
   background: var(--bg-bar);
   border-top: 1px solid var(--border-subtle);
 }
+.panel-foot { flex-wrap: wrap; }
+.panel-foot .keep-note {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.panel-foot .keep-note.failed { color: var(--accent-danger); }
 .panel-foot .btn { justify-content: center; }
 .panel-foot .btn.filled { flex: 1; min-width: 0; }
 

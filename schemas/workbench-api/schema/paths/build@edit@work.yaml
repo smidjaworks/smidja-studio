@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Edit
+  summary: Keep the hand work
+  description: >-
+    The page sends the frames it changed a moment after each change; null takes a frame's
+    work away. Every frame is checked before anything is kept. Not in the audit log: it is
+    sent on every stroke. A save composes from this work, so it never writes a frame back
+    to its source.
+  operationId: keepEditWork
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/EditWorkBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/EditWorkKept
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

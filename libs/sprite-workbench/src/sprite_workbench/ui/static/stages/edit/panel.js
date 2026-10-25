@@ -482,7 +482,19 @@ const SECTIONS = [
   { id: "history", Section: HistorySection },
 ];
 
-// `section` is the open one ("" for none); `foot` is {canReset, onReset, busy, saved, onSaveAndContinue}.
+// The line over the save buttons: when the hand work was last kept on the server (work.py).
+function KeepNote({ keep }) {
+  if (!keep) return null;
+  if (keep.state === "failed") {
+    return html`<span class="keep-note failed" role="status" title=${keep.error}>work not kept: ${keep.error}</span>`;
+  }
+  const at = keep.at ? new Date(keep.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  return html`<span class="keep-note" role="status" title="your edits are kept on disk as you go; save writes the cutouts">
+    ${keep.state === "keeping" ? "keeping work…" : `work kept · ${at}`}
+  </span>`;
+}
+
+// `section` is the open one ("" for none); `foot` is {canReset, onReset, busy, saved, keep, onSaveAndContinue}.
 export function EditPanel({ section, onSection, parts, foot }) {
   // A click on the open section's head folds it, leaving every section a line.
   const fold = (name) => ({ open: section === name, onToggle: () => onSection(section === name ? "" : name) });
@@ -490,6 +502,7 @@ export function EditPanel({ section, onSection, parts, foot }) {
     ${SECTIONS.map(({ id, Section }) => html`<${Section} key=${id} ...${fold(id)} ...${parts[id]} />`)}
     <span class="grow"></span>
     <div class="panel-foot">
+      <${KeepNote} keep=${foot.keep} />
       <button class="btn tonal small" disabled=${!foot.canReset} onClick=${foot.onReset}>
         reset frame
       </button>

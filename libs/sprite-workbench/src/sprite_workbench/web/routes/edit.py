@@ -146,6 +146,28 @@ def size_survey(body: SizeSurveyBody, workbench: Workbench = Depends(get_workben
     return workbench.edit.size_survey(body.edits(), body.normalise)
 
 
+class KeepWorkBody(BaseModel):
+    """The hand work on the frames that changed since it was last kept; null takes a frame's away."""
+
+    frames: dict[int, FrameEditsBody | None] = {}
+    revision: str | None = None
+
+
+@router.get("/edit/work.json")
+def work(workbench: Workbench = Depends(get_workbench)) -> dict:
+    """The hand work kept for the set, for the page to pick up where it left off."""
+    return workbench.edit.work()
+
+
+@router.post("/edit/work")
+def keep_work(body: KeepWorkBody, workbench: Workbench = Depends(get_workbench)) -> dict:
+    # Sent a moment after every change, so a reload or a restart loses none of it.
+    workbench.require_revision("edit", body.revision)
+    return workbench.edit.keep_work(
+        {index: None if spec is None else spec.model_dump() for index, spec in body.frames.items()}
+    )
+
+
 @router.post("/edit/save")
 def save(
     body: EditSaveBody,
