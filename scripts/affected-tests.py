@@ -166,9 +166,13 @@ def plan(paths):
                 areas(WB, {"ui"})  # the host's static checks read the library's pages too
         elif project == "schemas/workbench-api":
             whole(project)
+            if rest.startswith("schema/"):
+                areas(WB, {"ui"})  # the page's API types are generated from it
         elif project == WB:
             if rest in ("pyproject.toml", "uv.lock") or rest in ("tests/conftest.py",):
                 whole(project)
+            elif rest == "tsconfig.json" or rest.startswith("types/"):
+                areas(project, {"ui"})  # the type check, tests/ui/test_types.py
             elif rest.startswith("tests/"):
                 parts = rest.split("/")[1:]
                 if parts[0] == "e2e":

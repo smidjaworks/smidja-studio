@@ -1,0 +1,25 @@
+{
+  // Type-checks the page's modules as they are: no .ts files, no output, no build
+  // step. A module is checked once it starts with // @ts-check; its types are JSDoc.
+  // types/api.d.ts is generated from schemas/workbench-api (generate-types.sh).
+  // static/vendor/*.d.ts declare the vendored files, which tsc reads instead of
+  // the minified .js beside them.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "strictNullChecks": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "preact": ["src/asset_workbench/ui/static/vendor/preact.module.d.ts"]
+    }
+  },
+  "include": ["src/asset_workbench/ui/static/**/*.js", "src/asset_workbench/ui/static/vendor/*.d.ts", "types/**/*.d.ts"],
+  "exclude": ["src/asset_workbench/ui/static/vendor/*.js"]
+}

@@ -1,3 +1,4 @@
+// @ts-check
 "use strict";
 
 // htm bound to preact's h: the tagged template every component writes its

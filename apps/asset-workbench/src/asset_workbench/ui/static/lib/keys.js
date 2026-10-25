@@ -61,6 +61,10 @@ function listen() {
 // The newest handler and options are always the ones used, so fresh closures are fine.
 // Options: `modal`, `typing` (false, "escape" or true), `active` (false sets the layer aside),
 // `onUp(event, key)` for a key let go.
+/**
+ * @param {(event: KeyboardEvent, key: string) => boolean | void} handler
+ * @param {{ modal?: boolean, typing?: boolean | "escape", active?: boolean, onUp?: ((event: KeyboardEvent, key: string) => void) | null }} [options]
+ */
 export function useKeys(handler, { modal = false, typing = false, active = true, onUp = null } = {}) {
   const latest = useRef(null);
   latest.current = { handler, modal, typing, active, onUp };

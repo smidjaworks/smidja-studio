@@ -35,6 +35,33 @@ stylesheet paints (so there is no flash of the wrong theme), declares the import
 map, and loads `app.js` as a module. A `<noscript>` says the page needs
 JavaScript.
 
+## Types: JSDoc, checked by tsc, nothing built
+
+The modules stay `.js`. `tsc` only reads them (`apps/asset-workbench/tsconfig.json`,
+`noEmit`); node is a tool for checking, never for serving, and the installer ships
+none. `tests/ui/test_types.py` runs the check (skipped without `npx`).
+
+- **Opt in per module.** A module is checked once its first line is `// @ts-check`;
+  the rest are read for their types but not checked. `lib/api.js`, `lib/html.js`,
+  `lib/hooks.js`, `lib/format.js`, `ui/components.js` and `ui/dialog.js` are. A new
+  module in `lib/` or `ui/` starts with it.
+- **Types are JSDoc.** A component's props are one `@param {{ ... }} props` after its
+  prose comment; a hook or helper gets `@param` / `@returns`. Short global names
+  (`Children`, `AnyRef`, `StateSetter<T>`) live in `types/page.d.ts`, so no comment
+  carries an import path (sprite-workbench's copies must read the same).
+- **API answers come from the schema.** `types/api.d.ts` is generated from
+  `schemas/workbench-api` (`sh schemas/workbench-api/generate-types.sh`, untracked;
+  the test makes it when it is missing or older than the schema). A route in `api.js`
+  says what it answers with `/** @returns {Promise<Answer<"operationId">>} */`
+  (`types/wire.d.ts` also has `Body<op>` and `Schema<name>`), and a page reading a
+  field the schema does not have fails the check. So a route change that updates the
+  schema in the same commit also updates the types.
+- **The vendored files** are declared by hand beside them (`vendor/*.d.ts`), which tsc
+  reads instead of the minified `.js`. A state or ref started as `null` or `[]` is
+  `any`; a cast narrows it: `useRef(/** @type {HTMLInputElement | null} */ (null))`.
+- **What is not checked:** inside an `html` template. `<${Switch} chekced=${on} />`
+  passes; the props are checked in the component's own body, not where it is used.
+
 ## Modules: one concern each
 
 Each `.js` file is one concern, opens with `"use strict"`, and carries a prose

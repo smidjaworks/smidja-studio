@@ -1,3 +1,4 @@
+// @ts-check
 "use strict";
 
 // The pieces the stages are built from, as preact components: the inline
@@ -11,6 +12,15 @@ import { html } from "./html.js";
 import { IconCheck, IconChevronDown, IconMinus, IconPipette, IconPlus, IconX } from "./icons.js";
 
 // `ariaLabel` names a switch that has no caption of its own (one in a table row).
+/**
+ * @param {{
+ *   label?: Children,
+ *   title?: string,
+ *   checked: boolean,
+ *   onChange: (event: Event) => void,
+ *   ariaLabel?: string,
+ * }} props
+ */
 export function Switch({ label, title, checked, onChange, ariaLabel }) {
   return html`<label class="switch" title=${title}>
     <input type="checkbox" checked=${checked} aria-label=${ariaLabel} onChange=${onChange} />
@@ -21,6 +31,16 @@ export function Switch({ label, title, checked, onChange, ariaLabel }) {
 
 // A plain tick box, for choosing rows in a list (a Switch is for a setting that is on or off).
 // It stays a visible native input, so it is found and ticked like one.
+/**
+ * @param {{
+ *   label?: Children,
+ *   title?: string,
+ *   checked: boolean,
+ *   onChange: (event: Event) => void,
+ *   ariaLabel?: string,
+ *   disabled?: boolean,
+ * }} props
+ */
 export function Check({ label, title, checked, onChange, ariaLabel, disabled = false }) {
   return html`<label class="check-row" title=${title}>
     <input type="checkbox" checked=${checked} disabled=${disabled} aria-label=${ariaLabel} onChange=${onChange} />
@@ -32,6 +52,17 @@ export function Check({ label, title, checked, onChange, ariaLabel, disabled = f
 // [value, label] pairs, or {value, label, disabled, title, className} when an option needs
 // more; a label may be a node (a count beside the words). `onChange(value)` gets the
 // option's own value, so numbers stay numbers. `label` is the group's accessible name.
+/**
+ * @param {{
+ *   label: string,
+ *   value: any,
+ *   options: ReadonlyArray<Segment>,
+ *   onChange: (value: any) => void,
+ *   wide?: boolean,
+ *   className?: string,
+ *   disabled?: boolean,
+ * }} props
+ */
 export function Segmented({ label, value, options, onChange, wide = false, className = "", disabled = false }) {
   return html`<div class=${"fseg" + (wide ? " wide" : "") + (className ? " " + className : "")} role="group" aria-label=${label}>
     ${options.map((o) => {
@@ -47,6 +78,13 @@ export function Segmented({ label, value, options, onChange, wide = false, class
 // The bar of keyboard shortcuts pinned under a grid or a view: `keys` is [[key, what]], drawn as
 // `<kbd>key</kbd> what`. `className` adds to `.key-hints` (the compare view un-pins it).
 // `dock` (a selection bar) floats just above the bar, out of the flow, so showing it moves no tile.
+/**
+ * @param {{
+ *   keys: ReadonlyArray<[Children, Children]>,
+ *   className?: string,
+ *   dock?: Children,
+ * }} props
+ */
 export function KeyHints({ keys, className = "", dock }) {
   return html`<div class=${"key-hints" + (className ? " " + className : "")} aria-label="keyboard shortcuts">
     ${keys.map(([key, what]) => html`<span key=${key}><kbd>${key}</kbd> ${what}</span>`)}
@@ -72,6 +110,15 @@ export const TARGET_MODELS = [
 ];
 
 const changed = (value) => ({ currentTarget: { value }, target: { value } });
+
+// What a field's onInput hears: the input's event, or `changed(value)` from a stepper or a pick.
+/** @typedef {(event: { target: { value: string }, currentTarget: { value: string } }) => void} InputHandler */
+// A choice in a list: a value, [value, label, desc?] or { value, label, desc, detail, search, group, action, disabled }.
+/** @typedef {string | number | [any, Children?, string?] | { value: any, label?: Children, desc?: string, detail?: string, search?: string, group?: string, action?: boolean, disabled?: boolean, title?: string, className?: string }} Choice */
+// A Segmented option: [value, label] or { value, label, disabled, title, className }.
+/** @typedef {[any, Children] | { value: any, label: Children, disabled?: boolean, title?: string, className?: string }} Segment */
+// A MenuButton or ContextMenu row: an action, or "divider".
+/** @typedef {"divider" | { id: string, label: Children, desc?: string, danger?: boolean, disabled?: boolean, mark?: string, icon?: any, on?: boolean, key?: string }} MenuItem */
 
 // An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search }:
 // `detail` is a second line under the label, `search` more words it is found by.
@@ -181,6 +228,19 @@ function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit, sea
 // under (rows of a group follow each other) and `action` for a last row that does rather than chooses. A long list opens
 // with a search field (`searchable` forces it either way). `variant="chip"` draws the box as
 // a filter-bar chip, lit when a value other than "" is chosen; `placeholder` names "".
+/**
+ * @param {{
+ *   value: any,
+ *   options: ReadonlyArray<Choice>,
+ *   onChange: InputHandler,
+ *   label?: string,
+ *   disabled?: boolean,
+ *   searchable?: boolean,
+ *   variant?: "box" | "chip",
+ *   placeholder?: string,
+ *   className?: string,
+ * }} props
+ */
 export function SelectBox({
   value, options, onChange, label, disabled, searchable, variant = "box", placeholder = "", className = "",
 }) {
@@ -279,6 +339,17 @@ export function SelectBox({
 // used last, which is where the list opens. `onPick(id)` hears the chosen one. Placed, closed
 // and keyed like SelectBox. With `icon` the trigger is a bare icon button (named by `label`,
 // which is then only for assistive technology) instead of a tonal one.
+/**
+ * @param {{
+ *   label: Children,
+ *   title?: string,
+ *   items: ReadonlyArray<MenuItem>,
+ *   onPick: (id: string) => void,
+ *   disabled?: boolean,
+ *   className?: string,
+ *   icon?: any,
+ * }} props
+ */
 export function MenuButton({ label, title, items, onPick, disabled, className = "", icon = null }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
@@ -353,11 +424,21 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
 // right, and `on`, a tick. `head` is drawn above them (what the menu is about). The list takes the
 // focus as it opens and moves away from the window's edges; Esc, a press outside it, a scroll or
 // another window closes it, and `onClose` hears that as it hears a pick.
+/**
+ * @param {{
+ *   at: { x: number, y: number },
+ *   label: string,
+ *   items: ReadonlyArray<MenuItem>,
+ *   head?: Children,
+ *   onPick: (id: string) => void,
+ *   onClose: () => void,
+ * }} props
+ */
 export function ContextMenu({ at, label, items, head = null, onPick, onClose }) {
   const listRef = useRef(null);
   const acts = items.filter((i) => i !== "divider");
   const [hi, setHi] = useState(() => Math.max(0, acts.findIndex((a) => !a.disabled)));
-  const [style, setStyle] = useState({ left: `${at.x}px`, top: `${at.y}px`, opacity: 0 });
+  const [style, setStyle] = useState(/** @type {Record<string, string | number>} */ ({ left: `${at.x}px`, top: `${at.y}px`, opacity: 0 }));
   const live = useRef(onClose);
   live.current = onClose;
 
@@ -434,6 +515,17 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }) 
   </div>`;
 }
 
+/**
+ * @param {{
+ *   label: Children,
+ *   title?: string,
+ *   value: any,
+ *   options: ReadonlyArray<Choice>,
+ *   onChange: InputHandler,
+ *   disabled?: boolean,
+ *   searchable?: boolean,
+ * }} props
+ */
 export function Select({ label, title, value, options, onChange, disabled, searchable }) {
   return html`<div class="knob" title=${title}>
     <span class="knob-label">${label}</span>
@@ -444,6 +536,15 @@ export function Select({ label, title, value, options, onChange, disabled, searc
 
 // A text field with a list of suggestions. What is typed is the value, so a name
 // that isn't on the list is accepted as it stands and tagged "custom".
+/**
+ * @param {{
+ *   value: string,
+ *   options: ReadonlyArray<Choice>,
+ *   onInput: InputHandler,
+ *   placeholder?: string,
+ *   label?: string,
+ * }} props
+ */
 export function ComboBox({ value, options, onInput, placeholder, label }) {
   const rows = normalize(options);
   const text = String(value ?? "");
@@ -498,6 +599,16 @@ export function ComboBox({ value, options, onInput, placeholder, label }) {
   </div>`;
 }
 
+/**
+ * @param {{
+ *   label: Children,
+ *   title?: string,
+ *   value: string,
+ *   options: ReadonlyArray<Choice>,
+ *   onInput: InputHandler,
+ *   placeholder?: string,
+ * }} props
+ */
 export function Combo({ label, title, value, options, onInput, placeholder }) {
   return html`<div class="knob" title=${title}>
     <span class="knob-label">${label}</span>
@@ -528,6 +639,16 @@ function splitQuery(text, keys) {
 
 const flatten = (text) => String(text ?? "").trim().split(/\s+/).join(" ");
 
+/**
+ * @param {{
+ *   value: string,
+ *   onChange: (value: string) => void,
+ *   keys?: ReadonlyArray<string>,
+ *   suggestions?: any,
+ *   placeholder?: string,
+ *   label?: string,
+ * }} props
+ */
 export function QueryInput({ value, onChange, keys, suggestions, placeholder, label }) {
   const [chips, setChips] = useState(() => splitQuery(value, keys).chips);
   const [draft, setDraft] = useState(() => splitQuery(value, keys).rest);
@@ -548,7 +669,7 @@ export function QueryInput({ value, onChange, keys, suggestions, placeholder, la
     setDraft(next.rest);
   }, [value]);
 
-  const fragment = /(\S*)$/.exec(draft)[1];
+  const fragment = /(\S*)$/.exec(draft)?.[1] ?? "";
   const needle = fragment.toLowerCase();
   // A "-" typed first turns the suggestions into their negations ("-tag:idle").
   const sign = needle.startsWith("-") ? "-" : "";
@@ -630,6 +751,22 @@ const number = (text) => {
 // A number box with - / + steppers. Typed text is passed up as typed; it is
 // clamped to min/max, and rounded to the step's decimals, when the field loses
 // focus. Out-of-range text shows the limit instead of silently changing.
+/**
+ * @param {{
+ *   label?: Children,
+ *   title?: string,
+ *   value: string | number | null | undefined,
+ *   min?: number | string,
+ *   max?: number | string,
+ *   step?: number | string,
+ *   unit?: Children,
+ *   placeholder?: string,
+ *   onInput: InputHandler,
+ *   stepper?: boolean,
+ *   disabled?: boolean,
+ *   action?: { label: string, icon: any, onClick: () => void, disabled?: boolean } | null,
+ * }} props
+ */
 export function NumberField({
   label, title, value, min, max, step, unit, placeholder, onInput, stepper = true, disabled, action,
 }) {
@@ -682,6 +819,26 @@ export function NumberField({
 // field the caller captions itself (then `label`, or `ariaLabel`, only names it). `type` is "text",
 // "search" or "password"; `onEnter` hears Enter and takes it; `className` is the input's look
 // ("select text" by default; `plib-search`, `fbar-search`, "" for a field's own).
+/**
+ * @param {{
+ *   label?: Children,
+ *   title?: string,
+ *   value: string | number | null | undefined,
+ *   placeholder?: string,
+ *   onInput?: (event: any) => void,
+ *   type?: "text" | "search" | "password",
+ *   bare?: boolean,
+ *   className?: string,
+ *   onEnter?: (event: KeyboardEvent) => void,
+ *   onKeyDown?: (event: KeyboardEvent) => void,
+ *   onBlur?: (event: FocusEvent) => void,
+ *   inputRef?: AnyRef,
+ *   disabled?: boolean,
+ *   maxLength?: number,
+ *   ariaLabel?: string,
+ *   autoFocus?: boolean,
+ * }} props
+ */
 export function TextField({
   label, title, value, placeholder, onInput, type = "text", bare = false, className = "select text",
   onEnter, onKeyDown, onBlur, inputRef, disabled, maxLength, ariaLabel, autoFocus,
@@ -758,7 +915,7 @@ function hsvToward(rgb, was) {
 
 function loadRecents() {
   try {
-    const list = JSON.parse(localStorage.getItem(RECENTS_KEY));
+    const list = JSON.parse(localStorage.getItem(RECENTS_KEY) ?? "null");
     return Array.isArray(list) ? list.filter((c) => parseHex(c)) : [];
   } catch {
     return [];
@@ -812,6 +969,17 @@ function ColorChips({ colours, onPick }) {
   </div>`;
 }
 
+/**
+ * @param {{
+ *   value: string | null | undefined,
+ *   onInput: InputHandler,
+ *   label?: string,
+ *   palette?: (() => string[]) | null,
+ *   paletteLabel?: string,
+ *   disabled?: boolean,
+ *   onSample?: ((sampler: { preview: (colour: string) => void, take: (colour: string) => void, cancel: () => void } | null) => void) | null,
+ * }} props
+ */
 export function ColorBox({ value, onInput, label = "colour", palette = null, paletteLabel = "in this frame", disabled, onSample = null }) {
   const [open, setOpen] = useState(false);
   const [hsv, setHsv] = useState(() => rgbToHsv(parseHex(value) || { r: 0, g: 0, b: 0 }));
@@ -830,7 +998,7 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
   const current = String(value ?? "").toLowerCase();
   const [sampling, setSampling] = useState(false);
   // The sampler's calls come later, from the page: they read these rather than a render's values.
-  const latest = useRef({});
+  const latest = useRef(/** @type {{ current: string, onInput: InputHandler, onSample: any, sampling: boolean }} */ ({}));
   latest.current = { current, onInput, onSample, sampling };
 
   // A colour set from outside (the picker tool, undo) moves the picker.
@@ -867,6 +1035,7 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
   };
   const arm = () => {
     if (sampling) { stopSampling(before.current, true); return; }
+    if (!onSample) return;
     const back = hsv;
     before.current = hsv;
     const live = () => latest.current.sampling;
@@ -980,6 +1149,15 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
 // A row of tabs over one panel at a time: for a dialog whose parts are different things, where
 // .fseg (two to four views of the same thing) would be the wrong shape. Left and right move
 // between the tabs, as a tablist does. `tabs` is [[id, label, marked?]]; a marked tab shows a dot.
+/**
+ * @param {{
+ *   label: string,
+ *   tabs: ReadonlyArray<[string, Children, boolean?]>,
+ *   value: string,
+ *   onChange: (id: string) => void,
+ *   className?: string,
+ * }} props
+ */
 export function Tabs({ label, tabs, value, onChange, className = "" }) {
   const move = (e, i) => {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
