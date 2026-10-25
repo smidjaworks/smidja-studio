@@ -11,7 +11,9 @@ import * as api from "../../api.js";
 
 // `held` is the store's map of loaded frames, read for thumbs and key marks.
 // `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
-export function Filmstrip({ frames, held, revision, active, checked, sizes = null, marks = null, onSelect, onToggleChecked, onCheckAll, onClearChecked, onMenu = null }) {
+// `painted` is the layer painted on ({ name, frames }: the indices held that have something on it),
+// marked under each such tile.
+export function Filmstrip({ frames, held, revision, active, checked, sizes = null, marks = null, painted = null, onSelect, onToggleChecked, onCheckAll, onClearChecked, onMenu = null }) {
   const all = frames.length > 0 && frames.every((f) => checked.has(f.index));
   return html`<div class="filmstrip">
     <div class="film-batch" role="group" aria-label="batch">
@@ -51,6 +53,8 @@ export function Filmstrip({ frames, held, revision, active, checked, sizes = nul
           ${isChecked ? "✓" : ""}
         </button>
         <span class="tile-num">${String(f.index + 1).padStart(3, "0")}</span>
+        ${painted && painted.frames.has(f.index) &&
+          html`<span class="film-painted" title=${`${painted.name} has pixels on this frame`}></span>`}
       </div>`;
     })}
   </div>`;

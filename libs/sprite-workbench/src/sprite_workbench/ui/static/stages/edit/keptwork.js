@@ -9,6 +9,7 @@ import * as api from "../../api.js";
 import { plural } from "../../format.js";
 import { thumbOf } from "./pixels.js";
 import { dirtyWork, ensureLoaded, restoreFrame, storeFor } from "./store.js";
+import { conform, takeLayout } from "./model/layout.js";
 
 export function useKeptWork({ store, folder, stage, setBusy, setSaved, showBanner, bump }) {
   // The hand work kept on the server (work.py): { state: "kept" | "keeping" | "failed", at, error }.
@@ -25,6 +26,12 @@ export function useKeptWork({ store, folder, stage, setBusy, setSaved, showBanne
     api.edit
       .work()
       .then(async (found) => {
+        // The set's layout first: every frame's work is laid out by it.
+        if (found.layout) {
+          takeLayout(store.layout, found.layout);
+          store.layout.kept = store.layout.version;
+          store.frames.forEach((f) => conform(f, store.layout));
+        }
         for (const [index, entry] of Object.entries(found.frames)) {
           const f = await ensureLoaded(folder, Number(index));
           if (storeFor(folder) !== store) return;
@@ -67,12 +74,13 @@ export function useKeptWork({ store, folder, stage, setBusy, setSaved, showBanne
   function keepWork() {
     clearTimeout(keepTimer.current);
     keeping.current = keeping.current.then(async () => {
-      const { frames: changed, versions } = dirtyWork(store);
-      if (!versions.size) return;
+      const { frames: changed, versions, layout, layoutVersion } = dirtyWork(store);
+      if (!versions.size && !layout) return;
       setKeep((was) => ({ ...was, state: "keeping" }));
       try {
-        const answer = await api.edit.keep(changed, stage.revision);
+        const answer = await api.edit.keep(changed, stage.revision, layout);
         versions.forEach((version, f) => (f.kept = version));
+        if (layout) store.layout.kept = layoutVersion;
         store.keptAt = answer.at;
         setKeep({ state: "kept", at: answer.at });
       } catch (error) {

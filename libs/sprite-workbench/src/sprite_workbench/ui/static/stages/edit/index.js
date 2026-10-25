@@ -31,7 +31,11 @@ import { useBanner } from "../../banner.js";
 import { remember, remembered } from "../../hooks.js";
 import { percent } from "../../sizes.js";
 import { fullRect, nearbyShades, unionRect } from "./pixels.js";
-import { composite } from "./model/layers.js";
+import { composite, layerFor } from "./model/layers.js";
+import { redoable, slotOf, undoable } from "./model/layout.js";
+import { makeLayering } from "./layering.js";
+import { LayersStrip } from "./layers_strip.js";
+import { layerMenu } from "./menus.js";
 import * as marks from "./anchors.js";
 import { makePlacing } from "./placing.js";
 import { beginEdit } from "./model/session.js";
@@ -88,6 +92,15 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [previewMask, setPreviewMask] = useState(false);
+  // The layer shown on its own (alt+click its eye), the layers strip open, and a layer whose name
+  // is asked for (F2, the menu's rename): { id, n }.
+  const [solo, setSolo] = useState(null);
+  const [stripOpen, setStripOpenState] = useState(() => remembered("edit.layers", { open: true }).open);
+  const setStripOpen = (open) => {
+    remember("edit.layers", { open });
+    setStripOpenState(open);
+  };
+  const [nameAsk, setNameAsk] = useState(null);
   const [comparing, setComparing] = useState(false);
   // "saved" shows the frame at the size it will be saved at, when a size is set.
   const [sizeView, setSizeView] = useState("source");
@@ -153,7 +166,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const live = useRef({});
   const ctxRef = useRef(null);
   const surveyRef = useRef(null);
-  live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames, corners, loop };
+  live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames, corners, loop, solo };
   surveyRef.current = survey;
 
   const setSettings = (patch) => {
@@ -251,9 +264,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     }
     const ctx = canvas.current.getContext("2d");
     display.current = ctx.createImageData(frame.width, frame.height);
-    composite(frame, display.current, fullRect(frame), { only: previewMask ? "mask" : null });
+    composite(frame, display.current, fullRect(frame), { only: shownAlone(frame) });
     ctx.putImageData(display.current, 0, 0);
-  }, [frame, frame && frame.version, previewMask, comparing, showSaved, tick]);
+  }, [frame, frame && frame.version, previewMask, solo, comparing, showSaved, tick]);
 
   // The set as the save would size it, for the readout and the saved-size view.
   // The trim box and the grid are the whole set's, so the hand work goes up with
@@ -315,6 +328,13 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     else if (Normalise && onDerive) setNormalising(true);
   }, [sizeAsk]);
 
+  // The layer drawn on its own: the one soloed, else the cut while the background fold shows the mask.
+  const shownAlone = (f) => {
+    const { solo: alone, previewMask: masked } = live.current;
+    if (alone && slotOf(store.layout, alone)) return alone;
+    return masked ? layerFor(f, "cut").id : null;
+  };
+
   const markDirty = (rect) => {
     dirty.current = unionRect(dirty.current, rect);
     if (!raf.current) raf.current = requestAnimationFrame(flushDraw);
@@ -326,7 +346,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     dirty.current = null;
     const f = store.frames.get(live.current.active);
     if (!rect || !f || !display.current || !canvas.current) return;
-    composite(f, display.current, rect, { only: live.current.previewMask ? "mask" : null });
+    composite(f, display.current, rect, { only: shownAlone(f) });
     canvas.current.getContext("2d").putImageData(display.current, 0, 0, rect.x, rect.y, rect.w, rect.h);
   };
 
@@ -378,6 +398,32 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     zoomBy,
     late: () => ({ ctx, openFrameMenu }),
   });
+
+  // ---- the layers strip (layering.js)
+
+  const layering = makeLayering({ bump, finishOps, folder, frameCount: () => frames.length, keepSoon, setBusy, showBanner, store });
+  const toggleSolo = (id) => setSolo((was) => (was === id ? null : id));
+  const layerActs = {
+    ...layering,
+    onSolo: toggleSolo,
+    onMenu: (id, at) => setMenu({ on: "layer", id, at }),
+  };
+  const layerMenuProps = (m) => {
+    const slot = slotOf(store.layout, m.id);
+    if (!slot) return { label: "layer menu", items: [] };
+    const others = [...checked].filter((i) => i !== active);
+    return layerMenu({
+      slot, solo: solo === slot.id, canMerge: layering.canMerge(slot.id), canRemove: layering.canRemove(slot.id),
+      checked: others.length, busy,
+    }, {
+      ...layering,
+      rename: (id) => setNameAsk({ id, n: Date.now() }),
+      solo: toggleSolo,
+      clearHere: (id) => frame && layering.clear(id, [frame]),
+      clearChecked: (id) => layering.clear(id, [frame, ...others.map((i) => store.frames.get(i))].filter(Boolean)),
+    });
+  };
+  const activeSlot = slotOf(store.layout, store.layout.active);
 
   // ---- anchors (placing.js)
 
@@ -534,6 +580,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     store,
     undo,
     zoomBy,
+    layering,
+    renameActive: () => setNameAsk({ id: store.layout.active, n: Date.now() }),
   });
 
   // ---- derived
@@ -587,8 +635,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       tool=${currentTool}
       settings=${settings}
       setSettings=${setSettings}
-      canUndo=${canUndo(frame) || (!!chosenTool.history && chosenTool.history.can(ctx, -1))}
-      canRedo=${canRedo(frame) || (!!chosenTool.history && chosenTool.history.can(ctx, 1))}
+      canUndo=${canUndo(frame) || !!undoable(store.layout) || (!!chosenTool.history && chosenTool.history.can(ctx, -1))}
+      canRedo=${canRedo(frame) || !!redoable(store.layout) || (!!chosenTool.history && chosenTool.history.can(ctx, 1))}
       onUndo=${undo}
       onRedo=${redo}
       checkedCount=${checked.size}
@@ -599,6 +647,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
     <div class="edit-body">
       <${ToolRail} current=${current} onPick=${(id) => setSettings({ tool: id })} />
+      <${LayersStrip} layout=${store.layout} frame=${frame} solo=${solo} acts=${layerActs} open=${stripOpen} onOpen=${setStripOpen}
+        stamp=${`${tick}:${frame ? frame.version : 0}:${store.layout.version}`} nameAsk=${nameAsk} />
 
       ${comparing && frame
         ? html`<${CompareView}
@@ -665,6 +715,16 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
                        onPointerDown=${(event) => event.stopPropagation()}
                        onClick=${() => setSettings({ section: "size" })}>→ ${resizeInfo.to[0]}×${resizeInfo.to[1]}</button>`}
           ${batch && html`<span class="hud-chip batch">batch · ${batchCount} frames</span>`}
+          ${activeSlot && !activeSlot.visible && current !== "hand" &&
+          html`<span class="hud-chip layer-note warn" onPointerDown=${(event) => event.stopPropagation()}>
+            ${activeSlot.name} is hidden; strokes won't show
+            <button type="button" class="hud-link" onClick=${() => layering.toggle(activeSlot.id)}>show it</button>
+          </span>`}
+          ${solo && slotOf(store.layout, solo) &&
+          html`<span class="hud-chip layer-note" onPointerDown=${(event) => event.stopPropagation()}>
+            showing only ${slotOf(store.layout, solo).name}
+            <button type="button" class="hud-link" onClick=${() => setSolo(null)}>show all</button>
+          </span>`}
           ${frame && frame.selection &&
           html`<span class="hud-chip selected" onPointerDown=${(event) => event.stopPropagation()}>
             <button type="button" title="pixels selected on this frame; click for the selection section"
@@ -739,6 +799,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       checked=${checked}
       sizes=${survey ? survey.frames : null}
       marks=${marks.isEmpty(held) ? null : new Set(Object.keys(held.frames).map(Number))}
+      painted=${activeSlot ? { name: activeSlot.name, frames: layering.paintedFrames(activeSlot.id) } : null}
       onSelect=${setActive}
       onToggleChecked=${toggleChecked}
       onCheckAll=${checkAll}
@@ -760,7 +821,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           setNormalising(false);
         }}
       />`}
-    ${menu && html`<${ContextMenu} at=${menu.at} ...${menuProps(menu)} onClose=${() => setMenu(null)}
-      onPick=${(id) => { const item = menuProps(menu).items.find((x) => x.id === id); if (item) item.run(); }} />`}
+    ${menu && html`<${ContextMenu} at=${menu.at} ...${(menu.on === "layer" ? layerMenuProps : menuProps)(menu)} onClose=${() => setMenu(null)}
+      onPick=${(id) => { const item = (menu.on === "layer" ? layerMenuProps : menuProps)(menu).items.find((x) => x.id === id); if (item) item.run(); }} />`}
   </div>`;
 }

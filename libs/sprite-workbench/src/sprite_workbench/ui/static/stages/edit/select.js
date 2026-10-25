@@ -255,11 +255,11 @@ function paintSelected(frame, { cut, paint: layer }, selection, recolour, fill =
 }
 
 // Every selected pixel gone: cut and paint both, as the pencil erases.
-export function eraseSelected(frame, { cut, paint }, selection) {
+export function eraseSelected(frame, { cut, paints }, selection) {
   for (let i = 0; i < selection.length; i++) {
     if (!selection[i]) continue;
     cut.data[i] = 0;
-    paint.data[i * 4 + 3] = 0;
+    for (const layer of paints) layer.data[i * 4 + 3] = 0;
   }
 }
 

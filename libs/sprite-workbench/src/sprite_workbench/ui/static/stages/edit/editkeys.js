@@ -1,14 +1,14 @@
 "use strict";
 
 // The editor's keys: the tool in hand first (its onKey), then undo and redo, the selection's keys,
-// stepping frames, zoom, and every tool's shortcut. useKeys binds the handler once; what it reads
+// the layers' (layering.js), stepping frames, zoom, and every tool's shortcut. useKeys binds the handler once; what it reads
 // is fresh through `live`.
 
 import { TOOLS, toolById } from "./tools/index.js";
 import { useKeys } from "../../keys.js";
 
 export function makeKeys(env) {
-  const { actualSize, checkAll, ctxRef, dropSelection, fit, invertSelection, live, onSelection, redo, sample, sampler, setAltHeld, setComparing, setSettings, setSpaceHeld, step, stepFrame, store, undo, zoomBy } = env;
+  const { actualSize, checkAll, ctxRef, dropSelection, fit, invertSelection, layering, live, onSelection, redo, renameActive, sample, sampler, setAltHeld, setComparing, setSettings, setSpaceHeld, step, stepFrame, store, undo, zoomBy } = env;
 
   const selectionHere = () => {
     const f = store.frames.get(live.current.active);
@@ -55,6 +55,24 @@ export function makeKeys(env) {
     } else if (ctrl && event.shiftKey && key === "i") {
       event.preventDefault();
       invertSelection();
+    } else if (event.altKey && (key === "[" || key === "]")) {
+      // alt: the layer below or above is the one painted on; plain [ ] size the brush.
+      event.preventDefault();
+      layering.stepActive(key === "[" ? -1 : 1);
+    } else if (event.shiftKey && !ctrl && key === "n") {
+      layering.add("pixels");
+    } else if (ctrl && key === "j") {
+      event.preventDefault();
+      layering.duplicate(store.layout.active);
+    } else if (ctrl && key === "e") {
+      event.preventDefault();
+      layering.mergeDown(store.layout.active);
+    } else if (key === "/") {
+      event.preventDefault();
+      layering.toggle(store.layout.active);
+    } else if (key === "f2") {
+      event.preventDefault();
+      renameActive();
     } else if (key === "[" || key === "]") {
       const s = live.current.settings;
       const step = key === "[" ? -Math.max(1, Math.round(s.size / 10)) : Math.max(1, Math.round(s.size / 10));

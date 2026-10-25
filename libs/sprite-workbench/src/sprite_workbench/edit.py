@@ -57,7 +57,7 @@ from PIL import Image
 from . import anchors as anchor_marks
 from . import layers as layer_kinds
 from . import work as kept_work
-from .layers import Layer
+from .layers import Layer, Slot
 from .outputs import drop_stale, images_in
 from .positions import at
 from .pack import _whole
@@ -76,6 +76,8 @@ MAX_LAYERS = 16
 LAYER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 # What a frame's source can be made by: the key is the one frame operation there is.
 SOURCE_OPS = ("remove-background",)  # characters of data URL; a full-HD RGBA layer is a few MB
+
+MAX_NAME = 40  # characters of a layer's name
 
 RGB = tuple[int, int, int]
 
@@ -249,6 +251,40 @@ def _decode_layer(index: int, name: str, text: object, size: tuple[int, int]) ->
     return image
 
 
+def decode_layout(raw: object) -> tuple[Slot, ...] | None:
+    """A set's layer layout off the wire, bottom first: ``{"layers": [{"id", "kind", "name",
+    "visible", "opacity"}], "active": id}``. None for none. Every complaint is a ValueError."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or not isinstance(raw.get("layers"), list):
+        raise ValueError("a layout is an object with a list of layers")
+    entries = raw["layers"]
+    if not entries or len(entries) > MAX_LAYERS:
+        raise ValueError(f"a layout has 1 to {MAX_LAYERS} layers")
+    slots, seen = [], set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError("each layer of the layout must be an object")
+        layer_id = entry.get("id")
+        if not isinstance(layer_id, str) or not LAYER_ID.fullmatch(layer_id):
+            raise ValueError(f"a layer of the layout has no usable id ({layer_id!r})")
+        if layer_id in seen:
+            raise ValueError(f"the layout has two layers called {layer_id}")
+        seen.add(layer_id)
+        kind = layer_kinds.kind(entry.get("kind"))
+        name = entry.get("name", layer_id)
+        if not isinstance(name, str) or not name.strip() or len(name) > MAX_NAME:
+            raise ValueError(f"the name of {layer_id} must be 1 to {MAX_NAME} characters")
+        opacity = entry.get("opacity", 1)
+        if isinstance(opacity, bool) or not isinstance(opacity, (int, float)) or not 0 <= opacity <= 1:
+            raise ValueError(f"the opacity of {layer_id} must be 0 to 1")
+        slots.append(Slot(layer_id, kind.name, name.strip(), bool(entry.get("visible", True)), float(opacity)))
+    active = raw.get("active")
+    if active is not None and active not in seen:
+        raise ValueError(f"the active layer {active!r} is not in the layout")
+    return tuple(slots)
+
+
 def _cleared_share(image: Image.Image) -> float:
     """How much alpha is gone: 0 for a fully opaque frame, 1 for an empty one."""
     histogram = image.getchannel("A").histogram()
@@ -368,7 +404,9 @@ class EditStage:
             image = self._keyed_image(index, edit.key)
         else:
             image = self._original(index)
-        return layer_kinds.fold(image, edit.layers) if edit is not None else image
+        if edit is None:
+            return image
+        return layer_kinds.fold(image, layer_kinds.conform(image, edit.layers, self.layout()))
 
     def composed_set(
         self,
@@ -414,7 +452,8 @@ class EditStage:
 
     def _signature(self, spec: object) -> str:
         """A short stamp of one frame's hand work, to tell a measured frame from a changed one."""
-        text = json.dumps(spec, sort_keys=True, default=str)
+        # The set's layout orders, hides and fades every frame's layers, so it is part of each.
+        text = json.dumps([spec, kept_work.layout(self.output)], sort_keys=True, default=str)
         return hashlib.sha1(text.encode()).hexdigest()[:16]
 
     def _measured(
@@ -517,6 +556,14 @@ class EditStage:
                 self._sources.popitem(last=False)
         return result
 
+    def layout(self) -> tuple[Slot, ...] | None:
+        """The set's layer layout as kept beside the work, or None (each frame's stack as it is).
+        A kept file that no longer reads is as good as none."""
+        try:
+            return decode_layout(kept_work.layout(self.output))
+        except ValueError:
+            return None
+
     def work(self) -> dict:
         """The hand work kept for these frames (see ``work``), for the page to pick up where it
         left off: ``frames`` by index, the stems ``set_aside`` because their frame changed,
@@ -526,15 +573,19 @@ class EditStage:
         changed, saved = when["changed"], when["saved"]
         return {
             **found,
+            "layout": kept_work.layout(self.output),
             "at": changed,
             "behind": bool(found["frames"]) and (saved is None or (changed is not None and changed > saved)),
             "cutouts": bool(images_in(self.output)),
         }
 
-    def keep_work(self, frames: dict | None) -> dict:
+    def keep_work(self, frames: dict | None, layout: dict | None = None) -> dict:
         """Keep the page's hand work on these frames; a frame sent as None has none any more.
+        ``layout`` is the set's layer layout (see ``decode_layout``), kept when sent.
 
         Every frame is checked as a save would check it before anything is written."""
+        if layout is not None:
+            decode_layout(layout)
         specs: dict[int, dict | None] = {}
         for raw_index, spec in (frames or {}).items():
             index = _frame_index(raw_index)
@@ -543,6 +594,8 @@ class EditStage:
             specs[index] = spec or None
         self.decode_edits({index: spec for index, spec in specs.items() if spec})
         at = kept_work.keep(self.output, self.paths, specs)
+        if layout is not None:
+            at = kept_work.keep_layout(self.output, layout)
         return {"kept": len(specs), "at": at or kept_work.state(self.output)["changed"]}
 
     def _with_work(self, frames: dict | None) -> dict:

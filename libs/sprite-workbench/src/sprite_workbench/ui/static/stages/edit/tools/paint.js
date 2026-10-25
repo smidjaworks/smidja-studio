@@ -43,23 +43,23 @@ export function stamp(frame, cx, cy, radius, hardness, strength, apply) {
 }
 
 // `layers` is a session target's role layers (model/session.js): `cut`, the mask of what stays,
-// and `paint`. The eraser and the restore brush fade the paint too, or colour-brush pixels would
-// stay on top.
-function eraseAt({ cut, paint }) {
+// `paint` and `paints`, every pixels layer. The eraser and the restore brush fade every paint
+// layer too, or colour-brush pixels would stay on top: what is erased is gone from the frame.
+function eraseAt({ cut, paints }) {
   const mask = cut.data;
-  const p = paint.data;
+  const ps = paints.map((layer) => layer.data);
   return (i, j, c) => {
     mask[i] = mask[i] * (1 - c);
-    p[j + 3] = p[j + 3] * (1 - c);
+    for (const p of ps) p[j + 3] = p[j + 3] * (1 - c);
   };
 }
 
-function restoreAt(frame, { cut, paint }) {
+function restoreAt(frame, { cut, paints }) {
   const mask = cut.data;
-  const p = paint.data;
+  const ps = paints.map((layer) => layer.data);
   return (i, j, c) => {
     mask[i] = mask[i] + (frame.orig[j + 3] - mask[i]) * c;
-    p[j + 3] = p[j + 3] * (1 - c);
+    for (const p of ps) p[j + 3] = p[j + 3] * (1 - c);
   };
 }
 
@@ -76,7 +76,7 @@ function paintAt({ paint: layer }, rgb) {
 }
 
 // The roles each brush action changes (model/layers.js ROLES).
-export const BRUSH_ROLES = { erase: ["cut", "paint"], restore: ["cut", "paint"], paint: ["paint"] };
+export const BRUSH_ROLES = { erase: ["cut", "paints"], restore: ["cut", "paints"], paint: ["paint"] };
 
 // What a brush does to each pixel a stamp covers on `frame`'s role `layers`: "erase",
 // "restore" or "paint" (in `colour`).
@@ -86,15 +86,15 @@ export function brushFor(frame, layers, action, colour) {
   return paintAt(layers, hexToRgb(colour));
 }
 
-// The pencil: a pixel is the colour, whole, or it is gone (cut and paint both), never a blend.
-export function pencilFor({ cut, paint }, colour, erase) {
+// The pencil: a pixel is the colour, whole, or it is gone (the cut and every paint layer), never a blend.
+export function pencilFor({ cut, paint, paints }, colour, erase) {
   const rgb = hexToRgb(colour);
   const mask = cut.data;
   const p = paint.data;
   return (i, j) => {
     if (erase) {
       mask[i] = 0;
-      p[j + 3] = 0;
+      for (const layer of paints) layer.data[j + 3] = 0;
       return;
     }
     p[j] = rgb[0];

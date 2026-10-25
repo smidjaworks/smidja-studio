@@ -150,6 +150,8 @@ class KeepWorkBody(BaseModel):
     """The hand work on the frames that changed since it was last kept; null takes a frame's away."""
 
     frames: dict[int, FrameEditsBody | None] = {}
+    # The set's layer layout ({layers: [{id, kind, name, visible, opacity}], active}), kept when sent.
+    layout: dict | None = None
     revision: str | None = None
 
 
@@ -164,7 +166,7 @@ def keep_work(body: KeepWorkBody, workbench: Workbench = Depends(get_workbench))
     # Sent a moment after every change, so a reload or a restart loses none of it.
     workbench.require_revision("edit", body.revision)
     return workbench.edit.keep_work(
-        {index: None if spec is None else spec.spec() for index, spec in body.frames.items()}
+        {index: None if spec is None else spec.spec() for index, spec in body.frames.items()}, body.layout
     )
 
 

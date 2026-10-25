@@ -119,7 +119,9 @@ export const edit = {
   // The hand work kept for the set (work.py), and keeping it: frames that changed since, null for
   // one that has none any more.
   work: () => getJson(BUILD + "/edit/work.json"),
-  keep: (frames, revision = null) => postJson(BUILD + "/edit/work", { frames, revision }),
+  // `layout` is the set's layer layout, sent when it changed (null leaves the kept one).
+  keep: (frames, revision = null, layout = null) =>
+    postJson(BUILD + "/edit/work", layout ? { frames, revision, layout } : { frames, revision }),
   resized: (index, frames, size, revision = null) =>
     postJson(BUILD + "/edit/resize", { index, frames, size, revision }),
   // The character's height in every frame, and with `normalise` knobs the scale each would get.

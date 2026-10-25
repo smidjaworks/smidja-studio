@@ -13,11 +13,15 @@
 // The hand work is also kept on the server as it changes (work.py): a frame's
 // `kept` is the version last sent, and a reload picks the work up again as one
 // "kept work" op over the frame as opened. The ops before it are not kept.
+//
+// The set's layer layout (model/layout.js) is the entry's `layout`: every frame
+// held is laid out by it, and it is kept on the server with the work.
 
 import * as api from "../../api.js";
 import { layOver, remember, remembered } from "../../hooks.js";
 import { imageDataOf } from "./pixels.js";
-import { DEFAULT_STACK, KINDS, layerData, layerOf, makeLayer, setSource, workOf } from "./model/layers.js";
+import { KINDS, layerData, layerOf, setSource, workOf } from "./model/layers.js";
+import { conform, defaultLayout, layoutWire } from "./model/layout.js";
 import { canRedo, canUndo, jumpTo, recordSwap, startHistory } from "./model/history.js";
 
 const STORE = new Map();
@@ -130,7 +134,7 @@ export function storeFor(folder, revision) {
   if (!entry || (revision !== undefined && entry.revision !== revision)) {
     // `anchors` is the set's marks (anchors.js), loaded once from the server; `anchored` says the
     // server had a file, so emptying them all still sends the empty set that takes it away.
-    entry = { frames: new Map(), saved: false, revision, anchors: null, anchored: false };
+    entry = { frames: new Map(), saved: false, revision, anchors: null, anchored: false, layout: defaultLayout() };
   }
   // Most recently used last, and only the last few folders kept: every frame held is
   // about thirteen bytes a pixel, and sets that are no longer being edited are not worth it.
@@ -165,10 +169,10 @@ export function bgKnobs(bg) {
 // A frame record: its original pixels, its source (the original, or what a source operation made
 // of it) and layer stack (model/layers.js), its history (model/history.js), a version every finished
 // op bumps and `kept`, the version last kept on the server.
-function makeFrame(index, image) {
+function makeFrame(index, image, layout) {
   const orig = new Uint8ClampedArray(image.data);
   const frame = { index, width: image.width, height: image.height, orig, source: orig.slice(), sourceOp: null, layers: [] };
-  frame.layers = DEFAULT_STACK.map(([id, kind]) => makeLayer(frame, id, kind));
+  conform(frame, layout);
   startHistory(frame);
   Object.assign(frame, { version: 0, kept: 0, thumb: null });
   return frame;
@@ -185,7 +189,7 @@ export async function ensureLoaded(folder, index) {
       .source(index, store.revision)
       .then(imageDataOf)
       .then((image) => {
-        const frame = makeFrame(index, image);
+        const frame = makeFrame(index, image, store.layout);
         // A load that outlived its revision is not this one's frame.
         if (storeFor(folder) === store) store.frames.set(index, frame);
         return frame;
@@ -221,8 +225,8 @@ export function resetFrame(frame) {
 }
 
 // The work kept on the server for this frame, laid over it as one op, so undoing it is the frame
-// as it opened. `entry` is the server's {source, layers}, as workOf sends them; a layer the frame
-// has no slot for is added on top.
+// as it opened. `entry` is the server's {source, layers}, as workOf sends them; a layer the set's
+// layout no longer has is left out, as the server leaves it out of a save.
 export async function restoreFrame(frame, entry) {
   const decode = async (url) => imageDataOf(await (await fetch(url)).blob());
   const source = entry.source
@@ -232,11 +236,8 @@ export async function restoreFrame(frame, entry) {
   recordSwap(frame, "kept work", (f) => {
     if (source) setSource(f, source, entry.source);
     for (const kept of layers) {
-      let layer = layerOf(f, kept.id);
-      if (!layer) f.layers.push((layer = makeLayer(f, kept.id, kept.kind)));
-      layer.data = kept.data;
-      layer.visible = kept.visible !== false;
-      layer.opacity = kept.opacity ?? 1;
+      const layer = layerOf(f, kept.id);
+      if (layer && layer.kind === kept.kind) layer.data = kept.data;
     }
   });
   frame.version++;
@@ -258,7 +259,8 @@ function exportFrame(frame) {
 }
 
 // The frames changed since they were last kept, as the work route takes them: null for one whose
-// work is all undone. `versions` is what each was at, to mark kept once the server has them.
+// work is all undone. `versions` is what each was at, to mark kept once the server has them;
+// `layout` is the set's when it changed since it was kept (else null), at `layoutVersion`.
 export function dirtyWork(store) {
   const frames = {};
   const versions = new Map();
@@ -267,7 +269,9 @@ export function dirtyWork(store) {
     frames[index] = exportFrame(frame);
     versions.set(frame, frame.version);
   });
-  return { frames, versions };
+  const { layout } = store;
+  const moved = layout.version !== layout.kept;
+  return { frames, versions, layout: moved ? layoutWire(layout) : null, layoutVersion: layout.version };
 }
 
 // Every touched frame in the store, by index, as the save route wants it.

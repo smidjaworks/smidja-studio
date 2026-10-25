@@ -313,6 +313,11 @@ EditWork:
       items:
         type: string
       description: Frame names whose work was not given back, their frame having changed.
+    layout:
+      description: The set's layer layout as last kept; null when the page never sent one.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/EditLayout'
     at:
       type: [string, 'null']
       format: date-time
@@ -337,9 +342,51 @@ EditWorkBody:
           - type: 'null'
           - $ref: '#/FrameEdits'
       description: The frames changed since they were last kept; null for one with no work left.
+    layout:
+      description: The set's layer layout, kept when sent; left out keeps the one there is.
+      $ref: '#/EditLayout'
     revision:
       type: [string, 'null']
       description: The edit stage's revision the page opened with; other frames are refused (409).
+
+EditLayout:
+  type: object
+  description: >
+    The layers every frame of the set has, bottom first: a frame's work holds its pixels on
+    them, the layout how they are laid. A save lays each frame's stack out by it: in this
+    order, shown or hidden and as opaque as here; a layer the layout no longer has is left out,
+    and a mask a frame has no pixels for is its source's alpha.
+  properties:
+    layers:
+      type: array
+      minItems: 1
+      maxItems: 16
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            pattern: '^[a-z][a-z0-9_-]{0,31}$'
+          kind:
+            type: string
+            enum: [mask, pixels]
+          name:
+            type: string
+            minLength: 1
+            maxLength: 40
+          visible:
+            type: boolean
+            default: true
+          opacity:
+            type: number
+            minimum: 0
+            maximum: 1
+            default: 1
+        required: [id, kind, name]
+    active:
+      type: [string, 'null']
+      description: The layer the page paints on (one of `layers`).
+  required: [layers]
 
 EditWorkKept:
   type: object

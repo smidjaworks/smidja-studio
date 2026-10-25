@@ -35,7 +35,7 @@ function drawTo(ctx, stroke, p) {
 
 function start(ctx, event, p, erase) {
   const { colour, pixelSize } = ctx.settings.get();
-  const session = ctx.doc.edit(ctx.doc.targets(), ["cut", "paint"]);
+  const session = ctx.doc.edit(ctx.doc.targets(), ["cut", "paint", "paints"]);
   for (const target of session.targets) target.apply = inside(target.frame, pencilFor(target.layers, colour, erase));
   const stroke = { size: pixelSize, last: null, session };
   ctx.view.capture(event);

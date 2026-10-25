@@ -14,8 +14,22 @@ PNG per frame, which pack and animate read next.
 - **Tool rail** (left): hand `h`, restore brush `b`, eraser `e`, colour brush `c`, magic wand
   `w`, lasso `l`, pencil `p`, picker `i`, anchors `a`. Space holds the hand, the middle button pans
   under any tool, alt turns the eraser into the restore brush and the pencil and the colour brush
-  into the picker, `[ ]` resize the brush. The colour brush paints on the paint layer; the eraser
-  and the restore brush fade that paint as well as changing the mask, so painted pixels erase too.
+  into the picker, `[ ]` resize the brush. The colour brush paints on the layer picked in the
+  layers strip; the eraser and the restore brush fade every paint layer as well as changing the
+  mask, so what is erased is gone from the frame (F1), whichever layer is picked.
+- **Layers strip** (left of the picture, next to the rail; `layers_strip.js`, canvas 2026-10-25,
+  B2): one row per layer of the set's layout, top drawn on top, the source locked at the bottom.
+  Each row has a thumbnail of the layer on this frame, its name (double-click or F2 renames), its
+  kind, its opacity when under 100 % and "on N" (frames held that have pixels on it), and an eye
+  (alt+click: show only this layer, with a "showing only" chip and *show all* on the picture).
+  The highlighted row is the one the tools paint on. Rows drag to reorder. The foot has the
+  picked layer's opacity, *+ mask*, *merge ↓* (two shown layers of one kind) and `⋯`, which opens
+  the row's menu: new paint layer / mask above, duplicate, rename, merge down, show only this,
+  hide, clear on this frame or on the checked frames, delete (a set keeps one mask and one paint
+  layer). `+` in the head adds a paint layer, `‹` folds the strip to a tab (remembered). Keys:
+  `shift+N` new layer, `ctrl+J` duplicate, `ctrl+E` merge down, `/` hide or show, `alt+[ ]` the
+  layer below or above, F2 rename. The filmstrip marks the tiles where the picked layer has
+  pixels; a hidden picked layer puts "… is hidden; strokes won't show · show it" on the picture.
 - **Pixel tools**: the pencil lays down whole pixels, 1 to 4 wide (options bar: size, colour,
   draw / erase), with a straight line between the pointer's samples; a right drag erases (a still
   right click is the frame's menu). The picker takes the colour of a pixel. Their pointer is a square on the pixel they act on.
@@ -141,11 +155,20 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   **source** (the original, or what a source operation made of it: the key, `sourceOp`) and an
   ordered **stack of layers** over it, each `{id, kind, data, visible, opacity}`. A layer kind is a
   record (`model/layers.js` `KINDS`): `mask` (one channel, replaces the alpha under it; starts
-  again from a new source's alpha) and `pixels` (RGBA, laid over). Every frame starts with the
-  stack `mask` then `paint`. `composite` folds the stack generically (a mask shown alone is a
-  view of it). Tools never name a layer: they ask for a **role** (`ROLES`: `cut`, the topmost
-  mask; `paint`, the frame's `active` pixels layer, else the topmost), so a layers panel can
-  later move what they paint on. The selection is a mask (`model/mask.js`).
+  again from a new source's alpha) and `pixels` (RGBA, laid over). `composite` folds the stack
+  generically (a layer shown alone is a view of it: a mask as a tint, pixels as they are). Tools
+  never name a layer: they ask for a **role** (`ROLES`: `cut` and `paint`, the active layer when it
+  is of the kind, else the topmost of it; `paints`, every pixels layer), so the strip moves what
+  they paint on. The selection is a mask (`model/mask.js`).
+- **The set's layout** (`model/layout.js`, the store entry's `layout`): which layers every frame
+  of the set has, bottom first, `{id, kind, name, visible, opacity}`, and `active`, the one painted
+  on. It starts as `mask` ("cut") then `paint`. Every frame held is laid out by it (`conform`: its
+  order, visibility and opacity, a layer it no longer has left out, one it lacks started as its
+  kind starts); what is painted on a layer is each frame's own. A change to it is an op on its own
+  history (`LAYOUT_OPS`: add, remove, props, move, merge; cap 40), numbered from the same count as
+  the frames' ops, so ctrl+Z takes back whichever came last. Duplicating and merging load the
+  whole set first, since they change every frame's pixels; deleting keeps the held frames'
+  pixels in the op, and a frame not held keeps its own on disk, where the layout leaves them out.
 - **History** (`model/history.js`): per frame, ops with a cursor (cap 40). An op type is a
   record in `OPS`; there are two: `patch` (a rect of some layers, before and after: a stroke, a
   pencil line, an action on the selection) and `swap` (the whole source and stack: a key, a reset,
@@ -159,9 +182,11 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   one) of the frames whose `version` moved past `kept`: `POST edit/work`, the same per-frame
   entries as the save, null for a frame with nothing left. One file per frame,
   `cutouts/<set>/.edit/<stem>.json`, holding a stamp of the frame it was made on, and
-  `.edit/.state.json` (when the work changed, when the cutouts were saved). Opening the page reads
-  `edit/work.json` (always as stacks; a file kept in the first format reads as one) and lays each
-  frame's work over it as one "kept work" swap, adding a layer it has no slot for: undo goes back to the
+  `.edit/.state.json` (when the work changed, when the cutouts were saved). The set's layout goes up
+  with the frames when it changed (`layout` in the body), kept as `.edit/.layout.json`. Opening the
+  page reads `edit/work.json` (always as stacks; a file kept in the first format reads as one),
+  takes its `layout` first, and lays each frame's work over it as one "kept work" swap, leaving out a
+  layer the layout does not have: undo goes back to the
   frame as it opened, but strokes from before the reload are not in the history. The page is busy
   until that is done. Work whose frame changed (or left the set) is not put back; a banner names it,
   and new work under its name moves it to `.edit/aside/`. The foot says "work kept · 12:04"
@@ -169,7 +194,11 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 - The wire: a frame's work is `{source: {op, knobs} | null, layers: [{id, kind, png, visible,
   opacity}]}` with only the layers that differ from how they start; the first format
   (`{key, mask, paint}`) is still read, as the stack it stands for (`layers.upgrade`), and writes
-  byte-identical cutouts. At most 16 layers, ids `[a-z][a-z0-9_-]{0,31}`.
+  byte-identical cutouts. At most 16 layers, ids `[a-z][a-z0-9_-]{0,31}`. The layout is
+  `{layers: [{id, kind, name, visible, opacity}], active}` (`EditLayout`, `edit.decode_layout`;
+  names 1-40 characters). Every composition (save, a new set, the size survey and preview) lays a
+  frame's stack out by the kept layout (`layers.conform`): a mask a frame has no pixels for is its
+  source's alpha, as the page starts one; no layout kept, the stack as it is.
 - Save sends every touched frame's work (after the last kept-work send). The server lays them over the kept work, so a frame the page has not
   loaded still carries its own, keys again with the same library call, bakes the layers in, and
   writes. A frame with a key and no hand work equals what `remove-background` writes; a frame with
@@ -203,9 +232,11 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
   loading, kept-work bookkeeping, settings), `pixels.js` (raw RGBA, rects, colours), `select.js`
   (the selection's rules and actions + the ants), `toolbars.js`, `panel.js`, `filmstrip.js`,
   `sizestrip.js`, `resized.js`, `compare.js`, `menus.js` (the right-click menus' items),
-  `anchors.js` (the marks' arithmetic + the overlay), `pills.js` (a captioned `Segmented`)
+  `anchors.js` (the marks' arithmetic + the overlay), `pills.js` (a captioned `Segmented`),
+  `layers_strip.js` (the strip, props only), `layering.js` (its actions, `makeLayering(env)`)
 - `sw-static/stages/edit/model/`: `layers.js` (kinds, roles, composite, the wire), `history.js`
-  (op types, the cursor), `session.js` (a tool's edit), `mask.js` (mask arithmetic)
+  (op types, the cursor, the op count), `layout.js` (the set's layout, `conform`, its ops),
+  `session.js` (a tool's edit), `mask.js` (mask arithmetic)
 - `sw-static/stages/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
   colour, `wand.js`, `lasso.js` (and the arrows' nudge), `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
@@ -219,7 +250,8 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 - Tests: `libs/sprite-workbench/tests/{test_edit,test_edit_work,test_resize,test_size,test_anchors}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
-  test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model}.py`.
+  test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,
+  test_edit_layers}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a
@@ -227,7 +259,7 @@ press, a drag, a key and an undo do (`down` returns a gesture that follows the d
 knows tools only through these records, and a tool imports nothing from the editor or the store:
 it gets a `ctx` in groups (`tools/index.js` says what each holds): `doc` (the frame, the targets,
 `edit(frames, roles)` and `commit(session, label)`), `view`, `settings`, `selection`, `anchors`,
-`ui`. A painting tool opens an edit session on the roles it changes (`cut`, `paint`), writes the
+`ui`. A painting tool opens an edit session on the roles it changes (`cut`, `paint`, `paints`), writes the
 target layers' pixels, says where with `touched`, and commits one step; a selecting tool goes
 through `ctx.selection` (`pick`, `nudge`, `loop`). A new tool is a file there, a line in `TOOLS`,
 its defaults in `store.js` `SETTINGS`, and a test in `tests/e2e/frames/`. The server never sees a
@@ -236,8 +268,10 @@ tool, only the layers it leaves.
 ## Adding a layer kind
 An entry in `model/layers.js` `KINDS` (channels, how one pixel is laid over what is under it,
 how it starts, when it reads as untouched, whether a new source resets it) and the same kind in
-`layers.py` `KINDS` (PIL mode, how it is folded, `follows_source`), plus its name in the
-`LayerWork` enum of the schema. A page test pins its composite to the server's fold.
+`layers.py` `KINDS` (PIL mode, how it is folded, `follows_source`, and in `conform` what a frame
+with no pixels for it starts as), plus its name in the `LayerWork` and `EditLayout` enums of the
+schema. A page test pins its composite to the server's fold. The strip's `+` buttons and
+`freshId`/`freshName` (`model/layout.js`) name the kinds a person can add.
 
 ## Adding an operation
 A set operation (a new set made from this one, through the host's derive) is a record in
@@ -254,8 +288,14 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   layers panel later. Built in steps: operations as a registry, a source and a layer stack on the
   server and the page (both wire formats read), two generic op types, edit sessions and roles
   behind a narrow tool `ctx`, the anchors' placing work out of `index.js` (`placing.js`) and
-  `index.js` split by concern (1642 -> 766 lines). Open: a layers panel (a design first), the
-  op history kept across reloads, moving `EditStage`'s remaining state into a store hook.
+  `index.js` split by concern (1642 -> 766 lines). Open: the op history kept across reloads,
+  moving `EditStage`'s remaining state into a store hook.
+- Layers strip (canvas 2026-10-25): placements A (a fold in the sidebar), B (a strip between the
+  picture and the sidebar), C (a chip on the options bar) and B2 (B on the left, asked for by the
+  user) were drawn; **B2** picked, with one layout for the whole set (picked before the canvas) and
+  **F1** (the eraser cuts through every paint layer, as before) over F2 (the active layer only).
+  Not built from the boards: a mask's keep / cut pills on the colour brush (the restore brush and
+  the eraser already paint a picked mask), "clear" on the delete key (it stays the selection's).
 - Panel redesign: A (fold to a summary) built and merged; B tabs, C nodes, D contextual bars and
   E layers not picked.
 - Resize and remove background make a new linked set (since 0bbd09f), never an in-place edit.

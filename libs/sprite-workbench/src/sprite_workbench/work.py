@@ -8,7 +8,9 @@ again cannot turn an edited frame back into its source.
 A file remembers a stamp of the frame it was made on. Work whose frame has changed, or is
 no longer in the set, is not applied; it is named as set aside, and moved to ``aside/``
 before another frame's work takes its name. ``state.json`` says when the work last changed
-and when the cutouts were last saved from it.
+and when the cutouts were last saved from it. ``.layout.json`` is the set's layer layout
+(which layers every frame has, in what order, shown or hidden): a frame's own file holds its
+pixels, the layout how they are laid; a layer the layout no longer has is left out.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from .layers import upgrade
 
 DIRNAME = ".edit"
 STATE = ".state.json"
+LAYOUT = ".layout.json"  # the set's layer layout: every frame's layers, in order, shown or not
 ASIDE = "aside"
 VERSION = 2  # 1 kept the first wire format's key, mask and paint; 2 keeps the stack as `work`
 
@@ -80,7 +83,7 @@ def read(output: Path, paths: list[Path]) -> dict:
     aside: list[str] = []
     if where.is_dir():
         for file in sorted(where.glob("*.json")):
-            if file.name == STATE:
+            if file.name in (STATE, LAYOUT):
                 continue
             entry = _read(file)
             index = by_stem.get(file.stem)
@@ -113,6 +116,18 @@ def keep(output: Path, paths: list[Path], frames: dict[int, dict | None]) -> str
             file.unlink(missing_ok=True)
             continue
         write_json(file, {"v": VERSION, "source": source, "work": upgrade(spec), "at": now()})
+    return _mark(output, "changed")
+
+
+def layout(output: Path) -> dict | None:
+    """The set's layer layout as the page sent it last, or None when it never did."""
+    found = _read(folder(output) / LAYOUT)
+    return found.get("layout") if found else None
+
+
+def keep_layout(output: Path, value: dict) -> str:
+    """Keep the set's layer layout; when the work changed."""
+    write_json(folder(output) / LAYOUT, {"v": 1, "layout": value, "at": now()})
     return _mark(output, "changed")
 
 

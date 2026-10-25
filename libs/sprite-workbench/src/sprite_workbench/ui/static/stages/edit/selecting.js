@@ -8,6 +8,7 @@ import { hexToRgb } from "./pixels.js";
 import * as sel from "./select.js";
 import { toolById } from "./tools/index.js";
 import { canRedo, canUndo, jumpTo, resetFrame } from "./store.js";
+import { redoable, stepLayout, undoable } from "./model/layout.js";
 
 export function makeSelecting(env) {
   const { bump, ctx, ctxRef, finishOps, frame, live, store, targetFrames } = env;
@@ -62,7 +63,7 @@ export function makeSelecting(env) {
     const s = live.current.settings;
     const rgb = hexToRgb(s.colour);
     const shade = s.select.shade / 100;
-    const session = ctx.doc.edit(targetFrames().filter((f) => f.selection), ["cut", "paint"]);
+    const session = ctx.doc.edit(targetFrames().filter((f) => f.selection), ["cut", "paint", "paints"]);
     for (const target of session.targets) {
       const { frame: f, layers } = target;
       if (kind === "erase") sel.eraseSelected(f, layers, f.selection);
@@ -80,12 +81,20 @@ export function makeSelecting(env) {
     finishOps([frame]);
   }
 
-  // The selected tool's own history goes first (the anchors' marks), then the frame's.
+  // The selected tool's own history goes first (the anchors' marks), then the frame's or the set's
+  // layout's (model/layout.js), whichever was done last (undo) or is next to do again (redo).
   function step(dir) {
     const own = toolById(live.current.settings.tool).history;
     if (own && own.step(ctxRef.current, dir)) return;
     const f = store.frames.get(live.current.active);
-    if (!(dir < 0 ? canUndo(f) : canRedo(f))) return;
+    const frameOp = dir < 0 ? (canUndo(f) ? f.ops[f.cursor - 1] : null) : canRedo(f) ? f.ops[f.cursor] : null;
+    const layoutOp = dir < 0 ? undoable(store.layout) : redoable(store.layout);
+    if (layoutOp && (!frameOp || (dir < 0 ? layoutOp.seq > frameOp.seq : layoutOp.seq < frameOp.seq))) {
+      stepLayout(store.layout, store.frames, dir);
+      finishOps([...store.frames.values()]);
+      return;
+    }
+    if (!frameOp) return;
     jumpTo(f, f.cursor + dir);
     finishOps([f]);
   }
