@@ -5,9 +5,10 @@ post:
   description: >-
     One row per animation that links a frame set at one of the chosen statuses: the id the game
     loads it by, the files it would make, its size, whether it is ticked by default (a sheet whose
-    frames' height drifts past 10% of the character's is held back, as is one whose files are
-    already in the folder and one whose id is taken) and whether it can be written at all. Also
-    the `assets.json` it would keep. Writes nothing, and the folder may be left empty.
+    frames' height drifts past 10% of the character's is held back, as is one whose id is taken)
+    and whether it can be written at all. With a folder that is there, each row's files as the
+    folder has them (`paths`) and the ticked files' `counts`. Also the `assets.json` it would keep.
+    Writes nothing, and the folder may be left empty.
   operationId: planGameExport
   requestBody:
     required: true

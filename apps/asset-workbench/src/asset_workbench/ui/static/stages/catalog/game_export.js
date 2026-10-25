@@ -4,14 +4,17 @@
 // The left column says where and how (engine, folder, the id the game loads a sheet by, which
 // sheets, what else); the right shows exactly what would be written, a row per sheet and the
 // assets.json it keeps. A sheet whose frames' height drifts is held back -- unticked, and says so --
-// and any row can be ticked to export it anyway. The server does the planning and the writing.
+// and any row can be ticked to export it anyway. With a folder chosen, each row also says what its
+// files are there: new, an update of what was written last, or changed in the game since (or never
+// written by the workbench); a changed file is kept unless the user says replace, and what is the
+// same is not written again. The server does the planning and the writing (exports/game.py).
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
-import { Check, Segmented, Switch, TextField } from "../../ui/components.js";
-import { FolderField } from "../../shared/exportdialog.js";
+import { Check, Segmented, TextField } from "../../ui/components.js";
+import { FolderField, conflictChoices } from "../../shared/exportdialog.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
@@ -20,9 +23,10 @@ import { Loading } from "../../ui/empty.js";
 
 const ENGINES = [["godot", "Godot"], ["unity", "Unity"], ["plain", "plain"]];
 const WHICH = [["approved", "approved"], ["review", "+ review"], ["all", "all"]];
+const CONFLICTS = conflictChoices("the game's");
 const DEFAULTS = {
   engine: "godot", folder: "", pattern: "{character}/{animation}_{direction}", which: "approved",
-  frame_data: true, manifest: true, hold_drift: true, replace: false,
+  frame_data: true, manifest: true, hold_drift: true,
 };
 const valid = (v) => v && typeof v === "object" && ENGINES.some(([id]) => id === v.engine) && WHICH.some(([id]) => id === v.which);
 
@@ -32,9 +36,12 @@ export function GameExport({ onClose }) {
   const [plan, setPlan] = useState(null);
   // The ticks the user changed from what the plan suggested, by animation id.
   const [ticks, setTicks] = useState({});
+  const [conflicts, setConflicts] = useState("keep");
   const { busy, run } = useAction();
   const set = (patch) => setOpts({ ...opts, ...patch });
-  const body = { ...opts, folder: opts.folder.trim(), pattern: opts.pattern.trim() };
+  // A remembered `replace` from before the conflict choice is not sent.
+  const { replace: _replace, ...kept } = opts;
+  const body = { ...kept, folder: opts.folder.trim(), pattern: opts.pattern.trim() };
 
   const ticked = (row) => (row.animation_id in ticks ? ticks[row.animation_id] : row.on) && row.exportable;
   const chosen = plan ? plan.rows.filter(ticked).map((r) => r.animation_id) : [];
@@ -53,9 +60,14 @@ export function GameExport({ onClose }) {
 
   const held = plan ? plan.rows.filter((r) => !r.on && r.exportable && !(r.animation_id in ticks)) : [];
   const summary = plan ? `${plan.rows.filter((r) => r.on).length} ready · ${plan.rows.filter((r) => !r.on).length} held back` : "";
+  const counts = plan?.counts;
+  const changed = counts ? counts.changed : 0;
+  const foot = counts && body.folder
+    ? `${counts.new} new · ${counts.update} to update · ${changed} changed in the game; what is the same is not written again`
+    : "nothing outside the game's folder is written";
 
   const go = () =>
-    run(() => api.catalog.gameExport({ ...body, only: chosen }), {
+    run(() => api.catalog.gameExport({ ...body, only: chosen, conflicts }), {
       say: (done) => {
         const where = done.manifest ? ` and ${folderName(done.manifest)}` : "";
         const left = done.skipped.length ? `; skipped ${done.skipped.map((s) => `${s.id} (${s.why})`).join(", ")}` : "";
@@ -72,7 +84,7 @@ export function GameExport({ onClose }) {
         <span class="cap">where</span>
         <${Segmented} wide label="engine" value=${opts.engine} options=${ENGINES} onChange=${(engine) => set({ engine })} />
         <${FolderField} label="game folder" value=${opts.folder} onChange=${(folder) => set({ folder })}
-          hint="Made if it is not there. Nothing outside it is written." />
+          hint="The game's folder, already there. Nothing outside it is written." />
         <${TextField} label="id pattern" value=${opts.pattern} placeholder="{character}/{animation}_{direction}"
           onInput=${(e) => set({ pattern: e.currentTarget.value })} />
         <span class="hint">{character} {animation} {direction} · the id the game loads a sheet by</span>
@@ -85,8 +97,6 @@ export function GameExport({ onClose }) {
           onChange=${(e) => set({ manifest: e.currentTarget.checked })} />
         <${Check} label="hold back sets whose height drifts" checked=${opts.hold_drift}
           onChange=${(e) => set({ hold_drift: e.currentTarget.checked })} />
-        <${Switch} label="replace existing files" checked=${opts.replace}
-          onChange=${(e) => set({ replace: e.currentTarget.checked })} />
       </div>
       <div class="game-main">
         <div class="game-head"><span class="cap">what will be written</span><span class="hint">${summary}</span></div>
@@ -110,12 +120,15 @@ export function GameExport({ onClose }) {
             </table></div>`}
         ${held.length > 0 && html`<p class="hint">${held[0].id} is held back${held[0].note ? `: ${held[0].note}` : ""}.
           Tick it to export it anyway${held.length > 1 ? ` (${held.length - 1} more held back)` : ""}.</p>`}
+        ${changed > 0 && html`<p class="hint warn">${plural(changed, "file")} in the game's folder changed since the workbench
+            wrote ${changed === 1 ? "it" : "them"}, or ${changed === 1 ? "was" : "were"} never written by it.</p>
+          <${Segmented} label="files changed in the game" value=${conflicts} options=${CONFLICTS} onChange=${setConflicts} />`}
         <span class="cap">assets.json</span>
         <pre class="cat-preview" aria-label="assets.json">${plan ? plan.manifest : "…"}</pre>
       </div>
     </div>
     <div class="dialog-footer">
-      <span class="hint game-foot">a file that is already there is skipped, unless you replace</span>
+      <span class="hint game-foot">${foot}</span>
       <button type="button" class="btn text" onClick=${onClose}>cancel</button>
       <button type="button" class="btn filled" disabled=${busy || !body.folder || chosen.length === 0} onClick=${go}>
         export ${plural(chosen.length, "sheet")}</button>

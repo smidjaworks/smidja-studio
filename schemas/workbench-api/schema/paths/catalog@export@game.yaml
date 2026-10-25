@@ -5,8 +5,11 @@ post:
   description: >-
     Packs each ticked sheet's frame set (`only`, or what the plan ticks) into `<folder>/<id>.png`
     with its `.json` atlas, each frame's anchors under its `data`, and the engine's file (`.tres`
-    for Godot, `.png.meta` for Unity), then merges them into `<folder>/assets.json`. A sheet
-    whose png is already there is skipped unless `replace`; nothing outside the folder is written.
+    for Godot, `.png.meta` for Unity), then merges them into `<folder>/assets.json`. The sheets
+    are packed first and written through the folder's ledger (`.workbench.json`): a file with the
+    same bytes is not written again, and a file changed in the folder since the workbench wrote it
+    (or never written by it) stops the export (`conflicts` ask, `stopped`), is left (keep) or is
+    written over (replace). Nothing outside the folder is written.
     A missing folder, an unknown engine or which, or a pattern with no token or an unknown one is
     a 400.
   operationId: exportGameAssets

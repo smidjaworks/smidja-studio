@@ -151,15 +151,10 @@ LevelExportPlan:
           path: {type: string}
           size: {type: integer}
           state: {type: string, enum: [new, update, unchanged, changed]}
+          recorded: {type: boolean, description: 'False for a file the workbench never wrote there.'}
         required: [path, size, state]
     counts:
-      type: object
-      properties:
-        new: {type: integer}
-        update: {type: integer}
-        unchanged: {type: integer}
-        changed: {type: integer}
-      required: [new, update, unchanged, changed]
+      $ref: './common.yaml#/ExportCounts'
     held:
       type: array
       items:

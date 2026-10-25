@@ -5,21 +5,30 @@ packed: one png with a json atlas beside it, the pivots and boxes set in edit un
 ``data``, and -- for Godot or Unity -- the file that engine loads. This plans which sheets would be
 written and writes them, under one id the game loads by (``knight/walk_down``), and keeps an
 ``assets.json`` of them. A sheet is held back, and shown as such, when its frames' height drifts
-from the character's (a set never normalised), when its files are already there, or when its set
-is gone; a held-back sheet can still be ticked.
+from the character's (a set never normalised) or when its set is gone; a held-back sheet can still
+be ticked.
+
+The game's folder is a ``workbench_export.GameFolder``: a ledger (``.workbench.json`` at its root)
+records what was written, so each sheet's files are planned as new, an update of what was written
+last, or changed in the game since (or never written by the workbench). A changed file stops the
+export (``conflicts`` ask), is left (keep) or is written over (replace); a sheet whose bytes are the
+same is not written again, so the engine does not import it again. The sheets are packed into a
+temporary folder first, under their own names, so the atlas and the engine's file come out as they
+would beside the game's copy.
 
 A slot that names one of its sheet's animations (``walk`` on ``fox.png``) exports that animation:
 its frames, in its order, at its own milliseconds and loop, read from the sheet's atlas in the
 library. A slot from before sheets named animations plays every frame at the slot's fps.
 
 Nothing outside the game folder is written: an id is made of ``a-z 0-9 _ -`` parts, so a pattern
-cannot climb out of it.
+cannot climb out of it, and the target holds back a path that would.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import tempfile
 from pathlib import Path
 
 from PIL import Image
@@ -28,7 +37,7 @@ from sprite_packer import whole_sheet
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
 from workbench_core.jsonstore import write_atomic
-from workbench_export import DEFAULT_PATTERN, make_id, slug
+from workbench_export import CONFLICTS, DEFAULT_PATTERN, FileSet, GameFolder, make_id, slug
 
 from .. import frameset
 from ..services.catalog_assign import fps_of
@@ -62,8 +71,29 @@ def _options(body: dict) -> dict:
         "frame_data": body.get("frame_data", True) is not False,
         "manifest": body.get("manifest", True) is not False,
         "hold_drift": body.get("hold_drift", True) is not False,
-        "replace": bool(body.get("replace")),
+        "conflicts": _conflicts(body),
     }
+
+
+def _conflicts(body: dict) -> str:
+    """What to do with a file changed in the game; ``replace: true`` from before conflicts means replace."""
+    conflicts = body.get("conflicts") or ("replace" if body.get("replace") else "ask")
+    if conflicts not in CONFLICTS:
+        raise ValueError(f"conflicts is one of {', '.join(CONFLICTS)}")
+    return conflicts
+
+
+# How bad a file's state is for its row: the row says its worst file's.
+_WORST = ("new", "unchanged", "update", "changed")
+
+
+def _files_of(row: dict) -> list[str]:
+    return [f"{row['id']}{ext}" for ext in row["files"]]
+
+
+def _target(folder: str) -> GameFolder | None:
+    """The game's folder to plan against, when it is there."""
+    return GameFolder(folder) if folder and Path(folder).expanduser().is_dir() else None
 
 
 def _frames(folder: Path) -> list[Path]:
@@ -124,7 +154,7 @@ def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None 
     opts = _options(body)
     make_id(opts["pattern"], "a", "b", "c")  # a bad pattern fails once, before any row
     anim_types = {a["id"]: a for a in snapshot["anim_types"]}
-    folder = Path(opts["folder"]) if opts["folder"] else None
+    game = _target(opts["folder"])
     taken: dict[str, str] = {}
     rows = []
     for animation in snapshot["animations"]:
@@ -185,11 +215,27 @@ def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None 
             row.update(state="id taken", tone="warn", on=False, exportable=False, note=f"{taken[sheet_id]} already has this id")
         else:
             taken[sheet_id] = f"{owner} {kind.get('name', '')} {animation.get('direction', '')}".strip()
-        if folder is not None and not opts["replace"] and (folder / f"{sheet_id}.png").exists() and row["on"]:
-            row.update(state="exists", tone="warn", on=False)
+        if game is not None and row["exportable"]:
+            _plan_files(game, row)
         rows.append(row)
     rows.sort(key=lambda r: r["id"])
-    return {"rows": rows, "manifest": manifest_text(_manifest({}, [r for r in rows if (r["on"] if only is None else r["animation_id"] in only)], opts)), "engine": opts["engine"]}
+    chosen = [r for r in rows if (r["on"] if only is None else r["animation_id"] in only)]
+    counts = {s: sum(1 for r in chosen if r["exportable"] for f in r.get("paths") or [] if f["state"] == s) for s in _WORST}
+    return {"rows": rows, "manifest": manifest_text(_manifest({}, chosen, opts)), "engine": opts["engine"], "counts": counts}
+
+
+def _plan_files(target: GameFolder, row: dict) -> None:
+    """Each of the row's files as the game's folder has it, and the row's state from its worst: planned
+    without packing, so a file that is there is an update or changed, never unchanged."""
+    planned = target.plan(FileSet(files={f: b"" for f in _files_of(row)}), compare=False)
+    row["paths"] = [{"path": r["path"], "state": r["state"], "recorded": r["recorded"]} for r in planned["rows"]]
+    worst = max((r["state"] for r in planned["rows"]), key=_WORST.index, default="new")
+    row["write"] = worst
+    if worst == "changed":
+        foreign = not all(r["recorded"] for r in planned["rows"] if r["state"] == "changed")
+        row.update(state="not written here" if foreign else "changed in game", tone="warn",
+                   note="already in the game's folder, not written by the workbench" if foreign
+                   else "changed in the game's folder since it was exported")
 
 
 def _first_marks(folder: str) -> dict:
@@ -253,52 +299,68 @@ def _animations(row: dict, paths: list[Path]) -> list[dict]:
 def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | None = None, *, atlas_of=None) -> dict:
     """Write the sheets. ``only`` names the animations ticked (the plan's own ticks when None).
 
-    Returns ``written`` (id, files), ``skipped`` (id, why) and the manifest's path. ValueError for
-    a folder that is not there; a sheet whose files exist is skipped unless ``replace``."""
+    Returns ``written`` (id, the files written), ``skipped`` (id, why), the manifest's path, the
+    target's file ``rows`` and ``counts``, and ``stopped`` when a file changed in the game stopped
+    the write (``conflicts`` ask): then nothing is written. ValueError for a folder that is not there."""
     opts = _options(body)
     if not opts["folder"]:
         raise ValueError("choose the game's folder")
-    root = Path(opts["folder"])
-    if not root.is_dir():
-        raise ValueError(f"{root} is not a folder")
-    root = root.resolve()
-    rows = plan(snapshot, registry, {**body, "replace": True}, atlas_of=atlas_of)["rows"]
+    target = GameFolder(opts["folder"])
+    rows = plan(snapshot, registry, body, atlas_of=atlas_of)["rows"]
     chosen = {r["animation_id"] for r in rows if r["on"]} if only is None else set(only)
-    written, skipped, done = [], [], []
-    for row in rows:
-        if row["animation_id"] not in chosen:
+    skipped, packed = [], []
+    with tempfile.TemporaryDirectory(prefix="game-export-") as staging:
+        staged = Path(staging)
+        files: dict[str, bytes] = {}
+        owner: dict[str, dict] = {}
+        for row in rows:
+            if row["animation_id"] not in chosen:
+                continue
+            if not row["exportable"]:
+                skipped.append({"id": row["id"], "why": row["state"]})
+                continue
+            output = staged / f"{row['id']}.png"
+            output.parent.mkdir(parents=True, exist_ok=True)
+            knobs = {
+                "mode": "grid",
+                "frame_data": opts["frame_data"],
+                "exports": [] if opts["engine"] == "plain" else [opts["engine"]],
+            }
+            stage = PackStage(row["folder"])
+            stage.save(knobs, output, force=True, animations=_animations(row, stage.paths))
+            for path in sorted(output.parent.glob(output.stem + ".*")):
+                rel = path.relative_to(staged).as_posix()
+                files[rel] = path.read_bytes()
+                owner[rel] = row
+            packed.append(row)
+        # Nothing to pack leaves the folder as it is, ledger and all.
+        done = (target.write(FileSet(files=files), opts["conflicts"]) if files
+                else {**target.plan(FileSet()), "written": [], "stopped": False})
+    answer = {"rows": done["rows"], "counts": done["counts"], "stopped": done["stopped"]}
+    if done["stopped"]:
+        return {**answer, "written": [], "skipped": skipped, "manifest": None}
+    for held in done["held"]:
+        if held["name"] in owner:
+            skipped.append({"id": owner[held["name"]]["id"], "why": held["why"]})
+    written = {}
+    for rel in done["written"]:
+        written.setdefault(owner[rel]["id"], []).append(rel)
+    states = {r["path"]: r["state"] for r in done["rows"]}
+    for row in packed:
+        mine = [f for f, r in owner.items() if r is row]
+        if row["id"] in written or not mine:
             continue
-        if not row["exportable"]:
-            skipped.append({"id": row["id"], "why": row["state"]})
-            continue
-        output = (root / f"{row['id']}.png").resolve()
-        if root not in output.parents:
-            skipped.append({"id": row["id"], "why": "outside the game folder"})
-            continue
-        if not opts["replace"] and output.exists():
-            skipped.append({"id": row["id"], "why": "exists"})
-            continue
-        output.parent.mkdir(parents=True, exist_ok=True)
-        knobs = {
-            "mode": "grid",
-            "frame_data": opts["frame_data"],
-            "exports": [] if opts["engine"] == "plain" else [opts["engine"]],
-        }
-        stage = PackStage(row["folder"])
-        stage.save(knobs, output, force=True, animations=_animations(row, stage.paths))
-        files = [str(output.relative_to(root)).replace("\\", "/")]
-        files += [str(p.relative_to(root)).replace("\\", "/") for p in sorted(output.parent.glob(output.stem + ".*")) if p != output]
-        written.append({"id": row["id"], "files": files})
-        done.append(row)
+        kept = [f for f in mine if states.get(f) == "changed"]
+        skipped.append({"id": row["id"], "why": "kept the game's copy" if kept else "unchanged"})
     manifest = None
-    if opts["manifest"] and done:
-        path = root / MANIFEST
+    if opts["manifest"] and packed:
+        path = target.root / MANIFEST
         try:
             existing = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
         except (OSError, ValueError):
             existing = {}
         if not isinstance(existing, dict):
             existing = {}
-        write_atomic(path, manifest_text(_manifest(existing, done, opts)))
+        write_atomic(path, manifest_text(_manifest(existing, packed, opts)))
         manifest = str(path)
-    return {"written": written, "skipped": skipped, "manifest": manifest}
+    return {**answer, "written": [{"id": i, "files": f} for i, f in written.items()], "skipped": skipped, "manifest": manifest}
