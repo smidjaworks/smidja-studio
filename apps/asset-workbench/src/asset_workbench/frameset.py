@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from PIL import Image
+from sprite_workbench import operations
 from workbench_core.jsonstore import write_atomic
 
 FRAMES_DIR = "frames"
@@ -311,11 +312,9 @@ def remove_set(project: Path, name: str) -> None:
 
 
 # What each way of making a set from another calls the link, in the frames and the history.
-DERIVED = {
-    "remove-background": "background removed from",
-    "resize": "resized from",
-    "normalise": "normalised from",
-}
+# What a set can be made from another by (sprite_workbench.operations), and how the lineage
+# names the source: "<role> <source>".
+DERIVED = {name: operation.role for name, operation in operations.REGISTRY.items()}
 
 
 def derive_set(
