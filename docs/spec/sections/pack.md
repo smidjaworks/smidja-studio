@@ -54,7 +54,7 @@ with none goes); the answer's `changed` names them and the banner asks to check 
   `kept_animations`), `anchors.py`
 - `tools/sprite-packer` is the packer, pixel snap, atlas, `animations.py` and engine writers
 - Game export (many sheets at once, from the catalog): `static/stages/catalog/game_export.js`,
-  `services/game_export.py`; see [catalog](catalog.md). It passes its own one animation (the
+  `exports/game.py`; see [catalog](catalog.md). It passes its own one animation (the
   slot's anim type over the whole sheet) to `PackStage.save(animations=...)`.
 - Tests: `libs/sprite-workbench/tests/test_pack.py`; `tests/e2e/frames/{test_pack_exports,
   test_pack_pixel_snap,test_pack_play}.py`.

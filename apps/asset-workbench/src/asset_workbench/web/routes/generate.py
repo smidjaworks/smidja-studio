@@ -23,7 +23,7 @@ from ...services.palette_use import PaletteUse, extract
 from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
 from ...services.gallery_service import GalleryService
-from ...services.exporter import contact_sheet, export_folder, export_zip
+from ...exports.bundle import contact_sheet, export_folder, export_zip
 from ...services.references import resolve_reference, store_reference
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio

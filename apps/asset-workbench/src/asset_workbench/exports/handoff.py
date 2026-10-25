@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import io
 
-from .vocab import STATUSES
+from ..catalog.vocab import STATUSES
 
 _STATUS_WORDS = {s: s.replace("_", " ") for s in STATUSES}
 _KIND_TITLES = {"slot": "Characters", "background": "Backgrounds", "asset": "Assets", "asset_animation": "Assets"}

@@ -1,4 +1,10 @@
-"""Packing chosen images into one zip, or a folder, with a manifest saying where each came from."""
+"""Files packed into one zip, or copied into a folder, with a manifest saying where each came from.
+
+An item is ``{"file": path, ...}``: the file, and what the manifest keeps of it (the host chooses;
+paths on its machine mean nothing to whoever unpacks the export). Each file is renamed
+``001_<stem>.<ext>``, numbered so two with the same name do not overwrite one another, and a file
+gone from disk is left out and named rather than failing the rest.
+"""
 
 from __future__ import annotations
 
@@ -8,14 +14,8 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from workbench_core.jsonstore import write_atomic
-from workbench_export import UNSAFE_IN_NAMES
-
-from .. import clock
-
-# What the manifest keeps of an image or a library entry. Anything else (paths on
-# this machine, thumbnails' cache keys) means nothing to whoever unpacks the export.
-_KEPT_FIELDS = ("prompt", "label", "seed", "starred", "tags", "project", "kind", "created")
+from ._atomic import write_atomic
+from .names import UNSAFE_IN_NAMES
 
 
 def _present(items: list[dict]) -> tuple[list[dict], list[str]]:
@@ -36,10 +36,10 @@ def _name(number: int, file: Path) -> str:
     return f"{number:03d}_{UNSAFE_IN_NAMES.sub('_', file.stem)}{file.suffix.lower()}"
 
 
-def _manifest(entries: list[dict], skipped: list[str], source: str) -> str:
+def _manifest(entries: list[dict], skipped: list[str], source: str, exported: str) -> str:
     return json.dumps(
         {
-            "exported": clock.now(),
+            "exported": exported,
             "source": source,
             "count": len(entries),
             "skipped": skipped,
@@ -50,11 +50,11 @@ def _manifest(entries: list[dict], skipped: list[str], source: str) -> str:
 
 
 def _entry(name: str, item: dict) -> dict:
-    return {"file": name, **{k: item[k] for k in _KEPT_FIELDS if k in item}}
+    return {"file": name, **{k: v for k, v in item.items() if k != "file"}}
 
 
-def export_zip(items: list[dict], *, source: str) -> bytes:
-    """A zip of the images in ``items`` plus a ``manifest.json``."""
+def bundle_zip(items: list[dict], *, source: str, exported: str) -> bytes:
+    """A zip of the items' files plus a ``manifest.json``; ``exported`` is the time it says."""
     present, skipped = _present(items)
     entries = []
     buffer = io.BytesIO()
@@ -63,7 +63,7 @@ def export_zip(items: list[dict], *, source: str) -> bytes:
             name = _name(number, Path(item["file"]))
             archive.write(item["file"], name)
             entries.append(_entry(name, item))
-        archive.writestr("manifest.json", _manifest(entries, skipped, source))
+        archive.writestr("manifest.json", _manifest(entries, skipped, source, exported))
     return buffer.getvalue()
 
 
@@ -81,8 +81,8 @@ def _free(folder: Path, name: str) -> str:
     return f"{path.stem}-{n}{path.suffix}"
 
 
-def export_folder(items: list[dict], folder: str | Path, *, source: str) -> dict:
-    """Copy the images and a manifest into ``folder`` (made if missing).
+def bundle_folder(items: list[dict], folder: str | Path, *, source: str, exported: str) -> dict:
+    """Copy the items' files and a manifest into ``folder`` (made if missing).
 
     A name already taken in the folder is kept as it is and the new file gets a
     number, so a second export beside the first loses nothing. Returns what was
@@ -107,44 +107,8 @@ def export_folder(items: list[dict], folder: str | Path, *, source: str) -> dict
         shutil.copy2(item["file"], target / name)
         entries.append(_entry(name, item))
     manifest = _free(target, "manifest.json")
-    write_atomic(target / manifest, _manifest(entries, skipped, source))
+    write_atomic(target / manifest, _manifest(entries, skipped, source, exported).encode("utf-8"))
     return {
         "folder": str(target), "written": len(entries), "renamed": renamed,
         "manifest": manifest, "skipped": skipped,
     }
-
-
-
-def contact_sheet(
-    items: list[dict], *, source: str, columns: int = 4, tile: int = 256, caption: str = "prompt"
-) -> tuple[bytes, dict]:
-    """The pictures in ``items`` on one PNG, each with its prompt and seed below.
-
-    Drawn by the contact-sheet tool. Clips and tracks have no picture to lay out
-    and a file gone from disk cannot be drawn; both are left out and named. The
-    manifest rides in the PNG as a text chunk (``manifest``), so the download stays
-    one file. Returns the PNG and the manifest.
-    """
-    from contact_sheet import Tile, build_manifest, check_settings, compose, readable
-    from PIL.PngImagePlugin import PngInfo
-
-    check_settings(columns, tile, caption)
-    pictures = [item for item in items if (item.get("media") or "image") == "image"]
-    skipped = [Path(item["file"]).name for item in items if item not in pictures]
-    if not pictures:
-        raise ValueError("a contact sheet is made of pictures; none of those are")
-    tiles, unreadable = readable(
-        [Tile(Path(item["file"]), prompt=item.get("prompt") or None, seed=item.get("seed")) for item in pictures]
-    )
-    if not tiles:
-        raise ValueError("none of those images are on disk any more")
-    sheet = compose(tiles, columns=columns, tile=tile, caption=caption)
-    manifest = build_manifest(
-        tiles, skipped + unreadable, sheet_file="contact-sheet.png", size=sheet.size, source=source,
-        settings={"columns": columns, "tile": tile, "caption": caption},
-    )
-    info = PngInfo()
-    info.add_text("manifest", json.dumps(manifest))
-    buffer = io.BytesIO()
-    sheet.save(buffer, "PNG", pnginfo=info)
-    return buffer.getvalue(), manifest

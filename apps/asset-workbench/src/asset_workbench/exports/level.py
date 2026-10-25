@@ -33,9 +33,9 @@ from sprite_packer import godot_level_scene, godot_sprite_frames, godot_tileset
 from workbench_export import FileSet, GameFolder, Held, slug, unique
 
 from .. import frameset
-from . import levels
-from .catalog_assign import manifest_of
-from .catalog_links import known_project, set_named
+from ..services import levels
+from ..services.catalog_assign import manifest_of
+from ..services.catalog_links import known_project, set_named
 
 # The picture files Godot imports as they are.
 GODOT_PICTURES = (".png", ".jpg", ".jpeg", ".webp")

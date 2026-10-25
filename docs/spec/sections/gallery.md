@@ -142,7 +142,8 @@ it was used. `GET /lineage.json`.
   `exportdialog.js`, `character_dialog.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,looks,
-  likeness_service,backgrounds,lineage_service,exporter}.py`
+  likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy
+  and the contact sheet; packing is workbench-export's `bundle`)
 - Tests: `tests/gallery/`, `tests/e2e/gallery/`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open

@@ -16,6 +16,7 @@ asset-workbench's exports are its users (`src/asset_workbench/exports/`). The en
 | `names.py`  | `slug`, `unique`, `make_id` (an id from a pattern), `inside`, `UNSAFE_IN_NAMES`        |
 | `files.py`  | `FileSet` (path -> bytes or a file to copy, `held`, `primary`), `Held(name, why)`     |
 | `target.py` | `GameFolder`: `plan(files)` and `write(files, conflicts)` over a ledger of what it wrote |
+| `bundle.py` | `bundle_zip`, `bundle_folder`: files numbered into a zip or a folder, with a manifest  |
 
 ## A game folder
 

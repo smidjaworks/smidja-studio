@@ -206,7 +206,8 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   `placements`), `SeamCheck` in `level_editor.js`, `static/lib/api.js`
   (`levels`), `IconLevel`
 - `services/levels.py` (`drawing`, `picture`, `slot_info`, `layers`, `view`, `overview`),
-  `services/level_export.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`),
+  `exports/level.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`; the writing is
+  workbench-export's `GameFolder`),
   `services/level_budget.py` (`budget`), `services/level_layers.py` (`seam`, `mended`, `split`,
   `keep`, `folder_for`, `cover`), and in
   sprite-packer `godot_scene.py` (`godot_level_scene`, `godot_tileset`, `tile_map_data`), `catalog/repository/
