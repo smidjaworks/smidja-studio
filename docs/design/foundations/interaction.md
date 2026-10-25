@@ -1,0 +1,90 @@
+# Interaction and states
+
+## States of a control
+
+Every control moves through the same states with the same tokens.
+
+| state    | how it looks                                                                                                                                                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| rest     | its surface and `--border-strong`                                                                                                                                                                                                           |
+| hover    | one step up: a border `--border-strong` → `--border-input`, a surface `--bg-panel-raised` → `--bg-panel-hover`, a text button gains `--bg-panel-raised`; a filled button `brightness(1.08)`                                                 |
+| focus    | the one ring (below)                                                                                                                                                                                                                        |
+| open     | the focus ring, border `--border-input` (a select, combo or colour box while its list is open)                                                                                                                                              |
+| on       | brand for where you are (a place, a tab, a step: an underline or edge bar); info for a choice that filters or switches (a filter chip, a switch, a check); the lit segment of a `Segmented` steps up to `--bg-panel-hover`; warn for a hold |
+| selected | `--accent-info` border, or `--accent-info-bg` behind a row being edited                                                                                                                                                                     |
+| disabled | `opacity: .4`, the default cursor, no hover                                                                                                                                                                                                 |
+| error    | `--accent-danger` border and ring, the error line under the field                                                                                                                                                                           |
+| busy     | the control's own spinner or the label says what it is doing ("writing…"); the button stays its size                                                                                                                                        |
+
+## One focus ring
+
+A focused control gets a solid 2px `--accent-info` outline at a 1px offset
+(`-2px`, inside, for a row in a list, a tab and a place). The custom controls use
+the same ring, with `--accent-danger` for an error. Only `:focus-visible` shows
+it; a click does not. There is no second focus style.
+
+## Lists and selection
+
+- **A list has one lit row.** In a popover list the pointer moves the same
+  highlight the keyboard uses (`--bg-panel-hover`), so only one row is ever lit;
+  there is no separate `:hover` on rows.
+- **Selection is blue, kept is green.** A selected tile has an `--accent-info`
+  border; a kept or starred one an `--accent-ok` (or, for a star, brand) mark.
+- **Selecting moves nothing.** The bulk bar floats above the key hints; tiles do
+  not shift or grow a checkbox (see [`../patterns.md`](../patterns.md#a-grid-with-a-selection)).
+
+## Keyboard
+
+- Every view that is a grid or a canvas shows its keys in `KeyHints` under it.
+- Escape closes the innermost thing only: a menu, then the viewer, then a dialog,
+  then a drawer. Nothing under a dialog hears a key.
+- Arrow keys move inside tabs, segmented controls and lists; Enter chooses;
+  ctrl+K opens the palette everywhere.
+- A shortcut is written as `kbd` in `--font-mono` 11px.
+
+## Errors and layout
+
+- **Errors don't move layout.** A field's error line is placed under it, out of
+  the flow, so the row's other fields stay put.
+- An error toast stays until closed; a done or info toast leaves on its own.
+- A request a button started shows its error by the button (`useAction({inline})`)
+  when the button is in view, else as a toast.
+
+## Status colours
+
+A long job (writing prompts, rendering, a build) is shown by the stage that
+started it and by a strip elsewhere. State colours mean one thing each,
+everywhere they appear (segment bars, tiles, chips, the strip, the log):
+
+| state         | colour                                      | where                                                |
+| ------------- | ------------------------------------------- | ---------------------------------------------------- |
+| running       | `--accent-brand`, pulsing                   | the live segment, the step bar, the strip's fill     |
+| done          | `--accent-ok`                               | a finished segment, a rendered chip, a kept mark     |
+| failed        | `--accent-danger`                           | a failed tile, the error panel, a strip that stays   |
+| current phase | `--accent-info`                             | the phase chip being worked on, a running tile frame |
+| waiting       | grey (`--border-strong`, `--text-tertiary`) | queued segments and tiles                            |
+| paused, held  | `--accent-warn`                             | a paused render, a held prompt's row, chip and tiles |
+| interrupted   | grey stripes                                | an image stopped on purpose; never red               |
+| skipped       | `--border-subtle`                           | a step the run left out                              |
+
+Green is always *done*, never an action on offer.
+
+## Reduced motion
+
+Spinners, pulses, the caret, the shimmer, the striped step bar and every slide
+are under `@media (prefers-reduced-motion: reduce)`, which turns them off. A
+spinner becomes a still ring; the state colour carries the meaning on its own.
+
+## Accessibility floor
+
+- `--text-primary` and `--text-body` reach 7:1 on every surface in every theme;
+  `--text-secondary` reaches 4.5:1 on the page, a panel and a raised surface
+  (4.1–4.6 on a hover). `--text-tertiary` (2.2–3.7:1) is for hints and captions
+  that repeat something said elsewhere, and `--text-faint` for marks only; neither
+  carries the only copy of something.
+- An accent used as text or a ring reaches 3:1 on a panel. Where one falls short
+  today (light's white on brand, 3.0:1) it is listed in [`../drift.md`](../drift.md).
+- Colour is never the only signal: a state also has an icon, a word or a shape
+  (the done tick, "held", stripes).
+- Toasts live in an `aria-live` region; an error is also an `alert`. Dialogs are
+  `role=dialog` with a name, and take and give back focus.

@@ -2,16 +2,19 @@
 
 Every component and element the workbench UI is built from, with its class, its
 props where it is a real preact component, its states, and where it is used.
-This is the catalogue; [`README.md`](README.md) is the system it obeys and the
-two `reference-*.html` files draw it.
+This is the catalogue; [`README.md`](README.md) is the system it obeys,
+[`patterns.md`](patterns.md) how the pieces are put together, and
+[`reference.html`](reference.html) draws them with the live stylesheet.
 
-The source of truth is sprite-workbench's live code — `ui/static/style.css` for
-the classes, `components.js` and `chrome.js` for the components. Where a name
-below is a preact export it is written `Name(props)`; where it is CSS only it is
-written as its selector. asset-workbench reuses the same names.
+The source of truth is asset-workbench's live code, `ui/static/style.css` for the
+classes and `ui/` and `shared/` for the components; sprite-workbench's stages
+keep their own `style.css` for the build steps. Where a name below is a preact
+export it is written `Name(props)`; where it is CSS only it is written as its
+selector. Which component to reach for is
+[`../spec/component-catalog.md`](../spec/component-catalog.md)'s job.
 
-This catalogue describes the classes; the values they reach for are the token
-table's job, in [`README.md`](README.md#tokens).
+This catalogue describes the classes; the values they reach for are in
+[`foundations/colour.md`](foundations/colour.md) and the other foundations.
 
 ## How a stage is built
 
@@ -269,7 +272,7 @@ that stage is on screen, so its line leaves the title bar's jobs pill.
 Components: `PromptsJob`, `PromptsOutcome` and `RenderJob` in `jobpanel.js`;
 `ProgressProvider`, `useProgress()` (start a tracked request, with `{stage,
 outcome}`), `useJob(stage)` and `useViewer(fn)` in `progress.js`. State colours
-are fixed; see [Status and progress](README.md#status-and-progress).
+are fixed; see [Status and progress](foundations/interaction.md#status-colours).
 
 ## Pipeline kinds (asset-workbench)
 
@@ -363,3 +366,19 @@ and `--id-0`..`--id-5`, the six identity colours of the round marks. The other f
 | ------------------------ | ----------------------------------------------------------------- |
 | `.kind-badge`            | the gallery's classification chip; `.missing` recolours it danger |
 | `.value` / `.value-chip` | mono numeric readouts beside a control                            |
+
+## Class names
+
+Component classes are namespaced by what they belong to: `dd-` for the select /
+combo / number controls, `job` / `seg` / `rprompt` / `rtile` for progress,
+`jstrip` for a job's line, `jobs-` for the title bar's pill, `cat-` for the
+catalog, `bd-` for the board, `lv-` for levels. The older shared classes (`.hi`,
+`.keep`, `.chip`, `.cap`, `.step`, `.tab`) have short generic names and are styled
+globally, so a new component must not reuse one for something else. The select
+list once did, with `.hi`, and inherited the activity rail's layout.
+
+When one page hosts another tool's pages whole (asset-workbench mounts
+sprite-workbench's pick, edit, pack and animate), the guest's stylesheet is
+served scoped under a wrapper class (`.build-scope`, `web/scopecss.py`) rather
+than renamed, so its generic names cannot reach the host's elements. Its `:root`
+token blocks stay global but weigh nothing, so the host's tokens win.
