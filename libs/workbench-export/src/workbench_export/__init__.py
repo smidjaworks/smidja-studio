@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .bundle import bundle_folder, bundle_zip
 from .files import FileSet, Held
 from .names import DEFAULT_PATTERN, TOKENS, UNSAFE_IN_NAMES, inside, make_id, slug, unique
 from .target import CONFLICTS, LEDGER, STATES, GameFolder
@@ -16,6 +17,8 @@ __all__ = [
     "FileSet",
     "GameFolder",
     "Held",
+    "bundle_folder",
+    "bundle_zip",
     "inside",
     "make_id",
     "slug",

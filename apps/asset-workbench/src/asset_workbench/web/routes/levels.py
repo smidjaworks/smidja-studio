@@ -3,7 +3,7 @@
 A level is an area of the catalog plus its own row (``catalog/db/level.py``); its parallax layers are
 the area's backgrounds, saved through ``/catalog/backgrounds/save`` like anywhere else. Reads answer
 for the whole catalog; no project needs to be open. A level goes into a Godot game through
-``/levels/export`` (``services/level_export.py``), or on every save once its live link is on.
+``/levels/export`` (``exports/level.py``), or on every save once its live link is on.
 """
 
 from __future__ import annotations
@@ -17,7 +17,8 @@ from fastapi import APIRouter, Depends
 
 from ...catalog.models import LevelBody, LevelMendBody, LevelPictureBody, LevelSplitBody, LevelWriteBody, NewLevelBody
 from ...catalog.repository import CatalogRepository
-from ...services import level_budget, level_export, level_layers, levels
+from ...exports import level as level_export
+from ...services import level_budget, level_layers, levels
 from ...services.catalog_database import CatalogDatabase
 from ...services.catalog_links import link_check
 from ...services.catalog_service import CatalogService

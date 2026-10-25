@@ -31,10 +31,10 @@ from workbench_core.jsonstore import write_atomic
 from workbench_export import DEFAULT_PATTERN, make_id, slug
 
 from .. import frameset
-from .catalog_assign import fps_of
-from .catalog_links import known_project, set_named
-from .character_sizes import _measures
-from .registry import Registry
+from ..services.catalog_assign import fps_of
+from ..services.catalog_links import known_project, set_named
+from ..services.character_sizes import _measures
+from ..services.registry import Registry
 
 ENGINES = {"godot": (".tres",), "unity": (".png.meta",), "plain": ()}
 # Which statuses a sheet must have reached, by the dialog's "which".

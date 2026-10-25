@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from workbench_events import Kept
 
-from ...services.exporter import export_folder, export_zip
+from ...exports.bundle import export_folder, export_zip
 from ...services.gallery_service import GalleryService
 from ...services.progress import ProgressBoard
 from ...services.saves import SaveFlow

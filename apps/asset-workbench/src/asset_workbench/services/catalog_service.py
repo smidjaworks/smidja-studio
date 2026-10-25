@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ..catalog import coverage, export, seed
+from ..catalog import coverage, seed
+from ..exports import handoff
 from ..catalog.repository import CatalogRepository
 
 # Does this link still point at something? link -> bool; the route knows the library and the frame sets.
@@ -107,9 +108,9 @@ class CatalogService:
         data = self.snapshot()
         listing = coverage.listing(data, scope, include_done=include == "all")
         if fmt == "csv":
-            return export.to_csv(listing), "csv"
+            return handoff.to_csv(listing), "csv"
         directions = {c["id"]: c["directions"] for c in data["characters"]}
-        return export.to_markdown(title, listing, directions, group), "md"
+        return handoff.to_markdown(title, listing, directions, group), "md"
 
     def dump(self) -> dict:
         return self._read(lambda repo: repo.dump(), lambda: {"format": "asset-workbench-catalog", "version": 1, "tables": {}})

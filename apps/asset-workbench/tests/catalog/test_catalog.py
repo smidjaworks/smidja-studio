@@ -15,7 +15,8 @@ from alembic.migration import MigrationContext
 from sqlalchemy import inspect, text
 from sqlmodel import SQLModel
 
-from asset_workbench.catalog import coverage, export, seed
+from asset_workbench.catalog import coverage, seed
+from asset_workbench.exports import handoff
 from asset_workbench.catalog.db import CatalogUnreadable, open_engine, upgrade
 from asset_workbench.catalog.repository import CatalogRepository
 from asset_workbench.services.catalog_database import CatalogDatabase
@@ -510,7 +511,7 @@ def test_the_csv_hand_off_has_one_row_per_slot_and_can_include_finished_work(cat
     template, character, types = make_enemy(catalog, directions=1, names=("idle",))
     slot(catalog, character, types["idle"], "", status="approved")
 
-    gaps_only = export.to_csv(coverage.listing(catalog.snapshot()))
+    gaps_only = handoff.to_csv(coverage.listing(catalog.snapshot()))
     everything, extension = catalog.export("p", "csv", "none", "all", "project")
 
     assert gaps_only.count("\n") == 1  # the header alone

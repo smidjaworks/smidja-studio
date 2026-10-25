@@ -37,7 +37,8 @@ from ...catalog.models import (
 from ...catalog.repository import CatalogRepository
 from ...services.catalog_database import CatalogDatabase
 from ...services.catalog_links import known_project, link_check, set_named, sets_of
-from ...services import catalog_assign, game_export
+from ...exports import game as game_export
+from ...services import catalog_assign
 from ...services.character_sizes import character_sizes, standing_for
 from ...services.catalog_service import CatalogService
 from ...services.gallery_service import GalleryService

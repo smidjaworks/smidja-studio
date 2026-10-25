@@ -443,7 +443,7 @@ app through them.
 *Game assets* (coverage tab, export ▾ → game assets…) are the other export: every animation whose
 source is a frame set, at the chosen statuses, becomes a sheet in the game's folder. The id of a
 sheet is `pattern` (default `{character}/{animation}_{direction}`) with each token slugged, and is
-also its path. `services/game_export.py` plans (`POST /catalog/export/game/plan`, writes nothing)
+also its path. `exports/game.py` plans (`POST /catalog/export/game/plan`, writes nothing)
 and writes (`POST /catalog/export/game`) with `PackStage(...).save(force=True)`, adds `.tres`
 (Godot) or `.png.meta` (Unity), and merges `assets.json` (owner → animation → direction →
 entry; direction is `default` when the cell has none). Rows are held back, not dropped: height

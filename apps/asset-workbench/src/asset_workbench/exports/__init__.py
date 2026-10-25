@@ -1,0 +1,18 @@
+"""What is written out of the workbench: each export gathers what it holds here, and
+workbench-export writes it.
+
+- ``bundle.py``: chosen images as a zip or into a folder, and the contact sheet.
+- ``handoff.py``: the catalog's work items for an artist, as Markdown or CSV.
+- ``game.py``: the catalog's finished animations, packed into a game's folder.
+- ``level.py``: a level as a Godot scene and every file it loads.
+
+A new export is a module here that reads what it needs (the snapshot, the registry, the
+gallery), makes each file's bytes (the engine formats are sprite-packer's), and answers a
+``workbench_export.FileSet``: the files and what it held back, and why. Writing into a game's
+folder goes through ``workbench_export.GameFolder``, which plans each file first and keeps
+what its owner changed there; never write into a user's folder by hand. Give it a route pair,
+``.../plan`` (writes nothing) and the write, and their bodies and answers in
+schemas/workbench-api. Its tests go in tests/export/, which affected-tests runs for this folder.
+
+Nothing here is imported by ``__init__``, so the services can import a module of it without a cycle.
+"""
