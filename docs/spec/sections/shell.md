@@ -20,7 +20,12 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   its *library* of saved images, its saved *prompts*, the *catalog* of what the game needs, and the
   *levels* its areas are drawn as ([levels](level.md)); at its foot, apart from the making places, the
   *game* itself: disk, pipelines, footage sources ([game](game.md)). Every place belongs to the open game, so with
-  no game open there is no rail and every address lands on the landing page.
+  no game open there is no rail and every address lands on the landing page. The places are data,
+  `static/lib/nav.json`, a list of items in rail order (`id`, `label`, `icon` named as `ui/icons.js`
+  names it without `Icon`, kebab-case; `path`, the hash it opens; `title`; `group`, a class on the button (`foot` sits at the foot; the last of a run also gets `<group>-last`); `half`,
+  make or build, for the project's two places; `aliases`, old hashes that still open it), drawn by the
+  shared `NavRail` (`ui/nav_rail.js`); the router (`lib/route.js`) and the halves' places in `app.js`
+  read the same list. A new place is an item there and a view in `app.js`'s `placeViews`.
 - **Generate tabs** over the stepper while a generate step is shown: run setups of the open
   project, each its own pipeline and prompts; the pipeline, prompts and render steps are the active
   tab's, and switching tabs draws them again for it (see [generate](generate.md), Tabs).
@@ -159,13 +164,13 @@ palette's `/search.json`).
 
 ## Code map
 - `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.js` the
-  palette), `static/stages/{landing,open}.js`
-- `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components)
+  palette, `places.js` the rail), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
+- `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components, nav_rail)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors}.py`
 - `desktop.py` (the installed app's tray entry), `installer/` (the bundled Python, launcher and
   setup exe; see its README)
-- Tests: `tests/core/`, `tests/e2e/core/`.
+- Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons).
 
 ## Decisions and open
 - 2026-10-22: the activity log moved into `catalog.sqlite3` (revision 0009: `activity_events`,

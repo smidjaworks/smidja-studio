@@ -1,0 +1,62 @@
+[
+  {
+    "id": "generate",
+    "label": "generate",
+    "icon": "sparkles",
+    "path": "#/projects/generate",
+    "half": "make",
+    "title": "the open project's prompts, renders and gallery"
+  },
+  {
+    "id": "compose",
+    "label": "compose",
+    "icon": "layers",
+    "path": "#/projects/compose",
+    "half": "build",
+    "title": "the open project's frame sets: pick, edit, sheet and scene"
+  },
+  {
+    "id": "framesets",
+    "label": "frame sets",
+    "icon": "film",
+    "path": "#/framesets",
+    "title": "the frame sets of every project: sizes, what uses them, remove"
+  },
+  {
+    "id": "library",
+    "label": "library",
+    "icon": "library",
+    "path": "#/library",
+    "title": "every image, sheet and animation saved from any project"
+  },
+  {
+    "id": "prompts",
+    "label": "prompts",
+    "icon": "bookmark",
+    "path": "#/prompts",
+    "title": "prompts and styles saved from any project"
+  },
+  {
+    "id": "catalog",
+    "label": "catalog",
+    "icon": "checklist",
+    "path": "#/catalog",
+    "title": "what the game needs and which of it exists, across every project"
+  },
+  {
+    "id": "levels",
+    "label": "levels",
+    "icon": "level",
+    "path": "#/levels",
+    "title": "each area of the catalog as a level: its parallax, who stands where, its markers"
+  },
+  {
+    "id": "game",
+    "label": "game",
+    "icon": "sliders",
+    "path": "#/game",
+    "group": "foot",
+    "aliases": ["#/disk"],
+    "title": "the open game: what it takes on disk, its pipelines, the footage it reads"
+  }
+]

@@ -13,6 +13,7 @@
 // The path is the App's; the query belongs to whichever page wrote it, and a new path drops it.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
+import NAV from "./nav.json" with { type: "json" };
 
 const PARAMS_EVENT = "routeparams";
 
@@ -26,22 +27,29 @@ export function hashPath(hash) {
   return split(hash).path;
 }
 
-// The places whose route is their name alone; the catalog adds a tab, projects a project and a step.
-const PLAIN_PLACES = ["library", "prompts", "framesets", "game", "levels"];
+// The rail's places and their paths come from nav.json. A place without a half is its path alone
+// ("#/library"); the catalog adds a tab. A half's place is a view of the project ("#/projects/generate"),
+// the last part of its path, with a project before it and a step after.
+const segmentOf = (path) => path.replace(/^#\/?/, "").split("/").pop();
+const PLAIN_PLACES = Object.fromEntries(NAV.filter((item) => !item.half).map((item) => [segmentOf(item.path), item.id]));
+// Old addresses that still open a place (#/disk, now the game place's first tab).
+const ALIASES = Object.fromEntries(NAV.flatMap((item) => (item.aliases || []).map((alias) => [segmentOf(alias), item.id])));
+const PATH_OF = Object.fromEntries(NAV.map((item) => [item.id, item.path]));
 
-// The project's two places, by the half of the chain they hold, and back.
-const VIEW_OF_HALF = { make: "generate", build: "compose" };
-const HALF_OF_VIEW = { generate: "make", compose: "build", workflow: null };
+// The project's two places, by the half of the chain they hold, and back ("workflow" is the old
+// view that held both).
+const VIEW_OF_HALF = Object.fromEntries(NAV.filter((item) => item.half).map((item) => [item.half, segmentOf(item.path)]));
+const HALF_OF_VIEW = { ...Object.fromEntries(Object.entries(VIEW_OF_HALF).map(([half, view]) => [view, half])), workflow: null };
 // A step whose name in the address is not its id (the stepper's name for it), and back.
 const SEGMENT_OF_STEP = { generate: "render", compose: "scene" };
 const STEP_OF_SEGMENT = { render: "generate", scene: "compose" };
 
 // `half` says which of the project's places a step-less address names (make unless told).
 export function formatRoute({ place, projectId = null, stage, tab = null, half = null }) {
-  if (PLAIN_PLACES.includes(place)) return `#/${place}`;
-  if (place === "catalog") return tab ? `#/catalog/${tab}` : "#/catalog";
+  if (place === "catalog" && tab) return `${PATH_OF.catalog}/${tab}`;
+  if (place !== "projects" && PATH_OF[place]) return PATH_OF[place];
   const base = projectId ? `#/projects/${encodeURIComponent(projectId)}` : "#/projects";
-  const view = VIEW_OF_HALF[half] || "generate";
+  const view = VIEW_OF_HALF[half] || VIEW_OF_HALF.make;
   return stage ? `${base}/${view}/${SEGMENT_OF_STEP[stage] || stage}` : `${base}/${view}`;
 }
 
@@ -53,9 +61,9 @@ export function parseRoute(hash, stepNames, tabNames = []) {
   const params = Object.fromEntries(query);
   const route = (fields) => ({ place: "projects", projectId: null, stage: null, tab: null, half: null, params, ...fields });
   const catalog = (tab) => (tab && !tabNames.includes(tab) ? null : route({ place: "catalog", tab: tab || null }));
-  if (PLAIN_PLACES.includes(parts[0]) && parts.length === 1) return route({ place: parts[0] });
-  if (parts[0] === "disk" && parts.length === 1) return route({ place: "game" });
-  if (parts[0] === "catalog" && parts.length <= 2) return catalog(parts[1]);
+  const plain = Object.hasOwn(PLAIN_PLACES, parts[0]) ? PLAIN_PLACES[parts[0]] : Object.hasOwn(ALIASES, parts[0]) ? ALIASES[parts[0]] : null;
+  if (plain === "catalog" && parts.length <= 2) return catalog(parts[1]);
+  if (plain && parts.length === 1) return route({ place: plain });
   if (parts[0] !== "projects") return null;
   // A project id sits before the view; the old shapes without one name the active project.
   let rest = parts.slice(1);

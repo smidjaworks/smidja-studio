@@ -70,9 +70,9 @@ const STEPS = [
 ];
 const MAKE_STEPS = STEPS.filter((s) => s.half === "make");
 const BUILD_STEPS = STEPS.filter((s) => s.half === "build");
-// The rail's place for each half, and back.
-const PLACE_OF = { make: "generate", build: "compose" };
-const HALF_OF_PLACE = { generate: "make", compose: "build" };
+// The rail's place for each half, and back (nav.json's `half`).
+const HALF_OF_PLACE = Object.fromEntries(PLACES.filter((p) => p.half).map((p) => [p.id, p.half]));
+const PLACE_OF = Object.fromEntries(Object.entries(HALF_OF_PLACE).map(([id, half]) => [half, id]));
 const halfOf = (id) => (id === "animate" ? "build" : STEPS.find((s) => s.id === id)?.half ?? null);
 // "animate" was a step of its own; asked for, it opens the sheet step on its animations.
 const STEP_NAMES = [...STEPS.map((s) => s.id), "animate"];
