@@ -101,6 +101,7 @@ def session(s: Session, root: Path) -> None:
     project.mkdir()
     walk = frames(root / "walk")
 
+    s.call("GET", "/health")
     s.call("GET", "/state.json")  # 409: nothing open yet
     s.call("GET", "/catalog.json")  # the catalog needs no project open
     s.call("POST", "/settings", body={"comfy_host": NOWHERE, "llm_provider": "local", "llm_base_url": NOWHERE + "/v1"})
