@@ -204,3 +204,27 @@ def test_pictures_imported_for_a_layer_become_a_set_of_their_own(world, tmp_path
         stage.add_image("axe", b"nope")
     with pytest.raises(ValueError, match="lowercase"):
         stage.add_image("../x", png("red"))
+
+
+def test_a_hold_stretches_one_composed_position_and_nothing_else(world):
+    with pytest.raises(ValueError, match="not a position"):
+        world.set_document({"layers": [layer()], "holds": {"x": 200}})
+    with pytest.raises(ValueError, match="hold on position 2"):
+        world.set_document({"layers": [layer()], "holds": {"1": 5}})
+    kept = world.set_document({"layers": [layer()], "holds": {"2": 400, "40": 300}})["document"]
+    assert kept["holds"] == {"2": 400, "40": 300}
+    assert compose.read(world.store)["holds"] == {"2": 400, "40": 300}
+
+    planned = world.plan({"fps": 10})["animate"]
+    # Position 2 plays 400ms; the hold on 40 is past the six positions and plays nowhere.
+    assert planned["durations"] == [100, 100, 400, 100, 100, 100]
+    assert world.set_document({"layers": [layer()]})["document"].get("holds") is None
+
+
+def test_the_layers_file_says_how_long_each_composed_position_plays(world, tmp_path):
+    world.set_document({"layers": [layer()], "holds": {"0": 250}})
+    saved = world.save({"fps": 10, "format": "gif"}, tmp_path / "anims" / "base-compose.gif")
+    kept = json.loads(Path(saved["layers_file"]).read_text())
+    assert kept["durations"] == [250, 100, 100, 100, 100, 100]
+    world.save({"fps": 10, "format": "gif", "boomerang": True}, tmp_path / "anims" / "back.gif")
+    assert "durations" not in json.loads((tmp_path / "anims" / "back.layers.json").read_text())

@@ -117,6 +117,13 @@ def test_the_base_is_a_sheet_animation_played_in_its_order_at_its_own_timing(sit
     planned = client.post("/compose/plan", json={"fps": 50, "reverse": True}).json()
     assert planned["animate"]["durations"] == [100, 200, 300]
     assert planned["animate"]["order"] == [0, 1, 2]
+    # A hold is compose's own: it stretches the scene, the sheet's animation stays as it was.
+    held = client.put("/compose/layers", json={"layers": [layer], "base": "back", "holds": {"1": 600}}).json()
+    assert held["document"]["holds"] == {"1": 600} and held["base"]["durations"] == [100, 200, 300]
+    assert client.post("/compose/plan", json={}).json()["animate"]["durations"] == [100, 600, 300]
+    # Left out, the holds stay; an empty object lets them go.
+    assert client.put("/compose/layers", json={"layers": [layer]}).json()["document"]["holds"] == {"1": 600}
+    assert "holds" not in client.put("/compose/layers", json={"layers": [layer], "holds": {}}).json()["document"]
     # A key on a frame the new base does not play is kept, for when it is chosen again.
     walk = client.put("/compose/layers", json={"layers": [{**layer, "frames": {"f_0": {"dy": 1}}}], "base": "walk"})
     assert walk.status_code == 200

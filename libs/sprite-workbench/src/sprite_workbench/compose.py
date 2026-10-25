@@ -12,11 +12,14 @@ The document, one per base frame set::
         "mode": "fit", "speed": 1, "start": 0, "at": 0, "before": "first", "after": "first",
         "pin": {"3": 2}, "between": "linear", "missing": "hold", "order": "front",
         "flip": false, "visible": true, "dx": 0, "dy": 0, "rot": 0,
-        "frames": {"walk_2": {"dx": 3, "dy": -2, "rot": 32, "z": "behind"}}}]}
+        "frames": {"walk_2": {"dx": 3, "dy": -2, "rot": 32, "z": "behind"}}}],
+     "holds": {"4": 400}}
 
 The base is one named animation of the open set's saved sheet (the document's ``base``; the
 sheet's first animation when it names none, every frame of the sheet when it has none): its
-frames in its played order, at its own milliseconds.
+frames in its played order, at its own milliseconds. ``holds`` stretches composed positions
+(counted from 0, as the composed animation plays them) to milliseconds of their own; the sheet's
+animation is left as it is. A hold past the composed length is kept and plays nowhere.
 
 ``set`` is a frame set of the project, ``anim:<name>`` / ``anim:<set>:<name>``: an animation of
 the open set's or another set's saved sheet, played in its order and at its own timing, or
@@ -66,6 +69,7 @@ MAX_IMAGE_SIDE = 4096
 VERSION = 1
 MAX_LAYERS = 8
 MAX_LENGTH = 96
+MAX_HOLD_MS = 60000
 MODES = ("runs", "fit", "once", "pin", "time")
 BETWEEN = ("hold", "linear", "ease")
 MISSING = ("hold", "interpolate", "hide")
@@ -265,12 +269,18 @@ def read(path: str | Path) -> dict:
     document = {"version": VERSION, "layers": [layer for layer in raw["layers"] if isinstance(layer, dict)]}
     if isinstance(raw.get("base"), str):
         document["base"] = raw["base"]
+    try:
+        holds = _holds(raw.get("holds"))
+    except ValueError:
+        holds = {}
+    if holds:
+        document["holds"] = holds
     return document
 
 
 def write(path: str | Path, document: dict) -> None:
     path = Path(path)
-    if not document["layers"] and not document.get("base"):
+    if not document["layers"] and not document.get("base") and not document.get("holds"):
         path.unlink(missing_ok=True)
         return
     write_json(path, _kept(document))
@@ -290,6 +300,22 @@ def _choice(value: object, what: str, options: tuple[str, ...]) -> str:
     if value not in options:
         raise ValueError(f"{what} must be one of {', '.join(options)}")
     return value
+
+
+def _holds(value: object) -> dict[str, int]:
+    """``holds`` checked: composed positions (as strings, like a pin's) to whole milliseconds."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError("holds must be an object")
+    from animation_builder.timing import MIN_DURATION_MS
+
+    kept = {}
+    for position, ms in value.items():
+        if not str(position).isdigit() or int(position) >= MAX_LENGTH:
+            raise ValueError(f"holds: {position!r} is not a position")
+        kept[str(int(position))] = int(_number(ms, f"hold on position {int(position) + 1}", MIN_DURATION_MS, MAX_HOLD_MS, True))
+    return dict(sorted(kept.items(), key=lambda item: int(item[0])))
 
 
 def _window(value: object, what: str, count: int) -> list[int] | None:
@@ -391,6 +417,9 @@ def clean(
     document = {"version": VERSION, "layers": layers}
     if chosen:
         document["base"] = chosen
+    holds = _holds(raw.get("holds"))
+    if holds:
+        document["holds"] = holds
     return document
 
 
@@ -903,16 +932,20 @@ class ComposeStage:
         document = self._usable(document, self.sets())
         return document, base, resolve(document, base, self.children(document))
 
-    def _timed(self, knobs: dict, base: Sheet, layout: dict) -> dict:
+    def _timed(self, knobs: dict, base: Sheet, layout: dict, holds: dict[str, int]) -> dict:
         """The knobs with the base animation's own timing in place of theirs: each composed
-        position plays as long as its base frame does in the animation, and loops as it does."""
+        position plays as long as its base frame does in the animation, and loops as it does.
+        The document's holds go over either, as animate's holds on the composed positions."""
         from .animate import TIMING_KNOBS
 
+        held = [f"{position}={ms}" for position, ms in holds.items() if int(position) < layout["length"]]
         if base.durations is None:
-            return knobs
+            return {**knobs, "holds": held} if held else knobs
         kept = {key: value for key, value in knobs.items() if key not in TIMING_KNOBS}
         kept["durations"] = ",".join(str(base.durations[b]) for b in layout["base"])
         kept["loop"] = base.loop
+        if held:
+            kept["holds"] = held
         return kept
 
     def _frames(self, knobs: dict, document: dict, base: Sheet, layout: dict):
@@ -935,7 +968,7 @@ class ComposeStage:
         """What Save would write: where the layers stand, and the animation's timing."""
         document, base, layout = self._ready()
         stage = self._frames(knobs, document, base, layout)
-        return {"layout": layout, "animate": stage.plan(self._timed(knobs, base, layout))}
+        return {"layout": layout, "animate": stage.plan(self._timed(knobs, base, layout, document.get("holds", {})))}
 
     def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
         """Encode the composed frames and write the layers file beside the result."""
@@ -945,19 +978,27 @@ class ComposeStage:
         sidecar = output.with_name(output.stem + ".layers.json")
         if not (self.force if force is None else force) and sidecar.exists():
             raise FileExistsError(f"{sidecar} already exists; save with overwrite on to replace it")
-        manifest = stage.save(self._timed(knobs, base, layout), output, force=force)
-        kept = layers_file(document, base, layout)
+        timed = self._timed(knobs, base, layout, document.get("holds", {}))
+        planned = stage.plan(timed)
+        manifest = stage.save(timed, output, force=force)
+        # Reversed or boomeranged, the file plays other positions than the layout's.
+        durations = planned["durations"] if planned["order"] == list(range(layout["length"])) else None
+        kept = layers_file(document, base, layout, durations)
         if self.sheet is not None:
             kept.update(sheet=self.sheet.name, animation=self.base_name(document))
         write_json(sidecar, kept)
         return {**manifest, "layers_file": str(sidecar)}
 
 
-def layers_file(document: dict, base: Sheet, layout: dict) -> dict:
-    """The sockets for an engine that puts the layers together itself."""
+def layers_file(document: dict, base: Sheet, layout: dict, durations: Sequence[int] | None = None) -> dict:
+    """The sockets for an engine that puts the layers together itself, and how long each
+    composed position plays (``durations``, holds included) when it is known."""
     layers = []
     for layer in document["layers"]:
         kept = {k: v for k, v in layer.items() if k != "frames"}
         kept["frames"] = [{"frame": stem, **key} for stem, key in layer["frames"].items()]
         layers.append(kept)
-    return {"version": VERSION, "base": base.folder.name, "frames": base.stems, "length": layout["length"], "layers": layers}
+    kept = {"version": VERSION, "base": base.folder.name, "frames": base.stems, "length": layout["length"], "layers": layers}
+    if durations is not None:
+        kept["durations"] = list(durations)
+    return kept

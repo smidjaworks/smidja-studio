@@ -105,7 +105,8 @@ uv run asset-workbench
   layer may use come from the host (`Layers`: names and folders); alone, there are none. A layer
   may also be made of pictures imported into compose itself (`image:<name>`, kept beside
   `compose.json`, one frame each: `ComposeStage.add_image`), and may use only a window of its
-  set's frames (`use: [first, last]`).
+  set's frames (`use: [first, last]`). Its `holds` stretch composed positions to milliseconds
+  of their own, in the composed file only; the sheet's animation keeps its timing.
 - `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
   the animations' sheet strip share.
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,

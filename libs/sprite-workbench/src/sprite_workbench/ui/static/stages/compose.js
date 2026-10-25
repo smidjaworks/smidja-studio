@@ -22,10 +22,31 @@ import { ComposePlayer } from "./compose_player.js";
 import { Timeline } from "./compose_timeline.js";
 import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf } from "./compose_sources.js";
-import { duplicate, freeId, framesOf, keyed, mapLayer, newLayer, offsetOf, reach, sourceLabel, unkeyed, windowed } from "./compose_model.js";
+import { duplicate, freeId, framesOf, held, keyed, mapLayer, newLayer, offsetOf, reach, sourceLabel, unkeyed, windowed } from "./compose_model.js";
 import { pace } from "./compose_sources.js";
 import { useKeys } from "../keys.js";
 import { folderName, plural } from "../format.js";
+
+const MAX_HOLD_MS = 60000; // compose.py's MAX_HOLD_MS
+
+// How long the position in view plays, typed: empty plays it as the base does, ×2 doubles it.
+// A number is sent once it is one the server takes (10 ms or more), so typing 400 sends no 4.
+function HoldField({ position, held: ms, own, onHold }) {
+  const [text, setText] = useState(ms == null ? "" : String(ms));
+  useEffect(() => setText(ms == null ? "" : String(ms)), [ms, position]);
+  const typed = (value) => {
+    setText(value);
+    const n = Number(value);
+    if (value.trim() === "") onHold(null);
+    else if (Number.isInteger(n) && n >= 10 && n <= MAX_HOLD_MS) onHold(n);
+  };
+  return html`<${NumberField} label=${`position ${position + 1} plays`} unit="ms" min="10" max=${MAX_HOLD_MS} step="10"
+      stepper=${false} placeholder=${String(own)} value=${text}
+      title="hold this position longer in the composed animation only; empty plays it as the base does"
+      onInput=${(e) => typed(e.currentTarget.value)} />
+    <button type="button" class="btn text small" title="hold it twice as long (h)"
+      onClick=${() => onHold(Math.min(MAX_HOLD_MS, (ms ?? own) * 2))}>×2</button>`;
+}
 
 // `Gallery` is the host's tab of pictures for the source drawer: ({picked, onToggle}) with each
 // picture as {key, label, src}, src a URL or a File. Without it the drawer has no gallery tab.
@@ -73,7 +94,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   // everything stands now, and the timing is worked out again for it.
   const send = useDebounced(async (next) => {
     try {
-      setData(await api.compose.setLayers(next.layers, next.base));
+      setData(await api.compose.setLayers(next.layers, next.base, next.holds));
       await replan(live.current.knobs);
     } catch (error) {
       showBanner(error, true);
@@ -110,6 +131,13 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     setPlaying(false);
     setK((now) => (now + delta + order.length) % order.length);
   };
+
+  // How long a composed position plays: its hold, else its base frame's milliseconds in the
+  // sheet animation (or the fps knob's, on a base that is every frame of the sheet).
+  const holds = doc.holds || {};
+  const ownMs = (p) => (data.base.durations ? data.base.durations[layout.base[p]] : Math.round(1000 / (Number(knobs.fps) || 12)));
+  const msAt = (p) => holds[String(p)] ?? ownMs(p);
+  const hold = (p, ms, group) => commit(held(doc, p, ms), group);
 
   const layer = doc.layers.find((l) => l.id === selected) || null;
   const row = layer && layout ? (layout.layers[layer.id] || [])[position] || null : null;
@@ -177,9 +205,14 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     setSelected(null);
   };
 
-  // Arrows nudge the layer on the frame in view; Del lets it follow the hand again; ctrl+d copies
-  // the previous frame's placement.
+  // h holds the position in view twice as long, shift+h lets it play as the base does; arrows
+  // nudge the layer on the frame in view; Del lets it follow the hand again; ctrl+d copies the
+  // previous frame's placement.
   useKeys((event) => {
+    if (layout && (event.key === "h" || event.key === "H") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      hold(position, event.shiftKey ? null : Math.min(MAX_HOLD_MS, msAt(position) * 2));
+      return true;
+    }
     if (!layer || !row) return false;
     const by = event.shiftKey ? 5 : 1;
     const moved = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[event.key];
@@ -218,6 +251,8 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   const animations = data.base.animations;
   const on = data.base.animation;
   const chosen = animations.find((a) => a.name === on) || null;
+  const heldCount = Object.keys(holds).filter((p) => Number(p) < (layout ? layout.length : 0)).length;
+  const heldNote = heldCount ? html` · <span class="compose-held">${plural(heldCount, "position")} held here</span>` : null;
 
   return html`<div class="stage compose">
     <${StageHead} title="compose"
@@ -234,7 +269,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
       <${Select} label="format" value=${knobs.format} options=${["gif", "apng", "webp"]}
         onChange=${(e) => set("format", e.currentTarget.value)} />
       ${chosen
-        ? html`<div class="compose-timing">timing <b>${on}'s own · ${pace(chosen)} · ${chosen.loop ? `plays ${chosen.loop + 1}×` : "loops"}</b>
+        ? html`<div class="compose-timing">timing <b>${on}'s own · ${pace(chosen)} · ${chosen.loop ? `plays ${chosen.loop + 1}×` : "loops"}</b>${heldNote}
             ${onStep && html`<button class="btn text small" onClick=${() => onStep("animate")}>change it on the sheet →</button>`}</div>`
         : html`<${NumberField} label="fps" min="0.1" step="0.5" value=${knobs.fps}
             onInput=${(e) => set("fps", e.currentTarget.value)} />
@@ -242,7 +277,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
             onInput=${(e) => set("loop", e.currentTarget.value)} />
           <${Switch} label="reverse" checked=${knobs.reverse} onChange=${(e) => set("reverse", e.currentTarget.checked)} />
           <${Switch} label="boomerang" checked=${knobs.boomerang} onChange=${(e) => set("boomerang", e.currentTarget.checked)} />
-          <span class="compose-timing">every frame of ${sheet}, timed here
+          <span class="compose-timing">every frame of ${sheet}, timed here${heldNote}
             ${onStep && html`<button class="btn text small" onClick=${() => onStep("animate")}>make an animation on the sheet →</button>`}</span>`}
       <${NumberField} label="scale" step="0.1" value=${knobs.scale} placeholder="1"
         onInput=${(e) => set("scale", e.currentTarget.value)} />
@@ -290,12 +325,14 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
           <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size=${14} /></button>
           <span class="count">${order.length ? k + 1 : 0} / ${order.length}</span>
           <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size=${14} /></button>
+          ${layout && html`<${HoldField} position=${position} held=${holds[String(position)] ?? null} own=${ownMs(position)}
+            onHold=${(ms) => hold(position, ms, `hold-${position}`)} />`}
           <${Pills} value=${tool} options=${[["move", "move"], ["turn", "turn"]]} onPick=${setTool} />
           <${Switch} label="show the point" checked=${points} onChange=${(e) => setPoints(e.currentTarget.checked)} />
         </div>
         <p class="note compose-hint">${layer
-          ? "drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame"
-          : "add a layer, or drop a picture here, to begin"}</p>
+          ? "drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame · h holds this position twice as long, shift+h lets it go"
+          : "add a layer, or drop a picture here, to begin · h holds this position twice as long, shift+h lets it go"}</p>
         ${notes.length ? html`<div class="notes">${notes.map((n) => html`<p class="note">${n}</p>`)}</div>` : null}
       </div>
 
@@ -317,7 +354,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     ${layout && html`<div class="card compose-timeline">
       <div class="card-label">timeline · ${layout.length} positions</div>
       <${Timeline} layout=${layout} base=${data.base} layer=${layer} position=${position}
-        onSeek=${seek} onOrder=${orderAt} v=${stage.revision} />
+        ms=${msAt} held=${(p) => String(p) in holds} onSeek=${seek} onOrder=${orderAt} v=${stage.revision} />
     </div>`}
   </div>`;
 }

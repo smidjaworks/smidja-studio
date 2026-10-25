@@ -33,6 +33,8 @@ class LayersBody(BaseModel):
     layers: list[dict]
     # The sheet animation the layers ride; left out, the one chosen before stays.
     base: str | None = None
+    # Composed positions stretched to their own milliseconds; left out, the ones kept stay.
+    holds: dict[str, int] | None = None
 
 
 def get_compose(workbench: Workbench = Depends(get_workbench), layers: Layers = Depends(get_layers)) -> ComposeStage:
@@ -64,8 +66,10 @@ def state(stage: ComposeStage = Depends(get_compose)) -> dict:
 
 @router.put("/compose/layers")
 def set_layers(body: LayersBody, stage: ComposeStage = Depends(get_composing)) -> dict:
-    base = body.base if "base" in body.model_fields_set else stage.document().get("base")
-    return stage.set_document({"layers": body.layers, "base": base})
+    kept = stage.document()
+    base = body.base if "base" in body.model_fields_set else kept.get("base")
+    holds = body.holds if "holds" in body.model_fields_set else kept.get("holds")
+    return stage.set_document({"layers": body.layers, "base": base, "holds": holds})
 
 
 def _frame(paths: list[Path], index: int) -> Response:

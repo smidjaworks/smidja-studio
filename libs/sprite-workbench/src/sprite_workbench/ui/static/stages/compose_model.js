@@ -6,6 +6,13 @@
 
 const SLUG = /[^a-z0-9_-]+/g;
 
+// The document with composed position `position` (from 0) held for `ms` milliseconds; null lets
+// it play as the base does again. Holds are compose's own: the sheet's animation keeps its timing.
+export function held(doc, position, ms) {
+  const { [String(position)]: _, ...holds } = doc.holds || {};
+  return { ...doc, holds: ms == null ? holds : { ...holds, [String(position)]: ms } };
+}
+
 // What a layer's source is called on the page: a sheet animation as "sheet › animation" (the
 // open sheet's as `sheet`'s), pictures by their name, a frame set by its own.
 export function sourceLabel(set, sheet = "") {

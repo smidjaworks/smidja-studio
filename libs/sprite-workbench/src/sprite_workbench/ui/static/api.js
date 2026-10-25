@@ -139,7 +139,7 @@ export const pack = {
 export const compose = {
   state: () => getJson(BUILD + "/compose/state.json"),
   // `base` is the sheet animation the layers ride (null: the sheet's first).
-  setLayers: (layers, base) => putJson(BUILD + "/compose/layers", { layers, base: base ?? null }),
+  setLayers: (layers, base, holds) => putJson(BUILD + "/compose/layers", { layers, base: base ?? null, holds: holds || {} }),
   // One picture (a Blob) as the next frame of the pictures set `image:<name>`.
   addImage: async (name, blob) => {
     const response = await fetch(`${BUILD}/compose/images/${encodeURIComponent(name)}`, {

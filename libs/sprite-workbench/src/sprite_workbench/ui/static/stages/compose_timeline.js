@@ -1,14 +1,16 @@
 "use strict";
 
 // Compose's timeline: one column per composed position, and a row each for the base's frame,
-// the selected layer's frame, where it was moved, and whether it is in front or behind.
+// how long it plays (held ones marked), the selected layer's frame, where it was moved, and
+// whether it is in front or behind.
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { label, offsetOf } from "./compose_model.js";
 
-export function Timeline({ layout, base, layer, position, onSeek, onOrder, v }) {
+// `ms(p)` is how long position p plays, `held(p)` whether that is a hold of the scene's own.
+export function Timeline({ layout, base, layer, position, ms, held, onSeek, onOrder, v }) {
   const grid = useRef(null);
   useEffect(() => {
     const now = grid.current && grid.current.querySelector(".tl-base.now");
@@ -28,6 +30,11 @@ export function Timeline({ layout, base, layer, position, onSeek, onOrder, v }) 
              src=${api.compose.baseThumbUrl(layout.base[p], 96, v)} />
         <span class="tl-num">${layout.base[p] + 1}</span>
       </button>`)}
+    </div>
+    <div class="tl-row tl-ms" style=${`grid-template-columns: ${columns}`}>
+      ${positions.map((p) => html`<button key=${p} type="button" class=${"tl-hold" + (held(p) ? " on" : "")}
+        title=${held(p) ? `held: plays ${ms(p)} ms (h doubles it again, shift+h lets it go)` : `plays ${ms(p)} ms (h holds it twice as long)`}
+        onClick=${() => onSeek(p)}>${ms(p)} ms</button>`)}
     </div>
     ${layer && html`
       <div class="tl-row" style=${`grid-template-columns: ${columns}`}>
