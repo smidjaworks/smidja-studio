@@ -43,15 +43,23 @@ export function useRowRender({ rows, apply, onChanged }) {
   const track = useProgress();
   const [coverage, , load] = useAnswer(() => api.generate.coverage(), []);
   const [per, setPer] = useState(2);
-  const [rendering, setRendering] = useState(false);
+  // The prompts (by slot) whose render is in the line. Only those wait: the line queues the
+  // rest behind them, so another row can be sent while one renders.
+  const [inLine, setInLine] = useState(() => new Set());
 
   const states = rowStates(rows, coverage);
-  const todo = states.filter((s) => s.state === "edited" || s.state === "never");
+  const todo = states.filter((s) => (s.state === "edited" || s.state === "never") && !inLine.has(s.slot));
   const ready = Boolean(coverage && coverage.recipe);
 
-  const render = (slots) => {
-    if (slots.length === 0 || rendering) return Promise.resolve();
-    setRendering(true);
+  const render = (asked) => {
+    const slots = asked.filter((slot) => !inLine.has(slot));
+    if (slots.length === 0) return Promise.resolve();
+    const hold = (on) => setInLine((now) => {
+      const next = new Set(now);
+      for (const slot of slots) on ? next.add(slot) : next.delete(slot);
+      return next;
+    });
+    hold(true);
     return apply()
       // A render belongs to the generate stage, which draws its progress in full. Filed under
       // "prompts" it would be taken for the prompt writer's job and hide the list while it ran.
@@ -67,11 +75,12 @@ export function useRowRender({ rows, apply, onChanged }) {
       })
       .catch((e) => e.cancelled || showBanner(e, true))
       .then(() => load())
-      .finally(() => setRendering(false));
+      .finally(() => hold(false));
   };
 
   return {
-    coverage, states, per, setPer, rendering, ready, todo,
+    coverage, states, per, setPer, ready, todo,
+    rendering: (at) => inLine.has(states[at]?.slot),
     renderOne: (at) => render([states[at].slot]),
     renderTodo: () => render(todo.map((s) => s.slot)),
   };
@@ -99,7 +108,7 @@ export function StaleNote({ rr }) {
     <span class="hint rr-per">images each
       <${SelectBox} label="images for each prompt" value=${String(rr.per)} options=${COUNTS.map(String)}
         onChange=${(e) => rr.setPer(Number(e.currentTarget.value))} /></span>
-    <button type="button" class="btn filled small" disabled=${rr.rendering || rr.todo.length === 0}
+    <button type="button" class="btn filled small" disabled=${rr.todo.length === 0}
       onClick=${rr.renderTodo}>render the ${rr.todo.length}</button>
   </div>`;
 }
@@ -111,7 +120,7 @@ export function RowRender({ rr, at }) {
   return html`<span class="row-render">
     <span class=${"render-state " + s.state}>${STATE_TEXT[s.state]}</span>
     <button type="button" class=${"btn small " + (s.state === "current" ? "tonal" : "filled")}
-      disabled=${rr.rendering}
+      disabled=${rr.rendering(at)}
       aria-label=${`render prompt ${at + 1}, ${plural(rr.per, "image")}`}
       onClick=${() => rr.renderOne(at)}>render ×${rr.per}</button>
   </span>`;

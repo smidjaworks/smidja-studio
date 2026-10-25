@@ -70,6 +70,10 @@ written for from pictures; a video pipeline without one takes words written for 
   `prompts.json` in the project's `.asset-workbench/`, another's `tabs/<id>/prompts.json`
   (`prompts_stage.py`), including the picture it was made from. Save records a `prompts` activity
   event. A refine loop belongs to its tab's prompt (`tab` on the session) and runs as that tab's.
+- **While the writer works** the list stays on screen, with the live job under it where added
+  prompts land. A write belongs to the tab it was started in (`tab` on the job, `useJob(stage,
+  {tab})`): another tab's prompts step neither shows it nor waits on it. A row's *render ×N* waits
+  only on its own render; the other rows can be sent while it runs, and the line queues them.
 - **Refine loops run on the server** (`services/refine_runner.py`, steps in `web/refine_steps.py`):
   they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
   to resume (without rendering again) or discard. State is `refine.json`. The page polls
