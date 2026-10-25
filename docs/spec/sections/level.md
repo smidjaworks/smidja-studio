@@ -23,12 +23,42 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   *export to Godot*, which reads
   *● live · Godot* in green while the live link is on, amber when its last write failed), then three
   columns.
-  - Left: **layers** front to back (an eye hides one in the page only; the detail is its scroll, or
-    *no picture*), **tiles** (`+ tile layer`: *ground*, then *platforms*, *decor*, on the area's first
-    tileset, solid; an eye; the detail is its cell count), **sprites** (`+ sprite` opens a `Drawer` listing every slot with a sheet: its first
-    frame, owner, animation, direction, a status chip), **markers** (`+ marker`: *spawn*, then *exit*,
-    then *marker N*, at the camera's centre near the ground). Under the layers, *split a picture into
-    layers…* opens the split dialog (below).
+  - Left: **the list** (`panels/level_list.js`), a `Segmented` of three views with their counts, a
+    bare `TextField` *find* (only rows whose name has it, every group open), a tree of foldable groups
+    in draw order, front first, and a foot.
+    - *layers*: **in front** (layers drawn over the characters), a dashed **play plane** row (how
+      many things and markers; it opens *things*), **tiles**, **behind**, and **tilesets, not drawn**
+      (folded at first). A row: a drag handle, a thumbnail, an eye (hides it in the page only), its
+      name, its scroll (or *no picture*, amber; a tile layer: *empty*, *solid*, *one way*, *none*).
+    - *things*: **props in front** (when there are any), **characters** (sprites of one slot fold into
+      one row, *slime ×3*, opened by a click or by selecting one of them), **props**.
+    - *markers*: every marker, its x, y.
+    - Layers in their group, tile layers and props are dragged by the handle to restack: a layer's
+      depth is rewritten (its background's), a tile layer or prop moves in the level's list. Sprites
+      are restacked with `[` `]` or the menu.
+    - The foot: a `MenuButton` *+ add* (the add menu below, at the camera's centre near the ground)
+      and, in *layers*, *⋯* with *split a picture into layers…* (the split dialog, below).
+    - An empty view says to right-click the level.
+  - **Right-click** (`panels/level_menus.js`, the shared `ContextMenu`; canvas 2026-10-25). On the level
+    itself, *add here · x, y*: *prop…*, *character or NPC…*, *background layer…*, *marker*, *tile
+    layer*, then *move the camera here*. A prop is placed with its bottom middle on the point, a
+    character on its pivot, a marker on the point. On a sprite, a prop or a marker (on the level or
+    its row): *duplicate* (ctrl+d, a tile to the right), *bring forward* (`]`), *send back* (`[`),
+    *flip* (`h`); a prop also *in front of the characters*, *solid: stood on*, *replace the picture…*;
+    then *remove from the level* (del). On a layer row: *show* / *hide*, *move in front of / behind
+    the play plane* (its type becomes overlay, or parallax), *replace the picture…* (or *choose…*); on
+    a tile layer row, *remove the tile layer*.
+  - **Pictures** (`panels/level_picture.js`): *prop…*, *background layer…* and every *replace the
+    picture…* open a `Dialog` with the shared `PicturePicker` (a render of the open project, the
+    library, or disk); *place it* (or a double click) answers it as a library entry
+    (`/levels/picture`). A prop starts at scale 1, or smaller when its picture is over twice
+    `actor_h` tall (so a 1024 px render is not a wall), named after the file. A background layer is a
+    new parallax background of the area at the front of those behind, repeating when narrower than
+    the level. *character or NPC…* opens the `Drawer` of every slot with a sheet (its first frame,
+    owner, animation, direction, a status chip).
+  - **ctrl+K** offers *add a prop…*, *add a character…*, *add a background layer…*, *add a marker*, *add
+    a tile layer* (at the camera's centre) and *split a picture into layers…*, under *in <level>*.
+  - A level with no drawn picture, no tiles and nothing placed says, in its middle, to right-click it.
   - Middle: undo and redo, `Switch`es *grid*, *snap to tiles* (x to half a tile, y to a tile), *animate*
     (every sprite plays its animation, each a little out of step), *edge check* (once there is a tile
     layer), a `Segmented` zoom (fit, 1×, 2×, 4×); while a tile layer is selected, a `Segmented` paint
@@ -37,7 +67,11 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
     the camera's frame dragged along it, arrows step a tile, shift a screen); `KeyHints`.
   - Right: the inspector of what is selected. A **sprite**: its slot (`SelectBox`), name in the game,
     x, y, scale (`NumberField`), flip (`Switch`), a warning when the slot is not approved or has no
-    sheet, *remove from the level*. A **marker**: name, x, y, remove. A **layer**: scroll (blank uses
+    sheet, *remove from the level*. A **prop**: its picture and *replace the picture…*, name in the
+    game, x, y, scale, flip, *drawn* (`Segmented` behind the characters / in front), *solid: stood on*
+    (`Switch`), what it becomes in Godot, *remove from the level*. A **marker**: name, x, y, remove. A
+    **layer**: its picture and *replace* / *choose a picture…*, *in front of the characters*
+    (`Switch`, drawn types only), scroll (blank uses
     the suggested speed), *repeat across* (the background's `tileable`), and while it repeats
     **wraps?**: the right edge beside the left, the mean ΔE down the seam (wraps under 5), and when it
     does not, *strip* (px) and *mend the seam*, which blends that strip at each edge into the
@@ -50,9 +84,11 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
     *remove the tile layer*. **Nothing**: the level's
     numbers (width, height, camera width and height, tile, how tall a character stands).
 - On the level: layers are drawn at the level's height, each shifted for the camera by `cameraX × (1 −
-  scroll)`, so a slow far layer lags; a sprite stands on its pivot at (x, y); markers are yellow
-  pins; the camera is an orange frame. Drag a sprite or a marker to move it; arrows nudge (shift a
-  tile); Del removes; Esc deselects. A sprite whose slot has no sheet, or is gone, is a dashed box.
+  scroll)`, so a slow far layer lags; a sprite stands on its pivot at (x, y), a prop on its bottom
+  middle; markers are yellow pins; the camera is an orange frame. From the back: layers behind, tile
+  layers, props behind, sprites, props in front, layers in front (overlays), markers. Drag a sprite,
+  a prop or a marker to move it; arrows nudge (shift a tile); Del removes; Esc deselects. A sprite
+  whose slot has no sheet, or is gone, and a prop whose picture is gone, are dashed boxes.
 - **Painting** (a tile layer selected): tile layers are drawn over the parallax and under the sprites,
   which go faint and stop taking the pointer. The brush prints the stamp at each cell a drag passes
   (no gaps on a quick drag), the box repeats it over the rectangle dragged, the fill repeats it over
@@ -75,8 +111,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   follows a character run through the level; the parallax moves as in the game. It starts on the
   *spawn* marker (else the first marker, else the left), runs with ← → or A / D, jumps with space, ↑
   or W, attacks with X; Esc goes back to edit (a switch just clicked keeps the keys; a number field
-  being typed in does not). Solid tiles stop it, one-way ones only from above, the level's floor and
-  sides hold it; its box is half a character's height wide and `actor_h` tall, feet on its point.
+  being typed in does not). Solid tiles and solid props (their picture's box) stop it, one-way tiles
+  only from above, the level's floor and sides hold it; its box is half a character's height wide and `actor_h` tall, feet on its point.
   Each state plays the character's slot for it, found by the slot's animation name (idle / stand,
   run / walk, jump / fall, attack / slash / swing / hit) and direction (left, else right or none,
   mirrored); a state with no slot plays idle. The right column: *as* (`SelectBox` of every owner with
@@ -92,21 +128,22 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   named *split layer N*) or *leave out* (where an empty one starts), and *place N layers* links them.
 - **Budget** (`panels/level_budget.js`, *budget* in the head): what the level keeps in memory in the
   game, measured by the server each time the mode opens. The middle: the total against the budget
-  (*fits · n left* or *over by n*), a bar by kind (sprite sheets, backgrounds, tilesets) with a mark
+  (*fits · n left* or *over by n*), a bar by kind (sprite sheets, backgrounds, tilesets, props) with a mark
   where the budget ends when over, and **biggest costs**: each picture with its size and bytes. A
   picture costs four bytes a pixel (Godot keeps a 2D texture whole, no mipmaps); a background counts
-  when drawn, a tileset once for the tile layers using it, a sheet once for the sprites playing it.
+  when drawn, a tileset once for the tile layers using it, a sheet once for the sprites playing it, a
+  prop's picture once for the props showing it.
   The right column: the *budget* (`NumberField`, MB, 1 to 65536, kept with the level, 32 until set)
   and **to save room**: each sheet drawn under half its packed size (its frames' height × the
   sprite's scale against `actor_h`), with what packing it at twice the game size would take.
 - **Undo**: Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) and the two buttons step through the level's changes,
-  up to 100; typing in a field is one step, a drag or a stroke is one. A layer's scroll and repeat are
-  its background's, saved at once, and not undone here.
+  up to 100; typing in a field is one step, a drag or a stroke is one. A layer's scroll, repeat,
+  depth, type and picture are its background's, saved at once, and not undone here.
 
 ## State
 - The level is a catalog row (`levels`, revision 0016, `catalog/db/level.py`): one per area
-  (`area_id` unique, removed with the area), the numbers, and a JSON `doc` of `sprites`, `markers`
-  and `tiles`, read and written whole. A background's `scroll` (nullable, 0 to 4) is a
+  (`area_id` unique, removed with the area), the numbers, and a JSON `doc` of `sprites`, `props`,
+  `markers` and `tiles`, read and written whole. A background's `scroll` (nullable, 0 to 4) is a
   column of `backgrounds` in the same revision. See `docs/spec/catalog.md`.
 - A tile layer keeps `name`, `tileset_id` (a tileset background of the same area; one removed later
   leaves the cells, drawn as nothing, and the next save makes it null), `src` (a tile in the
@@ -117,6 +154,12 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   never on without a folder.
 - A sprite keeps `animation_id`, `name`, `x`, `y`, `scale`, `flip`. A slot removed later leaves the
   sprite where it was, pointing at nothing (a save turns an unknown slot into null; it is not refused).
+- A prop keeps `picture` (a library entry's id), `name`, `x`, `y`, `scale` (0.01 to 20, of the
+  picture's own pixels), `flip`, `front` (drawn over the characters) and `solid` (stood on). At most
+  as many as sprites. A picture removed from the library leaves the prop, drawn as a dashed box and
+  held back from the export. What it draws (`/library/image/<id>`, its size) is read with the level.
+- A layer is in front of the characters when its background's type is *overlay*: moving one in
+  front or behind changes the type (overlay or parallax).
 - **Size in the level.** A sprite is drawn `actor_h / standing height × scale` game pixels per sheet
   pixel: the owner's standing height (catalog › characters; an asset or a character without one uses
   the frame's height) becomes the level's `actor_h`. So sheets drawn at different sizes stand at the
@@ -130,39 +173,44 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   listed, not drawn.
 - The page saves 500 ms after a change (a drag or a stroke saves when let go); a layer's change is
   saved as its background. Zoom, grid, snap, animate, edge check, the paint tool, the stamp, hidden
-  layers, the camera, the undo steps and everything of play (who, run, jump, boxes, slow) are the
+  layers, the list's view, find and folds, the camera, the undo steps and everything of play (who, run, jump, boxes, slow) are the
   page's only, not kept.
 
 ## Routes
 `web/routes/levels.py`, prefix `/levels`: `overview.json` (cards and the presets), `level.json?area=`
 (the area, the level or its defaults with `id` null, layers, sprites with their slots and drawings,
-every slot with a sheet), `POST save` (numbers sent change; `sprites` / `markers` / `tiles` sent replace
+every slot with a sheet, props with their pictures), `POST save` (numbers sent change; `sprites` /
+`props` / `markers` / `tiles` sent replace
 the list; with the live link on, the level is then written and `exported` says what was written or
 the error), `POST new` (area + preset + level), `POST export/plan` (each file's state, what is held
 back; writes nothing), `POST export` (writes, `conflicts` ask / keep / replace; remembers the folder),
 `budget.json?area=` (what the level keeps in memory, biggest first; `budget_mb` goes through `save`),
 `seam.json?background=` (whether its picture wraps), `POST mend` (a new library picture with the edges
 blended, linked to the background), `split.json` (the workflows a split can run), `POST split` (one
-picture through ComfyUI, every saved picture kept as a library entry; places nothing).
-A layer's scroll, and where a split picture goes, go through `/catalog/backgrounds/save`.
+picture through ComfyUI, every saved picture kept as a library entry; places nothing), `POST picture`
+(a render, library entry or file answered as a library entry with its size and a name; places
+nothing). A layer's scroll, depth, type and picture, a new layer, and where a split picture goes, go
+through `/catalog/backgrounds/save`.
 Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
 
 ## Code map
 - `static/panels/levels.js` (place, cards, new-level dialog), `static/panels/level_editor.js` (editor,
-  inspectors, slot drawer, undo), `static/panels/level_canvas.js` (`LevelCanvas`, `ScreenStrip`,
-  `spriteScale`, `spriteRect`, painting), `static/panels/level_tiles.js` (`useTileset`, `seams`, the
+  inspectors, slot drawer, undo, the menus' actions, restacking, ctrl+K), `static/panels/level_list.js`
+  (`LevelList`), `static/panels/level_menus.js` (`addItems`, `levelMenu`, `thingMenu`, `layerMenu`),
+  `static/panels/level_picture.js` (`LevelPictureDialog`), `static/panels/level_canvas.js`
+  (`LevelCanvas`, `ScreenStrip`, `spriteScale`, `spriteRect`, `propRect`, painting), `static/panels/level_tiles.js` (`useTileset`, `seams`, the
   paint tools `stampAt` / `boxOf` / `fillFrom` / `eraseAt`, `TileLayerCanvas`, `TilePalette`),
   `static/panels/level_export.js` (`LevelExportDialog`, `exportFolder`), `static/panels/level_play.js`
   (`usePlay`, `slotFor`, `playable`, `findings`, `PlayPanel`), `static/panels/level_budget.js`
   (`useBudget`, `BudgetMain`, `BudgetPanel`), `static/panels/level_split.js` (`LevelSplitDialog`,
   `placements`), `SeamCheck` in `level_editor.js`, `static/lib/api.js`
   (`levels`), `IconLevel`
-- `services/levels.py` (`drawing`, `slot_info`, `layers`, `view`, `overview`),
+- `services/levels.py` (`drawing`, `picture`, `slot_info`, `layers`, `view`, `overview`),
   `services/level_export.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`),
   `services/level_budget.py` (`budget`), `services/level_layers.py` (`seam`, `mended`, `split`,
   `keep`, `folder_for`, `cover`), and in
   sprite-packer `godot_scene.py` (`godot_level_scene`, `godot_tileset`, `tile_map_data`), `catalog/repository/
-  catalog.py` (`level`, `save_level`, `_level_tiles`), `catalog/db/level.py`, migration `0016_levels.py`
+  catalog.py` (`level`, `save_level`, `_level_props`, `_level_tiles`), `catalog/db/level.py`, migration `0016_levels.py`
 - Tests: `tests/catalog/test_levels.py` (routes, defaults, lists kept and replaced, removed slot and
   area, tile layers and their refusals, refusals, drawing from an atlas),
   `tests/catalog/test_level_export.py` (plan, write, the scene's nodes, changed files kept or
@@ -189,7 +237,10 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   skips dot-files). Godot 4.3+ nodes only: `Parallax2D` (a `Sprite2D` scaled to the level's height,
   `repeat_size` when the background repeats), `TileMapLayer` (scaled tile / src) with a `TileSet` per
   layer (square shapes on solid tiles, `one_way` for one-way), `AnimatedSprite2D` (offset so the pivot
-  is on the node, mirrored when flipped), `Marker2D`, a `Camera2D` held to the level. Only approved
+  is on the node, mirrored when flipped), a prop's `Sprite2D` (its picture under `props/`, offset
+  so its bottom middle is on the node; in a `StaticBody2D` with a `RectangleShape2D` round it when
+  solid; after the sprites when in front), `Marker2D`, a `Camera2D` held to the level. An overlay's
+  `Parallax2D` comes after the sprites and props. Only approved
   slots go. A changed file is never overwritten without *replace*; L8's *add mine as _2* became
   *keep Godot's*. Not built from L8: *open in Godot*, packing per budget, a Tiled `.tmx`, writing
   when a slot the level uses is approved in the catalog (only the level's own saves write).
@@ -209,5 +260,16 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   half a picture round), which meets by construction but shows a little of the middle in the strip.
   Made pictures go to the library's folder under `levels/<area>/` (the workbench home's when no library
   folder is set), each a new entry linked to the one it came from (`made from`, op *split* / *mend*).
+- Free placement (canvas 2026-10-25, https://claude.ai/artifact/VnZRnXvUtsNVufPAbnYnUs). The user
+  found the editor catalog-first (layers only from catalog › Backgrounds, *+ sprite* often empty, the
+  split button looking like the page's purpose) and asked for adding things where you click, like a
+  level designer, Godot or ComfyUI, simplified. Built: boards 1-6 (the right-click add menu, the
+  thing menu, the PicturePicker dialog, ctrl+K, a placed prop with its inspector, the empty level) and
+  the list LD (a mix of LB's views and LC's tree). ctrl+K offers the add actions, not a search of
+  every picture to place as board 4 drew. Props are new: a library picture placed as it is, in the
+  level's doc (no migration), a `Sprite2D` in Godot (in a `StaticBody2D` with a box when solid,
+  after the sprites when in front); an overlay background is drawn and exported over the sprites.
+  Not built: a character without a sheet placed as its picture (the drawer still lists only slots
+  with a sheet), multi-select, scale handles on the level, dragging sprites in the list.
 - Not yet: patrol paths, a placed catalog Scene, the layer's *variant* field of L3. The layers-apart,
   scroll and seams views of L3 are not built; the eye, the strip and the wraps check stand in for them.

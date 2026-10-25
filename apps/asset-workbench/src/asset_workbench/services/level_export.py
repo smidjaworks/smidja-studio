@@ -2,9 +2,11 @@
 
 Under the game's folder (the one holding ``project.godot``), a level lives in a folder of its own::
 
-    levels/<level>/<level>.tscn              Parallax2D layers, TileMapLayers, AnimatedSprite2Ds,
-                                             Marker2Ds and a Camera2D held inside the level
+    levels/<level>/<level>.tscn              Parallax2D layers, TileMapLayers, Sprite2D props (in a
+                                             StaticBody2D when solid), AnimatedSprite2Ds, Marker2Ds
+                                             and a Camera2D held inside the level
     levels/<level>/backgrounds/<layer>.png   the drawn backgrounds, back to front
+    levels/<level>/props/<prop>.png          the props' pictures, one file per picture
     levels/<level>/tiles/<layer>.png, .tres  a tile layer's tileset and its TileSet
     levels/<level>/sprites/<sheet>.png, .tres  an approved slot's sheet and its SpriteFrames
     levels/<level>/.workbench.json           what was written here, by hash
@@ -17,7 +19,7 @@ bytes are there), an *update* (what is there is what the workbench wrote last ti
 Godot skips the dot-file, so the ledger stays out of the game.
 
 A sprite whose slot is not approved, has no sheet or is gone is held back and said so, as is a layer
-without a picture.
+or a prop without a picture.
 """
 
 from __future__ import annotations
@@ -139,7 +141,7 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
         parallax.append({
             "name": layer["name"], "texture": "res://" + copy("backgrounds", layer["name"], path),
             "scroll": layer["suggested"] if layer["scroll"] is None else layer["scroll"],
-            "width": w, "scale": level["h"] / h, "repeat": layer["tileable"],
+            "width": w, "scale": level["h"] / h, "repeat": layer["tileable"], "front": layer["front"],
         })
 
     tiles = []
@@ -206,10 +208,24 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
             "offset": [-ox if sprite["flip"] else ox, first["sh"] / 2 - first["pivot"][1]],
         })
 
+    props = []
+    for prop in level.get("props") or []:
+        label = prop.get("name") or "prop"
+        entry = entry_of(prop["picture"]) if prop.get("picture") else None
+        path = Path(entry["file"]) if entry and entry.get("file") else None
+        if path is None or not path.is_file():
+            held.append({"name": label, "why": "its picture is gone"})
+            continue
+        w, h = _size(path)
+        props.append({
+            "name": label, "texture": "res://" + copy("props", label, path), "x": prop["x"], "y": prop["y"],
+            "w": w, "h": h, "scale": prop["scale"], "flip": prop["flip"], "front": prop["front"], "solid": prop["solid"],
+        })
+
     scene = f"{base}/{name}.tscn"
     files[scene] = godot_level_scene({
         "name": area["name"], "size": [level["w"], level["h"]], "parallax": parallax, "tiles": tiles,
-        "sprites": sprites, "markers": level["markers"],
+        "sprites": sprites, "props": props, "markers": level["markers"],
     }).encode()
     return scene, files, held
 

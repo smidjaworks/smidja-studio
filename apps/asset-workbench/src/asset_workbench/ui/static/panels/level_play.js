@@ -1,8 +1,8 @@
 "use strict";
 
 // Play mode: a character run through the level in the page. It starts on the spawn marker, runs
-// (arrows or A / D), jumps (space, up or W) and attacks (X); the tiles marked solid stop it (one-way
-// ones only from above), the level's floor and sides hold it, and the camera follows, so the parallax
+// (arrows or A / D), jumps (space, up or W) and attacks (X); the tiles marked solid and the solid props
+// stop it (one-way tiles only from above), the level's floor and sides hold it, and the camera follows, so the parallax
 // moves as it will in the game. Each state plays the character's slot for it -- idle, run (or walk),
 // jump, attack -- and a missing one falls back to idle, which the findings say. Nothing is saved.
 //
@@ -10,6 +10,7 @@
 // as wide as half a character's height and as tall as `actor_h`, its feet on (x, y).
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { propRect } from "./level_canvas.js";
 import { html } from "../lib/html.js";
 import { clamp, plural } from "../lib/format.js";
 import { useKeys } from "../lib/keys.js";
@@ -98,8 +99,11 @@ export function usePlay({ on, level, run, jump, slow, onExit }) {
     const halfW = Math.max(4, level.actor_h / 4);
     const tall = level.actor_h;
     const hits = (x, y, set) => set.has(`${Math.floor(x / t)},${Math.floor(y / t)}`);
-    // Whether the box with feet at (x, y) overlaps a solid cell.
+    const boxes = (level.props || []).filter((p) => p.solid && p.draw).map(propRect);
+    const across = (x, r) => x + halfW > r.left && x - halfW < r.left + r.width;
+    // Whether the box with feet at (x, y) overlaps a solid cell or a solid prop.
     const blocked = (x, y) => {
+      if (boxes.some((r) => across(x, r) && y > r.top + 0.01 && y - tall < r.top + r.height)) return true;
       for (let cy = Math.floor((y - tall + 1) / t); cy <= Math.floor((y - 1) / t); cy++) {
         for (let cx = Math.floor((x - halfW) / t); cx <= Math.floor((x + halfW - 1) / t); cx++) if (solid.has(`${cx},${cy}`)) return true;
       }
@@ -128,7 +132,9 @@ export function usePlay({ on, level, run, jump, slow, onExit }) {
         const row = Math.floor(ny / t);
         const wasAbove = b.y <= row * t + 0.01;
         const under = [b.x - halfW + 1, b.x, b.x + halfW - 1].some((fx) => hits(fx, ny, solid) || (wasAbove && hits(fx, ny, oneWay)));
-        if (under) { ny = row * t; b.vy = 0; b.ground = true; }
+        const prop = boxes.find((r) => across(b.x, r) && b.y <= r.top + 0.01 && ny >= r.top);
+        if (prop && (!under || prop.top < row * t)) { ny = prop.top; b.vy = 0; b.ground = true; }
+        else if (under) { ny = row * t; b.vy = 0; b.ground = true; }
       } else if (b.vy < 0 && blocked(b.x, ny)) {
         ny = (Math.floor((ny - tall) / t) + 1) * t + tall;
         b.vy = 0;

@@ -233,6 +233,20 @@ class LevelSpriteBody(BaseModel):
     flip: bool = False
 
 
+class LevelPropBody(BaseModel):
+    # A library picture placed as it is (a crate, a tree); null keeps a prop whose picture went.
+    picture: str | None = None
+    name: str = ""
+    x: int = 0
+    y: int = 0
+    scale: float = 1.0
+    flip: bool = False
+    # Drawn over the characters rather than behind them.
+    front: bool = False
+    # Stood on in play and in the game (a StaticBody2D round it in Godot).
+    solid: bool = False
+
+
 class LevelMarkerBody(BaseModel):
     name: str
     x: int = 0
@@ -264,6 +278,7 @@ class LevelBody(BaseModel):
     actor_h: int | None = None
     # Sent, the list is replaced; left out, it is kept.
     sprites: list[LevelSpriteBody] | None = None
+    props: list[LevelPropBody] | None = None
     markers: list[LevelMarkerBody] | None = None
     tiles: list[LevelTileLayerBody] | None = None
     export: LevelExportBody | None = None
@@ -289,6 +304,15 @@ class LevelSplitBody(BaseModel):
 
     area_id: str
     workflow: str
+    render_id: str | None = None
+    library_id: str | None = None
+    upload: LevelUpload | None = None
+
+
+class LevelPictureBody(BaseModel):
+    """A picture to place in a level (a prop, a background layer): a render, a library entry or a dropped file."""
+
+    area_id: str
     render_id: str | None = None
     library_id: str | None = None
     upload: LevelUpload | None = None

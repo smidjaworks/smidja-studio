@@ -163,7 +163,7 @@ A **level** is an area drawn as a level of the game (the levels place,
 [sections/level.md](sections/level.md)): one row per area at most, with the level's size, the
 game camera, the tile size and how tall a character stands (`actor_h`), all in game pixels, and a
 JSON document of the sprites placed in it (each a slot, by `animation_id`, never a copy), its
-markers and its tile layers. A background's `scroll` is how fast that parallax layer moves with
+props (each a library picture, by its id), its markers and its tile layers. A background's `scroll` is how fast that parallax layer moves with
 the camera (1 with the ground, 0 not at all), null until set.
 
 ### Asset type and asset
@@ -392,7 +392,7 @@ scene), in `catalog/db/scene.py`. All three are in `TABLES`, so a dump carries t
 
 `backgrounds` gains `scroll` (`FLOAT`, nullable). `levels` (unique `area_id`, cascading with the
 area) holds `w`, `h`, `view_w`, `view_h`, `tile`, `actor_h` and `doc` (`TEXT`, JSON:
-`{sprites, markers, tiles, export}`), in `catalog/db/level.py`; it is in `TABLES`, so a dump carries it.
+`{sprites, props, markers, tiles, export}`; `props` came later, read as empty when missing), in `catalog/db/level.py`; it is in `TABLES`, so a dump carries it.
 Nothing queries inside `doc`: the levels place reads and writes it whole. A sprite whose slot is
 removed keeps its place with `animation_id` null (a save turns an unknown slot into null).
 

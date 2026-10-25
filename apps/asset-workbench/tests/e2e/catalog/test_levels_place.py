@@ -1,5 +1,5 @@
 """The levels place in the real page: a level made from the rail, opened, given a sprite from a
-slot with a sheet and a marker, and both kept."""
+slot with a sheet and a marker, and both kept; things added with a right click where it was pressed."""
 
 from __future__ import annotations
 
@@ -11,6 +11,12 @@ from e2e.catalog.test_catalog_sheets import built
 
 def saved_level(workbench, area_id):
     return get_json(workbench.base, f"/levels/level.json?area={area_id}")["level"]
+
+
+def add(page, what):
+    """Adds through the list's + add, at the camera's centre."""
+    page.locator(".lv-list-foot").get_by_role("button", name="+ add").click()
+    page.get_by_role("menuitem", name=what).click()
 
 
 def test_a_level_is_made_opened_and_given_a_sprite_and_a_marker(workbench, page):
@@ -25,13 +31,13 @@ def test_a_level_is_made_opened_and_given_a_sprite_and_a_marker(workbench, page)
     expect(page.locator(".lv-title")).to_have_text("Whispering Woods 1-1")
     area_id = get_json(workbench.base, "/catalog.json")["areas"][0]["id"]
     # The preset made the area's backgrounds, listed as its layers.
-    expect(page.locator(".lv-sec").first.locator(".lv-row")).not_to_have_count(0)
+    expect(page.locator(".lv-tree .lv-row")).not_to_have_count(0)
 
-    page.get_by_role("button", name="sprite").click()
+    add(page, "character or NPC…")
     page.locator(".lv-slot").filter(has_text="Moss Imp").click()
     expect(page.locator(".lv-sprite")).to_have_count(1)
     expect(page.locator(".lv-sprite > span")).to_have_count(1)  # drawn from the sheet, not a box
-    page.get_by_role("button", name="marker").click()
+    add(page, "marker")
     expect(page.locator(".lv-marker")).to_have_text("spawn")
     expect(page.locator(".lv-saved")).to_have_text("saved")
 
@@ -78,7 +84,7 @@ def test_a_tile_layer_is_painted_from_the_areas_tileset_filled_and_undone(workbe
     })
     page.goto(workbench.base + f"/#/levels?level={area_id}")
 
-    page.get_by_role("button", name="tile layer").click()
+    add(page, "tile layer")
     palette = page.get_by_role("grid", name="tileset")
     expect(palette).to_be_visible()
     box = palette.bounding_box()
@@ -135,7 +141,7 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(workb
     dialog.get_by_text("write every save into the game").click()
     expect(page.locator(".lv-head").get_by_role("button", name="● live · Godot")).to_be_visible()
     dialog.get_by_role("button", name="cancel").click()
-    page.get_by_role("button", name="marker").click()
+    add(page, "marker")
     expect(page.locator(".lv-saved")).to_have_text("saved")
     page.wait_for_timeout(800)
     assert 'name="Exit" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(encoding="utf-8")
@@ -221,7 +227,8 @@ def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(wo
     post_json(workbench.base, "/catalog/backgrounds/save", {"area_id": area_id, "name": "far hills", "type": "parallax"})
     page.goto(workbench.base + f"/#/levels?level={area_id}")
 
-    page.get_by_role("button", name="split a picture into layers…").click()
+    page.locator(".lv-list-foot").get_by_role("button", name="⋯").click()
+    page.get_by_role("menuitem", name="split a picture into layers…").click()
     dialog = page.get_by_role("dialog", name="split a picture into layers")
     dialog.locator(".ptile-pick").first.click()
     dialog.get_by_role("button", name="use this picture").click()
@@ -245,3 +252,51 @@ def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(wo
     expect(page.locator(".lv-inspect").get_by_label("repeat across")).to_be_checked()
     after = next(b for b in get_json(workbench.base, "/catalog.json")["backgrounds"] if b["name"] == "far hills")
     assert after["source"]["ref"] != backgrounds["far hills"]["source"]["ref"]
+
+
+def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on_the_prop(workbench, page):
+    from conftest import render
+
+    render(workbench, count=1)
+    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32})
+    area_id = made["area_id"]
+    page.goto(workbench.base + f"/#/levels?level={area_id}")
+    expect(page.locator(".lv-empty")).to_be_visible()
+    page.get_by_role("group", name="zoom").get_by_role("button", name="1×").click()
+    stage = page.locator(".lv-stage").bounding_box()
+
+    page.mouse.click(stage["x"] + 200, stage["y"] + 100, button="right")
+    menu = page.get_by_role("menu", name="add to the level")
+    expect(menu).to_contain_text("add here · 200, 100")
+    menu.get_by_role("menuitem", name="marker").click()
+    expect(page.locator(".lv-marker")).to_have_text("spawn")
+    expect(page.get_by_role("group", name="show").get_by_role("button", name="markers 1")).to_have_attribute("aria-pressed", "true")
+
+    # A prop: a render chosen in the picker, kept in the library and stood where the menu opened.
+    page.mouse.click(stage["x"] + 300, stage["y"] + 280, button="right")
+    page.get_by_role("menuitem", name="prop…").click()
+    dialog = page.get_by_role("dialog", name="a picture for a prop")
+    dialog.locator(".ptile-pick").first.click()
+    dialog.get_by_role("button", name="place it").click()
+    expect(dialog).to_be_hidden()
+    expect(page.locator(".lv-prop")).to_have_count(1)
+    expect(page.locator(".lv-empty")).to_have_count(0)
+    expect(page.locator(".lv-saved")).to_have_text("saved")
+    page.wait_for_timeout(700)
+    level = saved_level(workbench, area_id)
+    assert [m["x"] for m in level["markers"]] == [200] and level["markers"][0]["y"] == 100
+    prop = level["props"][0]
+    assert (prop["x"], prop["y"]) == (300, 280) and prop["front"] is False
+    assert prop["picture"] in {e["id"] for e in get_json(workbench.base, "/library.json")["entries"]}
+
+    # Its own menu: in front of the characters, then a copy with ctrl+d.
+    box = page.locator(".lv-prop").bounding_box()
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, button="right")
+    page.get_by_role("menuitem", name="in front of the characters").click()
+    expect(page.locator(".lv-tree")).to_contain_text("props in front")
+    page.keyboard.press("Control+d")
+    expect(page.locator(".lv-prop")).to_have_count(2)
+    expect(page.locator(".lv-saved")).to_have_text("saved")
+    page.wait_for_timeout(700)
+    props = saved_level(workbench, area_id)["props"]
+    assert [p["front"] for p in props] == [True, True] and props[1]["x"] == 332

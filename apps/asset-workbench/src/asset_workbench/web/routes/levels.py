@@ -15,7 +15,7 @@ from pathlib import Path
 from comfy_batch import load_workflow, media_of
 from fastapi import APIRouter, Depends
 
-from ...catalog.models import LevelBody, LevelMendBody, LevelSplitBody, LevelWriteBody, NewLevelBody
+from ...catalog.models import LevelBody, LevelMendBody, LevelPictureBody, LevelSplitBody, LevelWriteBody, NewLevelBody
 from ...catalog.repository import CatalogRepository
 from ...services import level_budget, level_export, level_layers, levels
 from ...services.catalog_database import CatalogDatabase
@@ -194,10 +194,10 @@ def split_state(comfy: ComfyService = Depends(get_comfy), registry: Registry = D
     return {"workflows": [{"ref": w["ref"], "name": w["name"], "scope": w["scope"]} for w in _workflows(comfy, registry)]}
 
 
-def _split_picture(body: LevelSplitBody, registry: Registry, gallery: GalleryService) -> tuple[bytes, str, str | None]:
+def _split_picture(body: LevelSplitBody | LevelPictureBody, registry: Registry, gallery: GalleryService) -> tuple[bytes, str, str | None]:
     """The picture's bytes, a file name for ComfyUI, and the library entry it is (None for a render or a file)."""
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
-        raise ValueError("choose one picture to split")
+        raise ValueError("choose one picture")
     if body.upload is not None:
         try:
             data = base64.b64decode(body.upload.data, validate=True)
@@ -260,6 +260,37 @@ def split(
                                   params={"workflow": body.workflow}, parent_id=parent_id, op="split", game=game)
         layers.append({"entry_id": entry["id"], "w": img.width, "h": img.height, "cover": level_layers.cover(img)})
     return {"workflow": body.workflow, "layers": layers}
+
+
+@router.post("/picture")
+def picture(
+    body: LevelPictureBody,
+    home: Path = Depends(get_home),
+    db: CatalogDatabase = Depends(get_catalog_db),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+    settings: SettingsService = Depends(get_settings),
+) -> dict:
+    """A picture to place in the level (a prop, a background layer) as a library entry: a library
+    entry stays the one it is; a render or a dropped file is kept as a new one, beside the level's
+    split and mended pictures. Places nothing: the page saves the prop or the background."""
+    area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
+    if area is None:
+        raise KeyError(f"no area {body.area_id}")
+    data, _, entry_id = _split_picture(body, registry, gallery)
+    img = level_layers.opened(data)
+    if entry_id is None:
+        studio = registry.active()
+        name = Path(body.upload.name).stem if body.upload is not None else f"{area['name']} picture"
+        entry = level_layers.keep(gallery, level_layers.folder_for(settings.library_root(), home, area["id"]), img,
+                                  label=name, params={"from": "render" if body.render_id else "disk"},
+                                  game=studio.folder if studio else None)
+        entry_id = entry["id"]
+        label = name
+    else:
+        label = Path((gallery.entry(entry_id) or {}).get("file") or "picture").stem
+    # A name to start the prop or the layer with: the file's, without the id keep() added.
+    return {"entry_id": entry_id, "w": img.width, "h": img.height, "name": label[:64]}
 
 
 @router.post("/new")

@@ -1,7 +1,7 @@
 "use strict";
 
-// Budget mode: what the level loads in memory (each background, tileset and sprite sheet at four
-// bytes a pixel, a sheet shared by several sprites once), against the level's budget. The middle
+// Budget mode: what the level loads in memory (each background, tileset, prop picture and sprite
+// sheet at four bytes a pixel, a sheet or picture used several times once), against the level's budget. The middle
 // shows the total, a bar by kind and the biggest costs; the right column sets the budget and says
 // where room can be saved (a sheet packed far bigger than the game draws it). The server measures
 // (services/level_budget.py) each time the mode opens; the budget itself is the page's level's, so a
@@ -14,7 +14,7 @@ import { NumberField } from "../ui/components.js";
 import { Loading } from "../ui/empty.js";
 import { useAnswer } from "../lib/hooks.js";
 
-const KINDS = [["sheet", "sprite sheets"], ["background", "backgrounds"], ["tileset", "tilesets"]];
+const KINDS = [["sheet", "sprite sheets"], ["prop", "props"], ["background", "backgrounds"], ["tileset", "tilesets"]];
 const MB = 1024 * 1024;
 
 export function useBudget(areaId, on, onError) {

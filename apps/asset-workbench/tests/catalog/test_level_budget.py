@@ -46,3 +46,9 @@ def test_the_budget_counts_each_picture_once_and_says_what_a_smaller_sheet_would
     assert get_json(workbench.base, f"/levels/budget.json?area={area}")["left"] < 0
     status, refused = post_json(workbench.base, "/levels/save", {"area_id": area, "budget_mb": 0})
     assert status == 400 and "budget_mb is between" in json.dumps(refused)
+
+    # A prop's picture counts once, however many props show it.
+    post_json(workbench.base, "/levels/save", {"area_id": area, "props": [
+        {"picture": sky["id"], "name": "rock", "x": 10, "y": 300}, {"picture": sky["id"], "name": "rock 2", "x": 90, "y": 300, "scale": 0.5}]})
+    props = [i for i in get_json(workbench.base, f"/levels/budget.json?area={area}")["items"] if i["kind"] == "prop"]
+    assert len(props) == 1 and props[0]["uses"] == ["rock", "rock 2"] and props[0]["bytes"] == 480 * 270 * 4

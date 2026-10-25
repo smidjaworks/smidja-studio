@@ -1,8 +1,8 @@
 """What a level loads, in memory: each picture the game keeps for it, against the level's budget.
 
 A 2D texture sits in memory as it is drawn, four bytes a pixel (Godot's lossless import keeps the
-pixels whole; there are no mipmaps for 2D): a background, a tileset, and each sprite sheet the
-level's sprites play. A sheet used by several sprites is loaded once. A sheet drawn much smaller in
+pixels whole; there are no mipmaps for 2D): a background, a tileset, a prop's picture, and each sprite
+sheet the level's sprites play. A sheet or a picture used several times is loaded once. A sheet drawn much smaller in
 the game than it is packed (``actor_h`` over the owner's standing height, times the sprite's scale)
 says what packing it at twice that size would take.
 """
@@ -72,6 +72,18 @@ def budget(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[dict
         held["uses"].append(sprite.get("name") or info["owner"])
         held["game_scale"] = max(held["game_scale"], scale)
     items += sheets.values()
+    pictures: dict[str, dict] = {}
+    for prop in level.get("props") or []:
+        ref = prop.get("picture")
+        if not ref:
+            continue
+        if ref not in pictures:
+            drawn = levels.picture(ref, entry_of)
+            if drawn is None:
+                continue
+            pictures[ref] = {"kind": "prop", "name": prop.get("name") or "prop", "w": drawn["w"], "h": drawn["h"], "uses": []}
+        pictures[ref]["uses"].append(prop.get("name") or "prop")
+    items += pictures.values()
     for item in items:
         item["bytes"] = item["w"] * item["h"] * 4
         scale = item.get("game_scale")

@@ -741,7 +741,7 @@ class CatalogRepository:
             doc = json.loads(data.pop("doc") or "{}")
         except ValueError:
             doc = {}
-        for key in ("sprites", "markers", "tiles"):
+        for key in ("sprites", "props", "markers", "tiles"):
             data[key] = doc.get(key) or []
         data["export"] = {"folder": "", "live": False, **(doc.get("export") or {})}
         data["budget_mb"] = int(doc.get("budget_mb") or LEVEL_BUDGET_MB)
@@ -776,6 +776,8 @@ class CatalogRepository:
             doc = {}
         if data.get("sprites") is not None:
             doc["sprites"] = self._level_sprites(data["sprites"])
+        if data.get("props") is not None:
+            doc["props"] = self._level_props(data["props"])
         if data.get("markers") is not None:
             doc["markers"] = self._level_markers(data["markers"])
         if data.get("tiles") is not None:
@@ -818,6 +820,30 @@ class CatalogRepository:
             out.append({
                 "animation_id": slot, "name": " ".join(str(sprite.get("name") or "").split())[:64],
                 "x": x, "y": y, "scale": scale, "flip": bool(sprite.get("flip")),
+            })
+        return out
+
+    def _level_props(self, props) -> list[dict]:
+        """Props as kept: a library entry's id (not checked here: the library is not the catalog's), where,
+        how big, and whether they stand in front of the characters and are stood on."""
+        if len(props) > LEVEL_MAX_ITEMS:
+            raise ValueError(f"a level holds at most {LEVEL_MAX_ITEMS} props")
+        out = []
+        for prop in props:
+            picture = str(prop.get("picture") or "").strip() or None
+            if picture is not None and len(picture) > 64:
+                raise ValueError("a prop's picture is a library entry's id")
+            try:
+                scale = float(1 if prop.get("scale") is None else prop["scale"])
+                x, y = int(prop.get("x") or 0), int(prop.get("y") or 0)
+            except (TypeError, ValueError):
+                raise ValueError("a prop's x and y are whole numbers, its scale a number") from None
+            if not 0.01 <= scale <= 20:
+                raise ValueError("a prop's scale is between 0.01 and 20")
+            out.append({
+                "picture": picture, "name": " ".join(str(prop.get("name") or "").split())[:64],
+                "x": x, "y": y, "scale": scale, "flip": bool(prop.get("flip")),
+                "front": bool(prop.get("front")), "solid": bool(prop.get("solid")),
             })
         return out
 

@@ -1,28 +1,35 @@
 "use strict";
 
-// One level, edited: its layers (the area's backgrounds, back to front), the sprites placed in it
-// and its markers down the left; the level in the middle, with the camera's strip under it; what is
-// selected on the right, or the level's own numbers when nothing is. Every change is saved a moment
-// after it is made: the level through /levels/save, a layer's scroll and repeat as that background.
-// A sprite is a slot of the catalog; "+ sprite" lists every slot that has a sheet. Selecting a tile
-// layer turns the pointer into its paint tool (panels/level_tiles.js). Ctrl+Z steps back through the
-// level's changes (not a layer's, which are its background's). *Play* runs a character through the
-// level instead (panels/level_play.js); nothing is changed while playing. *Budget* weighs what it
-// loads in memory (panels/level_budget.js). A layer that repeats is checked for a seam and can be
-// mended; a picture can be split into layers through ComfyUI (panels/level_split.js).
+// One level, edited: what is in it down the left (panels/level_list.js: its layers, the things placed
+// in it, its markers); the level in the middle, with the camera's strip under it; what is selected on
+// the right, or the level's own numbers when nothing is. Every change is saved a moment after it is
+// made: the level through /levels/save, a layer's scroll, repeat, depth and picture as that background.
+// A right click on the level adds a prop, a character, a background layer, a marker or a tile layer
+// where it was pressed; on a thing or a row it acts on that (panels/level_menus.js, canvas 2026-10-25).
+// A prop or a layer's picture is chosen with the shared PicturePicker (panels/level_picture.js); a
+// character is a slot of the catalog, listed when it has a sheet. Selecting a tile layer turns the
+// pointer into its paint tool (panels/level_tiles.js). Ctrl+Z steps back through the level's changes
+// (not a layer's, which are its background's). *Play* runs a character through the level instead
+// (panels/level_play.js); nothing is changed while playing. *Budget* weighs what it loads in memory
+// (panels/level_budget.js). A layer that repeats is checked for a seam and can be mended; a picture
+// can be split into layers through ComfyUI (panels/level_split.js), from the list's ⋯.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { plural } from "../lib/format.js";
 import { useAnswer, useDebounced } from "../lib/hooks.js";
+import { useCommands } from "../lib/commands.js";
 import { useKeys } from "../lib/keys.js";
 import { useBanner } from "../ui/banner.js";
-import { KeyHints, NumberField, Segmented, SelectBox, Switch, TextField } from "../ui/components.js";
+import { ContextMenu, KeyHints, NumberField, Segmented, SelectBox, Switch, TextField } from "../ui/components.js";
 import { Drawer } from "../ui/drawer.js";
-import { IconChevronLeft, IconPlus, IconRedo, IconUndo } from "../ui/icons.js";
+import { IconChevronLeft, IconRedo, IconUndo } from "../ui/icons.js";
 import { Loading } from "../ui/empty.js";
 import * as api from "../lib/api.js";
 import { LevelCanvas, ScreenStrip } from "./level_canvas.js";
+import { LevelList } from "./level_list.js";
+import { addItems, layerMenu, levelMenu, thingMenu } from "./level_menus.js";
+import { LevelPictureDialog } from "./level_picture.js";
 import { LevelExportDialog } from "./level_export.js";
 import { PlayPanel, findings, playable, slotFor, usePlay } from "./level_play.js";
 import { BudgetMain, BudgetPanel, useBudget } from "./level_budget.js";
@@ -37,6 +44,8 @@ const STATUS_WORDS = { approved: "approved", needs_review: "review", in_progress
 const slotLabel = (s) => `${s.owner} · ${s.animation}${s.direction ? ` · ${s.direction}` : ""}`;
 const plain = (sprites) => sprites.map(({ slot, ...kept }) => kept);
 const HISTORY = 100;
+// What is placed on the level and moved, nudged, duplicated or removed by key.
+const THINGS = new Set(["sprite", "prop", "marker"]);
 // Changes closer together than this are one step back.
 const MERGE_MS = 800;
 const tileName = (taken) => ["ground", "platforms", "decor"].find((n) => !taken.has(n)) || `tiles ${taken.size + 1}`;
@@ -56,20 +65,29 @@ function useFitZoom(ref, width) {
   return fit;
 }
 
-function Row({ on, label, detail, hidden, onToggle, onClick }) {
-  return html`<div class=${"lv-row" + (on ? " on" : "")}>
-    ${onToggle && html`<button type="button" class=${"lv-eye" + (hidden ? " off" : "")} aria-pressed=${!hidden}
-      aria-label=${`${hidden ? "show" : "hide"} ${label}`} title=${hidden ? "show" : "hide"} onClick=${onToggle}></button>`}
-    <button type="button" class="lv-row-name" onClick=${onClick}>${label}</button>
-    ${detail && html`<span class="lv-row-detail">${detail}</span>`}
-  </div>`;
-}
+const PICTURE_TITLES = {
+  prop: ["a picture for a prop", "add a prop"],
+  layer: ["a picture for a background layer", "add a layer"],
+  replace: ["another picture for the prop", "replace"],
+  "layer-picture": ["a picture for the layer", "replace"],
+};
+
+// A prop's first scale: as tall as a character stands at most, so a 1024 px render is not a wall.
+const propScale = (h, actorH) => (h > actorH * 2 ? Math.max(0.01, Math.round((actorH * 2 / h) * 100) / 100) : 1);
+
+// Moves the item at `from` to `to` in a copy of `list`.
+const moved = (list, from, to) => {
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+};
 
 function SlotDrawer({ slots, onPick, onClose }) {
-  return html`<${Drawer} title="add a sprite" hint="every slot of the catalog that has a sheet; it stays a pointer to the slot"
-    label="add a sprite" onClose=${onClose}>
+  return html`<${Drawer} title="add a character or NPC" hint="every slot of the catalog that has a sheet; it stays a pointer to the slot"
+    label="add a character" onClose=${onClose}>
     ${slots.length === 0
-      ? html`<p class="hint">No slot has a sheet yet. A pack or animate save of a slot's frame set gives it one, or assign a
+      ? html`<p class="hint">No character has a sheet yet. A pack or animate save of a slot's frame set gives it one, or assign a
           library sheet to it in the catalog.</p>`
       : html`<div class="lv-slots">${slots.map((s) => html`<button type="button" key=${s.id} class="lv-slot" onClick=${() => onPick(s)}>
           <span class="lv-slot-pic">${s.draw && html`<${SlotPicture} slot=${s} />`}</span>
@@ -125,6 +143,35 @@ function MarkerInspector({ marker, onChange, onRemove }) {
   </div>`;
 }
 
+function PropInspector({ prop, onChange, onReplace, onRemove }) {
+  const num = (key) => (e) => { const n = typed(e.currentTarget.value); if (n !== null) onChange({ [key]: n }); };
+  const draw = prop.draw;
+  return html`<div class="lv-inspect">
+    <div class="lv-inspect-head"><b>${prop.name || "prop"}</b>
+      <span class="hint">${draw ? `a prop · ${draw.w} × ${draw.h} picture` : "its picture is gone"}</span></div>
+    <div class="lv-prop-pic">
+      <span class=${"lv-thumb" + (draw ? "" : " none")} style=${draw ? `background-image:url("${draw.image}")` : ""} aria-hidden="true"></span>
+      <button type="button" class="btn tonal small" onClick=${onReplace}>${draw ? "replace the picture…" : "choose a picture…"}</button>
+    </div>
+    <${TextField} label="name in the game" value=${prop.name} placeholder="prop"
+      onInput=${(e) => onChange({ name: e.currentTarget.value })} />
+    <div class="lv-form-row">
+      <${NumberField} label="x" unit="px" min=${0} value=${String(prop.x)} onInput=${num("x")} />
+      <${NumberField} label="y" unit="px" min=${0} value=${String(prop.y)} onInput=${num("y")} />
+    </div>
+    <${NumberField} label="scale" min=${0.01} max=${20} step=${0.05} value=${String(prop.scale)}
+      onInput=${(e) => { const n = typed(e.currentTarget.value); if (n !== null && n >= 0.01 && n <= 20) onChange({ scale: n }); }} />
+    <${Switch} label="flip" checked=${prop.flip} onChange=${(e) => onChange({ flip: e.currentTarget.checked })} />
+    <div class="knob"><span class="knob-label">drawn</span>
+      <${Segmented} label="drawn" value=${prop.front ? "front" : "behind"} options=${[["behind", "behind the characters"], ["front", "in front"]]}
+        onChange=${(v) => onChange({ front: v === "front" })} /></div>
+    <${Switch} label="solid: stood on" checked=${prop.solid} onChange=${(e) => onChange({ solid: e.currentTarget.checked })} />
+    <p class="hint">In Godot a Sprite2D${prop.solid ? ", inside a StaticBody2D with a box round the picture" : ""}. Its point is the
+      bottom middle.</p>
+    <button type="button" class="btn text danger" onClick=${onRemove}>remove from the level</button>
+  </div>`;
+}
+
 // Whether a repeating layer's right edge runs into its left, and mending it when it does not.
 function SeamCheck({ layer, onMended }) {
   const showBanner = useBanner();
@@ -157,11 +204,16 @@ function SeamCheck({ layer, onMended }) {
   </div>`;
 }
 
-function LayerInspector({ layer, onChange, onMended }) {
+function LayerInspector({ layer, onChange, onFront, onPicture, onMended }) {
   return html`<div class="lv-inspect">
     <div class="lv-inspect-head"><b>${layer.name}</b>
       <span class="hint">${layer.type}${layer.variant ? ` · ${layer.variant}` : ""} · ${STATUS_WORDS[layer.status] || layer.status}</span></div>
-    ${!layer.image && html`<p class="hint warn">No picture yet: link one to this background in catalog › Backgrounds.</p>`}
+    ${!layer.image && html`<p class="hint warn">No picture yet.</p>`}
+    <div class="lv-prop-pic">
+      ${layer.image && html`<span class="lv-thumb" style=${`background-image:url("${layer.image}")`} aria-hidden="true"></span>`}
+      <button type="button" class="btn tonal small" onClick=${onPicture}>${layer.image ? "replace the picture…" : "choose a picture…"}</button>
+    </div>
+    ${layer.drawn && html`<${Switch} label="in front of the characters" checked=${layer.front} onChange=${(e) => onFront(e.currentTarget.checked)} />`}
     ${layer.drawn && html`<${NumberField} label="scroll" unit="× camera" min=${0} max=${4} step=${0.05}
       value=${layer.scroll === null ? "" : String(layer.scroll)} placeholder=${String(layer.suggested)}
       onInput=${(e) => { const n = typed(e.currentTarget.value); if (n !== null || e.currentTarget.value === "") onChange({ scroll: n }); }} />
@@ -224,14 +276,17 @@ export function LevelEditor({ areaId, version, onBack }) {
   const [data] = useAnswer(() => api.levels.level(areaId), [areaId, version, fresh], { onError: (e) => showBanner(e, true) });
   const [level, setLevel] = useState(null);
   const [layers, setLayers] = useState([]);
-  const [selection, setSelection] = useState(null); // {kind: sprite|marker|layer, index | id}
+  const [selection, setSelection] = useState(null); // {kind: sprite|prop|marker|tiles|layer, index | id}
   const [hidden, setHidden] = useState(() => new Set());
   const [cameraX, setCameraX] = useState(0);
   const [zoomMode, setZoomMode] = useState("fit");
   const [grid, setGrid] = useState(true);
   const [snap, setSnap] = useState(true);
   const [animate, setAnimate] = useState(true);
-  const [adding, setAdding] = useState(false);
+  const [view, setView] = useState("layers");
+  const [menu, setMenu] = useState(null); // ContextMenu's props
+  const [picking, setPicking] = useState(null); // {mode, at | index | id}: the picture dialog is open
+  const [adding, setAdding] = useState(null); // {at}: the character drawer is open
   const [saved, setSaved] = useState("saved");
   const [tool, setTool] = useState("brush");
   const [stamp, setStamp] = useState(null); // {tx, ty, w, h} of the tileset
@@ -269,7 +324,7 @@ export function LevelEditor({ areaId, version, onBack }) {
 
   const store = useDebounced((next) => {
     const { id, area_id, created, updated, ...rest } = next;
-    api.levels.save({ area_id: areaId, ...rest })
+    api.levels.save({ area_id: areaId, ...rest, props: (rest.props || []).map(({ draw, ...kept }) => kept) })
       .then((answer) => {
         setSaved("saved");
         if (answer.exported) setWritten(answer.exported);
@@ -317,20 +372,55 @@ export function LevelEditor({ areaId, version, onBack }) {
     setLayers(layers.map((l) => (l.id === id ? { ...l, ...patch } : l)));
     storeLayer(id, patch);
   };
+  // The layers read again after a background changed under them (made, given a picture, restacked),
+  // leaving the level as it is: a save of it may still be on its way.
+  const reloadLayers = () => api.levels.level(areaId).then((d) => setLayers(d.layers)).catch((e) => showBanner(e, true));
 
+  // Where something added without a point goes: the middle of the camera, two tiles up from the bottom.
   const at = () => ({ x: Math.round(cameraX + level.view_w / 2), y: Math.max(0, level.h - level.tile * 2) });
   const addSprite = (slot) => {
-    const sprites = [...level.sprites, { animation_id: slot.id, name: "", ...at(), scale: 1, flip: false }];
+    const sprites = [...level.sprites, { animation_id: slot.id, name: "", ...(adding?.at || at()), scale: 1, flip: false }];
     change({ sprites });
     setSelection({ kind: "sprite", index: sprites.length - 1 });
-    setAdding(false);
+    setView("things");
+    setAdding(null);
   };
-  const addMarker = () => {
+  const addMarker = (point = at()) => {
     const taken = new Set(level.markers.map((m) => m.name));
     const name = !taken.has("spawn") ? "spawn" : !taken.has("exit") ? "exit" : `marker ${level.markers.length + 1}`;
-    const markers = [...level.markers, { name, ...at() }];
+    const markers = [...level.markers, { name, x: point.x, y: point.y }];
     change({ markers });
     setSelection({ kind: "marker", index: markers.length - 1 });
+    setView("markers");
+  };
+  // A picture chosen in the dialog, now a library entry: placed as `picking` says.
+  const placed = (answer) => {
+    const { mode } = picking;
+    const image = api.library.imageUrl(answer.entry_id);
+    setPicking(null);
+    if (mode === "prop") {
+      const point = picking.at || at();
+      const props = [...(level.props || []), {
+        picture: answer.entry_id, name: answer.name || "", x: point.x, y: point.y, scale: propScale(answer.h, level.actor_h),
+        flip: false, front: false, solid: false, draw: { image, w: answer.w, h: answer.h },
+      }];
+      change({ props });
+      setSelection({ kind: "prop", index: props.length - 1 });
+      setView("things");
+    } else if (mode === "replace") {
+      patchItem("prop", picking.index, { picture: answer.entry_id, draw: { image, w: answer.w, h: answer.h } });
+    } else {
+      const body = mode === "layer"
+        ? { area_id: areaId, name: answer.name || "layer", type: "parallax", depth: Math.max(0, ...layers.map((l) => l.depth + 1)),
+            w: answer.w, h: answer.h, tileable: answer.w < level.w }
+        : { id: picking.id, w: answer.w, h: answer.h };
+      api.catalog.backgrounds.save({ ...body, source: { kind: "library", ref: answer.entry_id } })
+        .then((saved) => {
+          reloadLayers();
+          if (mode === "layer") { setView("layers"); if (saved?.id) setSelection({ kind: "layer", id: saved.id }); }
+        })
+        .catch((e) => showBanner(e, true));
+    }
   };
   const addTiles = () => {
     const tilesets = layers.filter((l) => l.type === "tileset");
@@ -347,7 +437,7 @@ export function LevelEditor({ areaId, version, onBack }) {
     fn(map, { columns: Math.ceil(now.w / now.tile), rows: Math.ceil(now.h / now.tile) });
     return { ...now, tiles: now.tiles.map((l, i) => (i === paintIndex ? { ...l, cells: cellList(map) } : l)) };
   });
-  const listOf = (kind) => (kind === "sprite" ? "sprites" : kind === "tiles" ? "tiles" : "markers");
+  const listOf = (kind) => ({ sprite: "sprites", prop: "props", tiles: "tiles" })[kind] || "markers";
   const patchItem = (kind, index, patch) => {
     const key = listOf(kind);
     change({ [key]: level[key].map((item, i) => (i === index ? { ...item, ...patch } : item)) });
@@ -357,14 +447,109 @@ export function LevelEditor({ areaId, version, onBack }) {
     change({ [key]: level[key].filter((_, i) => i !== index) });
     setSelection(null);
   };
+  // A copy a tile to the right, drawn just over the original.
+  const duplicate = (kind, index) => {
+    const key = listOf(kind);
+    const item = level[key][index];
+    const copy = { ...item, x: Math.min(level.w, item.x + level.tile) };
+    if (kind === "marker") copy.name = `${item.name} 2`;
+    change({ [key]: [...level[key].slice(0, index + 1), copy, ...level[key].slice(index + 1)] });
+    setSelection({ kind, index: index + 1 });
+  };
+  // One step nearer the front (`by` 1) or the back (-1) among what is drawn with it: a prop passes
+  // only props on its side of the characters.
+  const restack = (kind, index, by) => {
+    const key = listOf(kind);
+    const list = level[key];
+    let j = index + by;
+    if (kind === "prop") while (j >= 0 && j < list.length && !!list[j].front !== !!list[index].front) j += by;
+    if (j < 0 || j >= list.length) return;
+    const next = [...list];
+    [next[index], next[j]] = [next[j], next[index]];
+    change({ [key]: next });
+    setSelection({ kind, index: j });
+  };
+  // A drag in the list, positions in the order shown (front first).
+  const reorder = (group, from, to) => {
+    if (group === "front" || group === "behind") {
+      const shown = layers.filter((l) => l.drawn && l.front === (group === "front")).reverse();
+      const backToFront = moved(shown, from, to).reverse();
+      const depths = backToFront.map((l) => l.depth).sort((a, b) => a - b);
+      let last = -Infinity;
+      const changed = [];
+      backToFront.forEach((l, i) => {
+        const depth = Math.max(depths[i], last + 1);
+        last = depth;
+        if (depth !== l.depth) changed.push([l.id, depth]);
+      });
+      if (!changed.length) return;
+      const set = new Map(changed);
+      setLayers(layers.map((l) => (set.has(l.id) ? { ...l, depth: set.get(l.id) } : l)).sort((a, b) => a.depth - b.depth));
+      Promise.all(changed.map(([id, depth]) => api.catalog.backgrounds.save({ id, depth })))
+        .then(reloadLayers).catch((e) => showBanner(e, true));
+    } else if (group === "tiles") {
+      change({ tiles: moved([...level.tiles].reverse(), from, to).reverse() });
+      if (selection?.kind === "tiles") setSelection(null);
+    } else {
+      const props = level.props || [];
+      const front = group === "props-front";
+      const places = props.map((p, i) => [p, i]).filter(([p]) => !!p.front === front).map(([, i]) => i);
+      const order = moved(places.map((i) => props[i]).reverse(), from, to).reverse();
+      const next = [...props];
+      places.forEach((i, k) => { next[i] = order[k]; });
+      change({ props: next });
+      if (selection?.kind === "prop") setSelection(null);
+    }
+  };
   const toggle = (key) => {
     const next = new Set(hidden);
     if (next.has(key)) next.delete(key); else next.add(key);
     setHidden(next);
   };
+  // What the menus, the + add button and ctrl+K do.
+  const acts = {
+    pickPicture: (mode, extra) => setPicking({ mode, ...(mode === "prop" || mode === "layer" ? { at: extra } : extra) }),
+    addCharacter: (point) => setAdding({ at: point }),
+    addMarker,
+    addTiles: () => { addTiles(); setView("layers"); },
+    cameraTo: (x) => setCameraX(Math.max(0, Math.min(level.w - level.view_w, Math.round(x - level.view_w / 2)))),
+    ownerOf: (sprite) => slotOf(sprite.animation_id)?.owner || "character",
+    duplicate,
+    restack,
+    patch: patchItem,
+    remove: removeItem,
+    isHidden: (key) => hidden.has(key),
+    toggle,
+    layerFront: (id, front) => changeLayer(id, { type: front ? "overlay" : "parallax", front }),
+  };
+  const openMenu = (built, at) => setMenu({ ...built, at });
+  // A right click on the level (kind "level") or on a thing drawn on it.
+  const canvasMenu = ({ kind, index, point, at: where }) => {
+    if (kind === "level") openMenu(levelMenu(point, acts), where);
+    else openMenu(thingMenu(kind, index, level[listOf(kind)][index], acts), where);
+  };
+  // A right click on a row of the list.
+  const listMenu = (kind, key, e) => {
+    e.preventDefault();
+    const where = { x: e.clientX, y: e.clientY };
+    if (kind === "layer") {
+      setSelection({ kind, id: key });
+      openMenu(layerMenu(kind, key, layers.find((l) => l.id === key), acts), where);
+    } else {
+      setSelection({ kind, index: key });
+      if (kind === "tiles") openMenu(layerMenu(kind, key, level.tiles[key], acts), where);
+      else openMenu(thingMenu(kind, key, level[listOf(kind)][key], acts), where);
+    }
+  };
+
+  useCommands(data ? `in ${data.area.name}` : "level", level && mode === "edit"
+    ? [...addItems(acts, at()).map((item) => ({ id: `level-add-${item.id}`, label: `add a ${item.label.replace(/^character or NPC/, "character")}`,
+        detail: "in the middle of the camera", run: item.run })),
+      { id: "level-split", label: "split a picture into layers…", detail: "through ComfyUI", run: () => setSplitting(true) }]
+    : []);
 
   useKeys((event, key) => {
-    if (!level || adding) return false;
+    if (!level || adding || picking || menu) return false;
     if (mode === "play") {
       if (key !== "escape") return false;
       setMode("edit");
@@ -377,9 +562,14 @@ export function LevelEditor({ areaId, version, onBack }) {
       return true;
     }
     if (paintIndex >= 0 && TILE_TOOL_KEYS[key] && !event.ctrlKey && !event.metaKey && !event.altKey) { setTool(TILE_TOOL_KEYS[key]); return true; }
-    const item = selection?.kind === "sprite" || selection?.kind === "marker" ? level[listOf(selection.kind)][selection.index] : null;
+    const item = THINGS.has(selection?.kind) ? level[listOf(selection.kind)][selection.index] : null;
     if (!item) return false;
     if (key === "delete" || key === "backspace") { removeItem(selection.kind, selection.index); return true; }
+    if ((event.ctrlKey || event.metaKey) && key === "d") { event.preventDefault(); duplicate(selection.kind, selection.index); return true; }
+    if (event.ctrlKey || event.metaKey || event.altKey) return false;
+    const placedThing = selection.kind !== "marker";
+    if (placedThing && (key === "]" || key === "[")) { restack(selection.kind, selection.index, key === "]" ? 1 : -1); return true; }
+    if (placedThing && key === "h") { patchItem(selection.kind, selection.index, { flip: !item.flip }); return true; }
     const step = event.shiftKey ? level.tile : 1;
     const moves = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] };
     if (!moves[key]) return false;
@@ -396,7 +586,8 @@ export function LevelEditor({ areaId, version, onBack }) {
 
   if (!data || !level) return html`<div class="stage"><${Loading} /></div>`;
 
-  const selected = selection?.kind === "sprite" || selection?.kind === "marker" ? level[listOf(selection.kind)][selection.index] : null;
+  const selected = THINGS.has(selection?.kind) ? level[listOf(selection.kind)][selection.index] : null;
+  const empty = !layers.some((l) => l.drawn && l.image) && level.tiles.length + level.sprites.length + (level.props || []).length === 0;
   const selectedLayer = selection?.kind === "layer" ? layers.find((l) => l.id === selection.id) : null;
   const selectedTiles = paintIndex >= 0 ? level.tiles[paintIndex] || null : null;
   const tilesets = layers.filter((l) => l.type === "tileset");
@@ -422,40 +613,10 @@ export function LevelEditor({ areaId, version, onBack }) {
         onClick=${() => setExporting(true)}>${level.export.live ? "● live · Godot" : "export to Godot"}</button>
     </div>
     <div class="lv-body">
-      <div class="lv-side" aria-label="what is in the level">
-        <div class="lv-sec">
-          <div class="lv-sec-head"><span class="cap">layers · ${layers.length}</span></div>
-          ${layers.length === 0 && html`<p class="hint">No backgrounds yet: add them to this area in catalog › Backgrounds.</p>`}
-          ${[...layers].reverse().map((l) => html`<${Row} key=${l.id} label=${l.name}
-            on=${selection?.kind === "layer" && selection.id === l.id}
-            detail=${!l.image ? "no picture" : l.drawn ? `${(l.scroll ?? l.suggested).toFixed(2)}` : l.type}
-            hidden=${hidden.has(l.id)} onToggle=${l.drawn ? () => toggle(l.id) : null}
-            onClick=${() => setSelection({ kind: "layer", id: l.id })} />`)}
-          <button type="button" class="btn text small lv-split-open" onClick=${() => setSplitting(true)}>split a picture into layers…</button>
-        </div>
-        <div class="lv-sec">
-          <div class="lv-sec-head"><span class="cap">tiles · ${level.tiles.length}</span>
-            <button type="button" class="btn text small" onClick=${addTiles}><${IconPlus} size=${12} /> tile layer</button></div>
-          ${level.tiles.map((l, i) => html`<${Row} key=${i} label=${l.name} detail=${plural(l.cells.length, "cell")}
-            on=${paintIndex === i} hidden=${hidden.has(`tiles:${i}`)} onToggle=${() => toggle(`tiles:${i}`)}
-            onClick=${() => setSelection({ kind: "tiles", index: i })} />`)}
-        </div>
-        <div class="lv-sec">
-          <div class="lv-sec-head"><span class="cap">sprites · ${level.sprites.length}</span>
-            <button type="button" class="btn text small" onClick=${() => setAdding(true)}><${IconPlus} size=${12} /> sprite</button></div>
-          ${level.sprites.map((s, i) => {
-            const slot = slotOf(s.animation_id);
-            return html`<${Row} key=${i} label=${s.name || slot?.owner || "gone"} detail=${slot ? slot.animation : "slot gone"}
-              on=${selection?.kind === "sprite" && selection.index === i} onClick=${() => setSelection({ kind: "sprite", index: i })} />`;
-          })}
-        </div>
-        <div class="lv-sec">
-          <div class="lv-sec-head"><span class="cap">markers · ${level.markers.length}</span>
-            <button type="button" class="btn text small" onClick=${addMarker}><${IconPlus} size=${12} /> marker</button></div>
-          ${level.markers.map((m, i) => html`<${Row} key=${i} label=${m.name} detail=${`${m.x}, ${m.y}`}
-            on=${selection?.kind === "marker" && selection.index === i} onClick=${() => setSelection({ kind: "marker", index: i })} />`)}
-        </div>
-      </div>
+      <${LevelList} view=${view} onView=${setView} layers=${layers} level=${level} slotOf=${slotOf} selection=${selection}
+        hidden=${hidden} onToggle=${toggle} onSelect=${setSelection} onMenu=${listMenu} onReorder=${reorder}
+        addItems=${addItems(acts, at())} onAdd=${(id) => addItems(acts, at()).find((i) => i.id === id)?.run()}
+        onSplit=${() => setSplitting(true)} />
       ${mode === "budget" ? html`<div class="lv-main"><${BudgetMain} budget=${budget} budgetMb=${level.budget_mb} /></div>` : html`<div class="lv-main">
         ${play ? html`<div class="lv-tools"><span class="hint">${`${owner ? `playing as ${owner}` : "nobody to play"} from ${
             level.markers.find((m) => m.name.toLowerCase() === "spawn") ? "spawn" : level.markers[0]?.name || "the left"}`}</span>
@@ -480,12 +641,14 @@ export function LevelEditor({ areaId, version, onBack }) {
           <${LevelCanvas} level=${level} layers=${layers} hidden=${hidden} slotOf=${slotOf} selection=${selection}
             onSelect=${setSelection} zoom=${zoom} cameraX=${player ? player.cameraX : cameraX} grid=${grid && !play} snap=${snap}
             animate=${animate || play} tileImage=${tileImage} paint=${play ? null : paint} showSeams=${showSeams && !play}
-            player=${player || null} onBegin=${() => remember(latest.current)}
+            player=${player || null} onBegin=${() => remember(latest.current)} onMenu=${play ? null : canvasMenu}
             onMove=${(kind, index, x, y) => {
               const key = listOf(kind);
               setLevel((now) => ({ ...now, [key]: now[key].map((item, i) => (i === index ? { ...item, x, y } : item)) }));
             }}
             onDone=${() => { setSaved("saving…"); store(latest.current); }} />
+          ${empty && !play && html`<p class="lv-empty hint">An empty level. Right-click it to add a background layer, a character or a
+            prop where you pressed, or use + add at the foot of the list.</p>`}
         </div>
         ${!play && html`<div class="lv-strip-row">
           <span class="cap">camera</span>
@@ -496,7 +659,8 @@ export function LevelEditor({ areaId, version, onBack }) {
           ? [["← →", "run"], ["space", "jump"], ["x", "attack"], ["esc", "back to edit"]]
           : paint
           ? [["drag", "paint"], ["alt-click", "pick a tile"], ["b r f e", "brush, box, fill, erase"], ["ctrl+z", "undo"], ["esc", "stop painting"]]
-          : [["drag", "move"], ["← → ↑ ↓", "nudge, shift a tile"], ["del", "remove"], ["ctrl+z", "undo"], ["esc", "deselect"]]} />
+          : [["right-click", "add here"], ["drag", "move"], ["← → ↑ ↓", "nudge, shift a tile"], ["[ ]", "back, forward"],
+            ["ctrl+d", "duplicate"], ["del", "remove"], ["ctrl+z", "undo"], ["esc", "deselect"]]} />
       </div>`}
       <div class="lv-side right" aria-label="inspector">
         ${mode === "budget"
@@ -507,6 +671,9 @@ export function LevelEditor({ areaId, version, onBack }) {
           : selection?.kind === "sprite" && selected
           ? html`<${SpriteInspector} sprite=${selected} slot=${slotOf(selected.animation_id)} slots=${slots}
               onChange=${(patch) => patchItem("sprite", selection.index, patch)} onRemove=${() => removeItem("sprite", selection.index)} />`
+          : selection?.kind === "prop" && selected
+          ? html`<${PropInspector} prop=${selected} onChange=${(patch) => patchItem("prop", selection.index, patch)}
+              onReplace=${() => acts.pickPicture("replace", { index: selection.index })} onRemove=${() => removeItem("prop", selection.index)} />`
           : selection?.kind === "marker" && selected
           ? html`<${MarkerInspector} marker=${selected}
               onChange=${(patch) => patchItem("marker", selection.index, patch)} onRemove=${() => removeItem("marker", selection.index)} />`
@@ -516,11 +683,17 @@ export function LevelEditor({ areaId, version, onBack }) {
               onChange=${(patch) => patchItem("tiles", paintIndex, patch)} onRemove=${() => removeItem("tiles", paintIndex)} />`
           : selectedLayer
           ? html`<${LayerInspector} layer=${selectedLayer} onChange=${(patch) => changeLayer(selectedLayer.id, patch)}
+              onFront=${(front) => acts.layerFront(selectedLayer.id, front)}
+              onPicture=${() => acts.pickPicture("layer-picture", { id: selectedLayer.id })}
               onMended=${(entryId) => setLayers((now) => now.map((l) => (l.id === selectedLayer.id ? { ...l, image: api.library.imageUrl(entryId) } : l)))} />`
           : html`<${LevelInspector} level=${level} onChange=${change} />`}
       </div>
     </div>
-    ${adding && html`<${SlotDrawer} slots=${slots} onPick=${addSprite} onClose=${() => setAdding(false)} />`}
+    ${adding && html`<${SlotDrawer} slots=${slots} onPick=${addSprite} onClose=${() => setAdding(null)} />`}
+    ${picking && html`<${LevelPictureDialog} areaId=${areaId} title=${PICTURE_TITLES[picking.mode][0]} step=${PICTURE_TITLES[picking.mode][1]}
+      onPlaced=${placed} onClose=${() => setPicking(null)} />`}
+    ${menu && html`<${ContextMenu} at=${menu.at} label=${menu.label} head=${menu.head} items=${menu.items}
+      onPick=${(id) => menu.items.find((i) => i !== "divider" && i.id === id)?.run()} onClose=${() => setMenu(null)} />`}
     ${splitting && html`<${LevelSplitDialog} areaId=${areaId} layers=${layers} onClose=${() => setSplitting(false)}
       onPlaced=${() => { setSplitting(false); setFresh((n) => n + 1); }} />`}
     ${exporting && html`<${LevelExportDialog} areaId=${areaId} level=${level} onClose=${() => setExporting(false)}

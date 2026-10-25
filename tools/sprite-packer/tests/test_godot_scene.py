@@ -59,3 +59,24 @@ def test_a_level_scene_holds_its_layers_tiles_sprites_markers_and_a_camera():
     assert 'animation = &"idle"' in lines and "flip_h = true" in lines and "offset = Vector2(0.0, -306.0)" in lines
     assert '[node name="Spawn" type="Marker2D" parent="."]' in lines and "position = Vector2(32.0, 288.0)" in lines
     assert "limit_right = 1920" in lines and "limit_bottom = 360" in lines
+
+
+def test_props_are_sprites_a_solid_one_a_static_body_and_front_ones_after_the_characters():
+    text = godot_level_scene({
+        "name": "Moss Cave", "size": [640, 320],
+        "parallax": [{"name": "mist", "texture": "res://bg/mist.png", "scroll": 1, "front": True},
+                     {"name": "sky", "texture": "res://bg/sky.png", "scroll": 0}],
+        "sprites": [{"name": "Moss Imp", "frames": "res://imp.tres", "animation": "idle", "x": 300, "y": 288}],
+        "props": [{"name": "crate", "texture": "res://props/crate.png", "x": 100, "y": 288, "w": 40, "h": 30, "scale": 0.5, "solid": True},
+                  {"name": "vines", "texture": "res://props/vines.png", "x": 50, "y": 100, "w": 20, "h": 60, "flip": True, "front": True}],
+    })
+    lines = text.splitlines()
+    assert lines[0] == "[gd_scene load_steps=7 format=3]"  # 4 pictures, one SpriteFrames, one shape, the scene
+    order = [lines.index(f'[node name="{n}" type="{t}" parent="."]') for n, t in (
+        ("Sky", "Parallax2D"), ("Crate", "StaticBody2D"), ("MossImp", "AnimatedSprite2D"), ("Vines", "Sprite2D"), ("Mist", "Parallax2D"))]
+    assert order == sorted(order)
+    assert '[sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]' in lines and "size = Vector2(20.0, 15.0)" in lines
+    assert lines.index('[sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]') < lines.index('[node name="MossCave" type="Node2D"]')
+    assert '[node name="Shape" type="CollisionShape2D" parent="Crate"]' in lines and "position = Vector2(0.0, -7.5)" in lines
+    assert '[node name="Picture" type="Sprite2D" parent="Crate"]' in lines and "offset = Vector2(0.0, -15.0)" in lines
+    assert "offset = Vector2(0.0, -30.0)" in lines and "flip_h = true" in lines

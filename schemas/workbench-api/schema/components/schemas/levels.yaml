@@ -16,6 +16,22 @@ LevelSprite:
     flip: {type: boolean}
   required: [animation_id, name, x, y, scale, flip]
 
+LevelProp:
+  type: object
+  description: >-
+    A picture placed as it is (a crate, a tree, a sign), standing on its bottom middle at (`x`,
+    `y`) in game pixels. `picture` is a library entry's id, null once it is gone.
+  properties:
+    picture: {type: [string, 'null']}
+    name: {type: string, description: The node's name in the game; blank is the picture's.}
+    x: {type: integer}
+    y: {type: integer}
+    scale: {type: number, description: Of the picture's own pixels (0.01 to 20).}
+    flip: {type: boolean}
+    front: {type: boolean, description: Drawn over the characters rather than behind them.}
+    solid: {type: boolean, description: "Stood on: in play, and a StaticBody2D round it in Godot."}
+  required: [picture, name, x, y, scale, flip, front, solid]
+
 LevelMarker:
   type: object
   description: A named point the game looks up (spawn, exit).
@@ -74,6 +90,9 @@ Level:
     sprites:
       type: array
       items: {$ref: '#/LevelSprite'}
+    props:
+      type: array
+      items: {$ref: '#/LevelProp'}
     markers:
       type: array
       items: {$ref: '#/LevelMarker'}
@@ -87,7 +106,7 @@ Level:
       description: What the level may keep in memory, in MB (32 until set).
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, area_id, w, h, view_w, view_h, tile, actor_h, sprites, markers, tiles, export, budget_mb, created, updated]
+  required: [id, area_id, w, h, view_w, view_h, tile, actor_h, sprites, props, markers, tiles, export, budget_mb, created, updated]
 
 LevelExport:
   type: object
@@ -201,7 +220,8 @@ LevelBudget:
   type: object
   description: >-
     What the level keeps in memory, four bytes a pixel: each drawn background, each tileset its
-    tile layers use, and each sheet its sprites play (a sheet shared by sprites once), biggest
+    tile layers use, each sheet its sprites play (a sheet shared by sprites once) and each prop's
+    picture (once however many props show it), biggest
     first, against its budget.
   properties:
     budget_mb: {type: integer}
@@ -212,7 +232,7 @@ LevelBudget:
       items:
         type: object
         properties:
-          kind: {type: string, enum: [background, tileset, sheet]}
+          kind: {type: string, enum: [background, tileset, sheet, prop]}
           name: {type: string}
           w: {type: integer}
           h: {type: integer}
@@ -303,6 +323,30 @@ LevelSplitBody:
       required: [name, data]
   required: [area_id, workflow]
 
+LevelPictureBody:
+  type: object
+  description: One picture, by exactly one of `render_id` (held in the open project), `library_id` or `upload`.
+  properties:
+    area_id: {type: string}
+    render_id: {type: string}
+    library_id: {type: string}
+    upload:
+      type: object
+      properties:
+        name: {type: string}
+        data: {type: string, description: The file's bytes in base64.}
+      required: [name, data]
+  required: [area_id]
+
+LevelPicture:
+  type: object
+  properties:
+    entry_id: {type: string, description: "The library entry: the one sent, or a new one for a render or a file."}
+    w: {type: integer}
+    h: {type: integer}
+    name: {type: string, description: "A name to start with: the picture's file name without its extension."}
+  required: [entry_id, w, h, name]
+
 LevelSplit:
   type: object
   properties:
@@ -341,8 +385,8 @@ LevelLayer:
   type: object
   description: >-
     One of the area's backgrounds, back to front. `drawn` is false for a type that is not drawn
-    behind the level (a tileset); `scroll` is null until set, and `suggested` is the speed its
-    place in the stack gives it.
+    (a tileset); `front` is true for one drawn over the characters (an overlay); `scroll` is null
+    until set, and `suggested` is the speed its place in the stack gives it.
   properties:
     id: {type: string}
     name: {type: string}
@@ -356,8 +400,9 @@ LevelLayer:
     scroll: {type: [number, 'null']}
     suggested: {type: number}
     drawn: {type: boolean}
+    front: {type: boolean}
     image: {type: [string, 'null']}
-  required: [id, name, type, depth, variant, status, w, h, tileable, scroll, suggested, drawn, image]
+  required: [id, name, type, depth, variant, status, w, h, tileable, scroll, suggested, drawn, front, image]
 
 LevelView:
   type: object
@@ -381,6 +426,24 @@ LevelView:
                           - type: 'null'
                           - $ref: '#/LevelSlot'
                     required: [slot]
+            props:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/LevelProp'
+                  - type: object
+                    properties:
+                      draw:
+                        description: The picture, its library url and size; null when it is gone.
+                        oneOf:
+                          - type: 'null'
+                          - type: object
+                            properties:
+                              image: {type: string}
+                              w: {type: integer}
+                              h: {type: integer}
+                            required: [image, w, h]
+                    required: [draw]
     layers:
       type: array
       items: {$ref: '#/LevelLayer'}
@@ -462,6 +525,9 @@ LevelBody:
     sprites:
       type: array
       items: {$ref: '#/LevelSprite'}
+    props:
+      type: array
+      items: {$ref: '#/LevelProp'}
     markers:
       type: array
       items: {$ref: '#/LevelMarker'}
