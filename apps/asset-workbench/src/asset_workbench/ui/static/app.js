@@ -846,7 +846,10 @@ function App() {
   const placeViews = {
     board: () => html`<${BoardPlace} key=${"board:" + activeId} onGenerate=${() => goPlace("generate")}
       handoffNote=${(s.prompts?.count || 0) > 0 ? `${plural(s.prompts.count, "prompt")} wait there`
-        : activePipeline ? "write prompts there" : "choose a pipeline there"} />`,
+        : activePipeline ? "write prompts there" : "choose a pipeline there"}
+      tabs=${genTabs} workflows=${workflows} onTabs=${(d) => takeTabs(d)}
+      onOpenTab=${(id) => api.generate.openTab(id).then((d) => { setPlace("projects"); takeTabs(d, "prompts"); }).catch(tabError)}
+      onCharacter=${(id) => { showCharacter(id); catalog.setTab("characters"); setPlace("catalog"); setVisit((n) => n + 1); }} />`,
     library: () => html`<${LibraryView} key=${"library:" + visit + ":" + activeId} game=${gameLabel} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`,
     prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit + ":" + activeId} game=${gameLabel} />`,
     framesets: () => html`<${FrameSetsPlace} game=${gameLabel} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}

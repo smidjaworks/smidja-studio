@@ -66,7 +66,9 @@ table, `character_refs`, and go with the character when it is removed; the files
 at are never touched. A save that sends `references` replaces the list, one that leaves them
 out keeps it. `POST /catalog/characters/from-images` makes a character from renders: it keeps
 each render in the library first (one already kept there is reused, found by its `render_id`),
-then links the library entries as the references and one of them as the portrait. The
+then links the library entries as the references and one of them as the portrait. Library
+entries and board pictures (`board_pictures`, kept in the library by way of the project's
+`references/`) can be among them. The
 `description` holds what it looks like, for the prompts that will draw it.
 
 Direction names are fixed per count, so a cell means the same thing everywhere:

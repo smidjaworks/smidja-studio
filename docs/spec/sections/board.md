@@ -39,7 +39,27 @@ it into characters, prompts and palettes).
 - **Minimap** at bottom-right (click to move there), and above it the dashed hand-off **on to
   generate →** with what waits there (prompts, or "write prompts there").
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
-  board asks *What is the game about?* with + pictures… / + note / + page. `KeyHints` at the foot.
+  board asks *What is the game about?* with + pictures… / + note / + page / **start from a
+  sentence…** (the writer's model turns one line into up to six notes, titled, and a palette, placed
+  three to a row and left selected). `KeyHints` at the foot.
+- **Make…** (canvas M, `panels/board_make.js`): a thing's or a selection's menu opens with what can
+  be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
+  things selected (a selected group counts as its things); what is made is kept on the group, or on
+  each thing selected, as `made`, drawn as green chips (→ character Ember, → 6 prompts · tab 2,
+  → palette · tab 1) that open it: the catalog on the character, generate's prompts step on the tab.
+  - *character in the catalog…* (needs a picture): name (the group's), role, the portrait among the
+    pictures (the others are its references), the look started from the notes and *add what the
+    portrait shows* (describe). The pictures are kept in the library on the way.
+  - *prompts…*: what the writer reads (the pictures, described first by the describe pipeline; the
+    notes; the swatches' colours as the palette; the firm relations, `A — label → B`, a loose one
+    left out; for a group, the board's notes in no group too), how many, and into *a new tab* (for a
+    pipeline chosen there) or an open tab (after its own prompts). The target model follows the
+    pipeline's kind. *write, stay here* or *write, open in generate*; the prompts are saved in the
+    tab. The hand-off then says "N prompts from M groups wait there".
+  - *palette for generate*: the swatches' colours (else up to four pictures' main colours) become
+    the active tab's palette, switched on; its other choices (in the words, as a picture, snapped)
+    stay as they were.
+  - *describe the pictures*: what the describe pipeline sees in each picture, as a note under it.
 - **Keys** (`useKeys`): ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group, ctrl+shift+G ungroup, ctrl+A,
   Delete, Escape, Enter (write a note), F fit, L relate the two selected, N a note. Paste: files
   become pictures, text a note.
@@ -49,35 +69,48 @@ it into characters, prompts and palettes).
   (`picture`, `note`, `swatch`, `group`; position and size in board units, `group` the id of the
   group holding it) and `edges` (`from`, `to`, `label`, `loose`). The server cleans what it is given
   (`board.clean`): unknown kinds, a group that does not exist, relations to nothing, to themselves or
-  repeated in one direction are dropped; colours are lowercased hex.
+  repeated in one direction are dropped; colours are lowercased hex. Any item may carry `made`
+  (at most 12, newest last): `{kind: character|prompts|palette, label, ref?, tab?}`; the board does
+  not check that what a link points at is still there.
 - Pictures: a library entry is referenced (`source: {kind: "library", ref}`), never copied; a render
   or an upload is copied into `.asset-workbench/board/<12 hex>.<ext>` (`source.kind: "board"`). A
   picture taken off the board stays on disk, so undo brings it back; the disk place's
-  `board-pictures` rule (way-back) offers it ([disk](disk.md)).
+  `board-pictures` rule (way-back) offers it ([disk](disk.md)). A board picture made into a
+  character is copied into the project's `references/` first and kept in the library from there,
+  so the board's pruning never takes a library picture away.
 - The page saves the whole board 500 ms after a change (and on leaving); undo is the page's own (100
   steps, not kept across reloads). The view (offset and zoom) is a preference, `board.view`.
 
 ## Routes
 `web/routes/board.py`: `GET` / `PUT /board/board.json`, `POST /board/picture` (one of `render_id`,
-`library_id`, `upload`), `GET /board/picture/{name}`. Contract: `schemas/workbench-api/schema/`
-(`paths/board@*.yaml`, `components/schemas/board.yaml`).
+`library_id`, `upload`), `GET /board/picture/{name}`, `POST /board/from-sentence` (`{sentence}` →
+`{notes: [{title, text}], colours}`, nothing placed). Making uses routes that were there:
+`POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
+(`board_pictures`), `POST /generate/tabs`, `PUT /generate/tabs/active`, `POST /prompts/generate`,
+`POST /prompts/save`. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
+`components/schemas/board.yaml`).
 
 ## Code map
-- `board.py` (clean, `Board`), `studio.py` (`studio.board`), `services/prune.py` (`board-pictures`).
+- `board.py` (clean, `Board`), `studio.py` (`studio.board`), `services/prune.py` (`board-pictures`),
+  `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `ui/static/panels/board.js` (the place: load, save, undo, keys, menus, the bar, relations,
   hand-off), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_model.js` (geometry,
-  names, relation suggestions, colours of a picture), `lib/markdown.js`.
-- Tests: `tests/core/test_board.py`, `tests/e2e/core/test_board_place.py` (`BOARD_SHOTS=<folder>`
-  writes screenshots).
+  names, relation suggestions, colours of a picture), `panels/board_make.js` (scope, the prompts,
+  character and sentence dialogs, the palette hand-over), `lib/markdown.js`.
+- Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`,
+  `tests/e2e/core/test_board_place.py` (`BOARD_SHOTS=<folder>` writes screenshots).
 
 ## Decisions and open
 - 2026-10-25, idea board canvas (https://claude.ai/artifact/8JrGvQe8wsNAQjRyfEwaoS): R2 (board first
   on the rail, the flow marked) + A (free canvas) + N (markdown notes and pages) + E (relations) + M
   (make…) + V (vary) picked. Built in steps:
-  1. the board itself (this spec) — built;
-  2. M, *make…*: a character, prompts into a new generate tab, a palette for generate, made-from
-     chips on the thing (`BoardCanvas`'s `made` prop is ready), "start from a sentence" — open;
+  1. the board itself — built;
+  2. M, *make…*: a character, prompts into a generate tab, a palette for generate, describe the
+     pictures, made-from chips, "start from a sentence" — built. Left out of M as drawn: *recipe
+     batch…*, *music prompt…* (prompts… into a tab on a music pipeline writes those) and *level
+     from this…*; *mix* is canvas X, not picked;
   3. V, vary: drafts around a picture, keep, promote — open.
+- A generate tab has no name, so a made link says its number (tab 2), not the group's name.
 - Kept per game in a JSON file, not the catalog: a board is a sketch, its pictures are references,
   and it needs no migration. `[[links]]` name things on the board only; linking to catalog things
   waits for step 2.

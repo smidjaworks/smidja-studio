@@ -11,6 +11,10 @@ the page can bring the item back.
 
 An item belongs to a group by its ``group`` field; the page sets it when the item is dropped inside
 the group's frame and moves a group's items with it.
+
+What a thing was made into (*make…*, canvas board M) is kept on it as ``made``: a character in the
+catalog, prompts written into a generate tab, a palette handed to a tab. Each is a link the page
+follows; the board does not check that what it points at is still there.
 """
 
 from __future__ import annotations
@@ -35,6 +39,8 @@ MAX_TEXT = 20000
 MAX_COLOURS = 16
 HEX = re.compile(r"^#[0-9a-f]{6}$")
 ITEM_ID = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
+MADE_KINDS = ("character", "prompts", "palette")
+MAX_MADE = 12
 
 
 def _num(value, default: float = 0.0, lo: float = -1e7, hi: float = 1e7) -> float:
@@ -55,6 +61,20 @@ def _source(value) -> dict | None:
     if value.get("kind") == "board" and FILE_NAME.match(value["ref"]):
         return {"kind": "board", "ref": value["ref"]}
     return None
+
+
+def _made(value) -> list[dict]:
+    """What a thing was made into: ``{kind, label, ref?, tab?}`` each, the newest last."""
+    made = []
+    for raw in value if isinstance(value, list) else []:
+        if not isinstance(raw, dict) or raw.get("kind") not in MADE_KINDS:
+            continue
+        link = {"kind": raw["kind"], "label": _text(raw.get("label"), 80)}
+        for key, limit in (("ref", 64), ("tab", 8)):
+            if isinstance(raw.get(key), str) and raw[key]:
+                link[key] = raw[key][:limit]
+        made.append(link)
+    return made[-MAX_MADE:]
 
 
 def _item(raw) -> dict | None:
@@ -79,6 +99,9 @@ def _item(raw) -> dict | None:
         item["colours"] = colours[:MAX_COLOURS]
     else:
         item["name"] = _text(raw.get("name"), 120)
+    made = _made(raw.get("made"))
+    if made:
+        item["made"] = made
     return item
 
 

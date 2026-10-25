@@ -54,10 +54,12 @@ class CharacterFromImagesBody(BaseModel):
     name: str
     role: str | None = None
     description: str | None = None
-    # The pictures it is drawn from: renders of this project (saved to the library on the way)
-    # then library entries, in that order.
+    # The pictures it is drawn from: renders of this project (saved to the library on the way),
+    # then library entries, then pictures of the board's own (file names, kept in the library on
+    # the way), in that order.
     render_ids: list[str] = []
     library_ids: list[str] = []
+    board_pictures: list[str] = []
     # Which of them is the portrait, by position in that order.
     portrait: int = 0
     tags: list[str] | None = None

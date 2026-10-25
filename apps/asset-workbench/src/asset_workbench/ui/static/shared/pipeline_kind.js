@@ -38,6 +38,9 @@ export function MediaBadge({ item }) {
 // An unknown kind (an older server, a typo in a hand-set one) is drawn as an image, the common case.
 export const kindOf = (type) => (KINDS[type] ? type : "image");
 
+// The target model a kind of pipeline is written for, until the person picks another.
+export const TARGET_FOR_KIND = { image: "qwen", video: "h3", audio: "music" };
+
 // One line for what a preset makes: the source picture it starts from is part of it.
 export const makesLine = (wf) => {
   const kind = KINDS[kindOf(wf.type)];

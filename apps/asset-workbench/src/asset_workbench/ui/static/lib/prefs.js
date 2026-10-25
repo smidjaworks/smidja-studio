@@ -28,6 +28,10 @@ export async function loadPrefs() {
   }
 }
 
+// A generate tab keeps its knobs under its own keys (`generate.t2.strategy`); the first tab's are
+// the project's from before tabs.
+export const tabKey = (tab, name) => (tab === "1" ? "generate." : `generate.t${tab}.`) + name;
+
 export function pref(key, fallback, valid) {
   for (const value of [held.project?.[key], held.global[key]]) {
     if (value === undefined || value === null) continue;

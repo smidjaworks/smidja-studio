@@ -18,8 +18,7 @@ import { imageFilesOf, useFileDrop } from "../shared/picker.js";
 import { SourcePicture, isKeptId, keptPicture, keptWord } from "../shared/kept_sources.js";
 import { useAnswer } from "../lib/hooks.js";
 
-// The target model a kind of pipeline is written for, until the person picks another.
-export const TARGET_FOR_KIND = { image: "qwen", video: "h3", audio: "music" };
+export { TARGET_FOR_KIND } from "../shared/pipeline_kind.js";
 
 // The chosen pipeline's preset (kind, and the source pictures it `needs`), looked up again when
 // the choice changes. `fromPictures` is a video pipeline that starts from a picture.

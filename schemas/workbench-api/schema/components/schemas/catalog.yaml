@@ -975,11 +975,19 @@ CharacterFromImagesBody:
       type: array
       items: {type: string}
       description: Library entries, placed after the renders.
+    board_pictures:
+      type: array
+      items: {type: string}
+      description: >
+        Pictures of the board's own (file names), placed after the library entries; each is kept in
+        the library on the way.
     portrait:
       type: integer
       minimum: 0
       default: 0
-      description: Which picture is the portrait, by position in `render_ids` then `library_ids`.
+      description: >
+        Which picture is the portrait, by position in `render_ids`, then `library_ids`, then
+        `board_pictures`.
     tags:
       type: array
       items: {type: string}

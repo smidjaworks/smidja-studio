@@ -259,14 +259,16 @@ def character_from_images(
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
     """Make a character out of generated images: the library keeps them, the catalog links them."""
-    if not body.render_ids and not body.library_ids:
+    if not body.render_ids and not body.library_ids and not body.board_pictures:
         raise ValueError("pick at least one image")
-    if not 0 <= body.portrait < len(body.render_ids) + len(body.library_ids):
+    if not 0 <= body.portrait < len(body.render_ids) + len(body.library_ids) + len(body.board_pictures):
         raise ValueError("the portrait is one of the images")
     for library_id in body.library_ids:
         if gallery.entry(library_id) is None:
             raise KeyError(f"no such image in the library: {library_id}")
-    ids = [entry["id"] for entry in flow.library_entries(studio, body.render_ids)] + body.library_ids
+    board_files = [studio.board.picture_file(name) for name in body.board_pictures]  # KeyError: gone
+    ids = ([entry["id"] for entry in flow.library_entries(studio, body.render_ids)] + body.library_ids
+           + [entry["id"] for entry in flow.library_files(studio, board_files)])
     data = {
         "name": body.name,
         "portrait": {"kind": "library", "ref": ids[body.portrait]},

@@ -40,11 +40,13 @@ class Upload(BaseModel):
 
 class DescribeBody(BaseModel):
     # Exactly one picture: a render held in the project, a kept image, a file from disk,
-    # or a copy kept in the project's references/ folder by an earlier describe.
+    # a copy kept in the project's references/ folder by an earlier describe, or a picture of
+    # the board's own (its file name under .asset-workbench/board/).
     render_id: str | None = None
     library_id: str | None = None
     upload: Upload | None = None
     reference: str | None = None
+    board: str | None = None
     question: str
     shape: str = "labelled"
     detail: str = "normal"
@@ -126,9 +128,15 @@ def remove_preset(id: str, describe: DescribeService = Depends(get_describe)) ->
 
 def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tuple[bytes, str]:
     """The bytes and a file name of the one picture the request names."""
-    named = [x for x in (body.render_id, body.library_id, body.upload, body.reference) if x]
+    named = [x for x in (body.render_id, body.library_id, body.upload, body.reference, body.board) if x]
     if len(named) != 1:
         raise ValueError("choose one image to describe")
+    if body.board:
+        try:
+            file = studio.board.picture_file(body.board)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="that picture is no longer on the board") from None
+        return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower()}"
     if body.reference:
         try:
             file = resolve_reference(studio.folder, body.reference)
