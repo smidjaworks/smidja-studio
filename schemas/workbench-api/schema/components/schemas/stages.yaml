@@ -218,8 +218,70 @@ FrameAnchors:
           type: integer
 
 FrameEdits:
+  description: >
+    One frame's hand work: a layer stack over its source (`FrameWork`), or the first format
+    (`FrameEditsV1`), which the server reads as the stack it stands for (a `mask` layer and a
+    `paint` layer).
+  oneOf:
+    - $ref: '#/FrameWork'
+    - $ref: '#/FrameEditsV1'
+
+FrameWork:
   type: object
-  description: One frame's hand work.
+  description: A frame's source and the layers over it, bottom first.
+  properties:
+    source:
+      description: >
+        What the frame's source was made by, null for the original. `remove-background` is
+        the one source operation; its `knobs` are as `GET /build/edit/frame/{index}` takes
+        them. A new source starts the `mask` layers again from its own alpha.
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            op:
+              type: string
+              enum: [remove-background]
+            knobs:
+              type: object
+              additionalProperties: true
+          required: [op]
+    layers:
+      type: array
+      maxItems: 16
+      items:
+        $ref: '#/LayerWork'
+  required: [layers]
+
+LayerWork:
+  type: object
+  properties:
+    id:
+      type: string
+      pattern: '^[a-z][a-z0-9_-]{0,31}$'
+      description: Unique on the frame; the page's stack is `mask` then `paint`.
+    kind:
+      type: string
+      enum: [mask, pixels]
+      description: >
+        `mask`: its alpha replaces the alpha of what is under it. `pixels`: laid over what is
+        under it.
+    png:
+      type: string
+      description: A PNG data URL the frame's size (a mask is read from its alpha).
+    visible:
+      type: boolean
+      default: true
+    opacity:
+      type: number
+      minimum: 0
+      maximum: 1
+      default: 1
+  required: [id, kind, png]
+
+FrameEditsV1:
+  type: object
+  description: One frame's hand work in the first format.
   properties:
     key:
       type: [object, 'null']

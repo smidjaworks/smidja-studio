@@ -436,3 +436,69 @@ def test_every_operation_runs_through_the_registry_and_an_unknown_one_names_them
         operations.run(stage, "resize", {}, None)
     with pytest.raises(ValueError, match="op must be one of remove-background, resize, normalise"):
         operations.get("blur")
+
+
+def stack_spec(mask=None, paint=None, key=None, **extra):
+    layers = []
+    if mask is not None:
+        layers.append({"id": "mask", "kind": "mask", "png": mask, **extra})
+    if paint is not None:
+        layers.append({"id": "paint", "kind": "pixels", "png": paint})
+    return {"source": {"op": "remove-background", "knobs": key} if key else None, "layers": layers}
+
+
+def test_a_layer_stack_writes_the_same_cutouts_as_the_first_format(frames, tmp_path):
+    mask = Image.new("RGBA", (SIZE, SIZE), (255, 255, 255, 255))
+    mask.paste((255, 255, 255, 0), (0, 0, 8, 8))
+    paint = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    paint.paste((0, 200, 0, 128), (20, 20, 30, 30))
+    key = {"method": "smooth", "color": "", "tolerance": 12}
+    first = EditStage(frames, output=tmp_path / "v1")
+    second = EditStage(frames, output=tmp_path / "v2")
+
+    first.save({0: {"mask": data_url(mask), "paint": data_url(paint)}, 1: {"key": key, "paint": data_url(paint)}})
+    second.save({0: stack_spec(data_url(mask), data_url(paint)), 1: stack_spec(paint=data_url(paint), key=key)})
+
+    for path in first.paths:
+        with Image.open(first.output / path.name) as a, Image.open(second.output / path.name) as b:
+            assert a.tobytes() == b.tobytes()
+
+
+def test_a_hidden_or_faded_layer_counts_for_nothing_or_part(stage):
+    mask = Image.new("RGBA", (SIZE, SIZE), (255, 255, 255, 0))
+    hidden, _ = stage.composed_set({0: stack_spec(data_url(mask), visible=False)})
+    half, _ = stage.composed_set({0: stack_spec(data_url(mask), opacity=0.5)})
+
+    assert hidden[0].getpixel((0, 0))[3] == 255
+    assert half[0].getpixel((0, 0))[3] in (127, 128)
+
+
+@pytest.mark.parametrize("layers, said", [
+    ([{"id": "a", "kind": "blur", "png": "x"}], "layer kind must be one of mask, pixels"),
+    ([{"id": "A b", "kind": "mask", "png": "x"}], "no usable id"),
+    ([{"id": "a", "kind": "mask", "png": "x", "opacity": 2}], "opacity of a on frame 0"),
+    ("nope", "layers of frame 0 must be a list"),
+])
+def test_a_bad_layer_is_refused_by_name(stage, layers, said):
+    with pytest.raises(ValueError, match=said):
+        stage.save({0: {"source": None, "layers": layers}})
+
+
+def test_two_layers_with_one_id_and_an_unknown_source_are_refused(stage):
+    blank = data_url(Image.new("RGBA", (SIZE, SIZE)))
+    twice = [{"id": "a", "kind": "pixels", "png": blank}, {"id": "a", "kind": "pixels", "png": blank}]
+    with pytest.raises(ValueError, match="two layers called a"):
+        stage.save({0: {"layers": twice}})
+    with pytest.raises(ValueError, match="source of frame 0 must be one of remove-background"):
+        stage.save({0: {"source": {"op": "upscale"}, "layers": []}})
+
+
+def test_the_first_format_upgrades_to_a_stack():
+    from sprite_workbench.layers import upgrade
+
+    assert upgrade({"key": {"method": "pixel"}, "mask": "m", "paint": None}) == {
+        "source": {"op": "remove-background", "knobs": {"method": "pixel"}},
+        "layers": [{"id": "mask", "kind": "mask", "png": "m"}],
+    }
+    stack = {"source": None, "layers": []}
+    assert upgrade(stack) is stack
