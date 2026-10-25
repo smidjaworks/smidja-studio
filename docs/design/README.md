@@ -17,7 +17,7 @@ folder is fixed (`drift.md` lists what is known to disagree today).
 | which component to use    | [`../spec/component-catalog.md`](../spec/component-catalog.md)                                        | `test_no_hand_rolled.py`, `test_spec_icons.py`       |
 | how a component is built  | [`../spec/ui-components.md`](../spec/ui-components.md)                                                | review                                               |
 | each class and its states | [`components.md`](components.md)                                                                      | review                                               |
-| the system drawn          | [`pen/`](pen/README.md): `foundations.pen`, `components.pen`, `patterns.pen`                          | redrawn from `tokens.json` when a token moves        |
+| the system drawn          | [`reference.html`](reference.html), the live stylesheet with a theme switch                           | it loads `style.css`, so it cannot drift             |
 | why it is the way it is   | [`decisions.md`](decisions.md), newest first                                                          | a non-obvious choice is written down when it is made |
 | a feature's proposal      | a Claude Design canvas (see CLAUDE.md, Design), or [`mockups/`](mockups/README.md) for the older ones | a proposal, not a record                             |
 
@@ -97,8 +97,7 @@ across themes; greys, accents, tints, shadows and the scrim move. Icons draw in
 - A new class is prefixed with the component it belongs to (see
   [`components.md`](components.md#class-names)) and added to `components.md`.
 - A design choice that is not obvious from these rules is recorded in
-  [`decisions.md`](decisions.md). A change of tokens regenerates `tokens.json`
-  and redraws the swatches in `pen/foundations.pen`.
+  [`decisions.md`](decisions.md). A change of tokens regenerates `tokens.json`.
 
 ## How sprite-workbench fits
 

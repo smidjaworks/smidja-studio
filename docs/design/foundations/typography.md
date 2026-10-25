@@ -10,8 +10,7 @@ scale. Body is `13px/1.5`.
 | `--font-mono` | `"SF Mono", "Roboto Mono", monospace`                                        |
 
 On Windows the UI face is Segoe UI and the mono face falls back to the system
-monospace (Consolas); the `.pen` files draw with Inter and Roboto Mono, the
-nearest faces Pencil has on every machine.
+monospace (Consolas).
 
 ## The scale
 
