@@ -29,7 +29,7 @@ SRC = f"{WB}/src/asset_workbench/"
 
 # asset-workbench's test areas are the folders of tests/ and tests/e2e/ (and the
 # pytest markers of the same name, see tests/conftest.py).
-AREAS = ("catalog", "core", "frames", "gallery", "llm", "make", "refine", "ui")
+AREAS = ("catalog", "core", "export", "frames", "gallery", "llm", "make", "refine", "ui")
 
 # Workers for asset-workbench: each browser test holds a Chrome page, so cap the
 # count rather than take every core. AW_TEST_WORKERS=2 when two runs share the machine.
@@ -38,16 +38,31 @@ WORKERS = os.environ.get("AW_TEST_WORKERS", "4")
 # Paths under asset-workbench/src/asset_workbench/ -> the areas they can break.
 # First match wins, so a narrow rule goes above the folder it sits in.
 SOURCE_AREAS = [
+    # What is written out of the workbench, and what it reads from the catalog to do so.
+    (
+        r"exports/|catalog/export\.py|services/(exporter|game_export|level_export)\.py"
+        r"|ui/static/panels/level_export\.js|ui/static/stages/catalog/game_export\.js"
+        r"|ui/static/shared/exportdialog\.js",
+        {"export"},
+    ),
+    (r"services/catalog_assign\.py", {"catalog", "export"}),
+    (r"services/character_sizes\.py", {"catalog", "export", "frames"}),
+    # The level editor: its tests are the catalog's, and the level export reads it.
+    (
+        r"services/(levels|level_layers|level_budget)\.py|web/routes/levels\.py"
+        r"|ui/static/panels/level_",
+        {"catalog", "export"},
+    ),
     (r"catalog/(prompt_query|db/prompts|repository/prompts)", {"catalog", "make", "refine"}),
     (r"catalog/|web/routes/catalog\.py|ui/static/stages/catalog/", {"catalog"}),
     (r"services/catalog_links\.py", {"catalog", "frames"}),
     (r"llm|providers\.py|services/llm_service\.py", {"llm", "make", "refine"}),
     (
         r"review_stage\.py|gallery\.py|marks\.py|lineage\.py"
-        r"|services/(gallery_service|looks|likeness_service|backgrounds|lineage_service|exporter)\.py"
+        r"|services/(gallery_service|looks|likeness_service|backgrounds|lineage_service)\.py"
         r"|web/routes/(gallery|looks|lineage)\.py"
         r"|ui/static/stages/gallery|ui/static/panels/library\.js"
-        r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope|exportdialog)\.js",
+        r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope)\.js",
         {"gallery"},
     ),
     (
@@ -83,7 +98,7 @@ TOOL_DEPENDENTS = {
     "frame-extractor": ({"libs/sprite-workbench"}, {"frames"}),
     "frame-picker": ({"libs/sprite-workbench"}, {"frames"}),
     "background-remover": ({"libs/sprite-workbench"}, {"frames"}),
-    "sprite-packer": ({"libs/sprite-workbench"}, {"frames"}),
+    "sprite-packer": ({"libs/sprite-workbench"}, {"frames", "export"}),
     "animation-builder": ({"libs/sprite-workbench"}, {"frames"}),
     "prompt-forge": (set(), {"make", "refine", "llm"}),
     "comfy-batch": (set(), {"make", "refine"}),

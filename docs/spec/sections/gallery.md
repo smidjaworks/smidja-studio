@@ -143,7 +143,7 @@ it was used. `GET /lineage.json`.
 - `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,looks,
   likeness_service,backgrounds,lineage_service,exporter}.py`
-- Tests: `tests/gallery/`, `tests/e2e/gallery/`.
+- Tests: `tests/gallery/`, `tests/e2e/gallery/`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - Generate tabs (canvas 2026-10-24): one gallery for the project, F built: the tab is a filter

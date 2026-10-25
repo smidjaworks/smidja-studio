@@ -16,7 +16,7 @@ uv run pytest -n 4 -m "make or refine"
 ```
 
 Anything under `tests/e2e/` is marked `e2e` automatically, and every test is marked with its
-area folder (`catalog core frames gallery llm make refine ui`), see `pytest_collection_modifyitems`
+area folder (`catalog core export frames gallery llm make refine ui`), see `pytest_collection_modifyitems`
 in `conftest.py`. The markers and the folders cannot drift apart, so `-m frames` is exactly
 `tests/frames` plus `tests/e2e/frames`.
 
@@ -57,7 +57,8 @@ Both suites are grouped by feature area, and `tests/e2e/` repeats the same area 
 | `core/`    | the server and its routes, projects and their folders, the CLI, events, preferences, the shell and routing on the page |
 | `make/`    | prompts, generate, review, progress and ComfyUI, pipeline kinds (image, video, audio), the prompt library              |
 | `refine/`  | the refine loop, describe-from-image, likeness and looks, more like this                                               |
-| `gallery/` | the gallery, marks, thumbnails, lineage and history, exports and the contact sheet                                     |
+| `gallery/` | the gallery, marks, thumbnails, lineage and history, the contact sheet                                                 |
+| `export/`  | what is written out: the zip and folder bundle, the game export, the Godot level export                                |
 | `frames/`  | frame sets and the build stages: pick, edit, pack and animate                                                          |
 | `catalog/` | the catalog (what a game needs) and its page                                                                           |
 | `llm/`     | providers, API keys and settings                                                                                       |

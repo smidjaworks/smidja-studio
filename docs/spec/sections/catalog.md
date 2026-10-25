@@ -163,7 +163,8 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   game_export}.py`
 - `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.js`
   (an `edit` render followed by a key, and its tiles)
-- Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`).
+- Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`); the game export's are
+  `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
 - Make the missing directions (feature ideas canvas 4A·3, 2026-10-24) is built on edit with Qwen:
