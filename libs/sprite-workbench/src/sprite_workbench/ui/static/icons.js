@@ -407,6 +407,14 @@ export function IconSliders(props) {
   <//>`;
 }
 
+// The board: a corkboard with a picture, two lines of a note and a strip pinned to it.
+export function IconBoard(props) {
+  return html`<${Icon} ...${props}>
+    <rect x="3" y="4" width="18" height="16" rx="2" /><rect x="6" y="7" width="6" height="5" rx="0.5" />
+    <path d="M14 8h4" /><path d="M14 11h3" /><rect x="11" y="14" width="7" height="3" rx="0.5" />
+  <//>`;
+}
+
 export function IconLevel(props) {
   return html`<${Icon} ...${props}>
     <path d="m3 18 6-8 4 5 3-4 5 7z" /><path d="M3 21h18" /><circle cx="17" cy="6" r="2" />

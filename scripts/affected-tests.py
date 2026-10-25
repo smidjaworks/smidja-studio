@@ -83,11 +83,11 @@ SOURCE_AREAS = [
         {"frames"},
     ),
     (
-        r"(server|cli|projects|projectdir|events|settings|preferences|keystore|activity_days|migrate|summary)\.py"
+        r"(server|cli|projects|projectdir|board|events|settings|preferences|keystore|activity_days|migrate|summary)\.py"
         r"|services/(registry|settings_service|progress|fsbrowse|editors)\.py"
-        r"|web/routes/(projects|state|events|progress|settings|preferences|editors|browse|quit|static)\.py"
+        r"|web/routes/(projects|board|state|events|progress|settings|preferences|editors|browse|quit|static)\.py"
         r"|ui/static/(app\.js|index\.html|style\.css|lib/|state/|vendor/|ui/)"
-        r"|ui/static/panels/(activity|settings|editors|places)\.js",
+        r"|ui/static/panels/(activity|settings|editors|places|board\w*)\.js",
         {"core"},
     ),
 ]

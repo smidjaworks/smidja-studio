@@ -94,7 +94,7 @@ Know nothing about renders, prompts or projects. Any page may use them.
 StepBack, StepForward, Stop, Check, ArrowRight, Trash, Folder, ArrowUp, Refine, Moon, Clock, Pencil,
 Copy, Activity, Alert, Ring, Spinner, Info, Warn, Image, Text, Film, Audio, Comfy, ChevronDown, ChevronUp,
 ChevronLeft, ChevronRight, Minus, Expand, External, More, Grip, Refresh, Dice, Star, Pin, Bookmark, Checklist,
-Disk, Level, Sliders, Sparkles, Layers, Terminal, Library, and for the edit stage Hand, Brush, Eraser,
+Disk, Board, Level, Sliders, Sparkles, Layers, Terminal, Library, and for the edit stage Hand, Brush, Eraser,
 Palette, Wand, Lasso, Pipette, Undo, Redo, Contrast, Grid, Anchor, and its marks Crosshair, Rect,
 RectDashed, Diamond, and for the players Repeat, Volume, Mute, Fullscreen, First, Last, and for the layers strip Eye, EyeOff, Lock
 (`tests/ui/test_spec_icons.py` keeps this list whole). sprite-workbench's `icons.js` is a copy of

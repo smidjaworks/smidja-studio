@@ -1,7 +1,9 @@
 "use strict";
 
-// The rail of places down the window's left edge, under the project tabs: generate and compose
-// (the open project's steps, one half each), the frame sets of every project, the library of
+// The rail of places down the window's left edge, under the project tabs: the board (the game's
+// ideas, the first stage), generate and compose (the open project's steps, one half each), the
+// three joined as one flow with a rule under them (group "flow"; idea board canvas 2026-10-25, R2);
+// then the frame sets of every project, the library of
 // saved images, the prompts saved from any project, the catalog of what the game needs, and the
 // levels its areas are drawn as; and at its foot, apart from the making places, the game itself:
 // its disk, pipelines and footage (canvas 2026-10-24, 2A). The tabs stay up and lit in every

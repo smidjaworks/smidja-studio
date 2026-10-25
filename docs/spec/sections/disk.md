@@ -26,12 +26,13 @@ answers `Candidate`s (key, owning set, paths, bytes, `whole` when the candidate 
 the plan route and the event need no change for a new rule. `risk` is `safe` (redrawn on use),
 `costly` (redo takes a run) or `way-back` (the only copy of a step); only `way-back` starts unticked.
 
-| id              | risk     | what it finds                                                                                                                              |
-| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `compose-cache` | safe     | `compose/<set>-drawn/` (`-images/` is the person's and is never touched)                                                                   |
-| `built-picks`   | safe     | `picked/<set>/` of a set that has a sheet or an animation                                                                                  |
-| `built-cutouts` | costly   | `cutouts/<set>/` of a set that has a sheet or an animation, unless it holds edit's kept work                                               |
-| `source-sets`   | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |
+| id               | risk     | what it finds                                                                                                                              |
+| ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `compose-cache`  | safe     | `compose/<set>-drawn/` (`-images/` is the person's and is never touched)                                                                   |
+| `built-picks`    | safe     | `picked/<set>/` of a set that has a sheet or an animation                                                                                  |
+| `built-cutouts`  | costly   | `cutouts/<set>/` of a set that has a sheet or an animation, unless it holds edit's kept work                                               |
+| `source-sets`    | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |
+| `board-pictures` | way-back | pictures dropped or pasted on the board and since taken off it ([board](board.md))                                                         |
 
 Renders, the library and sets used by a catalog entry are never candidates.
 

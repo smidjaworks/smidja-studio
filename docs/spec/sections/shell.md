@@ -14,7 +14,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   it on; see [log](log.md)), ComfyUI status, then dark mode (the moon) and settings.
   The open project's tab is lit in every place, and so is its activity button; choosing another tab
   opens that project and keeps the place shown.
-- **Places rail** down the left edge (`panels/places.js`): *generate* and *compose* (the open
+- **Places rail** down the left edge (`panels/places.js`): first the *board*, the game's ideas
+  ([board](board.md)), then *generate* and *compose* (the open
   project's steps, one half each; compose carries a count of the frame sets no pick was saved for,
   read from the latest events), the game's *frame sets* from every source ([frame sets](framesets.md)),
   its *library* of saved images, its saved *prompts*, the *catalog* of what the game needs, and the
@@ -26,6 +27,9 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   make or build, for the project's two places; `aliases`, old hashes that still open it), drawn by the
   shared `NavRail` (`ui/nav_rail.js`); the router (`lib/route.js`) and the halves' places in `app.js`
   read the same list. A new place is an item there and a view in `app.js`'s `placeViews`.
+  Board, generate and compose are marked as one flow (`"group": "flow"` in nav.json: a small ▾
+  under board and generate, a rule under compose). Opening a game lands where it left off; a game
+  opened *by idea* with nothing made yet (no prompts, renders or frame sets) lands on the board.
 - **Generate tabs** over the stepper while a generate step is shown: run setups of the open
   project, each its own pipeline and prompts; the pipeline, prompts and render steps are the active
   tab's, and switching tabs draws them again for it (see [generate](generate.md), Tabs).
@@ -194,6 +198,8 @@ palette's `/search.json`).
   pinned-tab option A was superseded). Redesign A (scope groups) built.
 - Open step removed; B (`+ open` on the tabs, projects only) with an open dialog and closed projects built.
 - Activity rail slide: A built (7026a22).
+- 2026-10-25, idea board canvas (https://claude.ai/artifact/8JrGvQe8wsNAQjRyfEwaoS): R2, the board
+  first on the rail and the flow marked, built ([board](board.md)).
 - 2026-10-24, project = game canvas (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh): the
   *projects* place split into **generate** and **compose** with a hand-off and a count (R-C), the
   steps renamed render and scene (N1). The tabs and the activity button are live in every place.

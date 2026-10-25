@@ -1,0 +1,162 @@
+"""The board: a game's ideas before anything is made (idea board canvas 2026-10-25).
+
+One board per game, kept as ``board.json`` in its ``.asset-workbench/``: the items placed on it
+(pictures, markdown notes, colour swatches, groups) and the relations drawn between them. The page
+reads and writes it whole, as the levels place does a level; nothing queries inside it.
+
+A picture is a library entry, pointed at and never copied, or a file of the board's own under
+``.asset-workbench/board/`` (a dropped or pasted file, a render, which the gallery may let go of).
+A board file no item names any more is left on disk until the disk place prunes it, so an undo on
+the page can bring the item back.
+
+An item belongs to a group by its ``group`` field; the page sets it when the item is dropped inside
+the group's frame and moves a group's items with it.
+"""
+
+from __future__ import annotations
+
+import re
+import secrets
+from io import BytesIO
+from pathlib import Path
+
+from PIL import Image, UnidentifiedImageError
+from workbench_core.jsonstore import JsonFile
+
+from .projectdir import project_file, state_dir
+
+KINDS = ("picture", "note", "swatch", "group")
+PICTURES = "board"
+# What a board file is called: its id and the extension of what was dropped.
+FILE_NAME = re.compile(r"^[0-9a-f]{12}\.(png|jpe?g|webp|gif)$")
+MAX_ITEMS = 2000
+MAX_EDGES = 4000
+MAX_TEXT = 20000
+MAX_COLOURS = 16
+HEX = re.compile(r"^#[0-9a-f]{6}$")
+ITEM_ID = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
+
+
+def _num(value, default: float = 0.0, lo: float = -1e7, hi: float = 1e7) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return default
+    return round(min(hi, max(lo, float(value))), 2)
+
+
+def _text(value, limit: int) -> str:
+    return value[:limit] if isinstance(value, str) else ""
+
+
+def _source(value) -> dict | None:
+    if not isinstance(value, dict) or not isinstance(value.get("ref"), str):
+        return None
+    if value.get("kind") == "library" and value["ref"]:
+        return {"kind": "library", "ref": value["ref"][:64]}
+    if value.get("kind") == "board" and FILE_NAME.match(value["ref"]):
+        return {"kind": "board", "ref": value["ref"]}
+    return None
+
+
+def _item(raw) -> dict | None:
+    if not isinstance(raw, dict) or raw.get("kind") not in KINDS or not ITEM_ID.match(str(raw.get("id", ""))):
+        return None
+    item = {"id": raw["id"], "kind": raw["kind"], "x": _num(raw.get("x")), "y": _num(raw.get("y")),
+            "w": _num(raw.get("w"), 200, 8, 20000), "h": _num(raw.get("h"), 160, 8, 20000)}
+    if isinstance(raw.get("group"), str) and ITEM_ID.match(raw["group"]) and raw["kind"] != "group":
+        item["group"] = raw["group"]
+    if raw["kind"] == "picture":
+        source = _source(raw.get("source"))
+        if source is None:
+            return None
+        item["source"] = source
+        item["name"] = _text(raw.get("name"), 120)
+    elif raw["kind"] == "note":
+        item["text"] = _text(raw.get("text"), MAX_TEXT)
+        if raw.get("page") is True:
+            item["page"] = True
+    elif raw["kind"] == "swatch":
+        colours = [c.lower() for c in raw.get("colours") or [] if isinstance(c, str) and HEX.match(c.lower())]
+        item["colours"] = colours[:MAX_COLOURS]
+    else:
+        item["name"] = _text(raw.get("name"), 120)
+    return item
+
+
+def clean(data) -> dict:
+    """The board as it may be kept: unknown items, broken relations and stray fields left out."""
+    data = data if isinstance(data, dict) else {}
+    items, seen = [], set()
+    for raw in data.get("items") or []:
+        item = _item(raw)
+        if item is not None and item["id"] not in seen:
+            seen.add(item["id"])
+            items.append(item)
+        if len(items) >= MAX_ITEMS:
+            break
+    groups = {i["id"] for i in items if i["kind"] == "group"}
+    for item in items:
+        if item.get("group") not in groups:
+            item.pop("group", None)
+    edges, pairs = [], set()
+    for raw in data.get("edges") or []:
+        if not isinstance(raw, dict) or not ITEM_ID.match(str(raw.get("id", ""))):
+            continue
+        a, b = raw.get("from"), raw.get("to")
+        if a not in seen or b not in seen or a == b or (a, b) in pairs:
+            continue
+        pairs.add((a, b))
+        edge = {"id": raw["id"], "from": a, "to": b, "label": _text(raw.get("label"), 80)}
+        if raw.get("loose") is True:
+            edge["loose"] = True
+        edges.append(edge)
+        if len(edges) >= MAX_EDGES:
+            break
+    return {"items": items, "edges": edges}
+
+
+class Board:
+    """A game's board: its file and the pictures it keeps of its own."""
+
+    def __init__(self, folder: str | Path) -> None:
+        self.folder = Path(folder)
+        self.file: JsonFile = project_file(self.folder, "board")
+        self.pictures = state_dir(self.folder) / PICTURES
+
+    def read(self) -> dict:
+        return clean(self.file.read())
+
+    def write(self, data: dict) -> dict:
+        kept = clean(data)
+        self.file.write(kept)
+        return kept
+
+    def keep_picture(self, data: bytes) -> dict:
+        """A picture's bytes kept as a board file: {source, w, h}. Refuses what is no picture."""
+        try:
+            with Image.open(BytesIO(data)) as img:
+                w, h, fmt = img.width, img.height, (img.format or "PNG").lower()
+        except (UnidentifiedImageError, OSError):
+            raise ValueError("that is no picture") from None
+        ext = {"jpeg": "jpg", "png": "png", "webp": "webp", "gif": "gif"}.get(fmt)
+        self.pictures.mkdir(parents=True, exist_ok=True)
+        name = f"{secrets.token_hex(6)}.{ext or 'png'}"
+        if ext:
+            (self.pictures / name).write_bytes(data)
+        else:
+            with Image.open(BytesIO(data)) as img:
+                img.save(self.pictures / name, "PNG")
+        return {"source": {"kind": "board", "ref": name}, "w": w, "h": h}
+
+    def picture_file(self, name: str) -> Path:
+        """A board file by its name. KeyError when there is none."""
+        path = self.pictures / name
+        if not FILE_NAME.match(name) or not path.is_file():
+            raise KeyError(f"no board picture {name}")
+        return path
+
+    def unused_pictures(self) -> list[Path]:
+        """Board files no item names, the disk place's to prune."""
+        if not self.pictures.is_dir():
+            return []
+        named = {i["source"]["ref"] for i in self.read()["items"] if i["kind"] == "picture" and i["source"]["kind"] == "board"}
+        return sorted(p for p in self.pictures.iterdir() if p.is_file() and p.name not in named)

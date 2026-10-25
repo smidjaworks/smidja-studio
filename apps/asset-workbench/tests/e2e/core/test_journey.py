@@ -102,7 +102,11 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     expect(dialog.locator(".open-path")).to_have_text(str(wb.project))
     dialog.get_by_role("button", name="open project").click()
 
-    # A new project starts on the pipeline, with the chooser already open.
+    # A game started by idea begins on its board; the hand-off goes on to generate.
+    expect(page.get_by_role("heading", name="board")).to_be_visible()
+    page.get_by_role("button", name=re.compile("on to generate")).click()
+
+    # Generate starts on the pipeline, with the chooser already open.
     expect(page.locator(".step.on .step-name")).to_have_text("pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
     dialog.get_by_role("button", name=re.compile("flux.json")).click()

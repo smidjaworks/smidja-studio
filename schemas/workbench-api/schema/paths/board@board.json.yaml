@@ -1,0 +1,35 @@
+get:
+  tags:
+  - Board
+  summary: The open game's board
+  operationId: getBoard
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/Board
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+put:
+  tags:
+  - Board
+  summary: Keep the whole board
+  description: The board as the page holds it; answered as kept, with what could not be kept left out.
+  operationId: saveBoard
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/Board
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

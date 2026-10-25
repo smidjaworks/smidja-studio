@@ -35,6 +35,7 @@ from .deps import get_bench, get_build_flow, get_layers
 from .refine_steps import RefineSteps
 from .routes import (
     audit,
+    board,
     browse,
     build,
     build_ui,
@@ -77,6 +78,7 @@ ROUTERS = (
     health.router,
     comfy.router,
     tabs.router,
+    board.router,
     preferences.router,
     browse.router,
     progress.router,

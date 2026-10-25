@@ -39,6 +39,7 @@ import { PLACES, PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { GamePlace } from "./panels/game.js";
 import { LevelsPlace } from "./panels/levels.js";
+import { BoardPlace } from "./panels/board.js";
 import { FrameSetsPlace } from "./panels/frame_sets.js";
 import { BuildStage } from "./stages/build/build.js";
 import { CatalogView } from "./stages/catalog/catalog.js";
@@ -843,6 +844,9 @@ function App() {
     onStart=${(step) => setStage(activeId, step)} />`;
   // What each place of the rail (panels/places.js) draws.
   const placeViews = {
+    board: () => html`<${BoardPlace} key=${"board:" + activeId} onGenerate=${() => goPlace("generate")}
+      handoffNote=${(s.prompts?.count || 0) > 0 ? `${plural(s.prompts.count, "prompt")} wait there`
+        : activePipeline ? "write prompts there" : "choose a pipeline there"} />`,
     library: () => html`<${LibraryView} key=${"library:" + visit + ":" + activeId} game=${gameLabel} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`,
     prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit + ":" + activeId} game=${gameLabel} />`,
     framesets: () => html`<${FrameSetsPlace} game=${gameLabel} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
@@ -908,7 +912,12 @@ function App() {
       ${openAsk &&
       html`<${OpenDialog} intent=${openAsk} closed=${closedProjects} onClose=${() => setOpenAsk(null)}
         onReopen=${reopen}
-        onOpened=${(data, id) => landOn(data, id, null)}
+        onOpened=${(data, id) => {
+          landOn(data, id, null);
+          // A game started by idea with nothing made yet begins on its board, the first stage.
+          const st = data.stages || {};
+          if (openAsk === "idea" && !(st.prompts?.count || st.generate?.count || data.build?.sets?.length)) setPlace("board");
+        }}
         onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />`}
 
       ${paletteOpen &&

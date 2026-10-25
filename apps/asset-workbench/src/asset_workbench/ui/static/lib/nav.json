@@ -1,10 +1,19 @@
 [
   {
+    "id": "board",
+    "label": "board",
+    "icon": "board",
+    "path": "#/board",
+    "group": "flow",
+    "title": "the game's ideas: pictures, notes and colours, and what each became"
+  },
+  {
     "id": "generate",
     "label": "generate",
     "icon": "sparkles",
     "path": "#/projects/generate",
     "half": "make",
+    "group": "flow",
     "title": "the open project's prompts, renders and gallery"
   },
   {
@@ -13,6 +22,7 @@
     "icon": "layers",
     "path": "#/projects/compose",
     "half": "build",
+    "group": "flow",
     "title": "the open project's frame sets: pick, edit, sheet and scene"
   },
   {

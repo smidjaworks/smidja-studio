@@ -2,7 +2,7 @@
 // 404s stay as they are:
 //
 //   #/projects[/<id>]/generate[/<step>]      #/projects[/<id>]/compose[/<step>]
-//   #/catalog[/<tab>]   #/library   #/prompts   #/framesets   #/game[?tab=<tab>]   #/levels[?level=<area id>]
+//   #/board   #/catalog[/<tab>]   #/library   #/prompts   #/framesets   #/game[?tab=<tab>]   #/levels[?level=<area id>]
 //
 // Generate and compose are the two halves of a project's steps; a step is named as the stepper
 // names it (the generate step is "render", the compose step "scene"). Older links still open:
