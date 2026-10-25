@@ -51,6 +51,11 @@ uv run asset-workbench
   the page's mask and composites the page's paint, writing the same file
   the command would. A save that carries a size then resizes the whole set
   as one, and a preview answers one frame as that save would write it.
+  The hand work itself is kept as the page goes (`work.py`, one file per
+  frame in `cutouts/<set>/.edit/`) and a reload picks it up again; a save
+  and `composed_set` compose from it, so saving again never writes an
+  edited frame back to its source, and the cutouts a save replaces are
+  copied to `.previous/` first.
   `composed_set` hands back every frame with the page's hand work, keyed
   and resized, and writes nothing, for a host that makes a new set of them.
   The edit page takes the host's `onDerive(body)` the same way: given one,
@@ -121,6 +126,8 @@ uv run asset-workbench
 out/
   picked/capture/          frame_000018_t0.750s.png, manifest.json
   cutouts/capture/         frame_000018_t0.750s.png, keyed to RGBA
+    .edit/                 the edit page's hand work, one file per frame
+    .previous/             the cutouts the last save replaced
   sheets/capture.png       the sheet
   sheets/capture.json      the atlas
   anims/capture.gif        the animation
@@ -134,7 +141,8 @@ Each file is written by the tool whose page asked for it, so every manifest
 is byte-for-byte what `pick-frames`, `pack-sprites` or `build-animation`
 would have written. A hand-picked manifest still calls itself
 `"mode": "manual"` and records the grouping under `suggestions`.
-`remove-background` keeps no manifest, so `cutouts/` has none either.
+`remove-background` keeps no manifest, so `cutouts/` has none either; its
+hidden folders are not images, so pack and animate never read them.
 
 ## Hosting the stages
 

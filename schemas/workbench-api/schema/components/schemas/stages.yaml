@@ -236,14 +236,70 @@ FrameEdits:
       type: [string, 'null']
       description: A PNG data URL the frame's size, composited over the frame.
 
+EditWork:
+  type: object
+  properties:
+    frames:
+      type: object
+      propertyNames:
+        pattern: '^\d+$'
+      additionalProperties:
+        $ref: '#/FrameEdits'
+      description: The kept work by frame index, as the page sends it.
+    set_aside:
+      type: array
+      items:
+        type: string
+      description: Frame names whose work was not given back, their frame having changed.
+    at:
+      type: [string, 'null']
+      format: date-time
+      description: When the work last changed; null when none was ever kept.
+    behind:
+      type: boolean
+      description: The cutouts were saved before the latest work (or never).
+    cutouts:
+      type: boolean
+      description: Whether there are cutouts at all.
+  required: [frames, set_aside, at, behind, cutouts]
+
+EditWorkBody:
+  type: object
+  properties:
+    frames:
+      type: object
+      propertyNames:
+        pattern: '^\d+$'
+      additionalProperties:
+        oneOf:
+          - type: 'null'
+          - $ref: '#/FrameEdits'
+      description: The frames changed since they were last kept; null for one with no work left.
+    revision:
+      type: [string, 'null']
+      description: The edit stage's revision the page opened with; other frames are refused (409).
+
+EditWorkKept:
+  type: object
+  properties:
+    kept:
+      type: integer
+      minimum: 0
+      description: Frames written or taken away.
+    at:
+      type: [string, 'null']
+      format: date-time
+  required: [kept, at]
+
 EditSaveBody:
   type: object
   properties:
     frames:
       description: >
         Each edited frame's hand work, by its index: the key's knobs where "remove background"
-        ran on it, and its mask and paint layers. A frame left out is written as it is. Every
-        value is checked before anything is written.
+        ran on it, and its mask and paint layers. A frame left out is written with its kept work
+        (`POST /build/edit/work`), or as it is when it has none. Every value is checked before
+        anything is written.
       oneOf:
         - type: 'null'
         - type: object

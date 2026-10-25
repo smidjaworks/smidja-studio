@@ -142,11 +142,26 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   a **mask** (alpha that stays), a **paint** layer, and the op history with a cursor (cap 40).
   Dropped when the folder's revision moves on. Tool settings survive remounts (`SETTINGS`) and
   are remembered between visits.
-- Save sends, per touched frame, the key's knobs and the two layers as PNG data URLs; the server
-  keys again with the same library call, bakes the layers in, and writes. A frame with a key and
-  no hand work equals what `remove-background` writes; a frame never touched is an RGBA copy, so
-  the folder is whole. Refuses a non-empty output unless overwrite is on; cutouts saved from
-  fewer frames drop the old ones.
+- **Kept work** (`work.py`): the hand work is kept on disk as it goes, so a reload, a restart or
+  a day off loses none of it. Each finished op schedules a send 600 ms later (a burst of strokes is
+  one) of the frames whose `version` moved past `kept`: `POST edit/work`, the same per-frame
+  entries as the save, null for a frame with nothing left. One file per frame,
+  `cutouts/<set>/.edit/<stem>.json`, holding a stamp of the frame it was made on, and
+  `.edit/.state.json` (when the work changed, when the cutouts were saved). Opening the page reads
+  `edit/work.json` and lays each frame's work over it as one "kept work" op: undo goes back to the
+  frame as it opened, but strokes from before the reload are not in the history. The page is busy
+  until that is done. Work whose frame changed (or left the set) is not put back; a banner names it,
+  and new work under its name moves it to `.edit/aside/`. The foot says "work kept · 12:04"
+  ("keeping work…", or "work not kept: …" in red). Not in the audit log, being sent on every stroke.
+- Save sends, per touched frame, the key's knobs and the two layers as PNG data URLs (after the
+  last kept-work send). The server lays them over the kept work, so a frame the page has not
+  loaded still carries its own, keys again with the same library call, bakes the layers in, and
+  writes. A frame with a key and no hand work equals what `remove-background` writes; a frame with
+  no work is an RGBA copy, so the folder is whole. Saving again with nothing touched writes the
+  same cutouts. The cutouts it replaces are copied to `.previous/` first (one save back). Refuses
+  existing cutouts (or `anchors.json`) unless overwrite is on; kept work alone does not count.
+  Cutouts saved from fewer frames drop the old ones. With cutouts that are not behind the work,
+  the button starts on "continue".
 - **Host mode** (`onDerive`, set by asset-workbench): *remove background*, *resize* and
   *normalise* leave these frames alone and hand the hand work plus the key or size to the host,
   which makes a new linked set and opens it (see [build](build.md)). Without it the key lands in
@@ -157,7 +172,8 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 ## Routes
 `libs/sprite-workbench/.../web/routes/edit.py` (under `/build` in the host): `edit/frames.json`,
 `edit/source/{i}`, `edit/frame/{i}` (a keyed preview; the knobs ride in the query), `edit/resize`
-(preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/save`.
+(preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/work.json`
+and `edit/work` (the kept work), `edit/save`.
 Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frames get 409.
 
 ## Code map
@@ -169,11 +185,11 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
 - `panel.js` `EditPanel`: the folding sections are one list (`SECTIONS`); `index.js` hands each its
   props as `parts[id]` and the save row as `foot`, so a new section is one entry and one part
-- `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `resize.py`, `size.py`,
+- `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `work.py` (kept work), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors
 - `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`
 - `static/stages/build/normalise.js`
-- Tests: `libs/sprite-workbench/tests/{test_edit,test_resize,test_size,test_anchors}.py`;
+- Tests: `libs/sprite-workbench/tests/{test_edit,test_edit_work,test_resize,test_size,test_anchors}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
   test_edit_tools,test_edit_select,test_edit_context_menu}.py`.
@@ -196,6 +212,11 @@ only the mask and paint layers they leave.
 - Panel redesign: A (fold to a summary) built and merged; B tabs, C nodes, D contextual bars and
   E layers not picked.
 - Resize and remove background make a new linked set (since 0bbd09f), never an in-place edit.
+- Kept work (2026-10-25): the hand work lived only in the tab, so a set reopened the next day
+  started from its frames, and its save wrote 13 cleaned cutouts back to their sources. Of
+  reopening from the cutouts, keeping the work on disk, a new set per save, or only refusing the
+  overwrite, the user picked keeping the work: cutouts are only ever an output. The op history is
+  not kept across a reload (one "kept work" op stands for it).
 - Character size moved from the panel to the strip over the filmstrip (5b7e701), with a measure
   switch; its knobs live in the normalise dialog.
 - Anchors: shapes and clearing (a190721); the shape row is always in the options bar (d5cd9e2);

@@ -1,0 +1,124 @@
+"""Edit's hand work kept on disk, so a reload, a restart or a day off loses none of it.
+
+The page's work on a frame -- the key it applied, the mask and the paint -- is kept as one
+file per frame in ``<output>/.edit/<stem>.json``, beside the cutouts it makes. The cutouts
+are only ever an output: a save composes them from the frames and this work, so saving
+again cannot turn an edited frame back into its source.
+
+A file remembers a stamp of the frame it was made on. Work whose frame has changed, or is
+no longer in the set, is not applied; it is named as set aside, and moved to ``aside/``
+before another frame's work takes its name. ``state.json`` says when the work last changed
+and when the cutouts were last saved from it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .atomic import write_json
+
+DIRNAME = ".edit"
+STATE = ".state.json"
+ASIDE = "aside"
+VERSION = 1
+
+_STAMPS: dict[tuple[str, int, int], str] = {}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def stamp(path: Path) -> str:
+    """A stamp of a frame's file, kept per path, size and time so a set is read once."""
+    info = path.stat()
+    key = (str(path), info.st_mtime_ns, info.st_size)
+    found = _STAMPS.get(key)
+    if found is None:
+        found = hashlib.sha1(path.read_bytes()).hexdigest()
+        _STAMPS[key] = found
+    return found
+
+
+def folder(output: Path) -> Path:
+    return Path(output) / DIRNAME
+
+
+def _read(path: Path) -> dict | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def state(output: Path) -> dict:
+    """``{"changed": iso | None, "saved": iso | None}``."""
+    found = _read(folder(output) / STATE) or {}
+    return {"changed": found.get("changed"), "saved": found.get("saved")}
+
+
+def _mark(output: Path, what: str) -> str:
+    at = now()
+    write_json(folder(output) / STATE, {**state(output), what: at})
+    return at
+
+
+def read(output: Path, paths: list[Path]) -> dict:
+    """The work that fits the frames as they are now, by index, and the stems that do not.
+
+    ``frames`` maps an index to ``{"key", "mask", "paint"}`` as the page sends them.
+    """
+    where = folder(output)
+    by_stem = {path.stem: index for index, path in enumerate(paths)}
+    frames: dict[int, dict] = {}
+    aside: list[str] = []
+    if where.is_dir():
+        for file in sorted(where.glob("*.json")):
+            if file.name == STATE:
+                continue
+            entry = _read(file)
+            index = by_stem.get(file.stem)
+            if entry is None or index is None or entry.get("source") != stamp(paths[index]):
+                aside.append(file.stem)
+                continue
+            frames[index] = {"key": entry.get("key"), "mask": entry.get("mask"), "paint": entry.get("paint")}
+    return {"frames": frames, "set_aside": aside}
+
+
+def keep(output: Path, paths: list[Path], frames: dict[int, dict | None]) -> str | None:
+    """Write each frame's work (None takes it away); when the work changed, or None."""
+    if not frames:
+        return None
+    where = folder(output)
+    for index, spec in frames.items():
+        path = paths[index]
+        file = where / f"{path.stem}.json"
+        source = stamp(path)
+        if file.is_file():
+            held = _read(file)
+            if held is not None and held.get("source") != source:
+                # Another frame's work under this name: kept aside, not written over.
+                aside = where / ASIDE
+                aside.mkdir(parents=True, exist_ok=True)
+                os.replace(file, aside / f"{path.stem}-{str(held.get('source'))[:8]}.json")
+        if spec is None:
+            file.unlink(missing_ok=True)
+            continue
+        write_json(file, {
+            "v": VERSION,
+            "source": source,
+            "key": spec.get("key"),
+            "mask": spec.get("mask"),
+            "paint": spec.get("paint"),
+            "at": now(),
+        })
+    return _mark(output, "changed")
+
+
+def saved(output: Path) -> str:
+    return _mark(output, "saved")

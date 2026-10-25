@@ -95,7 +95,8 @@ def _stage_folder(target: Target, kind: str) -> list[Candidate]:
     for name in _owned(target):
         if not _built(target, name):
             continue
-        paths = tuple(set_admin.outputs(target.output_root, name)[kind])
+        # Cutouts holding edit's kept hand work (sprite_workbench.work) are not a rerun away.
+        paths = tuple(p for p in set_admin.outputs(target.output_root, name)[kind] if not (p / ".edit").is_dir())
         if paths:
             found.append(Candidate(name, name, paths, sum(set_admin.path_bytes(p) for p in paths)))
     return found

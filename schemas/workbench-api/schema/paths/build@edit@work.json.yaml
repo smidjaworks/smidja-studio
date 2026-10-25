@@ -1,0 +1,18 @@
+get:
+  tags:
+  - Edit
+  summary: The hand work kept for the set
+  description: >-
+    What the edit page did to each frame, kept beside the cutouts as it went
+    (`cutouts/<set>/.edit/`), so a reload or a restart picks it up again. Work on a frame
+    that has changed since, or is no longer in the set, is not given back but named.
+  operationId: getEditWork
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/EditWork
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

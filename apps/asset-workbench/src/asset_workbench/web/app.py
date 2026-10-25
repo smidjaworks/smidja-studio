@@ -107,9 +107,10 @@ ROUTERS = (
 
 # POSTs that change nothing: a preview, a plan or a test, sent as POST only because of what
 # rides along. The knob-driven ones fire on every knob change, so they would flood the log.
+# Edit's kept work does change a file, but it is sent after every stroke; its save is logged.
 NOT_CHANGES = (
     "/build/pack/layout", "/build/pack/preview", "/build/pack/snap-preview", "/build/pick/group",
-    "/build/animate/plan", "/build/compose/plan", "/build/edit/resize", "/build/edit/size",
+    "/build/animate/plan", "/build/compose/plan", "/build/edit/resize", "/build/edit/size", "/build/edit/work",
     "/catalog/export/game/plan", "/generate/palette/extract", "/levels/export/plan", "/settings/test",
 )
 

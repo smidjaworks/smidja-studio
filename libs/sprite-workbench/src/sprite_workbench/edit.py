@@ -13,6 +13,10 @@ writes; a frame never touched is an RGBA copy of the original, so the folder
 is complete for pack and animate. The command keeps no manifest, so neither
 does this stage: the save answers with a summary, not a file.
 
+The hand work itself is kept beside the cutouts as the page goes (``work``),
+and a save composes from it, so saving again never undoes it; the cutouts a
+save replaces are copied to ``.previous/`` first.
+
 A save may also carry a size: the finished set is then brought to one
 pixel-art size (``resize``), and a preview shows one frame as that save
 would write it.
@@ -24,6 +28,7 @@ import base64
 import binascii
 import hashlib
 import json
+import shutil
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -49,6 +54,7 @@ from frame_picker.images import find_images
 from PIL import Image
 
 from . import anchors as anchor_marks
+from . import work as kept_work
 from .outputs import drop_stale, images_in
 from .positions import at
 from .pack import _whole
@@ -61,6 +67,7 @@ SOURCE_CACHE = 512  # entries; a shrunk RGBA PNG is tens of KB, so tens of MB
 KEYED_CACHE = 32
 LAYER_PREFIX = "data:image/png;base64,"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+PREVIOUS = ".previous"  # the cutouts a save replaced, beside the new ones
 MAX_LAYER = 16 << 20  # characters of data URL; a full-HD RGBA layer is a few MB
 
 RGB = tuple[int, int, int]
@@ -376,7 +383,7 @@ class EditStage:
         brings the character in every frame to one height instead (see ``size``);
         a set is resized or normalised, not both in one go.
         """
-        edits = self.decode_edits(frames)
+        edits = self.decode_edits(self._with_work(frames))
         if key is not None:
             settings = edit_settings(key)
             chosen = range(len(self.paths)) if indices is None else indices
@@ -504,6 +511,42 @@ class EditStage:
                 self._sources.popitem(last=False)
         return result
 
+    def work(self) -> dict:
+        """The hand work kept for these frames (see ``work``), for the page to pick up where it
+        left off: ``frames`` by index, the stems ``set_aside`` because their frame changed,
+        when it last changed, whether the cutouts are ``behind`` it, and whether there are any."""
+        found = kept_work.read(self.output, self.paths)
+        when = kept_work.state(self.output)
+        changed, saved = when["changed"], when["saved"]
+        return {
+            **found,
+            "at": changed,
+            "behind": bool(found["frames"]) and (saved is None or (changed is not None and changed > saved)),
+            "cutouts": bool(images_in(self.output)),
+        }
+
+    def keep_work(self, frames: dict | None) -> dict:
+        """Keep the page's hand work on these frames; a frame sent as None has none any more.
+
+        Every frame is checked as a save would check it before anything is written."""
+        specs: dict[int, dict | None] = {}
+        for raw_index, spec in (frames or {}).items():
+            index = _frame_index(raw_index)
+            if not 0 <= index < len(self.paths):
+                raise ValueError(f"no frame {index} to keep work for")
+            specs[index] = spec or None
+        self.decode_edits({index: spec for index, spec in specs.items() if spec})
+        at = kept_work.keep(self.output, self.paths, specs)
+        return {"kept": len(specs), "at": at or kept_work.state(self.output)["changed"]}
+
+    def _with_work(self, frames: dict | None) -> dict:
+        """The kept work with the page's frames over it: what a save or a new set is made of, so
+        a frame the page has not loaded since a reload still carries its work."""
+        merged = {str(index): spec for index, spec in kept_work.read(self.output, self.paths)["frames"].items()}
+        for raw_index, spec in (frames or {}).items():
+            merged[str(_frame_index(raw_index))] = spec
+        return merged
+
     def decode_edits(self, frames: dict | None) -> dict[int, FrameEdits]:
         """The page's per-frame edits, checked and decoded. Never writes.
 
@@ -552,8 +595,12 @@ class EditStage:
         """
         output = self.output
         force = self.force if force is None else force
-        if not force and output.is_dir() and any(output.iterdir()):
+        earlier = images_in(output)
+        # The kept work and the last cutouts' copy live in here too; only what a save writes counts.
+        if not force and (earlier or (output / anchor_marks.FILE).is_file()):
             raise FileExistsError(f"{output} is not empty; save with overwrite on to replace it")
+        sent = frames or {}
+        frames = self._with_work(sent)
         edits = self.decode_edits(frames)
         resize = resize_settings(size)
         marks = self.decode_anchors(anchors)
@@ -572,8 +619,14 @@ class EditStage:
             seen: set[str] = set()
             twin = next(n for n in names if n.casefold() in seen or seen.add(n.casefold()))
             raise ValueError(f"two frames would both be written as {twin}; rename one of them")
-        earlier = images_in(output)
         output.mkdir(parents=True, exist_ok=True)
+        if earlier:
+            # The cutouts this save replaces, one save back, in case it was not what was meant.
+            previous = output / PREVIOUS
+            shutil.rmtree(previous, ignore_errors=True)
+            previous.mkdir()
+            for path in earlier:
+                shutil.copy2(path, previous / path.name)
         cutouts = []
         cleared = 0.0
         for index, path in enumerate(self.paths):
@@ -594,6 +647,8 @@ class EditStage:
             )
         # Cutouts saved again from fewer frames must not leave the old ones behind.
         drop_stale(earlier, names)
+        kept_work.keep(output, self.paths, {_frame_index(i): spec for i, spec in sent.items() if spec})
+        kept_work.saved(output)
         # No anchors sent leaves the file as it was; an empty set of them takes it away.
         if anchors is not None:
             anchor_marks.write(output, marks)
