@@ -67,7 +67,7 @@ export function PipelineDialog({ current, onUse, onClose, onManage }) {
       setWorkflows(d.workflows);
       // A bare name saved before scopes existed still points at something.
       setPicked((p) => d.workflows.find((w) => w.ref === p || w.name === p)?.ref ?? p);
-    }).catch((e) => showBanner(e, true));
+    }).catch((e) => showBanner.error(e));
   }, []);
 
   useEffect(() => { api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} })); }, [workflows.length]);

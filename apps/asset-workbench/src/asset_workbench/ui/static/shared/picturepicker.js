@@ -51,7 +51,7 @@ export function PicturePicker({ picked, onPick, onUse }) {
   const take = (file) => {
     if (!file) return;
     readImageFile(file).then((f) => onUse({ kind: "upload", name: f.name, data: f.data, preview: f.preview, detail: "from disk" }))
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   };
   // Only pictures: a clip or a track is not something the workflow can load as one, and an animation
   // is not a single picture either (a sheet is fine to describe).

@@ -71,7 +71,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
       setPlan(await api.compose.plan(payload(next)));
     } catch (error) {
       setPlan(null);
-      showBanner(error, true);
+      showBanner.error(error);
     }
   };
   const { knobs, set: setKnob } = useKnobs(DEFAULTS, replan, { key: "compose.knobs" });
@@ -85,7 +85,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
       setSelected((now) => (state.document.layers.some((l) => l.id === now) ? now : state.document.layers[0]?.id ?? null));
       if (state.sheet) await replan(live.current.knobs);
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     }
   };
   useEffect(() => { load(); }, [stage.revision]);
@@ -97,7 +97,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
       setData(await api.compose.setLayers(next.layers, next.base, next.holds));
       await replan(live.current.knobs);
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
       load();
     }
   }, 200);
@@ -187,7 +187,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
       }
       setDrawer(null);
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     }
   };
   const dropped = (event) => {
@@ -229,10 +229,10 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   const save = async () => {
     try {
       const saved = await api.compose.save(payload(knobs));
-      showBanner(`written to ${saved.output} and ${saved.layers_file}`);
+      showBanner.done(`written to ${saved.output} and ${saved.layers_file}`);
       if (onSaved) onSaved();
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     }
   };
 

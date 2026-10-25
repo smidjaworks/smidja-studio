@@ -130,7 +130,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
     api.prompts
       .read()
       .then((d) => setPrompts(d.prompts.filter((p) => p.prompt.trim())))
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   }, []);
 
 
@@ -149,7 +149,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
           setUnfinished(d.last_run.unfinished || []);
         }
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   useEffect(() => { if (!job) load(); else setRemote(false); }, [!!job]);
 
   // Come back to what this project last chose, else what its last render used, else the
@@ -221,7 +221,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
   // The filmstrip passes its own `onChosen`, which also moves its selection on.
   const chooseId = (id) => { if (picking.onChosen) picking.onChosen(id); else choose(id); setPicking(null); };
   const choosePicked = (pic) => chooseId(pic.id);
-  const showError = (e) => showBanner(e, true);
+  const showError = (e) => showBanner.error(e);
   // A kept picture held in the gallery too: wherever it is chosen, the gallery image stands in for it.
   const toGallery = (pic) =>
     api.generate.sourceToGallery(pic.id, pic.label).then((d) => {
@@ -249,7 +249,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
         for (const f of d.fields) init[`${f.node}::${f.widget}`] = f.value;
         setValues(init);
       })
-      .catch((e) => alive && showBanner(e, true))
+      .catch((e) => alive && showBanner.error(e))
       .finally(() => alive && setLoadingParams(false));
     return () => { alive = false; };
   }, [pipeline, advanced]);
@@ -312,7 +312,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
     addOverrides(body);
     track("rendering", null, { stage: "generate", render: { kind: "retry", body } })
       .then(() => onChanged && onChanged())
-      .catch((e) => e.cancelled || showBanner(e, true))
+      .catch((e) => e.cancelled || showBanner.error(e))
       .finally(() => setBusy((n) => n - 1));
   };
 
@@ -341,7 +341,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
         showBanner(`Sweeping ${d.renders.length} renders; they wait their turn in the line.`);
         onChanged && onChanged();
       })
-      .catch((e) => showBanner(e, true))
+      .catch((e) => showBanner.error(e))
       .finally(() => setBusy((n) => n - 1));
   };
 
@@ -370,7 +370,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
         setSkipped(data.skipped || []);
         onChanged && onChanged();
       })
-      .catch((e) => e.cancelled || showBanner(e, true))
+      .catch((e) => e.cancelled || showBanner.error(e))
       .finally(() => setBusy((n) => n - 1));
   };
 

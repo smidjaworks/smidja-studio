@@ -146,7 +146,7 @@ export function makePointer(env) {
       sample(null);
     } else if (at) {
       event.stopPropagation();
-      showBanner("that pixel is see-through; click one with a colour, or esc", true);
+      showBanner.error("that pixel is see-through; click one with a colour, or esc");
     } else {
       sampler.current.cancel();
       sample(null);

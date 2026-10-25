@@ -43,7 +43,7 @@ export function useMatchCheck(ids) {
     track("checking likeness", (id) => api.generate.likeness({ ids, workflow: pick.workflow || null }, id),
       { stage: "likeness-renders" })
       .then((data) => { if (!data.cancelled) setResult(data); })
-      .catch((e) => { if (!e.cancelled) showBanner(e, true); })
+      .catch((e) => { if (!e.cancelled) showBanner.error(e); })
       .finally(() => setRunning(false));
   };
   const progress = job && job.running
@@ -138,7 +138,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
         setSets(names);
         setName((current) => current || suggestion(names));
       })
-      .catch((e) => { setSets(new Set()); setName("frames"); showBanner(e, true); });
+      .catch((e) => { setSets(new Set()); setName("frames"); showBanner.error(e); });
   }, []);
 
   // Renders the check found odd and the person chose to leave out of the set.

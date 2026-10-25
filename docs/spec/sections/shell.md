@@ -113,7 +113,11 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **Toasts** (`ui/banner.js`, `useBanner()`): messages drop from under the title bar, top centre,
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
   holds them all). One may carry an action (*undo*, *show*). The same message again counts up
-  (×N); past three the oldest fold into *+N more · clear all*.
+  (×N); past three the oldest fold into *+N more · clear all*. Callers say the kind
+  (`showBanner.done(…)`, `.error(…)`); a finished thing is *done* (a tick), not *info*. A toast
+  with a `key` is changed in place by the next show of that key (the server's *not answering*
+  becomes *answers again*, refine's notice the next loop's). The stack is an `aria-live` region
+  that is always there; an error is also an `alert`.
 - **Server not answering** (`state/server.js`): the page asks `GET /health` every 5 s (3 s while
   it is down, never while the tab is hidden). Two missed asks in a row (4 s each at most) open an
   error toast, *the workbench server is not answering*, with *check again*; it stays until the

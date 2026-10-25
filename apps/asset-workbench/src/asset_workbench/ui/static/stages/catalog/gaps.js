@@ -82,7 +82,7 @@ export function GapsTab({ data, matrix, open }) {
   const [folded, setFolded] = useState(() => new Set());
 
   useEffect(() => {
-    api.catalog.gaps({ scope, priority: priority || undefined, status }).then(setListing).catch((e) => showBanner(e, true));
+    api.catalog.gaps({ scope, priority: priority || undefined, status }).then(setListing).catch((e) => showBanner.error(e));
   }, [scope, priority, status.join(), data]);
 
   const toggleStatus = (id) => setStatus((now) => (now.includes(id) ? now.filter((s) => s !== id) : [...now, id]));
@@ -164,13 +164,13 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
   const [scope, setScope] = useState(start);
   const params = { format, group, include, scope };
   const [preview] = useAnswer(() => api.catalog.exportFile(params).then((blob) => blob.text()),
-    [format, group, include, scope], { empty: "", onError: (e) => showBanner(e, true) });
+    [format, group, include, scope], { empty: "", onError: (e) => showBanner.error(e) });
 
   const download = () =>
     api.catalog.exportFile(params).then((blob) => { saveBlob(blob, `hand-off.${format}`); onClose(); })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   const copy = async () =>
-    (await copyText(preview || "")) ? showBanner("copied") : showBanner("could not copy", true);
+    (await copyText(preview || "")) ? showBanner.done("copied") : showBanner.error("could not copy");
 
   return html`<${Dialog} wide label="export hand-off" onClose=${onClose}>
       <${DialogHeader} title="hand-off for the artist" onClose=${onClose} />

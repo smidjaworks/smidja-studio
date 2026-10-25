@@ -224,7 +224,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
     let current = true;
     loadPage(name)
       .then((component) => { if (current) setLoaded({ name, component }); })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
     return () => { current = false; };
   }, [name]);
 
@@ -242,12 +242,12 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
         // A set was built before this page was opened (a restart forgets which
         // was open): open the newest rather than ask for what is obvious.
         if (data.active === null && data.sets.length > 0) {
-          api.build.open(data.sets[0].name).then(() => { fresh.current = true; setTick((t) => t + 1); }).catch((e) => showBanner(e, true));
+          api.build.open(data.sets[0].name).then(() => { fresh.current = true; setTick((t) => t + 1); }).catch((e) => showBanner.error(e));
           return;
         }
         setState(data);
       })
-      .catch((e) => { if (current) showBanner(e, true); });
+      .catch((e) => { if (current) showBanner.error(e); });
     return () => { current = false; };
   }, [name, version, tick]);
 
@@ -296,12 +296,12 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
       .make({ render_ids: newer, name: state.active, mode: "add" })
       .then((result) => {
         fresh.current = true;
-        showBanner(`added ${newer.length} to ${result.name}: now ${result.frames.length} frames`);
+        showBanner.done(`added ${newer.length} to ${result.name}: now ${result.frames.length} frames`);
         setAdded((n) => n + 1);
         setTick((t) => t + 1);
         if (onSaved) onSaved();
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
 
   // Edit's "remove background", "resize" and "normalise": a new set made from the open one, opened in
   // its place; the open one stays as it was, the way back.
@@ -314,7 +314,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
         ? ` at ${built.normalise.median} px tall (${built.normalise.scales.filter((s) => s != null).length} rescaled)`
         : "";
       const notes = built.notes && built.notes.length ? ` · ${built.notes.join("; ")}` : "";
-      showBanner(`made ${built.name}${sized} from ${built.source.set}; ${built.source.set} is unchanged${notes}`);
+      showBanner.done(`made ${built.name}${sized} from ${built.source.set}; ${built.source.set} is unchanged${notes}`);
       setTick((t) => t + 1);
       if (onSaved) onSaved();
       return built;
@@ -331,11 +331,11 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
       .duplicate({ name: copy })
       .then((built) => {
         fresh.current = true;
-        showBanner(`made ${built.name}: a copy of ${built.source.set}; ${built.source.set} is unchanged`);
+        showBanner.done(`made ${built.name}: a copy of ${built.source.set}; ${built.source.set} is unchanged`);
         setTick((t) => t + 1);
         if (onSaved) onSaved();
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   };
   const thisSet = (action) => {
     if (action === "duplicate") duplicate();
@@ -358,13 +358,13 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
         if (saved) setAssigning(saved);
         else showBanner(`save the ${kind} first: nothing from ${state.active} is in the library yet`);
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
 
   const open = (setName) =>
     api.build
       .open(setName)
       .then(() => { fresh.current = true; setTick((t) => t + 1); if (onSaved) onSaved(); })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
 
   // The set bar's two menus, offered to the ctrl+K palette while a set is open.
   const activeSet = state && state.sets.find((s) => s.name === state.active);
@@ -384,7 +384,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
     onDone=${(result) => {
       setImporting(null);
       fresh.current = true;
-      showBanner(`imported ${result.name}: ${plural(result.frames.length, "frame")}` +
+      showBanner.done(`imported ${result.name}: ${plural(result.frames.length, "frame")}` +
         (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
       setTick((t) => t + 1);
       if (onSaved) onSaved();
@@ -442,18 +442,18 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
       onDone=${([result]) => {
         setRemoving(null);
         fresh.current = true;
-        showBanner(`removed ${result.name} and its picks, cutouts, sheet and animations`);
+        showBanner.done(`removed ${result.name} and its picks, cutouts, sheet and animations`);
         setTick((t) => t + 1);
         if (onSaved) onSaved();
       }} />`}
     ${assigning && html`<${AssignDialog} entry=${assigning} onClose=${() => setAssigning(null)}
-      onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${plural(slots.length, "slot")} in the catalog`); }} />`}
+      onDone=${(slots) => { setAssigning(null); showBanner.done(`assigned to ${plural(slots.length, "slot")} in the catalog`); }} />`}
     ${qwenEditing && html`<${FrameEditSheet} set=${state.active} count=${(activeSet && activeSet.count) || 0} taken=${taken}
       onBanner=${showBanner} onClose=${() => setQwenEditing(false)}
       onMade=${(built) => {
         setQwenEditing(false);
         fresh.current = true;
-        showBanner(`made ${built.name}: ${plural(built.frames.length, "frame")} edited from ${state.active}; ${state.active} is unchanged`);
+        showBanner.done(`made ${built.name}: ${plural(built.frames.length, "frame")} edited from ${state.active}; ${state.active} is unchanged`);
         setTick((t) => t + 1);
         if (onSaved) onSaved();
       }} />`}
@@ -462,7 +462,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
       onDone=${(result) => {
         setMirroring(false);
         fresh.current = true;
-        showBanner(`made ${result.name}: ${result.frames.length} frames mirrored from ${result.source.set}`);
+        showBanner.done(`made ${result.name}: ${result.frames.length} frames mirrored from ${result.source.set}`);
         setTick((t) => t + 1);
         if (onSaved) onSaved();
       }} />`}

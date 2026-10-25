@@ -31,7 +31,7 @@ export function useFolder(pick) {
         setParent(payload.parent);
         setEntries(payload.entries);
       })
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
   };
   const setPath = (text) => {
     latest.current += 1;

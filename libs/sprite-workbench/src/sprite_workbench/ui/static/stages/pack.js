@@ -84,7 +84,7 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
         setLayout(await api.pack.layout(body));
       } catch (error) {
         setLayout(null);
-        showBanner(error, true);
+        showBanner.error(error);
         return;
       }
       try {
@@ -94,7 +94,7 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
           return url;
         });
       } catch (error) {
-        showBanner(error, true);
+        showBanner.error(error);
       }
       if (!next.pixel_snap) { setSnapPair(null); return; }
       try {
@@ -104,7 +104,7 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
           return url;
         });
       } catch (error) {
-        showBanner(error, true);
+        showBanner.error(error);
       }
     },
     { initial: true, key: "pack.knobs" }
@@ -124,11 +124,11 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
       showBanner(`written to ${data.output} and ${data.atlas}` +
         (also.length ? `, with ${also.join(", ")}` : "") +
         (changed.length ? `; frames these animations played are gone, check them: ${changed.join(", ")}` : ""),
-        changed.length > 0);
+        { kind: changed.length ? "error" : "done" });
       setSaves((n) => n + 1);
       if (onSaved) onSaved();
     } catch (error) {
-      showBanner(error, true);
+      showBanner.error(error);
     }
   };
 

@@ -118,10 +118,10 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const clearKey = () =>
     api.settings
       .clearKey(provider)
-      .then((saved) => { showBanner("key removed"); onChanged(saved); })
-      .catch((e) => showBanner(e, true));
+      .then((saved) => { showBanner.done("key removed"); onChanged(saved); })
+      .catch((e) => showBanner.error(e));
   const storeKey = () =>
-    keep({ llm_provider: provider, llm_api_key: key }, ["llm_api_key"]).then((ok) => { if (ok) { setKey(""); showBanner("key stored"); } });
+    keep({ llm_provider: provider, llm_api_key: key }, ["llm_api_key"]).then((ok) => { if (ok) { setKey(""); showBanner.done("key stored"); } });
 
   const keyStored = !!settings?.keys_set?.[provider];
   const needsKey = providers.find((p) => p.id === provider)?.needs_key;

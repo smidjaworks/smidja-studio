@@ -225,7 +225,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         }
         setFrames(data.frames);
       })
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
   }, []);
 
   // The active frame: load it, fit it the first time its size is seen.
@@ -241,7 +241,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         }
         bump();
       })
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
     return () => {
       cancelled = true;
     };
@@ -250,7 +250,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // Checked frames are stroke targets, so they have to be in memory.
   useEffect(() => {
     checked.forEach((index) => {
-      ensureLoaded(folder, index).then(bump).catch((error) => showBanner(error, true));
+      ensureLoaded(folder, index).then(bump).catch((error) => showBanner.error(error));
     });
   }, [checked]);
 
@@ -285,7 +285,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         .catch((error) => {
           if (cancelled) return;
           setResizeInfo(null);
-          showBanner(error, true);
+          showBanner.error(error);
         });
     }, 400);
     return () => {
@@ -306,7 +306,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       api.edit
         .size(exportStore(store), normaliseKnobs(settings.character, {}, standing), stage.revision)
         .then((answer) => !cancelled && setSurvey(answer))
-        .catch((error) => !cancelled && showBanner(error, true));
+        .catch((error) => !cancelled && showBanner.error(error));
     }, 600);
     return () => {
       cancelled = true;
@@ -325,7 +325,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // The set bar's "character size…".
   useEffect(() => {
     if (!sizeAsk) return;
-    if (!measure) showBanner("character size is off for this set; turn it on in the size strip", true);
+    if (!measure) showBanner.error("character size is off for this set; turn it on in the size strip");
     else if (Normalise && onDerive) setNormalising(true);
   }, [sizeAsk]);
 

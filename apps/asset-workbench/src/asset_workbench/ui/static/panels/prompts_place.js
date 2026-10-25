@@ -24,9 +24,9 @@ export function PromptsPlace({ game }) {
   const [copying, setCopying] = useState(false);
   const loadSaved = () => {
     setRevision((n) => n + 1);
-    return api.promptLibrary.search("", { limit: 1 }).then((d) => setTotal(d.total)).catch((e) => showBanner(e, true));
+    return api.promptLibrary.search("", { limit: 1 }).then((d) => setTotal(d.total)).catch((e) => showBanner.error(e));
   };
-  const loadStyles = () => api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner(e, true));
+  const loadStyles = () => api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner.error(e));
   useEffect(() => {
     loadSaved();
     loadStyles();
@@ -41,7 +41,7 @@ export function PromptsPlace({ game }) {
     ${tab === "prompts"
       ? html`<${PromptsBrowser} revision=${revision} onChanged=${loadSaved} />`
       : html`<div class="plib-narrow"><${StylesPane} styles=${styles}
-          onRemove=${(style) => api.promptLibrary.removeStyle(style.id).then(loadStyles).catch((e) => showBanner(e, true))} /></div>`}
+          onRemove=${(style) => api.promptLibrary.removeStyle(style.id).then(loadStyles).catch((e) => showBanner.error(e))} /></div>`}
     ${copying && html`<${CopyFromGame} kind="prompts" onCopied=${loadSaved} onClose=${() => setCopying(false)} />`}
   </section>`;
 }

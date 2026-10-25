@@ -36,7 +36,7 @@ function FreeCell({ ready, way }) {
 
 export function DiskTab({ game, version, onChanged }) {
   const showBanner = useBanner();
-  const [data, , load] = useAnswer(() => api.disk.overview(), [version], { onError: (e) => showBanner(e, true) });
+  const [data, , load] = useAnswer(() => api.disk.overview(), [version], { onError: (e) => showBanner.error(e) });
   const [pruning, setPruning] = useState(null); // {project?} while the sheet is open
 
   const projects = data

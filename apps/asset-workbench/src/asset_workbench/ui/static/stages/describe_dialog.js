@@ -81,7 +81,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
   const [used, setUsed] = useState(null);
 
   const load = (then) => api.describe.state().then((d) => { setConfig(d); then && then(d); })
-    .catch((e) => showBanner(e, true));
+    .catch((e) => showBanner.error(e));
   useEffect(() => {
     load((d) => {
       // The pipeline used before, if it is still there; otherwise the one set up now.
@@ -112,9 +112,9 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
         setConfig((c) => ({ ...c, presets: d.presets }));
         setPresetId(d.saved.id);
         setPresetName(null);
-        showBanner(`saved “${d.saved.name}”`);
+        showBanner.done(`saved “${d.saved.name}”`);
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   };
   const removePreset = () =>
     api.describe.removePreset(preset.id)
@@ -123,7 +123,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
         const back = d.presets.find((p) => p.id === preset.id);
         if (back) setQuestion(back.text); else choose(d.presets[0]);
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
 
   const run = () => {
     const body = {
@@ -142,7 +142,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
         setItems(data.items.map((it) => ({ ...it, on: true })));
         setShowRaw(false);
       })
-      .catch((e) => showBanner(e, true))
+      .catch((e) => showBanner.error(e))
       .finally(() => setRunning(false));
   };
 
@@ -166,8 +166,8 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
     const name = styleName.trim();
     if (!name) return;
     api.promptLibrary.saveStyle(name, lines("rules").join("; "))
-      .then(() => { showBanner(`saved style “${name}”`); setStyleName(null); })
-      .catch((e) => showBanner(e, true));
+      .then(() => { showBanner.done(`saved style “${name}”`); setStyleName(null); })
+      .catch((e) => showBanner.error(e));
   };
 
   const noPipeline = config && !config.workflow;

@@ -53,7 +53,7 @@ export function PipelinesTab({ current, onCleared, onChanged }) {
   const [removing, setRemoving] = useState(null);
   const folder = useFolder("workflow");
 
-  useEffect(() => { api.generate.workflows().then((d) => setWorkflows(d.workflows)).catch((e) => showBanner(e, true)); }, []);
+  useEffect(() => { api.generate.workflows().then((d) => setWorkflows(d.workflows)).catch((e) => showBanner.error(e)); }, []);
   useEffect(() => {
     if (workflows === null) return;
     api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} }));
@@ -66,7 +66,7 @@ export function PipelinesTab({ current, onCleared, onChanged }) {
         setImporting(false);
         showBanner(line(data.imported));
       })
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
   const importFile = (path) => copy(path, into, (wf) => importedLine(wf, into));
   const copyTo = (wf, scope) => copy(wf.path, scope, () => `copied ${wf.name} ${scope === "project" ? "into this game" : "everywhere"}`);
 
@@ -75,9 +75,9 @@ export function PipelinesTab({ current, onCleared, onChanged }) {
       .then((data) => {
         setWorkflows(data.workflows);
         if (current && data.pipeline == null && onCleared) onCleared();
-        showBanner(`removed ${wf.name}`);
+        showBanner.done(`removed ${wf.name}`);
       })
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
 
   const setKind = (wf, kind) =>
     api.generate.setKind(wf.ref, kind || null)
@@ -86,7 +86,7 @@ export function PipelinesTab({ current, onCleared, onChanged }) {
         if (onChanged) onChanged();
         showBanner(kind ? `${wf.name} is treated as ${kind} now` : `${wf.name} is back to its guess, ${data.workflow.type}`);
       })
-      .catch((error) => showBanner(error, true));
+      .catch((error) => showBanner.error(error));
 
   if (workflows === null) return html`<${Loading} />`;
   const kindCounts = Object.keys(KINDS)

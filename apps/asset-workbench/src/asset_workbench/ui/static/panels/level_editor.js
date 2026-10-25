@@ -177,12 +177,12 @@ function SeamCheck({ layer, onMended }) {
   const showBanner = useBanner();
   const [strip, setStrip] = useState(64);
   const [busy, setBusy] = useState(false);
-  const [seam] = useAnswer(() => api.levels.seam(layer.id), [layer.id, layer.image], { onError: (e) => showBanner(e, true) });
+  const [seam] = useAnswer(() => api.levels.seam(layer.id), [layer.id, layer.image], { onError: (e) => showBanner.error(e) });
   const mend = () => {
     setBusy(true);
     api.levels.mend({ background_id: layer.id, strip })
       .then((answer) => { showBanner(answer.seam.wraps ? "mended: the edges now meet" : "mended, but the edges still differ"); onMended(answer.entry_id); })
-      .catch((e) => showBanner(e, true))
+      .catch((e) => showBanner.error(e))
       .finally(() => setBusy(false));
   };
   return html`<div class="lv-seam">
@@ -273,7 +273,7 @@ function LevelInspector({ level, onChange }) {
 export function LevelEditor({ areaId, version, onBack }) {
   const showBanner = useBanner();
   const [fresh, setFresh] = useState(0); // a split placed: read the level again
-  const [data] = useAnswer(() => api.levels.level(areaId), [areaId, version, fresh], { onError: (e) => showBanner(e, true) });
+  const [data] = useAnswer(() => api.levels.level(areaId), [areaId, version, fresh], { onError: (e) => showBanner.error(e) });
   const [level, setLevel] = useState(null);
   const [layers, setLayers] = useState([]);
   const [selection, setSelection] = useState(null); // {kind: sprite|prop|marker|tiles|layer, index | id}
@@ -328,9 +328,9 @@ export function LevelEditor({ areaId, version, onBack }) {
       .then((answer) => {
         setSaved("saved");
         if (answer.exported) setWritten(answer.exported);
-        if (answer.exported?.error) showBanner(`not written to Godot: ${answer.exported.error}`, { kind: "warn" });
+        if (answer.exported?.error) showBanner.warn(`not written to Godot: ${answer.exported.error}`);
       })
-      .catch((error) => { setSaved("not saved"); showBanner(error, true); });
+      .catch((error) => { setSaved("not saved"); showBanner.error(error); });
   }, 500);
   // `before` is kept as a step back; with `merge`, changes made in quick succession (typing a
   // number) share one step.
@@ -366,7 +366,7 @@ export function LevelEditor({ areaId, version, onBack }) {
     store(next);
   };
   const storeLayer = useDebounced((id, patch) => {
-    api.catalog.backgrounds.save({ id, ...patch }).catch((error) => showBanner(error, true));
+    api.catalog.backgrounds.save({ id, ...patch }).catch((error) => showBanner.error(error));
   }, 400);
   const changeLayer = (id, patch) => {
     setLayers(layers.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -374,7 +374,7 @@ export function LevelEditor({ areaId, version, onBack }) {
   };
   // The layers read again after a background changed under them (made, given a picture, restacked),
   // leaving the level as it is: a save of it may still be on its way.
-  const reloadLayers = () => api.levels.level(areaId).then((d) => setLayers(d.layers)).catch((e) => showBanner(e, true));
+  const reloadLayers = () => api.levels.level(areaId).then((d) => setLayers(d.layers)).catch((e) => showBanner.error(e));
 
   // Where something added without a point goes: the middle of the camera, two tiles up from the bottom.
   const at = () => ({ x: Math.round(cameraX + level.view_w / 2), y: Math.max(0, level.h - level.tile * 2) });
@@ -419,7 +419,7 @@ export function LevelEditor({ areaId, version, onBack }) {
           reloadLayers();
           if (mode === "layer") { setView("layers"); if (saved?.id) setSelection({ kind: "layer", id: saved.id }); }
         })
-        .catch((e) => showBanner(e, true));
+        .catch((e) => showBanner.error(e));
     }
   };
   const addTiles = () => {
@@ -486,7 +486,7 @@ export function LevelEditor({ areaId, version, onBack }) {
       const set = new Map(changed);
       setLayers(layers.map((l) => (set.has(l.id) ? { ...l, depth: set.get(l.id) } : l)).sort((a, b) => a.depth - b.depth));
       Promise.all(changed.map(([id, depth]) => api.catalog.backgrounds.save({ id, depth })))
-        .then(reloadLayers).catch((e) => showBanner(e, true));
+        .then(reloadLayers).catch((e) => showBanner.error(e));
     } else if (group === "tiles") {
       change({ tiles: moved([...level.tiles].reverse(), from, to).reverse() });
       if (selection?.kind === "tiles") setSelection(null);
@@ -581,7 +581,7 @@ export function LevelEditor({ areaId, version, onBack }) {
   const owners = playable(slots);
   const owner = owners.has(playAs) ? playAs : [...owners.keys()][0] || "";
   const ownSlots = owners.get(owner) || [];
-  const budget = useBudget(areaId, mode === "budget", (e) => showBanner(e, true));
+  const budget = useBudget(areaId, mode === "budget", (e) => showBanner.error(e));
   const frame = usePlay({ on: mode === "play" && !!level && ownSlots.length > 0, level, run: playing.run, jump: playing.jump, slow: playing.slow, onExit: () => setMode("edit") });
 
   if (!data || !level) return html`<div class="stage"><${Loading} /></div>`;

@@ -35,7 +35,7 @@ export function placements(results, drawn) {
 export function LevelSplitDialog({ areaId, layers, onPlaced, onClose }) {
   const showBanner = useBanner();
   const track = useProgress();
-  const [state] = useAnswer(() => api.levels.splitState(), [], { onError: (e) => showBanner(e, true) });
+  const [state] = useAnswer(() => api.levels.splitState(), [], { onError: (e) => showBanner.error(e) });
   const [picked, setPicked] = useState(null);
   const [choosing, setChoosing] = useState(true);
   const [workflow, setWorkflow] = useState("");
@@ -58,7 +58,7 @@ export function LevelSplitDialog({ areaId, layers, onPlaced, onClose }) {
         setResults(answer.layers);
         setGoes(placements(answer.layers, drawn));
       })
-      .catch((e) => showBanner(e, true))
+      .catch((e) => showBanner.error(e))
       .finally(() => setRunning(false));
   };
 
@@ -77,10 +77,10 @@ export function LevelSplitDialog({ areaId, layers, onPlaced, onClose }) {
           await api.catalog.backgrounds.save({ id: goal, source });
         }
       }
-      showBanner(`placed ${plural(placed, "layer")}${made ? `, ${made} of them new` : ""}`);
+      showBanner.done(`placed ${plural(placed, "layer")}${made ? `, ${made} of them new` : ""}`);
       onPlaced();
     } catch (e) {
-      showBanner(e, true);
+      showBanner.error(e);
       setRunning(false);
     }
   };

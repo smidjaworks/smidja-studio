@@ -40,14 +40,14 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
   // Nothing searched: the prompts that are not variations, each with its variations under it.
   const search = usePromptSearch({ revision, prefKey, options: (query) => ({ roots: query.trim() === "" }) });
   const [filing, setFiling] = useState(null); // the prompt being filed under another, or null
-  const fail = (e) => showBanner(e, true);
+  const fail = (e) => showBanner.error(e);
   const fileUnder = (entry, parent) =>
     api.promptLibrary.setParent(entry.id, parent.id)
-      .then(() => { setFiling(null); search.changed(); showBanner("filed as a variation"); })
+      .then(() => { setFiling(null); search.changed(); showBanner.done("filed as a variation"); })
       .catch(fail);
   const makeRoot = (entry) =>
     api.promptLibrary.setParent(entry.id, null)
-      .then(() => { search.changed(); showBanner("no longer a variation"); })
+      .then(() => { search.changed(); showBanner.done("no longer a variation"); })
       .catch(fail);
 
   return html`<${PromptSearch} search=${search} />
@@ -71,7 +71,7 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
   const [open, setOpen] = useState(false);
   const expandable = nested && entry.variations > 0;
   const [found] = useAnswer(() => (open && expandable ? api.promptLibrary.search("", { parent: entry.id }) : null),
-    [open, expandable, entry.id, revision], { onError: (e) => showBanner(e, true) });
+    [open, expandable, entry.id, revision], { onError: (e) => showBanner.error(e) });
   const kids = found && found.entries;
 
   const [draft, setDraft] = useState(null); // the text being edited in place, or null
@@ -141,7 +141,7 @@ function ParentPicker({ entry, onPick, onClose }) {
   const showBanner = useBanner();
   const [text, setText] = useState("");
   const [found] = useAnswer(() => api.promptLibrary.search(text, { limit: 30 }), [text],
-    { delay: SEARCH_DELAY, onError: (e) => showBanner(e, true) });
+    { delay: SEARCH_DELAY, onError: (e) => showBanner.error(e) });
   const options = found ? found.entries.filter((o) => o.id !== entry.id) : [];
   return html`<${Dialog} label="file under another prompt" onClose=${onClose} size="medium">
     <${DialogHeader} title="make this a variation of…" onClose=${onClose} />

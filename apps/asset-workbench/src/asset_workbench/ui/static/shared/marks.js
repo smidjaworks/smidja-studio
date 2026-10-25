@@ -254,7 +254,7 @@ export function useMarked(list, setList, mark, showBanner, held = null) {
   const apply = (ids, change) =>
     mark(ids, change)
       .then((r) => setList((current) => merged(current, r.items)))
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
 
   const shown = applyFilter(list, filter);
   const chosen = list.filter((item) => selected.has(item.id));

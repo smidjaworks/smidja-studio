@@ -47,7 +47,7 @@ export function PromptChat({ prompt, target, rules = "", quick = [], useLabel = 
         setTurns((now) => [...now, { ask: wanted, prompt: answer.prompt, note: answer.note || answer.format_note, unchanged: answer.unchanged }]);
         setAsk("");
       })
-      .catch((e) => showBanner(e, true))
+      .catch((e) => showBanner.error(e))
       .finally(() => setAsking(false));
   };
 

@@ -155,7 +155,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
     // The server remembers what was kept, so a reload shows it too.
     api.generate.images()
       .then((d) => { setImages(d.images); setKept(new Set(d.kept || [])); })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
     loadLibraryCount();
   }, []);
 
@@ -170,7 +170,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
           return copy;
         })
       )
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   };
 
   // Keep, or un-keep, a group in one call. "Keep shown" follows the filter, so
@@ -186,13 +186,13 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
           return copy;
         })
       )
-      .catch((e) => showBanner(e, true));
+      .catch((e) => showBanner.error(e));
   };
 
   // More images from one image's prompt: the prompt goes to the prompts step as a row of the
   // person's own, and the render is launched from that row.
   const moreLike = (img) => {
-    if (!img.prompt) { showBanner("this image has no recorded prompt to render again", true); return; }
+    if (!img.prompt) { showBanner.error("this image has no recorded prompt to render again"); return; }
     offerPrompt({ label: `More like seed ${img.seed}`, prompt: img.prompt });
     onToPrompts();
   };
@@ -277,10 +277,10 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
         const stuck = r.left || [];
         showBanner(`deleted ${plural(r.deleted, "render")}` +
           (stuck.length ? ` · ${plural(stuck.length, "file")} could not be deleted: ${stuck.join(", ")}` : ""),
-          stuck.length > 0);
+          { kind: stuck.length ? "error" : "done" });
         return true;
       })
-      .catch((e) => { showBanner(e, true); return false; });
+      .catch((e) => { showBanner.error(e); return false; });
   };
   // Each way out reports through the banner and says whether it worked, so the
   // dialog stays open (with the folder typed in it) when it did not.
@@ -289,18 +289,18 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
       .exportZip(chosen.map((img) => img.id))
       .then((blob) => {
         saveBlob(blob, "renders.zip");
-        showBanner(`exported ${noun(chosen.length)} as renders.zip`);
+        showBanner.done(`exported ${noun(chosen.length)} as renders.zip`);
         return true;
       })
-      .catch((e) => { showBanner(e, true); return false; });
+      .catch((e) => { showBanner.error(e); return false; });
   const exportFolder = (chosen, folder) =>
     api.generate
       .exportFolder(chosen.map((img) => img.id), folder)
       .then((r) => {
-        showBanner(`copied ${noun(r.written)} to ${r.folder}` + (r.renamed ? ` · ${r.renamed} renumbered, the old ones kept` : ""));
+        showBanner.done(`copied ${noun(r.written)} to ${r.folder}` + (r.renamed ? ` · ${r.renamed} renumbered, the old ones kept` : ""));
         return true;
       })
-      .catch((e) => { showBanner(e, true); return false; });
+      .catch((e) => { showBanner.error(e); return false; });
 
   const exportContact = (chosen, knobs) =>
     api.generate
@@ -309,10 +309,10 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
         saveBlob(blob, "contact-sheet.png");
         const pictures = chosen.filter(isPicture).length;
         const left = chosen.length - pictures;
-        showBanner(`saved contact-sheet.png with ${noun(pictures)}` + (left ? ` · ${left} clips or tracks left out` : ""));
+        showBanner.done(`saved contact-sheet.png with ${noun(pictures)}` + (left ? ` · ${left} clips or tracks left out` : ""));
         return true;
       })
-      .catch((e) => { showBanner(e, true); return false; });
+      .catch((e) => { showBanner.error(e); return false; });
 
   // A frame set is made of pictures, or of one clip's frames: a clip chosen on its own is
   // decoded, and whatever cannot join the set is left out, with the banner saying so.
@@ -524,7 +524,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
         onBuildClip=${(img, range) => { setOpen(null); setExtracting({ ...img, range }); }}
         onFrameSaved=${(image, frame) => {
           setImages((current) => [...current, image]);
-          showBanner(`saved frame ${frame + 1} to the gallery`);
+          showBanner.done(`saved frame ${frame + 1} to the gallery`);
         }}
         knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
     </div>

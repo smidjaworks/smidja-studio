@@ -93,7 +93,7 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
   const [removing, setRemoving] = useState(null); // the sets the remove sheet is for
   const [viewing, setViewing] = useState(null); // keyOf the set whose frames the viewer shows
 
-  const [data, , load] = useAnswer(() => api.framesets.overview(), [version], { onError: (e) => showBanner(e, true) });
+  const [data, , load] = useAnswer(() => api.framesets.overview(), [version], { onError: (e) => showBanner.error(e) });
 
   const projects = data ? data.projects : [];
   const narrowed = projects.find((p) => p.id === projectId) || null;
@@ -149,7 +149,7 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
   });
 
   const done = (results) => {
-    showBanner(`removed ${plural(results.length, "set")} and what was built from ${results.length === 1 ? "it" : "them"}`);
+    showBanner.done(`removed ${plural(results.length, "set")} and what was built from ${results.length === 1 ? "it" : "them"}`);
     setRemoving(null);
     setSelected(new Set());
     setFocus(null);

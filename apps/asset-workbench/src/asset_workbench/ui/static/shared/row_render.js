@@ -70,10 +70,10 @@ export function useRowRender({ rows, apply, onChanged }) {
       .then((result) => {
         const made = (result.run_image_ids || []).length;
         const wanted = slots.length * per;
-        showBanner(made === wanted ? `rendered ${plural(made, "image")}` : `rendered ${made} of ${wanted} images`);
+        showBanner.done(made === wanted ? `rendered ${plural(made, "image")}` : `rendered ${made} of ${wanted} images`);
         onChanged && onChanged();
       })
-      .catch((e) => e.cancelled || showBanner(e, true))
+      .catch((e) => e.cancelled || showBanner.error(e))
       .then(() => load())
       .finally(() => hold(false));
   };

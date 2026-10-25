@@ -95,7 +95,7 @@ export function makePlacing(env) {
     const at = { x: Math.round(p.x), y: Math.round(p.y) };
     if (set.place === "point" && !pointName()) {
       setSettings({ section: "anchors" });
-      showBanner("name a point in the anchors section first (hand, head, muzzle ...)", true);
+      showBanner.error("name a point in the anchors section first (hand, head, muzzle ...)");
       return null;
     }
     const kind = set.place;
@@ -181,7 +181,7 @@ export function makePlacing(env) {
     const size = frameSize();
     const poly = size && marks.polygonFrom(list, size);
     if (!poly || marks.selfIntersects(poly.points)) {
-      showBanner("those corners enclose no area or cross each other; click them in order round the outline", true);
+      showBanner.error("those corners enclose no area or cross each other; click them in order round the outline");
       return;
     }
     snapshot();
@@ -209,7 +209,7 @@ export function makePlacing(env) {
   const acceptLoop = () => {
     const shape = loopShape();
     if (!shape) {
-      showBanner("that loop encloses no area; draw it again", true);
+      showBanner.error("that loop encloses no area; draw it again");
       return;
     }
     snapshot();
@@ -232,7 +232,7 @@ export function makePlacing(env) {
       if (!n) return;
       snapshot();
       setHeld(marks.clearKind(held, scope, here ? [a] : undefined));
-      showBanner(`removed ${plural(n, "mark")}${here ? ` from frame ${a + 1}` : ""}; ctrl+z brings ${n === 1 ? "it" : "them"} back`);
+      showBanner.done(`removed ${plural(n, "mark")}${here ? ` from frame ${a + 1}` : ""}; ctrl+z brings ${n === 1 ? "it" : "them"} back`);
     },
     // Del takes the mark the tool is set to; Shift+Del every mark on the frame.
     deleteMark: (whole) => {
