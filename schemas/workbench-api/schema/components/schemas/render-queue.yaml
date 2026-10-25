@@ -123,13 +123,15 @@ RenderLine:
     The project's renders, oldest first: running, waiting, interrupted, and the last few
     that ended. A paused line starts nothing new and its running render holds after the
     image it is on. After a restart the line opens paused (`reason` is `restarted`) when
-    anything was left in it, so nothing renders until it is resumed.
+    anything was left in it, so nothing renders until it is resumed. A render that failed
+    because ComfyUI stopped answering pauses it too (`reason` is `comfy`) when renders wait
+    behind it.
   properties:
     paused:
       type: boolean
     reason:
       type: [string, 'null']
-      enum: [asked, restarted, null]
+      enum: [asked, restarted, comfy, null]
     running:
       type: [string, 'null']
       description: The id of the render running now.

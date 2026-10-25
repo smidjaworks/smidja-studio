@@ -216,6 +216,22 @@ that prompt then raises `Interrupted` (a `ComfyError`), which `run_batch` record
 generation's `prompt_id` once ComfyUI has it, for a caller that wants to interrupt it.
 The CLI uses none of these and behaves as before.
 
+While it waits on a prompt, the client asks ComfyUI every few seconds where that prompt is
+(its history, then its queue), so a wait never outlives the prompt:
+
+| what happened                                        | the wait raises                     |
+| ---------------------------------------------------- | ----------------------------------- |
+| stopped by `interrupt`, or cancelled in ComfyUI's UI | `Interrupted` (an `aborted` event)  |
+| failed in ComfyUI                                    | `ComfyError("generation failed …")` |
+| removed from ComfyUI's queue, or ComfyUI restarted   | `Gone`                              |
+| ComfyUI did not answer for 15 s (crashed, closed)    | `Unreachable`                       |
+| no sign of the prompt for the client's `timeout`     | `TimeoutError`                      |
+
+All but the last are `ComfyError`s. The `timeout` counts time without a sign of the prompt
+(a message about it, or its place in the queue), so a long job still running is not cut
+off. `run_batch` records a `Gone` as one failed generation, like any other, but re-raises
+`Unreachable` even with `continue_on_error`: every generation after it would fail the same way.
+
 `client.system_stats(timeout=3)` asks ComfyUI's `/system_stats` (its version and
 devices) with a timeout of its own, so a caller can check that ComfyUI is up in seconds
 instead of the client's generation-long wait; an unreachable or wrong host raises

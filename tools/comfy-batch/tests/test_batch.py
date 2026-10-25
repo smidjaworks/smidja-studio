@@ -391,3 +391,23 @@ def test_lyrics_a_picture_workflow_cannot_take_are_not_recorded(tmp_path):
                          output_dir=tmp_path / "renders")
 
     assert "lyrics" not in manifest["images"][0]
+
+
+def test_a_comfyui_that_stopped_answering_ends_the_batch_even_when_continuing(tmp_path):
+    import pytest
+
+    from comfy_batch import Unreachable
+
+    class DiesOnTheSecond(ScriptedClient):
+        def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+            if len(self.queued) == 2:
+                raise Unreachable("ComfyUI stopped answering")
+            return super().await_prompt(prompt_id)
+
+    client = DiesOnTheSecond()
+    with pytest.raises(Unreachable):
+        run_batch(
+            graph=txt2img(), prompts=["a", "b", "c"], client=client,
+            output_dir=tmp_path / "renders", continue_on_error=True,
+        )
+    assert len(client.queued) == 2

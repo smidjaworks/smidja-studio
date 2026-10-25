@@ -18,7 +18,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from comfy_batch import auto_map, find_source_images, load_workflow, media_of, param_fields, run_batch
+from comfy_batch import Unreachable, auto_map, find_source_images, load_workflow, media_of, param_fields, run_batch
 from workbench_core.jsonstore import JsonFile
 
 from . import lineage
@@ -550,6 +550,9 @@ class GenerateStage:
             except Exception as exc:  # noqa: BLE001 -- run_batch re-raises a first failure
                 error = str(exc)
                 emit({"event": "failed", "error": error}, at)
+                # ComfyUI stopped answering: the items after this one would only fail the same way.
+                if isinstance(exc, Unreachable):
+                    raise
             run_ids.extend(ids)
             aborted += len(interrupted)
             outcomes.append({

@@ -277,3 +277,32 @@ def test_clearing_what_a_restart_left_renders_nothing(bare_workbench, page):
     eventually(lambda: all(e["state"] == "stopped" for e in _line(bare_workbench)["entries"]))
     page.wait_for_timeout(500)
     assert _images(bare_workbench) == 0
+
+
+def test_comfyui_stopping_answering_pauses_the_line_and_says_why(workbench, page):
+    from comfy_batch import Unreachable
+
+    rendered(workbench)
+    choose_pipeline(workbench)
+    died = []
+
+    def die_once(n):
+        if n == 2 and not died:
+            died.append(n)
+            raise Unreachable("ComfyUI at http://fake:8188 stopped answering")
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=die_once)
+    open_stage(page, workbench, "generate")
+    body = {"workflow": "flux.json", "images_per_prompt": 1}
+    for _ in range(2):
+        post_json(workbench.base, "/renders", {"kind": "queue", "body": body})
+
+    note = page.locator(".waiting-note")
+    expect(note).to_contain_text("ComfyUI stopped answering", timeout=15000)
+    expect(note).to_contain_text("the render after it waits")
+    before = _images(workbench)
+
+    note.get_by_role("button", name="resume").click()
+
+    expect(note).to_have_count(0)
+    eventually(lambda: _images(workbench) == before + 8, seconds=30)

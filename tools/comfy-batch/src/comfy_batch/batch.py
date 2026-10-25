@@ -16,7 +16,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .client import ComfyClient, Interrupted, collect_outputs
+from .client import ComfyClient, Interrupted, Unreachable, collect_outputs
 from .images import output_name, save_image
 from .seeds import seed_sequence
 from .workflow import NodeMap, auto_map, inject, resolve_overrides
@@ -239,7 +239,8 @@ def run_batch(
             aborted += 1
             emit({"event": "aborted", "seed": seed, **where})
         except Exception as exc:  # noqa: BLE001 -- recorded when the caller opted in
-            if not continue_on_error or not images:
+            # A ComfyUI that stopped answering fails every prompt after this one too.
+            if not continue_on_error or not images or isinstance(exc, Unreachable):
                 raise
             failures.append({**where, "seed": seed, "error": str(exc)})
             emit({"event": "failed", "error": str(exc), **where})

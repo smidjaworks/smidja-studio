@@ -355,11 +355,12 @@ function App() {
   }, [prefsKey]);
   const [checkedById, setCheckedById] = useState({}); // projects whose saved pipeline has been looked up
   // The open project's render line, run on the server. After a restart it opens paused when a
-  // render was cut off or others were waiting, so nothing renders until the person says so.
+  // render was cut off or others were waiting, and it pauses itself when ComfyUI stops answering
+  // with renders waiting, so nothing renders until the person says so.
   const renderLine = useRenderLine(studio && activeId ? activeId : null);
-  const restarted = renderLine.line && renderLine.line.paused && renderLine.line.reason === "restarted"
-    ? renderLine.line.entries : null;
-  const leftOver = restarted ? restarted.filter((e) => e.state === "waiting" || e.state === "interrupted") : [];
+  const heldBy = renderLine.line && renderLine.line.paused && ["restarted", "comfy"].includes(renderLine.line.reason)
+    ? renderLine.line.reason : null;
+  const leftOver = heldBy ? renderLine.line.entries.filter((e) => e.state === "waiting" || e.state === "interrupted") : [];
   const cutOff = leftOver.find((e) => e.state === "interrupted");
   const cutOffLeft = cutOff ? (cutOff.items || []).filter((i) => i.status === "queued" || i.status === "running").length : 0;
 
@@ -968,11 +969,13 @@ function App() {
       ${inProjects && showProject && leftOver.length > 0 &&
       html`<div class="waiting-note held" role="status">
         <${IconPause} size=${15} />
-        <span><b>Rendering is paused:</b> the workbench restarted${cutOff
+        <span><b>Rendering is paused:</b> ${heldBy === "comfy"
+          ? `ComfyUI stopped answering, so ${leftOver.length === 1 ? "the render" : `the ${leftOver.length} renders`} after it ${leftOver.length === 1 ? "waits" : "wait"}. Start ComfyUI again, then resume.`
+          : html`the workbench restarted${cutOff
           ? ` in the middle of a render. ${cutOffLeft} of its ${(cutOff.items || []).length || "?"} images are still to make`
           : " with renders in its line"}${leftOver.length - (cutOff ? 1 : 0) > 0
           ? `${cutOff ? ", and" : ":"} ${leftOver.length - (cutOff ? 1 : 0)} ${leftOver.length - (cutOff ? 1 : 0) === 1 ? "render is" : "renders are"} waiting`
-          : ""}.</span>
+          : ""}.`}</span>
         <span class="grow"></span>
         <button class="btn filled small" title="carry on, in the order they were asked for"
           onClick=${() => renderLine.resume().catch((e) => showBanner(e, true))}><${IconPlay} size=${13} /> resume</button>
