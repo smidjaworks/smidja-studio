@@ -29,6 +29,7 @@ from .review_stage import ReviewStage
 from .services.refine_runner import RefineLoops
 from .services import set_admin
 from .services.render_queue import RenderQueue
+from .board import Board
 from .tabs import GenerateTabs
 
 
@@ -91,6 +92,8 @@ class Studio:
         # The generate place's tabs: each its own pipeline, prompts and recipe (tabs.py).
         # What reads "the" prompts or pipeline reads the current tab's.
         self.tabs = GenerateTabs(self.folder, self.preferences)
+        # The game's ideas before anything is made: pictures, notes, colours, groups, relations.
+        self.board = Board(self.folder)
         self.generate = GenerateStage(self.folder)
         self.generate.tab_of = self.tabs.current_id
         self.generate.recipe_of = lambda: self.tabs.current().recipe_file

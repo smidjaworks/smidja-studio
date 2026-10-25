@@ -15,6 +15,8 @@ project never depends on asset-workbench.
 
 from __future__ import annotations
 
+import base64
+import io
 import json
 import sys
 import tempfile
@@ -206,6 +208,22 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/generate/tabs/{tab_id}/reopen", "/generate/tabs/2/reopen")  # 404: not closed
     s.call("POST", "/generate/tabs", body={"start": "this"})
     s.call("PUT", "/generate/tabs/active", body={"id": "1"})
+    # The board: a dropped picture kept by it, the board written whole and read back, a picture served.
+    s.call("GET", "/board/board.json")
+    dot = io.BytesIO()
+    Image.new("RGB", (4, 3), (200, 80, 40)).save(dot, "PNG")
+    kept = s.call("POST", "/board/picture", body={"upload": {"name": "fox.png", "data": base64.b64encode(dot.getvalue()).decode()}})
+    s.call("POST", "/board/picture", body={"upload": {"name": "x.png", "data": "bm9wZQ=="}})  # 400: no picture
+    s.call("POST", "/board/picture", body={"library_id": "nope"})  # 404
+    s.call("PUT", "/board/board.json", body={"items": [
+        {"id": "g", "kind": "group", "x": 0, "y": 0, "w": 400, "h": 300, "name": "Fox Girl"},
+        {"id": "p", "kind": "picture", "x": 10, "y": 10, "w": 40, "h": 30, "source": kept["source"], "name": "fox", "group": "g"},
+        {"id": "n", "kind": "note", "x": 500, "y": 0, "w": 200, "h": 120, "text": "# Sword\n- [ ] draw it", "page": True},
+        {"id": "s", "kind": "swatch", "x": 0, "y": 320, "w": 120, "h": 30, "colours": ["#c84b2c"]},
+    ], "edges": [{"id": "e", "from": "g", "to": "n", "label": "favourite weapon", "loose": True}]})
+    s.call("GET", "/board/board.json")
+    s.call("GET", "/board/picture/{name}", "/board/picture/" + kept["source"]["ref"])
+    s.call("GET", "/board/picture/{name}", "/board/picture/000000000000.png")  # 404
     s.call("GET", "/generate/params", f"/generate/params?workflow={urllib.request.quote(image_ref)}")
     s.call("GET", "/generate/sources", f"/generate/sources?workflow={urllib.request.quote(image_ref)}")
     # The line paused first, so nothing in it runs (and fails on ComfyUI) while it is looked at.

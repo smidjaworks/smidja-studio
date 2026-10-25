@@ -31,6 +31,7 @@ PATTERNS = {
         "app:shared/track_player.js",  # a track's waveform, a chart
         "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
         "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
+        "app:panels/board_canvas.js",  # the relations drawn between the board's things
     }),
     # a fold's ▾ ▴ ▸, a menu's ⋯, a drag handle's ⋮, a close's ✕, a mark's ⌖ ◆ outside a comment;
     # ×, …, → and › stay text (sizes, counts, waiting, a path through menus)

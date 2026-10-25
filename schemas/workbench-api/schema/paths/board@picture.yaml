@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Board
+  summary: Choose a picture for the board
+  description: >-
+    A picture to put on the board: a library entry is pointed at; a render of the open game or a
+    dropped file is copied into the board's own folder, so the gallery can let go of it. Places
+    nothing: the page saves the board with `PUT /board/board.json`.
+  operationId: chooseBoardPicture
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardPictureBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardPicture
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

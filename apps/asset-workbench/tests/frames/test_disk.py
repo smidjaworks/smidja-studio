@@ -54,6 +54,7 @@ def test_each_rule_finds_only_what_can_be_made_again(tmp_path):
         "built-picks": {"walk": "walk"},
         "built-cutouts": {"walk": "walk"},
         "source-sets": {"raw": "raw"},
+        "board-pictures": {},
     }
     (raw,) = prune.scan(target(folder))["source-sets"]
     assert raw.whole and raw.bytes > 0

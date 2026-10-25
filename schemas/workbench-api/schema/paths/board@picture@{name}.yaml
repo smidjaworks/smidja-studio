@@ -1,0 +1,24 @@
+get:
+  tags:
+  - Board
+  summary: A picture kept by the board
+  operationId: getBoardPicture
+  parameters:
+  - name: name
+    in: path
+    required: true
+    description: The board file's name, as a picture item's `source.ref` holds it.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: The picture, by its own type.
+      content:
+        image/*:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,0 +1,106 @@
+Board:
+  type: object
+  description: >
+    The open game's board: its ideas before anything is made. Items are pictures, markdown notes,
+    colour swatches and groups, placed in board pixels; edges are the relations drawn between them.
+    Read and written whole. On a write, what cannot be kept is left out: an unknown kind, an item id
+    seen twice, a `group` that names no group, a relation to an item not on the board or a second
+    relation between the same two items in the same direction.
+  properties:
+    items:
+      type: array
+      maxItems: 2000
+      items:
+        $ref: '#/BoardItem'
+    edges:
+      type: array
+      maxItems: 4000
+      items:
+        $ref: '#/BoardEdge'
+  required: [items, edges]
+
+BoardItem:
+  type: object
+  description: >
+    One thing on the board: its frame (`x`, `y` its top left, `w`, `h`) and what it holds by its
+    `kind`. A picture has `source` and `name`; a note `text` (markdown, 20 000 characters at most)
+    and `page` when it is a long note; a swatch `colours`; a group `name`. Any but a group may name
+    the group it belongs to.
+  properties:
+    id: {type: string, pattern: '^[A-Za-z0-9_-]{1,24}$'}
+    kind: {type: string, enum: [picture, note, swatch, group]}
+    x: {type: number}
+    y: {type: number}
+    w: {type: number, minimum: 8}
+    h: {type: number, minimum: 8}
+    group: {type: string, description: The id of the group it belongs to.}
+    source:
+      $ref: '#/BoardSource'
+    name: {type: string, maxLength: 120}
+    text: {type: string, maxLength: 20000}
+    page: {type: boolean, const: true}
+    colours:
+      type: array
+      maxItems: 16
+      items: {type: string, pattern: '^#[0-9a-f]{6}$'}
+  required: [id, kind, x, y, w, h]
+
+BoardSource:
+  type: object
+  description: >
+    Where a picture is: a library entry (`ref` its id, served at `/library/image/{ref}`) or a file
+    of the board's own (`ref` its file name, served at `/board/picture/{ref}`).
+  properties:
+    kind: {type: string, enum: [library, board]}
+    ref: {type: string}
+  required: [kind, ref]
+
+BoardEdge:
+  type: object
+  description: A relation from one item to another, named or not; `loose` draws it dashed (reminds me of).
+  properties:
+    id: {type: string, pattern: '^[A-Za-z0-9_-]{1,24}$'}
+    from: {type: string}
+    to: {type: string}
+    label: {type: string, maxLength: 80}
+    loose: {type: boolean, const: true}
+  required: [id, from, to, label]
+
+BoardBody:
+  type: object
+  description: The whole board to keep, as `Board` reads it.
+  properties:
+    items:
+      type: array
+      maxItems: 2000
+      items: {type: object}
+    edges:
+      type: array
+      maxItems: 4000
+      items: {type: object}
+
+BoardPictureBody:
+  type: object
+  description: One picture, by exactly one of `render_id` (held in the open game), `library_id` or `upload`.
+  properties:
+    render_id: {type: string}
+    library_id: {type: string}
+    upload:
+      type: object
+      properties:
+        name: {type: string, maxLength: 200}
+        data: {type: string, description: The file's bytes in base64.}
+      required: [name, data]
+
+BoardPicture:
+  type: object
+  description: >
+    A picture item's source, size and a name to start with. A library entry is pointed at; a render
+    or a dropped file is copied into the board's own folder.
+  properties:
+    source:
+      $ref: '#/BoardSource'
+    w: {type: integer}
+    h: {type: integer}
+    name: {type: string}
+  required: [source, w, h, name]

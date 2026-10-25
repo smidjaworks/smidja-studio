@@ -1,0 +1,291 @@
+"use strict";
+
+// The board drawn: an endless plane, panned and zoomed (`view`: {x, y, zoom}, the screen point of
+// the board's origin and its scale), groups behind, then pictures, notes and swatches in the
+// document's order, and the relations as lines with their names on them. All the pointer's work
+// is here: a press on a thing selects it (shift adds) and drags the selection with the members of
+// a selected group; a group is taken by its title; a press on the plane draws a box that selects
+// what it touches; space, or the middle button, pans; the wheel zooms at the pointer. A selected
+// thing has a handle at its corner to resize it and a dot on its right to draw a relation from it
+// to whatever it is let go over.
+//
+// The place (board.js) holds the document and hears every change: `onBegin()` before a drag or a
+// stroke changes anything (for undo), `onItems(map)` with the frames that moved, `onDone()` when
+// let go.
+
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import { useKeys } from "../lib/keys.js";
+import { Markdown, titleOf } from "../lib/markdown.js";
+import { clamp } from "../lib/format.js";
+import { edgeLine, inside, membersOf, overlaps, pictureUrl } from "./board_model.js";
+
+export const ZOOM_MIN = 0.1;
+export const ZOOM_MAX = 4;
+
+function Note({ item, editing, zoom, onText, onDone, mdOpts }) {
+  const ref = useRef(null);
+  useEffect(() => { if (editing && ref.current) ref.current.focus(); }, [editing]);
+  if (item.page && !editing && zoom < 0.45) {
+    return html`<div class="bd-page-small"><span>${titleOf(item.text) || "page"}</span></div>`;
+  }
+  const area = editing && html`<textarea ref=${ref} class="bd-note-text" value=${item.text} spellcheck="false"
+    aria-label="the note, in markdown" onInput=${(e) => onText(e.currentTarget.value)}
+    onPointerDown=${(e) => e.stopPropagation()} onWheel=${(e) => e.stopPropagation()}
+    onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone}></textarea>`;
+  if (item.page) {
+    return html`<div class="bd-page">
+      <div class="bd-page-head"><span class="bd-page-title">${titleOf(item.text) || "page"}</span><span class="hint">page</span></div>
+      <div class=${"bd-page-body" + (editing ? " split" : "")} onWheel=${(e) => e.stopPropagation()}>
+        ${area}
+        <div class="bd-page-read"><${Markdown} text=${item.text} opts=${mdOpts} /></div>
+      </div>
+    </div>`;
+  }
+  return editing ? area : html`<div class="bd-note-read" onWheel=${(e) => e.stopPropagation()}><${Markdown} text=${item.text} opts=${mdOpts} /></div>`;
+}
+
+function Swatch({ item }) {
+  return html`<div class="bd-swatch">
+    ${item.colours.length === 0 && html`<span class="hint">no colours yet</span>`}
+    ${item.colours.map((c, i) => html`<span key=${i} class="bd-colour" style=${`background:${c}`} title=${c}></span>`)}
+  </div>`;
+}
+
+export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, editing, onEdit, onNoteText, mdFor,
+  onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, made = {} }) {
+  const stage = useRef(null);
+  const drag = useRef(null);
+  const [box, setBox] = useState(null);
+  const [ghost, setGhost] = useState(null);
+  const [space, setSpace] = useState(false);
+  const live = useRef({ view, onView });
+  live.current = { view, onView };
+
+  // The wheel zooms at the pointer; it has to be a listener of its own to stop the page scrolling.
+  useEffect(() => {
+    const el = stage.current;
+    const wheel = (e) => {
+      e.preventDefault();
+      const { view: v, onView: set } = live.current;
+      const r = el.getBoundingClientRect();
+      const px = e.clientX - r.left;
+      const py = e.clientY - r.top;
+      const zoom = clamp(v.zoom * Math.exp(-e.deltaY * 0.0015), ZOOM_MIN, ZOOM_MAX);
+      set({ zoom, x: px - ((px - v.x) * zoom) / v.zoom, y: py - ((py - v.y) * zoom) / v.zoom });
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
+  // Space held pans, as in a paint program.
+  useKeys((e, key) => {
+    if (key !== " ") return false;
+    e.preventDefault();
+    if (!space) setSpace(true);
+    return true;
+  }, { onUp: (e, key) => key === " " && setSpace(false) });
+
+  const point = (e) => {
+    const r = stage.current.getBoundingClientRect();
+    return { x: (e.clientX - r.left - view.x) / view.zoom, y: (e.clientY - r.top - view.y) / view.zoom };
+  };
+  const byId = new Map(doc.items.map((it) => [it.id, it]));
+  // What is under a point: a thing other than a group first, then the smallest group.
+  const hit = (p, except) => {
+    const things = doc.items.filter((it) => it.kind !== "group" && it.id !== except && inside(p, it));
+    if (things.length) return things[things.length - 1];
+    const groups = doc.items.filter((it) => it.kind === "group" && it.id !== except && inside(p, it));
+    groups.sort((a, b) => a.w * a.h - b.w * b.h);
+    return groups[0] || null;
+  };
+
+  const capture = (e) => stage.current.setPointerCapture(e.pointerId);
+
+  const pressPlane = (e) => {
+    if (e.button === 2) return;
+    capture(e);
+    if (space || e.button === 1) {
+      drag.current = { mode: "pan", sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y };
+      return;
+    }
+    const p = point(e);
+    drag.current = { mode: "box", p, add: e.shiftKey, before: e.shiftKey ? selection : new Set() };
+    if (!e.shiftKey) onSelect(new Set(), null);
+    setBox({ x: p.x, y: p.y, w: 0, h: 0 });
+  };
+
+  const pressItem = (item) => (e) => {
+    if (e.button === 2 || editing === item.id) return;
+    e.stopPropagation();
+    if (space || e.button === 1) { pressPlane(e); return; }
+    capture(e);
+    let chosen = selection;
+    if (e.shiftKey) {
+      chosen = new Set(selection);
+      if (chosen.has(item.id)) chosen.delete(item.id); else chosen.add(item.id);
+    } else if (!selection.has(item.id)) {
+      chosen = new Set([item.id]);
+    }
+    onSelect(chosen, null);
+    const moving = new Set(chosen);
+    for (const id of chosen) if (byId.get(id)?.kind === "group") for (const m of membersOf(doc.items, id)) moving.add(m.id);
+    drag.current = { mode: "move", p: point(e), from: [...moving].map((id) => byId.get(id)).filter(Boolean).map((it) => ({ id: it.id, x: it.x, y: it.y })), moved: false };
+  };
+
+  const pressResize = (item) => (e) => {
+    e.stopPropagation();
+    capture(e);
+    drag.current = { mode: "resize", p: point(e), item: { ...item }, moved: false };
+  };
+
+  const pressRelate = (item) => (e) => {
+    e.stopPropagation();
+    capture(e);
+    drag.current = { mode: "relate", from: item.id };
+    setGhost({ from: item, to: point(e) });
+  };
+
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    if (d.mode === "pan") {
+      onView({ ...view, x: d.vx + e.clientX - d.sx, y: d.vy + e.clientY - d.sy });
+      return;
+    }
+    const p = point(e);
+    if (d.mode === "box") {
+      const b = { x: Math.min(d.p.x, p.x), y: Math.min(d.p.y, p.y), w: Math.abs(p.x - d.p.x), h: Math.abs(p.y - d.p.y) };
+      setBox(b);
+      const touched = doc.items.filter((it) => (it.kind === "group" ? inside({ x: it.x, y: it.y }, b) && inside({ x: it.x + it.w, y: it.y + it.h }, b) : overlaps(it, b)));
+      onSelect(new Set([...d.before, ...touched.map((it) => it.id)]), null);
+      return;
+    }
+    if (d.mode === "relate") { setGhost((g) => g && { ...g, to: p }); return; }
+    const dx = p.x - d.p.x;
+    const dy = p.y - d.p.y;
+    if (!d.moved && Math.abs(dx) + Math.abs(dy) < 3 / view.zoom) return;
+    if (!d.moved) onBegin();
+    d.moved = true;
+    if (d.mode === "move") {
+      onItems(Object.fromEntries(d.from.map((f) => [f.id, { x: Math.round(f.x + dx), y: Math.round(f.y + dy) }])));
+    } else if (d.mode === "resize") {
+      const it = d.item;
+      let w = Math.max(24, it.w + dx);
+      let h = Math.max(24, it.h + dy);
+      if (it.kind === "picture" && !e.shiftKey) h = Math.max(24, (w * it.h) / it.w);
+      onItems({ [it.id]: { w: Math.round(w), h: Math.round(h) } });
+    }
+  };
+
+  const up = (e) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    if (d.mode === "box") setBox(null);
+    if (d.mode === "relate") {
+      setGhost(null);
+      const target = hit(point(e), d.from);
+      if (target) onRelate(d.from, target.id);
+    }
+    if ((d.mode === "move" || d.mode === "resize") && d.moved) onDone(d.mode);
+  };
+
+  const menu = (kind, id) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (kind === "item" && !selection.has(id)) onSelect(new Set([id]), null);
+    if (kind === "edge") onSelect(new Set(), id);
+    onMenu({ kind, id, point: point(e), at: { x: e.clientX, y: e.clientY } });
+  };
+
+  const one = selection.size === 1 ? byId.get([...selection][0]) : null;
+  const groups = doc.items.filter((it) => it.kind === "group");
+  const things = doc.items.filter((it) => it.kind !== "group");
+  const frame = (it) => `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
+  const chips = (it) => (made[it.id] || []).length > 0 && html`<span class="bd-made">
+    ${made[it.id].map((m, i) => html`<span key=${i} class="chip ok">→ ${m}</span>`)}</span>`;
+
+  return html`<div ref=${stage} class=${"bd-stage" + (space ? " panning" : "")} tabindex="-1"
+    style=${`background-position:${view.x}px ${view.y}px;background-size:${24 * view.zoom}px ${24 * view.zoom}px`}
+    onPointerDown=${pressPlane} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
+    onDblClick=${(e) => { if (e.target === stage.current || e.target.classList.contains("bd-group")) onAddNote(point(e)); }}
+    onContextMenu=${menu("board", null)}>
+    <div class="bd-world" style=${`transform:translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
+      ${groups.map((g) => html`<div key=${g.id} class=${"bd-group" + (selection.has(g.id) ? " on" : "")} style=${frame(g)}
+        onContextMenu=${menu("item", g.id)}>
+        <button type="button" class="bd-group-title" onPointerDown=${pressItem(g)} onDblClick=${(e) => { e.stopPropagation(); onRename(g.id); }}
+          title="drag to move the group and what is in it">${g.name || "group"}</button>
+        ${chips(g)}
+      </div>`)}
+      <svg class="bd-edges" aria-hidden="true">
+        <defs><marker id="bd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" /></marker></defs>
+        ${doc.edges.map((ed) => {
+          const a = byId.get(ed.from);
+          const b = byId.get(ed.to);
+          if (!a || !b) return null;
+          const l = edgeLine(a, b);
+          return html`<g key=${ed.id} class=${"bd-edge" + (ed.loose ? " loose" : "") + (selEdge === ed.id ? " on" : "")}>
+            <line x1=${l.x1} y1=${l.y1} x2=${l.x2} y2=${l.y2} class="bd-edge-hit"
+              onPointerDown=${(e) => { e.stopPropagation(); onSelect(new Set(), ed.id); }} onContextMenu=${menu("edge", ed.id)} />
+            <line x1=${l.x1} y1=${l.y1} x2=${l.x2} y2=${l.y2} marker-end=${ed.loose ? null : "url(#bd-arrow)"} />
+          </g>`;
+        })}
+        ${ghost && html`<line class="bd-ghost" x1=${ghost.from.x + ghost.from.w} y1=${ghost.from.y + ghost.from.h / 2} x2=${ghost.to.x} y2=${ghost.to.y} />`}
+      </svg>
+      ${doc.edges.map((ed) => {
+        const a = byId.get(ed.from);
+        const b = byId.get(ed.to);
+        if (!a || !b || !ed.label) return null;
+        const l = edgeLine(a, b);
+        return html`<button type="button" key=${"l" + ed.id} class=${"bd-edge-label" + (ed.loose ? " loose" : "") + (selEdge === ed.id ? " on" : "")}
+          style=${`left:${l.mx}px;top:${l.my}px`} onPointerDown=${(e) => { e.stopPropagation(); onSelect(new Set(), ed.id); }}
+          onDblClick=${(e) => { e.stopPropagation(); onEdgeLabel(ed.id); }} onContextMenu=${menu("edge", ed.id)}>${ed.label}</button>`;
+      })}
+      ${things.map((it) => html`<div key=${it.id} data-id=${it.id}
+        class=${"bd-item bd-" + it.kind + (it.page ? " page" : "") + (selection.has(it.id) ? " on" : "") + (editing === it.id ? " editing" : "")}
+        style=${frame(it)} onPointerDown=${pressItem(it)} onContextMenu=${menu("item", it.id)}
+        onDblClick=${(e) => { e.stopPropagation(); if (it.kind === "note") onEdit(it.id); else if (it.kind === "picture") onRename(it.id); }}>
+        ${it.kind === "picture" && html`<img src=${pictureUrl(it, it.w * view.zoom > 300 ? 0 : 400)} alt=${it.name || "picture"} draggable="false" />`}
+        ${it.kind === "picture" && it.name && html`<span class="bd-caption">${it.name}</span>`}
+        ${it.kind === "note" && html`<${Note} item=${it} editing=${editing === it.id} zoom=${view.zoom} mdOpts=${mdFor(it)}
+          onText=${(text) => onNoteText(it.id, text)} onDone=${() => onEdit(null)} />`}
+        ${it.kind === "swatch" && html`<${Swatch} item=${it} />`}
+        ${chips(it)}
+      </div>`)}
+      ${one && editing !== one.id && html`
+        <span class="bd-resize" style=${`left:${one.x + one.w}px;top:${one.y + one.h}px;--z:${1 / view.zoom}`}
+          title="drag to resize (shift: free)" onPointerDown=${pressResize(one)}></span>
+        <span class="bd-relate" style=${`left:${one.x + one.w}px;top:${one.y + one.h / 2}px;--z:${1 / view.zoom}`}
+          title="drag to another thing to relate them" onPointerDown=${pressRelate(one)}></span>`}
+      ${box && html`<div class="bd-box" style=${frame(box)}></div>`}
+    </div>
+  </div>`;
+}
+
+// The whole board small, in a corner: what is where, and the part shown; a press moves there.
+export function Minimap({ doc, view, size, onView }) {
+  const all = doc.items;
+  if (!all.length || !size.w) return null;
+  const shown = { x: -view.x / view.zoom, y: -view.y / view.zoom, w: size.w / view.zoom, h: size.h / view.zoom };
+  const xs = all.flatMap((i) => [i.x, i.x + i.w]).concat([shown.x, shown.x + shown.w]);
+  const ys = all.flatMap((i) => [i.y, i.y + i.h]).concat([shown.y, shown.y + shown.h]);
+  const x0 = Math.min(...xs);
+  const y0 = Math.min(...ys);
+  const W = 180;
+  const H = 110;
+  const s = Math.min(W / (Math.max(...xs) - x0 || 1), H / (Math.max(...ys) - y0 || 1));
+  const at = (r) => `left:${(r.x - x0) * s}px;top:${(r.y - y0) * s}px;width:${Math.max(2, r.w * s)}px;height:${Math.max(2, r.h * s)}px`;
+  const go = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const bx = (e.clientX - r.left) / s + x0;
+    const by = (e.clientY - r.top) / s + y0;
+    onView({ ...view, x: size.w / 2 - bx * view.zoom, y: size.h / 2 - by * view.zoom });
+  };
+  return html`<div class="bd-minimap" style=${`width:${W}px;height:${H}px`} aria-label="the whole board"
+    onPointerDown=${(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); go(e); }}
+    onPointerMove=${(e) => e.buttons & 1 && go(e)}>
+    ${all.map((i) => html`<span key=${i.id} class=${"bd-mini-" + i.kind} style=${at(i)}></span>`)}
+    <span class="bd-mini-view" style=${at(shown)}></span>
+  </div>`;
+}

@@ -47,6 +47,7 @@ STATE = {
     "preferences": StateFile("preferences.json", sort_keys=True),
     "sources": StateFile("sources.json", list),
     "tabs": StateFile("tabs.json"),
+    "board": StateFile("board.json"),
 }
 
 # Each state file's old place, relative to the project, by its name in DIRNAME.

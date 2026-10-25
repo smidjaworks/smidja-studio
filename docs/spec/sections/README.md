@@ -7,6 +7,7 @@ the decisions already made without re-reading the whole app.
 | section   | file                         | what it is                                                          |
 | --------- | ---------------------------- | ------------------------------------------------------------------- |
 | shell     | [shell.md](shell.md)         | title bar, project tabs, places rail, stepper, activity, settings   |
+| board     | [board.md](board.md)         | the idea board: pictures, markdown notes, groups, relations         |
 | prompts   | [prompts.md](prompts.md)     | prompts step, prompt library, refine loop                           |
 | generate  | [generate.md](generate.md)   | pipeline step, render knobs, the server-kept render line            |
 | gallery   | [gallery.md](gallery.md)     | cull renders, looks, compare, hand-offs, the library, item history  |
@@ -24,7 +25,7 @@ the decisions already made without re-reading the whole app.
 | levels    | [level.md](level.md)         | each catalog area as a level: parallax, sprites, markers            |
 | log       | [log.md](log.md)             | the audit trail: what is recorded, `@audited`, the bottom dock      |
 
-The make half runs shell, prompts, generate, gallery; the build half runs build, pick, edit,
+The board comes first; the make half runs shell, prompts, generate, gallery; the build half runs build, pick, edit,
 pack, animate, compose. Read [build.md](build.md) before any build step: it says how each one
 finds its frames and why derived sets are never edits in place.
 

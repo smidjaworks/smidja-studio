@@ -525,6 +525,17 @@ export const search = (q, { limit } = {}) => getJson("/search.json" + query({ q,
 
 // The levels place: every catalog area as a level, one level to edit, and a new one.
 // A layer's scroll is a background's field, saved with `catalog.backgrounds.save`.
+// The open game's board, read and written whole, and a picture to put on it: {source, w, h, name}.
+export const board = {
+  /** @returns {Promise<Answer<"getBoard">>} */
+  read: () => getJson("/board/board.json"),
+  /** @returns {Promise<Answer<"saveBoard">>} */
+  save: (body) => sendJson("PUT", "/board/board.json", body),
+  /** @returns {Promise<Answer<"chooseBoardPicture">>} */
+  picture: (body) => postJson("/board/picture", body),
+  pictureUrl: (ref) => "/board/picture/" + encodeURIComponent(ref),
+};
+
 export const levels = {
   /** @returns {Promise<Answer<"getLevelsOverview">>} */
   overview: () => getJson("/levels/overview.json"),

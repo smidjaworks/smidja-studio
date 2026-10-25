@@ -76,7 +76,7 @@ site/                     the public project page: static HTML + CSS, no build
 - `docs/spec/`: `cli-conventions.md` (CLI contract), `preact-conventions.md` and
   `preact-structure.md` (frontend), `ui-components.md` and `component-catalog.md`
   (which shared component a control must be), `catalog.md` (the catalog).
-- `docs/spec/sections/`: one short spec per asset-workbench section (shell, prompts,
+- `docs/spec/sections/`: one short spec per asset-workbench section (shell, board, prompts,
   generate, gallery, build, framesets, game, disk, pick, edit, pack, animate, compose, catalog, log): what it is,
   its state, its code map and the decisions made. Read the section's spec before changing it.
 - `docs/design/` is the design system the pages share.
