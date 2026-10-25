@@ -133,6 +133,12 @@ per setup, shown on every generate step.
   Kinds: `queue`, `retry`, `more`, `prompts`, `items`, and `edit` (frames of a set through an
   edit pipeline, from the set bar; see [build](build.md)); an edit cut short is asked again whole.
   A request that cannot run is refused when asked (`RenderJobs.validate`), not in the line.
+- **ComfyUI going away** mid-render ends the wait in seconds, not at a timeout (comfy-batch's
+  client asks where the prompt is every few seconds): cancelled in ComfyUI's own UI, the image
+  is *aborted*; removed from its queue or forgotten by a restart, the image *failed*; ComfyUI
+  not answering for 15 s (`Unreachable`), the render *failed* and, with renders waiting behind
+  it, the line pauses (`reason: comfy`) under the stepper note *ComfyUI stopped answering*, to
+  resume once it is back or clear.
 - Renders are held in `images.json`; the last recipe in `recipe.json`; the files under
   `<project>/renders/`. Each image has an id, seed, params and marks (star, tags).
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`).

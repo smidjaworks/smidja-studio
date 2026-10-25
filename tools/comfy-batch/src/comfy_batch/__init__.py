@@ -1,7 +1,15 @@
 """Run a batch of prompts through ComfyUI and collect what it renders: images, video, audio."""
 
 from .batch import run_batch, write_manifest
-from .client import ComfyClient, Interrupted, collect_outputs, collect_text
+from .client import (
+    ComfyClient,
+    ComfyError,
+    Gone,
+    Interrupted,
+    Unreachable,
+    collect_outputs,
+    collect_text,
+)
 from .describe import describe_image, describe_workflow_ok, patch_describe
 from .images import media_of, output_name, save_image
 from .seeds import seed_sequence
@@ -17,7 +25,10 @@ from .workflow import (
 
 __all__ = [
     "ComfyClient",
+    "ComfyError",
+    "Gone",
     "Interrupted",
+    "Unreachable",
     "NodeMap",
     "auto_map",
     "collect_outputs",

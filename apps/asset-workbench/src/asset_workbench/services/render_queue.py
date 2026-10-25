@@ -17,6 +17,8 @@ of the renders that were waiting.
 Pausing holds the line: nothing new starts, and the running render holds once the image it
 is on is done (see :meth:`ProgressBoard.pause`). Stopping takes renders off the line, and
 stops the running one after its image or at once (an abort interrupts ComfyUI).
+A render that failed because ComfyUI stopped answering pauses the line too (``reason``
+``comfy``) when renders wait behind it, since they would only fail the same way.
 
 What a render *is* -- which images, made how -- is the runner's business, handed in by
 :meth:`RenderQueue.bind`; this only keeps the line, so tests drive it with a fake.
@@ -31,6 +33,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager as ContextManager, nullcontext
 from pathlib import Path
 
+from comfy_batch import Unreachable
 
 from .. import clock
 from ..projectdir import project_file
@@ -315,7 +318,7 @@ class RenderQueue:
             if entry["state"] in ("waiting", "interrupted") and self._board is not None:
                 self._board.mark_stopped(entry_id)
             self.entries = [e for e in self.entries if e["id"] != entry_id]
-            if not any(e["state"] in ("waiting", "interrupted") for e in self.entries) and self.reason == "restarted":
+            if not any(e["state"] in ("waiting", "interrupted") for e in self.entries) and self.reason in ("restarted", "comfy"):
                 self.paused, self.reason = False, None
             self._save()
             self._changed.notify_all()
@@ -358,6 +361,10 @@ class RenderQueue:
                 with self._lock:
                     self._errors[entry_id] = e
                     self._end(self._find(entry_id), "failed", error=str(e))
+                    # ComfyUI stopped answering: what waits would fail the same way, so the line
+                    # holds it until the person resumes, once ComfyUI is back.
+                    if isinstance(e, Unreachable) and self._next() is not None:
+                        self.paused, self.reason = True, "comfy"
                     self._save()
                     self._changed.notify_all()
                 continue

@@ -123,6 +123,32 @@ def test_a_render_asked_for_while_the_line_is_paused_waits_for_resume(workbench)
     assert _ended(workbench, id)["state"] == "done"
 
 
+def test_comfyui_stopping_answering_fails_the_render_and_pauses_the_line_for_the_ones_waiting(workbench):
+    from comfy_batch import Unreachable
+
+    _prompts(workbench)
+    died = []
+
+    def die_once(n):
+        if n == 2 and not died:
+            died.append(n)
+            raise Unreachable("ComfyUI at http://fake:8188 stopped answering")
+
+    clients = capture_comfy(workbench, on_wait=die_once)
+    first, second = _ask(workbench), _ask(workbench)
+
+    failed = _ended(workbench, first)
+    assert failed["state"] == "failed" and "stopped answering" in failed["error"]
+    assert clients[0].queued == 2  # the images after it were not each sent to fail
+    line = get_json(workbench.base, "/renders")
+    assert line["paused"] is True and line["reason"] == "comfy"
+    time.sleep(0.4)
+    assert _entry(workbench, second)["state"] == "waiting"
+
+    post_json(workbench.base, "/renders/resume", {})
+    assert _ended(workbench, second)["state"] == "done"
+
+
 # ---- stopping -------------------------------------------------------------------
 
 

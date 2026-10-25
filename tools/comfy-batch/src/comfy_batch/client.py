@@ -19,9 +19,17 @@ import urllib.request
 import uuid
 from collections.abc import Callable
 
-# How long to wait for one generation before giving up, and how often to poll.
+# How long a generation may go without a sign of life (a message about it, or its place
+# in ComfyUI's queue) before the wait gives up, and how often to poll.
 DEFAULT_TIMEOUT_S = 300.0
 _POLL_INTERVAL_S = 0.5
+# While waiting: how long one websocket read blocks, how often ComfyUI is asked whether
+# the prompt is still queued, how long one such ask may take, and for how long ComfyUI
+# may fail to answer before it counts as gone.
+_RECV_S = 5.0
+_CHECK_EVERY_S = 5.0
+_ASK_TIMEOUT_S = 10.0
+_UNREACHABLE_AFTER_S = 15.0
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 # (done_steps, total_steps) for one generation; total is None while unknown.
@@ -36,6 +44,16 @@ class ComfyError(RuntimeError):
 
 class Interrupted(ComfyError):
     """A generation was stopped on purpose (``/interrupt`` or a queue delete), not a failure."""
+
+
+class Gone(ComfyError):
+    """A prompt is in neither ComfyUI's queue nor its history: someone removed it there, or
+    ComfyUI restarted and forgot it. It will never finish."""
+
+
+class Unreachable(ComfyError):
+    """ComfyUI stopped answering while a prompt was waiting on it: crashed, closed or hung.
+    Every prompt after it would fail the same way."""
 
 
 class ComfyClient:
@@ -82,7 +100,7 @@ class ComfyClient:
             detail = exc.read().decode("utf-8", "replace")
             raise ComfyError(f"ComfyUI rejected the workflow: {detail}") from None
         except urllib.error.URLError as exc:
-            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+            raise Unreachable(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
         if payload.get("node_errors"):
             raise ComfyError(f"ComfyUI reported node errors: {payload['node_errors']}")
         return payload["prompt_id"]
@@ -123,9 +141,54 @@ class ComfyClient:
         return "gone"
 
     def history(self, prompt_id: str) -> dict:
-        """The history entry for a prompt id, or ``{}`` if it isn't there yet."""
-        data = json.loads(self._get(f"/history/{prompt_id}"))
+        """The history entry for a prompt id, or ``{}`` if it isn't there yet.
+
+        ComfyUI not answering is :class:`Unreachable`.
+        """
+        data = json.loads(self._ask(f"/history/{prompt_id}"))
         return data.get(prompt_id, {})
+
+    def _ask(self, path: str) -> bytes:
+        """A GET made while waiting: short, and any failure to answer is :class:`Unreachable`."""
+        try:
+            return self._get(path, timeout=_ASK_TIMEOUT_S)
+        except urllib.error.HTTPError as exc:
+            raise ComfyError(f"ComfyUI at {self.host} answered {exc.code} {exc.reason}") from None
+        except OSError as exc:  # refused, reset, timed out mid-read
+            reason = getattr(exc, "reason", exc)
+            raise Unreachable(f"ComfyUI at {self.host} stopped answering: {reason}") from None
+
+    def _where(self, prompt_id: str) -> str:
+        """Where ``prompt_id`` stands: ``"done"`` or ``"queued"`` (running or pending).
+
+        Raises :class:`Interrupted` for one that was stopped (by us, or in ComfyUI's own
+        UI), :class:`ComfyError` for one that failed, and :class:`Gone` for one ComfyUI
+        no longer knows.
+        """
+        entry = self.history(prompt_id)
+        if not entry:
+            queue = json.loads(self._ask("/queue"))
+            rows = [*queue.get("queue_running", []), *queue.get("queue_pending", [])]
+            if any(len(row) > 1 and row[1] == prompt_id for row in rows):
+                return "queued"
+            # It may have finished between the two asks.
+            entry = self.history(prompt_id)
+            if not entry:
+                if prompt_id in self._stopped:
+                    raise Interrupted(f"{prompt_id} was stopped")
+                raise Gone(
+                    f"{prompt_id} is no longer in ComfyUI's queue: it was removed there, "
+                    "or ComfyUI restarted"
+                )
+        if entry.get("outputs"):
+            return "done"
+        status = entry.get("status", {})
+        if status.get("status_str") == "error":
+            told = {m[0] for m in status.get("messages", []) if isinstance(m, list) and m}
+            if prompt_id in self._stopped or "execution_interrupted" in told:
+                raise Interrupted(f"{prompt_id} was stopped")
+            raise ComfyError(f"generation failed for {prompt_id}")
+        return "done" if status.get("completed") else "queued"
 
     def fetch_image(self, filename: str, subfolder: str, type: str) -> bytes:
         """Download one output file: ComfyUI's /view serves images, clips and tracks alike."""
@@ -207,36 +270,73 @@ class ComfyClient:
         """
         try:
             self._await_ws(prompt_id, on_progress, on_node)
-        except Interrupted:
-            raise
+        except (ComfyError, TimeoutError):
+            raise  # an answer about the prompt, not trouble with the socket
         except Exception:  # noqa: BLE001 - any ws trouble means fall back to polling
             self._await_poll(prompt_id)
         return self.history(prompt_id)
 
+    def _checker(self, prompt_id: str) -> Callable[[], str]:
+        """:meth:`_where`, forgiving ComfyUI a short silence (a slow answer, a busy moment)
+        before giving up on it; answers ``"unknown"`` while it is forgiving."""
+        silent_since: list[float] = []
+
+        def check() -> str:
+            try:
+                where = self._where(prompt_id)
+            except Unreachable:
+                silent_since[:] = silent_since or [time.monotonic()]
+                if time.monotonic() - silent_since[0] >= _UNREACHABLE_AFTER_S:
+                    raise
+                return "unknown"
+            silent_since.clear()
+            return where
+
+        return check
+
     def _await_ws(
         self, prompt_id: str, on_progress: ProgressFn | None, on_node: NodeFn | None = None
     ) -> None:
-        from websocket import create_connection  # imported here so tests need no ws
+        import websocket  # imported here so tests need no ws
 
+        read_timeout = getattr(websocket, "WebSocketTimeoutException", TimeoutError)
         scheme = "wss" if self.host.startswith("https") else "ws"
         base = self.host.split("://", 1)[1]
-        ws = create_connection(
-            f"{scheme}://{base}/ws?clientId={self.client_id}", timeout=self.timeout
+        ws = websocket.create_connection(
+            f"{scheme}://{base}/ws?clientId={self.client_id}", timeout=_RECV_S
         )
-        deadline = time.monotonic() + self.timeout
+        check = self._checker(prompt_id)
+        # No message names a prompt removed from ComfyUI's queue, and a ComfyUI hung with
+        # the socket open says nothing at all; so every few seconds it is asked.
+        lively = checked = time.monotonic()
         try:
             # The socket opens after the prompt is queued, so a quick or cached
             # job can finish first and its "done" message never reaches us.
-            if self.history(prompt_id).get("outputs"):
+            if check() == "done":
                 return
-            while time.monotonic() < deadline:
-                message = ws.recv()
+            while True:
+                now = time.monotonic()
+                if now - checked >= _CHECK_EVERY_S:
+                    checked = now
+                    where = check()
+                    if where == "done":
+                        return
+                    if where == "queued":
+                        lively = now
+                if now - lively >= self.timeout:
+                    raise TimeoutError(f"no sign of {prompt_id} for {self.timeout:.0f} s")
+                try:
+                    message = ws.recv()
+                except read_timeout:
+                    continue
                 if isinstance(message, bytes):
                     continue  # binary preview frame
                 event = json.loads(message)
                 kind, data = event.get("type"), event.get("data", {})
                 # Progress for other clients' jobs shares this socket's feed.
                 mine = data.get("prompt_id") in (None, prompt_id)
+                if data.get("prompt_id") == prompt_id:
+                    lively = time.monotonic()
                 if kind == "progress" and on_progress is not None and mine:
                     on_progress(data.get("value", 0), data.get("max"))
                 elif (
@@ -256,25 +356,24 @@ class ComfyClient:
                     and data.get("prompt_id") == prompt_id
                 ):
                     return
-            raise TimeoutError(f"timed out waiting for {prompt_id}")
         finally:
             ws.close()
 
     def _await_poll(self, prompt_id: str) -> None:
-        deadline = time.monotonic() + self.timeout
-        while time.monotonic() < deadline:
+        check = self._checker(prompt_id)
+        lively = time.monotonic()
+        while time.monotonic() - lively < self.timeout:
             # A prompt taken off the queue never reaches /history, and an interrupted one
             # is reported there as an error; either way it was us who stopped it.
             if prompt_id in self._stopped:
                 raise Interrupted(f"{prompt_id} was stopped")
-            entry = self.history(prompt_id)
-            if entry.get("outputs"):
+            where = check()
+            if where == "done":
                 return
-            status = entry.get("status", {})
-            if status.get("status_str") == "error":
-                raise ComfyError(f"generation failed for {prompt_id}")
+            if where == "queued":
+                lively = time.monotonic()
             time.sleep(_POLL_INTERVAL_S)
-        raise TimeoutError(f"timed out waiting for {prompt_id}")
+        raise TimeoutError(f"no sign of {prompt_id} for {self.timeout:.0f} s")
 
 
 def _build_opener(host: str) -> urllib.request.OpenerDirector:
