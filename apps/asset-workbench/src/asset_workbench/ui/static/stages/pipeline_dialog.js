@@ -18,15 +18,14 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { TextField } from "../ui/components.js";
 import { KINDS, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
-import { WHOSE } from "../shared/pipelines_table.js";
+import { LacksBadge, WHOSE, runsHere } from "../shared/pipelines_table.js";
 
 // The kinds the dialog offers, in the order its groups come.
 const OFFERED = ["image", "video", "audio"];
 
 // What a row's second line says about the ComfyUI check: nothing until it answers.
 function nodesLine(compat, wf) {
-  if (!compat || !compat.live) return "";
-  return (compat.missing[wf.ref] || []).length ? "" : `${wf.class_types.length} nodes ✓`;
+  return runsHere(compat, wf) ? `${wf.class_types.length} nodes ✓` : "";
 }
 
 // Whether a preset answers the filter: every word somewhere in its name, model, kind or place.
@@ -36,7 +35,6 @@ function matches(wf, words) {
 }
 
 function Row({ wf, kind, compat, picked, onPick, onUse }) {
-  const gone = (compat && compat.missing[wf.ref]) || [];
   const sub = [wf.name, wf.needs.length ? "needs " + plural(wf.needs.length, "source image") : "prompts only",
     nodesLine(compat, wf)].filter(Boolean).join(" · ");
   return html`<button type="button" class=${"prow-pick k-" + kind + (wf.ref === picked ? " on" : "")}
@@ -47,8 +45,7 @@ function Row({ wf, kind, compat, picked, onPick, onUse }) {
       <span class="pp-title">${wf.title || wf.name}</span>
       <span class="pp-sub">${sub}</span>
     </span>
-    ${gone.length > 0 && html`<span class="badge warn" title=${"this ComfyUI lacks " + gone.join(", ")}>
-      missing ${gone.length === 1 ? gone[0] : `${gone.length} nodes`}</span>`}
+    <${LacksBadge} compat=${compat} wf=${wf} />
     <span class="badge where" title=${WHOSE[wf.scope].hint}>${WHOSE[wf.scope].word}</span>
   </button>`;
 }

@@ -12,12 +12,21 @@ programs, the look, the log) stays in the title bar's settings.
 - **disk**: the [disk](disk.md) table and prune.
 - **pipelines** (`shared/pipelines_table.js`, canvas 2026-10-24 4A): one table, a row per preset:
   name, kind, *whose* (`this game`: its `pipelines/` folder; `everywhere`: the workflow folder in
-  settings › comfyui; `starter`: bundled, read-only), whether this ComfyUI has its nodes, what it is
+  settings › comfyui; `starter`: bundled, read-only), whether this ComfyUI can run it, what it is
   *used for* (generate, when chosen; describe, for a text one). A row offers *copy into this game* /
   *copy everywhere* (a starter: *add to this game* / *add everywhere*; never into a scope that has
   one of that name), *treat as* (the kind by hand) and *remove…* ([remove dialog](../component-catalog.md)).
   The tool row filters by kind and imports into this game or everywhere. Generate's pipeline step
   only chooses, and its *manage pipelines…* opens this tab.
+  - **Can this ComfyUI run it** (`check_graph` in `services/comfy_service.py`): every node class
+    against ComfyUI's node info, and every choice input set to a literal (a checkpoint, a LoRA, a
+    VAE, a sampler) against the list that info offers, both spellings of a choice read
+    (`combo_options` in `media_knobs.py`). The cell says *all N nodes*, or a `LacksBadge`: the one
+    thing missing, or the counts (*missing 2 nodes · 1 file*), each named in its title. Offline,
+    *not checked*, and nothing is claimed missing.
+  - **On import** the answer carries the same check for the new file (`check`), and the toast
+    says what this ComfyUI lacks (a warning; the file is imported either way), or that it was not
+    checked because ComfyUI did not answer.
 - **footage sources**: the folders the game reads (`shared/games.js` `SourcesPanel`; *remove…* on a
   footage folder asks with the `RemoveDialog`, the sets it stops listing as its table; the set bar's
   *+ add footage…* opens the same as a dialog).

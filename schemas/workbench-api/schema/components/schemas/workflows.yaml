@@ -120,8 +120,55 @@ ImportedWorkflow:
       properties:
         imported:
           $ref: '#/Workflow'
+        check:
+          $ref: '#/WorkflowCheck'
       required:
         - imported
+        - check
+
+WorkflowCheck:
+  type: object
+  description: >
+    What this ComfyUI lacks to run one workflow. The workflow is imported either way; this
+    is only said.
+  properties:
+    live:
+      type: boolean
+      description: False when ComfyUI could not be asked; then both lists are empty.
+    missing:
+      type: array
+      description: The node classes this ComfyUI does not have.
+      items:
+        type: string
+    values:
+      type: array
+      description: The choices it does not offer, such as a checkpoint or a LoRA not in its folder.
+      items:
+        $ref: '#/MissingValue'
+  required:
+    - live
+    - missing
+    - values
+
+MissingValue:
+  type: object
+  description: A choice input set to a value its list in ComfyUI's node info does not hold.
+  properties:
+    node:
+      type: string
+      description: The node's id in the graph.
+    class_type:
+      type: string
+    input:
+      type: string
+      description: The input's name, such as `ckpt_name`.
+    value:
+      type: string
+  required:
+    - node
+    - class_type
+    - input
+    - value
 
 KindBody:
   type: object
@@ -171,7 +218,7 @@ ChoiceBody:
 
 Compatibility:
   type: object
-  description: Presets that use a node this ComfyUI does not have.
+  description: Presets this ComfyUI cannot run, for a node or a choice it does not have.
   properties:
     live:
       type: boolean
@@ -185,9 +232,19 @@ Compatibility:
         type: array
         items:
           type: string
+    values:
+      type: object
+      description: >
+        The choices each preset sets that this ComfyUI does not offer (a model not in its
+        folder), by preset `ref`. Presets with none are left out.
+      additionalProperties:
+        type: array
+        items:
+          $ref: '#/MissingValue'
   required:
     - live
     - missing
+    - values
 
 RenderField:
   type: object

@@ -1,6 +1,6 @@
 "use strict";
 
-// The settings dialog, in tabs: the ComfyUI host, the LLM provider and its key and the
+// The settings dialog, in tabs: the ComfyUI host (with a connection test), the LLM provider and its key and the
 // target model (with a connection test that tries the form's live values), the library
 // folder, the programs images open in, the look, and whether the title bar offers the log
 // dock. Every setting is kept the moment it is changed (audit canvas 2026-10-23, 6A): a text
@@ -47,6 +47,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   // The connection test is its own little state machine next to the form, so a
   // result stays on screen until the user edits and re-tests.
   const [test, setTest] = useState({ status: "idle" });
+  const [comfyTest, setComfyTest] = useState({ status: "idle" });
   // Per field: "saved" for a moment after it was kept, or the reason it was not.
   const [marks, setMarks] = useState({});
   const [key, setKey] = useState("");
@@ -77,7 +78,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     .filter((k) => (form[k] ?? "") !== (settings?.[k] ?? "")).map((k) => [k, form[k] ?? ""]));
   const keepField = (k) => {
     const value = form[k] ?? "";
-    if (value !== (settings?.[k] ?? "")) keep({ [k]: value });
+    return value !== (settings?.[k] ?? "") ? keep({ [k]: value }) : Promise.resolve(true);
   };
   // Closed straight from a field (Esc, ×): what was typed is kept, as leaving the field would.
   const close = () => {
@@ -138,11 +139,25 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
       .catch((e) => setTest({ status: "err", error: String(e) }));
   };
 
+  // ComfyUI is asked at the host kept in settings, so a host typed and not yet kept is kept
+  // first (as leaving the field would); a refused host says why under its field instead.
+  const runComfyTest = () => {
+    setComfyTest({ status: "testing" });
+    keepField("comfy_host")
+      .then((kept) => (kept ? api.comfy.health(true) : null))
+      .then((r) => setComfyTest(r === null ? { status: "idle" }
+        : r.ok ? { status: "ok", version: r.version, ms: r.ms } : { status: "err", error: r.error?.message, hint: `host: ${r.host}` }))
+      .catch((e) => setComfyTest({ status: "err", error: String(e.message || e) }));
+  };
+
   return html`<${Dialog} size="medium" label="settings" className="settings" onClose=${close}>
       <${DialogHeader} title="settings" onClose=${close} />
       <${Tabs} label="settings sections" value=${tab} onChange=${setTab} tabs=${TABS.map((id) => [id, id])} />
       <div class="dialog-body" role="tabpanel" aria-label=${tab}>
         ${tab === "comfyui" && html`${COMFY_FIELDS.map(field)}
+          <${TestRow} test=${comfyTest} onTest=${runComfyTest} idle="asks this host for its version"
+            testing=${`asking ${form.comfy_host || "the host"}…`}
+            ok=${html`connected<span class="test-meta"> · ComfyUI ${comfyTest.version || "(version not said)"} · answered in ${comfyTest.ms} ms</span>`} />
           <p class="hint">The ComfyUI host must be reachable for the generate stage. A field is kept when you leave it.</p>`}
 
         ${tab === "llm" && html`<div class="field" key="llm_provider">
@@ -174,26 +189,9 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
           ${needsKey && !keyStored && !key &&
           html`<p class="hint">${provider} needs an API key; enter one above.</p>`}
 
-          <div class="test">
-            <div class="test-row">
-              <button class="btn tonal small" disabled=${test.status === "testing"} onClick=${runTest}>
-                <${IconActivity} size="md" /> ${test.status === "testing" ? "testing…" : "test connection"}
-              </button>
-              ${test.status === "idle"
-                ? html`<span class="test-hint">sends one tiny completion to this endpoint</span>`
-                : ""}
-            </div>
-            ${test.status !== "idle" &&
-            html`<div class=${"test-result " + (test.status === "ok" ? "ok" : test.status === "err" ? "err" : "run")}>
-              ${test.status === "testing"
-                ? html`<span class="test-spinner"></span><span>testing ${form.llm_model || "the model"}…</span>`
-                : test.status === "ok"
-                ? html`<span class="ico"><${IconCheck} size="md" /></span>
-                    <span>connected<span class="test-meta"> · replied in ${test.ms} ms · ${test.model}</span></span>`
-                : html`<span class="ico"><${IconAlert} size="md" /></span>
-                    <span class="test-err">${test.error}${test.hint && html`<span class="test-hint-line">${test.hint}</span>`}</span>`}
-            </div>`}
-          </div>
+          <${TestRow} test=${test} onTest=${runTest} idle="sends one tiny completion to this endpoint"
+            testing=${`testing ${form.llm_model || "the model"}…`}
+            ok=${html`connected<span class="test-meta"> · replied in ${test.ms} ms · ${test.model}</span>`} />
           <p class="hint">The LLM endpoint must be reachable for the prompts stage. The key is kept in your OS keyring, one per provider, and never shown back.</p>`}
 
         ${tab === "library" && LIBRARY_FIELDS.map(field)}
@@ -220,4 +218,26 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
         <button class="btn text" onClick=${close}>close</button>
       </div>
   </${Dialog}>`;
+}
+
+// A connection test under a tab's fields: the button, then what the last test said. `test` is
+// {status: idle | testing | ok | err, error?, hint?}; `ok` is the line drawn once it connects.
+function TestRow({ test, onTest, idle, testing, ok }) {
+  return html`<div class="test">
+    <div class="test-row">
+      <button class="btn tonal small" disabled=${test.status === "testing"} onClick=${onTest}>
+        <${IconActivity} size="md" /> ${test.status === "testing" ? "testing…" : "test connection"}
+      </button>
+      ${test.status === "idle" ? html`<span class="test-hint">${idle}</span>` : ""}
+    </div>
+    ${test.status !== "idle" &&
+    html`<div class=${"test-result " + (test.status === "ok" ? "ok" : test.status === "err" ? "err" : "run")}>
+      ${test.status === "testing"
+        ? html`<span class="test-spinner"></span><span>${testing}</span>`
+        : test.status === "ok"
+        ? html`<span class="ico"><${IconCheck} size="md" /></span><span>${ok}</span>`
+        : html`<span class="ico"><${IconAlert} size="md" /></span>
+            <span class="test-err">${test.error}${test.hint && html`<span class="test-hint-line">${test.hint}</span>`}</span>`}
+    </div>`}
+  </div>`;
 }

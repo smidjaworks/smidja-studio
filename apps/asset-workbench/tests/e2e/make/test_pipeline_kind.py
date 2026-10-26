@@ -113,6 +113,11 @@ def test_importing_a_workflow_says_what_kind_it_is_and_why(workbench, page, tmp_
 
     expect(page.locator(".toast").last).to_contain_text(
         "imported wan-i2v.json into this game: a video pipeline, since it saves with VHS_VideoCombine")
+    # The fake ComfyUI knows KSampler alone, so the import warns what it lacks, and keeps the file.
+    expect(page.locator(".toast").last).to_contain_text("; this ComfyUI lacks")
+    expect(page.locator(".toast").last).to_contain_text("VHS_VideoCombine")
+    row = page.get_by_role("table", name="pipelines").get_by_role("row", name=re.compile("wan-i2v.json"))
+    expect(row.locator(".badge.warn")).to_contain_text("missing")
 
 
 def test_a_chosen_video_pipeline_says_its_clips_come_back_and_build_extracts_a_clip_s_frames_and_the_stepper_shows_its_kind(workbench, page, tmp_path):

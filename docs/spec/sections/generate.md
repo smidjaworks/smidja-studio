@@ -36,7 +36,8 @@ per setup, shown on every generate step.
   grouped by kind (image, video, audio), with a filter over name, model, kind and where it is
   kept. A row is titled by its model and task (the server's `title`, read from the loader's file
   name: `qwen image 2.1 · image to image`; the file name when no loader names one) over its file
-  name, what it needs and whether ComfyUI has its nodes; where it is kept is a badge. Text
+  name, what it needs and whether ComfyUI can run it (its nodes and the files it names, as the
+  [game place](game.md)'s pipelines tab checks them); where it is kept is a badge. Text
   pipelines are left out (see describe below). Choosing hands up a
   ref `scope:name`; the game saves it (`pipeline.json`). Importing, copying between this game and
   everywhere, setting a kind by hand and removing are the [game place](game.md)'s pipelines tab;
@@ -46,7 +47,8 @@ per setup, shown on every generate step.
   chosen one says what becomes of what it makes: every kind comes back into the project and the
   gallery, but only pictures become frames. A music graph's card says it takes a caption +
   lyrics, its length cap and its decode (tiled or in one go), read by `read_shape`.
-- `GET /generate/compat` says what a workflow needs of the server; the ComfyUI health check
+- `GET /generate/compat` says, by ref, which nodes (`missing`) and which choices (`values`, such
+  as a model not in its folder) a workflow needs that the server lacks; the ComfyUI health check
   (`/comfy/health`) warns while it does not answer and renders are refused at once.
 - A **describe** pipeline (vision) is a separate preset, chosen in the describe dialogs. The one a
   describe was asked to use is saved as the `describe_workflow` setting, so every later describe

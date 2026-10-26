@@ -52,11 +52,18 @@ def _feeds(graph: dict, node_id: str) -> list[tuple[str, str]]:
     ]
 
 
-def _options(object_info: dict | None, class_type: str, widget: str) -> list | None:
+def combo_options(object_info: dict | None, class_type: str, widget: str) -> list | None:
+    """The values a node's choice input allows, as ComfyUI's node info lists them, or None
+    when the input is not a choice (or is not known). Both spellings are read: the list as
+    the type (``[["a", "b"], {...}]``) and the newer ``["COMBO", {"options": [...]}]``."""
     spec = ((object_info or {}).get(class_type, {}).get("input", {}))
     entry = {**spec.get("required", {}), **spec.get("optional", {})}.get(widget)
-    if isinstance(entry, (list, tuple)) and entry and isinstance(entry[0], (list, tuple)):
+    if not isinstance(entry, (list, tuple)) or not entry:
+        return None
+    if isinstance(entry[0], (list, tuple)):
         return list(entry[0])
+    if entry[0] == "COMBO" and len(entry) > 1 and isinstance(entry[1], dict) and isinstance(entry[1].get("options"), list):
+        return list(entry[1]["options"])
     return None
 
 
@@ -68,7 +75,7 @@ def _size(graph: dict, object_info: dict | None) -> dict | None:
         if isinstance(aspect, str) and megapixels is not None and any(
             name in ("width", "height") for _, name in _feeds(graph, node_id)
         ):
-            options = _options(object_info, node["class_type"], "aspect_ratio")
+            options = combo_options(object_info, node["class_type"], "aspect_ratio")
             return {
                 "mode": "aspect", "node": node_id, "source": _title(graph, node_id),
                 "aspect": {"widget": "aspect_ratio", "value": aspect, "options": options or [aspect]},

@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { plural } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented, SelectBox } from "../ui/components.js";
@@ -24,21 +25,60 @@ export const WHOSE = {
 };
 const ORDER = ["project", "global", "starter"];
 
-// "imported wan.json into this game: a video pipeline, since it saves with VHS_VideoCombine"
-function importedLine(wf, into) {
+// "imported wan.json into this game: a video pipeline, since it saves with VHS_VideoCombine",
+// then what this ComfyUI lacks to run it (`check`, the import's answer), or that it could not be asked.
+function importedLine(wf, into, check) {
   const kind = kindOf(wf.type);
   const where = into === "project" ? "into this game" : "everywhere";
-  return `imported ${wf.name} ${where}: ${kind === "image" || kind === "audio" ? "an" : "a"} ${kind} pipeline, since it ${becauseLine(wf)}`;
+  const line = `imported ${wf.name} ${where}: ${kind === "image" || kind === "audio" ? "an" : "a"} ${kind} pipeline, since it ${becauseLine(wf)}`;
+  if (!check) return line;
+  if (!check.live) return `${line}. Not checked: ComfyUI is not reachable.`;
+  const lacks = lacksLine(check.missing, check.values);
+  return lacks ? `${line}; ${lacks}.` : line;
 }
 
-// What the node check says about one preset, in a cell.
+// "this ComfyUI lacks KSamplerX and juggernaut.safetensors (ckpt_name)", or "" when it has all.
+export function lacksLine(nodes = [], values = []) {
+  const all = [...nodes, ...values.map((v) => `${v.value} (${v.input})`)];
+  if (!all.length) return "";
+  return "this ComfyUI lacks " + (all.length === 1 ? all[0] : all.slice(0, -1).join(", ") + " and " + all.at(-1));
+}
+
+const lacksOf = (compat, wf) => ({
+  nodes: (compat && compat.missing[wf.ref]) || [],
+  values: (compat && compat.values?.[wf.ref]) || [],
+});
+
+// Whether this ComfyUI has everything a preset uses (false too while it is unknown).
+export const runsHere = (compat, wf) => {
+  if (!compat || !compat.live) return false;
+  const { nodes, values } = lacksOf(compat, wf);
+  return !nodes.length && !values.length;
+};
+
+// A file is a model, a LoRA or such; anything else a setting this ComfyUI does not offer.
+const isFile = (v) => /\.[a-z0-9]{2,12}$/i.test(v.value);
+
+// The badge for a preset this ComfyUI cannot run, or nothing: its missing node or file when it
+// is one, else the counts ("missing 2 nodes · 1 file").
+export function LacksBadge({ compat, wf }) {
+  const { nodes, values } = lacksOf(compat, wf);
+  if (!nodes.length && !values.length) return null;
+  const files = values.filter(isFile).length, settings = values.length - files;
+  const word = nodes.length + values.length === 1
+    ? (nodes[0] || values[0].value)
+    : [nodes.length && plural(nodes.length, "node"), files && plural(files, "file"), settings && plural(settings, "setting")]
+      .filter(Boolean).join(" · ");
+  return html`<span class="badge warn" title=${lacksLine(nodes, values)}>missing ${word}</span>`;
+}
+
+// What the ComfyUI check says about one preset, in a cell.
 function NodesCell({ compat, wf }) {
   if (compat === null) return html`<span class="hint">checking…</span>`;
   if (!compat.live) return html`<span class="hint" title="ComfyUI is not reachable">not checked</span>`;
-  const gone = compat.missing[wf.ref] || [];
-  return gone.length
-    ? html`<span class="badge warn" title=${"this ComfyUI lacks " + gone.join(", ")}>missing ${gone.length === 1 ? gone[0] : `${gone.length} nodes`}</span>`
-    : html`<span class="hint">all ${wf.class_types.length} nodes</span>`;
+  return runsHere(compat, wf)
+    ? html`<span class="hint">all ${wf.class_types.length} nodes</span>`
+    : html`<${LacksBadge} compat=${compat} wf=${wf} />`;
 }
 
 // `current` is the ref generate uses; `onCleared()` when removing it dropped the choice;
@@ -64,10 +104,12 @@ export function PipelinesTab({ current, onCleared, onChanged }) {
       .then((data) => {
         setWorkflows(data.workflows);
         setImporting(false);
-        showBanner(line(data.imported));
+        const check = data.check;
+        // A pipeline this ComfyUI cannot run is still kept; the toast warns until it is read.
+        (check && check.live && (check.missing.length || check.values.length) ? showBanner.warn : showBanner)(line(data.imported, check));
       })
       .catch((error) => showBanner.error(error));
-  const importFile = (path) => copy(path, into, (wf) => importedLine(wf, into));
+  const importFile = (path) => copy(path, into, (wf, check) => importedLine(wf, into, check));
   const copyTo = (wf, scope) => copy(wf.path, scope, () => `copied ${wf.name} ${scope === "project" ? "into this game" : "everywhere"}`);
 
   const remove = (wf) =>
