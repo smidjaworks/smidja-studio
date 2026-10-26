@@ -543,12 +543,18 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
   border-radius: 8px; font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
   background: var(--accent-info); color: var(--bg-app); }
 .place:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
-/* Board, generate and compose read as one flow (nav.json's group "flow"; the last also has flow-last): a small ▾ between them, and a rule under compose
-   that sets them off from the shelves below (idea board canvas 2026-10-25, R2). */
+/* Board, generate and compose read as one flow (nav.json's group "flow"; the last also has flow-last): a small ▾ between them
+   (idea board canvas 2026-10-25, R2). */
 .place.flow::after { content: "▾"; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
   font-size: 8px; line-height: 8px; color: var(--text-faint); pointer-events: none; }
-.place.flow-last { margin-bottom: 7px; }
-.place.flow-last::after { content: ""; position: absolute; bottom: -5px; left: 12px; right: 12px; height: 1px; transform: none; background: var(--border-strong); }
+.place.flow-last::after { content: none; }
+/* A run's heading (nav.json's `heading` on the run's first item), a group head; past the first, a rule
+   above it sets the run off from the one before (places rail canvas 2026-10-26, C). */
+.place-head { position: relative; flex: none; height: 18px; padding: 0 4px; display: flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.place-head span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.place-head:not(:first-child) { margin-top: 8px; }
+.place-head:not(:first-child)::before { content: ""; position: absolute; top: -5px; left: 12px; right: 12px; height: 1px; background: var(--border-strong); }
 
 /* The build steps: a bar of frame sets above sprite-workbench's own page (which
    is scoped under .build-scope, see web/scopecss.py). */

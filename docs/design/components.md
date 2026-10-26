@@ -141,7 +141,7 @@ right).
 | `Chip`, `ChipGroup` (`ui/chip.js`)          | `.fchip`, `.tag-chip`                                                           | a filter or choice chip, alone or as a radio / tab group                                                                           |
 | `ContextMenu(props)` (`ui/components.js`)   | `.dd-list.ctx-menu`, `.ctx-head`, `.ctx-key`                                    | a right-click menu at the pointer; an item's `desc` is a second line, its `key` at the right                                       |
 | `OptionCards(props)` (`ui/options.js`)      | `.opt-cards`, `.opt-card`, `.opt-dot`, `.opt-text`                              | a choice of a few options, each a card with a line saying what it does                                                             |
-| `NavRail(props)` (`ui/nav_rail.js`)         | `.places`, `.place`, `.place-label`, `.place-badge`                             | the places rail, drawn from `lib/nav.json`                                                                                         |
+| `NavRail(props)` (`ui/nav_rail.js`)         | `.places`, `.place`, `.place-head`, `.place-label`, `.place-badge`              | the places rail, drawn from `lib/nav.json`                                                                                         |
 | `BoardDock` (`panels/board_dock.js`)        | `.bd-dock`, `.bd-dock-adds`, `.bd-dock-zoom`                                    | the board's adds and zoom, floating at the canvas' foot                                                                            |
 
 Every one of them is described, with props, in [`../spec/component-catalog.md`](../spec/component-catalog.md).

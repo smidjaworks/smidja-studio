@@ -128,6 +128,13 @@ def test_the_open_menu_is_in_every_place(workbench, page):
     expect(page.get_by_title("open a project")).to_be_visible()
 
 
+def test_the_rail_names_its_runs(workbench, page):
+    page.goto(workbench.base + "/#/prompts")
+    expect(page.locator(".places .place-head")).to_have_text(["make", "kept", "plan"])
+    labels = page.locator(".places .place-label")
+    expect(labels).to_have_text(["board", "generate", "compose", "prompts", "library", "frame sets", "catalog", "levels", "game"])
+
+
 @pytest.mark.allow_problems
 def test_with_no_game_open_a_library_link_lands_on_the_games_with_no_rail(bare_workbench, page):
     page.goto(f"{bare_workbench.base}/#/library")

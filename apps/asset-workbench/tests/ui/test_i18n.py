@@ -80,7 +80,7 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
         for one, other in _TN.findall(text):
             asked[_text(other)] = names(_text(other)) | names(_text(one)) | {"n"}
     for item in json.loads(NAV.read_text(encoding="utf-8")):
-        for key in ("label", "title"):
+        for key in ("label", "title", "heading"):
             if item.get(key):
                 asked.setdefault(item[key], names(item[key]))
     return asked, problems
