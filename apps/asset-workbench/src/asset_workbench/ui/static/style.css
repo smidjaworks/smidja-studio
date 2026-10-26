@@ -315,6 +315,8 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .knob { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
 .knob .value { font-family: var(--font-mono); font-size: 12px; color: var(--text-body); min-width: 2ch; text-align: center; }
 input[type="range"] { accent-color: var(--accent-info); width: auto; }
+/* A box or a dot keeps its own size: the form controls' full width and padding below are for fields. */
+input[type="checkbox"], input[type="radio"] { width: auto; padding: 0; }
 
 /* Form controls. */
 input, select, textarea {
@@ -3500,6 +3502,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .md hr { border: 0; border-top: 1px solid var(--border-strong); margin: 8px 0; }
 .md ul.md-todos { list-style: none; padding-left: 0; }
 .md li.md-todo { display: flex; gap: 6px; align-items: baseline; }
+.md li.md-todo input { flex: none; margin: 0; accent-color: var(--accent-info); }
 .md li.md-todo.done > span { text-decoration: line-through; color: var(--text-tertiary); }
 .md a { color: var(--accent-brand); }
 .md .md-link { display: inline; padding: 0 6px; border: none; border-radius: 8px; background: var(--accent-ok-bg); color: var(--accent-ok);
