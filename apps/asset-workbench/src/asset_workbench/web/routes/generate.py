@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from PIL import Image
 from pydantic import BaseModel, Field
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_events import Deleted
 
 from ...services.catalog_service import CatalogService
@@ -205,29 +206,29 @@ def keep_source(
     render, its retry and a resume after a restart can all load it. Answers the source id
     (``ref:<name>``) to choose it by, and the name to show."""
     if (body.upload is None) == (body.library_id is None):
-        raise ValueError("choose one picture: a file from disk or one from the library")
+        raise Invalid("source.choose_one", "choose one picture: a file from disk or one from the library")
     if body.upload is not None:
         try:
             data = base64.b64decode(body.upload.data, validate=True)
         except (binascii.Error, ValueError):
-            raise ValueError("the dropped file could not be read") from None
+            raise Invalid("source.unreadable", "the dropped file could not be read") from None
         if len(data) > MAX_UPLOAD_BYTES:
-            raise ValueError(f"{body.upload.name} is too large; a source image is at most 12 MB")
+            raise Invalid("source.too_large", "{name} is too large; a source image is at most {max_mb} MB", name=body.upload.name, max_mb=12)
         label, suffix = Path(body.upload.name).name, Path(body.upload.name).suffix
     else:
         entry = gallery.entry(body.library_id)
         if entry is None:
-            raise FileNotFoundError("no such image in the library")
+            raise Missing("library.image_gone", "no such image in the library")
         file = Path(entry["file"])
         if entry.get("kind") == "animation" or media_of(file.name) != "image":
-            raise ValueError("a source image has to be a picture, and that is not one")
+            raise Invalid("source.not_a_picture", "a source image has to be a picture, and that is not one")
         if not file.is_file():
-            raise ValueError("that image's file is gone")
+            raise Invalid("source.file_gone", "that image's file is gone")
         data, label, suffix = file.read_bytes(), entry.get("label") or file.name, file.suffix
     try:  # the header only: enough to tell a picture from a text file renamed .png
         Image.open(io.BytesIO(data))
     except Exception:  # noqa: BLE001 -- whatever PIL raises, it is not a picture we can send
-        raise ValueError(f"{label} is not a picture") from None
+        raise Invalid("source.label_not_a_picture", "{label} is not a picture", label=label) from None
     stored = store_reference(studio.folder, data, suffix)
     return {"id": "ref:" + stored.split("/", 1)[1], "file": stored, "label": label,
             "from": "disk" if body.upload is not None else "library"}
@@ -242,11 +243,11 @@ class ToGalleryBody(BaseModel):
 def source_to_gallery(body: ToGalleryBody, studio: Studio = Depends(get_studio)) -> dict:
     """Hold a kept source picture in the gallery too, as an image of its own (``imported``)."""
     if not body.id.startswith("ref:"):
-        raise ValueError("only a picture from disk or the library can be added to the gallery")
+        raise Invalid("source.not_addable", "only a picture from disk or the library can be added to the gallery")
     try:
         file = resolve_reference(studio.folder, body.id[4:])
     except KeyError:
-        raise FileNotFoundError("that picture is no longer stored in the project") from None
+        raise Missing("source.not_stored", "that picture is no longer stored in the project") from None
     return {"image": studio.generate.add_picture(file, body.label or file.name)}
 
 

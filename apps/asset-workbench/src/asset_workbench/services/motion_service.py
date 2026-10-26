@@ -12,6 +12,7 @@ Pure, like ``refine_service``: a completer in, a dict out, checked with a fake c
 from __future__ import annotations
 
 from prompt_forge import parse_variations, system_prompt
+from sprite_workbench.web.errors import Invalid
 
 MAX_STILL = 4000
 MAX_NOTE = 2000
@@ -50,17 +51,17 @@ def build_messages(*, still_prompt: str, note: str = "", rules: str = "") -> lis
 def write_motion(completer, *, still_prompt: str, note: str = "", rules: str = "") -> dict:
     """``{label, prompt}``: the clip prompt for a picture made from ``still_prompt``."""
     if not still_prompt.strip():
-        raise ValueError("the picture has no prompt to start from")
+        raise Invalid("motion.no_prompt", "the picture has no prompt to start from")
     if len(still_prompt) > MAX_STILL:
-        raise ValueError(f"the picture's prompt is longer than {MAX_STILL} characters")
+        raise Invalid("motion.prompt_too_long", "the picture's prompt is longer than {max} characters", max=MAX_STILL)
     if len(note) > MAX_NOTE:
-        raise ValueError(f"what moves is longer than {MAX_NOTE} characters")
+        raise Invalid("motion.note_too_long", "what moves is longer than {max} characters", max=MAX_NOTE)
     if len(rules) > MAX_RULES:
-        raise ValueError(f"the rules are longer than {MAX_RULES} characters")
+        raise Invalid("motion.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES)
     reply = completer.complete(build_messages(still_prompt=still_prompt, note=note, rules=rules))
     try:
         written = parse_variations(reply, expected=1)
     except ValueError:
-        raise ValueError("the writer's model answered with no prompt; try again") from None
+        raise Invalid("motion.no_answer", "the writer's model answered with no prompt; try again") from None
     first = written[0]
     return {"label": first.label, "prompt": first.prompt.strip()}

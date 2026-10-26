@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from comfy_batch import Unreachable, auto_map, find_source_images, load_workflow, media_of, param_fields, run_batch
+from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
 
 from . import lineage
@@ -243,10 +244,10 @@ class GenerateStage:
         chosen = chosen or {}
         unknown = sorted(set(chosen) - {w["node"] for w in wanted})
         if unknown:
-            raise ValueError(f"the workflow has no source image node {', '.join(unknown)}")
+            raise Invalid("generate.unknown_source_node", "the workflow has no source image node {nodes}", nodes=", ".join(unknown))
         missing = [w["label"] for w in wanted if w["node"] not in chosen]
         if missing:
-            raise ValueError("choose a source image for " + ", ".join(missing))
+            raise Invalid("generate.source_missing", "choose a source image for {labels}", labels=", ".join(missing))
         if not wanted:
             return None
         uploaded: dict[str, str] = {}
@@ -264,8 +265,8 @@ class GenerateStage:
             ids = [pick] * count if isinstance(pick, str) else list(pick)
             label = next(w["label"] for w in wanted if w["node"] == node)
             if len(ids) < count or (exact and len(ids) != count):
-                raise ValueError(f"choose a source image for each prompt of {label} "
-                                 f"({len(ids)} chosen, {count} prompts)")
+                raise Invalid("generate.sources_short", "choose a source image for each prompt of {label} "
+                                                        "({chosen} chosen, {count} prompts)", label=label, chosen=len(ids), count=count)
             for index in range(count):
                 per_prompt[index][node] = {"image": upload(ids[index])}
         return per_prompt
@@ -762,7 +763,7 @@ class GenerateStage:
         image = self.image(image_id)
         media = image.get("media") or media_of(image["file"])
         if media != "image":
-            raise ValueError(f"that render is {MEDIA_WORDS.get(media, media)}, not a picture; {why}")
+            raise Invalid("render.not_a_picture", "that render is {media}, not a picture; {why}", media=MEDIA_WORDS.get(media, media), why=why)
         return image
 
     def clip(self, image_id: str, why: str) -> dict:
@@ -771,7 +772,7 @@ class GenerateStage:
         image = self.image(image_id)
         media = image.get("media") or media_of(image["file"])
         if media != "video":
-            raise ValueError(f"that render is {MEDIA_WORDS.get(media, 'a picture')}, not a video clip; {why}")
+            raise Invalid("render.not_a_clip", "that render is {media}, not a video clip; {why}", media=MEDIA_WORDS.get(media, "a picture"), why=why)
         return image
 
     def mark(self, image_ids: list[str], **change) -> list[dict]:

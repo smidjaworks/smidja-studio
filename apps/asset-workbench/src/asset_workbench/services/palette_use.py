@@ -17,6 +17,7 @@ from pathlib import Path
 from PIL import Image
 from pydantic import BaseModel, Field, field_validator
 from sprite_packer.pixelsnap import apply_palette, shared_palette
+from sprite_workbench.web.errors import Invalid
 
 from .references import store_reference
 
@@ -59,7 +60,7 @@ class PaletteUse(BaseModel):
         for colour in colors:
             colour = colour.strip().lower()
             if not _HEX.match(colour):
-                raise ValueError(f"{colour!r} is not a colour like #b3262e")
+                raise Invalid("palette.not_a_colour", "{colour!r} is not a colour like #b3262e", colour=colour)
             if colour not in out:
                 out.append(colour)
         return out
@@ -119,11 +120,11 @@ def apply_palette_use(use: PaletteUse, *, project: Path, wanted: list[dict], cho
     slots = [w["node"] for w in wanted if SLOT.search(w.get("label") or "")]
     sources = dict(chosen or {})
     if slots and not use.picture:
-        raise ValueError("this pipeline has a palette picture slot; turn on 'send it as a picture' "
-                         "or choose a pipeline without one")
+        raise Invalid("palette.slot_unused", "this pipeline has a palette picture slot; turn on 'send it as a picture' "
+                                             "or choose a pipeline without one")
     if use.picture:
         if not slots:
-            raise ValueError("this pipeline has no source picture titled 'palette' to put the colours in")
+            raise Invalid("palette.no_slot", "this pipeline has no source picture titled 'palette' to put the colours in")
         strip = REF_PREFIX + store_reference(project, swatch_strip(use.colors), ".png").split("/", 1)[1]
         for node in slots:
             sources[node] = strip
@@ -143,7 +144,7 @@ def resolved_palette(body: dict, *, studio, comfy) -> dict:
     wanted = studio.generate.sources(comfy.resolve_workflow(plain["workflow"], studio.folder))
     if not use:
         if any(SLOT.search(w.get("label") or "") for w in wanted):
-            raise ValueError("this pipeline has a palette picture slot; turn the palette on and send it as a picture")
+            raise Invalid("palette.slot_off", "this pipeline has a palette picture slot; turn the palette on and send it as a picture")
         return plain
     use = PaletteUse.model_validate(use)
     return {**plain, **apply_palette_use(use, project=studio.folder, wanted=wanted, chosen=plain.get("sources"))}

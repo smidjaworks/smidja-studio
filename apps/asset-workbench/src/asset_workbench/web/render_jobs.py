@@ -19,6 +19,7 @@ from pathlib import Path
 
 from comfy_batch import seed_sequence
 from pydantic import BaseModel, Field, ValidationError
+from sprite_workbench.web.errors import Invalid
 from workbench_audit import audited
 from workbench_events import Rendered
 
@@ -149,9 +150,9 @@ def parse_size(value: str | None) -> tuple[int, int] | None:
     try:
         width, height = (int(part) for part in value.lower().split("x", 1))
     except ValueError:
-        raise ValueError("size must look like 768x768") from None
+        raise Invalid("render.size_malformed", "size must look like 768x768") from None
     if width < 1 or height < 1:
-        raise ValueError("size must be at least 1x1")
+        raise Invalid("render.size_too_small", "size must be at least 1x1")
     return width, height
 
 
@@ -198,20 +199,21 @@ def reused_recipe(studio, comfy, indices: list[int]) -> dict:
         if same:
             return recipe
     if not chosen:
-        raise ValueError("render once from the Generate step first; the settings it used are reused")
+        raise Invalid("render.no_settings", "render once from the Generate step first; the settings it used are reused")
     wanted = studio.generate.sources(comfy.resolve_workflow(chosen, studio.folder))
     sources = None
     if wanted:
         if len(wanted) > 1:
-            raise ValueError(f"{_name(chosen)} starts from {len(wanted)} pictures; render it from the Generate "
-                             "step, where each is chosen")
+            raise Invalid("render.many_starts", "{pipeline} starts from {count} pictures; render it from the Generate "
+                                                "step, where each is chosen", pipeline=_name(chosen), count=len(wanted))
         listed = [p for p in studio.prompts.prompts if p["prompt"].strip()]
         ids = [(p.get("source") or {}).get("render_id") for p in listed]
         missing = [i for i in indices if not (0 <= i < len(ids) and ids[i])]
         if missing:
             numbers = ", ".join(str(i + 1).zfill(2) for i in missing)
-            raise ValueError(f"{_name(chosen)} starts from a picture, and prompt {numbers} has none of its own; "
-                             "choose its start frame on the Generate step and render it from there")
+            raise Invalid("render.prompt_without_start", "{pipeline} starts from a picture, and prompt {numbers} has none of its own; "
+                                                         "choose its start frame on the Generate step and render it from there",
+                          pipeline=_name(chosen), numbers=numbers)
         filler = next(i for i in ids if i)
         sources = {wanted[0]["node"]: [i or filler for i in ids]}
     return {"workflow": chosen, "size": None, "node_map": None, "overrides": None, "sources": sources}
@@ -280,7 +282,9 @@ class RenderJobs:
         except ValidationError as e:
             first = e.errors()[0]
             where = ".".join(str(p) for p in first.get("loc", ()))
-            raise ValueError(f"{where}: {first.get('msg')}" if where else first.get("msg")) from None
+            if where:
+                raise Invalid("render.field_invalid", "{field}: {reason}", field=where, reason=first.get("msg")) from None
+            raise Invalid("render.body_invalid", "{reason}", reason=first.get("msg")) from None
 
     def validate(self, kind: str, body: dict) -> None:
         """Raise a ValueError now for a render that could not run when its turn came."""
@@ -308,11 +312,11 @@ class RenderJobs:
         if kind == "queue":
             prompts = prompt_texts(studio)
             if not prompts:
-                raise ValueError("there are no prompts to render; write some first")
+                raise Invalid("render.no_prompts", "there are no prompts to render; write some first")
             comfy.resolve_workflow(body.workflow, studio.folder)
             parse_size(body.size)
             if body.images_per_prompt < 1:
-                raise ValueError("images_per_prompt must be at least 1")
+                raise Invalid("render.images_per_prompt_too_small", "images_per_prompt must be at least 1")
             if body.prompt_prefix:
                 prompts = [f"{body.prompt_prefix}, {p}" for p in prompts]
             if body.prompt_suffix:
@@ -320,7 +324,7 @@ class RenderJobs:
             return {"body": body, "prompts": prompts, "lyrics": _sung(prompt_lyrics(studio))}
         if kind == "retry":
             if not body.items:
-                raise ValueError("there is nothing to retry")
+                raise Invalid("render.nothing_to_retry", "there is nothing to retry")
             prompts = prompt_texts(studio)
             lyrics = prompt_lyrics(studio)
             items = []
@@ -329,7 +333,7 @@ class RenderJobs:
                 failed = studio.generate.failed_item(item.prompt_index, item.image_index)
                 if failed is None:
                     if not 0 <= item.prompt_index < len(prompts):
-                        raise ValueError(f"prompt {item.prompt_index + 1} is no longer in the list")
+                        raise Invalid("render.prompt_gone", "prompt {number} is no longer in the list", number=item.prompt_index + 1)
                     failed = {"prompt": prompts[item.prompt_index], "lyrics": lyrics[item.prompt_index]}
                 items.append({**item.model_dump(), "prompt": failed["prompt"], "lyrics": failed.get("lyrics")})
             plan = {"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
@@ -340,7 +344,7 @@ class RenderJobs:
         elif kind == "more":
             source = studio.generate.image(body.image_id)
             if source.get("prompt_index") is None or not source.get("prompt"):
-                raise ValueError("this image does not say which prompt made it")
+                raise Invalid("render.no_prompt_known", "this image does not say which prompt made it")
             recipe = reused_recipe(studio, comfy, [source["prompt_index"]])
             base = secrets.randbelow(2**31 - body.count)
             items = [
@@ -357,13 +361,13 @@ class RenderJobs:
             recipe = reused_recipe(studio, comfy, wanted)
             for index in wanted:
                 if not 0 <= index < len(prompts):
-                    raise ValueError(f"prompt {index + 1} is not in the list")
+                    raise Invalid("render.prompt_not_listed", "prompt {number} is not in the list", number=index + 1)
             if body.text is not None and (len(wanted) != 1 or not body.text.strip()):
-                raise ValueError("text replaces the words of exactly one prompt")
+                raise Invalid("render.text_for_one", "text replaces the words of exactly one prompt")
             spread = len(wanted) * body.count
             if body.seed is not None and body.seed + spread > 2**31:
                 # Each image takes the next seed, so the last one must still fit a seed's range.
-                raise ValueError(f"seed is too high for {spread} images; the highest is {2**31 - spread}")
+                raise Invalid("render.seed_too_high", "seed is too high for {count} {things}; the highest is {highest}", count=spread, things="images", highest=2**31 - spread)
             base = body.seed if body.seed is not None else secrets.randbelow(2**31 - spread)
             items = [
                 {"prompt_index": index, "image_index": MORE_IMAGE_INDEX + k,
@@ -462,22 +466,22 @@ class RenderJobs:
         workflow_path = comfy.resolve_workflow(body.workflow, studio.folder)
         wanted = studio.generate.sources(workflow_path)
         if not wanted:
-            raise ValueError(f"{_name(body.workflow)} takes no picture; an edit needs a workflow with a Load Image node")
+            raise Invalid("render.edit_needs_picture", "{pipeline} takes no picture; an edit needs a workflow with a Load Image node", pipeline=_name(body.workflow))
         if (body.set is None) == (body.images is None) or (body.set is not None and body.frames is None):
-            raise ValueError("send a set and its frames, or images")
+            raise Invalid("render.edit_nothing_sent", "send a set and its frames, or images")
         if body.images is not None:
             return self._prepare_pictures(body, wanted, dry=dry)
         try:
             files = studio.frame_files(body.set)
         except KeyError:
-            raise ValueError(f"there is no frame set {body.set}") from None
+            raise Invalid("render.no_such_set", "there is no frame set {set}", set=body.set) from None
         frames = list(dict.fromkeys(body.frames))
         outside = [i for i in frames if not 0 <= i < len(files)]
         if outside:
-            raise ValueError(f"{body.set} has {len(files)} frames; there is no frame {outside[0] + 1}")
+            raise Invalid("render.no_such_frame", "{set} has {count} frames; there is no frame {number}", set=body.set, count=len(files), number=outside[0] + 1)
         parse_size(body.size)
         if body.seed is not None and body.seed + body.seeds > 2**31:
-            raise ValueError(f"seed is too high for {body.seeds} seeds; the highest is {2**31 - body.seeds}")
+            raise Invalid("render.seed_too_high", "seed is too high for {count} {things}; the highest is {highest}", count=body.seeds, things="seeds", highest=2**31 - body.seeds)
         if dry:
             return {}
         refs = []
@@ -508,10 +512,10 @@ class RenderJobs:
             try:
                 studio.generate.source_file(image_id)
             except (KeyError, ValueError):
-                raise ValueError(f"{image_id} is not a picture held in this project") from None
+                raise Invalid("render.not_held", "{id} is not a picture held in this project", id=image_id) from None
         parse_size(body.size)
         if body.seed is not None and body.seed + body.seeds > 2**31:
-            raise ValueError(f"seed is too high for {body.seeds} seeds; the highest is {2**31 - body.seeds}")
+            raise Invalid("render.seed_too_high", "seed is too high for {count} {things}; the highest is {highest}", count=body.seeds, things="seeds", highest=2**31 - body.seeds)
         if dry:
             return {}
         base = body.seed if body.seed is not None else secrets.randbelow(2**31 - body.seeds)

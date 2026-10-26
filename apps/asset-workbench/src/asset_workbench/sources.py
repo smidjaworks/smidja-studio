@@ -12,6 +12,8 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid
+
 from .projectdir import project_file
 
 
@@ -34,9 +36,9 @@ def add(game: str | Path, folder: str | Path, *, label: str | None = None,
     """Add a folder of frames as footage; one already added answers as it is."""
     folder = Path(folder)
     if not folder.is_dir():
-        raise ValueError(f"no such directory: {folder}")
+        raise Invalid("source.folder_missing", "no such directory: {path}", path=folder)
     if same_path(folder, game):
-        raise ValueError("that is the game's own folder")
+        raise Invalid("source.game_folder", "that is the game's own folder")
     rows = load(game)
     found = next((r for r in rows if same_path(r["path"], folder)), None)
     if found is not None:

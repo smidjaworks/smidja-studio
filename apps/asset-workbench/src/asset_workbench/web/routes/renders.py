@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ...services.catalog_service import CatalogService
 from ...services.character_use import resolved_body
@@ -62,7 +63,7 @@ def _entry(studio: Studio, id: str) -> dict:
     try:
         return studio.renders.get(id)
     except KeyError:
-        raise HTTPException(status_code=404, detail=f"no render {id} in this project") from None
+        raise Missing("render.missing", "no render {id} in this project", id=id) from None
 
 
 @router.get("/renders")
@@ -96,7 +97,7 @@ def submit_sweep(body: SweepBody, studio: Studio = Depends(get_studio),
     made = cells(queue, body.axes)
     waiting = sum(e["state"] == "waiting" for e in studio.renders.state()["entries"])
     if waiting + len(made) > MAX_WAITING:
-        raise ValueError(f"at most {MAX_WAITING} renders can wait; this sweep would make {len(made)}")
+        raise Invalid("line.sweep_too_big", "at most {max} renders can wait; this sweep would make {count}", max=MAX_WAITING, count=len(made))
     # The first one that cannot run is refused before any is in line, since they differ only in values.
     entries = [studio.renders.submit("queue", one, label) for one, label in made]
     return {"renders": entries, "sweep": made[0][0]["sweep"]["id"]}

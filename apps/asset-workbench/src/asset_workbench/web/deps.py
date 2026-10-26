@@ -6,7 +6,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, Request
+from sprite_workbench.web.errors import Conflict
 from sqlmodel import Session
 
 from ..audit import AuditLog
@@ -152,7 +153,7 @@ def progress_id(request: Request) -> str | None:
 def get_studio(request: Request) -> Studio:
     studio = request.app.state.registry.active()
     if studio is None:
-        raise HTTPException(status_code=409, detail="no project open")
+        raise Conflict("project.none_open", "no project open")
     bind_renders(request.app.state, studio)
     return studio
 
@@ -173,7 +174,7 @@ def get_bench(request: Request):
     """
     studio = get_studio(request)
     if studio.active_set is None:
-        raise HTTPException(status_code=409, detail="no frame set is open")
+        raise Conflict("frameset.none_open", "no frame set is open")
     return studio.bench()
 
 
