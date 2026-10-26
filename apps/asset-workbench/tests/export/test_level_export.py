@@ -102,7 +102,7 @@ def test_the_live_link_writes_the_level_on_every_save(workbench, tmp_path):
     assert 'name="Exit" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(encoding="utf-8")
     (game / "project.godot").unlink()
     _, lost = post_json(workbench.base, "/levels/save", {"area_id": area, "markers": []})
-    assert "project.godot" in lost["exported"]["error"]
+    assert "project.godot" in lost["exported"]["error"]["message"]
 
 
 def test_a_folder_that_is_not_a_godot_game_is_refused(workbench, tmp_path):

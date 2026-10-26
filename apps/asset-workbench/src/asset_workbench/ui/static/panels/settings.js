@@ -134,7 +134,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     if (key) body.llm_api_key = key;
     api.settings
       .test(body)
-      .then((r) => setTest(r.ok ? { status: "ok", model: r.model, ms: r.ms } : { status: "err", error: r.error, hint: r.hint }))
+      .then((r) => setTest(r.ok ? { status: "ok", model: r.model, ms: r.ms } : { status: "err", error: r.error?.message, hint: r.hint }))
       .catch((e) => setTest({ status: "err", error: String(e) }));
   };
 

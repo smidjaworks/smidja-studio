@@ -54,7 +54,7 @@ def test_a_source_workflow_without_a_chosen_image_is_refused_before_anything_ren
 
     status, data = post_json(workbench.base, "/generate/queue", {"workflow": ref})
 
-    assert status == 400 and "choose a source image for the character" in data["error"]
+    assert status == 400 and "choose a source image for the character" in data["message"]
     assert get_json(workbench.base, "/generate/images.json")["count"] == 0
 
 
@@ -64,7 +64,7 @@ def test_a_source_for_a_node_the_workflow_does_not_have_is_refused(workbench, tm
     status, data = post_json(workbench.base, "/generate/queue",
                              {"workflow": "flux.json", "sources": {"10": source}})
 
-    assert status == 400 and "no source image node 10" in data["error"]
+    assert status == 400 and "no source image node 10" in data["message"]
 
 
 def test_an_image_that_is_not_in_the_gallery_is_refused(workbench, tmp_path):
@@ -118,7 +118,7 @@ def test_a_list_that_does_not_cover_every_prompt_is_refused(workbench, tmp_path)
     status, data = post_json(workbench.base, "/generate/queue",
                              {"workflow": ref, "sources": {"10": [source, source]}})
 
-    assert status == 400 and "each prompt" in data["error"] and "2 chosen, 8 prompts" in data["error"]
+    assert status == 400 and "each prompt" in data["message"] and "2 chosen, 8 prompts" in data["message"]
 
 
 def test_a_retry_uses_the_image_chosen_for_that_prompt(workbench, tmp_path):

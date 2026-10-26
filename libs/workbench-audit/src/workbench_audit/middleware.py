@@ -56,12 +56,15 @@ def template(scope) -> str:
     return "/".join(f"{{{names[p]}}}" if p in names else p for p in parts)
 
 
-def _error_text(raw: bytes) -> str | None:
+def _error_of(raw: bytes) -> tuple[str | None, str | None]:
+    """A failed answer's message and code, from the one error shape ``{"code", "message", ...}``."""
     try:
         answer = json.loads(raw)
     except ValueError:
-        return None
-    return str(answer.get("error"))[:2000] if isinstance(answer, dict) and answer.get("error") else None
+        return None, None
+    if not isinstance(answer, dict) or not answer.get("message"):
+        return None, None
+    return str(answer["message"])[:2000], (str(answer["code"]) if answer.get("code") else None)
 
 
 class AuditMiddleware:
@@ -128,8 +131,8 @@ class AuditMiddleware:
                 raise
             status = seen["status"]
             if status >= 400:
-                error = _error_text(bytes(answered))
+                error, code = _error_of(bytes(answered))
                 entry(level="error" if status >= 500 else "warn", status=str(status), target=error and error[:300],
-                      detail={"error": error} if error else {})
+                      detail={"error": error, **({"code": code} if code else {})} if error else {})
             else:
                 entry(status=str(status))

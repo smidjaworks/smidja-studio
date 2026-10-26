@@ -153,8 +153,8 @@ ConnectionTest:
       type: integer
       description: How long it took to answer.
     error:
-      type: string
-      description: Why it failed, when `ok` is false.
+      $ref: './common.yaml#/Error'
+      description: Why it failed, when `ok` is false (`llm.no_model`, `llm.key_withheld`, `llm.no_key`, `upstream.llm`).
     hint:
       type: string
       description: What is likely to fix it, when there is a likely fix.

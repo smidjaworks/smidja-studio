@@ -23,13 +23,17 @@ info:
 
     ## Errors
 
-    Every failure is a JSON object with one field, `{"error": "<message>"}`, worded
-    for the person using the page. The status says what kind:
+    Every failure is one shape, `{"code", "message", "params", "errors"}`
+    (`Error`): a stable `code` the page keys a translation on (`area.what`, or a
+    handler's fallback such as `bad_request` or `not_found`), the English `message`
+    worded for the person using the page, the `params` that message is built from,
+    and `errors`, the problems behind it (a refused body lists every bad field, each
+    with its `field`). The server never translates. The status says what kind:
 
     | status | when |
     | ------ | ---- |
     | 400 | a body that does not fit (FastAPI's 422 is never sent), a bad value, or something the state does not allow |
-    | 403 | a `Host` that is not loopback, or a state change from another origin (DNS rebinding and cross-site protection) |
+    | 403 | a `Host` that is not loopback, or a state change from another origin (DNS rebinding and cross-site protection); code `forbidden` |
     | 404 | an id, frame, file or route that is not there |
     | 409 | no project or frame set open, a render already running, or output that would be overwritten |
     | 500 | the disk refusing, or a bug (`internal error: ...`) |
@@ -50,7 +54,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 7.12.0
+  version: 8.0.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED

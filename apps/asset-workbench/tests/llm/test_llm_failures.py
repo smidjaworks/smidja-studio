@@ -31,7 +31,7 @@ def test_a_writer_that_cannot_be_reached_is_a_bad_gateway_that_says_what_to_chec
     status, data = post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
 
     assert status == 502
-    assert "Couldn't reach" in data["error"] and "Is the server running?" in data["error"]
+    assert "Couldn't reach" in data["message"] and "Is the server running?" in data["message"]
 
 
 def test_the_refine_step_reports_a_failing_writer_the_same_way(workbench):
@@ -40,7 +40,7 @@ def test_the_refine_step_reports_a_failing_writer_the_same_way(workbench):
 
     status, data = post_json(workbench.base, "/prompts/refine", {"target": "green", "prompt": "a deer", "seen": seen})
 
-    assert status == 502 and "Couldn't reach" in data["error"]
+    assert status == 502 and "Couldn't reach" in data["message"]
 
 
 def test_a_rejected_key_names_the_key_and_not_an_internal_error(workbench):
@@ -48,7 +48,7 @@ def test_a_rejected_key_names_the_key_and_not_an_internal_error(workbench):
 
     status, data = post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
 
-    assert status == 502 and "rejected the API key" in data["error"] and "internal error" not in data["error"]
+    assert status == 502 and "rejected the API key" in data["message"] and "internal error" not in data["message"]
 
 
 def test_a_bad_request_of_ours_is_still_a_bad_request(workbench):

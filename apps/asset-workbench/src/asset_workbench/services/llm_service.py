@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable
 from contextlib import contextmanager
 
+from sprite_workbench.web.errors import error_body
 from workbench_audit import audited_calls
 
 from .. import providers
@@ -178,7 +179,7 @@ class LlmService:
 
         A reachability check for the settings dialog, so a failure here is a
         result the page shows rather than a server error -- it never raises,
-        returning ``{"ok": False, "error": ...}`` instead. ``overrides`` carries
+        returning ``{"ok": False, "error": {code, message, ...}}`` instead. ``overrides`` carries
         whatever the form holds (base URL, model, provider), so a user can test
         before saving; the key resolves to a freshly typed one when the form has
         one, else the keyring key for the provider, matching the save rule that a
@@ -202,18 +203,19 @@ class LlmService:
         )
         current["llm_api_key"] = typed or ("" if withheld else stored)
         if not current.get("llm_model"):
-            return {"ok": False, "error": "no LLM model set; choose one above"}
+            return {"ok": False, "error": error_body("llm.no_model", "no LLM model set; choose one above")}
         if withheld:
             return {
                 "ok": False,
-                "error": "The stored key is not sent to a base URL that hasn't been saved",
+                "error": error_body("llm.key_withheld", "The stored key is not sent to a base URL that hasn't been saved"),
                 "hint": "Save the settings first, or type the key above to test this URL.",
             }
         if providers.PROVIDERS.get(provider, {}).get("needs_key") and not current["llm_api_key"]:
             label = providers.PROVIDERS[provider]["label"]
             return {
                 "ok": False,
-                "error": f"{label} needs an API key, and none is typed or stored",
+                "error": error_body("llm.no_key", f"{label} needs an API key, and none is typed or stored",
+                                    {"provider": label}),
                 "hint": "Enter the key above, then test again.",
             }
         # Answer fast: a dead host should fail in seconds, not minutes.
@@ -232,7 +234,7 @@ class LlmService:
                 model=current["llm_model"],
                 timeout=TEST_TIMEOUT_S,
             )
-            result = {"ok": False, "error": error, "ms": _elapsed_ms(started)}
+            result = {"ok": False, "error": error_body("upstream.llm", error), "ms": _elapsed_ms(started)}
             if hint:
                 result["hint"] = hint
             return result

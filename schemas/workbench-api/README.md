@@ -41,7 +41,7 @@ text = get_schema_content()       # the same file, as text
 FastAPI can produce a document from the routes, but it only knows the request
 side. Every answer is typed as a free-form `dict`, and every failure is listed as
 the 422 the app never sends: it answers 400, 404, 409 or 502 with
-`{"error": "..."}`. So this schema is written by hand, split under `schema/` the
+`{"code", "message", "params", "errors"}`. So this schema is written by hand, split under `schema/` the
 way [novel-lumen-api](../../../novel-proofreading/novel-lumen/novel-lumen-api) is.
 The answers were worked out from the route code and checked against 2,482 real
 answers recorded while asset-workbench's own test suite ran.
@@ -71,7 +71,7 @@ schema/
   components/
     schemas/                   one file per area: projects, prompts, renders, build, stages, ...
     parameters/parameters.yaml the shared ones: X-Progress-Id, X-Overwrite, w, ids
-    responses/errors.yaml      the failures, all the one {"error"} shape
+    responses/errors.yaml      the failures, all the one Error shape
 redocly.yaml                   the lint rules
 src/workbench_api/
   __init__.py                  get_schema_path, get_schema_content
@@ -85,7 +85,8 @@ The `info.description` in `service.yaml` carries these; in short:
 
 - Most routes answer for the **open project** and refuse with 409
   `no project open` without one; the build stages also need an open frame set.
-- Every failure is `{"error": "<message>"}`. 403 (not a loopback `Host`, or a
+- Every failure is `{"code", "message", "params", "errors"}`: a stable code, the
+  English message, the values it is built from, and the problems behind it. 403 (not a loopback `Host`, or a
   state change from another origin) and 500 can come from any route and are not
   repeated per operation.
 - A long request (writing prompts, rendering, describing, decoding a video)

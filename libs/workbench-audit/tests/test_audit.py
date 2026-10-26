@@ -191,7 +191,8 @@ def _app():
         return JSONResponse({"ok": True})
 
     async def refuse(request):
-        return JSONResponse({"error": "name is required"}, status_code=400)
+        return JSONResponse({"code": "validation.missing", "message": "name is required", "params": {}, "errors": []},
+                            status_code=400)
 
     async def crash(request):
         raise RuntimeError("boom")
@@ -227,6 +228,7 @@ def test_a_refusal_carries_its_error_and_a_crash_its_traceback(kept):
     client.post("/crash", json={})
     refused, crashed = kept
     assert (refused.level, refused.status, refused.target) == ("warn", "400", "name is required")
+    assert (refused.detail["error"], refused.detail["code"]) == ("name is required", "validation.missing")
     assert (crashed.level, crashed.status) == ("error", "500")
     assert "RuntimeError: boom" in crashed.detail["traceback"]
 

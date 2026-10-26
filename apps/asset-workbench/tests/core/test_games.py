@@ -48,7 +48,7 @@ def test_adding_the_same_folder_twice_keeps_one_and_the_games_own_folder_is_refu
 
     assert len(get_json(workbench.base, "/sources.json")["sources"]) == 1
     status, body = post_json(workbench.base, "/sources/add", {"path": str(workbench.project)})
-    assert status == 400 and "own folder" in body["error"]
+    assert status == 400 and "own folder" in body["message"]
 
 
 def test_removing_footage_stops_reading_it_and_leaves_its_files(workbench, tmp_path):
@@ -165,7 +165,7 @@ def test_footage_can_only_join_a_game_that_stays_one(bare_workbench, tmp_path):
 
     status, body = post_json(bare_workbench.base, "/games/merge", {"becomes": {ids["a"]: ids["b"], ids["b"]: ids["a"]}})
 
-    assert status == 400 and "stays one" in body["error"]
+    assert status == 400 and "stays one" in body["message"]
 
 
 def two_games(bare_workbench, tmp_path):

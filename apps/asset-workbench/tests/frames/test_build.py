@@ -54,7 +54,7 @@ def test_the_stage_routes_refuse_until_a_set_is_open(workbench):
     status, body = post_json(workbench.base, "/build/pack/save", {"mode": "grid"})
 
     assert status == 409
-    assert "no frame set is open" in body["error"]
+    assert "no frame set is open" in body["message"]
 
 
 def test_a_second_build_under_the_same_name_is_refused_until_it_says_how(workbench):
@@ -64,7 +64,7 @@ def test_a_second_build_under_the_same_name_is_refused_until_it_says_how(workben
 
     status, refused = post_json(workbench.base, "/build/frames/build", body)
     assert status == 409
-    assert "already exists" in refused["error"]
+    assert "already exists" in refused["message"]
     assert post_json(workbench.base, "/build/frames/build", {**body, "mode": "replace"})[0] == 200
 
 
@@ -323,7 +323,7 @@ def test_deriving_from_picks_says_so_and_a_stale_page_is_refused(workbench):
     post_json(workbench.base, "/build/frames/open", {"name": "deer-walk"})
     status, body = post_json(workbench.base, "/build/frames/derive",
                              {"op": "resize", "size": {"width": 8}, "revision": "0123456789ab"})
-    assert status == 409 and "have changed since this page opened" in body["error"]
+    assert status == 409 and "have changed since this page opened" in body["message"]
 
 
 def test_duplicating_the_open_set_copies_its_frames_and_opens_the_copy(workbench):

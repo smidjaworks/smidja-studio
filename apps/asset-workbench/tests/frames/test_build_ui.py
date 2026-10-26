@@ -47,9 +47,9 @@ def test_a_resave_is_refused_in_this_apps_words_until_replace_is_switched_on(wor
     status, refused = post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
 
     assert status == 409
-    assert "already exists" in refused["error"]
-    assert "replace without asking" in refused["error"]
-    assert "--force" not in refused["error"]
+    assert "already exists" in refused["message"]
+    assert "replace without asking" in refused["message"]
+    assert "--force" not in refused["message"]
 
     status, _ = post_with(
         workbench, "/build/pack/save", {"mode": "grid", "columns": 3}, {"X-Overwrite": "1"}
@@ -75,7 +75,7 @@ def test_the_overwrite_header_covers_every_stage(workbench):
         assert post_json(workbench.base, path, body)[0] == 200
     for path, body in saves:
         status, refused = post_json(workbench.base, path, body)
-        assert status == 409 and "replace without asking" in refused["error"], path
+        assert status == 409 and "replace without asking" in refused["message"], path
         assert post_with(workbench, path, body, {"X-Overwrite": "1"})[0] == 200, path
 
 

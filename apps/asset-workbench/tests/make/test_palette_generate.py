@@ -109,11 +109,11 @@ def test_a_palette_slot_with_no_palette_is_refused_rather_than_left_empty(workbe
     _prompts(workbench)
 
     status, data = post_json(workbench.base, "/generate/queue", {"workflow": ref})
-    assert status == 400 and "palette picture slot" in data["error"]
+    assert status == 400 and "palette picture slot" in data["message"]
 
     status, data = post_json(workbench.base, "/generate/queue", {
         "workflow": ref, "use_palette": {"colors": COLOURS, "picture": False}})
-    assert status == 400 and "palette picture slot" in data["error"]
+    assert status == 400 and "palette picture slot" in data["message"]
 
 
 def test_a_picture_is_refused_by_a_pipeline_without_a_palette_slot(workbench):
@@ -122,7 +122,7 @@ def test_a_picture_is_refused_by_a_pipeline_without_a_palette_slot(workbench):
     status, data = post_json(workbench.base, "/generate/queue", {
         "workflow": "flux.json", "use_palette": {"colors": COLOURS, "picture": True}})
 
-    assert status == 400 and "titled 'palette'" in data["error"]
+    assert status == 400 and "titled 'palette'" in data["message"]
 
 
 def test_snapping_moves_every_pixel_to_the_palette_and_keeps_the_original(workbench):

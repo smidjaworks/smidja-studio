@@ -87,10 +87,10 @@ def test_a_free_form_answer_is_flagged_as_prose(workbench):
 
 def test_no_picture_or_two_pictures_is_refused(workbench):
     status, data = post_json(workbench.base, "/prompts/describe", {"question": "x"})
-    assert status == 400 and "choose one image" in data["error"]
+    assert status == 400 and "choose one image" in data["message"]
 
     status, data = _ask(workbench, render_id="abc")
-    assert status == 400 and "choose one image" in data["error"]
+    assert status == 400 and "choose one image" in data["message"]
 
 
 def test_an_unknown_render_and_an_unreadable_file_are_refused(workbench):
@@ -99,7 +99,7 @@ def test_an_unknown_render_and_an_unreadable_file_are_refused(workbench):
 
     status, data = post_json(workbench.base, "/prompts/describe",
                              {"upload": {"name": "a.png", "data": "***"}, "question": "x"})
-    assert status == 400 and "could not be read" in data["error"]
+    assert status == 400 and "could not be read" in data["message"]
 
 
 @pytest.mark.parametrize("fields, message", [
@@ -110,7 +110,7 @@ def test_an_unknown_render_and_an_unreadable_file_are_refused(workbench):
 ])
 def test_an_empty_question_and_bad_knobs_are_refused_before_comfyui_is_asked(workbench, fields, message):
     status, data = _ask(workbench, **fields)
-    assert status == 400 and message in data["error"]
+    assert status == 400 and message in data["message"]
 
 
 def test_a_saved_pipeline_that_is_gone_says_no_pipeline_is_set_up(workbench):
@@ -118,7 +118,7 @@ def test_a_saved_pipeline_that_is_gone_says_no_pipeline_is_set_up(workbench):
 
     status, data = _ask(workbench)
 
-    assert status == 400 and "no describe pipeline" in data["error"]
+    assert status == 400 and "no describe pipeline" in data["message"]
 
 
 def _second_pipeline(workbench, tmp_path, name="describe-copy.json"):
@@ -146,7 +146,7 @@ def test_a_pipeline_named_in_the_request_wins_over_the_saved_one_and_the_first_f
 def test_a_pipeline_named_in_the_request_that_is_gone_is_refused_by_name(workbench):
     status, data = _ask(workbench, workflow="project:gone.json")
 
-    assert status == 400 and "project:gone.json" in data["error"]
+    assert status == 400 and "project:gone.json" in data["message"]
 
 
 def test_a_pipeline_without_a_picture_slot_is_refused_with_the_reason(workbench, tmp_path):
@@ -159,14 +159,14 @@ def test_a_pipeline_without_a_picture_slot_is_refused_with_the_reason(workbench,
 
     status, data = _ask(workbench, workflow="project:noimage.json")
 
-    assert status == 400 and "Load Image" in data["error"]
+    assert status == 400 and "Load Image" in data["message"]
 
 
 def test_a_comfyui_failure_comes_back_as_an_error_and_the_job_ends(workbench):
     workbench.fakes.comfy = lambda: FakeComfyClient(fail=(1,))
     status, data = _ask(workbench)
 
-    assert status >= 400 and "out of memory" in data["error"]
+    assert status >= 400 and "out of memory" in data["message"]
 
 
 def test_presets_can_be_saved_edited_and_deleted_over_http(workbench):
@@ -226,7 +226,7 @@ def test_a_stored_picture_is_one_picture_and_cannot_name_a_file_outside_its_fold
     _, first = _ask(workbench)
 
     status, data = _ask(workbench, reference=first["reference"])
-    assert status == 400 and "choose one image" in data["error"]
+    assert status == 400 and "choose one image" in data["message"]
 
     for name in ("../prompts.json", "references/../x", "missing.png", r"..\x"):
         status, _ = post_json(workbench.base, "/prompts/describe", {"reference": name, "question": "x"})

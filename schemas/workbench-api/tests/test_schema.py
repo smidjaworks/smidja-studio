@@ -124,7 +124,8 @@ def test_every_failure_answer_is_the_one_error_shape():
         for status, response in op["responses"].items():
             if status.startswith(("4", "5")):
                 schema = deref(response, doc)["content"]["application/json"]["schema"]
-                assert fields(schema, doc) == ({"error"}, {"error"}), f"{method} {path} {status}"
+                shape = {"code", "message", "params", "errors"}
+                assert fields(schema, doc) == (shape, shape), f"{method} {path} {status}"
 
 
 # ---- against the app ------------------------------------------------------------

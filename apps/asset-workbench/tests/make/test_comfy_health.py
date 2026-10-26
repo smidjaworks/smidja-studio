@@ -25,7 +25,7 @@ def test_health_says_why_comfyui_does_not_answer(workbench):
 
     health = get_json(workbench.base, "/comfy/health")
 
-    assert health["ok"] is False and "could not reach ComfyUI" in health["error"]
+    assert health["ok"] is False and "could not reach ComfyUI" in health["error"]["message"]
 
 
 def test_an_answer_is_reused_for_a_few_seconds_unless_asked_again(workbench):
@@ -50,10 +50,10 @@ def test_a_render_is_refused_at_once_and_nothing_is_put_in_line_while_comfyui_is
     workbench.fakes.comfy = Down
 
     status, data = post_json(workbench.base, "/renders", {"kind": "queue", "body": {"workflow": "flux.json"}})
-    assert status == 502 and "could not reach ComfyUI" in data["error"]
+    assert status == 502 and "could not reach ComfyUI" in data["message"]
 
     status, data = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    assert status == 502 and "could not reach ComfyUI" in data["error"]
+    assert status == 502 and "could not reach ComfyUI" in data["message"]
 
     assert get_json(workbench.base, "/renders")["entries"] == []
 

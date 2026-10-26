@@ -55,7 +55,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   picture, `/settings/test`). Each entry has:
   - the route template as its action (`POST /items/{id}`) and the status
   - a body summary (up to 400 characters, with secrets blanked)
-  - the `{"error"}` text on a 4xx or 5xx
+  - the error's `message` and `code` on a 4xx or 5xx (`docs/spec/errors.md`)
   - for a crash, the traceback (level error)
 
   A 4xx is a warning; a 5xx is an error. The request id and the open project go into the context,

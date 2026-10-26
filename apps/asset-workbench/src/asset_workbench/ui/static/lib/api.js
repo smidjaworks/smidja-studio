@@ -1,13 +1,31 @@
 // @ts-check
 "use strict";
 
-// The wire: how the page talks (JSON in, JSON out, an Error carrying the
-// server's message on a no), and every route the server answers, named by the
+// The wire: how the page talks (JSON in, JSON out, a ServerError carrying the
+// server's Error on a no), and every route the server answers, named by the
 // surface it belongs to so no stage spells a path of its own.
 
+// A no from the server: `message` is its English sentence, `code` what went wrong
+// as a stable word, `params` the values the sentence is built from, `errors` the
+// problems behind it (each bad field of a refused body). docs/spec/errors.md.
+export class ServerError extends Error {
+  /** @param {number} status @param {Partial<Schema<"Error">>} body */
+  constructor(status, body) {
+    super(body.message || `HTTP ${status}`);
+    this.name = "ServerError";
+    this.status = status;
+    this.code = body.code || "unknown";
+    /** @type {Record<string, unknown>} */
+    this.params = body.params || {};
+    /** @type {Schema<"SubError">[]} */
+    this.errors = body.errors || [];
+  }
+}
+
+/** @param {Response} response */
 async function failure(response) {
   const data = await response.json().catch(() => ({}));
-  return new Error(data.error || response.statusText);
+  return new ServerError(response.status, { ...data, message: data.message || response.statusText });
 }
 
 export async function getJson(url, headers) {

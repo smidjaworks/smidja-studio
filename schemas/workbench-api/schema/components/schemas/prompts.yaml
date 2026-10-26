@@ -308,7 +308,10 @@ WrittenBatch:
               type: string
               enum: [stopped, error]
             error:
-              type: [string, 'null']
+              description: Why it stopped, when `reason` is `error`; null when it was stopped.
+              oneOf:
+                - type: 'null'
+                - $ref: './common.yaml#/Error'
           required:
             - reason
       required:

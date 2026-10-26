@@ -17,7 +17,8 @@ from pathlib import Path
 
 import sprite_workbench
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
+from sprite_workbench.web.errors import answer
 
 from ..scopecss import scope
 from ..wire import CONTENT_TYPES
@@ -46,7 +47,7 @@ def stylesheet() -> Response:
     try:
         css = scoped_stylesheet()
     except OSError:
-        return JSONResponse({"error": "style.css is missing from the install"}, status_code=500)
+        return answer(500, "disk", "style.css is missing from the install")
     return Response(css, media_type=CONTENT_TYPES[".css"])
 
 
@@ -54,5 +55,5 @@ def stylesheet() -> Response:
 def module(url_path: str) -> Response:
     page = file_inside(SPRITE_STATIC, url_path)
     if page is None:
-        return JSONResponse({"error": f"no /build-ui/{url_path}"}, status_code=404)
+        return answer(404, "no_route", f"no /build-ui/{url_path}", {"path": f"/build-ui/{url_path}"})
     return serve_file(page)

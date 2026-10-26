@@ -117,7 +117,7 @@ def test_a_dropped_connection_keeps_the_prompts_and_names_the_error(workbench):
 
     assert status == 200
     assert data["incomplete"]["reason"] == "error"
-    assert "connection was closed" in data["incomplete"]["error"]
+    assert "connection was closed" in data["incomplete"]["error"]["message"]
     assert data["count"] >= 1
 
 
@@ -193,7 +193,7 @@ def test_a_failure_before_any_image_succeeded_is_an_error_not_eight_red_tiles(wo
     status, data = _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
 
     assert status >= 400
-    assert "out of memory" in data["error"]
+    assert "out of memory" in data["message"]
 
 def test_retrying_a_failed_image_renders_it_again_with_its_seed_under_its_own_prompt(workbench):
     _write_prompts(workbench)
@@ -304,7 +304,7 @@ def test_a_retry_for_a_prompt_that_is_gone_is_refused(workbench):
         {"workflow": "flux.json", "items": [{"prompt_index": 99, "seed": 1}]},
     )
 
-    assert status >= 400 and "no longer" in data["error"]
+    assert status >= 400 and "no longer" in data["message"]
 
 
 def test_the_newest_run_is_kept_for_the_page_and_a_retry_folds_into_it(workbench):

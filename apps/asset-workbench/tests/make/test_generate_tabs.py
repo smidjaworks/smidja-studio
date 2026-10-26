@@ -127,7 +127,7 @@ def test_the_last_tab_cannot_be_closed(workbench):
     status, answer = post_json(workbench.base, "/generate/tabs/1", {}, method="DELETE")
 
     assert status == 400
-    assert "last tab" in answer["error"]
+    assert "last tab" in answer["message"]
 
 
 def test_a_tab_that_does_not_exist_is_not_found(workbench):

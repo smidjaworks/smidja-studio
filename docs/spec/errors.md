@@ -1,0 +1,96 @@
+# Errors
+
+How asset-workbench (and the sprite-workbench stages it mounts) says no. The
+server never translates; it answers what the page needs to translate.
+
+## The shape
+
+Every failure answer, whatever its status, is one object (`Error` in
+`schemas/workbench-api`):
+
+```json
+{
+  "code": "board.limit_reached",
+  "message": "a game holds at most 8 boards; remove one first",
+  "params": {"max": 8},
+  "errors": []
+}
+```
+
+| key       | what it is                                                                     |
+| --------- | ------------------------------------------------------------------------------ |
+| `code`    | what went wrong, as a stable word: the page keys a translation on it           |
+| `message` | the sentence in English, worded for the person (see `docs/design/foundations/voice.md`); the page shows it until it translates, and tests assert on it |
+| `params`  | the values the sentence is built from, by name; `{}` when it has none          |
+| `errors`  | the problems behind this one, each `{code, message, field?, params}`; `[]` otherwise |
+
+A refused body lists every bad field in `errors`, each with its `field`
+(dotted: `items.3.name`); the error itself is the first of them. The status
+keeps saying what kind of failure it is (400, 404, 409, 502, 500, see
+`service.yaml`); `code` is the finer word. An answer's own `error` field (the
+ComfyUI health, the LLM test, a level's live export, a prompt run that stopped
+part-way) holds the same object. A render's per-image `error` is still
+ComfyUI's text as a string.
+
+## Codes
+
+- Lowercase, dotted, `area.what`: `board.limit_reached`, `llm.no_key`,
+  `validation.missing`.
+- A code never changes meaning and is never reused. A changed sentence keeps
+  its code if it still means the same; a new meaning is a new code.
+- When nothing more specific was said, a handler's fallback answers:
+
+| code                 | status | from                                               |
+| -------------------- | ------ | -------------------------------------------------- |
+| `bad_request`        | 400    | `ValueError`, `TypeError`, an `HTTPException`      |
+| `validation.missing`, `validation.invalid`, `validation.json`, `validation.not_object` | 400 | a body pydantic refused |
+| `forbidden`          | 403    | workbench-core's loopback guard                    |
+| `not_found`          | 404    | `KeyError`, `FileNotFoundError`, a route's own 404 |
+| `no_route`           | 404    | a path or method nothing answers                   |
+| `no_frame`           | 404    | `IndexError`                                       |
+| `conflict`           | 409    | an `HTTPException(409)`                            |
+| `conflict.exists`    | 409    | `FileExistsError`, a refused overwrite             |
+| `conflict.stale`, `conflict.no_sheet` | 409 | the build stages' `StaleStage`, `NoSheet` |
+| `busy`               | 409    | a render already running                           |
+| `catalog.unreadable` | 409    | `CatalogUnreadable`                                |
+| `upstream.comfy`, `upstream.llm` | 502 | `ComfyError`, `LlmError`                  |
+| `disk`               | 500    | `OSError`, a file missing from the install         |
+| `internal`           | 500    | anything else (`params.type` is the exception's class) |
+
+## Saying no with a code
+
+Raise `sprite_workbench.web.errors.Refusal`, in a route or a service of either
+project:
+
+```python
+raise Refusal("board.limit_reached", "a game holds at most {max} boards; remove one first", 409, max=MAX_BOARDS)
+```
+
+The message is formatted from the params, so the English and the values the
+page translates from cannot drift apart. `params` holds every value the
+sentence uses, by name, and nothing else. `error_body(code, message, params)`
+builds the object for an answer's `error` field; `error_of(exc, code)` builds it
+from an exception (a `Refusal`'s own, or `code` with the exception's words).
+
+The tools stay as they are: they know nothing of the app, and their
+exceptions arrive through the fallback codes. A stage that wants a finer code
+catches a tool's exception and raises a `Refusal`.
+
+## The page
+
+`lib/api.js` (and sprite-workbench's `api.js`) throw a `ServerError` on a no:
+`message`, `status`, `code`, `params`, `errors`. Everything that shows an
+error shows `e.message`, so a banner reads as it always has.
+
+## Code map
+
+- `libs/sprite-workbench/src/sprite_workbench/web/errors.py`: the shape,
+  `Refusal`, `answer`, `error_body`, `error_of`, the base handlers.
+- `apps/asset-workbench/src/asset_workbench/web/errors.py`: the app's own
+  handlers, installed after the stages'.
+- `libs/workbench-core/src/workbench_core/middleware.py`: the 403.
+- `libs/workbench-audit/src/workbench_audit/middleware.py`: records a refused
+  request's `message` and `code`.
+- `schemas/workbench-api/schema/components/schemas/common.yaml`: `Error`, `SubError`.
+- Tests: `apps/asset-workbench/tests/core/test_error_messages.py`;
+  `schemas/workbench-api/tests/test_schema.py::test_every_failure_answer_is_the_one_error_shape`.

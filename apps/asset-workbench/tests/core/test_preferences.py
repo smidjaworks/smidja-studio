@@ -70,7 +70,7 @@ def test_a_bad_name_a_huge_value_or_too_many_are_refused_and_nothing_is_written(
         workbench.base, "/preferences", {"values": {f"k{i}": i for i in range(MAX_KEYS + 1)}}
     )
     assert status == 400, data
-    assert "at most" in data["error"]
+    assert "at most" in data["message"]
     assert not (workbench.home / "preferences.json").exists()
     status, _ = post_json(workbench.base, "/preferences", {"values": {}, "scope": "nowhere"})
     assert status == 400
