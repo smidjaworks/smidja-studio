@@ -26,7 +26,7 @@ export function PromptLibrary({
 }) {
   const [tab, setTab] = useState("prompts");
   return html`<${Drawer} className="plib" label="prompt library" title="library" scrim onClose=${onClose}
-    hint="prompts and styles saved from any project">
+    hint="prompts and styles saved in this game">
     <${ChipGroup} className="plib-tabs" kind="tab" label="library" value=${tab} onChange=${setTab}
       options=${[["prompts", "prompts", count], ["styles", "styles", styles.length]]} />
     ${tab === "prompts"

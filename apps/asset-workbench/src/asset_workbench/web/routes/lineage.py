@@ -1,5 +1,5 @@
 """Item history: where a render, library entry or frame set came from, and what
-was made from it, across every project."""
+was made from it, within the game."""
 
 from __future__ import annotations
 

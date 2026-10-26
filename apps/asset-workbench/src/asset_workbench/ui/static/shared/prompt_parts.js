@@ -78,7 +78,7 @@ export function SearchEmpty({ search }) {
   return asked
     ? html`<${EmptyState} inline>No saved prompt matches “${query.trim()}”.<//>`
     : html`<${EmptyState} inline>Nothing saved yet. Use the bookmark on a prompt, or <b>save kept to library</b>,
-        and it shows up here for every project.<//>`;
+        and it shows up here for the game.<//>`;
 }
 
 export function ShowMore({ search }) {

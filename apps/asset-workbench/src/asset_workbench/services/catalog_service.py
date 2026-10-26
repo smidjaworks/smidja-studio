@@ -1,4 +1,4 @@
-"""The catalog behind the routes: one for the whole workbench, shared by every project.
+"""The catalog behind the routes: the open game's.
 
 The file and its sessions belong to ``catalog_database.py``; this is the catalog's logic
 over the repository a request was given.

@@ -1,4 +1,4 @@
-"""The prompt library: prompts kept across projects, their styles, and saved searches.
+"""The prompt library: the game's kept prompts, their styles, and saved searches.
 
 Not part of the catalog document (``dump``/``restore``): a prompt is reused as text, and
 restoring a catalog must not touch the prompts. They share the file, and its migrations.

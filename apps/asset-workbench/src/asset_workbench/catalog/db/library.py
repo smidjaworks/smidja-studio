@@ -1,4 +1,4 @@
-"""The library: every kept image of every project, a still, a clip, a track, a sheet or an animation.
+"""The library: every kept image of the game, a still, a clip, a track, a sheet or an animation.
 
 Not part of the catalog document (``dump``/``restore``): the catalog links to library entries,
 and restoring a catalog must not take the images away. They share the file, and its migrations.

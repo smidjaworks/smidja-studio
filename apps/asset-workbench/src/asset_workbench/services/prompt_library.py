@@ -1,6 +1,6 @@
-"""Prompts worth keeping across projects: saved from a batch, inserted into another.
+"""Prompts worth keeping: saved from a batch, inserted into another.
 
-They live in the workbench catalog (``catalog.sqlite3`` in the home), beside the
+They live in the game's catalog (its ``catalog.sqlite3``), beside the
 tables it already holds, so a large library is searched in the database and not
 re-read and re-written whole.
 """

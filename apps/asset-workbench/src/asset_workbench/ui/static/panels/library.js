@@ -1,8 +1,7 @@
 "use strict";
 
-// The library view: every image saved out of any project, in one place. It sits
-// outside the project's steps, so it opens with no project loaded. Search, sort
-// and a project pick narrow the list first; the star and tag filter, the bulk
+// The library view: every image saved in the open game, in one place. It sits
+// outside the project's steps. Search and sort narrow the list first; the star and tag filter, the bulk
 // bar and the viewer then work on what is left, as they do in the gallery.
 // The server does the searching, sorting and counting (catalog/library_query.py): every
 // pick here is a term added to the search text, and the list comes a page at a time.
@@ -182,7 +181,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
   const [query, setQuery] = useState(asked.q || "");
   const [copying, setCopying] = useState(false);
   const [sort, setSort] = useState(asked.sort || "newest");
-  // The library belongs to no project, so its tile size is remembered for the whole workbench.
+  // The tile size is remembered for the whole workbench, not per game.
   const [tiles, setTiles] = useTileSize("library", "global");
   const [missingOnly, setMissingOnly] = useState(asked.missing === "1");
   useEffect(() => {

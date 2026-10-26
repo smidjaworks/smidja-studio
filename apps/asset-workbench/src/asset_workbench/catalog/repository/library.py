@@ -1,4 +1,4 @@
-"""Reading and writing the library: the kept images of every project.
+"""Reading and writing the library: the kept images of the game.
 
 Same contract as the other repositories: one class over one ``Session``, the service owns
 the transaction. An entry goes in and comes out as the dict the JSON library held: the
