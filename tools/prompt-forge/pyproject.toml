@@ -1,6 +1,6 @@
 [project]
 name = "prompt-forge"
-version = "0.1.0"
+version = "1.0.0"
 description = "Expand one sprite prompt into a batch of model-tuned variation prompts with an LLM"
 readme = "README.md"
 authors = [

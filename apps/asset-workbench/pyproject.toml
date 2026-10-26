@@ -1,6 +1,6 @@
 [project]
 name = "asset-workbench"
-version = "0.1.0"
+version = "1.0.0"
 description = "Generate game assets in a browser: write variation prompts, render them in ComfyUI, keep the best"
 readme = "README.md"
 authors = [

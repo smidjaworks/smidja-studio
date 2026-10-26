@@ -7,7 +7,7 @@ resolution-markers = [
 
 [[package]]
 name = "animation-builder"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "../../tools/animation-builder" }
 dependencies = [
     { name = "pillow" },
@@ -78,7 +78,7 @@ wheels = [
 
 [[package]]
 name = "background-remover"
-version = "0.2.0"
+version = "1.0.0"
 source = { editable = "../../tools/background-remover" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -131,7 +131,7 @@ wheels = [
 
 [[package]]
 name = "frame-extractor"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "../../tools/frame-extractor" }
 dependencies = [
     { name = "av" },
@@ -149,7 +149,7 @@ dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 
 [[package]]
 name = "frame-picker"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "../../tools/frame-picker" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -618,7 +618,7 @@ wheels = [
 
 [[package]]
 name = "sprite-packer"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "../../tools/sprite-packer" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -637,7 +637,7 @@ dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 
 [[package]]
 name = "sprite-workbench"
-version = "0.2.0"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "animation-builder" },
@@ -710,7 +710,7 @@ wheels = [
 
 [[package]]
 name = "workbench-events"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "../workbench-events" }
 dependencies = [
     { name = "pydantic" },

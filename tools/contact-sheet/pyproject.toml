@@ -1,6 +1,6 @@
 [project]
 name = "contact-sheet"
-version = "0.1.0"
+version = "1.0.0"
 description = "Lay a folder of images out on one page, each with its prompt and seed underneath"
 readme = "README.md"
 authors = [

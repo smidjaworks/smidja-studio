@@ -1,6 +1,6 @@
 [project]
 name = "sprite-packer"
-version = "0.1.0"
+version = "1.0.0"
 description = "Pack a folder of images into a sprite sheet plus an atlas"
 readme = "README.md"
 authors = [

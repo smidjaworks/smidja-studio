@@ -1,6 +1,6 @@
 [project]
 name = "frame-picker"
-version = "0.1.0"
+version = "1.0.0"
 description = "Thin a folder of frames down to the ones worth keeping"
 readme = "README.md"
 authors = [
