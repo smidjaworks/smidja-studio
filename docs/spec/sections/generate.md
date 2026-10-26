@@ -11,7 +11,7 @@ can become frames to build with.
 
 ## Tabs
 Several run setups side by side (canvas 2026-10-24, https://claude.ai/artifact/JoywvvxhS2S3ui4DQDNCey,
-A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.js`), one tab
+A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.js` on the shared `ui/tab_strip.js`), one tab
 per setup, shown on every generate step.
 - A **tab** holds its own pipeline, prompts, last recipe and How-card knobs. The pipeline, prompts
   and render steps are the active tab's; the gallery is the project's (filtered by tab, see

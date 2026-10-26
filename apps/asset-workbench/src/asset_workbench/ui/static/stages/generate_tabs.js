@@ -7,8 +7,8 @@
 // long the line is. "+ new tab" duplicates this one, starts blank, or starts on a pipeline.
 
 import { html } from "../lib/html.js";
-import { MenuButton } from "../ui/components.js";
-import { IconChevronDown, IconPlus, IconRing, IconX } from "../ui/icons.js";
+import { TabStrip } from "../ui/tab_strip.js";
+import { IconRing } from "../ui/icons.js";
 import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import { plural } from "../lib/format.js";
 
@@ -75,35 +75,25 @@ export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, on
   const entries = (line && line.entries) || [];
   const rendering = entries.filter((e) => e.state === "running").length;
   const waiting = entries.filter((e) => e.state === "waiting").length;
-  return html`<div class="run-tabs" aria-label="generate tabs">
-    ${tabs.map((t) => {
-      const { name, task, kind } = names[t.id];
-      const status = tabStatus(line, t.id);
-      const on = t.id === active;
-      return html`<span key=${t.id} class=${"run-tab" + (on ? " on" : "") + (kind ? " k-" + kind : "")}
-        title=${t.pipeline ? `${name}${task ? " · " + task : ""} (${fileName(t.pipeline)})` : "no pipeline chosen yet"}>
-        <button type="button" class="rt-open" aria-pressed=${on} onClick=${() => !on && onOpen(t.id)}>
-          ${status && status.running
-            ? html`<${IconRing} className="rt-ring" size="md" spin=${!status.total}
-                percent=${status.total ? (100 * status.done) / status.total : 0} />`
-            : html`<span class="rt-kind" aria-hidden="true">${kind && html`<${PipelineIcon} type=${kind} size="sm" />`}</span>`}
-          <b class="rt-name">${name}</b>
-          ${task && html`<span class="rt-task">· ${task}</span>`}
-          ${status && status.running
-            ? html`<span class="rt-progress">${status.done}/${status.total}</span>`
-            : status && status.waiting
-            ? html`<span class="rt-waiting">waiting</span>`
-            : html`<span class="rt-count" title=${plural(t.prompts, "prompt")}>${t.prompts}</span>`}
-        </button>
-        ${tabs.length > 1 && html`<button type="button" class="close" title="close this tab; its renders stay in the gallery"
-          aria-label=${"close " + name} onClick=${() => onClose(t.id)}><${IconX} size="sm" /></button>`}
-      </span>`;
-    })}
-    <${MenuButton} className="run-tab-new" title="open another tab: a run setup of its own"
-      label=${html`<${IconPlus} size="sm" /> new tab <${IconChevronDown} size="sm" />`}
-      items=${items} onPick=${pick} />
-    <span class="grow"></span>
-    ${(rendering > 0 || waiting > 0) && html`<span class="run-line">the line
-      <b>${[rendering && `${rendering} rendering`, waiting && `${waiting} waiting`].filter(Boolean).join(" · ")}</b></span>`}
-  </div>`;
+  const shown = tabs.map((t) => {
+    const { name, task, kind } = names[t.id];
+    const status = tabStatus(line, t.id);
+    return {
+      id: t.id, name, sub: task, kind: kind ? "k-" + kind : "",
+      title: t.pipeline ? `${name}${task ? " · " + task : ""} (${fileName(t.pipeline)})` : "no pipeline chosen yet",
+      lead: status && status.running
+        ? html`<${IconRing} className="rt-ring" size="md" spin=${!status.total}
+            percent=${status.total ? (100 * status.done) / status.total : 0} />`
+        : html`<span class="rt-kind" aria-hidden="true">${kind && html`<${PipelineIcon} type=${kind} size="sm" />`}</span>`,
+      tail: status && status.running
+        ? html`<span class="rt-progress">${status.done}/${status.total}</span>`
+        : status && status.waiting ? html`<span class="rt-waiting">waiting</span>` : null,
+      count: t.prompts, countTitle: plural(t.prompts, "prompt"),
+    };
+  });
+  return html`<${TabStrip} label="generate tabs" tabs=${shown} active=${active} onOpen=${onOpen}
+    onClose=${onClose} closeTitle="close this tab; its renders stay in the gallery"
+    newLabel="new tab" newTitle="open another tab: a run setup of its own" newItems=${items} onNew=${pick}
+    end=${(rendering > 0 || waiting > 0) && html`<span class="run-line">the line
+      <b>${[rendering && `${rendering} rendering`, waiting && `${waiting} waiting`].filter(Boolean).join(" · ")}</b></span>`} />`;
 }

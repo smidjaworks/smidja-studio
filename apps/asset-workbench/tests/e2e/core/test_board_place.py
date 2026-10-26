@@ -208,34 +208,50 @@ def test_an_empty_board_starts_from_a_sentence(workbench, page):
     assert next(i for i in board["items"] if i["kind"] == "swatch")["colours"] == ["#c84b2c", "#2e5c46"]
 
 
-# ---- several boards (multiple boards canvas 2026-10-26, B + D-F) -----------------------------
+# ---- several boards (multiple boards canvas 2026-10-26, A + D-F) -----------------------------
 
-def _switch(page, label):
-    page.locator(".bd-switch > button").click()
+def _tab(page, name):
+    return page.locator(".bd-tabs .run-tab", has=page.locator(".rt-name", has_text=re.compile(f"^{re.escape(name)}$")))
+
+
+def _active(page):
+    return page.locator(".bd-tabs .run-tab.on .rt-name")
+
+
+def _new(page, label):
+    page.locator(".bd-tabs .run-tab-new > button").click()
     page.get_by_role("menuitem", name=label, exact=isinstance(label, str)).click()
 
 
-def test_boards_are_made_renamed_and_switched_from_the_title(workbench, page):
+def test_boards_are_tabs_made_renamed_and_switched(workbench, page):
     put_json(workbench.base, "/board/board.json", {"items": [{"id": "n", "kind": "note", "x": 40, "y": 40, "w": 200, "h": 100, "text": "first"}]})
     page.goto(workbench.base + "/#/board")
-    switch = page.locator(".bd-switch > button")
-    expect(switch).to_have_text("ideas")
-    _switch(page, "new board")
-    expect(switch).to_have_text("board 2")
+    expect(_active(page)).to_have_text("ideas")
+    expect(_tab(page, "ideas").locator(".rt-count")).to_have_text("1")
+    _new(page, re.compile("^blank"))
+    expect(_active(page)).to_have_text("board 2")
     expect(page.get_by_text("What is the game about?")).to_be_visible()
 
-    _switch(page, re.compile("^rename board 2"))
+    _tab(page, "board 2").locator(".rt-open").dblclick()
     page.get_by_label("board name").fill("the world")
     page.get_by_role("button", name="rename", exact=True).click()
-    expect(switch).to_have_text("the world")
-    switch.click()
+    expect(_active(page)).to_have_text("the world")
+    page.locator(".bd-tabs .run-tab-new > button").click()
     _shot(page, "boards-menu")
     page.keyboard.press("Escape")
 
-    _switch(page, re.compile("^ideas"))
+    # A tab's right-click renames a board that is not the one shown.
+    _tab(page, "ideas").locator(".rt-open").click(button="right")
+    page.get_by_role("menuitem", name="rename…").click()
+    page.get_by_label("board name").fill("notes")
+    page.get_by_role("button", name="rename", exact=True).click()
+    expect(_active(page)).to_have_text("the world")
+
+    _tab(page, "notes").locator(".rt-open").click()
+    expect(_active(page)).to_have_text("notes")
     expect(page.locator(".bd-note")).to_contain_text("first")
     listed = get_json(workbench.base, "/board/boards")
-    assert listed["active"] == "1" and [b["name"] for b in listed["boards"]] == ["ideas", "the world"]
+    assert listed["active"] == "1" and [b["name"] for b in listed["boards"]] == ["notes", "the world"]
 
 
 def test_a_selection_is_moved_to_another_board_and_back(workbench, page):
@@ -272,26 +288,24 @@ def test_a_board_is_removed_and_brought_back(workbench, page):
     post_json(workbench.base, "/board/boards", {"name": "pixel look"})
     put_json(workbench.base, "/board/board.json", {"items": [{"id": "n", "kind": "note", "x": 0, "y": 0, "w": 200, "h": 100, "text": "squares"}]})
     page.goto(workbench.base + "/#/board")
-    _switch(page, re.compile("^remove pixel look"))
+    _tab(page, "pixel look").get_by_role("button", name="remove pixel look").click()
     dialog = page.locator(".remove-dialog")
-    expect(dialog).to_contain_text("It can be brought back from the boards menu.")
+    expect(dialog).to_contain_text("It can be brought back from the + new board menu.")
     dialog.get_by_role("button", name="remove board").click()
-    expect(page.locator(".bd-switch > button")).to_have_text("ideas")
-    _switch(page, re.compile("^bring back pixel look"))
-    expect(page.locator(".bd-switch > button")).to_have_text("pixel look")
+    expect(_active(page)).to_have_text("ideas")
+    expect(page.locator(".bd-tabs .run-tab")).to_have_count(1)
+    # The last board has no ×.
+    expect(page.locator(".bd-tabs .run-tab .close")).to_have_count(0)
+    _new(page, re.compile("^bring back pixel look"))
+    expect(_active(page)).to_have_text("pixel look")
     expect(page.locator(".bd-note")).to_contain_text("squares")
-    # The last board has no remove.
-    post_json(workbench.base, "/board/boards/1", {}, method="DELETE")
-    page.reload()
-    page.locator(".bd-switch > button").click()
-    expect(page.get_by_role("menuitem", name=re.compile("^remove pixel look"))).to_have_attribute("aria-disabled", "true")
 
 
 def test_a_new_board_starts_from_a_sentence(workbench, page):
     reply = json.dumps({"notes": [{"title": "The tune", "text": "Slow and warm."}], "colours": []})
     workbench.fakes.llm = lambda: Answers(reply)
     page.goto(workbench.base + "/#/board")
-    _switch(page, "new board from a sentence…")
+    _new(page, re.compile("^from a sentence…"))
     page.get_by_label("the game in a sentence").fill("the music mood")
     page.get_by_role("button", name="start", exact=True).click()
     expect(page.locator(".bd-note")).to_have_count(1)

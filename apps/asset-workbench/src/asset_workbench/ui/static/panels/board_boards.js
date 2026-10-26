@@ -1,7 +1,7 @@
 "use strict";
 
-// The game's boards (multiple boards canvas 2026-10-26, B + D-F): the switcher after the place's
-// title ("board › ideas ▾": each board, new, from a sentence, duplicate, rename, bring back, remove),
+// The game's boards (multiple boards canvas 2026-10-26, A + D-F): a tab each, as in generate (new,
+// from a sentence, duplicate, rename, bring back, remove),
 // a board's name asked for, and where a selection is moved or copied to. A board keeps its own
 // relations, links and made chips: what is carried to another board takes the relations among
 // itself, and those to things left behind stay behind.
@@ -9,29 +9,37 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { plural } from "../lib/format.js";
-import { MenuButton, TextField } from "../ui/components.js";
+import { TextField } from "../ui/components.js";
+import { TabStrip } from "../ui/tab_strip.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
 import { bounds, newId } from "./board_model.js";
 
 const GAP = 120;
 
-// The board shown, as a menu of the game's boards and what can be done to them; `onPick(id)` hears
-// `open:<id>`, `back:<id>`, new, sentence, duplicate, rename or remove.
-export function BoardSwitcher({ list, onPick }) {
+// The game's boards as tabs, like generate's: each board with how many things it holds, × to
+// remove one (asked first), a double-click or right-click to rename it, and "+ new board ▾":
+// blank, from a sentence, a duplicate of this one, or a removed board brought back.
+// `onPick(id)` hears `open:<id>`, `back:<id>`, `rename:<id>`, `remove:<id>`, new, sentence or duplicate;
+// `onMenu(id, at)` the right-click on a tab.
+export function BoardTabs({ list, onPick, onMenu }) {
   const here = list.boards.find((b) => b.id === list.active);
   const items = [
-    ...list.boards.map((b) => ({ id: "open:" + b.id, label: b.name, desc: plural(b.things, "thing"), on: b.id === list.active })),
-    "divider",
-    { id: "new", label: "new board" },
-    { id: "sentence", label: "new board from a sentence…" },
-    { id: "duplicate", label: `duplicate ${here.name}` },
-    { id: "rename", label: `rename ${here.name}…` },
-    ...list.removed.map((r) => ({ id: "back:" + r.id, label: `bring back ${r.name}`, desc: `removed · ${plural(r.things, "thing")}` })),
-    "divider",
-    { id: "remove", label: `remove ${here.name}…`, danger: true, disabled: list.boards.length < 2 },
+    { id: "new", label: "blank", desc: "an empty board" },
+    { id: "sentence", label: "from a sentence…", desc: "the writer starts it with a few notes" },
+    { id: "duplicate", label: `duplicate ${here.name}`, desc: "its things and relations" },
+    ...(list.removed.length ? ["divider", ...list.removed.map((r) => ({
+      id: "back:" + r.id, label: `bring back ${r.name}`, desc: `removed · ${plural(r.things, "thing")}`,
+    }))] : []),
   ];
-  return html`<${MenuButton} className="bd-switch" label=${here.name} caret title="this game's boards" items=${items} onPick=${onPick} />`;
+  const tabs = list.boards.map((b) => ({
+    id: b.id, name: b.name, count: b.things, countTitle: plural(b.things, "thing"),
+    title: `${b.name}: double-click to rename`, closeLabel: `remove ${b.name}`,
+  }));
+  return html`<${TabStrip} label="boards" className="bd-tabs" tabs=${tabs} active=${list.active}
+    onOpen=${(id) => onPick("open:" + id)} onClose=${(id) => onPick("remove:" + id)}
+    closeTitle="remove this board; it can be brought back" onRename=${(id) => onPick("rename:" + id)} onMenu=${onMenu}
+    newLabel="new board" newTitle="start another board for this game" newItems=${items} onNew=${onPick} />`;
 }
 
 // One line asked for: a board's new name. `onYes(name)` may return a promise; the dialog closes once it settles.
