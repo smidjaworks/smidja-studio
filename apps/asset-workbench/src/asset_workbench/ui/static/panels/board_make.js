@@ -56,7 +56,8 @@ function partsOf(doc, scope) {
     notes: reading(things, "notes").filter((t) => t.text.trim()),
     colours,
     relations: doc.edges.filter((e) => !e.loose && (ids.has(e.from) || ids.has(e.to)) && byId.get(e.from) && byId.get(e.to))
-      .map((e) => `${nameOf(byId.get(e.from))} — ${e.label || "related to"} → ${nameOf(byId.get(e.to))}`),
+      .map((e) => `${nameOf(byId.get(e.from))} — ${e.label || "related to"} → ${nameOf(byId.get(e.to))}`
+        + (e.note?.trim() ? `: ${e.note.trim().replace(/\s+/g, " ")}` : "")),
     // A group's make may also read the notes of no group: the board's loose thoughts about the game.
     loose: scope.group ? reading(doc.items, "notes").filter((it) => !it.group && it.text.trim() && !ids.has(it.id)) : [],
   };

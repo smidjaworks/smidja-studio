@@ -1,0 +1,38 @@
+get:
+  tags:
+  - Board
+  summary: A board as one zip, to keep or to read anywhere
+  description: >
+    `board`: board.json (the board, each picture's source its file in the zip) and pictures/,
+    library pictures copied in, so the zip stands on its own and can be brought back. `markdown`:
+    board.md (the notes, pictures, swatches, a section per group, the relations with their notes)
+    and pictures/. A picture whose file is gone is left out.
+  operationId: exportBoard
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  - name: format
+    in: query
+    required: false
+    schema:
+      type: string
+      enum: [board, markdown]
+      default: board
+  responses:
+    '200':
+      description: '`<board>.zip` or `<board>-markdown.zip`.'
+      content:
+        application/zip:
+          schema:
+            type: string
+            format: binary
+      headers:
+        Content-Disposition:
+          description: '`attachment; filename="<board>.zip"`, so the browser saves it.'
+          schema:
+            type: string
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

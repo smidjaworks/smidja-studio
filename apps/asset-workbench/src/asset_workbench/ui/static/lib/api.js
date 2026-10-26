@@ -567,6 +567,10 @@ export const board = {
   pictureUrl: (ref) => "/board/picture/" + encodeURIComponent(ref),
   /** @returns {Promise<Answer<"startBoardFromSentence">>} */
   fromSentence: (sentence) => postJson("/board/from-sentence", { sentence }),
+  // A board as one zip: "board" (board.json and its pictures, to bring back) or "markdown".
+  exportZip: (id, format = "board") => getBlob(`/board/boards/${encodeURIComponent(id)}/export?format=${format}`),
+  /** @returns {Promise<Answer<"importBoard">>} */
+  importZip: (name, data) => postJson("/board/boards/import", { name, data }),
 };
 
 export const levels = {

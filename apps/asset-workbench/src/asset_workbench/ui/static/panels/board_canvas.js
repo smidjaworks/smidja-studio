@@ -2,7 +2,8 @@
 
 // The board drawn: an endless plane, panned and zoomed (`view`: {x, y, zoom}, the screen point of
 // the board's origin and its scale), groups behind, then pictures, notes and swatches in the
-// document's order, and the relations as lines with their names on them. All the pointer's work
+// document's order, and the relations as lines with their names on them (and, while one is
+// selected, its markdown note under its name). All the pointer's work
 // is here: a press on a thing selects it (shift adds) and drags the selection with the members of
 // a selected group; a group is taken by its title; a press on the plane draws a box that selects
 // what it touches; space, or the middle button, pans; the wheel zooms at the pointer. A selected
@@ -20,6 +21,8 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useKeys } from "../lib/keys.js";
 import { clamp } from "../lib/format.js";
+import { Markdown } from "../lib/markdown.js";
+import { IconNote } from "../ui/icons.js";
 import { edgeLine, inside, membersOf, overlaps } from "./board_model.js";
 import { isContainer, kindFor } from "./board_kinds.js";
 
@@ -29,7 +32,7 @@ export const ZOOM_MAX = 4;
 const MADE_TITLE = { character: "open the character in the catalog", prompts: "open the prompts in generate", palette: "open generate, where the palette is on" };
 
 export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, editing, onEdit, onNoteText, mdFor,
-  onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, onMade }) {
+  onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, onMade, noteEdit, onNoteEdit, onEdgeNote }) {
   const stage = useRef(null);
   const drag = useRef(null);
   const [box, setBox] = useState(null);
@@ -214,11 +217,29 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
       ${doc.edges.map((ed) => {
         const a = byId.get(ed.from);
         const b = byId.get(ed.to);
-        if (!a || !b || !ed.label) return null;
+        const writing = noteEdit === ed.id;
+        if (!a || !b || !(ed.label || ed.note || writing)) return null;
         const l = edgeLine(a, b);
         return html`<button type="button" key=${"l" + ed.id} class=${"bd-edge-label" + (ed.loose ? " loose" : "") + (selEdge === ed.id ? " on" : "")}
           style=${`left:${l.mx}px;top:${l.my}px`} onPointerDown=${(e) => { e.stopPropagation(); onSelect(new Set(), ed.id); }}
-          onDblClick=${(e) => { e.stopPropagation(); onEdgeLabel(ed.id); }} onContextMenu=${menu("edge", ed.id)}>${ed.label}</button>`;
+          title=${ed.note ? "this relation has a note; select it to read it" : null}
+          onDblClick=${(e) => { e.stopPropagation(); onEdgeLabel(ed.id); }} onContextMenu=${menu("edge", ed.id)}>
+          ${ed.note && html`<${IconNote} size="xs" />`}${ed.label || (ed.note || writing ? "note" : "")}</button>`;
+      })}
+      ${doc.edges.map((ed) => {
+        // A relation's note, under its chip while it is selected: read, or written after a click.
+        const writing = noteEdit === ed.id;
+        if (selEdge !== ed.id || !(ed.note || writing)) return null;
+        const a = byId.get(ed.from);
+        const b = byId.get(ed.to);
+        if (!a || !b) return null;
+        const l = edgeLine(a, b);
+        return html`<div key=${"n" + ed.id} class=${"bd-edge-note" + (writing ? " editing" : "")} style=${`left:${l.mx}px;top:${l.my + 16}px`}
+          onPointerDown=${(e) => e.stopPropagation()} onWheel=${(e) => e.stopPropagation()} onContextMenu=${menu("edge", ed.id)}>
+          ${writing
+            ? html`<${EdgeNoteText} value=${ed.note || ""} onText=${(text) => onEdgeNote(ed.id, text)} onDone=${() => onNoteEdit(null)} />`
+            : html`<div class="bd-edge-note-read" title="click to write" onClick=${() => onNoteEdit(ed.id)}><${Markdown} text=${ed.note} /></div>`}
+        </div>`;
       })}
       ${things.map((it) => {
         const kind = kindFor(it);
@@ -266,4 +287,14 @@ export function Minimap({ doc, view, size, onView }) {
     ${all.map((i) => html`<span key=${i.id} class=${"bd-mini-" + i.kind} style=${at(i)}></span>`)}
     <span class="bd-mini-view" style=${at(shown)}></span>
   </div>`;
+}
+
+// A relation's note being written: focused at once; Escape or leaving it stops.
+function EdgeNoteText({ value, onText, onDone }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus(); }, []);
+  return html`<textarea ref=${ref} class="bd-edge-note-text" value=${value} spellcheck="false" maxLength=${4000}
+    aria-label="the relation's note, in markdown" placeholder="why the two are related…"
+    onInput=${(e) => onText(e.currentTarget.value)}
+    onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone}></textarea>`;
 }

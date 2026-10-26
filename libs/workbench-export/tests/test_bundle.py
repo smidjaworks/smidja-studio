@@ -102,3 +102,15 @@ def test_a_folder_export_refuses_a_file_a_blank_path_and_nothing_to_copy(tmp_pat
     with pytest.raises(ValueError, match="none of those images"):
         bundle_folder([{"file": str(tmp_path / "gone.png")}], tmp_path / "out", source="x", exported=WHEN)
     assert not (tmp_path / "out").exists()
+
+
+def test_a_file_set_is_zipped_as_it_is_the_primary_first(tmp_path):
+    from workbench_export import FileSet, zip_files
+
+    picture = tmp_path / "fox.png"
+    picture.write_bytes(b"png")
+    files = FileSet(files={"pictures/fox.png": picture, "board.json": b"{}"}, primary="board.json")
+
+    with zipfile.ZipFile(io.BytesIO(zip_files(files))) as archive:
+        assert archive.namelist() == ["board.json", "pictures/fox.png"]
+        assert archive.read("pictures/fox.png") == b"png"

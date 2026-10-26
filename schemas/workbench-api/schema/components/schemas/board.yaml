@@ -82,7 +82,21 @@ BoardEdge:
     to: {type: string}
     label: {type: string, maxLength: 80}
     loose: {type: boolean, const: true}
+    note:
+      type: string
+      maxLength: 4000
+      description: Why the two are related, in markdown; shown under the label while the relation is selected. Left out when blank.
   required: [id, from, to, label]
+
+BoardZipBody:
+  type: object
+  description: A board zip (as exported with format `board`), read as base64.
+  properties:
+    name: {type: string, maxLength: 200, description: The file's name; the board's name when its board.json has none.}
+    data:
+      type: string
+      description: The zip's bytes, as base64.
+  required: [data]
 
 BoardBody:
   type: object

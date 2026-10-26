@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Board
+  summary: Bring a board zip back as a new board, the one the page shows
+  description: >
+    The zip is one exported with format `board`. Its pictures become the game's board pictures;
+    what the board cannot keep is left out, as a saved board's is.
+  operationId: importBoard
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardZipBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardList
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

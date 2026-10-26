@@ -231,6 +231,13 @@ ErrorCode:
     - board.sentence.too_long
     - board.writer.no_answer
     - board.writer.no_notes
+    - board.export.format
+    - board.import.not_zip
+    - board.import.too_many
+    - board.import.no_board
+    - board.import.unreadable
+    - board.import.newer
+    - board.import.too_large
     - catalog.no_name
     - catalog.not_one_of
     - catalog.not_entry_id
