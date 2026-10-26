@@ -32,8 +32,10 @@ says how every view is laid out.
   title bar's actions come in scope groups (project, ComfyUI, app) with a 16px
   `.bar-rule` between them.
 - The **places rail** is `NavRail` over `lib/nav.json`. The current place is
-  brand with a 3px edge bar; board, generate and compose read as one flow (a small
-  chevron under the first two, a rule under compose); the game sits at the foot.
+  brand with a 3px edge bar. Its places come in runs, each under a group head
+  (`.place-head`, a rule above all but the first): *make*, where board, generate and
+  compose read as one flow (a small chevron under the first two), *kept* and *plan*;
+  the game sits at the foot.
 - The **stepper** shows only in generate and compose: steps joined by hairlines,
   the current filled, a step that left evidence ticked, one that cannot be
   visited yet disabled with its reason.

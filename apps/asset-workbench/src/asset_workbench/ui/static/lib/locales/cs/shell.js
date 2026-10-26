@@ -7,6 +7,9 @@
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   // ---- the rail's places (lib/nav.json) and the steps ------------------------
+  "make": "výroba",
+  "kept": "uloženo",
+  "plan": "plán",
   "board": "nástěnka",
   "the game's ideas: pictures, notes and colours, and what each became": "nápady hry: obrázky, poznámky a barvy, a co z nich vzniklo",
   "generate": "tvorba",

@@ -24,6 +24,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The places rail reads in three named runs**: *make* (board, generate, compose), *kept*
+  (prompts, library, frame sets, now in the order the flow uses them) and *plan* (catalog,
+  levels), each with a small heading. A run is a `heading` on its first item in `nav.json`;
+  `NavRail` stays generic.
 - **The page speaks Czech.** Settings › appearance › language picks English or čeština
   (kept on the server, so another port follows it; picking reloads the page). Every
   refusal is said in Czech by its code and params, and the shell (title bar, rail,
