@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import BaseModel, Field
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ...services.board_writer import MAX_SENTENCE, start_from_sentence
 from ...services.gallery_service import GalleryService
@@ -126,7 +127,7 @@ def _size(path: Path) -> tuple[int, int]:
         with Image.open(path) as img:
             return img.width, img.height
     except OSError:
-        raise ValueError("that is no picture on disk") from None
+        raise Invalid("board.picture.not_on_disk", "that is no picture on disk") from None
 
 
 @router.post("/picture")
@@ -134,26 +135,26 @@ def picture(body: BoardPictureBody, studio: Studio = Depends(get_studio),
             gallery: GalleryService = Depends(get_gallery)) -> dict:
     """{source, w, h, name} for a picture item. Places nothing: the page saves the board."""
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
-        raise ValueError("choose one picture")
+        raise Invalid("board.picture.choose_one", "choose one picture")
     if body.upload is not None:
         try:
             data = base64.b64decode(body.upload.data, validate=True)
         except (binascii.Error, ValueError):
-            raise ValueError("the dropped file could not be read") from None
+            raise Invalid("board.picture.unreadable", "the dropped file could not be read") from None
         if len(data) > MAX_UPLOAD_BYTES:
-            raise ValueError("that file is too large for the board")
+            raise Invalid("board.picture.too_large", "that file is too large for the board")
         return {**studio.boards.keep_picture(data), "name": Path(body.upload.name).stem[:120]}
     if body.render_id is not None:
         file = Path(studio.generate.image(body.render_id)["file"])  # KeyError: gone
         if media_of(file.name) != "image" or not file.is_file():
-            raise ValueError("that render is no picture")
+            raise Invalid("board.picture.render_not_image", "that render is no picture")
         return {**studio.boards.keep_picture(file.read_bytes()), "name": file.stem[:120]}
     entry = gallery.entry(body.library_id)
     if entry is None:
-        raise KeyError(f"no library entry {body.library_id}")
+        raise Missing("library.missing", "no library entry {id}", id=body.library_id)
     file = Path(entry["file"])
     if media_of(file.name) != "image" or not file.is_file():
-        raise ValueError("that library entry is no picture")
+        raise Invalid("board.picture.library_not_image", "that library entry is no picture")
     w, h = _size(file)
     return {"source": {"kind": "library", "ref": entry["id"]}, "w": w, "h": h, "name": file.stem[:120]}
 

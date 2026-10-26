@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import re
 
+from sprite_workbench.web.errors import Invalid
+
 from .refine_service import _object
 
 MAX_SENTENCE = 600
@@ -42,12 +44,12 @@ def start_from_sentence(completer, sentence: str) -> dict:
     """``{notes: [{title, text}], colours: [hex]}`` for a board started from ``sentence``."""
     sentence = " ".join(sentence.split())
     if not sentence:
-        raise ValueError("write a sentence about the game first")
+        raise Invalid("board.sentence.empty", "write a sentence about the game first")
     if len(sentence) > MAX_SENTENCE:
-        raise ValueError(f"the sentence is longer than {MAX_SENTENCE} characters")
+        raise Invalid("board.sentence.too_long", "the sentence is longer than {max} characters", max=MAX_SENTENCE)
     loaded = _object(completer.complete(build_messages(sentence)))
     if loaded is None:
-        raise ValueError("the writer did not answer with notes; try again, or another model in settings")
+        raise Invalid("board.writer.no_answer", "the writer did not answer with notes; try again, or another model in settings")
     notes = []
     for raw in loaded.get("notes") if isinstance(loaded.get("notes"), list) else []:
         if not isinstance(raw, dict) or not isinstance(raw.get("text"), str) or not raw["text"].strip():
@@ -60,5 +62,5 @@ def start_from_sentence(completer, sentence: str) -> dict:
         if HEX.match(colour) and colour not in colours:
             colours.append(colour)
     if not notes:
-        raise ValueError("the writer wrote no notes; try again, or another model in settings")
+        raise Invalid("board.writer.no_notes", "the writer wrote no notes; try again, or another model in settings")
     return {"notes": notes[:MAX_NOTES], "colours": colours[:MAX_COLOURS]}

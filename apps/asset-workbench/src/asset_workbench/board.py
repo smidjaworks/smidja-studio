@@ -31,6 +31,7 @@ from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
 from . import clock
@@ -257,7 +258,7 @@ class Boards:
         """A board, open or removed; KeyError for one the game never had."""
         state = self.state()
         if board_id not in [b["id"] for b in state["boards"] + state["removed"]]:
-            raise KeyError(f"no board {board_id}")
+            raise Missing("board.missing", "no board {id}", id=board_id)
         return Board(self._file(board_id))
 
     def active(self) -> Board:
@@ -278,7 +279,7 @@ class Boards:
         with self._lock:
             state = self.state()
             if board_id not in [b["id"] for b in state["boards"]]:
-                raise KeyError(f"no board {board_id}")
+                raise Missing("board.missing", "no board {id}", id=board_id)
             state["active"] = board_id
             return self._save(state)
 
@@ -287,7 +288,7 @@ class Boards:
         with self._lock:
             state = self.state()
             if len(state["boards"]) >= MAX_BOARDS:
-                raise ValueError(f"a game holds at most {MAX_BOARDS} boards; remove one first")
+                raise Invalid("board.limit_reached", "a game holds at most {max} boards; remove one first", max=MAX_BOARDS)
             source = self.board(copy_of).read() if copy_of is not None else {"items": [], "edges": []}
             used = [int(r["id"]) for r in state["boards"] + state["removed"]]
             used += [int(p.stem) for p in (state_dir(self.folder) / BOARDS).glob("*.json") if p.stem.isdigit()]
@@ -307,12 +308,12 @@ class Boards:
             state = self.state()
             row = next((b for b in state["boards"] if b["id"] == board_id), None)
             if row is None:
-                raise KeyError(f"no board {board_id}")
+                raise Missing("board.missing", "no board {id}", id=board_id)
             name = name.strip()[:MAX_NAME]
             if not name:
-                raise ValueError("a board needs a name")
+                raise Invalid("board.no_name", "a board needs a name")
             if any(b["name"] == name for b in state["boards"] if b["id"] != board_id):
-                raise ValueError(f"there is a board {name} already")
+                raise Invalid("board.name_taken", "there is a board {name} already", name=name)
             row["name"] = name
             return self._save(state)
 
@@ -322,9 +323,9 @@ class Boards:
             state = self.state()
             ids = [b["id"] for b in state["boards"]]
             if board_id not in ids:
-                raise KeyError(f"no board {board_id}")
+                raise Missing("board.missing", "no board {id}", id=board_id)
             if len(ids) == 1:
-                raise ValueError("the last board cannot be removed")
+                raise Invalid("board.last", "the last board cannot be removed")
             at = ids.index(board_id)
             row = state["boards"].pop(at)
             state["removed"].insert(0, {**row, "removed_at": clock.now()})
@@ -340,9 +341,9 @@ class Boards:
             state = self.state()
             row = next((r for r in state["removed"] if r["id"] == board_id), None)
             if row is None:
-                raise KeyError(f"no removed board {board_id}")
+                raise Missing("board.not_removed", "no removed board {id}", id=board_id)
             if len(state["boards"]) >= MAX_BOARDS:
-                raise ValueError(f"a game holds at most {MAX_BOARDS} boards; remove one first")
+                raise Invalid("board.limit_reached", "a game holds at most {max} boards; remove one first", max=MAX_BOARDS)
             state["removed"].remove(row)
             names = {b["name"] for b in state["boards"]}
             state["boards"].append({"id": board_id, "name": _free_name(row.get("name") or f"board {board_id}", names)})
@@ -366,7 +367,7 @@ class Boards:
             with Image.open(BytesIO(data)) as img:
                 w, h, fmt = img.width, img.height, (img.format or "PNG").lower()
         except (UnidentifiedImageError, OSError):
-            raise ValueError("that is no picture") from None
+            raise Invalid("board.picture.not_image", "that is no picture") from None
         ext = {"jpeg": "jpg", "png": "png", "webp": "webp", "gif": "gif"}.get(fmt)
         self.pictures.mkdir(parents=True, exist_ok=True)
         name = f"{secrets.token_hex(6)}.{ext or 'png'}"
@@ -381,7 +382,7 @@ class Boards:
         """A board file by its name. KeyError when there is none."""
         path = self.pictures / name
         if not FILE_NAME.match(name) or not path.is_file():
-            raise KeyError(f"no board picture {name}")
+            raise Missing("board.picture.missing", "no board picture {name}", name=name)
         return path
 
     def unused_pictures(self) -> list[Path]:
