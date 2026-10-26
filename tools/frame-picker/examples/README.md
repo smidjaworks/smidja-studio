@@ -118,7 +118,7 @@ count on anything that does not move at a constant rate.
 ## 5. Picking by hand
 
 Picking by hand is a page rather than a command: import this folder into
-[asset-workbench](../../../../apps/asset-workbench/README.md) as a frame set and its pick
+[asset-workbench](../../../apps/asset-workbench/README.md) as a frame set and its pick
 step (sprite-workbench's pick page) shows the same thumbnails, the same runs
 and the same suggestions. Keeping frames 0, 2, 3 and 15 there takes the two
 mid-move moments and the last of the still stretch where example 2 took the
