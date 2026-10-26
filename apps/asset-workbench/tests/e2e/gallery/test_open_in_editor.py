@@ -131,16 +131,17 @@ def test_settings_lists_what_was_found_and_a_detect_picks_up_a_later_install(wor
     workbench.editors.service.scan()
     _gallery(workbench, page)
     dialog = _programs_tab(page)
-    rows = dialog.locator(".editor-row")
+    rows = dialog.locator(".prog-row")
     expect(rows).to_have_count(6)
     expect(rows.nth(0)).to_contain_text("Aseprite")
-    expect(rows.nth(0)).to_contain_text("found")
+    expect(rows.nth(0).get_by_role("checkbox")).to_have_count(1)  # found: a switch for offering it
     expect(rows.nth(2)).to_contain_text("Photoshop")
     expect(rows.nth(2)).to_contain_text("not found")
 
     workbench.editors.found["photoshop"] = workbench.editors.programs / "Photoshop.exe"
     # Detecting one program looks for that one only.
-    dialog.get_by_role("button", name="detect Photoshop").click()
+    dialog.get_by_role("button", name="more for Photoshop").click()
+    page.get_by_role("menuitem", name="detect again").click()
 
     expect(page.get_by_text("Photoshop: found")).to_be_visible()
     expect(rows.nth(2)).not_to_contain_text("not found")
@@ -152,10 +153,11 @@ def test_a_detect_that_finds_nothing_says_the_program_is_still_not_there(workben
     _gallery(workbench, page)
     dialog = _programs_tab(page)
 
-    dialog.get_by_role("button", name="detect Photoshop").click()
+    dialog.get_by_role("button", name="more for Photoshop").click()
+    page.get_by_role("menuitem", name="detect again").click()
 
     expect(page.get_by_text("Photoshop: not found")).to_be_visible()
-    expect(dialog.locator(".editor-row").nth(2)).to_contain_text("still not in the usual places")
+    expect(dialog.locator(".prog-row").nth(2)).to_contain_text("still not in the usual places")
 
 
 def test_a_path_typed_for_a_missing_editor_makes_it_available(workbench, page):
@@ -164,10 +166,12 @@ def test_a_path_typed_for_a_missing_editor_makes_it_available(workbench, page):
     _gallery(workbench, page)
     dialog = _programs_tab(page)
 
+    dialog.get_by_role("button", name="more for Photoshop").click()
+    page.get_by_role("menuitem", name="choose its program…").click()
     dialog.get_by_label("Photoshop program path").fill(str(workbench.editors.programs / "Photoshop.exe"))
-    dialog.locator("form.editor-set", has=page.get_by_label("Photoshop program path")).get_by_role("button", name="use").click()
+    dialog.get_by_role("button", name="use this program").click()
 
-    expect(dialog.locator(".editor-row").nth(2)).not_to_contain_text("not found")
+    expect(dialog.locator(".prog-row").nth(2)).not_to_contain_text("not found")
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
     _open_in(page.locator(".gallery-tile").first).click()
     expect(page.get_by_role("menuitem", name="Photoshop")).to_be_visible()
@@ -178,7 +182,7 @@ def test_an_editor_switched_off_in_settings_leaves_the_list(workbench, page):
     dialog = _programs_tab(page)
     # Clip Studio Paint was not found, so only Aseprite and Photoshop have a switch.
     dialog.locator("label.switch").nth(1).click()
-    expect(dialog.get_by_role("checkbox", name="show").nth(1)).not_to_be_checked()
+    expect(dialog.get_by_role("checkbox", name="offer Photoshop in the open-in menus")).not_to_be_checked()
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
 
     # Only Aseprite is left, so the icon opens it straight away.

@@ -891,28 +891,117 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .cmdk-scope { margin-left: auto; color: var(--text-tertiary); font-size: 11px; text-align: right; }
 .confirm-dialog { width: min(400px, 90vw); }
 
-/* The LLM connection test: a tonal button with a result line below it, the
-   line recolored per outcome through the accent + its -bg companion token. */
-.test { margin-top: 12px; padding: 10px 12px; background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 9px; }
-.test-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.test-row .btn.small { gap: 6px; }
-/* The API key and its own buttons on one line: the key is kept only by "store key". */
-.key-row { display: flex; align-items: center; gap: 8px; }
-.key-row input { flex: 1; min-width: 0; }
-.key-row .btn { flex: none; }
-.test-hint { color: var(--text-tertiary); font-size: 11px; }
-.test-result { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 12px; line-height: 1.45; border: 1px solid var(--border-subtle); color: var(--text-body); }
-.test-result .ico { flex: none; margin-top: 1px; }
-.test-result .test-meta { color: var(--text-tertiary); font-family: var(--font-mono); font-size: 11px; }
-.test-result .test-err { word-break: break-word; }
-.test-result .test-hint-line { display: block; margin-top: 2px; color: var(--text-secondary); }
-.test-result.ok { background: var(--accent-ok-bg); border-color: var(--accent-ok); }
-.test-result.ok .ico { color: var(--accent-ok); }
-.test-result.err { background: var(--accent-danger-bg); border-color: var(--accent-danger); }
-.test-result.err .ico { color: var(--accent-danger); }
-.test-result.run { background: var(--accent-info-bg); border-color: var(--accent-info); }
-.test-spinner { flex: none; width: 14px; height: 14px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--accent-info-bg); border-top-color: var(--accent-info); animation: test-spin .7s linear infinite; }
-@keyframes test-spin { to { transform: rotate(360deg); } }
+/* Settings (panels/settings.js, canvas "Settings redesign" 2026-10-26, 1B″): a side list of
+   sections with a search at its top, the section's page beside it, scrolling on its own. */
+.dialog.settings .dialog-footer { align-items: center; }
+.dialog.settings .dialog-footer .hint { font-size: 12px; }
+.settings-main { flex: 1; min-height: 0; display: flex; }
+.settings-nav { width: 208px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 10px;
+  background: var(--bg-bar); border-right: 1px solid var(--border-subtle); overflow-y: auto; }
+.settings-search { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; color: var(--text-tertiary);
+  background: var(--bg-input); border: 1px solid var(--border-input); border-radius: var(--radius-sm); }
+.settings-search:focus-within { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.settings-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; font-size: 12.5px; }
+.settings-search input:focus-visible { outline: none; }
+.settings-search kbd { font: 10.5px var(--font-mono); padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px; }
+/* The side list is a vertical Tabs: a group head, then its sections, the one open lit. */
+.tabstrip.vertical { flex-direction: column; gap: 2px; padding: 0; border-bottom: 0; overflow: visible; }
+.tabstrip.vertical .tabstrip-head { padding: 8px 10px 4px; color: var(--text-tertiary); font-size: 10.5px; font-weight: 600;
+  letter-spacing: .07em; text-transform: uppercase; }
+.tabstrip.vertical .tabstrip-tab { display: flex; align-items: center; height: 32px; padding: 0 10px; border: 0;
+  border-radius: var(--radius-sm); text-align: left; }
+.tabstrip.vertical .tabstrip-tab:hover { background: var(--bg-panel-raised); }
+.tabstrip.vertical .tabstrip-tab.on { background: var(--bg-panel-hover); }
+.settings-nav.searching .tabstrip-tab.on { background: none; }
+.set-nav-it { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.set-nav-it svg { color: var(--text-tertiary); }
+.tabstrip-tab.on .set-nav-it svg { color: var(--accent-brand); }
+.settings-nav.searching .tabstrip-tab.on .set-nav-it svg { color: var(--text-tertiary); }
+.set-nav-it.dim { opacity: .4; }
+.set-nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.set-nav-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); }
+.set-nav-dot.ok { background: var(--accent-ok); }
+.set-nav-dot.err { background: var(--accent-danger); }
+.set-nav-dot.testing { background: var(--accent-info); }
+.set-nav-hits { padding: 0 6px; border-radius: 8px; font: 600 10.5px var(--font-mono); color: var(--accent-info); background: var(--accent-info-bg); }
+.settings-page { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 22px; overflow-y: auto; }
+/* A section's head: its icon in a tile, its name over what it is for, its tools at the right. */
+.set-head { display: flex; align-items: center; gap: 12px; }
+.set-head-icon { width: 36px; height: 36px; flex: none; display: flex; align-items: center; justify-content: center;
+  color: var(--accent-brand); background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+.set-head-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.set-head-words h3 { margin: 0; font-size: 16px; line-height: 1.3; }
+.set-head-words span { color: var(--text-tertiary); font-size: 12px; }
+.set-head-tools { display: flex; align-items: center; gap: 8px; }
+.set-found-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.set-found-head h3 { margin: 0; font-size: 14px; }
+.set-found-head span { color: var(--text-tertiary); font-size: 12px; }
+.set-problem { margin: 0; padding: 8px 10px; font-size: 12px; color: var(--text-body); background: var(--accent-danger-bg);
+  border: 1px solid var(--accent-danger); border-radius: var(--radius-sm); }
+.set-problem span { display: block; margin-top: 2px; color: var(--text-secondary); }
+.set-foot { margin: auto 0 0; color: var(--text-tertiary); font-size: 12px; }
+.set-quiet { color: var(--text-tertiary); font-size: 12px; }
+/* SettingRow (ui/setting_row.js) in a SettingGroup: name and hint left, the control right. */
+.set-group { padding: 0 14px; background: var(--bg-bar); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 16px; align-items: center; padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle); }
+.set-row:last-child { border-bottom: 0; }
+.set-row.wide { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+.set-row-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-row-crumb { color: var(--text-tertiary); font-size: 11px; }
+.set-row-name { color: var(--text-primary); }
+.set-row-hint { color: var(--text-tertiary); font-size: 12px; }
+.set-row-control { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.set-row-control > .dd, .set-row-control > input { flex: 1; min-width: 0; }
+.set-row.wide .set-row-control { flex-direction: column; align-items: stretch; }
+.set-row-error { grid-column: 1 / -1; margin: 6px 0 0; color: var(--accent-danger); font-size: 12px; }
+/* A field with its connection's state at its end (the ComfyUI host, board 2B). */
+.set-input-end { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding-right: 10px;
+  background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.set-input-end:hover { border-color: var(--border-input); }
+.set-input-end:focus-within { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.set-input-end input { flex: 1; min-width: 0; border: 0; background: none; }
+.set-input-end input:focus-visible { outline: none; }
+.conn { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.conn-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.conn.ok { color: var(--accent-ok); }
+.conn.err { color: var(--accent-danger); }
+.conn.run { color: var(--accent-info); }
+.conn.run .conn-dot { animation: conn-pulse 1s ease-in-out infinite; }
+.conn-meta { color: var(--text-tertiary); font: 11px var(--font-mono); }
+.conn.pill { height: 24px; padding: 0 10px; border: 1px solid currentColor; border-radius: 12px; }
+.conn.pill.ok { background: var(--accent-ok-bg); }
+.conn.pill.err { background: var(--accent-danger-bg); }
+.conn.pill.run { background: var(--accent-info-bg); }
+@keyframes conn-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .conn.run .conn-dot { animation: none; } }
+.set-stored { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 1px solid var(--accent-ok);
+  border-radius: 12px; color: var(--accent-ok); background: var(--accent-ok-bg); font-size: 12px; }
+.set-folder-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.folder-field .browse-list.set-browse { max-height: 200px; }
+/* The LLM's providers, three to a row (OptionCards columns). */
+.opt-cards.grid { display: grid; gap: 6px; }
+.set-providers .opt-card { min-height: 0; padding: 7px 10px; }
+/* The themes as cards with a small window each (4B), and dark mode beside them as a switch. */
+.set-themes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
+.opt-card.art { flex-wrap: wrap; }
+.opt-art { flex: 0 0 100%; display: block; }
+.set-dark .opt-art { flex: none; }
+.set-dark { display: flex; flex-direction: column; gap: 10px; padding: 9px 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); }
+.set-dark.on { border-style: solid; border-color: var(--accent-info); }
+/* A theme's preview in its own colours: data here, since they are what the theme is. */
+.theme-art { display: flex; flex-direction: column; height: 76px; border-radius: var(--radius-sm); overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, .25); background: var(--ta-panel); }
+.ta-bar { height: 12px; background: var(--ta-bar); border-bottom: 1px solid var(--ta-line); }
+.ta-main { flex: 1; display: flex; }
+.ta-rail { width: 16px; background: var(--ta-app); }
+.ta-tiles { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 8px; align-content: start; }
+.ta-tiles span { height: 20px; border-radius: 3px; background: var(--ta-raised); }
+.ta-tiles span.on { box-shadow: 0 0 0 1.5px var(--ta-info) inset; }
+.ta-accent { align-self: flex-end; width: 36px; height: 7px; margin: 0 8px 8px 0; border-radius: 3px; background: var(--ta-brand); }
+.theme-art.dusk { --ta-app: #2a2226; --ta-bar: #2f262a; --ta-panel: #33292d; --ta-raised: #3d3135; --ta-line: #3a2f33; --ta-info: #7a9cf5; --ta-brand: #f08a4b; }
+.theme-art.light { --ta-app: #f4f4f2; --ta-bar: #ffffff; --ta-panel: #ffffff; --ta-raised: #eceeec; --ta-line: #d4d5d2; --ta-info: #2f7de0; --ta-brand: #e2793f; }
+.theme-art.dark { --ta-app: #14161a; --ta-bar: #181a1f; --ta-panel: #1b1e24; --ta-raised: #20232a; --ta-line: #24262c; --ta-info: #3a6ff0; --ta-brand: #e2793f; }
 
 /* Toasts (ui/banner.js): what was done and what went wrong, dropping from under the title
    bar in the middle, newest last. Above dialogs, so an error from one is seen. */
@@ -2946,27 +3035,24 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .track-knobs .knob-readout .switch { align-self: flex-start; }
 @media (max-width: 760px) { .track-knobs .knob.wide { grid-column: auto; } }
 
-/* Open in another program (shared/open_in.js): the tile's icon, and the settings' Editors rows. */
+/* Open in another program (shared/open_in.js): the tile's icon. */
 .open-in, .item-menu { display: inline-flex; flex: none; }
 .gallery-tile .cell-open, .cell .cell-open { position: absolute; top: 4px; right: 4px; z-index: 2; opacity: 0; transition: opacity .12s; }
 .cell:hover .cell-open, .cell:focus-within .cell-open, .cell .cell-open:has(.open) { opacity: 1; }
 .cell .cell-open .icon-btn { background: var(--bg-bar); border: 1px solid var(--border-strong); color: var(--text-body); padding: 3px; }
 
-.editors-note { margin: 0 0 8px; }
-.editor-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 8px;
-  background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
-.editor-row.missing { background: none; border-style: dashed; }
-.editor-row .dd-mark { width: 24px; height: 24px; }
-.editor-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.editor-name { color: var(--text-primary); }
-.editor-row.missing .editor-name { color: var(--text-secondary); }
-.editor-path { font: 11px var(--font-mono); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-state { margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; background: var(--accent-ok-bg); color: var(--accent-ok); }
-.editor-row.missing .editor-state { background: none; color: var(--text-tertiary); padding: 0; }
-.editor-head { display: flex; align-items: center; gap: 6px; }
-.editor-find { margin-left: auto; }
-.editor-set { display: flex; gap: 6px; flex: 1; min-width: 0; }
-.editor-set input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12px; }
+/* Settings › programs (panels/editors.js, 5B): one table, a menu per row; missing ones quieter. */
+.prog-table { padding: 0 12px; }
+.prog-row { display: grid; grid-template-columns: 24px 140px minmax(0, 1fr) 36px 28px; gap: 12px; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid var(--border-subtle); }
+.prog-table > :last-child { border-bottom: 0; }
+.prog-row .dd-mark { width: 24px; height: 24px; }
+.prog-name { color: var(--text-primary); }
+.prog-row.missing .prog-name { color: var(--text-secondary); }
+.prog-row.missing .dd-mark { opacity: .6; }
+.prog-path { font: 11px var(--font-mono); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prog-path.missing { font: 12px var(--font-ui); }
+.prog-choose { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 10px 36px; border-bottom: 1px solid var(--border-subtle); }
 
 /* ComfyUI's state: the title bar's mark, and the warning a rendering step shows while it does not answer. */
 /* The mark is a quiet menu trigger like the bar's other buttons; only "offline" takes colour. */

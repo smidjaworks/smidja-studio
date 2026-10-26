@@ -24,7 +24,7 @@ import { IconCheck, IconChevronDown, IconClock, IconGear, IconLayers, IconMoon, 
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { LogDock, useLogErrors } from "./panels/log.js";
-import { Settings, TABS as SETTINGS_TABS } from "./panels/settings.js";
+import { Settings, TABS as SETTINGS_TABS, sectionName } from "./panels/settings.js";
 import { CommandPalette } from "./panels/command.js";
 import { OpenDialog } from "./stages/open.js";
 import { Landing } from "./stages/landing.js";
@@ -798,7 +798,7 @@ function App() {
     ...(showLog ? [{ id: "log", label: logOpen ? t("close the log") : t("open the log"), detail: t("title bar"), run: () => setLogOpen(!logOpen) }] : []),
   ]);
   useCommands(t("settings"), SETTINGS_TABS.map((id) => ({
-    id, label: t("settings › {tab}", { tab: tw(id) }), detail: tw(SETTINGS_NAMES[id] || id),
+    id, label: t("settings › {tab}", { tab: sectionName(id) }), detail: tw(SETTINGS_NAMES[id] || id),
     run: () => { setSettingsTab(id); setShowSettings(true); },
   })));
 

@@ -3,8 +3,8 @@ get:
   - Files
   summary: List a folder on the server
   description: >-
-    For the folder pickers: subfolders, plus workflow files or videos when `pick` asks for
-    them.
+    For the folder pickers: subfolders, plus workflow files, videos or programs when `pick`
+    asks for them.
   operationId: browseFolder
   parameters:
   - name: path
@@ -18,13 +18,14 @@ get:
   - name: pick
     in: query
     required: false
-    description: 'Which files to list beside the folders: none, `.json` workflows, or videos.'
+    description: 'Which files to list beside the folders: none, `.json` workflows, videos, or programs (`.exe`).'
     schema:
       type: string
       enum:
       - folder
       - workflow
       - video
+      - program
       default: folder
   responses:
     '200':

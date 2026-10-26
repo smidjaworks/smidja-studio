@@ -24,6 +24,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Settings is a side list with a search** (settings redesign canvas 2026-10-26): sections
+  under *services* and *workbench*, each setting one row (name, hint, control, saved ✓;
+  `SettingRow` in `ui/setting_row.js`), and a search that finds settings in every section and
+  shows them, live, where they can be changed. The ComfyUI host says at its end whether it
+  answered; the workflow and library folders are picked through the shared folder field;
+  LLM providers are cards that say whether they need a key, and a stored key is a pill with
+  *replace…* and *remove…*; themes are swatch cards beside a dark-mode switch; programs are one
+  table with a ⋯ menu per row, a program chosen through the folder field (`/browse` gains
+  `pick=program`, API 8.1.0). `Tabs` gains `vertical` and heads, `OptionCards` `columns` and
+  `art`.
 - **Empty and loading look the same everywhere**, in six kinds: a page with nothing, a section
   with nothing (now with its icon), a slot that keeps its picture's size (a dashed box with the
   icon of what goes in), *needs something first* (a warn-tinted note whose button goes to the

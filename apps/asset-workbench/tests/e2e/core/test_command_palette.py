@@ -72,11 +72,11 @@ def test_settings_open_on_the_tab_asked_for_and_escape_closes_the_palette(bare_w
     expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
     page.keyboard.press("Control+k")
     box = palette(page)
-    box.get_by_label("search everything").fill(">settings › llm")
+    box.get_by_label("search everything").fill(">settings › LLM")
     page.keyboard.press("Enter")
     settings = page.get_by_role("dialog", name="settings")
     expect(settings).to_be_visible()
-    expect(settings.get_by_role("tab", name="llm")).to_have_attribute("aria-selected", "true")
+    expect(settings.get_by_role("tab", name="LLM")).to_have_attribute("aria-selected", "true")
 
     page.keyboard.press("Escape")
     page.keyboard.press("Control+k")
