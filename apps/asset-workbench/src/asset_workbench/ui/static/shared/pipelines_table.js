@@ -13,7 +13,7 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented, SelectBox } from "../ui/components.js";
 import { IconImage, IconPlus } from "../ui/icons.js";
-import { FolderBrowser, useFolder } from "./folder_browser.js";
+import { FolderField, useFolder } from "./folder_browser.js";
 import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf } from "./pipeline_kind.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import { EmptyState, Loading } from "../ui/empty.js";
@@ -154,7 +154,7 @@ export function PipelinesTab({ current, onCleared, onChanged }) {
         <${IconPlus} size="sm" /> ${importing ? "cancel import" : "import workflow…"}</button>
     </div>
     ${importing && html`<div class="pipes-import">
-      <${FolderBrowser} folder=${folder} fileIcon=${IconImage} onFile=${importFile} empty="no subfolders or workflows here" />
+      <${FolderField} folder=${folder} open fileIcon=${IconImage} onFile=${importFile} empty="no subfolders or workflows here" />
     </div>`}
     ${rows.length === 0
       ? html`<${EmptyState} inline>No ${only === "all" ? "" : only + " "}pipelines yet: import a ComfyUI workflow.<//>`

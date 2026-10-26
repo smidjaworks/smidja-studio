@@ -16,7 +16,8 @@ import { useAction } from "../ui/action.js";
 import { Segmented, Switch } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Loading } from "../ui/empty.js";
-import { FolderField, conflictChoices } from "../shared/exportdialog.js";
+import { conflictChoices } from "../shared/exportdialog.js";
+import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { errorText } from "../lib/i18n.js";
 
 const STATES = { new: ["new", "info"], update: ["update", "info"], unchanged: ["unchanged", ""], changed: ["changed in Godot", "warn"] };
@@ -27,6 +28,7 @@ export const exportFolder = (level) => level.export.folder || pref("export.game"
 
 export function LevelExportDialog({ areaId, level, onExport, onClose }) {
   const [folder, setFolder] = useState(() => exportFolder(level));
+  const where = useFolder("folder", { value: folder, onChange: setFolder });
   const [plan, setPlan] = useState(null);
   const [problem, setProblem] = useState("");
   const [conflicts, setConflicts] = useState("keep");
@@ -60,7 +62,7 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }) {
       title=${html`export to Godot <span class="hint">the level as a scene, with what it uses, written into the game's folder</span>`} />
     <div class="dialog-body game-body">
       <div class="game-side">
-        <${FolderField} label="game folder" value=${folder} onChange=${setFolder}
+        <${FolderField} folder=${where} label="game folder"
           hint="A Godot 4.3 or newer project: the folder holding project.godot." />
         ${problem ? html`<p class="hint warn">${problem}</p>` : plan && html`<p class="hint">the scene: <span class="mono">${plan.scene}</span></p>`}
         <span class="cap">live link</span>

@@ -961,6 +961,12 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 }
 .browse-list button:hover { background: var(--bg-panel-raised); color: var(--text-primary); }
 .browse-list button.selected { background: var(--bg-panel-raised); color: var(--accent-brand); }
+/* FolderField: the path and browse…, the list under it with up as its first row (board 2 A). */
+.folder-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.folder-field .browse-list { border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 4px; max-height: 260px; }
+.folder-field .browse-up button { color: var(--text-tertiary); }
+.folder-field .browse-up button:disabled { opacity: .4; cursor: default; background: none; }
+.folder-field .browse-none { padding: 6px 8px; }
 
 /* The pipeline picker: presets as selectable rows, each wearing its type icon. */
 .preset-list { display: flex; flex-direction: column; gap: 6px; }
@@ -1599,10 +1605,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .src-path { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .src-what { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .src-more { align-self: flex-start; }
-.src-add { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.src-add .import-list { max-height: 260px; overflow: auto; }
-.src-add-foot { display: flex; align-items: center; gap: 8px; }
-.src-add-foot .open-path { flex: 1; min-width: 0; }
+.src-add-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .merge-grid { display: flex; flex-direction: column; gap: 8px; }
 .merge-head, .merge-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.4fr); gap: 12px; align-items: center; }
 .merge-head { padding: 0 14px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
@@ -2206,8 +2209,6 @@ video.lbx-img { background: #000; }
 .opt-text span { color: var(--text-secondary); font-size: 11.5px; line-height: 1.45; }
 .opt-dot { width: 16px; height: 16px; flex: none; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--border-input); box-sizing: border-box; }
 .opt-card.on .opt-dot { border: 5px solid var(--accent-info); }
-.exp-folder { display: flex; flex-direction: column; gap: 6px; }
-.exp-browse { border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 8px; max-height: 220px; overflow-y: auto; }
 .scope { margin-bottom: 6px; }
 
 /* The prompt library drawer: saved prompts to insert into the batch, over the stage's right edge. */

@@ -14,7 +14,8 @@ import { html } from "../../lib/html.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, Segmented, TextField } from "../../ui/components.js";
-import { FolderField, conflictChoices } from "../../shared/exportdialog.js";
+import { conflictChoices } from "../../shared/exportdialog.js";
+import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
@@ -39,6 +40,7 @@ export function GameExport({ onClose }) {
   const [conflicts, setConflicts] = useState("keep");
   const { busy, run } = useAction();
   const set = (patch) => setOpts({ ...opts, ...patch });
+  const where = useFolder("folder", { value: opts.folder, onChange: (folder) => set({ folder }) });
   // A remembered `replace` from before the conflict choice is not sent.
   const { replace: _replace, ...kept } = opts;
   const body = { ...kept, folder: opts.folder.trim(), pattern: opts.pattern.trim() };
@@ -83,7 +85,7 @@ export function GameExport({ onClose }) {
       <div class="game-side">
         <span class="cap">where</span>
         <${Segmented} wide label="engine" value=${opts.engine} options=${ENGINES} onChange=${(engine) => set({ engine })} />
-        <${FolderField} label="game folder" value=${opts.folder} onChange=${(folder) => set({ folder })}
+        <${FolderField} folder=${where} label="game folder"
           hint="The game's folder, already there. Nothing outside it is written." />
         <${TextField} label="id pattern" value=${opts.pattern} placeholder="{character}/{animation}_{direction}"
           onInput=${(e) => set({ pattern: e.currentTarget.value })} />
