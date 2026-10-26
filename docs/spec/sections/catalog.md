@@ -152,19 +152,20 @@ added.
 ## Routes
 `web/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
 sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `export`, `export/game[/plan]`,
-`dump`, `restore`; a `save` and `remove` per kind: anim-types, templates, characters (and
-`from-images`), requirements, animations (and `assign`), scenes, areas, layer-presets, tag-rules, backgrounds,
-asset-types, assets). Bodies are in `catalog/models.py`.
+`dump`, `restore`, `sheet-animations`; a `save` and `remove` per kind: anim-types (and `reorder`),
+templates, characters (and `from-images`), animations (and `assign`), scenes, areas, layer-presets
+(and `apply`), tag-rules (and `apply`), backgrounds, asset-types, assets; `requirements/set` and
+`apply-template`). Bodies are in `catalog/models.py`.
 
 ## Code map
 - `static/stages/catalog/*`, `static/shared/catalog_status.js` (statuses, rings, pips, roles, layer types)
 - `static/stages/catalog/fields.js`: what every form is made of (captioned field, status, priority,
   notes, tags, the red-text *remove…* (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.js`
   `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
-- `catalog/` (`db/`, `repository/`, `coverage.py`, `export.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
-  `models.py`, `migrations/`)
-- `services/{catalog_service,catalog_database,catalog_links,character_sizes,character_use,
-  game_export}.py`
+- `catalog/` (`db/`, `repository/`, `coverage.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
+  `library_query.py`, `models.py`, `migrations/`)
+- `services/{catalog_service,catalog_database,catalog_links,catalog_assign,character_sizes,
+  character_use}.py`; `exports/{game,handoff}.py` (the game export and the hand-off)
 - `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.js`
   (an `edit` render followed by a key, and its tiles)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`); the game export's are

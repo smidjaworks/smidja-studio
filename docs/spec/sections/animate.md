@@ -64,7 +64,8 @@ too), `animate/save` (`{name, previous, knobs}`), `animate/remove` (`{name}`),
   animate needs a saved sheet ("pack first"); many animations per sheet.
 - D built: compose rides one of the sheet's animations, and any saved sheet's animation is a
   layer source (see [compose](compose.md)).
-- Open: E (a catalog slot points at sheet + animation name; the assign dialog picks the
-  animation; game export of every animation per sheet).
+- E built: a catalog slot points at a sheet and one of its animations (`anim_name`, revision
+  0014), the assign dialog picks the animation, and the game export plays it (see
+  [catalog](catalog.md)). Open: exporting every animation of a sheet, not only the slot's.
 - Attaching one sprite to another lives in [compose](compose.md); compose borrows the plan and
   encoder, and the timing knobs only when the sheet has no animation yet.
