@@ -19,6 +19,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
+from sprite_workbench.web.errors import Invalid
 from workbench_events import Grouped, Likeness
 
 from ...services import looks
@@ -104,7 +105,7 @@ def _answer(saved: dict, changed: list[dict], untagged: list[str]) -> dict:
 def _ids(raw: list[str], minimum: int = MIN_FRAMES) -> list[str]:
     ids = list(dict.fromkeys(raw))  # in the order given, each once
     if not minimum <= len(ids) <= MAX_FRAMES:
-        raise ValueError(f"check between {minimum} and {MAX_FRAMES} images at a time")
+        raise Invalid("looks.count", "check between {low} and {high} images at a time", low=minimum, high=MAX_FRAMES)
     return ids
 
 
@@ -199,7 +200,7 @@ def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) ->
     filed = {i for g, no in zip(groups, is_unplaced) if not no for i in g["ids"]}
     ids = [i for i in dict.fromkeys(body.ids) if i not in filed]
     if not ids:
-        raise ValueError("these renders are all in a look already")
+        raise Invalid("looks.all_placed", "these renders are all in a look already")
     ids = _ids(ids, minimum=1)
     # The unplaced group is not a character, so it is not offered as a look to file under.
     offered = [at for at, no in enumerate(is_unplaced) if not no]
@@ -237,7 +238,7 @@ def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) ->
 def _saved(studio: Studio) -> dict:
     found = looks.read(studio.folder, _held(studio))
     if found is None:
-        raise ValueError("nothing is grouped by look yet")
+        raise Invalid("looks.nothing_grouped", "nothing is grouped by look yet")
     return found
 
 

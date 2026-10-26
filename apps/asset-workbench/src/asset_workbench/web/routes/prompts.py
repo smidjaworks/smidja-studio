@@ -7,9 +7,9 @@ import json
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, model_validator
-from sprite_workbench.web.errors import error_of
+from sprite_workbench.web.errors import Invalid, Missing, error_of
 from workbench_events import Prompts
 
 from ...services import prompt_chat
@@ -251,7 +251,7 @@ def _still_prompt(image: dict, describe: DescribeService, comfy: ComfyService,
     try:
         chosen, graph = describe_pipeline(comfy, settings, studio, None)
     except ValueError as e:
-        raise ValueError(f"a picture you chose has no prompt, and it cannot be described: {e}") from None
+        raise Invalid("clip.undescribable", "a picture you chose has no prompt, and it cannot be described: {reason}", reason=str(e)) from None
     show(at, label="describing the picture")
     file = Path(image["file"])
     result = describe.describe(
@@ -260,7 +260,7 @@ def _still_prompt(image: dict, describe: DescribeService, comfy: ComfyService,
     )
     text = " ".join(item["text"] for item in result["items"]).strip()
     if not text:
-        raise ValueError(f"{chosen['name']} described a picture you chose with nothing; try again")
+        raise Invalid("clip.described_nothing", "{name} described a picture you chose with nothing; try again", name=chosen["name"])
     return text
 
 
@@ -286,13 +286,13 @@ def from_sources(
             try:
                 file = resolve_reference(studio.folder, render_id[4:])
             except KeyError:
-                raise FileNotFoundError("a picture you chose is no longer stored in the project") from None
+                raise Missing("clip.picture_not_stored", "a picture you chose is no longer stored in the project") from None
             images.append({"id": render_id, "prompt": "", "file": str(file)})
             continue
         try:
             images.append(studio.generate.picture(render_id, "a clip starts from a picture"))
         except KeyError:
-            raise HTTPException(status_code=404, detail="a render you chose is no longer held") from None
+            raise Missing("clip.render_gone", "a render you chose is no longer held") from None
     labels = {p["prompt"]: p["label"] for p in studio.prompts.prompts}
     completer = llm.completer()
     job = board.job(watch, "writing clip prompts", total=len(images))

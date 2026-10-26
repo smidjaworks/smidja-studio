@@ -261,6 +261,72 @@ ErrorCode:
     - source.game_folder
     - project.none_open
     - frameset.none_open
+    - describe.pipeline_gone
+    - describe.no_pipeline
+    - describe.pipeline_unfit
+    - describe.preset_missing
+    - describe.choose_one
+    - board.picture.gone
+    - describe.too_large
+    - render.gone
+    - describe.not_a_picture
+    - refine.lines_too_many
+    - refine.line_malformed
+    - refine.line_too_long
+    - refine.no_target
+    - refine.target_too_long
+    - refine.no_prompt
+    - prompt.too_long
+    - refine.seen_too_many
+    - refine.nothing_described
+    - refine.keep_too_long
+    - prompt.rules_too_long
+    - writer.empty_answer
+    - likeness.count
+    - likeness.lines_too_many
+    - likeness.line_malformed
+    - likeness.line_too_long
+    - likeness.nothing_described
+    - writer.bad_format
+    - likeness.mostly_odd
+    - looks.writer_grouped_none
+    - looks.none_yet
+    - looks.writer_placed_none
+    - refine.loop_running
+    - refine.rounds_range
+    - refine.prompt_busy
+    - refine.already_running
+    - refine.nothing_to_resume
+    - refine.loop_running_wait
+    - refine.no_round
+    - refine.render_empty
+    - chat.no_prompt
+    - chat.no_ask
+    - chat.ask_too_long
+    - chat.thread_full
+    - chat.turn_malformed
+    - chat.turn_too_long
+    - clip.undescribable
+    - clip.described_nothing
+    - clip.picture_not_stored
+    - clip.render_gone
+    - describe.no_question
+    - describe.question_too_long
+    - describe.shape_unknown
+    - describe.preset_no_name
+    - describe.preset_name_too_long
+    - describe.detail_unknown
+    - describe.temperature_range
+    - looks.tag_blank
+    - looks.no_group
+    - looks.merge_same
+    - looks.tag_taken
+    - looks.count
+    - looks.all_placed
+    - looks.nothing_grouped
+    - describe.no_pipeline_set
+    - prompts.nothing_to_save
+    - llm.no_model_set
 
 SubError:
   type: object

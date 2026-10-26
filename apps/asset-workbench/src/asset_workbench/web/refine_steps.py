@@ -8,6 +8,8 @@ step's board job is opened under the id the runner hands it, which the page foll
 
 from __future__ import annotations
 
+from sprite_workbench.web.errors import Invalid
+
 from ..services.refine_runner import FALLBACK_QUESTION
 from .deps import bind_renders
 from .routes.describe import DescribeBody, Upload, _chosen, describe_picture
@@ -27,7 +29,7 @@ class RefineSteps:
     def question(self, studio) -> str:
         """The question every picture is asked: the "All details" preset."""
         if _chosen(self.state.comfy, self.state.settings, studio, None) is None:
-            raise ValueError("no describe pipeline is set up; add one in settings, or use the bundled starter")
+            raise Invalid("describe.no_pipeline_set", "no describe pipeline is set up; add one in settings, or use the bundled starter")
         preset = next((p for p in self.state.describe.presets() if p["id"] == "all"), None)
         return preset["text"] if preset else FALLBACK_QUESTION
 
