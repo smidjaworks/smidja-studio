@@ -45,23 +45,80 @@ def error_of(exc: BaseException, code: str) -> dict:
     return exc.body() if isinstance(exc, Refusal) else error_body(code, str(exc))
 
 
+def _plain(value: Any) -> Any:
+    """A param as JSON carries it: a path or an enum by its words."""
+    return value if isinstance(value, (str, int, float, bool, type(None), list, dict)) else str(value)
+
+
 class Refusal(Exception):
-    """A no with a code: ``Refusal("board.limit_reached", "a game holds at most {max} boards", 409, max=8)``.
+    """A no with a code: ``Refusal("board.limit_reached", "a game holds at most {max} boards", status=409, max=8)``.
 
     The message is formatted from ``params``, so the sentence and the values the
-    page translates from cannot drift apart."""
+    page translates from cannot drift apart. Every code is in ``CODES`` with the
+    names of its params (a test reads the raises). Raise one of the kinds below
+    where a builtin was raised, so a caller's ``except ValueError`` still holds."""
 
-    def __init__(self, code: str, message: str, status: int = 400, *,
+    status = 400
+
+    def __init__(self, code: str, message: str, *, status: int | None = None,
                  errors: Iterable[Mapping[str, Any]] = (), **params: Any):
         self.code = code
+        self.params = {k: _plain(v) for k, v in params.items()}
         self.message = message.format(**params) if params else message
-        self.status = status
+        if status is not None:
+            self.status = status
         self.errors = [dict(e) for e in errors]
-        self.params = params
         super().__init__(self.message)
+
+    def __str__(self) -> str:  # a KeyError's own would quote it
+        return self.message
 
     def body(self) -> dict:
         return error_body(self.code, self.message, self.params, self.errors)
+
+
+class Invalid(Refusal, ValueError):
+    """A bad value or something the state does not allow: 400, a ValueError to a caller."""
+
+
+class Missing(Refusal, KeyError):
+    """What was named is not there: 404, a KeyError to a caller."""
+
+    status = 404
+
+
+class Exists(Refusal, FileExistsError):
+    """It would overwrite or clash with what is there: 409, a FileExistsError to a caller."""
+
+    status = 409
+
+
+class Conflict(Refusal):
+    """Nothing is wrong with what was asked, only not now (no project open, already running): 409."""
+
+    status = 409
+
+
+# Every code a failure can carry, with the names of the params its message is built from. The
+# fallbacks are the handlers' own; a stage's refusals follow. The app adds its own to these
+# (asset_workbench.web.errors.CODES), and the schema's ErrorCode names the same.
+CODES: dict[str, tuple[str, ...]] = {
+    "bad_request": (),
+    "validation.missing": ("field",),
+    "validation.invalid": (),
+    "validation.json": (),
+    "validation.not_object": (),
+    "forbidden": (),
+    "not_found": (),
+    "no_route": ("path",),
+    "no_frame": (),
+    "conflict": (),
+    "conflict.exists": (),
+    "conflict.stale": (),
+    "conflict.no_sheet": (),
+    "disk": (),
+    "internal": ("type",),
+}
 
 
 def _field(loc: Sequence) -> str:

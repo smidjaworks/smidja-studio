@@ -9,8 +9,7 @@ Error:
     docs/spec/errors.md.
   properties:
     code:
-      type: string
-      pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
+      $ref: '#/ErrorCode'
       description: >
         What went wrong, as a stable word: `area.what` (`board.limit_reached`), or a
         handler's fallback when nothing more specific was said (`bad_request`,
@@ -46,15 +45,44 @@ Error:
     - params
     - errors
 
+ErrorCode:
+  type: string
+  description: >
+    Every code a failure can carry: the handlers' fallbacks, then each area's own
+    (`area.what`). The same list as asset-workbench's `web.errors.CODES`, which a
+    test holds it to; a code never changes meaning and is never reused.
+  enum:
+    - bad_request
+    - validation.missing
+    - validation.invalid
+    - validation.json
+    - validation.not_object
+    - forbidden
+    - not_found
+    - no_route
+    - no_frame
+    - conflict
+    - conflict.exists
+    - conflict.stale
+    - conflict.no_sheet
+    - disk
+    - internal
+    - busy
+    - catalog.unreadable
+    - upstream.comfy
+    - upstream.llm
+    - llm.no_model
+    - llm.key_withheld
+    - llm.no_key
+    - export.failed
+    - write.failed
+
 SubError:
   type: object
   description: One problem behind an Error, e.g. one field of a refused body.
   properties:
     code:
-      type: string
-      examples:
-        - validation.missing
-        - validation.invalid
+      $ref: '#/ErrorCode'
     message:
       type: string
       examples:

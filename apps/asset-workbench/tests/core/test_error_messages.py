@@ -38,7 +38,7 @@ def _app() -> FastAPI:
 
     @app.post("/full")
     def full():
-        raise Refusal("board.limit_reached", "a game holds at most {max} boards; remove one first", 409, max=8)
+        raise Refusal("board.limit_reached", "a game holds at most {max} boards; remove one first", status=409, max=8)
 
     @app.post("/bad")
     def bad():
