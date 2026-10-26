@@ -10,6 +10,7 @@
 //   tn(n, "{n} frame", "{n} frames")                   // "3 snímky"; English picks one or other
 //   tx("stopped at {step}: {why}", { step: html`<b>…` }) // the same, with markup among the words
 //   errorText(e)                                       // a ServerError, an answer's Error, text
+//   const STEPS = [{ name: w("render") }]; … tw(step.name)  // a word a list keeps, drawn later
 //
 // The language is chosen before any module reads a word (this module awaits its catalog), so a
 // word a module keeps at its top is in the language too. Choosing one is lib/language.js.
@@ -89,6 +90,22 @@ function form(words, count) {
 export function t(english, params = {}) {
   const words = catalog.ui[english];
   return fill(words == null ? english : form(words, Number(params.n ?? 1)), params);
+}
+
+/**
+ * A word kept in a list (a step's name, a menu's label) rather than said where it is drawn:
+ * answers the English as it is, and marks it for the catalogs. Draw it with tw().
+ * @param {string} english
+ */
+export const w = (english) => english;
+
+/**
+ * t() for a word a list holds (see w()), or any word known only when the page runs; a word no
+ * catalog has reads as it is.
+ * @param {unknown} english @param {Record<string, unknown>} [params]
+ */
+export function tw(english, params = {}) {
+  return english == null ? "" : t(String(english), params);
 }
 
 /**

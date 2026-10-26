@@ -14,13 +14,14 @@
 
 import { html } from "../lib/html.js";
 import { IconX } from "./icons.js";
+import { t } from "../lib/i18n.js";
 
 export function Chip({ on, onClick, onRemove, removeLabel, role, count, title, disabled, expanded, className = "", label, children }) {
   const cls = "fchip" + (on ? " on" : "") + (className ? " " + className : "");
   const body = html`${children}${count != null && count !== false && html` <span class="mono">${count}</span>`}`;
   if (onRemove) {
     return html`<span class=${cls}>${body}
-      <button type="button" aria-label=${removeLabel || "clear " + (label || "")} onClick=${onRemove}><${IconX} size="xs" /></button></span>`;
+      <button type="button" aria-label=${removeLabel || t("clear {what}", { what: label || "" })} onClick=${onRemove}><${IconX} size="xs" /></button></span>`;
   }
   const state =
     role === "radio" ? { "aria-checked": !!on } : role === "tab" ? { "aria-selected": !!on } : on === undefined ? {} : { "aria-pressed": !!on };
@@ -47,5 +48,5 @@ export function ChipGroup({ label, options, value, onChange, kind = "radio", cla
 // prompt's. `onRemove` clears it.
 export function TagChip({ tag, onRemove, removeLabel }) {
   return html`<span class="tag-chip live">${tag}
-    <button type="button" aria-label=${removeLabel || "remove tag " + tag} onClick=${onRemove}><${IconX} size="xs" /></button></span>`;
+    <button type="button" aria-label=${removeLabel || t("remove tag {tag}", { tag })} onClick=${onRemove}><${IconX} size="xs" /></button></span>`;
 }

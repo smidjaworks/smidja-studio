@@ -8,6 +8,7 @@
 import { html } from "../lib/html.js";
 import { MenuButton } from "./components.js";
 import { IconChevronDown, IconPlus, IconX } from "./icons.js";
+import { t } from "../lib/i18n.js";
 
 // A tab: { id, name, sub?, count?, countTitle?, kind?, lead?, tail?, title?, closeLabel? }.
 // kind   a class suffix (`k-image`) that sets the underline's colour
@@ -18,19 +19,19 @@ import { IconChevronDown, IconPlus, IconX } from "./icons.js";
 export function TabStrip({ label, className = "", tabs, active, onOpen, onClose = null, closeTitle = "close this tab",
   onMenu = null, onRename = null, newLabel, newTitle, newItems, onNew, end = null }) {
   return html`<div class=${"run-tabs" + (className ? " " + className : "")} aria-label=${label}>
-    ${tabs.map((t) => {
-      const on = t.id === active;
-      return html`<span key=${t.id} class=${"run-tab" + (on ? " on" : "") + (t.kind ? " " + t.kind : "")} title=${t.title}>
-        <button type="button" class="rt-open" aria-pressed=${on} onClick=${() => !on && onOpen(t.id)}
-          onDblClick=${onRename && (() => onRename(t.id))}
-          onContextMenu=${onMenu && ((e) => { e.preventDefault(); onMenu(t.id, { x: e.clientX, y: e.clientY }); })}>
-          ${t.lead}
-          <b class="rt-name">${t.name}</b>
-          ${t.sub && html`<span class="rt-task">· ${t.sub}</span>`}
-          ${t.tail || (t.count != null && html`<span class="rt-count" title=${t.countTitle}>${t.count}</span>`)}
+    ${tabs.map((tab) => {
+      const on = tab.id === active;
+      return html`<span key=${tab.id} class=${"run-tab" + (on ? " on" : "") + (tab.kind ? " " + tab.kind : "")} title=${tab.title}>
+        <button type="button" class="rt-open" aria-pressed=${on} onClick=${() => !on && onOpen(tab.id)}
+          onDblClick=${onRename && (() => onRename(tab.id))}
+          onContextMenu=${onMenu && ((e) => { e.preventDefault(); onMenu(tab.id, { x: e.clientX, y: e.clientY }); })}>
+          ${tab.lead}
+          <b class="rt-name">${tab.name}</b>
+          ${tab.sub && html`<span class="rt-task">· ${tab.sub}</span>`}
+          ${tab.tail || (tab.count != null && html`<span class="rt-count" title=${tab.countTitle}>${tab.count}</span>`)}
         </button>
         ${onClose && tabs.length > 1 && html`<button type="button" class="close" title=${closeTitle}
-          aria-label=${t.closeLabel || "close " + t.name} onClick=${() => onClose(t.id)}><${IconX} size="sm" /></button>`}
+          aria-label=${tab.closeLabel || t("close {name}", { name: tab.name })} onClick=${() => onClose(tab.id)}><${IconX} size="sm" /></button>`}
       </span>`;
     })}
     <${MenuButton} className="run-tab-new" title=${newTitle}

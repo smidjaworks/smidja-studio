@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
+import { t } from "../lib/i18n.js";
 
 const UP_MS = 5000;
 const DOWN_MS = 3000;
@@ -19,7 +20,7 @@ const DOWN_AFTER = 2;
 
 const TOAST_KEY = "server-health";
 
-export const DOWN_TEXT = "The workbench server is not answering. Start it again; the page picks up where it was.";
+export const DOWN_TEXT = t("The workbench server is not answering. Start it again; the page picks up where it was.");
 
 export function ServerHealthProvider({ children }) {
   const showBanner = useBanner();
@@ -40,7 +41,7 @@ export function ServerHealthProvider({ children }) {
       ]);
       if (misses.current >= DOWN_AFTER) {
         toastUp.current = false;
-        showBanner.done("The workbench server answers again.", { key: TOAST_KEY });
+        showBanner.done(t("The workbench server answers again."), { key: TOAST_KEY });
       }
       misses.current = 0;
     } catch {
@@ -56,7 +57,7 @@ export function ServerHealthProvider({ children }) {
   const again = () => { toastUp.current = false; check().then(() => { if (misses.current >= DOWN_AFTER && !toastUp.current) warn(); }); };
   function warn() {
     toastUp.current = true;
-    showBanner.error(DOWN_TEXT, { key: TOAST_KEY, action: { label: "check again", onClick: again } });
+    showBanner.error(DOWN_TEXT, { key: TOAST_KEY, action: { label: t("check again"), onClick: again } });
   }
 
   useEffect(() => {

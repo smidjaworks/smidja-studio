@@ -14,10 +14,11 @@
 
 import { NavRail } from "../ui/nav_rail.js";
 import NAV from "../lib/nav.json" with { type: "json" };
+import { t } from "../lib/i18n.js";
 
 /** @type {import("../ui/nav_rail.js").NavItem[]} */
 export const PLACES = NAV;
 
 export function PlacesRail({ place, onPlace, badges = {}, hidden = [] }) {
-  return NavRail({ items: PLACES, current: place, onPick: onPlace, badges, hidden, label: "places" });
+  return NavRail({ items: PLACES, current: place, onPick: onPlace, badges, hidden, label: t("places") });
 }

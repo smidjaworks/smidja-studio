@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconCheck, IconChevronDown, IconMinus, IconPipette, IconPlus, IconX } from "./icons.js";
+import { t, w } from "../lib/i18n.js";
 
 // `ariaLabel` names a switch that has no caption of its own (one in a table row).
 /**
@@ -86,7 +87,7 @@ export function Segmented({ label, value, options, onChange, wide = false, class
  * }} props
  */
 export function KeyHints({ keys, className = "", dock }) {
-  return html`<div class=${"key-hints" + (className ? " " + className : "")} aria-label="keyboard shortcuts">
+  return html`<div class=${"key-hints" + (className ? " " + className : "")} aria-label=${t("keyboard shortcuts")}>
     ${keys.map(([key, what]) => html`<span key=${key}><kbd>${key}</kbd> ${what}</span>`)}
     ${dock && html`<div class="bulk-dock">${dock}</div>`}
   </div>`;
@@ -104,9 +105,9 @@ export function KeyHints({ keys, className = "", dock }) {
 // The two prompt formats prompt-forge can write; the prompts stage and the settings
 // dialog offer the same choice.
 export const TARGET_MODELS = [
-  ["qwen", "qwen", "short image prompts"],
-  ["h3", "h3", "video + audio documents"],
-  ["music", "music", "Music 3 songs: a caption and lyrics"],
+  ["qwen", "qwen", w("short image prompts")],
+  ["h3", "h3", w("video + audio documents")],
+  ["music", "music", w("Music 3 songs: a caption and lyrics")],
 ];
 
 const changed = (value) => ({ currentTarget: { value }, target: { value } });
@@ -300,10 +301,10 @@ export function SelectBox({
       if (withSearch) { e.preventDefault(); return show(e.key); }
       // Typing jumps to the next row starting with what was typed, like a native select.
       const now = Date.now();
-      const t = typed.current;
-      t.text = now - t.at < 700 ? t.text + e.key.toLowerCase() : e.key.toLowerCase();
-      t.at = now;
-      const found = rows.findIndex((r) => r.label.toLowerCase().startsWith(t.text));
+      const sofar = typed.current;
+      sofar.text = now - sofar.at < 700 ? sofar.text + e.key.toLowerCase() : e.key.toLowerCase();
+      sofar.at = now;
+      const found = rows.findIndex((r) => r.label.toLowerCase().startsWith(sofar.text));
       if (found >= 0) onChange(changed(rows[found].value));
     }
   };
@@ -311,7 +312,7 @@ export function SelectBox({
   const chip = variant === "chip";
   const text = current >= 0 ? rows[current].label : String(value ?? "") || placeholder;
   const search = withSearch && html`<input ref=${searchRef} type="text" class="dd-search" value=${query}
-    placeholder="search" aria-label=${`search ${label || "options"}`} aria-controls=${id}
+    placeholder=${t("search")} aria-label=${t("search {what}", { what: label || t("options") })} aria-controls=${id}
     onInput=${(e) => { setQuery(e.currentTarget.value); setHi(0); }} />`;
 
   // Focus leaving the whole control (a click elsewhere, Tab) closes the list; the list itself
@@ -328,7 +329,7 @@ export function SelectBox({
     </button>
     ${open && rows.length > 0 &&
     html`<${Options} listRef=${listRef} id=${id} style=${style} rows=${shown} hi=${hi} onPick=${pick} onHover=${setHi}
-      hit=${needle} search=${search} empty=${`nothing matches “${query.trim()}”`}
+      hit=${needle} search=${search} empty=${t("nothing matches “{query}”", { query: query.trim() })}
       isOn=${(r) => r.value === String(value)} />`}
   </div>`;
 }
@@ -590,10 +591,10 @@ export function ComboBox({ value, options, onInput, placeholder, label }) {
         role="combobox" aria-expanded=${open} aria-controls=${id} aria-label=${label}
         onInput=${(e) => { onInput(changed(e.currentTarget.value)); setAll(false); setHi(-1); setOpen(rows.length > 0); }}
         onKeyDown=${keys} />
-      ${text && !known && !open && rows.length > 0 && html`<span class="dd-tag">custom</span>`}
+      ${text && !known && !open && rows.length > 0 && html`<span class="dd-tag">${t("custom")}</span>`}
       ${rows.length > 0 &&
       html`<button type="button" class=${"dd-chev split" + (open ? " up" : "")} tabindex="-1"
-        aria-label="show options"
+        aria-label=${t("show options")}
         onMouseDown=${(e) => { e.preventDefault(); setAll(true); setHi(-1); setOpen(!open); }}>
         <${IconChevronDown} size="md" /></button>`}
     </div>
@@ -735,7 +736,7 @@ export function QueryInput({ value, onChange, keys, suggestions, placeholder, la
     <div class=${"dd-box combo query-box" + (visible ? " open" : "")} ref=${boxRef}
       onClick=${() => inputRef.current && inputRef.current.focus()}>
       ${chips.map((chip) => html`<span class="tag-chip live" key=${chip}>${chip}
-        <button type="button" aria-label=${"remove " + chip} onClick=${(e) => { e.stopPropagation(); drop(chip); }}>
+        <button type="button" aria-label=${t("remove {what}", { what: chip })} onClick=${(e) => { e.stopPropagation(); drop(chip); }}>
           <${IconX} size="xs" /></button></span>`)}
       <input type="text" class="dd-input" ref=${inputRef} value=${draft}
         placeholder=${chips.length ? "" : placeholder} role="combobox" aria-expanded=${visible}
@@ -782,12 +783,12 @@ export function NumberField({
   const text = String(value ?? "");
   const n = number(text);
   const bad = text.trim() !== "" && (n === null || n < lo || n > hi);
-  const range = Number.isFinite(lo) && Number.isFinite(hi) ? `${lo} to ${hi}`
-    : Number.isFinite(lo) ? `${lo} or more` : Number.isFinite(hi) ? `${hi} or less` : "";
+  const range = Number.isFinite(lo) && Number.isFinite(hi) ? t("{lo} to {hi}", { lo, hi })
+    : Number.isFinite(lo) ? t("{lo} or more", { lo }) : Number.isFinite(hi) ? t("{hi} or less", { hi }) : "";
   const nudge = (dir, big) =>
     onInput(changed(String(fix((n ?? (Number.isFinite(lo) ? lo : 0)) + dir * by * (big ? 10 : 1)))));
 
-  return html`<div class="knob" title=${title || (range ? `${range}, step ${by}` : "")}>
+  return html`<div class="knob" title=${title || (range ? t("{range}, step {by}", { range, by }) : "")}>
     <span class="knob-label">${label}</span>
     <div class="dd">
       <div class=${"dd-box num" + (bad ? " err" : "")} aria-disabled=${disabled}
@@ -814,7 +815,7 @@ export function NumberField({
         ${action && html`<button type="button" class="num-btn" title=${action.label} aria-label=${action.label}
           disabled=${action.disabled} onClick=${action.onClick}><${action.icon} size="md" /></button>`}
       </div>
-      ${bad && html`<span class="dd-err">${n === null ? "enter a number" : `must be ${range}`}</span>`}
+      ${bad && html`<span class="dd-err">${n === null ? t("enter a number") : t("must be {range}", { range })}</span>`}
     </div>
   </div>`;
 }
@@ -984,7 +985,7 @@ function ColorChips({ colours, onPick }) {
  *   onSample?: ((sampler: { preview: (colour: string) => void, take: (colour: string) => void, cancel: () => void } | null) => void) | null,
  * }} props
  */
-export function ColorBox({ value, onInput, label = "colour", palette = null, paletteLabel = "in this frame", disabled, onSample = null }) {
+export function ColorBox({ value, onInput, label = t("colour"), palette = null, paletteLabel = t("in this frame"), disabled, onSample = null }) {
   const [open, setOpen] = useState(false);
   const [hsv, setHsv] = useState(() => rgbToHsv(parseHex(value) || { r: 0, g: 0, b: 0 }));
   const [hexText, setHexText] = useState(String(value ?? ""));
@@ -1118,9 +1119,9 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
     ${open && html`<div class="dd-list color-pop" ref=${popRef} id=${id} style=${style} tabindex="-1"
         role="dialog" aria-label=${label}>
       <div class="color-top">
-        <div class="color-square" role="slider" tabindex="0" aria-label="saturation and value"
+        <div class="color-square" role="slider" tabindex="0" aria-label=${t("saturation and value")}
           aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(hsv.s)}
-          aria-valuetext=${`saturation ${Math.round(hsv.s)}, value ${Math.round(hsv.v)}`}
+          aria-valuetext=${t("saturation {s}, value {v}", { s: Math.round(hsv.s), v: Math.round(hsv.v) })}
           style=${{ background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${toHex(hsvToRgb({ h: hsv.h, s: 100, v: 100 }))})` }}
           onPointerDown=${(e) => dragOn(e, (x, y) => set({ s: x * 100, v: (1 - y) * 100 }))}
           onKeyDown=${(e) => { const s = arrowStep(e); if (s) set({ s: clamp(hsv.s + s[0], 0, 100), v: clamp(hsv.v + s[1], 0, 100) }); }}>
@@ -1139,12 +1140,12 @@ export function ColorBox({ value, onInput, label = "colour", palette = null, pal
       <div class="color-hex">
         <${TextField} label="hex" value=${hexText} onInput=${(e) => typedHex(e.currentTarget.value)} />
         ${onSample && html`<button type="button" class=${"icon-btn color-sample" + (sampling ? " on" : "")} aria-pressed=${sampling}
-          title=${sampling ? "click a pixel to take its colour · esc puts the colour back" : "pick the colour from the frame"}
-          aria-label="pick from the frame" onClick=${arm}><${IconPipette} size="md" /></button>`}
-        <${Segmented} label="sliders" value=${mode} options=${[["hsv", "HSV"], ["rgb", "RGB"]]} onChange=${setMode} />
+          title=${sampling ? t("click a pixel to take its colour · esc puts the colour back") : t("pick the colour from the frame")}
+          aria-label=${t("pick from the frame")} onClick=${arm}><${IconPipette} size="md" /></button>`}
+        <${Segmented} label=${t("sliders")} value=${mode} options=${[["hsv", "HSV"], ["rgb", "RGB"]]} onChange=${setMode} />
       </div>
-      ${sampling && html`<span class="color-caption color-sampling">picking: click a pixel · esc puts it back</span>`}
-      ${recents.length > 0 && html`<span class="color-caption">recent</span>
+      ${sampling && html`<span class="color-caption color-sampling">${t("picking: click a pixel · esc puts it back")}</span>`}
+      ${recents.length > 0 && html`<span class="color-caption">${t("recent")}</span>
         <${ColorChips} colours=${recents} onPick=${take} />`}
     </div>`}
   </span>`;
@@ -1175,6 +1176,6 @@ export function Tabs({ label, tabs, value, onChange, className = "" }) {
     ${tabs.map(([id, text, marked], i) => html`<button type="button" role="tab" key=${id} data-tab=${id}
       class=${"tabstrip-tab" + (id === value ? " on" : "")} aria-selected=${id === value}
       tabindex=${id === value ? 0 : -1} onClick=${() => onChange(id)} onKeyDown=${(e) => move(e, i)}>
-      ${text}${marked && html`<span class="tabstrip-dot" title="unsaved changes"></span>`}</button>`)}
+      ${text}${marked && html`<span class="tabstrip-dot" title=${t("unsaved changes")}></span>`}</button>`)}
   </div>`;
 }

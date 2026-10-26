@@ -12,6 +12,7 @@
 
 import { html } from "../lib/html.js";
 import * as icons from "./icons.js";
+import { t, tw } from "../lib/i18n.js";
 
 /**
  * @typedef {{
@@ -45,7 +46,7 @@ export function iconOf(name) {
  *   label?: string,
  * }} props
  */
-export function NavRail({ items, current, onPick, badges = {}, hidden = [], label = "places" }) {
+export function NavRail({ items, current, onPick, badges = {}, hidden = [], label = t("places") }) {
   const shown = items.filter(({ id }) => !hidden.includes(id));
   return html`<nav class="places" aria-label=${label}>
     ${shown.map(({ id, label, icon, title = "", group }, i) => {
@@ -55,8 +56,8 @@ export function NavRail({ items, current, onPick, badges = {}, hidden = [], labe
       return html`<button type="button" key=${id}
         class=${"place place-" + id + (group ? " " + group : "") + (last ? ` ${group}-last` : "") + (current === id ? " on" : "")}
         aria-current=${current === id ? "page" : undefined}
-        title=${badge ? `${title} · ${badge.title}` : title} onClick=${() => onPick(id)}>
-        ${Icon && html`<${Icon} size=${20} />`}<span class="place-label">${label}</span>
+        title=${badge ? `${tw(title)} · ${badge.title}` : tw(title)} onClick=${() => onPick(id)}>
+        ${Icon && html`<${Icon} size=${20} />`}<span class="place-label">${tw(label)}</span>
         ${badge && html`<span class="place-badge mono">${badge.count > 9 ? "9+" : badge.count}</span>`}
       </button>`;
     })}

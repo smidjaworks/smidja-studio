@@ -12,6 +12,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { IconFolder } from "../ui/icons.js";
 import { FolderBrowser, useFolder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
+import { t } from "../lib/i18n.js";
 
 // `intent` is "frames" when the footage door led here: the primary button then is the one that
 // skips the make steps. `closed` is the projects closed from their tab, newest first.
@@ -25,19 +26,19 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
 
   const openFolder = (then) => run(() => api.projects.openPath(path), { onDone: ([data, id]) => then(data, id) });
 
-  return html`<${Dialog} wide label="open a project" locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title="open a project" disabled=${busy} onClose=${onClose} />
+  return html`<${Dialog} wide label=${t("open a project")} locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${t("open a project")} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body handoff open-dialog">
       <div class="handoff-main">
         <${FolderBrowser} folder=${folder}
-          badge=${(entry) => entry.project && html`<span class="badge info" title="the workbench has worked in this folder">project</span>`} />
+          badge=${(entry) => entry.project && html`<span class="badge info" title=${t("the workbench has worked in this folder")}>${t("project")}</span>`} />
       </div>
 
       <div class="handoff-side">
         <div class="handoff-field">
-          <div class="card-label">closed projects</div>
+          <div class="card-label">${t("closed projects")}</div>
           ${closed.length === 0
-            ? html`<p class="hint">a project closed from its tab shows here, to bring back</p>`
+            ? html`<p class="hint">${t("a project closed from its tab shows here, to bring back")}</p>`
             : html`<ul class="browse-list">
                 ${closed.map((entry) => html`<li key=${entry.path}>
                   <button title=${entry.path} onClick=${() => onReopen(entry)}>
@@ -46,17 +47,17 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
                 </li>`)}
               </ul>`}
         </div>
-        <p class="hint">renders/ and frames/ live under the folder you open; the workbench keeps its own state, prompts included, in .asset-workbench/</p>
+        <p class="hint">${t("renders/ and frames/ live under the folder you open; the workbench keeps its own state, prompts included, in .asset-workbench/")}</p>
       </div>
     </div>
     <div class="dialog-footer open-foot">
-      <span class="open-path" title=${path}>${path || "choose a folder"}</span>
-      <button class="btn text" onClick=${onClose}>cancel</button>
+      <span class="open-path" title=${path}>${path || t("choose a folder")}</span>
+      <button class="btn text" onClick=${onClose}>${t("cancel")}</button>
       <button class=${"btn " + (footage ? "filled" : "tonal")} disabled=${!path || busy}
-        title="skip the make steps: bring in a folder of images or a video and work on those"
-        onClick=${() => openFolder(onOpenedForFrames)}>open on frames or video</button>
+        title=${t("skip the make steps: bring in a folder of images or a video and work on those")}
+        onClick=${() => openFolder(onOpenedForFrames)}>${t("open on frames or video")}</button>
       <button class=${"btn " + (footage ? "tonal" : "filled")} disabled=${!path || busy}
-        onClick=${() => openFolder(onOpened)}>${busy ? "opening…" : "open project"}</button>
+        onClick=${() => openFolder(onOpened)}>${busy ? t("opening…") : t("open project")}</button>
     </div>
   </${Dialog}>`;
 }

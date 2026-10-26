@@ -7,6 +7,7 @@
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { pad, plural } from "../lib/format.js";
+import { t } from "../lib/i18n.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LEVELS = 4;
@@ -96,7 +97,7 @@ export function kindTotals(days) {
 }
 
 // A bar split by how much of each kind, with its legend. `kinds` is `kindTotals`' answer.
-export function KindBar({ kinds, label = "Events by kind" }) {
+export function KindBar({ kinds, label = t("Events by kind") }) {
   return html`<div class="activity-kinds" role="img"
     aria-label=${label + ": " + kinds.map(([kind, n]) => `${n} ${kind}`).join(", ")}>
     <div class="activity-bar">
@@ -110,7 +111,7 @@ export function KindBar({ kinds, label = "Events by kind" }) {
 
 // `selected` is the picked day (or null); `onPick(date)` gets the day, or null when the
 // picked one is clicked again.
-export function ActivityGrid({ days, weeks = 26, selected = null, onPick, label = "Activity by day" }) {
+export function ActivityGrid({ days, weeks = 26, selected = null, onPick, label = t("Activity by day") }) {
   const columns = buildWeeks(days, weeks);
   // Narrower than the calendar, it scrolls: start at the newest week, not the oldest.
   const scroller = useRef(null);
