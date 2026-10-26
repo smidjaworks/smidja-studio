@@ -1,63 +1,104 @@
 "use strict";
 
-// The settings dialog, in tabs: the ComfyUI host (with a connection test), the LLM provider and its key and the
-// target model (with a connection test that tries the form's live values), the library
-// folder, the programs images open in, the look, and whether the title bar offers the log
-// dock. Every setting is kept the moment it is changed (audit canvas 2026-10-23, 6A): a text
-// field when it is left or Enter is pressed, a choice when it is made. The key alone waits for
-// "store key", so a secret is never written because the focus happened to move. The key is
-// write-only here -- the server keeps it in the OS keyring and never sends it back.
+// The settings dialog (canvas "Settings redesign" 2026-10-26: 1B″, 2B, 3B, 4B, 5B). A side list of
+// sections, the services the workbench calls (ComfyUI, the LLM) over its own (library, programs,
+// appearance, log), with a search over them all at its top. A section is a page: a head saying
+// what it is for, then its settings in rows (SettingRow). A search reads every setting's name,
+// hint and section in the page's language and gathers the matches from every section, live
+// controls and all.
+//
+// Every setting is kept the moment it is changed (audit canvas 2026-10-23, 6A): a text field when
+// it is left or Enter is pressed, a choice when it is made, a folder with "use this folder" (as
+// every folder field: FolderField). The key alone waits for "store key", so a secret is never
+// written because the focus happened to move. The key is write-only here -- the server keeps it
+// in the OS keyring and never sends it back.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { Segmented, SelectBox, Switch, Tabs, TARGET_MODELS, TextField } from "../ui/components.js";
+import { SelectBox, Switch, Tabs, TARGET_MODELS, TextField } from "../ui/components.js";
+import { OptionCards } from "../ui/options.js";
+import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { THEMES, useTheme } from "../lib/hooks.js";
-import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
-import { EditorsSection } from "./editors.js";
+import {
+  IconComfy, IconExternal, IconLibrary, IconPalette, IconSearch, IconSparkles, IconTerminal,
+} from "../ui/icons.js";
+import { useComfyHealth } from "../state/comfy.js";
+import { FolderField, useFolder } from "../shared/folder_browser.js";
+import { DetectAll, ProgramsSection } from "./editors.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { errorText, language, LANGUAGES, t, tw, w } from "../lib/i18n.js";
 import { setLanguage } from "../lib/language.js";
 
-// Settings grouped by what they drive: the renderer (ComfyUI), the prompt
-// writer (LLM), and where kept images land (library). Each group is a tab.
-const COMFY_FIELDS = [
-  ["comfy_host", w("ComfyUI host")],
-  ["workflow_dir", w("workflow folder")],
+// The side list; a string heads the sections after it. Each id is also a palette command (app.js).
+const SECTIONS = [
+  w("services"),
+  { id: "comfyui", name: w("ComfyUI"), icon: IconComfy, about: w("generate, refine and describe render here") },
+  { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts") },
+  w("workbench"),
+  { id: "library", name: w("library"), icon: IconLibrary, about: w("where kept pictures land, for every game") },
+  { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
+  { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
+  { id: "log", name: w("log"), icon: IconTerminal, about: w("a dock along the page's foot: what the workbench does, live") },
 ];
-const LLM_FIELDS = [
-  ["llm_base_url", w("LLM base URL")],
-  ["llm_model", w("LLM model")],
+const PAGES = /** @type {{ id: string, name: string, icon: any, about: string }[]} */ (
+  SECTIONS.filter((s) => typeof s !== "string"));
+export const TABS = PAGES.map((s) => s.id);
+export const sectionName = (id) => tw(PAGES.find((s) => s.id === id)?.name ?? id);
+
+// Every setting, in its section's order: what a section draws and what the search reads.
+const ROWS = [
+  { id: "comfy_host", section: "comfyui", label: w("ComfyUI host"), hint: w("the address ComfyUI serves on") },
+  { id: "workflow_dir", section: "comfyui", label: w("workflow folder"), hint: w("where imported pipelines are kept") },
+  { id: "llm_provider", section: "llm", label: w("LLM provider"), hint: w("picking one fills the URL and a model") },
+  { id: "llm_base_url", section: "llm", label: w("LLM base URL") },
+  { id: "llm_model", section: "llm", label: w("LLM model") },
+  { id: "llm_api_key", section: "llm", label: w("LLM API key"), hint: w("kept in the OS keyring, one per provider, never shown back") },
+  { id: "target_model", section: "llm", label: w("writes prompts for"), hint: w("the image model the prompts are shaped to") },
+  { id: "library_path", section: "library", label: w("library folder"), hint: w("where kept pictures land, for every game") },
+  { id: "programs", section: "programs", label: w("programs images open in"), hint: w("Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita, and what editors.yaml adds") },
+  { id: "theme", section: "appearance", label: w("theme"), hint: w("plum dusk or light; dark mode lies over either") },
+  { id: "language", section: "appearance", label: w("language"), hint: w("changing it reloads the page") },
+  { id: "show_log", section: "log", label: w("log button in the title bar"), hint: w("every change, each call to ComfyUI and the LLM, the renders and the server's warnings; kept 30 days in audit.sqlite3 either way") },
 ];
-const LIBRARY_FIELDS = [["library_path", w("library folder")]];
-const TEXT_FIELDS = [...COMFY_FIELDS, ...LLM_FIELDS, ...LIBRARY_FIELDS];
-// Each id is also its tab's name (tw).
-export const TABS = [w("comfyui"), w("llm"), w("library"), w("programs"), w("appearance"), w("log")];
+const ROW = Object.fromEntries(ROWS.map((r) => [r.id, r]));
+const TEXT_FIELDS = ["comfy_host", "workflow_dir", "llm_base_url", "llm_model", "library_path"];
 // How long "saved ✓" stays by a field.
 const SAVED_MS = 1800;
 
-// The tab last looked at, so the dialog opens where it was left within a session.
+// A search's words, without case or accents ("slozka" finds "složka").
+const fold = (text) => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const matches = (row, query) => {
+  const said = fold([tw(row.label), tw(row.hint), sectionName(row.section), row.label, row.hint].join(" "));
+  return fold(query).split(/\s+/).filter(Boolean).every((word) => said.includes(word));
+};
+
+// The section last looked at, so the dialog opens where it was left within a session.
 let lastTab = "comfyui";
 
 export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const showBanner = useBanner();
   const look = useTheme();
+  const health = useComfyHealth();
   const [form, setForm] = useState(() => ({ ...(settings || {}) }));
   const [tab, setTabNow] = useState(() => (TABS.includes(wanted) ? wanted : lastTab));
-  const setTab = (id) => { lastTab = id; setTabNow(id); };
-  // The connection test is its own little state machine next to the form, so a
-  // result stays on screen until the user edits and re-tests.
+  const [query, setQuery] = useState("");
+  const searchRef = useRef(null);
+  const setTab = (id) => { lastTab = id; setQuery(""); setTabNow(id); };
+  // The connection tests are little state machines beside the form, so a result stays on
+  // screen until the user edits and tests again.
   const [test, setTest] = useState({ status: "idle" });
   const [comfyTest, setComfyTest] = useState({ status: "idle" });
   // Per field: "saved" for a moment after it was kept, or the reason it was not.
   const [marks, setMarks] = useState({});
   const [key, setKey] = useState("");
+  const [replacing, setReplacing] = useState(false);
   useEffect(() => { setForm((f) => ({ ...(settings || {}), ...pendingOf(f) })); }, [settings]);
 
   // The text fields typed into and not yet kept, so a settings read does not wipe them.
-  const pendingOf = (f) => Object.fromEntries(TEXT_FIELDS.map(([k]) => k)
+  const pendingOf = (f) => Object.fromEntries(TEXT_FIELDS
     .filter((k) => (f[k] ?? "") !== (settings?.[k] ?? "")).map((k) => [k, f[k]]));
 
   const timers = useRef({});
@@ -70,43 +111,59 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
       timers.current[k] = setTimeout(() => setMarks((m) => (m[k] === "saved" ? { ...m, [k]: null } : m)), SAVED_MS);
     }
   };
+  const saved = (k) => marks[k] === "saved";
+  const refused = (k) => (marks[k] && marks[k] !== "saved" ? marks[k] : null);
 
   // Keep a change now. `keys` are the fields it marks as saved (or as refused).
   const keep = (patch, keys = Object.keys(patch)) =>
     api.settings.update(patch)
-      .then((saved) => { mark(keys, "saved"); onChanged(saved); return true; })
+      .then((answer) => { mark(keys, "saved"); onChanged(answer); return true; })
       .catch((e) => { mark(keys, errorText(e)); return false; });
 
-  const changedText = () => Object.fromEntries(TEXT_FIELDS.map(([k]) => k)
-    .filter((k) => (form[k] ?? "") !== (settings?.[k] ?? "")).map((k) => [k, form[k] ?? ""]));
+  const setField = (k, v) => { setForm((f) => ({ ...f, [k]: v })); if (refused(k)) mark([k], null); };
   const keepField = (k) => {
     const value = form[k] ?? "";
     return value !== (settings?.[k] ?? "") ? keep({ [k]: value }) : Promise.resolve(true);
   };
   // Closed straight from a field (Esc, ×): what was typed is kept, as leaving the field would.
   const close = () => {
-    const patch = changedText();
+    const patch = Object.fromEntries(TEXT_FIELDS
+      .filter((k) => (form[k] ?? "") !== (settings?.[k] ?? "")).map((k) => [k, form[k] ?? ""]));
     if (Object.keys(patch).length) keep(patch);
     onClose();
   };
 
-  const field = ([k, label]) => html`<label class="field" key=${k}>
-    <span>${tw(label)}${marks[k] === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> ${t("saved")}</span>`}</span>
-    <${TextField} bare className="" value=${form[k] ?? ""}
-      onInput=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, [k]: v })); if (marks[k] && marks[k] !== "saved") mark([k], null); }}
-      onBlur=${() => keepField(k)} onEnter=${() => keepField(k)} />
-    ${marks[k] && marks[k] !== "saved" && html`<p class="note-error">${marks[k]}</p>`}
-  </label>`;
+  const text = (k, type = "text") => html`<${TextField} bare className="" type=${type} label=${tw(ROW[k].label)}
+    value=${form[k] ?? ""} onInput=${(e) => setField(k, e.currentTarget.value)}
+    onBlur=${() => keepField(k)} onEnter=${() => keepField(k)} />`;
 
+  // ---- ComfyUI ----
+  // ComfyUI is asked at the host kept in settings, so a host typed and not yet kept is kept
+  // first (as leaving the field would); a refused host says why under its field instead.
+  const runComfyTest = () => {
+    setComfyTest({ status: "testing" });
+    keepField("comfy_host")
+      .then((kept) => (kept ? api.comfy.health(true) : null))
+      .then((r) => setComfyTest(r === null ? { status: "idle" }
+        : r.ok ? { status: "ok", version: r.version, ms: r.ms } : { status: "err", error: errorText(r.error) }))
+      .catch((e) => setComfyTest({ status: "err", error: errorText(e) }));
+  };
+  // Until a test here, what the page already knows of the host kept.
+  const comfy = comfyTest.status !== "idle" ? comfyTest
+    : health.ok == null || health.host !== settings?.comfy_host ? { status: "idle" }
+    : health.ok ? { status: "ok", version: health.version } : { status: "err", error: health.error };
+
+  // ---- LLM ----
   const provider = form.llm_provider ?? "local";
   const providers = settings?.providers ?? [];
-  // Picking a known provider fills in its endpoint and a default model (both still
-  // editable), and is kept at once; "custom" leaves whatever is there for the user to set.
+  // Picking a known provider fills in its endpoint and a default model (both still editable),
+  // and is kept at once; "custom" leaves whatever is there for the user to set.
   const pickProvider = (id) => {
     setTest({ status: "idle" });
-    // A typed key belongs to the provider it was typed for; carrying it over
-    // would store (or test) one vendor's key against another's endpoint.
+    // A typed key belongs to the provider it was typed for; carrying it over would store (or
+    // test) one vendor's key against another's endpoint.
     setKey("");
+    setReplacing(false);
     const preset = providers.find((p) => p.id === id);
     const patch = { llm_provider: id };
     if (preset && id !== "custom") {
@@ -117,19 +174,17 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     setForm((f) => ({ ...f, ...patch }));
     keep(patch);
   };
-
+  const keyStored = !!settings?.keys_set?.[provider];
+  const needsKey = !!providers.find((p) => p.id === provider)?.needs_key;
   const [forgetting, setForgetting] = useState(false);
   const clearKey = () =>
     api.settings
       .clearKey(provider)
-      .then((saved) => { showBanner.done(t("key removed")); onChanged(saved); })
+      .then((answer) => { showBanner.done(t("key removed")); onChanged(answer); })
       .catch((e) => showBanner.error(e));
   const storeKey = () =>
-    keep({ llm_provider: provider, llm_api_key: key }, ["llm_api_key"]).then((ok) => { if (ok) { setKey(""); showBanner.done(t("key stored")); } });
-
-  const keyStored = !!settings?.keys_set?.[provider];
-  const needsKey = providers.find((p) => p.id === provider)?.needs_key;
-
+    keep({ llm_provider: provider, llm_api_key: key }, ["llm_api_key"])
+      .then((ok) => { if (ok) { setKey(""); setReplacing(false); showBanner.done(t("key stored")); } });
   // Test the values in the form, so an endpoint or a key can be checked before it is kept.
   // A typed key goes along; a blank one lets the server fall back to the keyring.
   const runTest = () => {
@@ -142,109 +197,175 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
       .catch((e) => setTest({ status: "err", error: errorText(e) }));
   };
 
-  // ComfyUI is asked at the host kept in settings, so a host typed and not yet kept is kept
-  // first (as leaving the field would); a refused host says why under its field instead.
-  const runComfyTest = () => {
-    setComfyTest({ status: "testing" });
-    keepField("comfy_host")
-      .then((kept) => (kept ? api.comfy.health(true) : null))
-      .then((r) => setComfyTest(r === null ? { status: "idle" }
-        : r.ok ? { status: "ok", version: r.version, ms: r.ms } : { status: "err", error: errorText(r.error), hint: t("host: {host}", { host: r.host }) }))
-      .catch((e) => setComfyTest({ status: "err", error: errorText(e) }));
+  // ---- one setting's control, by id: a section draws them in order, a search the ones it found ----
+  const controls = {
+    comfy_host: () => html`<div class="set-input-end">
+        ${text("comfy_host")}
+        <${Status} test=${comfy} ok=${comfy.version ? `${comfy.version}${comfy.ms != null ? ` · ${comfy.ms} ms` : ""}` : comfy.ms != null ? `${comfy.ms} ms` : ""}
+          testing=${t("asking…")} err=${t("not reachable")} />
+      </div>
+      <button type="button" class="btn tonal" aria-label=${t("test connection")} title=${t("asks this host for its version")}
+        disabled=${comfyTest.status === "testing"} onClick=${runComfyTest}>${comfyTest.status === "testing" ? t("testing…") : t("test")}</button>`,
+    workflow_dir: () => html`<${FolderSetting} name=${tw(ROW.workflow_dir.label)} value=${form.workflow_dir ?? ""}
+      kept=${settings?.workflow_dir ?? ""} onChange=${(v) => setField("workflow_dir", v)} onKeep=${() => keepField("workflow_dir")} />`,
+    llm_provider: () => html`<${OptionCards} label=${t("LLM provider")} columns=${3} className="set-providers" value=${provider}
+      options=${providers.map((p) => ({
+        id: p.id, title: p.label,
+        body: !p.needs_key ? t("no key needed") : settings?.keys_set?.[p.id] ? t("key stored") : t("needs a key"),
+      }))} onChange=${pickProvider} />`,
+    llm_base_url: () => text("llm_base_url"),
+    llm_model: () => text("llm_model"),
+    llm_api_key: () => !needsKey
+      ? html`<span class="set-quiet">${t("{provider} needs no key", { provider })}</span>`
+      : keyStored && !replacing
+      ? html`<span class="set-stored">${t("stored")}</span>
+        <span class="grow"></span>
+        <button type="button" class="btn small tonal" onClick=${() => setReplacing(true)}>${t("replace…")}</button>
+        <button type="button" class="btn small text danger" onClick=${() => setForgetting(true)}>${t("remove…")}</button>`
+      : html`<${TextField} bare className="" type="password" label=${t("LLM API key")} value=${key}
+          placeholder=${t("paste a {provider} key", { provider })}
+          onInput=${(e) => { setKey(e.currentTarget.value); if (marks.llm_api_key) mark(["llm_api_key"], null); }}
+          onEnter=${() => key && storeKey()} />
+        ${replacing && html`<button type="button" class="btn small text" onClick=${() => { setReplacing(false); setKey(""); }}>${t("cancel")}</button>`}
+        <button type="button" class="btn small tonal" disabled=${!key} onClick=${storeKey}>${t("store key")}</button>`,
+    target_model: () => html`<${SelectBox} label=${tw(ROW.target_model.label)} value=${form.target_model ?? "qwen"}
+      options=${TARGET_MODELS.map(([id, name, what]) => [id, name, tw(what)])}
+      onChange=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, target_model: v })); keep({ target_model: v }); }} />`,
+    library_path: () => html`<${FolderSetting} name=${tw(ROW.library_path.label)} value=${form.library_path ?? ""}
+      kept=${settings?.library_path ?? ""} onChange=${(v) => setField("library_path", v)} onKeep=${() => keepField("library_path")} />`,
+    programs: () => html`<button type="button" class="btn small text" onClick=${() => setTab("programs")}>${t("go to programs →")}</button>`,
+    theme: () => html`<div class="set-themes">
+        <${OptionCards} label=${t("theme")} columns=${2} value=${look.everyday} onChange=${look.setEveryday}
+          options=${THEMES.map(([id, name]) => ({ id, title: tw(name), art: html`<${ThemeArt} look=${id} />` }))} />
+        <div class=${"set-dark" + (look.dark ? " on" : "")}>
+          <span class="opt-art" aria-hidden="true"><${ThemeArt} look="dark" /></span>
+          <${Switch} label=${t("dark mode")} checked=${look.dark} onChange=${look.toggleDark} />
+        </div>
+      </div>`,
+    language: () => html`<${SelectBox} label=${t("language")} value=${language} options=${LANGUAGES.map((l) => [l.id, l.name])}
+      onChange=${(e) => setLanguage(e.currentTarget.value)} />`,
+    show_log: () => html`<${Switch} ariaLabel=${t("show the log button in the title bar")} checked=${!!form.show_log}
+      onChange=${(e) => { const v = e.currentTarget.checked; setForm((f) => ({ ...f, show_log: v })); keep({ show_log: v }); }} />`,
+  };
+  // A row is wide when its control needs the whole width (a folder with its list, the cards).
+  const WIDE = new Set(["workflow_dir", "library_path", "theme", "llm_provider"]);
+  const errorOf = (k) => (k === "comfy_host" && comfyTest.status === "err" ? comfyTest.error : refused(k));
+  const row = (k, crumb = null) => html`<${SettingRow} key=${k} label=${tw(ROW[k].label)} hint=${ROW[k].hint && tw(ROW[k].hint)}
+    crumb=${crumb} saved=${saved(k)} error=${errorOf(k)} wide=${WIDE.has(k)}>${controls[k]()}<//>`;
+
+  // ---- the page on the right ----
+  const found = query.trim() ? ROWS.filter((r) => matches(r, query)) : null;
+  const hits = (id) => (found ? found.filter((r) => r.section === id).length : 0);
+  const page = PAGES.find((s) => s.id === tab) || PAGES[0];
+  const rowsOf = (id) => ROWS.filter((r) => r.section === id && !(id === "llm" && r.id === "llm_provider")
+    && !(id === "programs"));
+
+  const head = (s, tools = null) => html`<div class="set-head">
+    <span class="set-head-icon" aria-hidden="true"><${s.icon} size="lg" /></span>
+    <span class="set-head-words"><h3>${tw(s.name)}</h3><span>${tw(s.about)}</span></span>
+    ${tools && html`<span class="set-head-tools">${tools}</span>`}
+  </div>`;
+
+  const sectionBody = (id) => {
+    if (id === "programs") return html`${head(page, html`<${DetectAll} />`)}<${ProgramsSection} />`;
+    if (id === "llm") return html`${head(page, html`<${Status} pill test=${test}
+          ok=${test.ms != null ? t("replied in {ms} ms", { ms: test.ms }) + (test.model ? ` · ${test.model}` : "") : ""}
+          testing=${t("testing {model}…", { model: form.llm_model || t("the model") })} err=${t("failed")} />
+        <button type="button" class="btn small tonal" aria-label=${t("test connection")} title=${t("sends one tiny completion to this endpoint")}
+          disabled=${test.status === "testing"} onClick=${runTest}>${test.status === "testing" ? t("testing…") : t("test")}</button>`)}
+      ${test.status === "err" && html`<p class="set-problem" role="alert">${test.error}${test.hint && html`<span>${test.hint}</span>`}</p>`}
+      ${controls.llm_provider()}
+      <${SettingGroup} label=${tw(page.name)}>${rowsOf("llm").map((r) => row(r.id))}<//>`;
+    return html`${head(page)}<${SettingGroup} label=${tw(page.name)}>${rowsOf(id).map((r) => row(r.id))}<//>`;
   };
 
-  return html`<${Dialog} size="medium" label=${t("settings")} className="settings" onClose=${close}>
-      <${DialogHeader} title=${t("settings")} onClose=${close} />
-      <${Tabs} label=${t("settings sections")} value=${tab} onChange=${setTab} tabs=${TABS.map((id) => [id, tw(id)])} />
-      <div class="dialog-body" role="tabpanel" aria-label=${tw(tab)}>
-        ${tab === "comfyui" && html`${COMFY_FIELDS.map(field)}
-          <${TestRow} test=${comfyTest} onTest=${runComfyTest} idle=${t("asks this host for its version")}
-            testing=${t("asking {host}…", { host: form.comfy_host || t("the host") })}
-            ok=${html`${t("connected")}<span class="test-meta"> · ComfyUI ${comfyTest.version || t("(version not said)")} · ${t("answered in {ms} ms", { ms: comfyTest.ms })}</span>`} />
-          <p class="hint">${t("The ComfyUI host must be reachable for the generate stage. A field is kept when you leave it.")}</p>`}
+  const results = () => html`<div class="set-found-head">
+      <h3>${found.length ? t("settings matching “{query}”", { query: query.trim() }) : t("nothing matches “{query}”", { query: query.trim() })}</h3>
+      ${found.length > 0 && html`<span>${t("Enter goes to the first · Esc clears")}</span>`}
+    </div>
+    ${found.length > 0 && html`<${SettingGroup} label=${t("search results")}>
+      ${found.map((r) => row(r.id, sectionName(r.section)))}
+    <//>`}`;
 
-        ${tab === "llm" && html`<div class="field" key="llm_provider">
-            <span>${t("LLM provider")}${marks.llm_provider === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> ${t("saved")}</span>`}</span>
-            <${SelectBox} label=${t("LLM provider")} value=${provider}
-              options=${providers.map((p) => [p.id, p.label, p.needs_key ? t("needs a key") : ""])}
-              onChange=${(e) => pickProvider(e.currentTarget.value)} />
-          </div>
-          ${LLM_FIELDS.map(field)}
-          <div class="field" key="llm_api_key">
-            <span>${t("LLM API key (write-only)")}${keyStored ? t(" (set)") : ""}</span>
-            <div class="key-row">
-              <${TextField} bare className="" type="password" label=${t("LLM API key")} value=${key}
-                onInput=${(e) => { setKey(e.currentTarget.value); if (marks.llm_api_key) mark(["llm_api_key"], null); }}
-                onEnter=${() => key && storeKey()} />
-              <button class="btn tonal small" disabled=${!key} onClick=${storeKey}>${t("store key")}</button>
-              ${keyStored && html`<button class="btn text small" onClick=${() => setForgetting(true)}>${t("remove stored {provider} key…", { provider })}</button>`}
-            </div>
-            ${marks.llm_api_key && marks.llm_api_key !== "saved" && html`<p class="note-error">${marks.llm_api_key}</p>`}
-          </div>
-          <div class="field" key="target_model">
-            <span>${t("target model")}${marks.target_model === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> ${t("saved")}</span>`}</span>
-            <${SelectBox} label=${t("target model")} value=${form.target_model ?? "qwen"} options=${TARGET_MODELS.map(([id, name, what]) => [id, name, tw(what)])}
-              onChange=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, target_model: v })); keep({ target_model: v }); }} />
-          </div>
+  // "/" puts the cursor in the search, as it does in a place's search.
+  const onKey = (event, k) => {
+    if (k !== "/" || /^(INPUT|TEXTAREA)$/.test(event.target?.tagName) || event.target?.isContentEditable) return false;
+    event.preventDefault();
+    searchRef.current?.focus();
+    return true;
+  };
+  const searchKeys = (e) => {
+    if (e.key === "Enter" && found?.length) { e.preventDefault(); setTab(found[0].section); }
+    else if (e.key === "Escape" && query) { e.preventDefault(); e.stopPropagation(); setQuery(""); }
+  };
+
+  const nav = SECTIONS.map((s) => typeof s === "string" ? tw(s) : [s.id, html`<span class=${"set-nav-it" + (found && !hits(s.id) ? " dim" : "")}>
+      <${s.icon} size="md" /><span class="set-nav-name">${tw(s.name)}</span>
+      ${found ? hits(s.id) > 0 && html`<span class="set-nav-hits">${hits(s.id)}</span>` : navMark(s.id)}
+    </span>`]);
+
+  function navMark(id) {
+    if (id === "comfyui" && comfy.status !== "idle") return html`<span class=${"set-nav-dot " + comfy.status} title=${comfy.status === "ok" ? t("connected") : comfy.status === "err" ? t("not reachable") : t("asking…")}></span>`;
+    if (id === "llm" && test.status !== "idle") return html`<span class=${"set-nav-dot " + test.status}></span>`;
+    return null;
+  }
+
+  return html`<${Dialog} size="medium" label=${t("settings")} className="settings" onClose=${close} onKey=${onKey}>
+      <${DialogHeader} title=${t("settings")} onClose=${close} />
+      <div class="settings-main">
+        <nav class=${"settings-nav" + (found ? " searching" : "")} aria-label=${t("settings sections")}>
+          <label class="settings-search">
+            <${IconSearch} size="sm" />
+            <${TextField} bare className="" type="search" label=${t("search settings")} placeholder=${t("search settings")}
+              value=${query} inputRef=${searchRef} onInput=${(e) => setQuery(e.currentTarget.value)} onKeyDown=${searchKeys} />
+            ${!query && html`<kbd aria-hidden="true">/</kbd>`}
+          </label>
+          <${Tabs} vertical label=${t("settings sections")} value=${tab} onChange=${setTab} tabs=${nav} />
+        </nav>
+        <div class="settings-page" role=${found ? "region" : "tabpanel"} aria-label=${found ? t("search results") : tw(page.name)}>
+          ${found ? results() : sectionBody(page.id)}
           ${forgetting && html`<${RemoveDialog} what=${t("the stored {provider} key", { provider })} kind=${t("key")}
             stays=${t("It is deleted from the system keyring; to use {provider} again, paste the key in once more.", { provider })}
             onConfirm=${clearKey} onClose=${() => setForgetting(false)} />`}
-          ${needsKey && !keyStored && !key &&
-          html`<p class="hint">${t("{provider} needs an API key; enter one above.", { provider })}</p>`}
-
-          <${TestRow} test=${test} onTest=${runTest} idle=${t("sends one tiny completion to this endpoint")}
-            testing=${t("testing {model}…", { model: form.llm_model || t("the model") })}
-            ok=${html`${t("connected")}<span class="test-meta"> · ${t("replied in {ms} ms", { ms: test.ms })} · ${test.model}</span>`} />
-          <p class="hint">${t("The LLM endpoint must be reachable for the prompts stage. The key is kept in your OS keyring, one per provider, and never shown back.")}</p>`}
-
-        ${tab === "library" && LIBRARY_FIELDS.map(field)}
-
-        ${tab === "programs" && html`<${EditorsSection} />`}
-
-        ${tab === "appearance" && html`<div class="field" key="theme">
-            <span>${t("theme")}</span>
-            <${Segmented} label=${t("theme")} value=${look.everyday} options=${THEMES.map(([id, name]) => [id, tw(name)])} onChange=${look.setEveryday} />
-          </div>
-          <p class="hint">${look.dark
-            ? t("Dark mode is on (the moon in the title bar); picking a theme turns it off.")
-            : t("The moon in the title bar turns dark mode on over this theme, and off again.")}</p>
-          <div class="field" key="language">
-            <span>${t("language")}</span>
-            <${Segmented} label=${t("language")} value=${language} options=${LANGUAGES.map((l) => [l.id, l.name])}
-              onChange=${setLanguage} />
-          </div>
-          <p class="hint">${t("Changing the language reloads the page.")}</p>`}
-
-        ${tab === "log" && html`<div class="field" key="show_log">
-            <${Switch} label=${t("show the log button in the title bar")} checked=${!!form.show_log}
-              onChange=${(e) => { const v = e.currentTarget.checked; setForm((f) => ({ ...f, show_log: v })); keep({ show_log: v }); }} />
-          </div>
-          <p class="hint">${t("The log is a dock along the bottom of the page: every change you make, each call to ComfyUI and the LLM, the renders and refine steps, and the server's warnings and errors, live. Reading is not logged. It is kept for 30 days in audit.sqlite3 in the workbench's home either way.")}</p>`}
+        </div>
       </div>
       <div class="dialog-footer">
+        <span class="grow hint">${t("each change is kept as you make it")}</span>
         <button class="btn text" onClick=${close}>${t("close")}</button>
       </div>
   </${Dialog}>`;
 }
 
-// A connection test under a tab's fields: the button, then what the last test said. `test` is
-// {status: idle | testing | ok | err, error?, hint?}; `ok` is the line drawn once it connects.
-function TestRow({ test, onTest, idle, testing, ok }) {
-  return html`<div class="test">
-    <div class="test-row">
-      <button class="btn tonal small" disabled=${test.status === "testing"} onClick=${onTest}>
-        <${IconActivity} size="md" /> ${test.status === "testing" ? t("testing…") : t("test connection")}
-      </button>
-      ${test.status === "idle" ? html`<span class="test-hint">${idle}</span>` : ""}
-    </div>
-    ${test.status !== "idle" &&
-    html`<div class=${"test-result " + (test.status === "ok" ? "ok" : test.status === "err" ? "err" : "run")}>
-      ${test.status === "testing"
-        ? html`<span class="test-spinner"></span><span>${testing}</span>`
-        : test.status === "ok"
-        ? html`<span class="ico"><${IconCheck} size="md" /></span><span>${ok}</span>`
-        : html`<span class="ico"><${IconAlert} size="md" /></span>
-            <span class="test-err">${test.error}${test.hint && html`<span class="test-hint-line">${test.hint}</span>`}</span>`}
-    </div>`}
-  </div>`;
+// Where a connection stands: a dot and a word, the detail after it in mono. At the end of the
+// field it tested (ComfyUI), or as a pill in a section's head (`pill`, the LLM). `test` is
+// {status: idle | testing | ok | err}.
+function Status({ test, ok, testing, err, pill = false }) {
+  if (test.status === "idle") return null;
+  const words = test.status === "ok" ? t("connected") : test.status === "testing" ? testing : err;
+  return html`<span class=${"conn " + (test.status === "testing" ? "run" : test.status) + (pill ? " pill" : "")} role="status">
+    <span class="conn-dot" aria-hidden="true"></span>${words}
+    ${test.status === "ok" && ok && html`<span class="conn-meta">${ok}</span>`}
+  </span>`;
+}
+
+// A folder setting, chosen the way every folder is (FolderField: a path to type, browse… for
+// the list under it), kept with "use this folder". `kept` is the value in settings.
+function FolderSetting({ name, value, kept, onChange, onKeep }) {
+  const folder = useFolder("folder", { value, onChange });
+  return html`<${FolderField} folder=${folder} name=${name} className="set-browse" />
+    ${value !== kept && html`<div class="set-folder-foot">
+      <button type="button" class="btn small text" onClick=${() => onChange(kept)}>${t("cancel")}</button>
+      <button type="button" class="btn small filled" disabled=${!value} onClick=${onKeep}>${t("use this folder")}</button>
+    </div>`}`;
+}
+
+// A theme as a small window in its own colours: title bar, rail, three tiles (one selected),
+// and its accent.
+function ThemeArt({ look }) {
+  return html`<span class=${"theme-art " + look}>
+    <span class="ta-bar"></span>
+    <span class="ta-main"><span class="ta-rail"></span>
+      <span class="ta-tiles"><span></span><span class="on"></span><span></span></span></span>
+    <span class="ta-accent"></span>
+  </span>`;
 }

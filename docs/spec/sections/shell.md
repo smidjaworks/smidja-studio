@@ -73,18 +73,30 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   render row shows thumbnails and expands to its parameters (`batchview.js`); a click jumps to the
   step that produced it. What is new is "since the bar was last open", kept per project folder.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
-- **Settings dialog** (`panels/settings.js`), in tabs: ComfyUI host (a connection test keeps a host
-  typed and not yet kept, then asks it for its version, `/comfy/health?force=true`), the LLM
-  provider with its key and the target model (a connection test tries the form's live values;
-  both tabs draw it with `TestRow`), the
-  library folder, the programs images open in (`panels/editors.js`), *appearance*: the everyday
-  theme, plum dusk (the default) or light, and the language (English or čeština; picking one reloads
-  the page in it, see `docs/spec/i18n.md`), and *log*: whether the title bar shows the log button.
-  Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when it is
-  left, on Enter, or when the dialog closes from it, with "saved ✓" by its label for a moment and
-  the reason under it when the server refuses; a choice when it is made. No tab has a save, the
-  foot only *close*. The API key alone waits for its own **store key** button, so a secret is
-  never written because the focus moved.
+- **Settings dialog** (`panels/settings.js`): a side list of sections under two heads, *services*
+  (ComfyUI, LLM, library, programs) and *workbench* (appearance, log), drawn by `Tabs vertical`
+  (arrow keys up and down), with the section's page beside it. Each setting is one `SettingRow`
+  (`ui/setting_row.js`: name, a short hint, the control at the right, "saved ✓" and the server's
+  reason) listed in `ROWS`, which also feeds the **search** above the list: it matches names and
+  hints without accents or case, counts the hits per section in the list and shows the matching
+  settings themselves, live, under a crumb ("library ›"); Enter goes to the first hit's section,
+  Esc clears, `/` focuses it. ComfyUI: the host with its status at the field's end (`.conn`: ok with
+  the version, not reachable, testing) and *test* (a host typed and not yet kept is kept, then asked,
+  `/comfy/health?force=true`), and the workflow folder. LLM: the provider as cards (each says no
+  key needed, key stored or needs a key), the key (a "stored" pill with *replace…* and *remove…*
+  once kept; a provider with no key says so), the model, the target model; the head holds the
+  connection status and *test* (the form's live values). Folders (workflow, library) are picked as
+  every folder is, a `FolderField` (type or paste, *browse…*, up) with *cancel* and *use this
+  folder* under it. Programs (`panels/editors.js`) are one table: the mark, name, path or "not
+  found", a switch to offer it in the open-in menus, and a ⋯ menu (*detect again*, *choose its
+  program…* through `FolderField` with `/browse?pick=program`, *use the one found*); *detect the
+  missing* in the head. Appearance: the everyday theme as swatch cards (plum dusk, the default,
+  or light) and a *dark mode* switch beside them; the language (English or čeština; picking one
+  reloads the page in it, see `docs/spec/i18n.md`). Log: whether the title bar shows the log
+  button. Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
+  it is left, on Enter, or when the dialog closes from it; a choice when it is made; a folder on
+  *use this folder*. No section has a save, the foot only *close*. The API key alone waits for its
+  own **store key** button, so a secret is never written because the focus moved.
 - **Which choices are whose**: how things are looked at (zooms, speeds, the player's backdrop) is
   remembered for every project (`scope: "global"`, or `{global: true}` in a sprite stage's
   `remember`); what is made, and how a stage saves it, is remembered per project and as the last
@@ -220,6 +232,13 @@ palette's `/search.json`).
   frame sets, in the flow's order) and *plan*; the rule under compose gave way to the headings.
   Not picked: A (prompts in the flow), B (the order alone), D (stores in a tray under their step),
   E (prompts as a library tab).
+- 2026-10-26, settings redesign canvas (https://claude.ai/artifact/HLF4jLPHjhvrataCBzfEX1): the
+  dialog hand-rolled its captioned fields, its test boxes and the folder fields. Picked: 1B″ (a side
+  list with a search across sections), 2B (the connection status at the end of the host field;
+  folders through the shared `FolderField`, as the other file dialogs pick them), 3B (provider
+  cards), 4B (theme swatch cards and a dark-mode switch), 5B (programs as one table with a ⋯ menu
+  per row). Not picked: 1A (merged tabs), 1C (one page), the status box under the field, the
+  provider dropdown, the segmented theme, the programs' row buttons. `TestRow` is gone.
 - 2026-10-24, project = game canvas (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh): the
   *projects* place split into **generate** and **compose** with a hand-off and a count (R-C), the
   steps renamed render and scene (N1). The tabs and the activity button are live in every place.

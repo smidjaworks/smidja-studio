@@ -327,7 +327,7 @@ def test_a_setting_is_kept_when_its_field_is_left_and_shown_again_after_a_reload
     dialog.get_by_label("ComfyUI host").fill("http://render-box:8188")
     dialog.get_by_label("ComfyUI host").press("Tab")
     expect(dialog.locator(".field-saved")).to_have_count(1)
-    dialog.get_by_role("tab", name="llm").click()
+    dialog.get_by_role("tab", name="LLM").click()
     dialog.get_by_label("LLM model").fill("qwen3-writer")
     dialog.get_by_label("LLM model").press("Enter")
     expect(dialog.locator(".field-saved")).to_have_count(1)
@@ -337,14 +337,14 @@ def test_a_setting_is_kept_when_its_field_is_left_and_shown_again_after_a_reload
     page.reload()
     dialog = open_settings(page)
     expect(dialog.get_by_label("ComfyUI host")).to_have_value("http://render-box:8188")
-    dialog.get_by_role("tab", name="llm").click()
+    dialog.get_by_role("tab", name="LLM").click()
     expect(dialog.get_by_label("LLM model")).to_have_value("qwen3-writer")
 
 
 def test_closing_settings_straight_from_a_field_keeps_what_was_typed(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
-    dialog.get_by_role("tab", name="llm").click()
+    dialog.get_by_role("tab", name="LLM").click()
     dialog.get_by_label("LLM model").fill("typed-then-closed")
     page.keyboard.press("Escape")
 
@@ -355,80 +355,117 @@ def test_closing_settings_straight_from_a_field_keeps_what_was_typed(workbench, 
         page.wait_for_timeout(100)
     assert get_json(workbench.base, "/settings.json")["llm_model"] == "typed-then-closed"
     reopened = open_settings(page)
-    reopened.get_by_role("tab", name="llm").click()
+    reopened.get_by_role("tab", name="LLM").click()
     expect(reopened.get_by_label("LLM model")).to_have_value("typed-then-closed")
 
 
-def test_settings_are_split_into_tabs_and_arrow_keys_move_between_them(workbench, page):
+SECTIONS = ["ComfyUI", "LLM", "library", "programs", "appearance", "log"]
+
+
+def test_settings_are_sections_in_a_side_list_and_arrow_keys_move_between_them(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
-    tabs = dialog.get_by_role("tab")
-    expect(tabs).to_have_text(["comfyui", "llm", "library", "programs", "appearance", "log"])
-    expect(dialog.get_by_role("tab", name="comfyui")).to_have_attribute("aria-selected", "true")
+    expect(dialog.get_by_role("tab")).to_have_text(SECTIONS)
+    expect(dialog.get_by_role("tab", name="ComfyUI")).to_have_attribute("aria-selected", "true")
     expect(dialog.get_by_label("LLM model")).to_have_count(0)
 
-    dialog.get_by_role("tab", name="comfyui").focus()
-    page.keyboard.press("ArrowRight")
-    expect(dialog.get_by_role("tab", name="llm")).to_have_attribute("aria-selected", "true")
+    dialog.get_by_role("tab", name="ComfyUI").focus()
+    page.keyboard.press("ArrowDown")
+    expect(dialog.get_by_role("tab", name="LLM")).to_have_attribute("aria-selected", "true")
     expect(dialog.get_by_label("LLM model")).to_be_visible()
     expect(dialog.get_by_label("ComfyUI host")).to_have_count(0)
 
 
-def test_a_field_left_for_another_tab_is_kept_and_no_tab_has_a_save(workbench, page):
+def test_a_search_gathers_the_settings_it_matches_from_every_section(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    page.keyboard.press("/")
+    expect(dialog.get_by_label("search settings")).to_be_focused()
+    page.keyboard.type("folder")
+
+    results = dialog.get_by_role("region", name="search results")
+    expect(results.locator(".set-row")).to_have_count(2)
+    expect(results.locator(".set-row-crumb")).to_have_text(["ComfyUI ›", "library ›"])
+    expect(dialog.get_by_role("tab", name="ComfyUI").locator(".set-nav-hits")).to_have_text("1")
+    # The matches are the settings themselves, so one can be changed right there.
+    expect(results.get_by_label("library folder")).to_be_visible()
+
+    page.keyboard.press("Enter")  # goes to the first match's section
+    expect(dialog.get_by_role("tab", name="ComfyUI")).to_have_attribute("aria-selected", "true")
+    expect(dialog.get_by_label("search settings")).to_have_value("")
+    expect(dialog.get_by_label("ComfyUI host")).to_be_visible()
+
+
+def test_a_folder_is_chosen_as_every_folder_is_and_kept_with_use_this_folder(workbench, page, tmp_path):
+    (tmp_path / "kept-images").mkdir()
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    dialog.get_by_role("tab", name="library").click()
+    dialog.get_by_label("library folder").fill(str(tmp_path))
+    dialog.get_by_label("library folder").press("Enter")  # goes there, as every folder field does
+    dialog.get_by_role("button", name="kept-images").click()
+    expect(dialog.get_by_label("library folder")).to_have_value(str(tmp_path / "kept-images"))
+    assert not get_json(workbench.base, "/settings.json")["library_path"].endswith("kept-images")
+
+    dialog.get_by_role("button", name="use this folder").click()
+    expect(dialog.locator(".field-saved")).to_have_count(1)
+    expect(dialog.get_by_role("button", name="use this folder")).to_have_count(0)
+    assert get_json(workbench.base, "/settings.json")["library_path"].endswith("kept-images")
+
+
+def test_a_field_left_for_another_section_is_kept_and_none_has_a_save(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_label("ComfyUI host").fill("http://other:8188")
-    dialog.get_by_role("tab", name="library").click()
-    dialog.get_by_label("library folder").fill("kept-images")
-    dialog.get_by_label("library folder").press("Enter")
-    expect(dialog.locator(".field-saved")).to_have_count(1)
+    dialog.get_by_role("tab", name="LLM").click()
 
-    for name in ["comfyui", "llm", "library", "programs", "appearance", "log"]:
+    for name in SECTIONS:
         dialog.get_by_role("tab", name=name).click()
         expect(dialog.locator(".tabstrip-dot")).to_have_count(0)
         expect(dialog.get_by_role("button", name="save", exact=True)).to_have_count(0)
-    saved = get_json(workbench.base, "/settings.json")
-    assert saved["comfy_host"] == "http://other:8188" and saved["library_path"].endswith("kept-images")
+    assert get_json(workbench.base, "/settings.json")["comfy_host"] == "http://other:8188"
 
 
-def test_the_settings_card_keeps_one_size_on_every_tab(workbench, page):
+def test_the_settings_card_keeps_one_size_in_every_section(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     sizes = []
-    for name in ["comfyui", "llm", "library", "programs", "appearance", "log"]:
+    for name in SECTIONS:
         dialog.get_by_role("tab", name=name).click()
         expect(dialog.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
         box = dialog.bounding_box()
         sizes.append((round(box["width"]), round(box["height"])))
-        # The llm tab is the tallest, so it sets the height and fits without scrolling.
-        body = dialog.locator(".dialog-body")
-        if name == "llm":
-            assert body.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "the llm tab should fit without scrolling"
+        # The LLM section is the tallest, so it sets the height and fits without scrolling.
+        body = dialog.locator(".settings-page")
+        if name == "LLM":
+            assert body.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "the LLM section should fit without scrolling"
     assert len(set(sizes)) == 1, sizes
 
 
 def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
-    dialog.get_by_role("tab", name="llm").click()
+    dialog.get_by_role("tab", name="LLM").click()
     dialog.get_by_role("button", name="test connection").click()
 
-    expect(dialog.locator(".test-result.ok")).to_contain_text("connected")
-    expect(dialog.locator(".test-result.ok")).to_contain_text("stub-model")
+    expect(dialog.locator(".conn.ok")).to_contain_text("connected")
+    expect(dialog.locator(".conn.ok")).to_contain_text("stub-model")
 
     # An empty model is caught before anything is sent.
     dialog.get_by_label("LLM model").fill("")
     dialog.get_by_role("button", name="test connection").click()
-    expect(dialog.locator(".test-result.err")).to_contain_text("no LLM model set")
+    expect(dialog.locator(".set-problem")).to_contain_text("no LLM model set")
 
 
-def test_the_comfyui_test_keeps_a_typed_host_and_says_whether_it_answered(workbench, page):
+def test_the_comfyui_test_keeps_a_typed_host_and_says_at_its_end_whether_it_answered(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_label("ComfyUI host").fill("http://render-box:8188")
     dialog.get_by_role("button", name="test connection").click()
 
-    expect(dialog.locator(".test-result.ok")).to_contain_text("ComfyUI 0.3.99")
+    status = dialog.locator(".set-input-end .conn")
+    expect(status).to_have_class(re.compile(r"\bok\b"))
+    expect(status).to_contain_text("0.3.99")
     assert get_json(workbench.base, "/settings.json")["comfy_host"] == "http://render-box:8188"
 
     class Down(FakeComfyClient):
@@ -436,41 +473,42 @@ def test_the_comfyui_test_keeps_a_typed_host_and_says_whether_it_answered(workbe
 
     workbench.fakes.comfy = lambda: Down()
     dialog.get_by_role("button", name="test connection").click()
-    expect(dialog.locator(".test-result.err")).to_contain_text("could not reach ComfyUI")
-    expect(dialog.locator(".test-result.err")).to_contain_text("host: http://render-box:8188")
+    expect(status).to_contain_text("not reachable")
+    expect(dialog.locator(".set-row-error")).to_contain_text("could not reach ComfyUI")
 
 
 def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
-    dialog.get_by_role("tab", name="llm").click()
+    dialog.get_by_role("tab", name="LLM").click()
 
-    dialog.get_by_role("combobox", name="LLM provider").click()
-    page.get_by_role("option", name=re.compile("^OpenAI")).click()
-    expect(dialog).to_contain_text("openai needs an API key; enter one above.")
+    dialog.get_by_role("radio", name=re.compile("^OpenAI")).click()
+    expect(dialog.get_by_role("radio", name=re.compile("^OpenAI"))).to_contain_text("needs a key")
     dialog.get_by_role("button", name="test connection").click()
-    expect(dialog.locator(".test-result.err")).to_contain_text("needs an API key, and none is typed or stored")
+    expect(dialog.locator(".set-problem")).to_contain_text("needs an API key, and none is typed or stored")
 
-    dialog.get_by_label(re.compile("^LLM API key")).fill("sk-test-123")
-    dialog.get_by_label(re.compile("^LLM API key")).press("Tab")
+    dialog.get_by_label("LLM API key", exact=True).fill("sk-test-123")
+    dialog.get_by_label("LLM API key", exact=True).press("Tab")
     assert workbench.key_store.get("openai") in (None, "")  # a key waits for "store key"
     dialog.get_by_role("button", name="store key").click()
     expect(page.locator(".toast", has_text="key stored")).to_be_visible()
-    expect(dialog.get_by_label(re.compile("^LLM API key"))).to_have_value("")
+    expect(dialog.get_by_label("LLM API key", exact=True)).to_have_count(0)
+    expect(dialog.locator(".set-stored")).to_have_text("stored")
     assert workbench.key_store.get("openai") == "sk-test-123"
     shown = get_json(workbench.base, "/settings.json")
     assert shown["keys_set"]["openai"] is True and "sk-test-123" not in str(shown)
 
-    # Reopened, the field is empty and says a key is stored; removing it forgets it.
+    # Reopened, it says a key is stored and shows nothing of it; removing it forgets it.
     page.keyboard.press("Escape")
     dialog = open_settings(page)
-    dialog.get_by_role("tab", name="llm").click()
-    expect(dialog.get_by_label(re.compile("^LLM API key"))).to_have_value("")
-    expect(dialog).to_contain_text("LLM API key (write-only) (set)")
-    dialog.get_by_role("button", name="remove stored openai key…").click()
+    dialog.get_by_role("tab", name="LLM").click()
+    expect(dialog.locator(".set-stored")).to_have_text("stored")
+    expect(dialog.get_by_role("radio", name=re.compile("^OpenAI"))).to_contain_text("key stored")
+    dialog.get_by_role("button", name="remove…").click()
     page.get_by_role("alertdialog", name="remove the stored openai key?").get_by_role("button", name="remove").click()
     expect(page.locator(".toast", has_text="key removed")).to_be_visible()
     assert workbench.key_store.get("openai") in (None, "")
+    expect(dialog.get_by_label("LLM API key", exact=True)).to_have_value("")
 
 
 # ---- theme -------------------------------------------------------------------
@@ -508,13 +546,15 @@ def test_light_is_picked_in_settings_and_the_moon_then_flips_between_light_and_d
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="appearance").click()
     expect(dialog.get_by_role("button", name="save")).to_have_count(0)  # it takes effect as it is picked
-    themes = dialog.get_by_role("group", name="theme")
-    expect(themes.get_by_role("button", name="plum dusk")).to_have_attribute("aria-pressed", "true")
+    themes = dialog.get_by_role("radiogroup", name="theme")
+    expect(themes.get_by_role("radio", name="plum dusk")).to_have_attribute("aria-checked", "true")
+    expect(dialog.get_by_role("checkbox", name="dark mode")).to_be_checked()
 
-    themes.get_by_role("button", name="light").click()
+    themes.get_by_role("radio", name="light").click()
     # Picking a theme shows it, so dark mode goes off.
     assert theme(page) == "light"
     expect(moon).to_have_attribute("aria-pressed", "false")
+    expect(dialog.get_by_role("checkbox", name="dark mode")).not_to_be_checked()
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
 
     page.reload()

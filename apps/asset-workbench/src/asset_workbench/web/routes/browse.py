@@ -15,6 +15,8 @@ _FILES = {
     "folder": (),
     "workflow": (".json",),
     "video": tuple(sorted(VIDEO_SUFFIXES)),
+    # an image editor's program, for settings › programs (editors take an .exe on Windows)
+    "program": (".exe",),
 }
 
 
@@ -24,5 +26,5 @@ def browse(
     pick: str = Query(default="folder"),
 ) -> dict:
     if pick not in _FILES:
-        raise Invalid("browse.pick_unknown", "pick must be 'folder', 'workflow' or 'video'")
+        raise Invalid("browse.pick_unknown", "pick must be 'folder', 'workflow', 'video' or 'program'")
     return fsbrowse.browse(path, files=_FILES[pick])

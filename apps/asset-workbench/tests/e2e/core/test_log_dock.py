@@ -20,7 +20,7 @@ def test_the_log_button_is_hidden_until_settings_turn_it_on(workbench, page):
     page.get_by_title("settings", exact=True).click()
     dialog = page.locator(".dialog").filter(has=page.locator(".dialog-header", has_text="settings"))
     dialog.get_by_role("tab", name="log").click()
-    dialog.get_by_text("show the log button in the title bar").click()
+    dialog.locator("label.switch", has=page.get_by_role("checkbox", name="show the log button in the title bar")).click()
     expect(log_button(page)).to_be_visible()
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
     page.reload()

@@ -103,7 +103,7 @@ export default {
   "board.writer.no_answer": "pisatel neodpověděl poznámkami; zkuste to znovu nebo jiný model v nastavení",
   "board.writer.no_notes": "pisatel nenapsal žádné poznámky; zkuste to znovu nebo jiný model v nastavení",
   "browse.no_folder": "taková složka není: {path}",
-  "browse.pick_unknown": "pick musí být „folder“, „workflow“ nebo „video“",
+  "browse.pick_unknown": "pick musí být „folder“, „workflow“, „video“ nebo „program“",
 
   // ---- catalog ----------------------------------------------------------------
   "catalog.animation_name_too_long": "název animace má nejvýš {max} znaků",

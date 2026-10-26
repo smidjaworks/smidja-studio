@@ -50,13 +50,14 @@ export function useFolder(pick, bound = null) {
 }
 
 // `folder` is useFolder's. `label` names the field, `hint` says what the folder is for, `className`
-// goes on the list. The list
+// goes on the list; `name` names the path's input where the caller draws the caption (a settings
+// row). The list
 // starts shut (`open` starts it open, where choosing is the dialog's whole job) and is read the
 // first time it opens. A folder row goes in; a file row calls `onFile(path)`, and the one
 // `chosen` is marked. `fileIcon` draws beside a file, `badge(entry)` after its name, `empty` is
 // said when there is nothing to list.
 export function FolderField({
-  folder, label = null, hint = null, open: startOpen = false, onFile = null, chosen = null,
+  folder, label = null, name = null, hint = null, open: startOpen = false, onFile = null, chosen = null,
   fileIcon: FileIcon = null, badge = null, empty = t("no subfolders here"), className = "",
 }) {
   const { path, setPath, parent, entries, browse } = folder;
@@ -68,7 +69,7 @@ export function FolderField({
   const go = (target) => { browse(target); setOpen(true); };
 
   const bar = html`<div class="browse-bar">
-    <${TextField} bare label=${label || t("path")} title=${t("type or paste a path, then press Enter")}
+    <${TextField} bare label=${label || name || t("path")} title=${t("type or paste a path, then press Enter")}
       value=${path} placeholder=${t("paste a path, or browse")}
       onInput=${(e) => setPath(e.currentTarget.value)} onEnter=${(e) => go(e.currentTarget.value)} />
     <button type="button" class="btn tonal" aria-expanded=${open} onClick=${toggle}>${t("browse…")}</button>

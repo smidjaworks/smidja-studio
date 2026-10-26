@@ -30,7 +30,8 @@ def test_picking_czech_in_settings_keeps_it_and_reloads_in_it(workbench, page):
     page.get_by_title("settings", exact=True).click()
     dialog = page.locator(".dialog").filter(has=page.locator(".dialog-header", has_text="settings"))
     dialog.get_by_role("tab", name="appearance").click()
-    dialog.get_by_role("group", name="language").get_by_role("button", name="čeština").click()
+    dialog.get_by_role("combobox", name="language").click()
+    page.get_by_role("option", name="čeština").click()
     page.wait_for_function("() => document.documentElement.lang === 'cs'")
     assert get_json(workbench.base, "/preferences.json")["global"]["language"] == "cs"
 

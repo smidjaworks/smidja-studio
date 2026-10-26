@@ -1,65 +1,103 @@
 "use strict";
 
-// The settings dialog's programs tab: which programs the server found, where, and a way to
-// show or hide each, to detect one again, or to point at a program installed somewhere
-// unusual. These apply as they are made, not with the dialog's save, because a detection or a
-// path is something to try, not a value to commit.
+// Settings › programs (canvas "Settings redesign" 2026-10-26, 5B): one row per image editor the
+// server knows, found or not; a found one shows where and a switch for whether it is offered,
+// and each has a menu: detect again, choose its program… (FolderField, picking a program the
+// way every file is picked), use the one found. "detect all" in the section's head looks again
+// for every one not found. Each applies as it is made.
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { Switch, TextField } from "../ui/components.js";
+import { MenuButton, Switch } from "../ui/components.js";
+import { IconFolder, IconMore, IconRefresh } from "../ui/icons.js";
 import { editorsChanged, editorsInfo, markOf, useEditors } from "../shared/open_in.js";
+import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
-import { t } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 
 function Row({ row, apply }) {
-  const [typed, setTyped] = useState(row.set_path || "");
   const { busy, run: act } = useAction();
+  const [choosing, setChoosing] = useState(false);
   // Whether a detect has already come up empty, so the row can say "still not" rather than stay silent.
   const [tried, setTried] = useState(false);
-  const run = (call, done) => act(call, { say: done, onDone: apply });
   const detect = () =>
     act(() => api.editors.scanOne(row.id), {
       onDone: (answer) => { setTried(true); apply(answer); },
       say: (answer) => (answer.editors.find((r) => r.id === row.id)?.found ? t("{name}: found", { name: row.name }) : t("{name}: not found", { name: row.name })),
     });
-  const setPath = (path) => run(() => api.editors.setPath(row.id, path), path ? t("{name}: using {path}", { name: row.name, path }) : null);
-  return html`<div class=${"editor-row" + (row.found ? "" : " missing")}>
-    <span class="dd-mark" aria-hidden="true">${markOf(row)}</span>
-    <div class="editor-main">
-      <span class="editor-head">
-        <span class="editor-name">${row.name}<span class="editor-state">${row.found ? t("found") : t("not found")}</span></span>
-        <button type="button" class="btn tonal small editor-find" aria-label=${t("detect {name}", { name: row.name })}
-          disabled=${busy} onClick=${detect}>${busy ? t("detecting…") : t("detect")}</button>
-      </span>
+  const setPath = (path) => act(() => api.editors.setPath(row.id, path), {
+    onDone: (answer) => { setChoosing(false); apply(answer); },
+    say: path ? t("{name}: using {path}", { name: row.name, path }) : null,
+  });
+  const items = [
+    { id: "detect", label: t("detect again"), icon: html`<${IconRefresh} size="sm" />` },
+    { id: "choose", label: t("choose its program…"), icon: html`<${IconFolder} size="sm" />` },
+    ...(row.set_path && row.found ? [{ id: "found", label: t("use the one found") }] : []),
+  ];
+  const pick = (id) => (id === "detect" ? detect() : id === "choose" ? setChoosing(true) : setPath(null));
+  const where = row.found
+    ? html`<span class="prog-path" title=${row.path}>${row.path}${row.source === "set" ? t(" (set by hand)") : ""}</span>`
+    : html`<span class="prog-path missing">${row.set_path ? t("{path} is gone; ", { path: row.set_path }) : ""}${busy ? t("detecting…")
+      : tried ? t("still not in the usual places") : t("not found")}</span>`;
+  return html`<div class=${"prog-row" + (row.found ? "" : " missing")}>
+      <span class="dd-mark" aria-hidden="true">${markOf(row)}</span>
+      <span class="prog-name">${row.name}</span>
+      ${where}
       ${row.found
-        ? html`<span class="editor-path" title=${row.path}>${row.path}${row.source === "set" ? t(" (set by hand)") : ""}</span>`
-        : html`<span class="hint">${row.set_path ? t("{path} is gone; ", { path: row.set_path }) : ""}${tried ? t("still not in the usual places. set its path to use it.") : t("not in the usual places. set its path to use it.")}</span>`}
+        ? html`<${Switch} ariaLabel=${t("offer {name} in the open-in menus", { name: row.name })} checked=${row.shown}
+            onChange=${(e) => act(() => api.editors.setShown(row.id, e.currentTarget.checked), { onDone: apply })} />`
+        : html`<span></span>`}
+      <${MenuButton} icon=${html`<${IconMore} size="md" />`} label=${t("more for {name}", { name: row.name })}
+        disabled=${busy} items=${items} onPick=${pick} />
     </div>
-    ${row.found
-      ? html`<${Switch} label=${t("show")} title=${t("offer {name} in the open-in menus", { name: row.name })} checked=${row.shown}
-          onChange=${(e) => run(() => api.editors.setShown(row.id, e.currentTarget.checked))} />`
-      : null}
-    ${row.set_path && row.found
-      ? html`<button type="button" class="btn text small" disabled=${busy} onClick=${() => setPath(null)}>${t("use the one found")}</button>`
-      : null}
-  </div>${!row.found && html`<form class="editor-set" onSubmit=${(e) => { e.preventDefault(); setPath(typed); }}>
-    <${TextField} bare className="" label=${t("{name} program path", { name: row.name })} placeholder=${t("path to {name}'s program", { name: row.name })}
-      value=${typed} onInput=${(e) => setTyped(e.currentTarget.value)} />
-    <button type="submit" class="btn tonal small" disabled=${busy || !typed.trim()}>${t("use")}</button>
-  </form>`}`;
+    ${choosing && html`<${ChooseProgram} row=${row} busy=${busy} onUse=${setPath} onCancel=${() => setChoosing(false)} />`}`;
 }
 
-export function EditorsSection() {
+// Choosing a program by hand: the path, browse… for the folders and programs under it.
+function ChooseProgram({ row, busy, onUse, onCancel }) {
+  const [path, setPath] = useState(row.set_path || "");
+  const folder = useFolder("program", { value: path, onChange: setPath });
+  return html`<div class="prog-choose">
+    <${FolderField} folder=${folder} name=${t("{name} program path", { name: row.name })} onFile=${setPath} chosen=${path}
+      className="set-browse" />
+    <div class="set-folder-foot">
+      <button type="button" class="btn small text" onClick=${onCancel}>${t("cancel")}</button>
+      <button type="button" class="btn small filled" disabled=${busy || !path.trim()} onClick=${() => onUse(path.trim())}>${t("use this program")}</button>
+    </div>
+  </div>`;
+}
+
+// The section head's "detect all": looks again for every program not found, one after another.
+export function DetectAll() {
+  const rows = useEditors();
+  const { busy, run } = useAction();
+  const missing = (rows || []).filter((r) => !r.found);
+  const all = () => run(
+    () => missing.reduce((last, r) => last.then(() => api.editors.scanOne(r.id)), Promise.resolve(null)),
+    {
+      onDone: (answer) => answer && editorsChanged(answer),
+      say: (answer) => {
+        const now = answer ? answer.editors.filter((r) => missing.some((m) => m.id === r.id) && r.found).length : 0;
+        return now ? tn(now, "found one more program", "found {n} more programs") : t("none of the missing programs turned up");
+      },
+    },
+  );
+  if (!rows) return null;
+  return html`<button type="button" class="btn small tonal" disabled=${busy || missing.length === 0} onClick=${all}>
+    <${IconRefresh} size="sm" /> ${busy ? t("detecting…") : t("detect all")}</button>`;
+}
+
+export function ProgramsSection() {
   const rows = useEditors();
   if (rows === null) return null;
-  const none = !rows.some((r) => r.found);
   const { file, problems } = editorsInfo();
-  return html`<p class="hint editors-note">${none
-      ? t("no program was found, so the open-in buttons stay hidden. detect one after installing it, or set its path.")
-      : t("only the programs found, and shown, are offered to open an image in a copy. changes here apply at once; they do not wait for save.")}
-      ${file ? t(" to add a program or a folder to search, edit {file}, then detect.", { file }) : ""}</p>
-    ${problems.map((problem) => html`<p class="hint editors-note" role="alert" key=${problem}>${problem}</p>`)}
-    ${rows.map((row) => html`<${Row} key=${row.id + (row.set_path || "")} row=${row} apply=${editorsChanged} />`)}`;
+  return html`${problems.map((problem) => html`<p class="set-problem" role="alert" key=${problem}>${problem}</p>`)}
+    <div class="set-group prog-table" role="group" aria-label=${t("programs")}>
+      ${rows.map((row) => html`<${Row} key=${row.id + (row.set_path || "")} row=${row} apply=${editorsChanged} />`)}
+    </div>
+    <p class="set-foot">${rows.some((r) => r.found)
+      ? t("only the programs found, and switched on, are offered to open a copy of an image.")
+      : t("no program was found, so the open-in buttons stay hidden. detect one after installing it, or choose its program.")}
+      ${file ? t(" to add a program or a folder to search, edit {file}, then detect all.", { file }) : ""}</p>`;
 }
