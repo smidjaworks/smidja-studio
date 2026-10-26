@@ -9,6 +9,9 @@
 // thing has a handle at its corner to resize it and a dot on its right to draw a relation from it
 // to whatever it is let go over.
 //
+// What is drawn in a thing's frame, and what a double-click on it does, is its kind's
+// (board_kinds.js: Body, writes, named, keepsShape); a container (a group) is drawn here, behind.
+//
 // The place (board.js) holds the document and hears every change: `onBegin()` before a drag or a
 // stroke changes anything (for undo), `onItems(map)` with the frames that moved, `onDone()` when
 // let go.
@@ -16,41 +19,12 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useKeys } from "../lib/keys.js";
-import { Markdown, titleOf } from "../lib/markdown.js";
 import { clamp } from "../lib/format.js";
-import { edgeLine, inside, membersOf, overlaps, pictureUrl } from "./board_model.js";
+import { edgeLine, inside, membersOf, overlaps } from "./board_model.js";
+import { isContainer, kindFor } from "./board_kinds.js";
 
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 4;
-
-function Note({ item, editing, zoom, onText, onDone, mdOpts }) {
-  const ref = useRef(null);
-  useEffect(() => { if (editing && ref.current) ref.current.focus(); }, [editing]);
-  if (item.page && !editing && zoom < 0.45) {
-    return html`<div class="bd-page-small"><span>${titleOf(item.text) || "page"}</span></div>`;
-  }
-  const area = editing && html`<textarea ref=${ref} class="bd-note-text" value=${item.text} spellcheck="false"
-    aria-label="the note, in markdown" onInput=${(e) => onText(e.currentTarget.value)}
-    onPointerDown=${(e) => e.stopPropagation()} onWheel=${(e) => e.stopPropagation()}
-    onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone}></textarea>`;
-  if (item.page) {
-    return html`<div class="bd-page">
-      <div class="bd-page-head"><span class="bd-page-title">${titleOf(item.text) || "page"}</span><span class="hint">page</span></div>
-      <div class=${"bd-page-body" + (editing ? " split" : "")} onWheel=${(e) => e.stopPropagation()}>
-        ${area}
-        <div class="bd-page-read"><${Markdown} text=${item.text} opts=${mdOpts} /></div>
-      </div>
-    </div>`;
-  }
-  return editing ? area : html`<div class="bd-note-read" onWheel=${(e) => e.stopPropagation()}><${Markdown} text=${item.text} opts=${mdOpts} /></div>`;
-}
-
-function Swatch({ item }) {
-  return html`<div class="bd-swatch">
-    ${item.colours.length === 0 && html`<span class="hint">no colours yet</span>`}
-    ${item.colours.map((c, i) => html`<span key=${i} class="bd-colour" style=${`background:${c}`} title=${c}></span>`)}
-  </div>`;
-}
 
 const MADE_TITLE = { character: "open the character in the catalog", prompts: "open the prompts in generate", palette: "open generate, where the palette is on" };
 
@@ -92,11 +66,11 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     return { x: (e.clientX - r.left - view.x) / view.zoom, y: (e.clientY - r.top - view.y) / view.zoom };
   };
   const byId = new Map(doc.items.map((it) => [it.id, it]));
-  // What is under a point: a thing other than a group first, then the smallest group.
+  // What is under a point: a thing other than a container first, then the smallest container.
   const hit = (p, except) => {
-    const things = doc.items.filter((it) => it.kind !== "group" && it.id !== except && inside(p, it));
+    const things = doc.items.filter((it) => !isContainer(it) && it.id !== except && inside(p, it));
     if (things.length) return things[things.length - 1];
-    const groups = doc.items.filter((it) => it.kind === "group" && it.id !== except && inside(p, it));
+    const groups = doc.items.filter((it) => isContainer(it) && it.id !== except && inside(p, it));
     groups.sort((a, b) => a.w * a.h - b.w * b.h);
     return groups[0] || null;
   };
@@ -130,7 +104,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     }
     onSelect(chosen, null);
     const moving = new Set(chosen);
-    for (const id of chosen) if (byId.get(id)?.kind === "group") for (const m of membersOf(doc.items, id)) moving.add(m.id);
+    for (const id of chosen) if (isContainer(byId.get(id))) for (const m of membersOf(doc.items, id)) moving.add(m.id);
     drag.current = { mode: "move", p: point(e), from: [...moving].map((id) => byId.get(id)).filter(Boolean).map((it) => ({ id: it.id, x: it.x, y: it.y })), moved: false };
   };
 
@@ -158,7 +132,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     if (d.mode === "box") {
       const b = { x: Math.min(d.p.x, p.x), y: Math.min(d.p.y, p.y), w: Math.abs(p.x - d.p.x), h: Math.abs(p.y - d.p.y) };
       setBox(b);
-      const touched = doc.items.filter((it) => (it.kind === "group" ? inside({ x: it.x, y: it.y }, b) && inside({ x: it.x + it.w, y: it.y + it.h }, b) : overlaps(it, b)));
+      const touched = doc.items.filter((it) => (isContainer(it) ? inside({ x: it.x, y: it.y }, b) && inside({ x: it.x + it.w, y: it.y + it.h }, b) : overlaps(it, b)));
       onSelect(new Set([...d.before, ...touched.map((it) => it.id)]), null);
       return;
     }
@@ -174,7 +148,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
       const it = d.item;
       let w = Math.max(24, it.w + dx);
       let h = Math.max(24, it.h + dy);
-      if (it.kind === "picture" && !e.shiftKey) h = Math.max(24, (w * it.h) / it.w);
+      if (kindFor(it).keepsShape && !e.shiftKey) h = Math.max(24, (w * it.h) / it.w);
       onItems({ [it.id]: { w: Math.round(w), h: Math.round(h) } });
     }
   };
@@ -201,8 +175,8 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   };
 
   const one = selection.size === 1 ? byId.get([...selection][0]) : null;
-  const groups = doc.items.filter((it) => it.kind === "group");
-  const things = doc.items.filter((it) => it.kind !== "group");
+  const groups = doc.items.filter(isContainer);
+  const things = doc.items.filter((it) => !isContainer(it));
   const frame = (it) => `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
   // What a thing was made into (board_make.js), each a link to it.
   const chips = (it) => (it.made || []).length > 0 && html`<span class="bd-made" onPointerDown=${(e) => e.stopPropagation()}>
@@ -246,17 +220,17 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
           style=${`left:${l.mx}px;top:${l.my}px`} onPointerDown=${(e) => { e.stopPropagation(); onSelect(new Set(), ed.id); }}
           onDblClick=${(e) => { e.stopPropagation(); onEdgeLabel(ed.id); }} onContextMenu=${menu("edge", ed.id)}>${ed.label}</button>`;
       })}
-      ${things.map((it) => html`<div key=${it.id} data-id=${it.id}
-        class=${"bd-item bd-" + it.kind + (it.page ? " page" : "") + (selection.has(it.id) ? " on" : "") + (editing === it.id ? " editing" : "")}
-        style=${frame(it)} onPointerDown=${pressItem(it)} onContextMenu=${menu("item", it.id)}
-        onDblClick=${(e) => { e.stopPropagation(); if (it.kind === "note") onEdit(it.id); else if (it.kind === "picture") onRename(it.id); }}>
-        ${it.kind === "picture" && html`<img src=${pictureUrl(it, it.w * view.zoom > 300 ? 0 : 400)} alt=${it.name || "picture"} draggable="false" />`}
-        ${it.kind === "picture" && it.name && html`<span class="bd-caption">${it.name}</span>`}
-        ${it.kind === "note" && html`<${Note} item=${it} editing=${editing === it.id} zoom=${view.zoom} mdOpts=${mdFor(it)}
-          onText=${(text) => onNoteText(it.id, text)} onDone=${() => onEdit(null)} />`}
-        ${it.kind === "swatch" && html`<${Swatch} item=${it} />`}
-        ${chips(it)}
-      </div>`)}
+      ${things.map((it) => {
+        const kind = kindFor(it);
+        return html`<div key=${it.id} data-id=${it.id}
+          class=${"bd-item bd-" + it.kind + (it.page ? " page" : "") + (selection.has(it.id) ? " on" : "") + (editing === it.id ? " editing" : "")}
+          style=${frame(it)} onPointerDown=${pressItem(it)} onContextMenu=${menu("item", it.id)}
+          onDblClick=${(e) => { e.stopPropagation(); if (kind.writes) onEdit(it.id); else if (kind.named) onRename(it.id); }}>
+          ${kind.Body && html`<${kind.Body} item=${it} zoom=${view.zoom} editing=${editing === it.id} mdOpts=${kind.writes ? mdFor(it) : null}
+            onText=${(text) => onNoteText(it.id, text)} onDone=${() => onEdit(null)} />`}
+          ${chips(it)}
+        </div>`;
+      })}
       ${one && editing !== one.id && html`
         <span class="bd-resize" style=${`left:${one.x + one.w}px;top:${one.y + one.h}px;--z:${1 / view.zoom}`}
           title="drag to resize (shift: free)" onPointerDown=${pressResize(one)}></span>

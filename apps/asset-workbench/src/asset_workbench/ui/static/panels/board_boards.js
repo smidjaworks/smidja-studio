@@ -13,7 +13,8 @@ import { TextField } from "../ui/components.js";
 import { TabStrip } from "../ui/tab_strip.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
-import { bounds, newId } from "./board_model.js";
+import { bounds } from "./board_model.js";
+import { newId } from "./board_kinds.js";
 
 const GAP = 120;
 

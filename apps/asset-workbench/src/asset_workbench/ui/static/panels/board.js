@@ -21,20 +21,21 @@ import * as api from "../lib/api.js";
 import { plural } from "../lib/format.js";
 import { useKeys } from "../lib/keys.js";
 import { pref, setPref } from "../lib/prefs.js";
-import { titleOf, toggleTodo } from "../lib/markdown.js";
+import { toggleTodo } from "../lib/markdown.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
-import { ColorBox, ComboBox, ContextMenu, KeyHints, MenuButton, Segmented, Switch, TextField } from "../ui/components.js";
+import { ComboBox, ContextMenu, KeyHints, MenuButton, Switch, TextField } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
-import { IconBoard, IconPlus } from "../ui/icons.js";
+import { IconBoard } from "../ui/icons.js";
 import { readImageFile } from "../shared/picker.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { isSendable, sourceOf } from "../shared/sources.js";
 import { BoardCanvas, Minimap, ZOOM_MAX, ZOOM_MIN } from "./board_canvas.js";
-import { RELATIONS, bounds, coloursOf, fitted, groupAt, membersOf, nameOf, newId, pictureUrl } from "./board_model.js";
+import { RELATIONS, bounds, coloursOf, fitted, groupAt, membersOf } from "./board_model.js";
+import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./board_kinds.js";
 import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
 import { BoardTabs, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
 
@@ -49,7 +50,7 @@ const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ta
 // Each item's group, from where it now sits: the smallest group holding its centre.
 function regroup(items) {
   return items.map((it) => {
-    if (it.kind === "group") return it;
+    if (isContainer(it)) return it;
     const g = groupAt(items, it);
     if ((g?.id || null) === (it.group || null)) return it;
     const { group, ...rest } = it;
@@ -94,12 +95,12 @@ function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAc
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
     return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
-      <span class="hint">${nameOf(from, titleOf)} →</span>
+      <span class="hint">${nameOf(from)} →</span>
       <span class="bd-bar-field" ref=${field}>
         <${ComboBox} label="what it is to it" value=${edge.label} placeholder="name it: favourite weapon, lives in…"
           options=${RELATIONS} onInput=${(e) => onEdge(edge.id, { label: e.currentTarget.value.slice(0, 80) })} />
       </span>
-      <span class="hint">→ ${nameOf(to, titleOf)}</span>
+      <span class="hint">→ ${nameOf(to)}</span>
       <${Switch} label="loose" title="dashed: reminds me of, left out when making" checked=${!!edge.loose}
         onChange=${() => onEdge(edge.id, { loose: !edge.loose })} />
       <button type="button" class="btn text small" onClick=${() => onAction("reverse")}>reverse</button>
@@ -117,25 +118,15 @@ function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAc
   }
   const it = selection.size === 1 ? byId.get([...selection][0]) : null;
   if (!it) return null;
+  const kind = kindFor(it);
   const nameField = html`<span class="bd-bar-field" ref=${field}>
-    <${TextField} bare ariaLabel="name" value=${it.name || ""} placeholder=${it.kind === "group" ? "name the group" : "name it"}
+    <${TextField} bare ariaLabel="name" value=${it.name || ""} placeholder=${kind.namePlaceholder || "name it"}
       maxLength=${120} onInput=${(e) => onItem(it.id, { name: e.currentTarget.value })}
       onEnter=${(e) => e.currentTarget.blur()} /></span>`;
+  const ctx = { nameField, patch: (patch) => onItem(it.id, patch), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
+    count: (id) => membersOf(doc.items, id).length };
   return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
-    ${it.kind === "group" && html`<span class="hint">group · ${plural(membersOf(doc.items, it.id).length, "thing")}</span>${nameField}`}
-    ${it.kind === "picture" && html`<span class="hint">picture</span>${nameField}
-      <button type="button" class="btn tonal small" onClick=${() => onAction("colours")}>its colours</button>`}
-    ${it.kind === "note" && html`
-      <${Segmented} label="note or page" value=${it.page ? "page" : "note"} options=${[["note", "note"], ["page", "page"]]}
-        onChange=${(v) => onItem(it.id, { page: v === "page" || undefined, ...(v === "page" && it.w < 420 ? { w: 520, h: 420 } : {}) })} />
-      <button type="button" class="btn tonal small" onClick=${() => onAction("edit")}>write <kbd>enter</kbd></button>`}
-    ${it.kind === "swatch" && html`<span class="hint">colours</span>
-      ${it.colours.map((c, i) => html`<${ColorBox} key=${i} label=${`colour ${i + 1}`} value=${c}
-        onInput=${(e) => onItem(it.id, { colours: it.colours.map((x, j) => (j === i ? e.currentTarget.value : x)) })} />`)}
-      <button type="button" class="icon-btn" title="add a colour" aria-label="add a colour" disabled=${it.colours.length >= 16}
-        onClick=${() => onItem(it.id, { colours: [...it.colours, it.colours[it.colours.length - 1] || "#f08a4b"], w: Math.max(it.w, (it.colours.length + 1) * 30 + 16) })}>
-        <${IconPlus} size="md" /></button>
-      ${it.colours.length > 0 && html`<button type="button" class="btn text small" onClick=${() => onItem(it.id, { colours: it.colours.slice(0, -1) })}>take the last off</button>`}`}
+    ${kind.bar ? kind.bar(it, ctx) : html`<span class="hint">${kind.label}</span>`}
   </div>`;
 }
 
@@ -145,12 +136,12 @@ function Relations({ doc, item, onPick }) {
   const mine = doc.edges.filter((e) => e.from === item.id || e.to === item.id);
   if (!mine.length) return null;
   return html`<div class="bd-relations" onPointerDown=${(e) => e.stopPropagation()}>
-    <div class="bd-relations-head"><b>${nameOf(item, titleOf)}</b> <span class="hint">${plural(mine.length, "relation")}</span></div>
+    <div class="bd-relations-head"><b>${nameOf(item)}</b> <span class="hint">${plural(mine.length, "relation")}</span></div>
     ${mine.map((e) => {
       const out = e.from === item.id;
       const other = byId.get(out ? e.to : e.from);
       return html`<button type="button" key=${e.id} class=${"bd-relation" + (e.loose ? " loose" : "")} onClick=${() => onPick(e.id)}>
-        <span class="hint">${out ? "" : "← "}${e.label || "related"}${out ? " →" : ""}</span><span>${nameOf(other, titleOf)}</span>
+        <span class="hint">${out ? "" : "← "}${e.label || "related"}${out ? " →" : ""}</span><span>${nameOf(other)}</span>
       </button>`;
     })}
   </div>`;
@@ -275,21 +266,16 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   }) }));
 
   const centreOfView = () => ({ x: (size.w / 2 - view.x) / view.zoom, y: (size.h / 2 - view.y) / view.zoom });
-  const add = (item, { select = true } = {}) => {
+  // `write`: the new thing is written at once (a note).
+  const add = (item, { select = true, write = false } = {}) => {
     change((d) => ({ ...d, items: regroup([...d.items, item]) }));
     if (select) { setSelection(new Set([item.id])); setSelEdge(null); }
+    if (write) setEditing(item.id);
   };
-  const addNote = (p, page = false) => {
-    const item = { id: newId(), kind: "note", x: Math.round(p.x), y: Math.round(p.y), w: page ? 520 : 220, h: page ? 420 : 140, text: "", ...(page ? { page: true } : {}) };
-    add(item);
-    setEditing(item.id);
-  };
-  const addPicture = (answer, p) => {
-    const { w, h } = fitted(answer.w, answer.h);
-    add({ id: newId(), kind: "picture", x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2), w, h, source: answer.source, name: answer.name || "" });
-  };
-  const addSwatch = (p, colours = []) => add({ id: newId(), kind: "swatch", x: Math.round(p.x), y: Math.round(p.y),
-    w: Math.max(120, colours.length * 30 + 16), h: 46, colours });
+  const addNote = (p, page = false) => add(KINDS.note.create(p, { page }), { write: true });
+  const addPicture = (answer, p) => add(KINDS.picture.create(p, { ...fitted(answer.w, answer.h), source: answer.source, name: answer.name || "" }));
+  // What "+ add" and the board's menu put at a point (board_kinds.js, `adds`).
+  const putAt = (id, p) => ADDS.find((a) => a.id === id)?.put(p, { add, pick: setPicking });
   const upload = (files, p) => {
     files.filter((f) => f.type.startsWith("image/")).forEach((file, i) => {
       readImageFile(file)
@@ -315,10 +301,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   };
 
   const groupSelected = () => {
-    const chosen = docRef.current.items.filter((it) => selection.has(it.id) && it.kind !== "group");
+    const chosen = docRef.current.items.filter((it) => selection.has(it.id) && !isContainer(it));
     const b = bounds(chosen);
     if (!b) return;
-    const item = { id: newId(), kind: "group", x: b.x - 24, y: b.y - 44, w: b.w + 48, h: b.h + 68, name: "" };
+    const item = KINDS.group.create(b);
     change((d) => ({ ...d, items: regroup([item, ...d.items]) }));
     setSelection(new Set([item.id]));
     setFocusTick((n) => n + 1);
@@ -342,7 +328,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   };
   const reverse = (id) => change((d) => ({ ...d, edges: d.edges.map((e) => (e.id === id ? { ...e, from: e.to, to: e.from } : e)) }));
   const coloursFrom = (item) => coloursOf(pictureUrl(item, 200))
-    .then((colours) => addSwatch({ x: item.x, y: item.y + item.h + 16 }, colours))
+    .then((colours) => add(KINDS.swatch.create({ x: item.x, y: item.y + item.h + 16 }, { colours })))
     .catch((e) => showBanner.error(e));
   // ---- making ----
   const keepMade = (owners, link) => {
@@ -359,7 +345,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   };
   const giveColours = (scope) => {
     const colours = paletteOf(docRef.current, scope);
-    const pictures = scope.things.filter((t) => t.kind === "picture");
+    const pictures = reading(scope.things, "pictures");
     const from = colours.length ? Promise.resolve(colours)
       : Promise.all(pictures.slice(0, 4).map((p) => coloursOf(pictureUrl(p, 200)))).then((all) => [...new Set(all.flat())].slice(0, 16));
     from.then((list) => {
@@ -371,10 +357,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   };
   // "describe the pictures": what the describe pipeline sees, as a note under each picture.
   const describeAll = (scope) => {
-    const pictures = scope.things.filter((t) => t.kind === "picture");
+    const pictures = reading(scope.things, "pictures");
     describePictures(track, pictures).then((said) => {
-      const notes = pictures.filter((p) => said[p.id]).map((p) => ({ id: newId(), kind: "note", x: p.x, y: p.y + p.h + 28,
-        w: Math.max(220, p.w), h: 140, text: said[p.id] }));
+      const notes = pictures.filter((p) => said[p.id])
+        .map((p) => KINDS.note.create({ x: p.x, y: p.y + p.h + 28 }, { w: Math.max(220, p.w), h: 140, text: said[p.id] }));
       if (notes.length) change((d) => ({ ...d, items: regroup([...d.items, ...notes]) }));
     }).catch((e) => { if (!e.cancelled) showBanner.error(e); });
   };
@@ -386,10 +372,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     const across = Math.min(3, notes.length);
     const left = Math.round(p.x - (across * (w + 24)) / 2);
     const top = Math.round(p.y - 160);
-    const placed = notes.map((n, i) => ({ id: newId(), kind: "note", x: left + (i % 3) * (w + 24), y: top + Math.floor(i / 3) * 200,
-      w, h: 176, text: (n.title ? `## ${n.title}\n\n` : "") + n.text }));
+    const placed = notes.map((n, i) => KINDS.note.create({ x: left + (i % 3) * (w + 24), y: top + Math.floor(i / 3) * 200 },
+      { w, h: 176, text: (n.title ? `## ${n.title}\n\n` : "") + n.text }));
     const rows = Math.ceil(notes.length / 3);
-    const swatch = colours.length ? [{ id: newId(), kind: "swatch", x: left, y: top + rows * 200, w: Math.max(120, colours.length * 30 + 16), h: 46, colours }] : [];
+    const swatch = colours.length ? [KINDS.swatch.create({ x: left, y: top + rows * 200 }, { colours })] : [];
     change((d) => ({ ...d, items: regroup([...d.items, ...placed, ...swatch]) }));
     setSelection(new Set([...placed, ...swatch].map((it) => it.id)));
     setSelEdge(null);
@@ -496,8 +482,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     else if (what === "group") groupSelected();
     else if (what === "relate" && selection.size === 2) { const [a, b] = [...selection]; relate(a, b); }
     else if (what === "reverse" && selEdge) reverse(selEdge);
-    else if (what === "colours" && one?.kind === "picture") coloursFrom(one);
-    else if (what === "edit" && one?.kind === "note") startEdit(one.id);
+    else if (what === "colours" && kindFor(one).reads === "pictures") coloursFrom(one);
+    else if (what === "edit" && kindFor(one).writes) startEdit(one.id);
   };
 
   // ---- keys, paste, drop ----
@@ -507,11 +493,11 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     const one = selection.size === 1 ? docRef.current.items.find((it) => selection.has(it.id)) : null;
     if (ctrl && key === "z") { if (e.shiftKey) redo(); else undo(); }
     else if (ctrl && key === "y") redo();
-    else if (ctrl && key === "g") { if (e.shiftKey) { if (one?.kind === "group") ungroup(one.id); } else groupSelected(); }
+    else if (ctrl && key === "g") { if (e.shiftKey) { if (isContainer(one)) ungroup(one.id); } else groupSelected(); }
     else if (ctrl && key === "a") setSelection(new Set(docRef.current.items.map((it) => it.id)));
     else if (key === "delete" || key === "backspace") removeSelected();
     else if (key === "escape" && (selection.size || selEdge)) { setSelection(new Set()); setSelEdge(null); }
-    else if (key === "enter" && one?.kind === "note") startEdit(one.id);
+    else if (key === "enter" && kindFor(one).writes) startEdit(one.id);
     else if (!ctrl && key === "f") fit();
     else if (!ctrl && key === "l" && selection.size === 2) action("relate");
     else if (!ctrl && key === "n") addNote(centreOfView());
@@ -528,7 +514,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     if (text && text.trim()) {
       e.preventDefault();
       const p = centreOfView();
-      add({ id: newId(), kind: "note", x: Math.round(p.x), y: Math.round(p.y), w: 240, h: 160, text: text.slice(0, 20000) });
+      add(KINDS.note.create(p, { w: 240, h: 160, text: text.slice(0, 20000) }));
     }
   };
   useEffect(() => {
@@ -569,37 +555,34 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         "divider",
         { id: "remove", label: `remove ${selection.size}`, key: "del", danger: true },
       ];
+      const kind = kindFor(it);
       return [
         ...makeItems(scopeOf(doc.items, new Set([it.id]))),
-        ...(it.kind === "note" ? [{ id: "edit", label: "write", key: "enter" }, { id: "page", label: it.page ? "make it a note" : "make it a page" }] : []),
-        ...(it.kind === "group" || it.kind === "picture" ? [{ id: "rename", label: "name it…" }] : []),
-        ...(it.kind === "picture" ? [{ id: "colours", label: "its colours, as a swatch" }] : []),
-        ...(it.kind === "group" ? [{ id: "ungroup", label: "ungroup", key: "ctrl shift G" }] : []),
-        ...(it.kind !== "group" ? [{ id: "front", label: "bring to front" }] : []),
+        ...(kind.writes ? [{ id: "edit", label: "write", key: "enter" }] : []),
+        ...(kind.named ? [{ id: "rename", label: "name it…" }] : []),
+        ...(kind.menu ? kind.menu(it) : []),
+        ...(kind.container ? [{ id: "ungroup", label: "ungroup", key: "ctrl shift G" }] : [{ id: "front", label: "bring to front" }]),
         { id: "move", label: "move to board…" },
         { id: "copy", label: "copy to board…" },
         "divider",
-        { id: "remove", label: it.kind === "group" ? "remove the group, keep what is in it" : "remove from the board", key: "del", danger: true },
+        { id: "remove", label: kind.container ? `remove the ${kind.label}, keep what is in it` : "remove from the board", key: "del", danger: true },
       ];
     }
     return [
-      { id: "note", label: "note here", key: "dbl-click" },
-      { id: "page", label: "page here" },
-      { id: "pictures", label: "pictures here…" },
-      { id: "swatch", label: "colours here" },
+      ...ADDS.map((a) => ({ id: a.id, label: a.here, ...(a.key ? { key: a.key } : {}) })),
       "divider",
       { id: "fit", label: "fit the board", key: "F", disabled: !doc.items.length },
     ];
   };
   // The make section of a thing's or a selection's menu, for what the scope holds.
   const makeItems = (scope) => {
-    const has = (kind) => scope.things.some((t) => t.kind === kind);
-    const words = has("note") || has("picture") || !!scope.group?.name;
+    const has = (what) => reading(scope.things, what).length > 0;
+    const words = has("notes") || has("pictures") || !!scope.group?.name;
     const items = [
-      ...(has("picture") ? [{ id: "make-character", label: "character in the catalog…", desc: "its pictures, one the portrait" }] : []),
+      ...(has("pictures") ? [{ id: "make-character", label: "character in the catalog…", desc: "its pictures, one the portrait" }] : []),
       ...(words ? [{ id: "make-prompts", label: "prompts…", desc: "written from it into a generate tab" }] : []),
-      ...(has("swatch") || has("picture") ? [{ id: "make-palette", label: "palette for generate", desc: "the active tab's, switched on" }] : []),
-      ...(has("picture") ? [{ id: "describe", label: "describe the pictures", desc: "a note under each" }] : []),
+      ...(has("colours") || has("pictures") ? [{ id: "make-palette", label: "palette for generate", desc: "the active tab's, switched on" }] : []),
+      ...(has("pictures") ? [{ id: "describe", label: "describe the pictures", desc: "a note under each" }] : []),
     ];
     return items.length ? [...items, "divider"] : [];
   };
@@ -622,41 +605,27 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     }
     if (m.kind === "item") {
       const it = doc.items.find((x) => x.id === m.id);
+      if (kindFor(it).act?.(id, it, { patch: (patch) => patchItem(m.id, patch), coloursFrom: () => coloursFrom(it) })) return;
       if (id === "move" || id === "copy") setAsking({ what: "send", copy: id === "copy", ids: selection.size > 1 ? selection : new Set([m.id]) });
       else if (id === "edit") startEdit(m.id);
-      else if (id === "page") patchItem(m.id, { page: it.page ? undefined : true, ...(!it.page && it.w < 420 ? { w: 520, h: 420 } : {}) });
       else if (id === "rename") setFocusTick((n) => n + 1);
       else if (id === "ungroup") ungroup(m.id);
       else if (id === "front") toFront(m.id);
       else action(id);
       return;
     }
-    if (id === "note") addNote(m.point);
-    else if (id === "page") addNote(m.point, true);
-    else if (id === "pictures") setPicking(m.point);
-    else if (id === "swatch") addSwatch(m.point, ["#f08a4b"]);
-    else if (id === "fit") fit();
+    if (id === "fit") fit();
+    else putAt(id, m.point);
   };
-  const addItems = [
-    { id: "note", label: "note", desc: "markdown; double-click the board" },
-    { id: "page", label: "page", desc: "a long note: the design doc" },
-    { id: "pictures", label: "pictures…", desc: "renders, the library or a file; or drop or paste them" },
-    { id: "swatch", label: "colours", desc: "a swatch of colours" },
-  ];
-  const pickAdd = (id) => {
-    const p = centreOfView();
-    if (id === "note") addNote(p);
-    else if (id === "page") addNote(p, true);
-    else if (id === "pictures") setPicking(p);
-    else if (id === "swatch") addSwatch(p, ["#f08a4b"]);
-  };
+  const addItems = ADDS.map((a) => ({ id: a.id, label: a.label, desc: a.desc }));
 
   // ---- links from notes ----
   const named = useMemo(() => {
     const map = new Map();
     for (const it of doc?.items || []) {
-      const name = nameOf(it, titleOf).trim().toLowerCase();
-      if (name && it.kind !== "swatch" && !map.has(name)) map.set(name, it);
+      const kind = kindFor(it);
+      const name = nameOf(it).trim().toLowerCase();
+      if (name && (kind.named || kind.writes) && !map.has(name)) map.set(name, it);
     }
     return map;
   }, [doc]);
@@ -676,16 +645,16 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const madeCount = promptLinks.flatMap((it) => it.made.filter((m) => m.kind === "prompts"))
     .reduce((n, m) => n + (parseInt(m.label, 10) || 0), 0);
   const handoff = madeCount
-    ? `${plural(madeCount, "prompt")} from ${plural(promptLinks.length, promptLinks.every((it) => it.kind === "group") ? "group" : "thing")} wait there`
+    ? `${plural(madeCount, "prompt")} from ${plural(promptLinks.length, promptLinks.every(isContainer) ? "group" : "thing")} wait there`
     : handoffNote;
-  const groupsCount = doc.items.filter((it) => it.kind === "group").length;
+  const groupsCount = doc.items.filter(isContainer).length;
 
   return html`<div class="bd-place">
     <${BoardTabs} list=${list} onPick=${pickBoard} onMenu=${(id, at) => setTabMenu({ id, at })} />
     <${PageHead} title="board" count=${doc.items.length ? `${plural(doc.items.length - groupsCount, "thing")} · ${plural(groupsCount, "group")}` : "empty"}
       hint=${doc.edges.length ? plural(doc.edges.length, "relation") : "the game's ideas, before anything is made"}>
       <${MenuButton} label="+ add" caret title="add to the board"
-        items=${addItems} onPick=${pickAdd} />
+        items=${addItems} onPick=${(id) => putAt(id, centreOfView())} />
       <span class="grow"></span>
       <span class=${"hint bd-saved" + (saving === "failed" ? " failed" : "")}>${saving === "saving" ? "saving…" : saving === "failed" ? "not saved" : "saved"}</span>
       <div class="bd-zoom" role="group" aria-label="zoom">
