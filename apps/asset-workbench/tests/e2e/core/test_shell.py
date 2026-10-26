@@ -8,7 +8,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json, problems_beyond_no_project
+from conftest import FakeComfyClient, get_json, post_json, problems_beyond_no_project
 from e2e.conftest import open_stage, seed_prompts
 
 
@@ -413,6 +413,24 @@ def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbe
     dialog.get_by_label("LLM model").fill("")
     dialog.get_by_role("button", name="test connection").click()
     expect(dialog.locator(".test-result.err")).to_contain_text("no LLM model set")
+
+
+def test_the_comfyui_test_keeps_a_typed_host_and_says_whether_it_answered(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    dialog.get_by_label("ComfyUI host").fill("http://render-box:8188")
+    dialog.get_by_role("button", name="test connection").click()
+
+    expect(dialog.locator(".test-result.ok")).to_contain_text("ComfyUI 0.3.99")
+    assert get_json(workbench.base, "/settings.json")["comfy_host"] == "http://render-box:8188"
+
+    class Down(FakeComfyClient):
+        down = True
+
+    workbench.fakes.comfy = lambda: Down()
+    dialog.get_by_role("button", name="test connection").click()
+    expect(dialog.locator(".test-result.err")).to_contain_text("could not reach ComfyUI")
+    expect(dialog.locator(".test-result.err")).to_contain_text("host: http://render-box:8188")
 
 
 def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(workbench, page):

@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- **Settings › comfyui tests the connection**, as the LLM tab does: a host typed and not yet
+  kept is kept, then asked for its version.
+- **A pipeline is checked against this ComfyUI for its files too**, not only its nodes: a
+  checkpoint, LoRA or VAE (any choice input) set to something ComfyUI's lists do not offer is
+  named (`/generate/compat` gains `values`). Importing a workflow answers the same check for
+  it (`check`) and the toast warns what is missing; the file is imported either way.
+
 ### Changed
 
 - **Every failure has a code.** The page's errors were `{"code", "message", "params",

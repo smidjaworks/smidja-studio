@@ -21,6 +21,7 @@ from sprite_workbench.web.errors import Gone, Invalid, error_body
 from workbench_audit import audited_calls
 
 from .. import settings
+from .media_knobs import combo_options
 from .settings_service import SettingsService
 
 # Where a preset can live, in the order the dialog lists them.
@@ -75,6 +76,39 @@ def _class_types(path: Path) -> set[str]:
         if isinstance(node, dict) and isinstance(node.get("class_type"), str):
             types.add(node["class_type"])
     return types
+
+
+def check_graph(graph: dict, object_info: dict) -> dict:
+    """What a workflow needs that this ComfyUI does not have: ``missing``, the node classes it
+    lacks, and ``values``, each choice input set to something its list does not offer (a
+    checkpoint, a LoRA, a VAE not in its folder), as ``{node, class_type, input, value}``.
+
+    Only literal strings are compared; a link to another node or a number never is, nor an
+    input of a class ComfyUI does not know (that is in ``missing`` already).
+    """
+    missing, values = set(), []
+    for node_id, node in graph.items():
+        if not isinstance(node, dict) or not isinstance(node.get("class_type"), str):
+            continue
+        cls = node["class_type"]
+        if cls not in object_info:
+            missing.add(cls)
+            continue
+        for name, value in (node.get("inputs") or {}).items():
+            if not isinstance(value, str):
+                continue
+            options = combo_options(object_info, cls, name)
+            if options is not None and value not in options:
+                values.append({"node": str(node_id), "class_type": cls, "input": name, "value": value})
+    return {"missing": sorted(missing), "values": values}
+
+
+def _graph(path: Path) -> dict:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _source_labels(path: Path) -> list[str]:
@@ -401,24 +435,43 @@ class ComfyService:
         # Listed rather than built here, so a bare (pre-scope) ref still comes back with its scope.
         return next(w for w in self.workflows(project) if w["path"] == str(path))
 
+    def object_info(self) -> dict | None:
+        """ComfyUI's node info, or None when it cannot be asked (asked only when it answers,
+        which spares the long wait on a host that is not there)."""
+        if not self.health()["ok"]:
+            return None
+        try:
+            info = self.client().object_info()
+        except Exception:  # noqa: BLE001 -- any failure to ask means "unknown", not "missing"
+            return None
+        return info if isinstance(info, dict) else None
+
     def compatibility(self, project: Path | None = None) -> dict:
-        """Which presets use a node this ComfyUI does not have, by ref.
+        """Which presets this ComfyUI cannot run, by ref: ``missing``, the node classes it
+        lacks, and ``values``, the choices it does not offer (``check_graph``).
 
         ``live`` is false when ComfyUI cannot be asked, and then nothing is claimed
         missing: an offline server must not make every preset look broken.
         """
-        if not self.health()["ok"]:  # spares the long wait on a host that is not there
-            return {"live": False, "missing": {}}
-        try:
-            known = set(self.client().object_info())
-        except Exception:  # noqa: BLE001 -- any failure to ask means "unknown", not "missing"
-            return {"live": False, "missing": {}}
-        missing = {}
+        info = self.object_info()
+        if info is None:
+            return {"live": False, "missing": {}, "values": {}}
+        missing, values = {}, {}
         for entry in self.workflows(project):
-            gone = [t for t in entry["class_types"] if t not in known]
-            if gone:
-                missing[entry["ref"]] = gone
-        return {"live": True, "missing": missing}
+            found = check_graph(_graph(Path(entry["path"])), info)
+            if found["missing"]:
+                missing[entry["ref"]] = found["missing"]
+            if found["values"]:
+                values[entry["ref"]] = found["values"]
+        return {"live": True, "missing": missing, "values": values}
+
+    def check(self, path: Path) -> dict:
+        """One workflow's ``check_graph`` against this ComfyUI, with ``live`` as in
+        ``compatibility``."""
+        info = self.object_info()
+        if info is None:
+            return {"live": False, "missing": [], "values": []}
+        return {"live": True, **check_graph(_graph(path), info)}
 
     def _directory(self, scope: str, project: Path | None) -> Path | None:
         if scope == "project":

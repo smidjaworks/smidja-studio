@@ -65,5 +65,5 @@ def test_offline_the_panels_still_open_without_asking_for_node_info(workbench):
 
     workbench.fakes.comfy = DownHangs
 
-    assert get_json(workbench.base, "/generate/compat") == {"live": False, "missing": {}}
+    assert get_json(workbench.base, "/generate/compat") == {"live": False, "missing": {}, "values": {}}
     assert get_json(workbench.base, "/generate/params?workflow=flux.json")["live"] is False

@@ -69,8 +69,10 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   render row shows thumbnails and expands to its parameters (`batchview.js`); a click jumps to the
   step that produced it. What is new is "since the bar was last open", kept per project folder.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
-- **Settings dialog** (`panels/settings.js`), in tabs: ComfyUI host, the LLM provider with its key and
-  the target model (a connection test tries the form's live values), the
+- **Settings dialog** (`panels/settings.js`), in tabs: ComfyUI host (a connection test keeps a host
+  typed and not yet kept, then asks it for its version, `/comfy/health?force=true`), the LLM
+  provider with its key and the target model (a connection test tries the form's live values;
+  both tabs draw it with `TestRow`), the
   library folder, the programs images open in (`panels/editors.js`), *appearance*: the everyday
   theme, plum dusk (the default) or light, and *log*: whether the title bar shows the log button.
   Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when it is

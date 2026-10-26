@@ -86,8 +86,10 @@ def import_workflow(
     studio: Studio = Depends(get_studio),
     comfy: ComfyService = Depends(get_comfy),
 ) -> dict:
+    """Copy a workflow in, and say what this ComfyUI lacks to run it; it is kept either way."""
     entry = comfy.import_workflow(Path(body.path), body.scope, studio.folder)
-    return {"imported": entry, "workflows": comfy.workflows(studio.folder)}
+    return {"imported": entry, "check": comfy.check(Path(entry["path"])),
+            "workflows": comfy.workflows(studio.folder)}
 
 
 @router.put("/generate/workflows/kind")
