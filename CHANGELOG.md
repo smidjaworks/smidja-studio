@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Changed
+
+- **Every failure has a code.** The page's errors were `{"code", "message", "params",
+  "errors"}` since 1.0.0 with fallback codes only; now each refusal in asset-workbench
+  and the sprite-workbench stages names its own (`board.limit_reached`,
+  `catalog.slot_taken`, `edit.layer.wrong_size`, 492 in all), with the values its
+  sentence is built from as `params`, so the page can translate it. The words and the
+  statuses are as they were. A test reads every refusal in the source and holds the
+  codes to the schema's new `ErrorCode` enum (API 8.0.0). See `docs/spec/errors.md`.
+
 ## 1.0.0 — 2026-10-26
 
 The first numbered release. Versioning starts over here; the older `v4.0`–`v6.0` and
