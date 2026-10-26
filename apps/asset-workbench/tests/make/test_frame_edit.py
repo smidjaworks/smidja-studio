@@ -74,7 +74,7 @@ def test_an_edit_that_cannot_run_is_refused_when_asked(workbench, tmp_path):
     ]
     for body, said in cases:
         status, data = post_json(workbench.base, "/renders", {"kind": "edit", "body": body})
-        assert status == 400 and said in data["error"], (body, data)
+        assert status == 400 and said in data["message"], (body, data)
     assert not [e for e in get_json(workbench.base, "/renders")["entries"] if e["kind"] == "edit"]
 
 
@@ -117,7 +117,7 @@ def test_a_set_and_pictures_are_not_both_sent(workbench, tmp_path):
     ]
     for body, said in cases:
         status, data = post_json(workbench.base, "/renders", {"kind": "edit", "body": body})
-        assert status == 400 and said in data["error"], (body, data)
+        assert status == 400 and said in data["message"], (body, data)
 
 
 def test_the_writer_drafts_one_motion_prompt_without_touching_the_batch(workbench):

@@ -42,15 +42,15 @@ def test_a_clip_is_refused_where_a_picture_is_needed(workbench, tmp_path):
     clip = _render(workbench, MediaComfyClient)[0]["id"]
 
     status, body = post_json(workbench.base, "/build/frames/build", {"render_ids": [clip], "name": "walk"})
-    assert status == 400 and "a video clip, not a picture" in body["error"]
-    assert "choose a clip on its own with build sprites to extract its frames" in body["error"]
+    assert status == 400 and "a video clip, not a picture" in body["message"]
+    assert "choose a clip on its own with build sprites to extract its frames" in body["message"]
 
     status, body = post_json(workbench.base, "/prompts/describe", {"render_id": clip, "question": "what is in it?"})
-    assert status == 400 and "describe reads a picture" in body["error"]
+    assert status == 400 and "describe reads a picture" in body["message"]
 
     ref = _img2img(workbench, tmp_path)
     status, body = post_json(workbench.base, "/generate/queue", {"workflow": ref, "sources": {"10": clip}})
-    assert status == 400 and "a source image has to be a picture" in body["error"]
+    assert status == 400 and "a source image has to be a picture" in body["message"]
 
 
 def test_a_clip_is_decoded_into_a_frame_set_that_names_it(workbench):
@@ -72,12 +72,12 @@ def test_only_a_clip_of_this_project_is_decoded_into_a_frame_set(workbench):
     picture = next(i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"] if i["media"] == "image")
 
     status, body = post_json(workbench.base, "/build/frames/import", {"source": "video", "render_id": picture, "name": "x"})
-    assert status == 400 and "a picture, not a video clip" in body["error"]
+    assert status == 400 and "a picture, not a video clip" in body["message"]
     status, body = post_json(workbench.base, "/build/frames/import", {"source": "video", "render_id": track, "name": "x"})
-    assert status == 400 and "an audio track, not a video clip" in body["error"]
+    assert status == 400 and "an audio track, not a video clip" in body["message"]
     assert post_json(workbench.base, "/build/frames/import", {"source": "video", "render_id": "nope", "name": "x"})[0] == 404
     status, body = post_json(workbench.base, "/build/frames/import", {"source": "folder", "render_id": picture, "name": "x"})
-    assert status == 400 and "use it with source 'video'" in body["error"]
+    assert status == 400 and "use it with source 'video'" in body["message"]
     assert post_json(workbench.base, "/build/frames/import", {"source": "video", "name": "x"})[0] == 400
 
 

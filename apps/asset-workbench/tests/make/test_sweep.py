@@ -69,5 +69,5 @@ def test_a_sweep_that_is_too_big_or_malformed_is_refused_and_leaves_nothing_in_l
         status, data = _sweep(workbench, axes)
         assert status in (400, 422), data
         if why:
-            assert why in data["error"]
+            assert why in data["message"]
     assert get_json(workbench.base, "/renders")["entries"] == []

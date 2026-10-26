@@ -131,7 +131,7 @@ LevelSaved:
             - $ref: '#/LevelWritten'
             - type: object
               properties:
-                error: {type: string}
+                error: {$ref: './common.yaml#/Error'}
               required: [error]
 
 LevelExportPlan:

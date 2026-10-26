@@ -117,7 +117,7 @@ export function PromptsOutcome({ incomplete, received, wanted, onKeep, onRetry }
         ? `Stopped after ${received} of ${wanted} prompts`
         : `Stopped after ${received} of ${wanted} prompts: the model's reply was cut off`}</span>
     </div>
-    ${incomplete.error && html`<div class="job-error">${incomplete.error}</div>`}
+    ${incomplete.error && html`<div class="job-error">${incomplete.error.message}</div>`}
     <p class="hint">The ${received} it already wrote are kept below.</p>
     <div class="job-actions">
       <button class="btn filled" onClick=${onRetry}>start over</button>

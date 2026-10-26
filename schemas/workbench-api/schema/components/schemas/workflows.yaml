@@ -422,8 +422,8 @@ ComfyHealth:
       type: [string, 'null']
       description: ComfyUI's version as it reports it; only when `ok`.
     error:
-      type: string
-      description: Why ComfyUI did not answer (`could not reach ComfyUI at …`); only when not `ok`.
+      $ref: './common.yaml#/Error'
+      description: Why ComfyUI did not answer (`upstream.comfy`, `could not reach ComfyUI at …`); only when not `ok`.
     ms:
       type: integer
       description: How long the check took.

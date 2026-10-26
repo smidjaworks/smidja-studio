@@ -39,7 +39,7 @@ def frames(tmp_path_factory) -> Path:
 def get(client: TestClient, path: str) -> tuple[int, str, bytes]:
     response = client.get(path)
     if response.status_code >= 400:
-        raise Refused(response.status_code, response.json().get("error", ""))
+        raise Refused(response.status_code, response.json().get("message", ""))
     return response.status_code, response.headers.get("Content-Type", ""), response.content
 
 
@@ -108,7 +108,7 @@ def test_a_body_without_knobs_is_refused_rather_than_guessed_at(site):
     base, _, _ = site
     status, payload = post(base, "/pick/group", {})
     assert status == 400
-    assert "missing knob" in payload["error"]
+    assert "missing knob" in payload["message"]
 
 
 def test_saving_picks_writes_and_re_aims_the_chain(site):
@@ -134,7 +134,7 @@ def test_saving_an_empty_selection_is_refused(site):
     base, _, _ = site
     status, payload = post(base, "/pick/save", {"indices": []})
     assert status == 400
-    assert "nothing is selected" in payload["error"]
+    assert "nothing is selected" in payload["message"]
 
 
 def layer_png(size: tuple[int, int], pixels: dict) -> str:
@@ -185,12 +185,12 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
     cutouts = root / "cutouts" / workbench.folder.name
     status, payload = post(base, "/edit/save", {"frames": {"0": {"paint": "nope"}}})
     assert status == 400
-    assert "paint for frame 0 must be a PNG data URL" in payload["error"]
+    assert "paint for frame 0 must be a PNG data URL" in payload["message"]
     status, payload = post(
         base, "/edit/save", {"frames": {"0": {"mask": layer_png((8, 8), {})}}}
     )
     assert status == 400
-    assert "mask for frame 0 is 8x8" in payload["error"]
+    assert "mask for frame 0 is 8x8" in payload["message"]
     status, payload = post(base, "/edit/save", {"frames": [1]})
     assert status == 400
     assert not cutouts.exists()
@@ -227,7 +227,7 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
 
     status, payload = post(base, "/edit/save", {})
     assert status == 409
-    assert "save with overwrite on" in payload["error"]
+    assert "save with overwrite on" in payload["message"]
 
 
 def test_the_pack_endpoints_lay_out_and_compose(site):
@@ -249,7 +249,7 @@ def test_the_pack_endpoints_lay_out_and_compose(site):
 
     status, payload = post(base, "/pack/save", {"mode": "grid"})
     assert status == 409
-    assert "already exists" in payload["error"]
+    assert "already exists" in payload["message"]
 
 
 def test_animate_waits_for_a_saved_sheet(site):
@@ -259,7 +259,7 @@ def test_animate_waits_for_a_saved_sheet(site):
     assert json.loads(body) == {"sheet": None, "count": 0, "animations": [], "revision": "none"}
     status, payload = post(base, "/animate/plan", {"format": "gif"})
     assert status == 409
-    assert "no saved sheet yet; pack it first" in payload["error"]
+    assert "no saved sheet yet; pack it first" in payload["message"]
 
 
 def test_the_animate_endpoints_plan_play_and_save(site):
@@ -312,7 +312,7 @@ def test_the_animate_endpoints_plan_play_and_save(site):
     post(base, "/animate/save", {"name": "hurt", "knobs": {"frames": [5]}})
     status, payload = post(base, "/animate/save", {"name": "hurt", "previous": "walk", "knobs": {}})
     assert status == 400
-    assert "already has an animation called 'hurt'" in payload["error"]
+    assert "already has an animation called 'hurt'" in payload["message"]
     status, payload = post(base, "/animate/save", {"name": "../x", "knobs": {}})
     assert status == 400
 
@@ -395,14 +395,14 @@ def test_a_bad_animate_knob_is_a_400_not_a_crash(site):
     post(base, "/pack/save", {})
     status, payload = post(base, "/animate/plan", {"format": "avi"})
     assert status == 400
-    assert "format must be one of" in payload["error"]
+    assert "format must be one of" in payload["message"]
 
 
 def test_routes_needing_a_folder_answer_409_when_none_is_open():
     with TestClient(create_app(None)) as base:
         status, payload = post(base, "/pick/group", {})
         assert status == 409
-        assert "no folder open" in payload["error"]
+        assert "no folder open" in payload["message"]
 
         with pytest.raises(Refused) as exc:
             get(base, "/pick/frames.json")
@@ -430,9 +430,9 @@ def test_the_resize_preview_answers_the_frame_and_the_save_writes_it(site):
         assert preview.size == (16, 16)
 
     status, payload = post(base, "/edit/resize", {"index": 0, "size": {"width": 16, "fit": "squash"}})
-    assert status == 400 and "fit must be one of" in payload["error"]
+    assert status == 400 and "fit must be one of" in payload["message"]
     status, payload = post(base, "/edit/resize", {"index": 0})
-    assert status == 400 and "needs a size" in payload["error"]
+    assert status == 400 and "needs a size" in payload["message"]
     status, payload = post(base, "/edit/resize", {"index": RUNS * PER_RUN, "size": size})
     assert status == 404
 
@@ -458,7 +458,7 @@ def test_the_edit_size_survey_answers_a_height_per_frame(site):
     assert len(payload["scales"]) == RUNS * PER_RUN
 
     status, payload = post(base, "/edit/size", {"normalise": {"anchor": "side"}})
-    assert status == 400 and "anchor must be" in payload["error"]
+    assert status == 400 and "anchor must be" in payload["message"]
 
 
 def test_the_pick_sizes_cover_every_frame_of_the_folder(site):
@@ -490,7 +490,7 @@ def test_an_edit_write_made_on_other_frames_than_the_page_opened_with_is_refused
         ("/edit/resize", {"index": 0, "size": {"width": 8}, "revision": opened_with}),
     ):
         status, payload = post(base, path, body)
-        assert status == 409 and "have changed since this page opened" in payload["error"]
+        assert status == 409 and "have changed since this page opened" in payload["message"]
     assert not (out / "cutouts").exists()
 
     current = workbench.state()["stages"]["edit"]["revision"]
@@ -524,7 +524,7 @@ def test_the_edit_work_is_kept_and_read_back(site):
     assert found["behind"] is True and found["cutouts"] is False
 
     status, payload = post(base, "/edit/work", {"frames": {"0": {"mask": "nope"}}, "revision": revision})
-    assert status == 400 and "mask for frame 0" in payload["error"]
+    assert status == 400 and "mask for frame 0" in payload["message"]
 
 
 def test_a_save_takes_a_layer_stack_as_well_as_the_first_format(site):

@@ -77,7 +77,7 @@ def test_a_connection_test_returns_the_error_instead_of_raising(tmp_path):
     result = service.test()
 
     assert result["ok"] is False
-    assert "connection refused" in result["error"]
+    assert "connection refused" in result["error"]["message"]
 
 
 def test_a_connection_test_needs_a_model(tmp_path):
@@ -88,7 +88,7 @@ def test_a_connection_test_needs_a_model(tmp_path):
     result = service.test()
 
     assert result["ok"] is False
-    assert "model" in result["error"]
+    assert "model" in result["error"]["message"]
 
 
 def test_a_connection_test_prefers_a_typed_key_but_falls_back_to_the_stored_one(tmp_path):
@@ -197,8 +197,8 @@ def test_an_unreachable_host_names_the_url_and_the_underlying_cause(tmp_path):
     result = service.test()
 
     assert result["ok"] is False
-    assert "http://nowhere:1/v1" in result["error"]
-    assert "connection refused" in result["error"]
+    assert "http://nowhere:1/v1" in result["error"]["message"]
+    assert "connection refused" in result["error"]["message"]
     assert "server running" in result["hint"]
 
 
@@ -210,7 +210,7 @@ def test_a_timeout_says_how_long_it_waited(tmp_path):
     exc = openai.APITimeoutError(request=httpx.Request("POST", "http://host/v1"))
     result = _failing_service(tmp_path, exc).test()
 
-    assert "within 20s" in result["error"]
+    assert "within 20s" in result["error"]["message"]
 
 
 def test_a_rejected_key_blames_the_key_not_the_connection(tmp_path):
@@ -219,8 +219,8 @@ def test_a_rejected_key_blames_the_key_not_the_connection(tmp_path):
     exc = _status_error(openai.AuthenticationError, 401)
     result = _failing_service(tmp_path, exc, provider="openai", key="sk-bad").test()
 
-    assert "OpenAI rejected the API key" in result["error"]
-    assert "401" in result["error"]
+    assert "OpenAI rejected the API key" in result["error"]["message"]
+    assert "401" in result["error"]["message"]
     assert "key" in result["hint"]
 
 
@@ -230,7 +230,7 @@ def test_an_unknown_model_points_at_the_model_name_and_the_v1_path(tmp_path):
     exc = _status_error(openai.NotFoundError, 404)
     result = _failing_service(tmp_path, exc).test()
 
-    assert "'m1'" in result["error"]
+    assert "'m1'" in result["error"]["message"]
     assert "/v1" in result["hint"]
 
 
@@ -240,14 +240,14 @@ def test_any_other_server_error_shows_the_servers_own_message(tmp_path):
     exc = _status_error(openai.InternalServerError, 500, "model crashed")
     result = _failing_service(tmp_path, exc).test()
 
-    assert result["error"] == "HTTP 500: model crashed"
+    assert result["error"]["message"] == "HTTP 500: model crashed"
     assert "hint" not in result
 
 
 def test_an_unrecognised_failure_is_shown_with_its_type_not_hidden(tmp_path):
     result = _failing_service(tmp_path, RuntimeError("weird")).test()
 
-    assert result["error"] == "RuntimeError: weird"
+    assert result["error"]["message"] == "RuntimeError: weird"
 
 
 def test_a_keyed_provider_with_no_key_is_refused_before_any_request(tmp_path):
@@ -261,7 +261,7 @@ def test_a_keyed_provider_with_no_key_is_refused_before_any_request(tmp_path):
     result = service.test()
 
     assert result["ok"] is False
-    assert "needs an API key" in result["error"]
+    assert "needs an API key" in result["error"]["message"]
     assert called == []
 
 
@@ -293,7 +293,7 @@ def test_a_stored_key_is_not_sent_to_an_unsaved_base_url(tmp_path):
     result = service.test({"llm_base_url": "http://evil.example/v1"})
 
     assert result["ok"] is False
-    assert "stored key" in result["error"]
+    assert "stored key" in result["error"]["message"]
     assert built == []  # no client was even built, so nothing could be sent
 
     # The provider's own URL is trusted with its key, and a typed key goes anywhere.

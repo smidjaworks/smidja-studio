@@ -9,7 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
+from sprite_workbench.web.errors import answer
 
 from ..wire import CONTENT_TYPES
 
@@ -56,9 +57,7 @@ def serve_file(page: Path) -> Response:
     try:
         body = _read(page)
     except OSError:
-        return JSONResponse(
-            {"error": f"{page.name} is missing from the install"}, status_code=500
-        )
+        return answer(500, "disk", f"{page.name} is missing from the install", {"name": page.name})
     content_type = CONTENT_TYPES.get(page.suffix.lower(), "application/octet-stream")
     return Response(body, media_type=content_type)
 
@@ -73,5 +72,5 @@ async def index() -> Response:
 async def asset(url_path: str) -> Response:
     page = _static_file("/" + url_path)
     if page is None:
-        return JSONResponse({"error": f"no /{url_path}"}, status_code=404)
+        return answer(404, "no_route", f"no /{url_path}", {"path": f"/{url_path}"})
     return serve_file(page)

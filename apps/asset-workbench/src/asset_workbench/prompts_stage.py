@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 from prompt_forge import generate_variations
+from sprite_workbench.web.errors import error_body
 
 from workbench_core.jsonstore import write_atomic
 
@@ -282,7 +283,11 @@ class PromptsStage:
         }
         result = {**self.payload(), "added": len(written)}
         if manifest.get("incomplete"):
-            result["incomplete"] = manifest["incomplete"]
+            # prompt-forge says why in words; the answer's error is the one Error shape.
+            incomplete = dict(manifest["incomplete"])
+            if isinstance(incomplete.get("error"), str):
+                incomplete["error"] = error_body("write.failed", incomplete["error"])
+            result["incomplete"] = incomplete
         return result
 
     def add_written(self, written: list[dict], existing: list[dict] | None) -> dict:

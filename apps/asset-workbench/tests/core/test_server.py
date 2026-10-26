@@ -47,7 +47,7 @@ def test_a_failed_key_write_leaves_the_other_settings_untouched(workbench, monke
     )
 
     assert status == 400
-    assert "keyring" in data["error"]
+    assert "keyring" in data["message"]
     assert get_json(workbench.base, "/settings.json")["llm_model"] == before
 
 
@@ -68,7 +68,7 @@ def test_a_stored_key_can_be_cleared(workbench):
 def test_an_unknown_provider_is_refused(workbench, path, body, field):
     status, data = post_json(workbench.base, path, body)
     assert status == 400
-    assert field in data["error"]
+    assert field in data["message"]
 
 
 def test_the_llm_connection_test_reaches_the_backend(workbench):
@@ -252,13 +252,13 @@ def test_rendering_applies_overrides_and_reports_the_ones_it_cannot(workbench):
 def test_rendering_without_prompts_is_a_clear_error(workbench):
     status, data = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     assert status == 400
-    assert "no prompts" in data["error"]
+    assert "no prompts" in data["message"]
 
 
 def test_an_unknown_route_answers_with_an_error_shape(workbench):
     status, data = post_json(workbench.base, "/nope", {})
     assert status == 404
-    assert "error" in data
+    assert {"code", "message", "params", "errors"} <= set(data)
 
 
 def test_a_corrupt_render_is_refused_by_the_thumbnail_route_not_a_server_error(workbench):
@@ -270,7 +270,7 @@ def test_a_corrupt_render_is_refused_by_the_thumbnail_route_not_a_server_error(w
         open_url(workbench.base + f"/generate/thumb/{image['id']}")
 
     assert caught.value.code == 400
-    assert "not a readable image" in json.loads(caught.value.read())["error"]
+    assert "not a readable image" in json.loads(caught.value.read())["message"]
 
 
 @pytest.mark.parametrize("name", ["../flux.json", "..%2fflux.json", "sub/../../flux.json"])
@@ -278,7 +278,7 @@ def test_a_workflow_name_that_climbs_out_of_the_folder_is_refused(workbench, nam
     with pytest.raises(urllib.error.HTTPError) as caught:
         open_url(workbench.base + f"/generate/params?workflow={name}")
     assert caught.value.code == 400
-    assert "no such workflow" in json.loads(caught.value.read())["error"]
+    assert "no such workflow" in json.loads(caught.value.read())["message"]
 
 
 @pytest.mark.parametrize("path", ["/../../pyproject.toml", "/%2e%2e/%2e%2e/pyproject.toml", "/ui/../../cli.py"])
@@ -348,7 +348,7 @@ def test_marking_an_unknown_image_is_404_and_a_bad_tag_is_400(workbench):
     status, body = post_json(
         workbench.base, "/generate/mark", {"ids": [images[0]["id"]], "add_tags": ["x" * 40]}
     )
-    assert status == 400 and "at most" in body["error"]
+    assert status == 400 and "at most" in body["message"]
 
 
 def test_deleting_renders_drops_them_from_the_gallery_the_kept_set_and_the_disk(workbench):
@@ -402,7 +402,7 @@ def test_the_chosen_pipeline_is_saved_with_the_project(workbench):
     assert (workbench.project / ".asset-workbench" / "pipeline.json").is_file()
 
     status, data = put_json(workbench.base, "/generate/pipeline", {"pipeline": "global:nope.json"})
-    assert status == 400 and "no such workflow" in data["error"]
+    assert status == 400 and "no such workflow" in data["message"]
 
 
 def test_removing_the_chosen_preset_clears_the_projects_choice_but_removing_another_keeps_it(workbench, tmp_path):
@@ -523,7 +523,7 @@ def test_exporting_renders_to_a_folder_writes_them_there(workbench, tmp_path):
     assert status == 200 and result["written"] == 2
     assert (target / "manifest.json").is_file()
     status, error = post_json(workbench.base, "/generate/export-folder", {"ids": ids, "folder": ""})
-    assert status == 400 and "choose a folder" in error["error"]
+    assert status == 400 and "choose a folder" in error["message"]
     assert post_json(workbench.base, "/generate/export-folder", {"ids": ["nope"], "folder": str(target)})[0] == 404
 
 

@@ -54,7 +54,7 @@ def test_a_bad_layer_is_refused_in_words(site):
     client, _ = site
     refused = client.put("/compose/layers", json={"layers": [{"id": "x", "set": "axe", "to": "hand"}]})
     assert refused.status_code == 400
-    assert "no frame set" in refused.json()["error"]
+    assert "no frame set" in refused.json()["message"]
 
 
 def test_a_layer_frame_is_served_and_an_unknown_set_is_not(site):
@@ -128,7 +128,7 @@ def test_the_base_is_a_sheet_animation_played_in_its_order_at_its_own_timing(sit
     walk = client.put("/compose/layers", json={"layers": [{**layer, "frames": {"f_0": {"dy": 1}}}], "base": "walk"})
     assert walk.status_code == 200
     refused = client.put("/compose/layers", json={"layers": [], "base": "jump"})
-    assert refused.status_code == 400 and "jump" in refused.json()["error"]
+    assert refused.status_code == 400 and "jump" in refused.json()["message"]
 
 
 def test_another_sets_sheet_animation_is_a_layer_that_keeps_its_timing(tmp_path):

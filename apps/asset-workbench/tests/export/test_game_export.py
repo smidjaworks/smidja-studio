@@ -142,7 +142,7 @@ def test_an_export_refuses_a_bad_folder_pattern_engine_or_choice(workbench, tmp_
         ({"folder": str(tmp_path), "conflicts": "maybe"}, "conflicts is one of"),
     ):
         status, answer = post_json(workbench.base, "/catalog/export/game", body)
-        assert status == 400 and why in answer["error"], (body, answer)
+        assert status == 400 and why in answer["message"], (body, answer)
 
 
 def test_an_id_pattern_cannot_climb_out_of_the_game_folder(workbench, tmp_path):

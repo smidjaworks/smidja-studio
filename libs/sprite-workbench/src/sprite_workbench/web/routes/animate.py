@@ -8,12 +8,12 @@ Every route but ``state.json`` needs the sheet saved first (409 until then).
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Response
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ...chain import Workbench
 from ...services.saves import SaveFlow
 from ..deps import get_save_flow, get_workbench
+from ..errors import answer
 from ..wire import CONTENT_TYPES, FRAME_CACHE, KnobBody
 
 router = APIRouter()
@@ -58,7 +58,7 @@ def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response
     try:
         body, suffix = workbench.sheet_stage().frame_bytes(index)
     except OSError:
-        return JSONResponse({"error": "no such frame"}, status_code=404)
+        return answer(404, "no_frame", "no such frame")
     content_type = CONTENT_TYPES.get(suffix, "application/octet-stream")
     return Response(body, media_type=content_type, headers={"Cache-Control": FRAME_CACHE})
 

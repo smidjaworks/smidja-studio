@@ -112,7 +112,7 @@ def test_too_few_renders_or_a_clip_are_refused(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     status, body = post_json(workbench.base, "/generate/likeness", {"ids": ids[:2] + [made["images"][-1]["id"]]})
-    assert status == 400 and "a video clip, not a picture" in body["error"]
+    assert status == 400 and "a video clip, not a picture" in body["message"]
 
 
 def test_looks_are_grouped_saved_read_back_and_merged(workbench):
@@ -309,8 +309,8 @@ def test_adding_needs_looks_and_renders_not_in_one_already(workbench):
     workbench.fakes.llm = _FilesThem
 
     status, body = post_json(workbench.base, "/gallery/looks", {"ids": ids[:2], "add": True})
-    assert status == 400 and "nothing is grouped" in body["error"]
+    assert status == 400 and "nothing is grouped" in body["message"]
 
     post_json(workbench.base, "/gallery/looks", {"ids": ids})
     status, body = post_json(workbench.base, "/gallery/looks", {"ids": ids[:3], "add": True})
-    assert status == 400 and "in a look already" in body["error"]
+    assert status == 400 and "in a look already" in body["message"]

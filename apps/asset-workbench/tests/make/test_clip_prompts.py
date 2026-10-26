@@ -60,7 +60,7 @@ def test_a_clip_cannot_be_a_starting_picture_and_nothing_is_written(workbench):
 
     status, data = post_json(workbench.base, "/prompts/from-sources", {"render_ids": [pictures[0], clip]})
 
-    assert status == 400 and "not a picture" in data["error"]
+    assert status == 400 and "not a picture" in data["message"]
     assert get_json(workbench.base, "/prompts.json")["prompts"] == before
 
 
@@ -161,8 +161,8 @@ def test_a_base_too_long_or_for_a_render_not_chosen_is_refused(workbench):
     stray, other = post_json(workbench.base, "/prompts/from-sources",
                              {"render_ids": [ids[0]], "bases": {ids[1]: "a fox"}})
 
-    assert too_long == 400 and "longer than" in data["error"]
-    assert stray == 400 and "not chosen" in other["error"]
+    assert too_long == 400 and "longer than" in data["message"]
+    assert stray == 400 and "not chosen" in other["message"]
 
 
 def _kept(workbench, name="fox-run.png"):
@@ -193,4 +193,4 @@ def test_a_kept_picture_no_longer_stored_is_not_found(workbench):
     status, data = post_json(workbench.base, "/prompts/from-sources",
                              {"render_ids": ["ref:000000000000.png"], "bases": {"ref:000000000000.png": "a fox"}})
 
-    assert status == 404 and "no longer stored" in data["error"]
+    assert status == 404 and "no longer stored" in data["message"]

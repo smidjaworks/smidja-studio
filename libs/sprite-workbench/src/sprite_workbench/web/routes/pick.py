@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 from pydantic import BaseModel, model_validator
 
 from ...chain import Workbench
 from ...services.saves import SaveFlow
 from ..deps import get_save_flow, get_workbench
+from ..errors import answer
 from ..wire import CONTENT_TYPES, FRAME_CACHE
 
 router = APIRouter()
@@ -78,7 +79,7 @@ def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response
         body, suffix = workbench.pick.frame_bytes(index)
     except OSError:
         # The scan saw it once; the file has gone since.
-        return JSONResponse({"error": "no such frame"}, status_code=404)
+        return answer(404, "no_frame", "no such frame")
     content_type = CONTENT_TYPES.get(suffix, "application/octet-stream")
     return Response(body, media_type=content_type, headers={"Cache-Control": FRAME_CACHE})
 

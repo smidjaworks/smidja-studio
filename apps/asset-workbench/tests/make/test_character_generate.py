@@ -66,7 +66,7 @@ def test_references_are_refused_by_a_pipeline_that_starts_from_no_picture(workbe
     status, data = post_json(workbench.base, "/generate/queue", {
         "workflow": "flux.json", "use_character": {"id": character, "references": refs}})
 
-    assert status == 400 and "starts from no picture" in data["error"]
+    assert status == 400 and "starts from no picture" in data["message"]
 
 
 def test_a_character_without_a_description_cannot_describe_and_an_unknown_one_is_not_found(workbench):
@@ -75,7 +75,7 @@ def test_a_character_without_a_description_cannot_describe_and_an_unknown_one_is
 
     status, data = post_json(workbench.base, "/generate/queue", {
         "workflow": "flux.json", "use_character": {"id": made["id"], "describe": True}})
-    assert status == 400 and "no description" in data["error"]
+    assert status == 400 and "no description" in data["message"]
 
     assert post_json(workbench.base, "/generate/queue", {
         "workflow": "flux.json", "use_character": {"id": "nope0000", "describe": True}})[0] == 404

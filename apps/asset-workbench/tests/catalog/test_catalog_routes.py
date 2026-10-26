@@ -153,13 +153,16 @@ def test_a_refused_save_says_why_in_the_one_error_shape(workbench):
     ]
     for path, body, code, message in cases:
         status, answer = post_json(workbench.base, path, body)
-        assert (status, message in answer["error"]) == (code, True), (path, answer)
+        assert (status, message in answer["message"]) == (code, True), (path, answer)
 
 
 def test_a_body_with_a_missing_field_is_a_400_in_the_one_shape(workbench):
     status, answer = post_json(workbench.base, "/catalog/apply-template", {"template_id": None})
 
-    assert status == 400 and answer == {"error": "character_id is required"}
+    missing = {"code": "validation.missing", "message": "character_id is required", "field": "character_id",
+               "params": {"field": "character_id"}}
+    assert status == 400 and answer == {"code": "validation.missing", "message": "character_id is required",
+                                        "params": {"field": "character_id"}, "errors": [missing]}
 
 
 def test_a_backgrounds_area_cannot_be_removed_from_under_it_but_goes_with_it(workbench):
@@ -269,7 +272,7 @@ def test_a_dump_can_be_restored_but_only_over_content_when_told_to(workbench):
     dump = get_json(workbench.base, "/catalog/dump")
 
     status, answer = post_json(workbench.base, "/catalog/restore", dump)
-    assert status == 409 and "already has content" in answer["error"]
+    assert status == 409 and "already has content" in answer["message"]
 
     request = urllib.request.Request(
         workbench.base + "/catalog/restore", data=json.dumps(dump).encode(), method="POST",
@@ -290,7 +293,7 @@ def test_a_catalog_file_that_cannot_be_read_is_a_409_naming_it_and_is_left_alone
         raise AssertionError("it should refuse")
     except urllib.error.HTTPError as error:
         body = json.loads(error.read())
-        assert error.code == 409 and "catalog.sqlite3" in body["error"]
+        assert error.code == 409 and "catalog.sqlite3" in body["message"]
     assert (folder / "catalog.sqlite3").read_bytes().startswith(b"not a database")
 
 
@@ -430,7 +433,7 @@ def test_a_character_from_images_refuses_nothing_chosen_and_a_portrait_outside_t
     ]
     for body, code, message in cases:
         status, answer = post_json(workbench.base, "/catalog/characters/from-images", body)
-        assert (status, message in answer["error"]) == (code, True), (body, answer)
+        assert (status, message in answer["message"]) == (code, True), (body, answer)
 
 
 # ---- a character's standing height -------------------------------------------------------
@@ -467,7 +470,7 @@ def test_a_character_keeps_a_standing_height_a_variant_inherits_it_and_blank_cle
 
     for bad, why in ((0, "at least 1"), ("tall", "valid integer"), (5000, "at most 4096")):
         status, body = post_json(workbench.base, "/catalog/characters/save", {"id": knight["id"], "standing_height": bad})
-        assert status == 400 and why in body["error"]
+        assert status == 400 and why in body["message"]
 
 
 def test_the_sizes_of_a_character_are_read_from_the_sets_its_animations_link_to(workbench, tmp_path):
@@ -591,7 +594,7 @@ def test_a_scene_is_refused_in_words(workbench):
         ({"id": scene["id"], "cues": [{"label": "x", "gain_db": 40}]}, 400, "between -60 and 24"),
     ):
         status, answer = post_json(workbench.base, "/catalog/scenes/save", body)
-        assert status == code and why in answer["error"], (body, answer)
+        assert status == code and why in answer["message"], (body, answer)
 
 
 def test_scenes_go_out_with_a_dump_and_come_back_with_a_restore(workbench):
@@ -697,7 +700,7 @@ def test_a_slot_pointing_at_another_file_is_kept_unless_replace_is_on(workbench)
     body = {"entry_id": files["animation"], "character_id": character, "anim_type_id": t["idle"], "directions": ["left", "right"]}
 
     status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
-    assert status == 409 and "left already points at another animation" in answer["error"]
+    assert status == 409 and "left already points at another animation" in answer["message"]
     assert len(get_json(workbench.base, "/catalog.json")["animations"]) == 1
 
     _, answer = post_json(workbench.base, "/catalog/animations/assign", {**body, "replace": True})
@@ -714,7 +717,7 @@ def test_an_assignment_is_refused_in_words(workbench):
         ({"entry_id": files["sheet"], "character_id": character, "anim_type_id": t["idle"], "directions": ["up"]}, 400, "is not one"),
     ):
         status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
-        assert status == code and why in answer["error"], (body, answer)
+        assert status == code and why in answer["message"], (body, answer)
 
 
 def test_a_sheet_is_assigned_with_one_of_its_animations_and_the_slot_reads_its_frames(workbench):
@@ -734,7 +737,7 @@ def test_a_sheet_is_assigned_with_one_of_its_animations_and_the_slot_reads_its_f
 
     # Another animation of the same sheet is another link: asked about, then replaced.
     status, answer = post_json(workbench.base, "/catalog/animations/assign", {**body, "animation": "anim"})
-    assert status == 409 and "left already points at another sheet" in answer["error"]
+    assert status == 409 and "left already points at another sheet" in answer["message"]
     _, answer = post_json(workbench.base, "/catalog/animations/assign", {**body, "animation": "anim", "replace": True})
     assert answer["animations"][0]["anim_name"] == "anim"
 
@@ -748,12 +751,12 @@ def test_a_sheet_animation_assigned_is_refused_in_words(workbench):
         ({**base, "entry_id": files["sheet"], "animation": "run"}, 400, "no animation called 'run'"),
     ):
         status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
-        assert status == code and why in answer["error"], (body, answer)
+        assert status == code and why in answer["message"], (body, answer)
     try:
         get_json(workbench.base, f"/catalog/sheet-animations?entry_id={files['animation']}")
         raise AssertionError("it should refuse")
     except urllib.error.HTTPError as error:
-        assert error.code == 400 and "only a sheet has animations" in json.loads(error.read())["error"]
+        assert error.code == 400 and "only a sheet has animations" in json.loads(error.read())["message"]
 
 
 def test_a_slot_follows_its_animation_s_rename_and_says_when_the_sheet_lost_it(workbench):

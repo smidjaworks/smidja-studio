@@ -13,7 +13,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import JSONResponse
 from PIL import Image
 from pydantic import BaseModel
 
@@ -24,6 +23,7 @@ from ...positions import at
 from ...thumbs import flatten_over_white, jpeg_thumbnail
 from ...services.saves import SaveFlow
 from ..deps import get_layers, get_save_flow, get_workbench
+from ..errors import answer
 from ..wire import CONTENT_TYPES, FRAME_CACHE, KnobBody
 
 router = APIRouter()
@@ -77,7 +77,7 @@ def _frame(paths: list[Path], index: int) -> Response:
         path = at(paths, index)
         body = path.read_bytes()
     except (IndexError, OSError):
-        return JSONResponse({"error": "no such frame"}, status_code=404)
+        return answer(404, "no_frame", "no such frame")
     if path.suffix.lower() not in BROWSER_TYPES:
         raise HTTPException(status_code=415, detail="the page cannot show this kind of frame")
     return Response(body, media_type=CONTENT_TYPES[path.suffix.lower()], headers={"Cache-Control": FRAME_CACHE})
@@ -95,7 +95,7 @@ def base_thumb(index: int, w: int = 96, stage: ComposeStage = Depends(get_compos
         with Image.open(at(stage.base_paths(), index)) as opened:
             body = jpeg_thumbnail(flatten_over_white(opened), max(48, min(640, w)))
     except (IndexError, OSError):
-        return JSONResponse({"error": "no such frame"}, status_code=404)
+        return answer(404, "no_frame", "no such frame")
     return Response(body, media_type="image/jpeg", headers={"Cache-Control": FRAME_CACHE})
 
 

@@ -113,10 +113,10 @@ def test_a_check_that_cannot_run_says_why(workbench, body, expected):
 
     status, answer = post_json(workbench.base, "/build/likeness", body)
 
-    assert status == 400 and expected in answer["error"]
+    assert status == 400 and expected in answer["message"]
 
 
 def test_a_check_with_no_set_open_is_refused(workbench):
     status, answer = post_json(workbench.base, "/build/likeness", {})
 
-    assert status == 400 and "open a frame set first" in answer["error"]
+    assert status == 400 and "open a frame set first" in answer["message"]

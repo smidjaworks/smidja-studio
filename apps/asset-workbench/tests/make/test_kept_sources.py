@@ -32,7 +32,7 @@ def test_what_is_not_one_picture_is_refused(workbench):
     ]
     for body, said in cases:
         status, data = post_json(workbench.base, "/generate/sources/keep", body)
-        assert status == 400 and said in data["error"], (body, data)
+        assert status == 400 and said in data["message"], (body, data)
     assert post_json(workbench.base, "/generate/sources/keep", {"library_id": "nope"})[0] == 404
 
 

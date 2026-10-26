@@ -17,6 +17,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from sprite_workbench.web.errors import error_body
 from workbench_audit import audited_calls
 
 from .. import settings
@@ -315,7 +316,7 @@ class ComfyService:
     def health(self, force: bool = False) -> dict:
         """Whether ComfyUI answers, asked with a short timeout; never raises.
 
-        ``{"ok": True, "host", "version", "ms"}`` or ``{"ok": False, "host", "error", "ms"}``.
+        ``{"ok": True, "host", "version", "ms"}`` or ``{"ok": False, "host", "error", "ms"}`` (``error`` an Error object).
         An answer is reused for ``HEALTH_TTL_S`` unless ``force``; a changed host is
         always asked afresh.
         """
@@ -333,7 +334,8 @@ class ComfyService:
                           "version": (system or {}).get("comfyui_version")}
             except Exception as exc:  # noqa: BLE001 -- any failure to answer means "not reachable"
                 answer = {"ok": False, "host": host,
-                          "error": str(exc) or f"could not reach ComfyUI at {host}"}
+                          "error": error_body("upstream.comfy", str(exc) or f"could not reach ComfyUI at {host}",
+                                              {"host": host})}
             answer["ms"] = round((time.perf_counter() - started) * 1000)
             self._health = (time.monotonic(), answer)
             return answer
@@ -345,7 +347,7 @@ class ComfyService:
         if not answer["ok"]:
             from comfy_batch.client import ComfyError
 
-            raise ComfyError(answer["error"])
+            raise ComfyError(answer["error"]["message"])
 
     def workflows(self, project: Path | None = None) -> list[dict]:
         """Every preset the dialog can offer: project, global, then bundled starters.

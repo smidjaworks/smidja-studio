@@ -81,4 +81,4 @@ def test_stopping_resuming_and_discarding_name_a_loop_that_exists(workbench):
 def test_more_rounds_than_auto_run_allows_are_refused(workbench):
     status, data = post_json(workbench.base, "/refine/run", _body(rounds=9))
 
-    assert status == 400 and "less than or equal to 5" in data["error"]
+    assert status == 400 and "less than or equal to 5" in data["message"]

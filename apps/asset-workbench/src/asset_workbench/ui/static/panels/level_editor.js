@@ -328,7 +328,7 @@ export function LevelEditor({ areaId, version, onBack }) {
       .then((answer) => {
         setSaved("saved");
         if (answer.exported) setWritten(answer.exported);
-        if (answer.exported?.error) showBanner.warn(`not written to Godot: ${answer.exported.error}`);
+        if (answer.exported?.error) showBanner.warn(`not written to Godot: ${answer.exported.error.message}`);
       })
       .catch((error) => { setSaved("not saved"); showBanner.error(error); });
   }, 500);
@@ -609,7 +609,7 @@ export function LevelEditor({ areaId, version, onBack }) {
       <${Segmented} label="mode" value=${mode} options=${[["edit", "edit"], ["play", "▶ play"], ["budget", "budget"]]}
         onChange=${(next) => { setMode(next); if (next === "play") { setSelection(null); document.activeElement?.blur?.(); } }} />
       <button type="button" class=${"btn small" + (level.export.live ? " lv-live" + (written?.error ? " warn" : "") : "")}
-        title=${level.export.live ? (written?.error ? `not written: ${written.error}` : `every save is written into ${level.export.folder}`) : ""}
+        title=${level.export.live ? (written?.error ? `not written: ${written.error.message}` : `every save is written into ${level.export.folder}`) : ""}
         onClick=${() => setExporting(true)}>${level.export.live ? "● live · Godot" : "export to Godot"}</button>
     </div>
     <div class="lv-body">

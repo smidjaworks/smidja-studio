@@ -14,6 +14,7 @@ from pathlib import Path
 
 from comfy_batch import load_workflow, media_of
 from fastapi import APIRouter, Depends
+from sprite_workbench.web.errors import error_of
 
 from ...catalog.models import LevelBody, LevelMendBody, LevelPictureBody, LevelSplitBody, LevelWriteBody, NewLevelBody
 from ...catalog.repository import CatalogRepository
@@ -96,7 +97,7 @@ def save(
     try:
         done = level_export.write(saved["export"]["folder"], _files(service, registry, gallery, body.area_id), conflicts="keep")
     except (OSError, ValueError) as error:
-        return {**saved, "exported": {"error": str(error)}}
+        return {**saved, "exported": {"error": error_of(error, "export.failed")}}
     return {**saved, "exported": done}
 
 

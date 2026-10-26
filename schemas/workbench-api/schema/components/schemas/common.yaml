@@ -3,16 +3,72 @@ Error:
   description: >
     The one failure shape every route answers with, whatever went wrong: a refused
     body, a bad knob, a refused overwrite, a missing item or route, or an upstream
-    failure. The page shows `error` as it is.
+    failure. `code` is what the page keys a translation on, `params` holds the values
+    the sentence is built from, and `message` is that sentence in English, which the
+    page shows until it translates. The server never translates. See
+    docs/spec/errors.md.
   properties:
-    error:
+    code:
       type: string
-      description: What went wrong, in words meant for the person using the page.
+      pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
+      description: >
+        What went wrong, as a stable word: `area.what` (`board.limit_reached`), or a
+        handler's fallback when nothing more specific was said (`bad_request`,
+        `not_found`, `conflict`, `conflict.exists`, `conflict.stale`, `conflict.no_sheet`,
+        `no_route`, `no_frame`, `busy`, `catalog.unreadable`, `upstream.comfy`,
+        `upstream.llm`, `disk`, `internal`). A code never changes meaning.
+      examples:
+        - bad_request
+        - validation.missing
+        - upstream.comfy
+    message:
+      type: string
+      description: What went wrong, in English words meant for the person using the page.
       examples:
         - give an anchor prompt or an idea
+    params:
+      type: object
+      additionalProperties: true
+      description: >
+        The values `message` is built from, by name, for a translated sentence
+        (`{"max": 8}` for "a game holds at most 8 boards"). Empty when the message
+        has none.
+    errors:
+      type: array
+      description: >
+        The problems behind this one: each field a refused body got wrong, the first
+        of which is the error itself. Empty otherwise.
+      items:
+        $ref: '#/SubError'
   required:
-    - error
+    - code
+    - message
+    - params
+    - errors
 
+SubError:
+  type: object
+  description: One problem behind an Error, e.g. one field of a refused body.
+  properties:
+    code:
+      type: string
+      examples:
+        - validation.missing
+        - validation.invalid
+    message:
+      type: string
+      examples:
+        - name is required
+    field:
+      type: string
+      description: Where in the body, dotted (`items.3.name`); absent when the problem is the body as a whole.
+    params:
+      type: object
+      additionalProperties: true
+  required:
+    - code
+    - message
+    - params
 Ok:
   type: object
   description: The answer to a change that has nothing else to say.

@@ -28,7 +28,9 @@ export function ComfyHealthProvider({ children }) {
     asking.current = true;
     setChecking(true);
     try {
-      setHealth(await api.comfy.health(force));
+      // error is the Error object; what the page shows is its message.
+      const answer = await api.comfy.health(force);
+      setHealth({ ...answer, error: answer.error?.message || "" });
     } catch {
       // The workbench's own server not answering is not ComfyUI's state; keep what was known.
     } finally {

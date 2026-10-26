@@ -1,13 +1,26 @@
 "use strict";
 
 // The wire, in two layers. Underneath: how the stages talk -- JSON in, JSON
-// or an image out, an Error carrying the server's message when it says no.
+// or an image out, a ServerError carrying the server's Error when it says no.
 // On top: what they can say -- every stage route, named by the stage it
 // belongs to, so no stage spells a path of its own.
 
+// A no from the server: `message` its English sentence, `code` a stable word,
+// `params` the values the sentence is built from, `errors` the problems behind it.
+export class ServerError extends Error {
+  constructor(status, body) {
+    super(body.message || `HTTP ${status}`);
+    this.name = "ServerError";
+    this.status = status;
+    this.code = body.code || "unknown";
+    this.params = body.params || {};
+    this.errors = body.errors || [];
+  }
+}
+
 async function failure(response) {
   const data = await response.json().catch(() => ({}));
-  return new Error(data.error || response.statusText);
+  return new ServerError(response.status, { ...data, message: data.message || response.statusText });
 }
 
 export async function getJson(url) {

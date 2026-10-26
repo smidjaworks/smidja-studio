@@ -62,7 +62,7 @@ def test_opening_a_render_with_no_project_open_is_refused(bare_workbench):
     status, answer = post_json(
         bare_workbench.base, "/editors/open", {"editor": "aseprite", "kind": "render", "id": "x"}
     )
-    assert status == 409 and answer["error"] == "no project open"
+    assert status == 409 and answer["message"] == "no project open"
 
 
 def test_opening_a_kept_render_from_the_library_starts_the_editor(workbench):
@@ -118,14 +118,14 @@ def test_an_editor_that_was_not_found_is_a_400_that_says_where_to_set_it(workben
         workbench.base, "/editors/open", {"editor": "clip-studio-paint", "kind": "render", "id": image}
     )
     assert status == 400
-    assert "Clip Studio Paint was not found; set its path in settings" in answer["error"]
+    assert "Clip Studio Paint was not found; set its path in settings" in answer["message"]
     assert workbench.editors.launched == []
 
 
 def test_an_editor_that_is_not_one_of_the_three_is_a_400(workbench):
     image = _render(workbench)
     status, answer = post_json(workbench.base, "/editors/open", {"editor": "notepad", "kind": "render", "id": image})
-    assert status == 400 and "no such editor" in answer["error"]
+    assert status == 400 and "no such editor" in answer["message"]
 
 
 def test_a_path_set_for_an_editor_is_listed_and_used(workbench):
@@ -143,7 +143,7 @@ def test_a_path_set_for_an_editor_is_listed_and_used(workbench):
 
 def test_a_path_that_is_not_a_file_is_refused_with_what_was_tried(workbench):
     status, answer = post_json(workbench.base, "/editors/photoshop/path", {"path": str(workbench.home / "nope.exe")})
-    assert status == 400 and "nope.exe is not a file" in answer["error"]
+    assert status == 400 and "nope.exe is not a file" in answer["message"]
 
 
 def test_hiding_an_editor_is_remembered(workbench):

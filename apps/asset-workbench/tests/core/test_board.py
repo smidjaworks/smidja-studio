@@ -162,7 +162,7 @@ def test_a_game_has_boards_and_the_first_is_board_json(workbench):
     _, listed = post_json(workbench.base, "/board/boards", {"copy_of": "1"})
     assert listed["boards"][2] == {"id": "3", "name": "ideas copy", "things": 1}
     _, listed = post_json(workbench.base, "/board/boards/3", {"name": "the world"}, method="PATCH")
-    assert listed["error"] == "there is a board the world already"
+    assert listed["message"] == "there is a board the world already"
     _, listed = post_json(workbench.base, "/board/boards/3", {"name": "pixel look"}, method="PATCH")
     assert listed["boards"][2]["name"] == "pixel look"
     _, listed = put_json(workbench.base, "/board/boards/active", {"id": "1"})
@@ -181,7 +181,7 @@ def test_a_removed_board_comes_back_whole(workbench):
     # A removed board still holds its pictures, so the disk place leaves them.
     assert Boards(workbench.project).unused_pictures() == []
     status, answer = post_json(workbench.base, "/board/boards/1", {}, method="DELETE")
-    assert status == 400 and answer["error"] == "the last board cannot be removed"
+    assert status == 400 and answer["message"] == "the last board cannot be removed"
 
     _, listed = post_json(workbench.base, "/board/boards/2/bring-back", {})
     assert listed["active"] == "2" and listed["removed"] == []

@@ -9,6 +9,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
+from sprite_workbench.web.errors import error_of
 from workbench_events import Prompts
 
 from ...services import prompt_chat
@@ -330,7 +331,7 @@ def from_sources(
         # nothing was, when the failure is the answer.
         if not written:
             raise
-        incomplete = {"reason": "error", "error": str(e)}
+        incomplete = {"reason": "error", "error": error_of(e, "write.failed")}
     finally:
         job.done()
     if incomplete is None and len(written) < len(images):

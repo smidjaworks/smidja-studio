@@ -415,7 +415,8 @@ rules are tested without a file.
 ## Routes
 
 Verb-noun, bodies are pydantic models, failures are `KeyError` (404), `ValueError` (400),
-`FileExistsError` (409), `CatalogUnreadable` (409), answered as `{"error": "..."}`. A save
+`FileExistsError` (409), `CatalogUnreadable` (409), answered in the one error shape,
+`{"code", "message", "params", "errors"}` (`docs/spec/errors.md`). A save
 with an `id` updates and keeps every field the body leaves out; without one it creates.
 
 | Method | Path                                                                                                                                 | Does                                                                     |

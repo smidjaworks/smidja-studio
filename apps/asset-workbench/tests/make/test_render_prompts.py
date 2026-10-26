@@ -100,7 +100,7 @@ def test_rendering_some_prompts_is_refused_before_anything_has_been_rendered(wor
     status, data = post_json(workbench.base, "/generate/prompts", {"indices": [0]})
 
     assert status == 400
-    assert "render once" in data["error"]
+    assert "render once" in data["message"]
 
 
 def test_rendering_a_prompt_that_is_not_in_the_list_is_refused(workbench):
@@ -110,7 +110,7 @@ def test_rendering_a_prompt_that_is_not_in_the_list_is_refused(workbench):
     status, data = post_json(workbench.base, "/generate/prompts", {"indices": [total]})
 
     assert status == 400
-    assert f"prompt {total + 1}" in data["error"]
+    assert f"prompt {total + 1}" in data["message"]
 
 
 def test_rendering_some_prompts_wants_at_least_one_and_at_most_sixteen_each(workbench):
@@ -178,7 +178,7 @@ def test_a_row_render_on_a_picture_pipeline_names_the_prompt_with_no_picture(wor
     status, data = post_json(workbench.base, "/generate/prompts", {"indices": [1]})
 
     assert status == 400
-    assert "i2v starts from a picture, and prompt 02 has none of its own" in data["error"]
+    assert "i2v starts from a picture, and prompt 02 has none of its own" in data["message"]
 
 
 def test_a_row_render_reuses_the_recipe_of_the_chosen_pipeline(workbench):
