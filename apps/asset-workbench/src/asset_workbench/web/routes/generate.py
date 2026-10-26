@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from PIL import Image
 from pydantic import BaseModel, Field
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Gone, Invalid
 from workbench_events import Deleted
 
 from ...services.catalog_service import CatalogService
@@ -218,7 +218,7 @@ def keep_source(
     else:
         entry = gallery.entry(body.library_id)
         if entry is None:
-            raise Missing("library.image_gone", "no such image in the library")
+            raise Gone("library.image_gone", "no such image in the library")
         file = Path(entry["file"])
         if entry.get("kind") == "animation" or media_of(file.name) != "image":
             raise Invalid("source.not_a_picture", "a source image has to be a picture, and that is not one")
@@ -247,7 +247,7 @@ def source_to_gallery(body: ToGalleryBody, studio: Studio = Depends(get_studio))
     try:
         file = resolve_reference(studio.folder, body.id[4:])
     except KeyError:
-        raise Missing("source.not_stored", "that picture is no longer stored in the project") from None
+        raise Gone("source.not_stored", "that picture is no longer stored in the project") from None
     return {"image": studio.generate.add_picture(file, body.label or file.name)}
 
 

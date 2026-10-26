@@ -6,6 +6,8 @@ library's entries carry them, so the rules for what a tag may be live here once.
 
 from __future__ import annotations
 
+from sprite_workbench.web.errors import Invalid
+
 MAX_TAG_LENGTH = 24
 MAX_TAGS = 12
 
@@ -25,14 +27,14 @@ def clean_tags(tags, *, strict: bool = True) -> list[str]:
             continue
         if len(text) > MAX_TAG_LENGTH:
             if strict:
-                raise ValueError(f"a tag can be at most {MAX_TAG_LENGTH} characters: {text[:30]!r}")
+                raise Invalid("tag.too_long", "a tag can be at most {max} characters: {tag!r}", max=MAX_TAG_LENGTH, tag=text[:30])
             text = text[:MAX_TAG_LENGTH].rstrip()
             if text in seen:
                 continue
         seen.append(text)
     if len(seen) > MAX_TAGS:
         if strict:
-            raise ValueError(f"an image can have at most {MAX_TAGS} tags")
+            raise Invalid("tag.too_many", "an image can have at most {max} tags", max=MAX_TAGS)
         seen = seen[:MAX_TAGS]
     return seen
 

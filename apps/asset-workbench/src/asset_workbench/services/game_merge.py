@@ -25,6 +25,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
 from .. import clock
@@ -125,12 +126,12 @@ class GameMerge:
             if game_id is None:
                 continue
             if game_id not in entries:
-                raise KeyError(f"no project {game_id}")
+                raise Missing("project.missing", "no project {id}", id=game_id)
             if choice.get(game_id) is not None or game_id == entry_id:
-                raise ValueError(f"{entries[entry_id]['label']} can only join a game that stays one")
+                raise Invalid("game.merge_into_merged", "{name} can only join a game that stays one", name=entries[entry_id]["label"])
         games = [entries[i] for i, g in choice.items() if g is None]
         if not games:
-            raise ValueError("at least one project stays a game")
+            raise Invalid("game.merge_none_left", "at least one project stays a game")
         rest = entries[rest_to] if rest_to in entries and choice.get(rest_to) is None else games[0]
         for entry_id, game_id in choice.items():
             studio = self._registry.studio_at(entries[entry_id]["path"]) if game_id else None

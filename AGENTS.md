@@ -105,7 +105,7 @@ site/                     the public project page: static HTML + CSS, no build
 - The page stays `.js` with no build step; types are JSDoc that `tsc` checks in
   modules starting with `// @ts-check` (`docs/spec/preact-conventions.md`, Types).
 - A failure is the one error shape, `{code, message, params, errors}`; the server
-  never translates. Say no with a code through `Invalid`, `Missing`, `Exists` or
+  never translates. Say no with a code through `Invalid`, `Missing`, `Gone`, `Exists` or
   `Conflict` and register it in `CODES` and `ErrorCode` (`docs/spec/errors.md`).
 - A change to asset-workbench's routes, bodies or answers changes
   `schemas/workbench-api/schema/` in the same commit. `openapi.yaml`,

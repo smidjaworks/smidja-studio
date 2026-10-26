@@ -16,7 +16,7 @@ APP = Path(__file__).resolve().parents[2]
 SOURCES = (APP / "src" / "asset_workbench", Path(sprite_workbench.__file__).resolve().parent)
 COMMON = APP.parents[1] / "schemas" / "workbench-api" / "schema" / "components" / "schemas" / "common.yaml"
 
-KINDS = {"Refusal", "Invalid", "Missing", "Exists", "Conflict"}
+KINDS = {"Refusal", "Invalid", "Missing", "Gone", "Exists", "Conflict"}
 BUILDERS = {"error_body": 0, "error_of": 1, "answer": 1, "sub_error": 0}  # where the code is
 NOT_PARAMS = {"status", "errors"}
 

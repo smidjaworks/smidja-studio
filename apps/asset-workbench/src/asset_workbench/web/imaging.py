@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi.responses import FileResponse, Response
 from PIL import UnidentifiedImageError
+from sprite_workbench.web.errors import Invalid
 
 from ..services.thumbs_cache import ThumbCache
 from ..thumbs import clip_frame, clip_info, jpeg_thumbnail, peaks, thumbnail_of_file, thumbnail_type
@@ -33,7 +34,7 @@ def _cached(path: str, entry_id: str, key: str, size: int, cache: ThumbCache, ma
         try:
             body = make(file)
         except UnidentifiedImageError:
-            raise ValueError(f"not a readable {what}: {file.name}") from None
+            raise Invalid("file.unreadable", "not a readable {what}: {name}", what=what, name=file.name) from None
         cache.put((key, stamp, size), body)
     return body
 

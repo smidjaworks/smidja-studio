@@ -9,7 +9,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, model_validator
-from sprite_workbench.web.errors import Invalid, Missing, error_of
+from sprite_workbench.web.errors import Gone, Invalid, Missing, error_of
 from workbench_events import Prompts
 
 from ...services import prompt_chat
@@ -286,7 +286,7 @@ def from_sources(
             try:
                 file = resolve_reference(studio.folder, render_id[4:])
             except KeyError:
-                raise Missing("clip.picture_not_stored", "a picture you chose is no longer stored in the project") from None
+                raise Gone("clip.picture_not_stored", "a picture you chose is no longer stored in the project") from None
             images.append({"id": render_id, "prompt": "", "file": str(file)})
             continue
         try:

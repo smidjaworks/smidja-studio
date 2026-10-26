@@ -40,6 +40,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid
 import yaml
 from workbench_core import JsonFile
 
@@ -374,7 +375,7 @@ class EditorService:
     def _known(self, editor_id: str) -> EditorSpec:
         spec = self._specs.get(editor_id)
         if spec is None:
-            raise ValueError(f"no such editor: {editor_id}")
+            raise Invalid("editor.unknown", "no such editor: {id}", id=editor_id)
         return spec
 
     def scan(self) -> list[dict]:
@@ -442,9 +443,9 @@ class EditorService:
             else:
                 chosen = Path(path.strip().strip('"'))
                 if not chosen.is_file():
-                    raise ValueError(f"{chosen} is not a file")
+                    raise Invalid("editor.not_a_file", "{path} is not a file", path=chosen)
                 if sys.platform == "win32" and chosen.suffix.lower() != ".exe":
-                    raise ValueError(f"{chosen.name} is not a program (.exe)")
+                    raise Invalid("editor.not_a_program", "{name} is not a program (.exe)", name=chosen.name)
                 state["paths"][editor_id] = str(chosen)
             self._write(state)
         return self.listing()
@@ -466,7 +467,7 @@ class EditorService:
             spec = self._known(editor_id)
             program, _ = self._resolve(editor_id, self._state())
         if program is None:
-            raise ValueError(f"{spec.name} was not found; set its path in settings")
+            raise Invalid("editor.not_found", "{name} was not found; set its path in settings", name=spec.name)
         source = Path(source)
         if not source.is_file():
             raise FileNotFoundError(str(source))

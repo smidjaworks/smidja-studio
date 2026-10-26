@@ -9,6 +9,7 @@ import time
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 
+from sprite_workbench.web.errors import Invalid
 from workbench_audit import LEVELS, SOURCES
 
 from ...audit import AuditLog
@@ -33,11 +34,11 @@ def entries(
 ) -> dict:
     """Entries newest first; ``before_id`` pages back through older ones."""
     if level is not None and level not in LEVELS:
-        raise ValueError(f"level must be one of {', '.join(LEVELS)}")
+        raise Invalid("audit.level_unknown", "level must be one of {allowed}", allowed=", ".join(LEVELS))
     sources = [s for s in (source or "").split(",") if s]
     unknown = [s for s in sources if s not in SOURCES]
     if unknown:
-        raise ValueError(f"source must be among {', '.join(SOURCES)}")
+        raise Invalid("audit.source_unknown", "source must be among {allowed}", allowed=", ".join(SOURCES))
     found = audit.query(before_id=before_id, level=None if level == "info" else level, source=sources or None,
                         project=project or None, q=(q or "").strip() or None, limit=limit)
     return {"entries": found, "last_id": audit.last_id}

@@ -87,6 +87,12 @@ class Missing(Refusal, KeyError):
     status = 404
 
 
+class Gone(Refusal, FileNotFoundError):
+    """A file or folder that was named is not on disk: 404, a FileNotFoundError to a caller."""
+
+    status = 404
+
+
 class Exists(Refusal, FileExistsError):
     """It would overwrite or clash with what is there: 409, a FileExistsError to a caller."""
 

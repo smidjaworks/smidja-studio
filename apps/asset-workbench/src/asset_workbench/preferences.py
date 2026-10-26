@@ -15,6 +15,7 @@ import json
 import re
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid
 from workbench_core import JsonFile
 
 KEY = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
@@ -49,7 +50,7 @@ class Preferences:
                 else:
                     held[key] = value
             if len(held) > MAX_KEYS:
-                raise ValueError(f"at most {MAX_KEYS} preferences are kept")
+                raise Invalid("preferences.too_many", "at most {max} preferences are kept", max=MAX_KEYS)
             return held
 
         return self.file.update(fold)
@@ -59,6 +60,6 @@ def check(values: dict) -> None:
     """Refuse a bad key or an oversized value before anything is written."""
     for key, value in values.items():
         if not isinstance(key, str) or not KEY.match(key):
-            raise ValueError(f"not a preference name: {key!r}")
+            raise Invalid("preferences.bad_name", "not a preference name: {key!r}", key=key)
         if value is not None and len(json.dumps(value)) > MAX_VALUE_BYTES:
-            raise ValueError(f"{key} is too large to remember")
+            raise Invalid("preferences.too_large", "{key} is too large to remember", key=key)

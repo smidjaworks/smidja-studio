@@ -36,6 +36,7 @@ from sprite_workbench import anchors
 from sprite_packer import whole_sheet
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
+from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import write_atomic
 from workbench_export import CONFLICTS, DEFAULT_PATTERN, FileSet, GameFolder, make_id, slug
 
@@ -59,10 +60,10 @@ _STATE = {"approved": "approved", "needs_review": "review", "in_progress": "in p
 def _options(body: dict) -> dict:
     engine = body.get("engine") or "godot"
     if engine not in ENGINES:
-        raise ValueError(f"engine must be one of {', '.join(ENGINES)}")
+        raise Invalid("export.engine_unknown", "engine must be one of {allowed}", allowed=", ".join(ENGINES))
     which = body.get("which") or "approved"
     if which not in WHICH:
-        raise ValueError(f"which must be one of {', '.join(WHICH)}")
+        raise Invalid("export.which_unknown", "which must be one of {allowed}", allowed=", ".join(WHICH))
     return {
         "engine": engine,
         "which": which,
@@ -79,7 +80,7 @@ def _conflicts(body: dict) -> str:
     """What to do with a file changed in the game; ``replace: true`` from before conflicts means replace."""
     conflicts = body.get("conflicts") or ("replace" if body.get("replace") else "ask")
     if conflicts not in CONFLICTS:
-        raise ValueError(f"conflicts is one of {', '.join(CONFLICTS)}")
+        raise Invalid("export.conflicts_unknown", "conflicts is one of {allowed}", allowed=", ".join(CONFLICTS))
     return conflicts
 
 
@@ -304,7 +305,7 @@ def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | Non
     the write (``conflicts`` ask): then nothing is written. ValueError for a folder that is not there."""
     opts = _options(body)
     if not opts["folder"]:
-        raise ValueError("choose the game's folder")
+        raise Invalid("export.no_folder", "choose the game's folder")
     target = GameFolder(opts["folder"])
     rows = plan(snapshot, registry, body, atlas_of=atlas_of)["rows"]
     chosen = {r["animation_id"] for r in rows if r["on"]} if only is None else set(only)

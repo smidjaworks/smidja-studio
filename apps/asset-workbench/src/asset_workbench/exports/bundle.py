@@ -7,6 +7,7 @@ import io
 import json
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid
 from workbench_export.bundle import bundle_folder, bundle_zip
 
 from .. import clock
@@ -48,12 +49,12 @@ def contact_sheet(
     pictures = [item for item in items if (item.get("media") or "image") == "image"]
     skipped = [Path(item["file"]).name for item in items if item not in pictures]
     if not pictures:
-        raise ValueError("a contact sheet is made of pictures; none of those are")
+        raise Invalid("export.sheet_no_pictures", "a contact sheet is made of pictures; none of those are")
     tiles, unreadable = readable(
         [Tile(Path(item["file"]), prompt=item.get("prompt") or None, seed=item.get("seed")) for item in pictures]
     )
     if not tiles:
-        raise ValueError("none of those images are on disk any more")
+        raise Invalid("export.images_gone", "none of those images are on disk any more")
     sheet = compose(tiles, columns=columns, tile=tile, caption=caption)
     manifest = build_manifest(
         tiles, skipped + unreadable, sheet_file="contact-sheet.png", size=sheet.size, source=source,

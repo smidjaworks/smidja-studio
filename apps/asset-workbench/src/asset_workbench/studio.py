@@ -17,6 +17,7 @@ import threading
 from pathlib import Path
 
 from sprite_workbench import operations
+from sprite_workbench.web.errors import Exists, Invalid, Missing
 from workbench_events import Built, Removed
 
 from . import frameset, lineage, sources
@@ -259,10 +260,10 @@ class Studio:
         """Copy a folder's images into a frame set (natural order) and open it."""
         folder = Path(path)
         if not folder.is_dir():
-            raise ValueError(f"no such folder: {path}")
+            raise Invalid("frameset.no_folder", "no such folder: {path}", path=path)
         files = frameset.image_files(folder)
         if not files:
-            raise ValueError(f"{path} holds no images")
+            raise Invalid("frameset.folder_empty", "{path} holds no images", path=path)
         built = frameset.import_set(
             self.folder, files, name, source={"kind": "folder", "path": str(folder)}, mode=mode
         )
@@ -298,7 +299,7 @@ class Studio:
 
         name = frameset.clean_name(name)
         if mode == "new" and frameset.set_path(self.folder, name).exists():
-            raise FileExistsError(f"a set called {name} already exists in this project")
+            raise Exists("frameset.exists", "a set called {name} already exists in this project", name=name)
         scratch = frameset.frames_root(self.folder) / (name + ".extracting")
         shutil.rmtree(scratch, ignore_errors=True)
         try:
@@ -361,7 +362,7 @@ class Studio:
         """A flipped copy of a set (the open one by default), opened."""
         source = source or self.active_set
         if source is None:
-            raise ValueError("open a frame set to mirror first")
+            raise Invalid("frameset.none_to_mirror", "open a frame set to mirror first")
         built = frameset.mirror_set(self.folder, source, name, flip=flip, mode=mode, folder=self._folder_of(source))
         self._link_set(built, [{**self.set_node(source), "role": "mirrored from"}], op="mirror", detail=flip)
         return self._opened(built, mode, "mirror")
@@ -388,12 +389,12 @@ class Studio:
         """
         source = self.active_set
         if source is None:
-            raise ValueError("open a frame set first")
+            raise Invalid("frameset.open_first", "open a frame set first")
         bench = self.bench(source)
         bench.require_revision("edit", revision)
         stage = bench.edit
         if not stage.paths:
-            raise ValueError(f"{source} has no frames to make a set from")
+            raise Invalid("frameset.source_empty", "{name} has no frames to make a set from", name=source)
         operation = operations.get(op)
         knobs = {"key": key, "size": size, "normalise": normalise}[operation.field]
         images, info = operations.run(stage, op, frames, knobs, indices)
@@ -417,10 +418,10 @@ class Studio:
         """An unchanged copy of a set (the open one by default), opened."""
         source = source or self.active_set
         if source is None:
-            raise ValueError("open a frame set to duplicate first")
+            raise Invalid("frameset.none_to_copy", "open a frame set to duplicate first")
         self._folder_of(source)  # KeyError for a set there is not
         if not self._has_manifest(source):
-            raise ValueError(f"{source} is a folder of frames opened as it is; import it to get a set to copy")
+            raise Invalid("frameset.folder_not_set", "{name} is a folder of frames opened as it is; import it to get a set to copy", name=source)
         built = frameset.duplicate_set(self.folder, source, name)
         self._link_set(built, [{**self.set_node(source), "role": "copied from"}], op="copy")
         return self._opened(built, "new", "copy")
@@ -520,7 +521,7 @@ class Studio:
         """
         name = name or self.active_set
         if name is None:
-            raise KeyError("no frame set is open")
+            raise Missing("frameset.none_open_here", "no frame set is open")
         with self._bench_lock:
             if name not in self._benches:
                 folder = self._folder_of(name)

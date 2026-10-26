@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Query
 from sprite_workbench import VIDEO_SUFFIXES
+from sprite_workbench.web.errors import Invalid
 
 from ...services import fsbrowse
 
@@ -23,5 +24,5 @@ def browse(
     pick: str = Query(default="folder"),
 ) -> dict:
     if pick not in _FILES:
-        raise ValueError("pick must be 'folder', 'workflow' or 'video'")
+        raise Invalid("browse.pick_unknown", "pick must be 'folder', 'workflow' or 'video'")
     return fsbrowse.browse(path, files=_FILES[pick])

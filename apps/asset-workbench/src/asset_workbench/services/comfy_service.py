@@ -17,7 +17,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid, Missing, error_body
+from sprite_workbench.web.errors import Gone, Invalid, error_body
 from workbench_audit import audited_calls
 
 from .. import settings
@@ -481,7 +481,7 @@ class ComfyService:
             raise Invalid("pipeline.import_no_project", "open a project first to import into it")
         src = Path(src)
         if not src.is_file():
-            raise Missing("pipeline.file_missing", "no such file: {path}", path=src)
+            raise Gone("pipeline.file_missing", "no such file: {path}", path=src)
         if src.suffix.lower() != _WORKFLOW_SUFFIX:
             raise Invalid("pipeline.not_json", "a preset is a ComfyUI workflow .json file")
         load_workflow(src)  # validates the API format, raising ValueError otherwise

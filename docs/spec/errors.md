@@ -68,6 +68,7 @@ status stays what that builtin always answered:
 | ---------- | ------------------ | ------ |
 | `Invalid`  | `ValueError`       | 400    |
 | `Missing`  | `KeyError`         | 404    |
+| `Gone`     | `FileNotFoundError` | 404   |
 | `Exists`   | `FileExistsError`  | 409    |
 | `Conflict` | (only a `Refusal`) | 409    |
 | `Refusal`  | (the base)         | 400, or `status=` |

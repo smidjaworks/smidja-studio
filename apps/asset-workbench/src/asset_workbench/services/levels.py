@@ -14,6 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PIL import Image
+from sprite_workbench.web.errors import Missing
 
 from .catalog_assign import manifest_of
 
@@ -141,7 +142,7 @@ def view(snapshot: dict, level: dict, area_id: str, entry_of: Callable[[str], di
     what each draws, and every slot with a sheet that could be placed."""
     area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
     if area is None:
-        raise KeyError("no such area")
+        raise Missing("catalog.area_missing", "no such area")
     slots = {s["id"]: s for s in snapshot["animations"]}
     infos: dict[str, dict] = {}
 

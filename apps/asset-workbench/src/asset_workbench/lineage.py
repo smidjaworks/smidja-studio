@@ -20,6 +20,7 @@ import hashlib
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from sprite_workbench.web.errors import Invalid
 from sqlalchemy.exc import SQLAlchemyError
 from workbench_core.jsonstore import write_atomic_bytes
 
@@ -89,7 +90,7 @@ def ref(kind: str, project: str | Path | None, item_id: str) -> dict:
     the command line has no id; a library entry belongs to no project.
     """
     if kind not in KINDS:
-        raise ValueError(f"kind must be one of {', '.join(KINDS)}")
+        raise Invalid("lineage.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(KINDS))
     folder = str(Path(project).resolve()) if project and kind != "library" else None
     return {"kind": kind, "project": folder, "id": str(item_id)}
 

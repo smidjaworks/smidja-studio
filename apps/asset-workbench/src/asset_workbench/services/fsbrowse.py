@@ -6,6 +6,8 @@ import string
 import sys
 from pathlib import Path
 
+from sprite_workbench.web.errors import Gone
+
 from ..projectdir import DIRNAME
 
 
@@ -56,5 +58,5 @@ def browse(path_str: str | None, *, files: tuple[str, ...] = ()) -> dict:
         return _list_dir(Path.home(), files)
     target = Path(path_str)
     if not target.is_dir():
-        raise FileNotFoundError(f"no such directory: {path_str}")
+        raise Gone("browse.no_folder", "no such directory: {path}", path=path_str)
     return _list_dir(target, files)
