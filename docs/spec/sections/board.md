@@ -1,7 +1,8 @@
 # Board (the place)
 
 ## Purpose
-The game's idea board, the first stage: a free canvas (PureRef-like) of reference pictures, notes
+The game's idea boards, the first stage. A game has one or more boards (an *ideas* board, *the
+world*, a dropped *pixel look*), each a free canvas (PureRef-like) of reference pictures, notes
 written in markdown, colour swatches and groups, with named relations drawn between things ("Fox
 Girl → favourite weapon → Lantern blade"). It is where a game starts before anything is generated;
 what is on it is meant to be handed on to generate (step 2 of the canvas, *make…*, turns things on
@@ -12,8 +13,20 @@ it into characters, prompts and palettes).
   read as one flow (a small ▾ under board and generate, a rule under compose); the shelves follow.
   An existing game opens where it left off; only a game opened *by idea* with nothing made yet lands
   on the board (`app.js`, the open dialog's `onOpened`).
-- A `PageHead`: *saved* / *saving…* / *not saved*, undo and redo, zoom out / percent / in, *fit*,
-  and a `MenuButton` *+ add* (note, page, pictures…, swatch).
+- A `PageHead`: **board › ideas ▾**, the title followed by the board shown as a `MenuButton`
+  (`panels/board_boards.js`, `BoardSwitcher`): each of the game's boards with its count (a tick on
+  the one shown), *new board*, *new board from a sentence…* (a blank board that opens the sentence
+  dialog), *duplicate <name>* (its things, named `<name> copy`), *rename <name>…* (a name dialog;
+  refused for a name another board has), *bring back <name>* for each removed board, and
+  *remove <name>…* (`RemoveDialog`: its things and relations go, its pictures stay on disk until
+  the disk place prunes them, what was made from it stays; "It can be brought back from the boards
+  menu."; off for the last board). Then *saved* / *saving…* / *not saved*, undo and redo, zoom out /
+  percent / in, *fit*, and a `MenuButton` *+ add* (note, page, pictures…, swatch).
+- **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
+  other boards (and a field for a new one). What goes is the selection with what its groups hold;
+  it takes the relations among itself, and a relation to a thing left behind stays behind (moved:
+  it goes). It lands to the right of what the board holds, under new ids. A toast says
+  "moved 2 things to the world" with *undo* (takes them off there and, moved, puts them back).
 - **The canvas** (`panels/board_canvas.js`), a dotted plane drawn at the view's zoom (10%–400%):
   - the wheel zooms at the pointer; space held or the middle button pans;
   - a press on the plane draws a box that selects; shift adds; a drag moves the selection and what
@@ -65,7 +78,13 @@ it into characters, prompts and palettes).
   become pictures, text a note.
 
 ## State
-- `board.json` in the game's state folder (`projectdir.STATE["board"]`, `board.Board`): `items`
+- `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),
+  `active` and `removed` (`{id, name, removed_at}`, newest first, at most 8; an older one's file is
+  deleted). Board `1` (named *ideas*) is `board.json` at the top of the state folder, as before there
+  were several, so an old game opens on it unchanged; any other is `boards/<id>.json`. Ids are never
+  handed out twice. A board is opened afresh when switched to: its own undo and its own view (the
+  first board's pref `board.view`, another's `board.view.<id>`).
+- Each board (`board.Board`): `items`
   (`picture`, `note`, `swatch`, `group`; position and size in board units, `group` the id of the
   group holding it) and `edges` (`from`, `to`, `label`, `loose`). The server cleans what it is given
   (`board.clean`): unknown kinds, a group that does not exist, relations to nothing, to themselves or
@@ -74,7 +93,8 @@ it into characters, prompts and palettes).
   not check that what a link points at is still there.
 - Pictures: a library entry is referenced (`source: {kind: "library", ref}`), never copied; a render
   or an upload is copied into `.asset-workbench/board/<12 hex>.<ext>` (`source.kind: "board"`). A
-  picture taken off the board stays on disk, so undo brings it back; the disk place's
+  picture taken off a board stays on disk, so undo brings it back (the folder is shared by the
+  boards; a picture is unused only when no board, removed or not, names it); the disk place's
   `board-pictures` rule (way-back) offers it ([disk](disk.md)). A board picture made into a
   character is copied into the project's `references/` first and kept in the library from there,
   so the board's pruning never takes a library picture away.
@@ -82,7 +102,11 @@ it into characters, prompts and palettes).
   steps, not kept across reloads). The view (offset and zoom) is a preference, `board.view`.
 
 ## Routes
-`web/routes/board.py`: `GET` / `PUT /board/board.json`, `POST /board/picture` (one of `render_id`,
+`web/routes/board.py`: `GET /board/boards` (`{active, boards: [{id, name, things}], removed}`),
+`POST /board/boards` (`{name?, copy_of?}`), `PUT /board/boards/active`, `PATCH` / `DELETE
+/board/boards/{id}`, `POST /board/boards/{id}/bring-back` (each answers the list), `GET` / `PUT
+/board/boards/{id}.json` (one board, what the page reads and writes), `GET` / `PUT /board/board.json`
+(the active board), `POST /board/picture` (one of `render_id`,
 `library_id`, `upload`), `GET /board/picture/{name}`, `POST /board/from-sentence` (`{sentence}` →
 `{notes: [{title, text}], colours}`, nothing placed). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
@@ -93,8 +117,9 @@ it into characters, prompts and palettes).
 ## Code map
 - `board.py` (clean, `Board`), `studio.py` (`studio.board`), `services/prune.py` (`board-pictures`),
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
-- `ui/static/panels/board.js` (the place: load, save, undo, keys, menus, the bar, relations,
-  hand-off), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_model.js` (geometry,
+- `ui/static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
+  `BoardEditor` keyed by its id: load, save, undo, keys, menus, the bar, relations, hand-off, move /
+  copy), `panels/board_boards.js` (`BoardSwitcher`, `NameDialog`, `SendDialog`, `carried`, `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_model.js` (geometry,
   names, relation suggestions, colours of a picture), `panels/board_make.js` (scope, the prompts,
   character and sentence dialogs, the palette hand-over), `lib/markdown.js`.
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`,
@@ -111,6 +136,12 @@ it into characters, prompts and palettes).
      from this…*; *mix* is canvas X, not picked;
   3. V, vary: drafts around a picture, keep, promote — open.
 - A generate tab has no name, so a made link says its number (tab 2), not the group's name.
-- Kept per game in a JSON file, not the catalog: a board is a sketch, its pictures are references,
+- 2026-10-26, multiple boards canvas (https://claude.ai/artifact/XbwTasQDdPNQ722rTsFULE): separate
+  boards (not nested boards, not one board with a group navigator); B (the switcher after the title)
+  over A (a tab strip) and C (a boards column), with D (move / copy), E (new, from a sentence,
+  duplicate, bring back) and F (remove, brought back) — built. Each board is self-contained:
+  relations, `[[links]]` and `made` never cross boards. The hand-off speaks for the board shown.
+  The toast after a move has *undo* only (a toast holds one action), not the drawn *open it*.
+- Kept per game in JSON files, not the catalog: a board is a sketch, its pictures are references,
   and it needs no migration. `[[links]]` name things on the board only; linking to catalog things
   waits for step 2.

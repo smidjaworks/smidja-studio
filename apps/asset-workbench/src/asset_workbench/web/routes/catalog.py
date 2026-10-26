@@ -266,7 +266,7 @@ def character_from_images(
     for library_id in body.library_ids:
         if gallery.entry(library_id) is None:
             raise KeyError(f"no such image in the library: {library_id}")
-    board_files = [studio.board.picture_file(name) for name in body.board_pictures]  # KeyError: gone
+    board_files = [studio.boards.picture_file(name) for name in body.board_pictures]  # KeyError: gone
     ids = ([entry["id"] for entry in flow.library_entries(studio, body.render_ids)] + body.library_ids
            + [entry["id"] for entry in flow.library_files(studio, board_files)])
     data = {

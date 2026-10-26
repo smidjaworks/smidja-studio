@@ -1,7 +1,7 @@
 get:
   tags:
   - Board
-  summary: The open game's board
+  summary: The board the page shows (the active one)
   operationId: getBoard
   responses:
     '200':
@@ -15,7 +15,7 @@ get:
 put:
   tags:
   - Board
-  summary: Keep the whole board
+  summary: Keep the active board whole
   description: The board as the page holds it; answered as kept, with what could not be kept left out.
   operationId: saveBoard
   requestBody:

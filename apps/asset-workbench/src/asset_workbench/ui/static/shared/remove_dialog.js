@@ -12,6 +12,7 @@
 //             waits), left out when only the thing itself goes
 //   lead      the line over the table ("Goes with it (4 KB):")
 //   stays     what is not touched, in a sentence or two
+//   undone    the last line; a thing that can be brought back says how (a board)
 //   onConfirm may return a promise; the dialog closes once it settles to anything but false
 
 import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
@@ -19,7 +20,7 @@ import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
 
-export function RemoveDialog({ what, kind, action, title, goes, lead = "Goes with it:", stays, onConfirm, onClose }) {
+export function RemoveDialog({ what, kind, action, title, goes, lead = "Goes with it:", stays, undone = "It cannot be undone.", onConfirm, onClose }) {
   const { busy, run } = useAction();
   const yes = useRef(null);
   const counting = goes === null;
@@ -55,7 +56,7 @@ export function RemoveDialog({ what, kind, action, title, goes, lead = "Goes wit
           </tbody>
         </table>`}
       ${stays && html`<p class="hint">${stays}</p>`}
-      <p class="hint">It cannot be undone.</p>
+      <p class="hint">${undone}</p>
     </div>
     <div class="dialog-footer">
       <span class="hint grow remove-keys"><kbd>enter</kbd> remove · <kbd>esc</kbd> keep</span>

@@ -9,7 +9,7 @@ import urllib.request
 
 from PIL import Image
 
-from asset_workbench.board import Board, clean
+from asset_workbench.board import Boards, clean
 from asset_workbench.services import prune
 from conftest import get_json, post_json, put_json, render
 
@@ -99,12 +99,65 @@ def test_a_picture_taken_off_the_board_waits_for_the_disk_place(workbench):
     _, gone = _upload(workbench.base, "gone.png")
     put_json(workbench.base, "/board/board.json", {"items": [
         {"id": "p", "kind": "picture", "source": kept["source"], "w": 12, "h": 8}]})
-    board = Board(workbench.project)
-    assert [p.name for p in board.unused_pictures()] == [gone["source"]["ref"]]
+    boards = Boards(workbench.project)
+    assert [p.name for p in boards.unused_pictures()] == [gone["source"]["ref"]]
+    # Held by another board is held.
+    post_json(workbench.base, "/board/boards", {})
+    put_json(workbench.base, "/board/board.json", {"items": [
+        {"id": "q", "kind": "picture", "source": gone["source"], "w": 12, "h": 8}]})
+    assert boards.unused_pictures() == []
+    put_json(workbench.base, "/board/board.json", {"items": []})
     target = prune.Target(folder=workbench.project, output_root=workbench.project / "out", sets=[])
     found = prune.scan(target)["board-pictures"]
     assert [c.key for c in found] == [gone["source"]["ref"]]
     assert next(r for r in prune.RULES if r.id == "board-pictures").risk == "way-back"
+
+
+def test_a_game_has_boards_and_the_first_is_board_json(workbench):
+    listed = get_json(workbench.base, "/board/boards")
+    assert listed == {"active": "1", "boards": [{"id": "1", "name": "ideas", "things": 0}], "removed": []}
+    put_json(workbench.base, "/board/board.json", {"items": [{"id": "n", "kind": "note", "text": "first"}]})
+
+    status, listed = post_json(workbench.base, "/board/boards", {"name": "the world"})
+    assert status == 200, listed
+    assert listed["active"] == "2" and [b["name"] for b in listed["boards"]] == ["ideas", "the world"]
+    # board.json follows the active board; the first board's file is where it always was.
+    assert get_json(workbench.base, "/board/board.json") == {"items": [], "edges": []}
+    put_json(workbench.base, "/board/boards/2.json", {"items": [{"id": "m", "kind": "note", "text": "world"}]})
+    assert (workbench.project / ".asset-workbench" / "boards" / "2.json").is_file()
+    assert get_json(workbench.base, "/board/boards/1.json")["items"][0]["text"] == "first"
+
+    _, listed = post_json(workbench.base, "/board/boards", {"copy_of": "1"})
+    assert listed["boards"][2] == {"id": "3", "name": "ideas copy", "things": 1}
+    _, listed = post_json(workbench.base, "/board/boards/3", {"name": "the world"}, method="PATCH")
+    assert listed["error"] == "there is a board the world already"
+    _, listed = post_json(workbench.base, "/board/boards/3", {"name": "pixel look"}, method="PATCH")
+    assert listed["boards"][2]["name"] == "pixel look"
+    _, listed = put_json(workbench.base, "/board/boards/active", {"id": "1"})
+    assert listed["active"] == "1"
+    assert post_json(workbench.base, "/board/boards/9", {"name": "x"}, method="PATCH")[0] == 404
+
+
+def test_a_removed_board_comes_back_whole(workbench):
+    _, kept = _upload(workbench.base)
+    post_json(workbench.base, "/board/boards", {"name": "pixel look"})
+    put_json(workbench.base, "/board/board.json", {"items": [
+        {"id": "p", "kind": "picture", "source": kept["source"], "w": 12, "h": 8}]})
+    _, listed = post_json(workbench.base, "/board/boards/2", {}, method="DELETE")
+    assert listed["active"] == "1" and [b["id"] for b in listed["boards"]] == ["1"]
+    assert listed["removed"][0]["id"] == "2" and listed["removed"][0]["things"] == 1
+    # A removed board still holds its pictures, so the disk place leaves them.
+    assert Boards(workbench.project).unused_pictures() == []
+    status, answer = post_json(workbench.base, "/board/boards/1", {}, method="DELETE")
+    assert status == 400 and answer["error"] == "the last board cannot be removed"
+
+    _, listed = post_json(workbench.base, "/board/boards/2/bring-back", {})
+    assert listed["active"] == "2" and listed["removed"] == []
+    assert get_json(workbench.base, "/board/board.json")["items"][0]["source"] == kept["source"]
+    # A new board never takes a removed one's id.
+    post_json(workbench.base, "/board/boards/2", {}, method="DELETE")
+    _, listed = post_json(workbench.base, "/board/boards", {})
+    assert listed["boards"][-1] == {"id": "3", "name": "board 3", "things": 0}
 
 
 def test_what_a_thing_was_made_into_is_kept_on_it():

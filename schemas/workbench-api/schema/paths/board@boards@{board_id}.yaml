@@ -1,0 +1,48 @@
+patch:
+  tags:
+  - Board
+  summary: Rename a board
+  description: Refused for an empty name or one another board has.
+  operationId: renameBoard
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/RenameBoardBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardList
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+delete:
+  tags:
+  - Board
+  summary: Remove a board; it can be brought back
+  description: Refused for the last board. Its file stays among the removed until eight newer ones push it out.
+  operationId: removeBoard
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardList
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

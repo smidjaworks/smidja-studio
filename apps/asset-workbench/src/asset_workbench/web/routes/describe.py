@@ -133,7 +133,7 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
         raise ValueError("choose one image to describe")
     if body.board:
         try:
-            file = studio.board.picture_file(body.board)
+            file = studio.boards.picture_file(body.board)
         except KeyError:
             raise HTTPException(status_code=404, detail="that picture is no longer on the board") from None
         return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower()}"

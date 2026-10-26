@@ -163,3 +163,11 @@ TabId:
   description: A generate tab's id (`GET /generate/tabs`).
   schema:
     type: string
+
+BoardId:
+  name: board_id
+  in: path
+  required: true
+  description: One of the game's boards (`GET /board/boards`); `1` is the first.
+  schema:
+    type: string
