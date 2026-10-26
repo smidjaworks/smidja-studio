@@ -7,6 +7,8 @@ from pathlib import Path
 
 from frame_extractor.extract import write_frames
 
+from ..refusals import Exists, Invalid
+
 # Recognized as something `extract_frames` can decode, wherever a host browses
 # a folder or checks an input -- not an attempt at an exhaustive list of
 # every container ffmpeg/PyAV can open.
@@ -32,10 +34,10 @@ def extract_frames(
     """
     video = Path(video_str)
     if not video.is_file():
-        raise ValueError(f"no such file: {video_str}")
+        raise Invalid("extract.no_video", "no such file: {path}", path=video_str)
     output = Path(output_str) if output_str else video.parent / "frames" / video.stem
     if not force and output.is_dir() and any(output.iterdir()):
-        raise FileExistsError(f"{output} is not empty; pass force to overwrite")
+        raise Exists("extract.not_empty", "{path} is not empty; pass force to overwrite", path=output)
     try:
         manifest = write_frames(
             video,

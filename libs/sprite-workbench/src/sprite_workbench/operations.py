@@ -19,6 +19,8 @@ from typing import TYPE_CHECKING
 
 from PIL import Image
 
+from .refusals import Invalid
+
 if TYPE_CHECKING:  # the stage imports this module
     from .edit import EditStage
 
@@ -60,7 +62,7 @@ def get(name: str) -> Operation:
     try:
         return REGISTRY[name]
     except KeyError:
-        raise ValueError(f"op must be one of {', '.join(REGISTRY)}") from None
+        raise Invalid("edit.op_unknown", "op must be one of {allowed}", allowed=", ".join(REGISTRY)) from None
 
 
 def run(stage: EditStage, name: str, frames: dict | None, knobs: dict | None,
@@ -68,7 +70,7 @@ def run(stage: EditStage, name: str, frames: dict | None, knobs: dict | None,
     """Operation ``name`` on the stage's frames with the hand work; writes nothing."""
     operation = get(name)
     if knobs is None:
-        raise ValueError(operation.needs)
+        raise Invalid("edit.op_needs", operation.needs)
     return operation.run(stage, frames, knobs, indices)
 
 

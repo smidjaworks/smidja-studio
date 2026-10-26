@@ -59,8 +59,10 @@ ComfyUI's text as a string.
 
 ## Saying no with a code
 
-Raise one of `sprite_workbench.web.errors`' refusals, in a route or a service of
-either project. Each is also the builtin it replaces, so a caller's
+Raise one of the refusals, in a route or a service of either project: the app
+imports them from `sprite_workbench.web.errors`, a stage from `sprite_workbench.refusals`
+(the same classes, with no web, so `edit.py` or `pack.py` can raise them without
+importing FastAPI). Each is also the builtin it replaces, so a caller's
 `except ValueError` and a test's `pytest.raises(KeyError)` still hold, and the
 status stays what that builtin always answered:
 
@@ -85,7 +87,7 @@ field; `error_of(exc, code)` builds it from an exception (a `Refusal`'s own, or
 `code` with the exception's words).
 
 Every code is registered, with the names of its params: the fallbacks and the
-stages' in `sprite_workbench.web.errors.CODES`, the app's in
+stages' in `sprite_workbench.refusals.CODES`, the app's in
 `asset_workbench.web.errors.CODES` (which takes the stages'). The schema's
 `ErrorCode` enum names the same codes. `tests/core/test_error_codes.py` reads
 every refusal in both projects' source and fails when a code is not a literal,
@@ -105,9 +107,11 @@ error shows `e.message`, so a banner reads as it always has.
 
 ## Code map
 
-- `libs/sprite-workbench/src/sprite_workbench/web/errors.py`: the shape,
-  `Refusal` and its kinds, `CODES` (fallbacks and stages), `answer`,
-  `error_body`, `error_of`, the base handlers.
+- `libs/sprite-workbench/src/sprite_workbench/refusals.py`: the shape
+  (`error_body`, `sub_error`), `Refusal` and its kinds, `CODES` (fallbacks and
+  stages).
+- `libs/sprite-workbench/src/sprite_workbench/web/errors.py`: re-exports those,
+  with `answer`, `error_of` and the base handlers.
 - `apps/asset-workbench/src/asset_workbench/web/errors.py`: the app's `CODES`
   and its own handlers, installed after the stages'.
 - `libs/workbench-core/src/workbench_core/middleware.py`: the 403.

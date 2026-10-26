@@ -60,6 +60,7 @@ from PIL import Image
 
 from . import anchors as anchor_marks
 from .atomic import write_json
+from .refusals import Exists, Invalid
 
 FILE = "compose.json"
 IMAGE = "image:"
@@ -140,16 +141,16 @@ class WithImages:
         import io
 
         if not _ID.match(name):
-            raise ValueError("name the pictures with lowercase letters, digits, - or _, starting with a letter")
+            raise Invalid("compose.picture_bad_name", "name the pictures with lowercase letters, digits, - or _, starting with a letter")
         if len(data) > MAX_IMAGE_BYTES:
-            raise ValueError("that picture is too large")
+            raise Invalid("compose.picture_too_large", "that picture is too large")
         try:
             with Image.open(io.BytesIO(data)) as opened:
                 picture = opened.convert("RGBA")
         except Exception as error:  # PIL raises many kinds for a file that is not a picture
-            raise ValueError("that is not a picture the page can use") from error
+            raise Invalid("compose.picture_unusable", "that is not a picture the page can use") from error
         if max(picture.size) > MAX_IMAGE_SIDE:
-            raise ValueError(f"pictures are at most {MAX_IMAGE_SIDE} px on a side")
+            raise Invalid("compose.picture_too_wide", "pictures are at most {max} px on a side", max=MAX_IMAGE_SIDE)
         held = self.folder_of / name
         held.mkdir(parents=True, exist_ok=True)
         count = sum(1 for f in held.iterdir() if f.suffix == ".png")
@@ -183,7 +184,7 @@ def played(folder: Path, sheet: Path, animation: dict | None) -> tuple[list[Path
 
     files = [folder / (frame.get("file") or frame["name"]) for frame in read_atlas(sheet)["frames"]]
     if any(not path.is_file() for path in files):
-        raise ValueError(f"the frames {sheet.name} was packed from are not in {folder} any more; save the sheet again")
+        raise Invalid("compose.sheet_frames_gone", "the frames {sheet} was packed from are not in {folder} any more; save the sheet again", sheet=sheet.name, folder=folder)
     if animation is None:
         return files, None, 0
     return [files[i] for i in animation["frames"]], [int(ms) for ms in animation["durations"]], int(animation.get("loop", 0))
@@ -288,17 +289,17 @@ def write(path: str | Path, document: dict) -> None:
 
 def _number(value: object, what: str, low: float, high: float, whole: bool = False) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f"{what} must be a number")
+        raise Invalid("compose.not_number", "{field} must be a number", field=what)
     if whole and value != int(value):
-        raise ValueError(f"{what} must be a whole number")
+        raise Invalid("compose.not_whole", "{field} must be a whole number", field=what)
     if not low <= value <= high:
-        raise ValueError(f"{what} must be between {low:g} and {high:g}")
+        raise Invalid("compose.out_of_range", "{field} must be between {low:g} and {high:g}", field=what, low=low, high=high)
     return int(value) if whole or value == int(value) else float(value)
 
 
 def _choice(value: object, what: str, options: tuple[str, ...]) -> str:
     if value not in options:
-        raise ValueError(f"{what} must be one of {', '.join(options)}")
+        raise Invalid("compose.not_one_of", "{field} must be one of {allowed}", field=what, allowed=", ".join(options))
     return value
 
 
@@ -307,13 +308,13 @@ def _holds(value: object) -> dict[str, int]:
     if value is None:
         return {}
     if not isinstance(value, dict):
-        raise ValueError("holds must be an object")
+        raise Invalid("compose.holds_not_object", "holds must be an object")
     from animation_builder.timing import MIN_DURATION_MS
 
     kept = {}
     for position, ms in value.items():
         if not str(position).isdigit() or int(position) >= MAX_LENGTH:
-            raise ValueError(f"holds: {position!r} is not a position")
+            raise Invalid("compose.hold_bad_position", "holds: {position!r} is not a position", position=position)
         kept[str(int(position))] = int(_number(ms, f"hold on position {int(position) + 1}", MIN_DURATION_MS, MAX_HOLD_MS, True))
     return dict(sorted(kept.items(), key=lambda item: int(item[0])))
 
@@ -322,10 +323,10 @@ def _window(value: object, what: str, count: int) -> list[int] | None:
     if value is None:
         return None
     if not isinstance(value, (list, tuple)) or len(value) != 2:
-        raise ValueError(f"{what} must be [first, last]")
+        raise Invalid("compose.window_malformed", "{field} must be [first, last]", field=what)
     first, last = (int(_number(v, what, 0, max(count - 1, 0), True)) for v in value)
     if first > last:
-        raise ValueError(f"{what}: first is after last")
+        raise Invalid("compose.window_reversed", "{field}: first is after last", field=what)
     return None if (first, last) == (0, count - 1) else [first, last]
 
 
@@ -342,23 +343,23 @@ def clean(
     if raw is None:
         return empty()
     if not isinstance(raw, dict) or not isinstance(raw.get("layers", []), list):
-        raise ValueError("compose must be an object with a list of layers")
+        raise Invalid("compose.malformed", "compose must be an object with a list of layers")
     chosen = raw.get("base") or None
     if chosen is not None and chosen not in animations:
-        raise ValueError(f"the sheet has no animation called {chosen!r} to compose on")
+        raise Invalid("compose.no_base_animation", "the sheet has no animation called {animation!r} to compose on", animation=chosen)
     layers = []
     for entry in raw.get("layers", []):
         if not isinstance(entry, dict):
-            raise ValueError("a layer must be an object")
+            raise Invalid("compose.layer_not_object", "a layer must be an object")
         name = str(entry.get("id", "")).strip().lower()
         if not _ID.match(name):
-            raise ValueError(f"layer id {name!r} must be lowercase letters, digits, - or _, starting with a letter")
+            raise Invalid("compose.layer_bad_id", "layer id {id!r} must be lowercase letters, digits, - or _, starting with a letter", id=name)
         if any(layer["id"] == name for layer in layers):
-            raise ValueError(f"two layers are called {name}")
+            raise Invalid("compose.layer_duplicate", "two layers are called {id}", id=name)
         who = f"layer {name}"
         source = entry.get("set")
         if source not in sets:
-            raise ValueError(f"{who}: there is no frame set {source!r} to attach")
+            raise Invalid("compose.layer_no_set", "layer {id}: there is no frame set {set!r} to attach", id=name, set=source)
         use = _window(entry.get("use"), f"layer {name} use", sets[source])
         count = use[1] - use[0] + 1 if use else sets[source]
         layer: dict = {
@@ -387,22 +388,22 @@ def clean(
         if use:
             layer["use"] = use
         if not layer["to"] or not anchor_marks._POINT.match(layer["to"]):
-            raise ValueError(f"{who}: name the point of the base it rides")
+            raise Invalid("compose.layer_no_point", "layer {id}: name the point of the base it rides", id=name)
         pin = entry.get("pin") or {}
         if not isinstance(pin, dict):
-            raise ValueError(f"{who} pin must be an object")
+            raise Invalid("compose.pin_not_object", "layer {id} pin must be an object", id=name)
         for position, shown in pin.items():
             if not str(position).isdigit():
-                raise ValueError(f"{who} pin: {position!r} is not a position")
+                raise Invalid("compose.pin_bad_position", "layer {id} pin: {position!r} is not a position", id=name, position=position)
             layer["pin"][str(int(position))] = (
                 None if shown is None else _number(shown, f"{who} pin {position}", 0, max(count - 1, 0), True)
             )
         known = set(stems) if stems is not None else set(base.stems)
         for stem, key in (entry.get("frames") or {}).items():
             if stem not in known:
-                raise ValueError(f"{who}: no base frame {stem} to key")
+                raise Invalid("compose.key_no_frame", "layer {id}: no base frame {frame} to key", id=name, frame=stem)
             if not isinstance(key, dict):
-                raise ValueError(f"{who}: the key on {stem} must be an object")
+                raise Invalid("compose.key_not_object", "layer {id}: the key on {frame} must be an object", id=name, frame=stem)
             kept: dict = {}
             for field, low, high in (("dx", -512, 512), ("dy", -512, 512), ("rot", -360, 360)):
                 if key.get(field) is not None:
@@ -413,7 +414,7 @@ def clean(
                 layer["frames"][stem] = kept
         layers.append(layer)
         if len(layers) > MAX_LAYERS:
-            raise ValueError(f"at most {MAX_LAYERS} layers")
+            raise Invalid("compose.too_many_layers", "at most {max} layers", max=MAX_LAYERS)
     document = {"version": VERSION, "layers": layers}
     if chosen:
         document["base"] = chosen
@@ -855,7 +856,7 @@ class ComposeStage:
 
     def add_image(self, name: str, data: bytes) -> dict:
         if not self.images:
-            raise ValueError("this host cannot keep pictures")
+            raise Invalid("compose.no_picture_store", "this host cannot keep pictures")
         return self.images.add(name, data)
 
     def _points(self, name: str) -> list[str]:
@@ -928,7 +929,7 @@ class ComposeStage:
         document = self.document()
         base = self.base(document)
         if not len(base):
-            raise ValueError("the base set has no frames")
+            raise Invalid("compose.base_empty", "the base set has no frames")
         document = self._usable(document, self.sets())
         return document, base, resolve(document, base, self.children(document))
 
@@ -977,7 +978,7 @@ class ComposeStage:
         output = Path(output)
         sidecar = output.with_name(output.stem + ".layers.json")
         if not (self.force if force is None else force) and sidecar.exists():
-            raise FileExistsError(f"{sidecar} already exists; save with overwrite on to replace it")
+            raise Exists("save.exists", "{path} already exists; save with overwrite on to replace it", path=sidecar)
         timed = self._timed(knobs, base, layout, document.get("holds", {}))
         planned = stage.plan(timed)
         manifest = stage.save(timed, output, force=force)

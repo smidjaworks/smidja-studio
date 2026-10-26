@@ -45,6 +45,7 @@ from sprite_packer import set_animations
 
 from .pack import _whole, parse_color
 from .positions import at
+from .refusals import Exists, Invalid
 from .thumbs import flatten_over_white, jpeg_thumbnail
 
 # The suffix each format writes, so a saved animation lands where the command
@@ -72,10 +73,8 @@ TIMING_KNOBS = ("frames", "fps", "duration", "durations", "holds", "repeats", "l
 def clean_name(value: object) -> str:
     name = str(value or "").strip()
     if not _NAME.match(name) or name.endswith("."):
-        raise ValueError(
-            "an animation's name is 1-64 letters, digits, spaces, '.', '-' or '_', "
-            "starting with a letter or digit"
-        )
+        raise Invalid("animate.bad_name", "an animation's name is 1-64 letters, digits, spaces, '.', '-' or '_', "
+                                          "starting with a letter or digit")
     return name
 
 
@@ -83,10 +82,10 @@ def parse_size(value: str) -> tuple[int, int]:
     """Read a ``128x128`` resize. The grammar animation-builder's cli accepts."""
     match = _SIZE.match(value.strip())
     if not match:
-        raise ValueError(f"resize must look like 128x128, not {value!r}")
+        raise Invalid("animate.resize_malformed", "resize must look like 128x128, not {value!r}", value=value)
     width, height = int(match.group(1)), int(match.group(2))
     if width < 1 or height < 1:
-        raise ValueError("resize must be at least 1x1")
+        raise Invalid("animate.resize_too_small", "resize must be at least 1x1")
     return width, height
 
 
@@ -97,7 +96,7 @@ def _rate(knobs: dict) -> tuple[float | None, int | None, list[int] | None]:
     durations = knobs.get("durations")
     given = [value for value in (fps, duration, durations) if value not in (None, "")]
     if len(given) > 1:
-        raise ValueError("set only one of fps, duration or durations")
+        raise Invalid("animate.rate_twice", "set only one of fps, duration or durations")
     return (
         float(fps) if fps not in (None, "") else None,
         int(duration) if duration not in (None, "") else None,
@@ -109,16 +108,16 @@ def _scale(knobs: dict) -> tuple[float | None, tuple[int, int] | None]:
     scale = knobs.get("scale")
     resize = knobs.get("resize")
     if scale not in (None, "") and resize not in (None, ""):
-        raise ValueError("set either scale or resize, not both")
+        raise Invalid("animate.scale_and_resize", "set either scale or resize, not both")
     if resize not in (None, ""):
         return None, parse_size(str(resize))
     if scale not in (None, ""):
         try:
             factor = float(scale)
         except ValueError:
-            raise ValueError(f"scale must be a number, not {scale!r}") from None
+            raise Invalid("animate.scale_not_number", "scale must be a number, not {value!r}", value=scale) from None
         if factor <= 0:
-            raise ValueError("scale must be greater than 0")
+            raise Invalid("animate.scale_not_positive", "scale must be greater than 0")
         return factor, None
     return None, None
 
@@ -131,18 +130,18 @@ def animation_args(knobs: dict) -> dict:
     """
     fmt = str(knobs.get("format") or "gif")
     if fmt not in FORMATS:
-        raise ValueError(f"format must be one of {', '.join(FORMATS)}")
+        raise Invalid("animate.format_unknown", "format must be one of {allowed}", allowed=", ".join(FORMATS))
 
     fps, duration, durations = _rate(knobs)
     resample = str(knobs.get("resample") or "nearest")
     if resample not in RESAMPLES:
-        raise ValueError(f"resample must be one of {', '.join(RESAMPLES)}")
+        raise Invalid("animate.resample_unknown", "resample must be one of {allowed}", allowed=", ".join(RESAMPLES))
     colors = _whole(knobs.get("colors", DEFAULT_COLORS), "colors", minimum=2)
     if colors > 256:
-        raise ValueError("colors must be between 2 and 256")
+        raise Invalid("animate.colors_range", "colors must be between {low} and {high}", low=2, high=256)
     quality = _whole(knobs.get("quality", DEFAULT_QUALITY), "quality", minimum=0)
     if quality > 100:
-        raise ValueError("quality must be between 0 and 100")
+        raise Invalid("animate.quality_range", "quality must be between {low} and {high}", low=0, high=100)
 
     scale, resize = _scale(knobs)
     return {
@@ -258,10 +257,10 @@ class AnimateStage:
         if frames in (None, "", []):
             return list(range(len(self.paths)))
         if not isinstance(frames, list):
-            raise ValueError("frames must be a list of frame numbers")
+            raise Invalid("animate.frames_not_list", "frames must be a list of frame numbers")
         for index in frames:
             if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(self.paths):
-                raise ValueError(f"there is no frame {index!r}; there are {len(self.paths)}")
+                raise Invalid("animate.no_frame", "there is no frame {frame!r}; there are {count}", frame=index, count=len(self.paths))
         return list(frames)
 
     def plan(self, knobs: dict) -> dict:
@@ -273,15 +272,15 @@ class AnimateStage:
         sizes = {self.sizes[i] for i in base}
         if len(sizes) > 1 and args["resize"] is None:
             shapes = ", ".join(f"{w}x{h}" for w, h in sorted(sizes))
-            raise ValueError(
-                f"the frames are not all the same size ({shapes}); "
-                f"set a resize on the page to settle it"
+            raise Invalid(
+                "animate.sizes_differ", "the frames are not all the same size ({sizes}); "
+                "set a resize on the page to settle it", sizes=shapes
             )
         size = target_size(self.sizes[base[0]], scale=args["scale"], resize=args["resize"])
         if fmt == "webp" and max(size) > WEBP_MAX_SIDE:
-            raise ValueError(
-                f"webp cannot store a side longer than {WEBP_MAX_SIDE}px, "
-                f"and this is {size[0]}x{size[1]}"
+            raise Invalid(
+                "animate.webp_too_large", "webp cannot store a side longer than {max}px, "
+                "and this is {width}x{height}", max=WEBP_MAX_SIDE, width=size[0], height=size[1]
             )
 
         # The same sequence write_animation puts the frames through: time the
@@ -350,9 +349,7 @@ class AnimateStage:
         output = Path(output)
         force = self.force if force is None else force
         if not force and output.exists():
-            raise FileExistsError(
-                f"{output} already exists; save with overwrite on to replace it"
-            )
+            raise Exists("save.exists", "{path} already exists; save with overwrite on to replace it", path=output)
         return write_animation(
             self.folder,
             output,
@@ -414,7 +411,7 @@ class SheetStage(AnimateStage):
         animations = self.animations
         names = [a["name"] for a in animations]
         if name != previous and name in names:
-            raise ValueError(f"the sheet already has an animation called {name!r}")
+            raise Invalid("animate.name_taken", "the sheet already has an animation called {name!r}", name=name)
         place = previous if previous in names else name
         if place in names:
             animations[names.index(place)] = item
@@ -425,7 +422,7 @@ class SheetStage(AnimateStage):
     def remove(self, name: str) -> list[dict]:
         animations = self.animations
         if name not in [a["name"] for a in animations]:
-            raise ValueError(f"the sheet has no animation called {name!r}")
+            raise Invalid("animate.no_such_animation", "the sheet has no animation called {name!r}", name=name)
         return set_animations(self.atlas_file, [a for a in animations if a["name"] != name])["animations"]
 
     def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
@@ -433,14 +430,12 @@ class SheetStage(AnimateStage):
         and timing come from the atlas, the format, size and colours from the knobs."""
         name = str(knobs.get("name") or "")
         if name not in [a["name"] for a in self.animations]:
-            raise ValueError(f"save {name!r} on the sheet before writing a file of it")
+            raise Invalid("animate.unsaved", "save {name!r} on the sheet before writing a file of it", name=name)
         args = animation_args(knobs)
         output = Path(output)
         force = self.force if force is None else force
         if not force and output.exists():
-            raise FileExistsError(
-                f"{output} already exists; save with overwrite on to replace it"
-            )
+            raise Exists("save.exists", "{path} already exists; save with overwrite on to replace it", path=output)
         return write_animation(
             self.sheet,
             output,

@@ -20,6 +20,7 @@ from ...animate import BROWSER_TYPES
 from ...chain import Workbench
 from ...compose import ComposeStage, Layers
 from ...positions import at
+from ...refusals import Missing, Refusal
 from ...thumbs import flatten_over_white, jpeg_thumbnail
 from ...services.saves import SaveFlow
 from ..deps import get_layers, get_save_flow, get_workbench
@@ -79,7 +80,7 @@ def _frame(paths: list[Path], index: int) -> Response:
     except (IndexError, OSError):
         return answer(404, "no_frame", "no such frame")
     if path.suffix.lower() not in BROWSER_TYPES:
-        raise HTTPException(status_code=415, detail="the page cannot show this kind of frame")
+        raise Refusal("compose.frame_unshowable", "the page cannot show this kind of frame", status=415)
     return Response(body, media_type=CONTENT_TYPES[path.suffix.lower()], headers={"Cache-Control": FRAME_CACHE})
 
 
@@ -107,7 +108,7 @@ def layer_frame(name: str, index: int, stage: ComposeStage = Depends(get_compose
     except (KeyError, ValueError):
         paths = None
     if paths is None:
-        raise HTTPException(status_code=404, detail="no such frame set")
+        raise Missing("compose.no_such_set", "no such frame set")
     return _frame(paths, index)
 
 

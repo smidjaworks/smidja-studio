@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from background_remover import remove_background, sample_key
 from PIL import Image
 
+from .refusals import Invalid
+
 ANCHORS = ("feet", "centre", "top")
 RESAMPLES = ("nearest", "smooth")
 DEFAULT_FLAG = 10  # percent of the target a frame may drift before it is flagged
@@ -139,13 +141,13 @@ def median_height(measures: list[Measure]) -> int:
 
 def _percent(raw: object, name: str, low: int, high: int) -> int:
     if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
-        raise ValueError(f"{name} must be a whole number")
+        raise Invalid("size.not_whole", "{field} must be a whole number", field=name)
     try:
         value = int(raw)
     except ValueError:
-        raise ValueError(f"{name} must be a whole number, not {raw!r}") from None
+        raise Invalid("size.not_whole_value", "{field} must be a whole number, not {value!r}", field=name, value=raw) from None
     if not low <= value <= high:
-        raise ValueError(f"{name} must be between {low} and {high}, not {value}")
+        raise Invalid("size.out_of_range", "{field} must be between {low} and {high}, not {value}", field=name, low=low, high=high, value=value)
     return value
 
 
@@ -155,7 +157,7 @@ def survey(measures: list[Measure], *, target: int | None = None, flag: int = DE
     if target is None:
         target = median_height(measures)
     elif not 1 <= target <= MAX_HEIGHT:
-        raise ValueError(f"target must be between 1 and {MAX_HEIGHT}, not {target}")
+        raise Invalid("size.target_range", "target must be between 1 and {max}, not {value}", max=MAX_HEIGHT, value=target)
     out = [
         i
         for i, m in enumerate(measures)
@@ -191,11 +193,11 @@ def _frames_list(raw: object, name: str) -> tuple[int, ...]:
     if raw in (None, ""):
         return ()
     if not isinstance(raw, (list, tuple)):
-        raise ValueError(f"{name} must be a list of frame numbers")
+        raise Invalid("size.frames_not_list", "{field} must be a list of frame numbers", field=name)
     try:
         return tuple(sorted({int(i) for i in raw}))
     except (TypeError, ValueError):
-        raise ValueError(f"{name} must be a list of frame numbers") from None
+        raise Invalid("size.frames_not_list", "{field} must be a list of frame numbers", field=name) from None
 
 
 def normalise_settings(knobs: dict | None) -> NormaliseSettings | None:
@@ -209,13 +211,13 @@ def normalise_settings(knobs: dict | None) -> NormaliseSettings | None:
     if not knobs:
         return None
     if not isinstance(knobs, dict):
-        raise ValueError("normalise must be an object")
+        raise Invalid("size.not_object", "normalise must be an object")
     anchor = knobs.get("anchor") or "feet"
     resample = knobs.get("resample") or "nearest"
     if anchor not in ANCHORS:
-        raise ValueError(f"anchor must be one of {', '.join(ANCHORS)}, not {anchor!r}")
+        raise Invalid("size.anchor_unknown", "anchor must be one of {allowed}, not {value!r}", allowed=", ".join(ANCHORS), value=anchor)
     if resample not in RESAMPLES:
-        raise ValueError(f"resample must be one of {', '.join(RESAMPLES)}, not {resample!r}")
+        raise Invalid("size.resample_unknown", "resample must be one of {allowed}, not {value!r}", allowed=", ".join(RESAMPLES), value=resample)
     target = knobs.get("target")
     if target in (None, "", "median"):
         target = None

@@ -7,10 +7,11 @@ through ``app.dependency_overrides``.
 
 from __future__ import annotations
 
-from fastapi import HTTPException, Request
+from fastapi import Request
 
 from ..chain import Workbench
 from ..compose import Layers, NoLayers
+from ..refusals import Conflict
 from ..services.saves import SaveFlow
 
 
@@ -26,5 +27,5 @@ def get_save_flow(request: Request) -> SaveFlow:
 def get_workbench(request: Request) -> Workbench:
     workbench = getattr(request.app.state, "workbench", None)
     if workbench is None:
-        raise HTTPException(status_code=409, detail="no folder open")
+        raise Conflict("stage.no_folder", "no folder open")
     return workbench
