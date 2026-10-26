@@ -387,6 +387,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .stage > .page-head { padding: 16px 24px 12px; }
 .page-head-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
 .page-head-top h2 { margin: 0; }
+.page-head-aside { margin-left: auto; }
 .page-head-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 34px; }
 
 /* Project tabs: one per known folder, the current one on a panel with a brand
@@ -3389,8 +3390,19 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-send .bd-target-new { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
 .bd-send .bd-target-new > :first-child { flex: 1; }
 .bd-saved.failed { color: var(--accent-danger); }
-.bd-zoom { display: flex; align-items: center; gap: 4px; }
-.bd-zoom .mono { min-width: 44px; text-align: center; font-size: 12px; color: var(--text-secondary); }
+/* The dock at the canvas' foot (board add canvas 2026-10-26, D): the adds, from a sentence, the zoom. */
+.bd-dock { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 2px;
+  max-width: calc(100% - 600px); flex-wrap: wrap; justify-content: center; padding: 4px; border-radius: var(--radius-md);
+  background: var(--bg-panel); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-snackbar); }
+.bd-dock-adds, .bd-dock-zoom { display: flex; align-items: center; gap: 2px; }
+.bd-dock-rule { width: 1px; height: 20px; margin: 0 4px; background: var(--border-strong); }
+.bd-tool { height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: none; border-radius: var(--radius-sm);
+  background: none; color: var(--text-secondary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.bd-tool.icon { width: 32px; padding: 0; justify-content: center; }
+.bd-tool:hover:not(:disabled) { background: var(--bg-panel-hover); color: var(--text-primary); }
+.bd-tool:disabled { opacity: .4; cursor: default; }
+.bd-tool:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.bd-dock-zoom .mono { min-width: 40px; text-align: center; font-size: 12px; color: var(--text-body); }
 .bd-holder { position: relative; flex: 1; min-height: 0; margin: 0 -24px; border-top: 1px solid var(--border-subtle); overflow: hidden; }
 .bd-stage { position: absolute; inset: 0; overflow: hidden; outline: none; cursor: default; touch-action: none;
   background-color: var(--bg-app); background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px); }

@@ -407,6 +407,28 @@ export function IconSliders(props) {
   <//>`;
 }
 
+// Lucide "sticky-note": a note on the board.
+export function IconNote(props) {
+  return html`<${Icon} ...${props}><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" /><path d="M15 3v4a2 2 0 0 0 2 2h4" /><//>`;
+}
+
+// Lucide "file-text": a page, the long note.
+export function IconPage(props) {
+  return html`<${Icon} ...${props}>
+    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" />
+    <path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />
+  <//>`;
+}
+
+// Lucide "zoom-in" / "zoom-out": a canvas's zoom, never read as an add.
+export function IconZoomIn(props) {
+  return html`<${Icon} ...${props}><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /><path d="M11 8v6" /><path d="M8 11h6" /><//>`;
+}
+
+export function IconZoomOut(props) {
+  return html`<${Icon} ...${props}><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /><path d="M8 11h6" /><//>`;
+}
+
 // The board: a corkboard with a picture, two lines of a note and a strip pinned to it.
 export function IconBoard(props) {
   return html`<${Icon} ...${props}>

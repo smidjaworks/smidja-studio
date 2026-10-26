@@ -125,12 +125,39 @@ def test_things_are_grouped_related_and_named(workbench, page):
     assert board["edges"] == []
 
 
+def test_the_dock_adds_and_zooms_and_the_empty_board_offers_the_same(workbench, page):
+    # Board add canvas 2026-10-26, D: the adds and the zoom in one dock at the canvas' foot.
+    page.goto(workbench.base + "/#/board")
+    empty = page.locator(".bd-empty-actions")
+    dock = page.get_by_role("toolbar", name="add to the board")
+    names = ["note", "page", "pictures…", "colours"]
+    for name in names:
+        expect(empty.get_by_role("button", name=name, exact=True)).to_be_visible()
+        expect(dock.get_by_role("button", name=name, exact=True)).to_be_visible()
+    expect(page.locator(".page-head-tools")).to_have_count(0)  # the head is one line
+    zoom = page.get_by_role("group", name="zoom")
+    expect(zoom.get_by_role("button", name="fit")).to_be_disabled()
+    dock.get_by_role("button", name="note", exact=True).click()
+    text = page.get_by_label("the note, in markdown")
+    expect(text).to_be_focused()
+    text.fill("a lantern")
+    text.press("Escape")
+    _saved(workbench.base, lambda b: [i["text"] for i in b["items"]] == ["a lantern"])
+    expect(empty).to_have_count(0)
+    expect(zoom).to_contain_text("100%")
+    zoom.get_by_role("button", name="zoom in").click()
+    expect(zoom).to_contain_text("125%")
+    zoom.get_by_role("button", name="zoom out").click()
+    expect(zoom).to_contain_text("100%")
+    expect(zoom.get_by_role("button", name="fit")).to_be_enabled()
+    _shot(page, "dock")
+
+
 def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, page):
-    # What board_kinds.js gives each kind: its "+ add" and board-menu entries, its bar, its own menu entries.
+    # What board_kinds.js gives each kind: its dock and board-menu entries, its bar, its own menu entries.
     page.goto(workbench.base + "/#/board")
     expect(page.get_by_text("What is the game about?")).to_be_visible()
-    page.get_by_role("button", name="+ add").click()
-    page.get_by_role("menuitem", name=re.compile("^colours")).click()
+    page.get_by_role("toolbar", name="add to the board").get_by_role("button", name="colours").click()
     expect(page.locator(".bd-swatch .bd-colour")).to_have_count(1)
     page.get_by_role("button", name="add a colour").click()
     expect(page.locator(".bd-swatch .bd-colour")).to_have_count(2)
