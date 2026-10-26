@@ -24,6 +24,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The project page (`site/`) catches up with the app**, in the same design: the hero
+  names pictures, clips and music; make and build list the idea board, sweeps, compare and
+  looks, layers, engine files, the catalog and levels; quick start mentions the Windows
+  setup exe and opens with no folder. *Docs* leaves the bar until the docs cards open.
 - **One folder picker everywhere**: a path to type or paste, *browse…* opening the list
   under it, and *up* as the list's first row. The exports, open, the pipelines, the frame
   import and the game's sources all use it; the sources dialog has one foot (cancel and
