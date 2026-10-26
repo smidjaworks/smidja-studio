@@ -525,12 +525,25 @@ export const search = (q, { limit } = {}) => getJson("/search.json" + query({ q,
 
 // The levels place: every catalog area as a level, one level to edit, and a new one.
 // A layer's scroll is a background's field, saved with `catalog.backgrounds.save`.
-// The open game's board, read and written whole, and a picture to put on it: {source, w, h, name}.
+// The open game's boards: the list (each change answers it again), one board read and written
+// whole by its id, and a picture to put on one: {source, w, h, name}.
 export const board = {
-  /** @returns {Promise<Answer<"getBoard">>} */
-  read: () => getJson("/board/board.json"),
-  /** @returns {Promise<Answer<"saveBoard">>} */
-  save: (body) => sendJson("PUT", "/board/board.json", body),
+  /** @returns {Promise<Answer<"listBoards">>} */
+  boards: () => getJson("/board/boards"),
+  /** @param {{ name?: string, copy_of?: string | null }} body @returns {Promise<Answer<"newBoard">>} */
+  create: (body) => postJson("/board/boards", body),
+  /** @returns {Promise<Answer<"openBoard">>} */
+  open: (id) => sendJson("PUT", "/board/boards/active", { id }),
+  /** @returns {Promise<Answer<"renameBoard">>} */
+  rename: (id, name) => sendJson("PATCH", `/board/boards/${encodeURIComponent(id)}`, { name }),
+  /** @returns {Promise<Answer<"removeBoard">>} */
+  remove: (id) => sendJson("DELETE", `/board/boards/${encodeURIComponent(id)}`),
+  /** @returns {Promise<Answer<"bringBackBoard">>} */
+  bringBack: (id) => postJson(`/board/boards/${encodeURIComponent(id)}/bring-back`, {}),
+  /** @returns {Promise<Answer<"getBoardById">>} */
+  read: (id) => getJson(`/board/boards/${encodeURIComponent(id)}.json`),
+  /** @returns {Promise<Answer<"saveBoardById">>} */
+  save: (id, body) => sendJson("PUT", `/board/boards/${encodeURIComponent(id)}.json`, body),
   /** @returns {Promise<Answer<"chooseBoardPicture">>} */
   picture: (body) => postJson("/board/picture", body),
   pictureUrl: (ref) => "/board/picture/" + encodeURIComponent(ref),

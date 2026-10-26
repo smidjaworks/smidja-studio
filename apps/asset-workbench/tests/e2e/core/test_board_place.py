@@ -206,3 +206,94 @@ def test_an_empty_board_starts_from_a_sentence(workbench, page):
     board = _saved(workbench.base, lambda b: len(b["items"]) == 3)
     assert sorted(i["kind"] for i in board["items"]) == ["note", "note", "swatch"]
     assert next(i for i in board["items"] if i["kind"] == "swatch")["colours"] == ["#c84b2c", "#2e5c46"]
+
+
+# ---- several boards (multiple boards canvas 2026-10-26, B + D-F) -----------------------------
+
+def _switch(page, label):
+    page.locator(".bd-switch > button").click()
+    page.get_by_role("menuitem", name=label, exact=isinstance(label, str)).click()
+
+
+def test_boards_are_made_renamed_and_switched_from_the_title(workbench, page):
+    put_json(workbench.base, "/board/board.json", {"items": [{"id": "n", "kind": "note", "x": 40, "y": 40, "w": 200, "h": 100, "text": "first"}]})
+    page.goto(workbench.base + "/#/board")
+    switch = page.locator(".bd-switch > button")
+    expect(switch).to_have_text("ideas")
+    _switch(page, "new board")
+    expect(switch).to_have_text("board 2")
+    expect(page.get_by_text("What is the game about?")).to_be_visible()
+
+    _switch(page, re.compile("^rename board 2"))
+    page.get_by_label("board name").fill("the world")
+    page.get_by_role("button", name="rename", exact=True).click()
+    expect(switch).to_have_text("the world")
+    switch.click()
+    _shot(page, "boards-menu")
+    page.keyboard.press("Escape")
+
+    _switch(page, re.compile("^ideas"))
+    expect(page.locator(".bd-note")).to_contain_text("first")
+    listed = get_json(workbench.base, "/board/boards")
+    assert listed["active"] == "1" and [b["name"] for b in listed["boards"]] == ["ideas", "the world"]
+
+
+def test_a_selection_is_moved_to_another_board_and_back(workbench, page):
+    put_json(workbench.base, "/board/board.json", {"items": [
+        {"id": "g", "kind": "group", "x": 20, "y": 20, "w": 320, "h": 200, "name": "Ember"},
+        {"id": "n", "kind": "note", "x": 40, "y": 70, "w": 200, "h": 100, "text": "shy fox", "group": "g"},
+        {"id": "k", "kind": "note", "x": 500, "y": 70, "w": 200, "h": 100, "text": "stays"},
+    ], "edges": [{"id": "e1", "from": "n", "to": "k", "label": "knows"}]})
+    post_json(workbench.base, "/board/boards", {"name": "the world"})
+    put_json(workbench.base, "/board/boards/active", {"id": "1"})
+    page.goto(workbench.base + "/#/board")
+    page.locator(".bd-group-title", has_text="Ember").click(button="right")
+    page.get_by_role("menuitem", name="move to board…").click()
+    dialog = page.locator(".dialog[aria-label='move 2 things to']")
+    expect(dialog).to_be_visible()
+    _shot(page, "move-dialog")
+    dialog.get_by_role("button", name=re.compile("the world")).click()
+    expect(page.locator(".toast", has_text="moved 2 things to the world")).to_be_visible()
+    expect(page.locator(".bd-note")).to_have_count(1)
+    there = get_json(workbench.base, "/board/boards/2.json")
+    group = next(i for i in there["items"] if i["kind"] == "group")
+    note = next(i for i in there["items"] if i["kind"] == "note")
+    assert note["group"] == group["id"] and note["text"] == "shy fox" and there["edges"] == []
+    _saved(workbench.base, lambda b: [i["id"] for i in b["items"]] == ["k"] and b["edges"] == [])
+
+    page.locator(".toast").get_by_role("button", name="undo").click()
+    expect(page.locator(".bd-note")).to_have_count(2)
+    board = _saved(workbench.base, lambda b: len(b["items"]) == 3 and len(b["edges"]) == 1)
+    assert board["edges"][0]["label"] == "knows"
+    assert get_json(workbench.base, "/board/boards/2.json")["items"] == []
+
+
+def test_a_board_is_removed_and_brought_back(workbench, page):
+    post_json(workbench.base, "/board/boards", {"name": "pixel look"})
+    put_json(workbench.base, "/board/board.json", {"items": [{"id": "n", "kind": "note", "x": 0, "y": 0, "w": 200, "h": 100, "text": "squares"}]})
+    page.goto(workbench.base + "/#/board")
+    _switch(page, re.compile("^remove pixel look"))
+    dialog = page.locator(".remove-dialog")
+    expect(dialog).to_contain_text("It can be brought back from the boards menu.")
+    dialog.get_by_role("button", name="remove board").click()
+    expect(page.locator(".bd-switch > button")).to_have_text("ideas")
+    _switch(page, re.compile("^bring back pixel look"))
+    expect(page.locator(".bd-switch > button")).to_have_text("pixel look")
+    expect(page.locator(".bd-note")).to_contain_text("squares")
+    # The last board has no remove.
+    post_json(workbench.base, "/board/boards/1", {}, method="DELETE")
+    page.reload()
+    page.locator(".bd-switch > button").click()
+    expect(page.get_by_role("menuitem", name=re.compile("^remove pixel look"))).to_have_attribute("aria-disabled", "true")
+
+
+def test_a_new_board_starts_from_a_sentence(workbench, page):
+    reply = json.dumps({"notes": [{"title": "The tune", "text": "Slow and warm."}], "colours": []})
+    workbench.fakes.llm = lambda: Answers(reply)
+    page.goto(workbench.base + "/#/board")
+    _switch(page, "new board from a sentence…")
+    page.get_by_label("the game in a sentence").fill("the music mood")
+    page.get_by_role("button", name="start", exact=True).click()
+    expect(page.locator(".bd-note")).to_have_count(1)
+    assert get_json(workbench.base, "/board/boards")["active"] == "2"
+    _saved(workbench.base, lambda b: len(b["items"]) == 1)

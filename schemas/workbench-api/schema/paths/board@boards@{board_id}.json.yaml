@@ -1,0 +1,43 @@
+get:
+  tags:
+  - Board
+  summary: One of the game's boards, open or removed
+  operationId: getBoardById
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/Board
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+put:
+  tags:
+  - Board
+  summary: Keep one board whole
+  description: As `PUT /board/board.json`, for the board named, whether or not the page shows it.
+  operationId: saveBoardById
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/Board
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

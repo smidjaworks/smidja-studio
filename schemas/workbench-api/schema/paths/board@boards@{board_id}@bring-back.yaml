@@ -1,0 +1,20 @@
+post:
+  tags:
+  - Board
+  summary: Bring a removed board back, as the one the page shows
+  operationId: bringBackBoard
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardList
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

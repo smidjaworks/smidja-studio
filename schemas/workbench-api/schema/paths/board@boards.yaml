@@ -1,0 +1,38 @@
+get:
+  tags:
+  - Board
+  summary: The game's boards
+  operationId: listBoards
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardList
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+post:
+  tags:
+  - Board
+  summary: Make a new board, empty or a copy of another
+  operationId: newBoard
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/NewBoardBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardList
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,8 +1,9 @@
 """The board: a game's ideas before anything is made (idea board canvas 2026-10-25).
 
-One board per game, kept as ``board.json`` in its ``.asset-workbench/``: the items placed on it
-(pictures, markdown notes, colour swatches, groups) and the relations drawn between them. The page
-reads and writes it whole, as the levels place does a level; nothing queries inside it.
+A game has one or more boards (multiple boards canvas 2026-10-26, B + D-F), listed in
+``boards.json`` (:class:`Boards`). A board is the items placed on it (pictures, markdown notes,
+colour swatches, groups) and the relations drawn between them. The page reads and writes one
+whole, as the levels place does a level; nothing queries inside it.
 
 A picture is a library entry, pointed at and never copied, or a file of the board's own under
 ``.asset-workbench/board/`` (a dropped or pasted file, a render, which the gallery may let go of).
@@ -21,12 +22,14 @@ from __future__ import annotations
 
 import re
 import secrets
+import threading
 from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 from workbench_core.jsonstore import JsonFile
 
+from . import clock
 from .projectdir import project_file, state_dir
 
 KINDS = ("picture", "note", "swatch", "group")
@@ -41,6 +44,12 @@ HEX = re.compile(r"^#[0-9a-f]{6}$")
 ITEM_ID = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 MADE_KINDS = ("character", "prompts", "palette")
 MAX_MADE = 12
+MAIN = "1"
+FIRST_NAME = "ideas"
+BOARDS = "boards"
+MAX_BOARDS = 24
+MAX_REMOVED = 8
+MAX_NAME = 60
 
 
 def _num(value, default: float = 0.0, lo: float = -1e7, hi: float = 1e7) -> float:
@@ -138,12 +147,10 @@ def clean(data) -> dict:
 
 
 class Board:
-    """A game's board: its file and the pictures it keeps of its own."""
+    """One board: its file. Its pictures are the game's, kept by :class:`Boards`."""
 
-    def __init__(self, folder: str | Path) -> None:
-        self.folder = Path(folder)
-        self.file: JsonFile = project_file(self.folder, "board")
-        self.pictures = state_dir(self.folder) / PICTURES
+    def __init__(self, file: JsonFile) -> None:
+        self.file = file
 
     def read(self) -> dict:
         return clean(self.file.read())
@@ -152,6 +159,161 @@ class Board:
         kept = clean(data)
         self.file.write(kept)
         return kept
+
+    def things(self) -> int:
+        """How many things are on it; a group counts, a relation does not."""
+        return len(self.read()["items"])
+
+
+def _rows(value, *keys: str) -> list[dict]:
+    kept, seen = [], set()
+    for row in value if isinstance(value, list) else []:
+        if isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"].isdigit() and row["id"] not in seen:
+            seen.add(row["id"])
+            kept.append({"id": row["id"], **{k: row[k][:MAX_NAME] for k in keys if isinstance(row.get(k), str)}})
+    return kept
+
+
+def _clean_index(data) -> dict:
+    data = data if isinstance(data, dict) else {}
+    boards = _rows(data.get("boards"), "name") or [{"id": MAIN, "name": FIRST_NAME}]
+    removed = [r for r in _rows(data.get("removed"), "name", "removed_at") if r["id"] not in {b["id"] for b in boards}]
+    active = data.get("active") if any(b["id"] == data.get("active") for b in boards) else boards[0]["id"]
+    return {"active": active, "boards": boards, "removed": removed}
+
+
+class Boards:
+    """A game's boards, kept in ``boards.json``, and the pictures they share.
+
+    The first board, ``1``, is ``board.json`` at the top of ``.asset-workbench/``, so a game from
+    before there were several boards opens on it unchanged; every other board is
+    ``boards/<id>.json``. A removed board keeps its file, so it can be brought back, until
+    :data:`MAX_REMOVED` newer ones push it out. Relations, ``[[links]]`` and ``made`` stay inside
+    one board; the pictures folder is shared, and a picture is unused when no board, removed
+    or not, names it.
+    """
+
+    def __init__(self, folder: str | Path) -> None:
+        self.folder = Path(folder)
+        self.index = project_file(self.folder, "boards")
+        self.pictures = state_dir(self.folder) / PICTURES
+        self._lock = threading.RLock()
+
+    # ---- reading -------------------------------------------------------------
+
+    def state(self) -> dict:
+        return _clean_index(self.index.read())
+
+    @property
+    def active_id(self) -> str:
+        return self.state()["active"]
+
+    def board(self, board_id: str) -> Board:
+        """A board, open or removed; KeyError for one the game never had."""
+        state = self.state()
+        if board_id not in [b["id"] for b in state["boards"] + state["removed"]]:
+            raise KeyError(f"no board {board_id}")
+        return Board(self._file(board_id))
+
+    def active(self) -> Board:
+        return self.board(self.active_id)
+
+    def payload(self) -> dict:
+        """{active, boards: [{id, name, things}], removed: [{id, name, things, removed_at}]}."""
+        state = self.state()
+        return {
+            "active": state["active"],
+            "boards": [{**b, "things": Board(self._file(b["id"])).things()} for b in state["boards"]],
+            "removed": [{**r, "things": Board(self._file(r["id"])).things()} for r in state["removed"]],
+        }
+
+    # ---- changing ------------------------------------------------------------
+
+    def activate(self, board_id: str) -> dict:
+        with self._lock:
+            state = self.state()
+            if board_id not in [b["id"] for b in state["boards"]]:
+                raise KeyError(f"no board {board_id}")
+            state["active"] = board_id
+            return self._save(state)
+
+    def create(self, name: str = "", copy_of: str | None = None) -> dict:
+        """A new board, made the active one: empty, or a copy of ``copy_of``'s things."""
+        with self._lock:
+            state = self.state()
+            if len(state["boards"]) >= MAX_BOARDS:
+                raise ValueError(f"a game holds at most {MAX_BOARDS} boards; remove one first")
+            source = self.board(copy_of).read() if copy_of is not None else {"items": [], "edges": []}
+            used = [int(r["id"]) for r in state["boards"] + state["removed"]]
+            used += [int(p.stem) for p in (state_dir(self.folder) / BOARDS).glob("*.json") if p.stem.isdigit()]
+            # Ids are never handed out twice, so a removed board's file is never another's.
+            new_id = str(max([*used, 1]) + 1)
+            names = {b["name"] for b in state["boards"]}
+            if copy_of is not None and not name.strip():
+                name = next(b["name"] for b in state["boards"] + state["removed"] if b["id"] == copy_of) + " copy"
+            name = _free_name(name.strip()[:MAX_NAME] or f"board {new_id}", names)
+            Board(self._file(new_id)).write(source)
+            state["boards"].append({"id": new_id, "name": name})
+            state["active"] = new_id
+            return self._save(state)
+
+    def rename(self, board_id: str, name: str) -> dict:
+        with self._lock:
+            state = self.state()
+            row = next((b for b in state["boards"] if b["id"] == board_id), None)
+            if row is None:
+                raise KeyError(f"no board {board_id}")
+            name = name.strip()[:MAX_NAME]
+            if not name:
+                raise ValueError("a board needs a name")
+            if any(b["name"] == name for b in state["boards"] if b["id"] != board_id):
+                raise ValueError(f"there is a board {name} already")
+            row["name"] = name
+            return self._save(state)
+
+    def remove(self, board_id: str) -> dict:
+        """Take a board off the list; its file stays until MAX_REMOVED newer ones push it out."""
+        with self._lock:
+            state = self.state()
+            ids = [b["id"] for b in state["boards"]]
+            if board_id not in ids:
+                raise KeyError(f"no board {board_id}")
+            if len(ids) == 1:
+                raise ValueError("the last board cannot be removed")
+            at = ids.index(board_id)
+            row = state["boards"].pop(at)
+            state["removed"].insert(0, {**row, "removed_at": clock.now()})
+            for gone in state["removed"][MAX_REMOVED:]:
+                self._file(gone["id"]).path.unlink(missing_ok=True)
+            del state["removed"][MAX_REMOVED:]
+            if state["active"] == board_id:
+                state["active"] = state["boards"][min(at, len(state["boards"]) - 1)]["id"]
+            return self._save(state)
+
+    def bring_back(self, board_id: str) -> dict:
+        with self._lock:
+            state = self.state()
+            row = next((r for r in state["removed"] if r["id"] == board_id), None)
+            if row is None:
+                raise KeyError(f"no removed board {board_id}")
+            if len(state["boards"]) >= MAX_BOARDS:
+                raise ValueError(f"a game holds at most {MAX_BOARDS} boards; remove one first")
+            state["removed"].remove(row)
+            names = {b["name"] for b in state["boards"]}
+            state["boards"].append({"id": board_id, "name": _free_name(row.get("name") or f"board {board_id}", names)})
+            state["active"] = board_id
+            return self._save(state)
+
+    def _file(self, board_id: str) -> JsonFile:
+        if board_id == MAIN:
+            return project_file(self.folder, "board")
+        return JsonFile(state_dir(self.folder) / BOARDS / f"{board_id}.json")
+
+    def _save(self, state: dict) -> dict:
+        self.index.write(state)
+        return self.payload()
+
+    # ---- the pictures the boards share ----------------------------------------
 
     def keep_picture(self, data: bytes) -> dict:
         """A picture's bytes kept as a board file: {source, w, h}. Refuses what is no picture."""
@@ -178,8 +340,21 @@ class Board:
         return path
 
     def unused_pictures(self) -> list[Path]:
-        """Board files no item names, the disk place's to prune."""
+        """Board files no board names (a removed one counts, so it comes back whole), the disk place's to prune."""
         if not self.pictures.is_dir():
             return []
-        named = {i["source"]["ref"] for i in self.read()["items"] if i["kind"] == "picture" and i["source"]["kind"] == "board"}
+        state = self.state()
+        named = {i["source"]["ref"] for row in state["boards"] + state["removed"]
+                 for i in Board(self._file(row["id"])).read()["items"]
+                 if i["kind"] == "picture" and i["source"]["kind"] == "board"}
         return sorted(p for p in self.pictures.iterdir() if p.is_file() and p.name not in named)
+
+
+def _free_name(name: str, taken: set[str]) -> str:
+    """``name``, or ``name 2``, ``name 3`` … when another board has it."""
+    if name not in taken:
+        return name
+    n = 2
+    while f"{name} {n}" in taken:
+        n += 1
+    return f"{name} {n}"

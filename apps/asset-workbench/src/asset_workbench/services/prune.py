@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import frameset
-from ..board import Board
+from ..board import Boards
 from . import set_admin
 
 RISKS = ("safe", "costly", "way-back")
@@ -144,9 +144,9 @@ def source_sets(target: Target) -> list[Candidate]:
 
 
 @rule("board-pictures", "Pictures taken off the board",
-      "Dropped or pasted on the board, then removed from it: nothing else holds them.", "way-back")
+      "Dropped or pasted on a board, then removed from it: no board, removed or not, holds them.", "way-back")
 def board_pictures(target: Target) -> list[Candidate]:
-    return [Candidate(p.name, None, (p,), p.stat().st_size) for p in Board(target.folder).unused_pictures()]
+    return [Candidate(p.name, None, (p,), p.stat().st_size) for p in Boards(target.folder).unused_pictures()]
 
 
 def scan(target: Target) -> dict[str, list[Candidate]]:

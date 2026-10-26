@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 7.11.0
+  version: 7.12.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -90,7 +90,7 @@ tags:
     description: ComfyUI workflow presets, and the one the project renders with.
   - name: Board
     description: >
-      The open game's board: pictures, markdown notes, colour swatches and groups, and the
+      The open game's boards, one or more: pictures, markdown notes, colour swatches and groups, and the
       relations drawn between them, the game's ideas before anything is made.
   - name: Tabs
     description: >
@@ -290,6 +290,16 @@ paths:
     $ref: ./paths/generate@pipeline.yaml
   /board/board.json:
     $ref: ./paths/board@board.json.yaml
+  /board/boards:
+    $ref: ./paths/board@boards.yaml
+  /board/boards/active:
+    $ref: ./paths/board@boards@active.yaml
+  /board/boards/{board_id}:
+    $ref: ./paths/board@boards@{board_id}.yaml
+  /board/boards/{board_id}/bring-back:
+    $ref: ./paths/board@boards@{board_id}@bring-back.yaml
+  /board/boards/{board_id}.json:
+    $ref: ./paths/board@boards@{board_id}.json.yaml
   /board/picture:
     $ref: ./paths/board@picture.yaml
   /board/picture/{name}:

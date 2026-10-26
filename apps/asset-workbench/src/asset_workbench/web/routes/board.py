@@ -1,7 +1,9 @@
-"""The board place: the open game's ideas, read and written whole, and the pictures put on it.
+"""The board place: the open game's boards, each read and written whole, and the pictures put on them.
 
-The board is ``board.py``'s: items (pictures, markdown notes, colour swatches, groups) and the
-relations drawn between them. A picture put on it is a library entry pointed at, or a file of the
+A board is ``board.py``'s: items (pictures, markdown notes, colour swatches, groups) and the
+relations drawn between them. A game has one or more (``Boards``): listed, made, renamed, removed
+and brought back here; ``board.json`` is the active one, ``boards/{id}.json`` any one. A picture
+put on a board is a library entry pointed at, or a file of the
 board's own: a dropped or pasted file, or a render copied so the gallery can let go of it.
 An empty board can be started from a sentence, which the writer turns into notes and a palette.
 """
@@ -48,18 +50,75 @@ class BoardPictureBody(BaseModel):
     upload: BoardUpload | None = None
 
 
+class NewBoardBody(BaseModel):
+    """A new board: empty, or a copy of ``copy_of``'s things. No name: ``board N`` (a copy: ``<name> copy``)."""
+
+    name: str = Field("", max_length=60)
+    copy_of: str | None = None
+
+
+class RenameBoardBody(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+class ActiveBoardBody(BaseModel):
+    id: str
+
+
 class SentenceBody(BaseModel):
     sentence: str = Field(min_length=1, max_length=MAX_SENTENCE)
 
 
+@router.get("/boards")
+def list_boards(studio: Studio = Depends(get_studio)) -> dict:
+    return studio.boards.payload()
+
+
+@router.post("/boards")
+def new_board(body: NewBoardBody, studio: Studio = Depends(get_studio)) -> dict:
+    return studio.boards.create(body.name, copy_of=body.copy_of)
+
+
+@router.put("/boards/active")
+def activate_board(body: ActiveBoardBody, studio: Studio = Depends(get_studio)) -> dict:
+    return studio.boards.activate(body.id)
+
+
+@router.patch("/boards/{board_id}")
+def rename_board(board_id: str, body: RenameBoardBody, studio: Studio = Depends(get_studio)) -> dict:
+    return studio.boards.rename(board_id, body.name)
+
+
+@router.delete("/boards/{board_id}")
+def remove_board(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
+    """The board leaves the list; its file stays, so it can be brought back."""
+    return studio.boards.remove(board_id)
+
+
+@router.post("/boards/{board_id}/bring-back")
+def bring_back_board(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
+    return studio.boards.bring_back(board_id)
+
+
+@router.get("/boards/{board_id}.json")
+def read_board(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
+    return studio.boards.board(board_id).read()
+
+
+@router.put("/boards/{board_id}.json")
+def write_board(board_id: str, body: BoardBody, studio: Studio = Depends(get_studio)) -> dict:
+    return studio.boards.board(board_id).write(body.model_dump())
+
+
 @router.get("/board.json")
 def read(studio: Studio = Depends(get_studio)) -> dict:
-    return studio.board.read()
+    """The active board."""
+    return studio.boards.active().read()
 
 
 @router.put("/board.json")
 def write(body: BoardBody, studio: Studio = Depends(get_studio)) -> dict:
-    return studio.board.write(body.model_dump())
+    return studio.boards.active().write(body.model_dump())
 
 
 def _size(path: Path) -> tuple[int, int]:
@@ -83,12 +142,12 @@ def picture(body: BoardPictureBody, studio: Studio = Depends(get_studio),
             raise ValueError("the dropped file could not be read") from None
         if len(data) > MAX_UPLOAD_BYTES:
             raise ValueError("that file is too large for the board")
-        return {**studio.board.keep_picture(data), "name": Path(body.upload.name).stem[:120]}
+        return {**studio.boards.keep_picture(data), "name": Path(body.upload.name).stem[:120]}
     if body.render_id is not None:
         file = Path(studio.generate.image(body.render_id)["file"])  # KeyError: gone
         if media_of(file.name) != "image" or not file.is_file():
             raise ValueError("that render is no picture")
-        return {**studio.board.keep_picture(file.read_bytes()), "name": file.stem[:120]}
+        return {**studio.boards.keep_picture(file.read_bytes()), "name": file.stem[:120]}
     entry = gallery.entry(body.library_id)
     if entry is None:
         raise KeyError(f"no library entry {body.library_id}")
@@ -101,7 +160,7 @@ def picture(body: BoardPictureBody, studio: Studio = Depends(get_studio),
 
 @router.get("/picture/{name}")
 def picture_file(name: str, studio: Studio = Depends(get_studio)) -> FileResponse:
-    return FileResponse(studio.board.picture_file(name))
+    return FileResponse(studio.boards.picture_file(name))
 
 
 @router.post("/from-sentence")

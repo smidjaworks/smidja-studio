@@ -147,3 +147,52 @@ BoardStart:
       maxItems: 8
       items: {type: string, pattern: '^#[0-9a-f]{6}$'}
   required: [notes, colours]
+
+BoardList:
+  type: object
+  description: >
+    The open game's boards, in order, the one the page shows (`active`) and the removed ones,
+    newest first (at most 8; an older one's file is deleted). A removed board keeps its things and
+    still holds its pictures, so it can be brought back whole.
+  properties:
+    active: {type: string}
+    boards:
+      type: array
+      minItems: 1
+      items:
+        $ref: '#/BoardRow'
+    removed:
+      type: array
+      items:
+        $ref: '#/BoardRow'
+  required: [active, boards, removed]
+
+BoardRow:
+  type: object
+  properties:
+    id: {type: string, pattern: '^[0-9]+$'}
+    name: {type: string, maxLength: 60}
+    things: {type: integer, minimum: 0, description: 'How many things are on it; a group counts, a relation does not.'}
+    removed_at: {type: string, description: 'When it was removed; only on a removed board.'}
+  required: [id, name, things]
+
+NewBoardBody:
+  type: object
+  description: >
+    A new board, made the active one: empty, or a copy of `copy_of`'s things. With no name it is
+    `board N` (a copy `<name> copy`); a name another board has gets a number after it.
+  properties:
+    name: {type: string, maxLength: 60, default: ''}
+    copy_of: {type: [string, 'null']}
+
+RenameBoardBody:
+  type: object
+  properties:
+    name: {type: string, minLength: 1, maxLength: 60}
+  required: [name]
+
+ActiveBoardBody:
+  type: object
+  properties:
+    id: {type: string}
+  required: [id]
