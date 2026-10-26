@@ -24,6 +24,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The page speaks Czech.** Settings › appearance › language picks English or čeština
+  (kept on the server, so another port follows it; picking reloads the page). Every
+  refusal is said in Czech by its code and params, and the shell (title bar, rail,
+  stepper, settings, palette, open dialog, shared controls and dialogs) and the board
+  are translated; the other places still read in English and follow place by place.
+  A test holds the catalog to every code and every sentence the page asks for. See
+  `docs/spec/i18n.md`.
 - **Every failure has a code.** The page's errors were `{"code", "message", "params",
   "errors"}` since 1.0.0 with fallback codes only; now each refusal in asset-workbench
   and the sprite-workbench stages names its own (`board.limit_reached`,

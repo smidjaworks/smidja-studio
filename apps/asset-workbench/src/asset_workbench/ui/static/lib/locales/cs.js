@@ -4,11 +4,12 @@
 // Czech: the server's refusals by code, and the page's sentences by their English, one module
 // per part of the page (docs/spec/i18n.md). lib/i18n.js loads this when Czech is chosen.
 
+import board from "./cs/board.js";
 import errors from "./cs/errors.js";
 import shell from "./cs/shell.js";
 
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell },
+  ui: { ...shell, ...board },
 };

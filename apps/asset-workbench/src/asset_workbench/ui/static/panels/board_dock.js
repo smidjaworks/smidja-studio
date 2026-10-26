@@ -7,25 +7,26 @@
 import { html } from "../lib/html.js";
 import { IconSparkles, IconZoomIn, IconZoomOut } from "../ui/icons.js";
 import { ADDS } from "./board_kinds.js";
+import { t, tw } from "../lib/i18n.js";
 
-const tip = (a) => a.desc + (a.key ? ` · ${a.key}` : "");
+const tip = (a) => tw(a.desc) + (a.key ? ` · ${a.key}` : "");
 
 // onAdd(id) puts an add in the middle of the view; onSentence opens the sentence dialog.
 export function BoardDock({ onAdd, onSentence, zoom, onZoom, onFit, canFit }) {
   return html`<div class="bd-dock">
-    <div class="bd-dock-adds" role="toolbar" aria-label="add to the board">
+    <div class="bd-dock-adds" role="toolbar" aria-label=${t("add to the board")}>
       ${ADDS.map((a) => html`<button key=${a.id} type="button" class="bd-tool" title=${tip(a)} onClick=${() => onAdd(a.id)}>
-        <${a.icon} size="md" />${a.label}</button>`)}
+        <${a.icon} size="md" />${tw(a.label)}</button>`)}
       <span class="bd-dock-rule"></span>
-      <button type="button" class="bd-tool" title="the writer turns one line into a few notes and a palette" onClick=${onSentence}>
-        <${IconSparkles} size="md" />from a sentence…</button>
+      <button type="button" class="bd-tool" title=${t("the writer turns one line into a few notes and a palette")} onClick=${onSentence}>
+        <${IconSparkles} size="md" />${t("from a sentence…")}</button>
     </div>
     <span class="bd-dock-rule"></span>
-    <div class="bd-dock-zoom" role="group" aria-label="zoom">
-      <button type="button" class="bd-tool icon" aria-label="zoom out" title="zoom out" onClick=${() => onZoom(1 / 1.25)}><${IconZoomOut} size="md" /></button>
+    <div class="bd-dock-zoom" role="group" aria-label=${t("zoom")}>
+      <button type="button" class="bd-tool icon" aria-label=${t("zoom out")} title=${t("zoom out")} onClick=${() => onZoom(1 / 1.25)}><${IconZoomOut} size="md" /></button>
       <span class="mono">${Math.round(zoom * 100)}%</span>
-      <button type="button" class="bd-tool icon" aria-label="zoom in" title="zoom in" onClick=${() => onZoom(1.25)}><${IconZoomIn} size="md" /></button>
-      <button type="button" class="bd-tool" title="fit the board · F" disabled=${!canFit} onClick=${onFit}>fit</button>
+      <button type="button" class="bd-tool icon" aria-label=${t("zoom in")} title=${t("zoom in")} onClick=${() => onZoom(1.25)}><${IconZoomIn} size="md" /></button>
+      <button type="button" class="bd-tool" title=${t("fit the board · F")} disabled=${!canFit} onClick=${onFit}>${t("fit")}</button>
     </div>
   </div>`;
 }
@@ -34,7 +35,7 @@ export function BoardDock({ onAdd, onSentence, zoom, onZoom, onFit, canFit }) {
 export function AddButtons({ onAdd, onSentence }) {
   return html`<span class="bd-empty-actions">
     ${ADDS.map((a) => html`<button key=${a.id} type="button" class="btn tonal" title=${tip(a)} onClick=${() => onAdd(a.id)}>
-      <${a.icon} size="md" />${a.label}</button>`)}
-    <button type="button" class="btn filled" onClick=${onSentence}><${IconSparkles} size="md" />start from a sentence…</button>
+      <${a.icon} size="md" />${tw(a.label)}</button>`)}
+    <button type="button" class="btn filled" onClick=${onSentence}><${IconSparkles} size="md" />${t("start from a sentence…")}</button>
   </span>`;
 }

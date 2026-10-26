@@ -9,6 +9,7 @@
 // containers (groups) always behind the rest. What each kind of item is lives in board_kinds.js.
 
 import { isContainer } from "./board_kinds.js";
+import { t } from "../lib/i18n.js";
 
 export const RELATIONS = ["wields", "wears", "lives in", "enemy of", "friend of", "variant of", "favourite weapon", "made from"];
 
@@ -95,7 +96,7 @@ export function coloursOf(url, count = 5) {
       }
       resolve(picked.map(([r, g, b]) => `#${hex2(r)}${hex2(g)}${hex2(b)}`));
     };
-    img.onerror = () => reject(new Error("the picture could not be read"));
+    img.onerror = () => reject(new Error(t("the picture could not be read")));
     img.src = url;
   });
 }

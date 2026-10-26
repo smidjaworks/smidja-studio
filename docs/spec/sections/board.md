@@ -171,6 +171,11 @@ every kind. Relations are not kinds: a relation is `{from, to, label, loose}` be
 items. `test_board.py` fails when the server's kinds, the page's and the schema's enum disagree.
 
 ## Decisions and open
+
+- Its words are in the page's language (`lib/locales/cs/board.js`). What a thing made keeps the
+  label it was given (`10 prompts · tab 2`, `character Ember`): it is saved in the board and read
+  back for its count, so it stays English; so do the relation suggestions, which become the
+  board's own words once picked.
 - 2026-10-25, idea board canvas (https://claude.ai/artifact/8JrGvQe8wsNAQjRyfEwaoS): R2 (board first
   on the rail, the flow marked) + A (free canvas) + N (markdown notes and pages) + E (relations) + M
   (make…) + V (vary) picked. Built in steps:

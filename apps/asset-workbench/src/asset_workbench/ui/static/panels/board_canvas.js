@@ -25,11 +25,12 @@ import { Markdown } from "../lib/markdown.js";
 import { IconNote } from "../ui/icons.js";
 import { edgeLine, inside, membersOf, overlaps } from "./board_model.js";
 import { isContainer, kindFor } from "./board_kinds.js";
+import { t, tw, w } from "../lib/i18n.js";
 
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 4;
 
-const MADE_TITLE = { character: "open the character in the catalog", prompts: "open the prompts in generate", palette: "open generate, where the palette is on" };
+const MADE_TITLE = { character: w("open the character in the catalog"), prompts: w("open the prompts in generate"), palette: w("open generate, where the palette is on") };
 
 export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, editing, onEdit, onNoteText, mdFor,
   onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, onMade, noteEdit, onNoteEdit, onEdgeNote }) {
@@ -183,7 +184,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   const frame = (it) => `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
   // What a thing was made into (board_make.js), each a link to it.
   const chips = (it) => (it.made || []).length > 0 && html`<span class="bd-made" onPointerDown=${(e) => e.stopPropagation()}>
-    ${it.made.map((m, i) => html`<button type="button" key=${i} class="chip ok" title=${MADE_TITLE[m.kind]}
+    ${it.made.map((m, i) => html`<button type="button" key=${i} class="chip ok" title=${tw(MADE_TITLE[m.kind])}
       onClick=${() => onMade(it, m)}>→ ${m.label}</button>`)}</span>`;
 
   return html`<div ref=${stage} class=${"bd-stage" + (space ? " panning" : "")} tabindex="-1"
@@ -195,7 +196,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
       ${groups.map((g) => html`<div key=${g.id} class=${"bd-group" + (selection.has(g.id) ? " on" : "")} style=${frame(g)}
         onContextMenu=${menu("item", g.id)}>
         <button type="button" class="bd-group-title" onPointerDown=${pressItem(g)} onDblClick=${(e) => { e.stopPropagation(); onRename(g.id); }}
-          title="drag to move the group and what is in it">${g.name || "group"}</button>
+          title=${t("drag to move the group and what is in it")}>${g.name || t("group")}</button>
         ${chips(g)}
       </div>`)}
       <svg class="bd-edges" aria-hidden="true">
@@ -222,7 +223,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
         const l = edgeLine(a, b);
         return html`<button type="button" key=${"l" + ed.id} class=${"bd-edge-label" + (ed.loose ? " loose" : "") + (selEdge === ed.id ? " on" : "")}
           style=${`left:${l.mx}px;top:${l.my}px`} onPointerDown=${(e) => { e.stopPropagation(); onSelect(new Set(), ed.id); }}
-          title=${ed.note ? "this relation has a note; select it to read it" : null}
+          title=${ed.note ? t("this relation has a note; select it to read it") : null}
           onDblClick=${(e) => { e.stopPropagation(); onEdgeLabel(ed.id); }} onContextMenu=${menu("edge", ed.id)}>
           ${ed.note && html`<${IconNote} size="xs" />`}${ed.label || (ed.note || writing ? "note" : "")}</button>`;
       })}
@@ -254,9 +255,9 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
       })}
       ${one && editing !== one.id && html`
         <span class="bd-resize" style=${`left:${one.x + one.w}px;top:${one.y + one.h}px;--z:${1 / view.zoom}`}
-          title="drag to resize (shift: free)" onPointerDown=${pressResize(one)}></span>
+          title=${t("drag to resize (shift: free)")} onPointerDown=${pressResize(one)}></span>
         <span class="bd-relate" style=${`left:${one.x + one.w}px;top:${one.y + one.h / 2}px;--z:${1 / view.zoom}`}
-          title="drag to another thing to relate them" onPointerDown=${pressRelate(one)}></span>`}
+          title=${t("drag to another thing to relate them")} onPointerDown=${pressRelate(one)}></span>`}
       ${box && html`<div class="bd-box" style=${frame(box)}></div>`}
     </div>
   </div>`;
@@ -281,7 +282,7 @@ export function Minimap({ doc, view, size, onView }) {
     const by = (e.clientY - r.top) / s + y0;
     onView({ ...view, x: size.w / 2 - bx * view.zoom, y: size.h / 2 - by * view.zoom });
   };
-  return html`<div class="bd-minimap" style=${`width:${W}px;height:${H}px`} aria-label="the whole board"
+  return html`<div class="bd-minimap" style=${`width:${W}px;height:${H}px`} aria-label=${t("the whole board")}
     onPointerDown=${(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); go(e); }}
     onPointerMove=${(e) => e.buttons & 1 && go(e)}>
     ${all.map((i) => html`<span key=${i.id} class=${"bd-mini-" + i.kind} style=${at(i)}></span>`)}
@@ -294,7 +295,7 @@ function EdgeNoteText({ value, onText, onDone }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, []);
   return html`<textarea ref=${ref} class="bd-edge-note-text" value=${value} spellcheck="false" maxLength=${4000}
-    aria-label="the relation's note, in markdown" placeholder="why the two are related…"
+    aria-label=${t("the relation's note, in markdown")} placeholder=${t("why the two are related…")}
     onInput=${(e) => onText(e.currentTarget.value)}
     onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone}></textarea>`;
 }
