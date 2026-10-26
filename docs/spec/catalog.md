@@ -1,11 +1,11 @@
 # Catalog
 
-Status: built (asset-workbench 4.0); global since 5.0. This is the spec the implementation follows;
+Status: built (asset-workbench 4.0); one per game since the games refactor. This is the spec the implementation follows;
 [`asset-workbench/README.md`](../../apps/asset-workbench/README.md#the-catalog) says how it is used.
 
 asset-workbench makes assets (prompts, generate, gallery) and builds them
 (pick, edit, pack, animate). It could not say what is **missing**. The catalog is
-a tracker, one for the whole workbench and shared by every project, that does:
+a tracker, one per game (kept in the game's own `catalog.sqlite3`), that answers:
 
 - What characters do I have, and which animations does each have or lack?
 - What backgrounds exist for each level or area, and what is missing?
@@ -21,7 +21,7 @@ ids), frame sets (the source of an animation) and library entries of
 
 | Question           | Decision                                                                                        |
 | ------------------ | ----------------------------------------------------------------------------------------------- |
-| Where in the app   | A place in the rail of its own, beside Projects, Library and Prompts. It needs no project open. |
+| Where in the app   | A place in the rail of its own, beside the library, prompts and levels. It is the open game's.  |
 | How it is reached  | The rail's **catalog**; its tabs sit in a row where a project's steps would be.                 |
 | Storage            | One SQLite file per game: `<game>/.asset-workbench/catalog.sqlite3` (the home's with none open). |
 | How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`).  |
@@ -29,8 +29,9 @@ ids), frame sets (the source of an animation) and library entries of
 | Status automation  | None. Building a sheet does not move a status; the drawer only offers "mark approved".          |
 
 It was first a per-project view, chosen from eight placements drawn on a Claude Design
-canvas. It became global in 5.0, because a game is made across several projects; why it
-moved is in [`design/decisions.md`](../design/decisions.md).
+canvas. It became global in 5.0, because a game was made across several projects, and then one
+per game when a project became a game (its footage folders are the game's sources); both moves
+are in [`design/decisions.md`](../design/decisions.md).
 
 ## Concepts
 
@@ -183,7 +184,7 @@ A link is a pointer, never a copy.
 
 | Kind       | Ref              | Project                      | Resolved by                                   |
 | ---------- | ---------------- | ---------------------------- | --------------------------------------------- |
-| `library`  | library entry id | none (the library is global) | `GalleryService` (a file still on disk)       |
+| `library`  | library entry id | none (the game's library)    | `GalleryService` (a file still on disk)       |
 | `frameset` | frame set name   | the project's folder         | `studio.project_sets` over `Registry.known()` |
 
 A frame-set link without a project is refused. A project that has left the projects list
@@ -223,7 +224,7 @@ database, with the differences a local file needs:
 
 | `novel-codex-service`                | here                                                                                                                                                                     |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| PostgreSQL, one `DATABASE_URL`       | SQLite, one engine, kept by the one `CatalogDatabase` on `app.state`                                                                                                     |
+| PostgreSQL, one `DATABASE_URL`       | SQLite, one engine per file: `GameDatabase` on `app.state` hands each call the open game's `CatalogDatabase`                                                             |
 | `get_engine()` cached globally       | `CatalogDatabase` owns the engine; `close()` lets go of the file                                                                                                         |
 | `Depends(get_session)` per request   | `Depends(get_read_session)` / `get_write_session` (`web/deps.py`); a write session is one transaction per request, so the catalog and the prompt library commit together |
 | `alembic upgrade head` from a script | the same migrations, run in code when a file is first opened                                                                                                             |
@@ -253,15 +254,17 @@ src/asset_workbench/catalog/
   vocab.py             statuses, roles, direction names, the seeded lists
   seed.py              the seeds with stable ids, and the empty catalog
   coverage.py          pure arithmetic over a loaded catalog: required, matrix, gaps
-  export.py            the hand-off as Markdown or CSV
   db/                  SQLModel entities, the engine, `upgrade`
   models.py            the request bodies of the catalog routes (prompt_models.py: the prompt library's)
   repository/          CatalogRepository: reads, validated writes, dump and restore (library.py, lineage.py, ...)
   prompt_query.py      the prompt library's search string, parsed
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py
+  library_query.py     the library's search, sort and counts, run in the database
+  tag_rules.py         auto-tag rules: which tags a new library entry gets
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
+exports/handoff.py            the hand-off as Markdown or CSV
 services/catalog_links.py     whether a link's picture or frame set is still there
 web/routes/catalog.py          the routes below: parse the request, call the service, shape the answer
 ```
@@ -282,7 +285,7 @@ flushes each table whole, parents first.
 
 ### Prompt library (revision 0002)
 
-The prompts worth keeping across projects live in the same file, beside the catalog but not
+The prompts worth keeping live in the same file, beside the catalog but not
 part of it: `saved_prompts`, `prompt_tags`, `prompt_styles` and `saved_searches`
 (`catalog/db/prompts.py`, `catalog/repository/prompts.py`). They are outside `TABLES`, so a
 catalog `dump` leaves them out and a `restore` leaves them alone. The server reaches them
@@ -312,9 +315,8 @@ the same request session as the catalog.
 - A saved search is a name and a query string, listed in the order first saved.
 - Revision 0006 adds `library_collections`: a name and a query over the *library's* kept renders
   (`tag:fox -tag:old project:"fox girl" kind:sheet starred:yes missing:yes walk`), in the order first
-  saved. It is not a prompt search, so it has its own table, and it stores no count: the page filters
-  the list it already holds (`lib/library_query.js`) and counts live. Naming one again replaces its query.
-- Revision 0008 adds `characters.standing_height` (nullable integer).
+  saved. It is not a prompt search, so it has its own table, and it stores no count: the server runs
+  the query (`catalog/library_query.py`) and counts live. Naming one again replaces its query.
 - Revision 0007 adds `tag_rules`: `field op value -> tag`, in the order added (`catalog/tag_rules.py`).
   `prompt`, `label` and `project` contain the value (lower-cased), `kind` is one of still, clip, track, sheet,
   animation, and `size` is a number of pixels the longer side of `params.width`/`height` is over. The
@@ -331,7 +333,7 @@ the same request session as the catalog.
 
 ### Library (revisions 0010, 0011)
 
-The library, every kept still, clip, track, sheet and animation of every project, lives in the same
+The library, every kept still, clip, track, sheet and animation of the game, lives in the same
 file: `library_entries` and `library_tags` (`catalog/db/library.py`, `catalog/repository/library.py`).
 Like the prompts they are outside `TABLES`: a catalog dump leaves them out and a restore leaves them
 alone, so restoring a catalog never takes the images its links point at. `GalleryService`
@@ -389,6 +391,12 @@ from the item instead of loading every link. The `lineage.json` of earlier versi
 `one_owner`, unique per owner and name, cascading with its owner), `scene_layers` (cascading with
 the scene, `animation_id` set null when the slot goes) and `scene_cues` (cascading with the
 scene), in `catalog/db/scene.py`. All three are in `TABLES`, so a dump carries them.
+
+### A slot's animation, a prompt's lyrics (revisions 0014, 0015)
+
+0014: `animations` gains `anim_name` (`VARCHAR(64)`, nullable), the name of one of the animations
+saved on the slot's sheet (`sheet_ref`); none plays the whole sheet. 0015: `saved_prompts` gains
+`lyrics` (`VARCHAR(8000)`, nullable), a song prompt's words kept beside its text.
 
 ### Levels (revision 0016)
 
@@ -475,10 +483,10 @@ same columns plus the owner.
 
 ## The page
 
-The catalog is a place in the rail (`panels/places.js`, `#/catalog/<tab>`). Its row (`nav.cat-nav`, the
+The catalog is a place in the rail (an item of `lib/nav.json`, `#/catalog/<tab>`). Its row (`nav.cat-nav`, the
 stepper's height) holds the catalog's tabs (`CatalogTabs`, with counts and a "to do" chip that opens Gaps). The
-activity bar and the waiting-renders note belong to a project's workflow and are not drawn there; anything that
-jumps to a step goes to projects first. A link from 4.x (`#/projects/<id>/catalog/<tab>`) opens the place.
+activity bar and the waiting-renders note belong to generate and compose and are not drawn there; anything that
+jumps to a step opens that place. A link from 4.x (`#/projects/<id>/catalog/<tab>`) opens the place.
 
 Every row in the matrix is 68px and every cell 48px with its direction squares always drawn; every form
 control is 36px with its label above; directions read in compass order (clockwise from up) everywhere.
@@ -500,8 +508,17 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `setup.js`       | animation types, templates, layer presets, backup and restore                                                       |
 | `link_field.js`  | the linked-file field (a portrait tile or one line) and the picker, frame sets grouped by project                   |
 | `portrait.js`    | the library read once and shared, so a star shows everywhere at once                                                |
+| `fields.js`      | what every form is made of: captioned field, status, priority, notes, tags, the asked remove, form actions          |
+| `directions.js`  | make the directions a slot lacks, mirrored or edited from one it has                                                |
+| `reel.js`        | a character's reel: every animation playing on one clock, anim types across and directions down                     |
+| `sheets.js`      | a character's sheets: a card per anim type, a line per direction, the sheet and animation it points at              |
+| `slot_player.js` | the player on a slot: its file, status, sources and the ways on                                                      |
+| `lineup.js`      | the line-up: one animation, every character side by side, at true scale                                             |
+| `scenes.js`      | a character's scenes: slots animated together, with sound cues                                                       |
+| `tag_rules.js`   | the auto-tag rules and *run on the library*                                                                          |
+| `game_export.js` | export game assets: where and how, and exactly what would be written                                                 |
 
-`shared/catalog_status.js` holds the statuses, `StatusTag` and `DirectionDots`. Controls are
+`shared/catalog_status.js` holds the statuses, `StatusTag` and `DirectionSquares`. Controls are
 the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`, `.fseg`,
 `.fchip`, the dialog); see [`ui-components.md`](ui-components.md).
 

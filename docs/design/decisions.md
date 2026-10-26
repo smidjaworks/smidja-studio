@@ -27,10 +27,78 @@ Nothing in the page changed. Where the stylesheet breaks the rules the break is 
 the 2px grid the stylesheet uses (6 and 10 are as common as 8 and 12), not the 4px one the old
 README claimed and the stylesheet never kept.
 
+## 2026-10-24 · A project is a game, and keeps its own catalog
+This overturns the 2026-10-14 entry below. A project became a game: its footage folders are its
+sources, and the library, saved prompts, catalog, levels and item history moved into the game's own
+`<game>/.asset-workbench/catalog.sqlite3` (`GameDatabase` picks the open game's file per call). The
+home keeps a file for what spans every game, the activity log. Every rail place shows the open game
+only, and another game's library or prompts are copied in, not shared.
+
+## 2026-10-24 · One remove question, `RemoveDialog`
+A remove had been a `ConfirmDialog` worded by each caller. It is now `RemoveDialog`: "remove <name>?",
+what goes with it, what stays, and a red "remove <kind>". `ConfirmDialog` is for every other
+question. This refines the 2026-10-05 remove rule below.
+
 ## 2026-10-23 · The open-in menu opens, it does not configure
 The open-in menus ended with "manage programs in settings…". A menu on every tile is for opening
 the picture; which programs it offers is a setting, kept in settings › programs only. This
 overturns the line about "editors in settings…" in the 2026-10-19 entry below.
+
+## 2026-10-19 · Settings in tabs, program detection on its own tab
+
+The settings dialog had grown into one long scroll (ComfyUI, LLM and its test, library, programs). It is now four tabs,
+**comfyui · llm · library · programs**, over one body, with one **save** that covers the first three; a dot on a tab marks
+unsaved edits in it. The programs tab applies each change at once (a detection or a path is something to try), so its footer
+is only **close**. Each of Aseprite, Clip Studio Paint and Photoshop has its own **detect** button, which looks for that one
+program and says what it found in the row, replacing the single "scan again". The open-in menus' "editors in settings…"
+opens the dialog on the programs tab. The card keeps one size on every tab (the body scrolls), so the tab strip and
+save do not jump as you click through. Later: two more tabs (appearance, log), and the card became a
+`Dialog size="medium"`, min(640px, 84vh) tall. `.fseg` is for views of one thing, so the tabs are a new general component, `Tabs`.
+Mockup: [`mockups/settings-tabs.html`](mockups/settings-tabs.html).
+
+## 2026-10-19 · Stop, pause and resume a render, on a line kept by the server
+
+A render could only be asked to "stop after this image", and its line lived in the page: a
+reload lost it (a copy in `waiting.json` was offered back), a dropped request left the page
+guessing, and a busy project refused with a 409. Picked from a Claude Design canvas
+(*Run stop / pause / resume*, option 1A of two):
+
+- **The line is the server's.** `services/render_queue.py` runs a project's renders one at a
+  time on a thread of its own and writes them to `render_queue.json`; the page asks and
+  watches (`/renders`). That is what makes the controls reliable: they act on the server's
+  render, not on a request a page holds open.
+- **Stop means stop now.** "Completely stop" was the request, so the main **stop** interrupts
+  the image ComfyUI is on (only when it is this render's, never another client's). The old
+  soft stop is kept behind the caret as **stop after this image**, with **stop and clear
+  waiting renders** when something waits. A split button, not three buttons, so stop now is
+  not one pixel from pause (option 1B, an icon trio, was turned down for that).
+- **Pause holds after the image.** ComfyUI cannot freeze an image half-sampled; interrupting
+  and redoing it on resume would waste the work. So pause lets the image finish and holds,
+  the clock stops, and resume goes on with the next seed.
+- **A prompt can be paused or stopped alone.** A paused prompt is passed over and the render
+  goes on with the others; a stopped one renders nothing more. Amber (`--accent-warn`) is
+  paused or held everywhere: the panel's border, the chip, the tiles, the strip.
+- **Interrupted is not failed.** An interrupted image is striped grey and counted apart;
+  red stays for what went wrong. A stopped run lists what it did not make, with **render the
+  other N**, which uses the seeds those images would have had.
+- **A restart pauses the line.** A render cut off by the server stopping comes back as
+  *interrupted* with what it made; the line opens paused and says what is left, so the GPU
+  does not start by itself. Resume puts the interrupted render first, as exactly the images
+  it had left.
+
+## 2026-10-15 · A character's portrait is a picture, with its star
+The portrait field showed the library entry's id, the picker listed 40px thumbnails, and nothing said
+whether a picture was starred. Redrawn on real screenshots (boards 9 to 13) and built.
+
+**The tile.** A 240px tile beside the form, so the form never shifts, with a "starred" badge (the brand
+orange, the colour that already means a star) or "not starred", and a corner button for full size. A
+broken link and an empty one have their own tile. The list's round mark becomes the portrait, with a
+small star.
+
+**The picker.** Large pictures instead of lines, starred first under their own heading, a "starred only"
+filter, and a choice that is made before it is committed: a click selects, "use as portrait" links. The
+viewer opens from the corner button or Space; it is the gallery's own viewer with a use button and the
+star toggle, and Escape closes only the viewer. Frame sets show their first frame and have no star.
 
 ## 2026-10-14 · The catalog is one for the whole workbench, and a place in the rail
 This overturns the 2026-10-13 entry below. A game is usually made across several projects (one per
@@ -50,31 +118,6 @@ The tabs sat in the column beside the places rail and vanished outside Projects.
 width under the title bar, in every place, with the rail and the page below them, the way an editor's file
 tabs sit over its side bar (ComfyUI's workflow tabs were the reference). Outside Projects no tab is lit;
 choosing one goes back to that project's steps. The title bar is unchanged.
-
-## 2026-10-19 · Settings in tabs, program detection on its own tab
-
-The settings dialog had grown into one long scroll (ComfyUI, LLM and its test, library, programs). It is now four tabs,
-**comfyui · llm · library · programs**, over one body, with one **save** that covers the first three; a dot on a tab marks
-unsaved edits in it. The programs tab applies each change at once (a detection or a path is something to try), so its footer
-is only **close**. Each of Aseprite, Clip Studio Paint and Photoshop has its own **detect** button, which looks for that one
-program and says what it found in the row, replacing the single "scan again". The open-in menus' "editors in settings…"
-opens the dialog on the programs tab. The card keeps one size on every tab (680px tall, at most 80% of the window,
-the body scrolls), so the tab strip and save do not jump as you click through; the tallest tab, llm, sets the height. `.fseg` is for views of one thing, so the tabs are a new general component, `Tabs`.
-Mockup: [`mockups/settings-tabs.html`](mockups/settings-tabs.html).
-
-## 2026-10-15 · A character's portrait is a picture, with its star
-The portrait field showed the library entry's id, the picker listed 40px thumbnails, and nothing said
-whether a picture was starred. Redrawn on real screenshots (boards 9 to 13) and built.
-
-**The tile.** A 240px tile beside the form, so the form never shifts, with a "starred" badge (the brand
-orange, the colour that already means a star) or "not starred", and a corner button for full size. A
-broken link and an empty one have their own tile. The list's round mark becomes the portrait, with a
-small star.
-
-**The picker.** Large pictures instead of lines, starred first under their own heading, a "starred only"
-filter, and a choice that is made before it is committed: a click selects, "use as portrait" links. The
-viewer opens from the corner button or Space; it is the gallery's own viewer with a use button and the
-star toggle, and Escape closes only the viewer. Frame sets show their first frame and have no star.
 
 ## 2026-10-14 · The catalog redesigned: one row, one grid
 
@@ -164,12 +207,10 @@ what was done, and what was left alone on purpose.
 | Settings: target model            | a free-text box asking for "qwen / h3"                                               | the same `Select` the prompts stage uses, from one shared `TARGET_MODELS` list                                                 | The only setting with a fixed set of values was the only one typed by hand.                                                                                                      |
 | Settings: label case              | "Workflow folder", "Library folder"                                                  | "workflow folder", "library folder"                                                                                            | The rest of the UI is lowercase prose. Names that are proper nouns or acronyms keep their case: "ComfyUI host", "LLM provider".                                                  |
 
-**Not done**
+**Not done** (then; done 2026-10-25)
 
-- The two `reference-*.html` pages do not draw the asset-workbench-only controls
-  (`.dd-box`, steppers, lists) or the job panels and strip. README says new
-  classes belong on both; this is the outstanding debt, and the catalogue in
-  [`components.md`](components.md) is the stand-in until they are drawn.
+- The two `reference-*.html` pages did not draw the asset-workbench-only controls.
+  They were replaced by one `reference.html` that loads the live stylesheet.
 
 **Left alone, deliberately**
 
@@ -181,9 +222,8 @@ what was done, and what was left alone on purpose.
   `.btn.comfy` (their brand, so the button reads as theirs), the white on the
   danger snackbar and the switch thumb, the fixed light text on the gallery's
   kind badge (it sits on an arbitrary image), and the logo gradient.
-- **`.hi` and its siblings** (the activity rail's history item) keep their short,
-  generic name because sprite-workbench uses the same one. New component classes
-  take a prefix instead; see [Class names](components.md#class-names).
+- **Short generic class names** (`.keep`, `.chip`, `.cap`) stay; new component
+  classes take a prefix instead; see [Class names](components.md#class-names).
 - **Gallery "keep" versus the prompts "✓ keep" pill.** They are different things
   (an action on a tile, a toggle on a row) and keep their own shapes. Only the
   colour meaning was wrong, and that is fixed.
@@ -221,7 +261,7 @@ Behaviour decisions:
   `.hi` for the keyboard row, which collided with the activity rail's `.hi`: it
   inherited the rail's grid layout and hover colour, so a hovered row broke and two
   rows lit up. The fix was the rename plus the single-highlight rule.
-- **The list is as wide as its widest option** (up to 380px) rather than the
+- **The list is as wide as its widest option** (up to 420px) rather than the
   box, so "increment — seed + 1 per image" is not truncated in a narrow column.
 
 Not built: hold-to-repeat on the steppers, a mobile bottom-sheet list, and model
@@ -261,7 +301,7 @@ rendering moved one notch per finished image, so on a slow model it sat still.
   an error stays until closed, the same message counts up, and at most three show.
 - **Remove is in one place** (same canvas, 4A): the last red line of a thing's ⋯ menu,
   the last red button of a selection bar, red text at the start of a drawer's foot.
-  Always "remove…", always asked with `ConfirmDialog`. Opening in a program only opens.
+  Always "remove…", always asked (since 2026-10-24 with `RemoveDialog`). Opening in a program only opens.
 - **Dialogs have three sizes** (same canvas, 5A): small 480 × auto, medium 880 and large
   1120, both one height on every tab, so clicking through tabs moves nothing.
 - **The log is an inset terminal** (same canvas, 2B): its own darker `--bg-log` surface in
@@ -285,36 +325,6 @@ server error), instead of the SDK's raw text. The headline says what was tried a
 what happened; the hint, on a dimmer second line, says what to check. A missing key
 is caught before any network call, and the test gives up after 20 seconds with no
 retries. Mockup: [`mockups/settings-connection-test.html`](mockups/settings-connection-test.html).
-
-## 2026-10-19 · Stop, pause and resume a render, on a line kept by the server
-
-A render could only be asked to "stop after this image", and its line lived in the page: a
-reload lost it (a copy in `waiting.json` was offered back), a dropped request left the page
-guessing, and a busy project refused with a 409. Picked from a Claude Design canvas
-(*Run stop / pause / resume*, option 1A of two):
-
-- **The line is the server's.** `services/render_queue.py` runs a project's renders one at a
-  time on a thread of its own and writes them to `render_queue.json`; the page asks and
-  watches (`/renders`). That is what makes the controls reliable: they act on the server's
-  render, not on a request a page holds open.
-- **Stop means stop now.** "Completely stop" was the request, so the main **stop** interrupts
-  the image ComfyUI is on (only when it is this render's, never another client's). The old
-  soft stop is kept behind the caret as **stop after this image**, with **stop and clear
-  waiting renders** when something waits. A split button, not three buttons, so stop now is
-  not one pixel from pause (option 1B, an icon trio, was turned down for that).
-- **Pause holds after the image.** ComfyUI cannot freeze an image half-sampled; interrupting
-  and redoing it on resume would waste the work. So pause lets the image finish and holds,
-  the clock stops, and resume goes on with the next seed.
-- **A prompt can be paused or stopped alone.** A paused prompt is passed over and the render
-  goes on with the others; a stopped one renders nothing more. Amber (`--accent-warn`) is
-  paused or held everywhere: the panel's border, the chip, the tiles, the strip.
-- **Interrupted is not failed.** An interrupted image is striped grey and counted apart;
-  red stays for what went wrong. A stopped run lists what it did not make, with **render the
-  other N**, which uses the seeds those images would have had.
-- **A restart pauses the line.** A render cut off by the server stopping comes back as
-  *interrupted* with what it made; the line opens paused and says what is left, so the GPU
-  does not start by itself. Resume puts the interrupted render first, as exactly the images
-  it had left.
 
 ## Where the mockups live
 

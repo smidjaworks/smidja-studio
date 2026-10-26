@@ -86,7 +86,7 @@ Assigned by index, so the same character keeps its colour. Plum dusk uses dark's
 
 | token               | first use                   |
 | ------------------- | --------------------------- |
-| `--id-0` … `--id-5` | catalog marks (`.cat-mark`) |
+| `--id-0` … `--id-5` | catalog marks (`.av-1..5`)  |
 
 ### Overlays and shadows
 

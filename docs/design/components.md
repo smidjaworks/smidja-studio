@@ -25,10 +25,10 @@ every place — plus the places rail (`.places`) under them and the `.stepper`
 belong to the page shell (asset-workbench's `app.js`), not the stage.
 
 ```
-.title-bar     app mark · name · open folder · activity · dark mode · settings      (44px, fixed)
+.title-bar     app mark · name · jobs · activity · log · ComfyUI · dark mode · settings (44px, fixed)
 .tabs-bar      project tabs · + open ▾ (projects only)            (fixed, full width, every place)
 .places | ...  the rail down the left edge; beside it, in projects only:
-.stepper       pipeline — prompts — generate — gallery | pick — edit — pack — animate
+.stepper       pipeline — prompts — render — gallery, or pick — edit — sheet — scene (the half shown)
 .stage-head    stage title · count · folder · actions
 .knobs         the stage's inline controls
 <content>      the grid / workspace / player the stage is about
@@ -44,9 +44,9 @@ caption with its control, laid out by `.knob`. Sliders and range inputs take
 | -------------------- | --------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Switch(props)`      | `.switch`       | `label, title, checked, onChange`                                          | on/off; track fills `--accent-info` when checked                                                                                                                                                                    |
 | `Slider(props)`      | `.knob` + range | `label, title, min, max, value, onInput`                                   | trailing `.value` reads it back in mono                                                                                                                                                                             |
-| `Select(props)`      | `.dd-box`       | `label, title, value, options, onChange, disabled, searchable`             | asset-workbench: a custom list; an option is `"a"`, `["a", "Label", "description"]` or `{value, label, desc}`; sprite-workbench keeps the native `<select>`                                                         |
+| `Select(props)`      | `.dd-box`       | `label, title, value, options, onChange, disabled, searchable`             | asset-workbench: a custom list; an option is `"a"`, `["a", "Label", "description"]` or `{value, label, desc}`; sprite-workbench uses the same copy (`controls.js`)                                                  |
 | `Combo(props)`       | `.dd-box.combo` | `label, title, value, options, placeholder, onInput`                       | asset-workbench: type anything, or pick a suggestion; a typed name off the list is tagged `custom`                                                                                                                  |
-| `NumberField(props)` | `.dd-box.num`   | `label, title, value, min, max, step, unit, stepper, placeholder, onInput` | asset-workbench: − / + steppers (↑ ↓, Shift for ×10), clamps to min/max on blur, shows the limit when out of range; `stepper=${false}` for a typed value like a seed. sprite-workbench: `.select.number`, 6em, mono |
+| `NumberField(props)` | `.dd-box.num`   | `label, title, value, min, max, step, unit, stepper, placeholder, onInput` | asset-workbench: − / + steppers (↑ ↓, Shift for ×10), clamps to min/max on blur, shows the limit when out of range; `stepper=${false}` for a typed value like a seed. sprite-workbench: the same copy   , 6em, mono |
 | `TextField(props)`   | `.select.text`  | `label, title, value, placeholder, onInput`                                | 12em wide, e.g. a `WxH` field                                                                                                                                                                                       |
 
 ### Select, Combo and NumberField (asset-workbench)
@@ -81,8 +81,7 @@ the knob row: smaller type, a chip readout, range inputs at 70px.
 
 | component             | class           | props                                   | notes                                                |
 | --------------------- | --------------- | --------------------------------------- | ---------------------------------------------------- |
-| `OptionSlider(props)` | `.option`       | `label, min, max, value, unit, onInput` | value shown in a `ValueChip`, with `unit`            |
-| `Check(props)`        | `.option.check` | `label, checked, onChange`              | a 14px `.box` that fills `--accent-info` when ticked |
+| `Slider` (`option`)   | `.option`       | `label, min, max, value, unit, onInput` | value shown in a `ValueChip`, with `unit`            |
 | `ValueChip(props)`    | `.value-chip`   | `children`                              | a bordered mono readout, right-aligned               |
 
 ## Buttons
@@ -102,19 +101,19 @@ that matters (save the picks, the sheet, the animation).
 
 Related single-purpose buttons: `.icon-btn` (a bare icon), `.square-btn` (a
 26px bordered icon button), `.color-box` (`ColorBox`'s swatch; its picker is a
-`.dd-list.color-pop`), and `.pill` inside `.pills` (a segmented choice).
+`.dd-list.color-pop`), and `.pills` (sprite-workbench's `Pills`, a `Segmented` with a caption row).
 
 ## Chrome
 
 The page's fixed frame, drawn in asset-workbench's `app.js`, which owns what is
-open and which step is current. Only `StageHead` is a shared component: the
-build stages' pages (sprite-workbench's `chrome.js`) and asset-workbench's own
-both open with it.
+open and which step is current. The build stages' pages open with
+sprite-workbench's `StageHead` (`chrome.js`); asset-workbench's steps write a
+`.stage-head` row, and its places open with a `PageHead` (`ui/page_head.js`).
 
 | component / class  | class         | props                                                   | what it is                                                         |
 | ------------------ | ------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
 | the title bar      | `.title-bar`  | —                                                       | 44px bar: `.app-mark`, `.title`, `.subtitle` path, dark-mode moon  |
-| the project tabs   | `.tabs-bar`   | —                                                       | the tab strip and a `.tab-add` "+", full width under the title bar |
+| the project tabs   | `.tabs-bar`   | —                                                       | the tabs and `.tab-open` (+ open ▾), full width under the title bar |
 | `Stepper(props)`   | `.stepper`    | `active, done, disabled, onStep, why, notes, attention` | the steps as `.step` buttons joined by `.step-link` hairlines      |
 | `StageHead(props)` | `.stage-head` | `title, count, folder, actions, children`               | the heading row every stage opens with                             |
 
@@ -129,7 +128,7 @@ right).
 | component (file)                            | class                                                                           | notes                                                                                                                              |
 | ------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `Segmented(props)` (`ui/components.js`)     | `.fseg`                                                                         | the option strip's two-to-four-views group; `wide`, `className`, per-option `disabled`                                             |
-| `Check(props)` (`ui/components.js`)         | `.check-row`                                                                    | a visible native tick box for choosing rows; not sprite-workbench's `.option.check`                                                |
+| `Check(props)` (`ui/components.js`)         | `.check-row`                                                                    | a visible native tick box for choosing rows                                                                                        |
 | `ImageTile(props)` (`shared/imagetile.js`)  | `.gallery-tile`, `.rtile`                                                       | one thumbnail card (card or `compact`); an action is drawn only when its handler is passed                                         |
 | `Media(props)` (`shared/media.js`)          | `.lbx-img`, `.cmp-img`, `.lbx-audio`                                            | a picture, clip or track at size, for the lightbox and compare                                                                     |
 | `EmptyState(props)` (`ui/empty.js`)         | `.empty-state`, `.empty-glyph`, `.empty-inline`, `.empty-title`                 | a page's empty state, centred with the place's icon in a dashed square, title, line, one action; `inline` in a panel, left-aligned |
@@ -138,6 +137,12 @@ right).
 | `Facts(props)` (`ui/facts.js`)              | `.facts`, `.fact` (`.wide`)                                                     | facts about one thing: a small upper-case grey term above its value, in columns                                                    |
 | `Drawer(props)` (`ui/drawer.js`)            | `.cat-drawer`, `.drawer-title`, `.drawer-scrim`                                 | the side drawer; with `scrim` it slides in over a lightly dimmed page that still takes clicks                                      |
 | `PromptRow(props)` (`shared/prompt_row.js`) | `.srow`, `.srow-card`, `.srow-thumb`, `.srow-main`, `.srow-title`, `.srow-text` | a saved prompt as a card: the newest image kept with it (an empty dashed square without one), text, tags, meta                     |
+| `TabStrip(props)` (`ui/tab_strip.js`)       | `.run-tabs`, `.run-tab`, `.rt-name`, `.rt-count`, `.rt-open`                    | tabs with a name, a word and a count, the active one underlined in `--kind`; generate's runs and the board's boards                |
+| `Chip`, `ChipGroup` (`ui/chip.js`)          | `.fchip`, `.tag-chip`                                                           | a filter or choice chip, alone or as a radio / tab group                                                                           |
+| `ContextMenu(props)` (`ui/components.js`)   | `.dd-list.ctx-menu`, `.ctx-head`, `.ctx-key`                                    | a right-click menu at the pointer; an item's `desc` is a second line, its `key` at the right                                       |
+| `OptionCards(props)` (`ui/options.js`)      | `.opt-cards`, `.opt-card`, `.opt-dot`, `.opt-text`                              | a choice of a few options, each a card with a line saying what it does                                                             |
+| `NavRail(props)` (`ui/nav_rail.js`)         | `.places`, `.place`, `.place-label`, `.place-badge`                             | the places rail, drawn from `lib/nav.json`                                                                                         |
+| `BoardDock` (`panels/board_dock.js`)        | `.bd-dock`, `.bd-dock-adds`, `.bd-dock-zoom`                                    | the board's adds and zoom, floating at the canvas' foot                                                                            |
 
 Every one of them is described, with props, in [`../spec/component-catalog.md`](../spec/component-catalog.md).
 
@@ -148,13 +153,12 @@ The layout the extract stage and settings use: panels laid side by side.
 | class              | what it is                                                                         |
 | ------------------ | ---------------------------------------------------------------------------------- |
 | `.cards`           | the flex row that holds cards                                                      |
-| `.card`            | a bordered panel; `.wide` and `.solo` size it                                      |
+| `.card`            | a bordered panel; `.wide` sizes it                                                 |
 | `.card-label`      | a small uppercase panel caption                                                    |
 | `.fields`          | a grid of knobs, label above control, two or three to a row                        |
 | `.field`           | one stacked label+control; `.field.row` puts them side by side                     |
-| `.field-label`     | the caption line, its value in bold mono on the right                              |
 | `.path`            | a chosen path or filename, dressed as a read-only field; `.placeholder` when empty |
-| `.pills` / `.pill` | a segmented choice inside a card or panel                                          |
+| `.pills`           | a segmented choice inside a card or panel (sprite-workbench)                       |
 
 ## Stage content
 
@@ -264,7 +268,7 @@ that stage is on screen, so its line leaves the title bar's jobs pill.
 | `.jlist` + `.prow.writing` / `.prow.waiting` | the streamed prompt rows: the one being written has a brand edge, a `.writing-tag` and a `.caret`; the rest are `.skel` shimmer placeholders                                                                                                                                                           |
 | `.rlist` / `.rprompt`                        | one row per prompt while rendering (`.live` on the one running, `.held` on a paused prompt, `.dim` on one a stop left unstarted): `.rhead` with `.rrow` (its `.rchip` status, `.rchip.hold` when held, and the prompt's own pause/resume and stop `.icon-btn`s), `.rtext`, and `.rtiles`               |
 | `.rtile` + `.rbox`                           | one image: `.rbox.done` shows the thumbnail, `.running` the node (`.rnode`) and sampler step (`.stepbar` + `.rstep`), `.failed` its error (`.rfail`), plain dashed for queued, `.held` (warn, dashed) while its prompt is held, `.aborted` (striped) when interrupted on purpose, `.skip` not rendered |
-| `.job-error` / `.job-actions` / `.job-fails` | the outcome banner's error text, its buttons ("start over", "keep these N"), and the list of failed images                                                                                                                                                                                             |
+| `.job-error` / `.job-actions`                | the outcome banner's error text, its buttons ("start over", "keep these N")                                                                                                                                                                                                                            |
 | `.jstrip`                                    | one running or failed job, listed in `.jobs-pop` under the title bar's `.jobs-pill` (a ring `.jobs-ring`, what it is, `done / total`, `+N`; `.bad` red for a problem, `.held` paused). `.jstrip-bar` / `.jstrip-fill` is its 4px bar, `.jstrip-detail` the counts                                      |
 | `.waiting-list` / `.wlist` / `.wrow`         | the renders waiting behind the running one (`WaitingRenders`): number, what it is, when it was asked, and a way off the line                                                                                                                                                                           |
 | `.waiting-note.held`                         | under the stepper after a restart: the line is paused, with what was left in it, **resume** and **clear the line**                                                                                                                                                                                     |
@@ -285,14 +289,13 @@ light-theme value.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `KindTag(props)`      | `.kind-tag.k-<kind>`: the kind as a small uppercase pill in its colour, with its icon; `type, title`                                                                                                                |
 | `PipelineIcon(props)` | the kind's icon (image, film, audio lines, text lines) in `currentColor`; `type, size`                                                                                                                              |
-| `.k-<kind>`           | sets `--kind` for anything inside, so `.k-icon` and a card's `.p-icon` take the kind's colour                                                                                                                       |
-| `.pcard-makes`        | the card's line of what one render makes, beside its tag                                                                                                                                                            |
+| `.k-<kind>`           | sets `--kind` for anything inside, so `.k-icon` and a row's `.p-icon` take the kind's colour                                                                                                                       |
 | `.outcome`            | the pipeline step's "what happens to what it makes": `.outcome-step` with `.ok` (happens, green), `.warn` (only another way, amber) or `.off` (dashed, cannot follow)                                               |
 | `.step-kind`          | the stepper note under *pipeline*: the kind's `.k-icon` before the preset's name                                                                                                                                    |
 | `MediaBadge(props)`   | `.media-badge.k-<media>`: a clip's or a track's icon on its thumbnail, filled in its kind's colour; `item` (nothing for a picture)                                                                                  |
 | `.lbx-audio`          | the viewer's player for a track: the audio icon over an `<audio>`; a clip plays in a `video.lbx-img`                                                                                                                |
 | `.shape`              | the pipeline step's "what one render is": a `.shape-icon` tile in the kind's colour, a `.shape-title`, and `.shape-fact`s (label, mono value, `.shape-source` node)                                                 |
-| `.pkinds`             | the pipeline dialog's kind filter, a `.fseg` whose buttons take their kind's colour; `.pcard.dim` fades a text pipeline among all                                                                                   |
+| `.pkinds`             | a kind filter, a `.fseg` whose buttons take their kind's colour                                                                                                                                                     |
 | `.tabstrip`           | `Tabs`: the tabs of a dialog (settings), the catalog (`.cat-tabs`) and a picker (`.pkr-tabs`), `.tabstrip-tab` with `.on` for the one shown and `.tabstrip-dot` for unsaved edits; left and right move between them |
 
 ## Likeness on renders (asset-workbench)
@@ -322,7 +325,6 @@ and adds only what a coverage view needs.
 
 | class                                                                                                                                  | what                                                                                                                        |
 | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `.view-switch`, `.step-lead-sep`                                                                                                       | the `Workflow \| Catalog` `.fseg` that leads the steps row, and the hairline after it                                       |
 | `.cat-nav`, `.cat-tabs`, `.cat-todo`                                                                                                   | the steps row in the catalog: its tabs (underline in `--accent-brand`, a count in `.n`) and the "to do" chip at the right   |
 | `.cat-view`, `.cat-body`, `.cat-page`                                                                                                  | a tab's page; its head is a `PageHead` (every tool 34px), its empty state an `EmptyState`                                   |
 | `.st` (`.missing` `.planned` `.wip` `.review` `.done` `.none`)                                                                         | a status as a word with a mark in front, no filled box; planned is a hollow mark, in progress a half one                    |
@@ -336,7 +338,7 @@ and adds only what a coverage view needs.
 | `.cat-field`, `.cat-grid2`, `.cat-grid3`, `.cat-notes`, `.fseg.wide`                                                                   | form layout: labels above, 36px controls, two or three columns                                                              |
 | `.cat-link`, `.cat-linkname`, `.cat-linkthumb`                                                                                         | the one-line linked-file field with its 36px thumbnail                                                                      |
 | `.pt` (`.none` `.broken`), `.pt-col`, `.pt-cap`, `.cat-portrait-row`                                                                   | the 240px portrait tile and its caption, beside the form                                                                    |
-| `.bd` (`.star` `.star.off` `.big` `.kind` `.chk`)                                                                                      | badges over a picture: the star (brand orange), full size, kind, the check                                                  |
+| `.bd` (`.star` `.star.off` `.big` `.kind`)                                                                                             | badges over a picture: the star (brand orange), full size, kind                                                             |
 | `.avw`, `.av.ph`, `.mini`                                                                                                              | the round mark showing a portrait, with a small star                                                                        |
 | `.pkr` (`.inline`, `.tiles-s` `.tiles-l`), `.pkr-top`, `.pkr-main`, `.pkr-scroll`, `.pkr-grp`, `.pkr-grid`, `.pkr-recent`, `.pkr-drop` | the picker body: tabs and size, filters, grouped grid beside the prompt pane                                                |
 | `.ptile` (`.on` `.refused`), `.ptile-pick`, `.ptile-star`, `.ptile-n`, `.ptile-zoom`, `.ptile-cap`, `.ptile-mini`                      | the pick tile (`ImageTile pick`): picture, caption, star, chosen number, full-size button                                   |
@@ -372,10 +374,10 @@ and `--id-0`..`--id-5`, the six identity colours of the round marks. The other f
 Component classes are namespaced by what they belong to: `dd-` for the select /
 combo / number controls, `job` / `seg` / `rprompt` / `rtile` for progress,
 `jstrip` for a job's line, `jobs-` for the title bar's pill, `cat-` for the
-catalog, `bd-` for the board, `lv-` for levels. The older shared classes (`.hi`,
-`.keep`, `.chip`, `.cap`, `.step`, `.tab`) have short generic names and are styled
+catalog, `bd-` for the board, `lv-` for levels. The older shared classes (`.keep`,
+`.chip`, `.cap`, `.step`, `.tab`) have short generic names and are styled
 globally, so a new component must not reuse one for something else. The select
-list once did, with `.hi`, and inherited the activity rail's layout.
+list once did, with the activity rail's `.hi` (since gone), and inherited its layout.
 
 When one page hosts another tool's pages whole (asset-workbench mounts
 sprite-workbench's pick, edit, pack and animate), the guest's stylesheet is
