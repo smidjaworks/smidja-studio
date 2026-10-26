@@ -31,6 +31,9 @@ finds its frames and why derived sets are never edits in place.
 
 ## Shape of a spec
 
+Most specs have these sections; one with nothing to say under a heading (a place with no routes
+of its own) leaves it out.
+
 1. **Purpose**: one paragraph.
 2. **What the person sees**: regions and controls, and which shared component each is
    (`../component-catalog.md`).

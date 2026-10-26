@@ -59,8 +59,8 @@ it into characters, prompts and palettes).
 - **Minimap** at bottom-right (click to move there), and above it the dashed hand-off **on to
   generate →** with what waits there (prompts, or "write prompts there").
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
-  board asks *What is the game about?* with + pictures… / + note / + page / **start from a
-  sentence…** (the writer's model turns one line into up to six notes, titled, and a palette, placed
+  board asks *What is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
+  colours) and **start from a sentence…** (the writer's model turns one line into up to six notes, titled, and a palette, placed
   three to a row and left selected). `KeyHints` at the foot.
 - **Make…** (canvas M, `panels/board_make.js`): a thing's or a selection's menu opens with what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
@@ -106,7 +106,8 @@ it into characters, prompts and palettes).
   character is copied into the project's `references/` first and kept in the library from there,
   so the board's pruning never takes a library picture away.
 - The page saves the whole board 500 ms after a change (and on leaving); undo is the page's own (100
-  steps, not kept across reloads). The view (offset and zoom) is a preference, `board.view`.
+  steps, not kept across reloads). The view (offset and zoom) is a preference per board, `board.view` for the first and
+  `board.view.<id>` for another.
 
 ## Routes
 `web/routes/board.py`: `GET /board/boards` (`{active, boards: [{id, name, things}], removed}`),
@@ -122,9 +123,9 @@ it into characters, prompts and palettes).
 `components/schemas/board.yaml`).
 
 ## Code map
-- `board.py` (clean, `Board`, the `@kind` cleaners), `studio.py` (`studio.board`), `services/prune.py` (`board-pictures`),
+- `board.py` (clean, `Board`, the `@kind` cleaners), `studio.py` (`studio.boards`), `services/prune.py` (`board-pictures`),
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
-- `ui/static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
+- `static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id: load, save, undo, keys, menus, the bar, relations, hand-off, move /
   copy), `panels/board_dock.js` (`BoardDock`, `AddButtons`), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
   `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_kinds.js` (`KINDS`:
@@ -171,7 +172,7 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   from the dock to a point is not built.
 - Kept per game in JSON files, not the catalog: a board is a sketch, its pictures are references,
   and it needs no migration. `[[links]]` name things on the board only; linking to catalog things
-  waits for step 2.
+  is open.
 - 2026-10-26: the four kinds became one registry (`board_kinds.js`, `@kind`), so a new kind (vary's
   drafts, a character card) is one entry rather than a branch in every file. Nothing the person
   sees changed, nor did `board.json` or the schema.

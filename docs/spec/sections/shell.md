@@ -32,7 +32,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   opened *by idea* with nothing made yet (no prompts, renders or frame sets) lands on the board.
 - **Generate tabs** over the stepper while a generate step is shown: run setups of the open
   project, each its own pipeline and prompts; the pipeline, prompts and render steps are the active
-  tab's, and switching tabs draws them again for it (see [generate](generate.md), Tabs).
+  tab's, and switching tabs draws them again for it (see [generate](generate.md), Tabs). The strip
+  is the shared `TabStrip` (`ui/tab_strip.js`), which the board's boards use too ([board](board.md)).
 - **Stepper** joined by hairlines, the half of the place shown: generate's (pipeline, prompts, render,
   gallery) or compose's (pick, edit, sheet, scene; the sheet step is pack and names the sheet's
   animations, see [animate](animate.md)). Each place numbers from 1. A step's id stays what the
@@ -126,12 +127,14 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 ## State
 - **The address** is the route: `#/projects[/<id>]/generate[/<step>]` and
   `#/projects[/<id>]/compose[/<step>]` with a step's name (`render`, `scene`), `#/catalog[/<tab>]`,
-  `#/library`, `#/prompts`, `#/framesets[?project=<id>]`, then `?key=value` for what a page keeps (the library's open image or
+  `#/library`, `#/prompts`, `#/framesets[?project=<id>]`, `#/board`, `#/game[?tab=<tab>]` (the old
+  `#/disk` lands on its first tab), `#/levels[?level=<area id>]`, then `?key=value` for what a page keeps (the library's open image or
   filters, the gallery's `?image=`). The path is the App's, the query is the page's. `?stage=` is an
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it,
   and so does `#/projects[/<id>]/workflow/<step id>`: it is respelled in place, keeping its query.
-- **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
-  `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
+- **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `waiting.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
+  `pipeline.json`, `refine.json`, `preferences.json`, `sources.json`, `board.json` and `boards.json`
+  ([board](board.md)). Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
 - **The game's** `catalog.sqlite3` and `lineage-thumbs/`, in its `.asset-workbench/`: the catalog, the
   prompt library, the library and item history (`GameDatabase` follows the open project), and
@@ -173,7 +176,8 @@ palette's `/search.json`).
 ## Code map
 - `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.js` the
   palette, `places.js` the rail), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
-- `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components, nav_rail)
+- `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
+  page_head)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors}.py`
 - `desktop.py` (the installed app's tray entry), `installer/` (the bundled Python, launcher and

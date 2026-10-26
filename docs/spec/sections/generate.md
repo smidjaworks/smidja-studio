@@ -174,5 +174,5 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 - Not yet shown to a real ComfyUI everywhere: describe-from-image is built but untested on one.
 - Generate tabs (canvas 2026-10-24): A (strip above the stepper), D (own prompts, copy to tab),
   F (one gallery, filtered by tab) and G (+ new tab menu, also in the line) built. B, C and E not
-  picked. Compose keeps its set bar; tabs are generate's only. A tab is not renamed by hand: its
-  pipeline names it.
+  picked. Compose keeps its set bar. The strip became the shared `TabStrip` when the board's boards
+  took tabs too (2026-10-26). A generate tab is not renamed by hand: its pipeline names it.

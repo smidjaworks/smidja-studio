@@ -78,7 +78,7 @@ written for from pictures; a video pipeline without one takes words written for 
   they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
   to resume (without rendering again) or discard. State is `refine.json`. The page polls
   `GET /refine` (`state/refine.js`) and every step's job shows in the activity strip.
-- **Library** is in the global catalog SQLite (`saved_prompts`, `prompt_tags`, `prompt_styles`,
+- **Library** is in the game's own `catalog.sqlite3` (`saved_prompts`, `prompt_tags`, `prompt_styles`,
   `saved_searches`, `parent_id`, versions), outside the catalog dump. A prompt is unique by its text
   with case and spacing folded. Search is `catalog/prompt_query.py`: words must all appear in the
   prompt, label, project or a tag; `tag:`, `project:`, `label:`, `-tag:`, `-project:`, quoted phrases,
@@ -90,12 +90,12 @@ written for from pictures; a video pipeline without one takes words written for 
 `web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, motion (one clip prompt, not
 added to the batch), edit, export, save),
 `prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
-remove, collections, copy from another game), `refine.py`, `describe.py`, `games.py` (another game's
-prompts).
+remove, collections), `refine.py`, `describe.py`, `games.py` (another game's prompts, and
+`POST /prompt-library/copy`, copy from another game).
 
 ## Code map
 - `static/stages/prompts.js`, `own_prompts.js`, `describe_dialog.js`, `clip_sources.js`,
-  `prompt_library.js`, `prompt_song.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat}.js`; `static/state/{refine,
+  `prompt_library.js`, `prompt_song.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat,prompt_row}.js`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
 - `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
   refine_runner,describe_service,llm_service,prompt_chat}.py`, `catalog/db/prompts.py`,

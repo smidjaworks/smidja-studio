@@ -6,8 +6,8 @@ whose they are, the footage folders it reads. What holds for every game (ComfyUI
 programs, the look, the log) stays in the title bar's settings.
 
 ## What the person sees
-- A **place** at the foot of the rail, apart from the making places (*game*, `panels/places.js`,
-  `foot: true`), route `#/game`, the tab in `?tab=` (`disk` is the default; the old `#/disk` lands
+- A **place** at the foot of the rail, apart from the making places (*game*, an item of
+  `lib/nav.json` with `"group": "foot"`), route `#/game`, the tab in `?tab=` (`disk` is the default; the old `#/disk` lands
   here). `panels/game.js`: a `PageHead` and `Tabs`.
 - **disk**: the [disk](disk.md) table and prune.
 - **pipelines** (`shared/pipelines_table.js`, canvas 2026-10-24 4A): one table, a row per preset:

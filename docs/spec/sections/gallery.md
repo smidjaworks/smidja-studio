@@ -3,7 +3,7 @@
 ## Purpose
 Cull what generate made: keep the renders worth saving, star and tag it, compare variants, group by
 look, and hand the keepers on. **Kept** means "save it to the library"; a **star** is "I like this",
-a separate mark. The **library** is the place of every image ever kept, across projects. From here
+a separate mark. The **library** is the place of every image ever kept in the open game. From here
 the work leaves for the build half (build sprites) or the catalog (make character).
 
 ## Gallery (a project step)
@@ -108,7 +108,7 @@ bulk bar work on what is loaded.
 A tile's caption says what the image is (its size when known, else its seed, frames or kind) and
 the date; the project is in the tooltip and the drawer. Remove is the last line of the tile's ⋯
 menu, an entry whose file is missing included (its *open in* is not drawn). The tile size is remembered for the whole
-workbench (`library.tiles`, global), since the library belongs to no project.
+workbench (`library.tiles`, global), not per game.
 
 ## Item history (lineage)
 Each render, library entry and frame set records what it was made from (`lineage.py`, rows of the
@@ -121,7 +121,7 @@ it was used. `GET /lineage.json`.
 - Kept ids live on the project's studio (`ReviewStage.kept`), so a reload shows them; marks (star,
   tags) are on the renders. The library is two tables in the open game's `catalog.sqlite3`,
   `library_entries` and `library_tags` (`services/gallery_service.py` over
-  `catalog/repository/library.py`; see [catalog](../catalog.md#library-revision-0010)). The gallery
+  `catalog/repository/library.py`; see [catalog](../catalog.md#library-revisions-0010-0011)). The gallery
   stays in its project's folder; the library is the game's, kept with its catalog.
   Whether a file still exists is checked per read, never stored: on the page answered, and on every
   entry for the missing count and `missing:yes`. The `library.json` of earlier versions is no longer
