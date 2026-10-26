@@ -34,6 +34,7 @@ from contextlib import AbstractContextManager as ContextManager, nullcontext
 from pathlib import Path
 
 from comfy_batch import Unreachable
+from sprite_workbench.web.errors import Invalid
 
 from .. import clock
 from ..projectdir import project_file
@@ -193,18 +194,18 @@ class RenderQueue:
     def submit(self, kind: str, body: dict, label: str = "", entry_id: str | None = None) -> dict:
         """Put a render at the end of the line; answers at once with its entry."""
         if kind not in KINDS:
-            raise ValueError(f"kind must be one of {', '.join(KINDS)}")
+            raise Invalid("line.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(KINDS))
         if not isinstance(body, dict):
-            raise ValueError("a render's body must be an object")
+            raise Invalid("line.body_not_object", "a render's body must be an object")
         if entry_id is not None and not (isinstance(entry_id, str) and 0 < len(entry_id) <= MAX_ID):
-            raise ValueError("a render's id must be a short string")
+            raise Invalid("line.bad_id", "a render's id must be a short string")
         with self._lock:
             if self._runner is not None:
                 # Refused now rather than when its turn comes: no prompts, no such workflow.
                 with self.scope(self.tab_of()):
                     self._runner.validate(kind, body)
             if sum(e["state"] == "waiting" for e in self.entries) >= MAX_WAITING:
-                raise ValueError(f"at most {MAX_WAITING} renders can wait")
+                raise Invalid("line.full", "at most {max} renders can wait", max=MAX_WAITING)
             if entry_id is not None:
                 same = next((e for e in self.entries if e["id"] == entry_id), None)
                 if same is not None and same["state"] not in ENDED:
@@ -314,7 +315,7 @@ class RenderQueue:
         with self._lock:
             entry = self._find(entry_id)
             if entry["state"] == "running":
-                raise ValueError("that render is running; stop it first")
+                raise Invalid("line.running", "that render is running; stop it first")
             if entry["state"] in ("waiting", "interrupted") and self._board is not None:
                 self._board.mark_stopped(entry_id)
             self.entries = [e for e in self.entries if e["id"] != entry_id]
@@ -328,7 +329,7 @@ class RenderQueue:
         with self._lock:
             entry = self._find(entry_id)
             if entry["state"] != "running":
-                raise ValueError("that render is not running")
+                raise Invalid("line.not_running", "that render is not running")
             return copy.deepcopy(entry)
 
     # ---- the worker -------------------------------------------------------------

@@ -17,7 +17,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from sprite_workbench.web.errors import error_body
+from sprite_workbench.web.errors import Invalid, Missing, error_body
 from workbench_audit import audited_calls
 
 from .. import settings
@@ -389,9 +389,9 @@ class ComfyService:
         A starter is the app's own file and is not changed: import it first.
         """
         if ref.partition(":")[0] == "starter":
-            raise ValueError("a starter's kind cannot be changed; add it to this project or globally first")
+            raise Invalid("pipeline.starter_kind", "a starter's kind cannot be changed; add it to this project or globally first")
         if kind is not None and kind not in KINDS:
-            raise ValueError(f"a kind is one of {', '.join(KINDS)}")
+            raise Invalid("pipeline.kind_unknown", "a kind is one of {allowed}", allowed=", ".join(KINDS))
         path = self.resolve_workflow(ref, project)
         marker = _kind_file(path)
         if kind is None:
@@ -427,7 +427,7 @@ class ComfyService:
             return self._settings.workflow_dir()
         if scope == "starter":
             return STARTER_DIR
-        raise ValueError(f"unknown pipeline scope: {scope}")
+        raise Invalid("pipeline.scope_unknown", "unknown pipeline scope: {scope}", scope=scope)
 
     def resolve_workflow(self, ref: str, project: Path | None = None) -> Path:
         """The path of a preset, refusing anything but a plain file in its folder.
@@ -441,7 +441,7 @@ class ComfyService:
         else:
             scopes, name = ("project", "global"), ref
         if scopes == ("global",) and self._settings.workflow_dir() is None:
-            raise ValueError("no workflow folder set; choose one in settings")
+            raise Invalid("pipeline.no_folder", "no workflow folder set; choose one in settings")
         for each in scopes:
             directory = self._directory(each, project)
             if directory is None:
@@ -453,12 +453,12 @@ class ComfyService:
             if (candidate.parent == directory.resolve() and candidate.suffix.lower() == _WORKFLOW_SUFFIX
                     and candidate.is_file()):
                 return candidate
-        raise ValueError(f"no such workflow: {ref}")
+        raise Invalid("pipeline.missing", "no such workflow: {ref}", ref=ref)
 
     def remove_workflow(self, ref: str, project: Path | None = None) -> None:
         """Delete a project or global preset; the bundled starters stay."""
         if ref.partition(":")[0] == "starter":
-            raise ValueError("the bundled starters cannot be removed")
+            raise Invalid("pipeline.starter_kept", "the bundled starters cannot be removed")
         path = self.resolve_workflow(ref, project)
         path.unlink()
         _kind_file(path).unlink(missing_ok=True)
@@ -476,14 +476,14 @@ class ComfyService:
         from comfy_batch.workflow import load_workflow
 
         if scope not in ("global", "project"):
-            raise ValueError("a preset is imported into the project or globally")
+            raise Invalid("pipeline.import_scope", "a preset is imported into the project or globally")
         if scope == "project" and project is None:
-            raise ValueError("open a project first to import into it")
+            raise Invalid("pipeline.import_no_project", "open a project first to import into it")
         src = Path(src)
         if not src.is_file():
-            raise FileNotFoundError(f"no such file: {src}")
+            raise Missing("pipeline.file_missing", "no such file: {path}", path=src)
         if src.suffix.lower() != _WORKFLOW_SUFFIX:
-            raise ValueError("a preset is a ComfyUI workflow .json file")
+            raise Invalid("pipeline.not_json", "a preset is a ComfyUI workflow .json file")
         load_workflow(src)  # validates the API format, raising ValueError otherwise
 
         directory = self._directory(scope, project)

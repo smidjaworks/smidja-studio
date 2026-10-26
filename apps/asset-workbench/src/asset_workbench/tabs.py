@@ -21,6 +21,7 @@ import threading
 from contextlib import contextmanager
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
 
 from . import clock
@@ -157,7 +158,7 @@ class GenerateTabs:
         """
         with self._lock:
             if len(self._state["tabs"]) >= MAX_OPEN:
-                raise ValueError(f"at most {MAX_OPEN} tabs can be open; close one first")
+                raise Invalid("tab.limit_reached", "at most {max} tabs can be open; close one first", max=MAX_OPEN)
             if copy_of is not None and copy_of not in self._tab_ids(closed=True):
                 raise KeyError(copy_of)
             ids = [int(i) for i in self._tab_ids(closed=True)]
@@ -190,9 +191,9 @@ class GenerateTabs:
             if tab_id not in self._tab_ids():
                 raise KeyError(tab_id)
             if len(self._state["tabs"]) == 1:
-                raise ValueError("the last tab cannot be closed")
+                raise Invalid("tab.last", "the last tab cannot be closed")
             if busy:
-                raise ValueError("this tab's renders are still in the line; stop them first")
+                raise Invalid("tab.rendering", "this tab's renders are still in the line; stop them first")
             at = self._tab_ids().index(tab_id)
             self._state["tabs"] = [t for t in self._state["tabs"] if t["id"] != tab_id]
             self._state["closed"].insert(0, {"id": tab_id, "closed_at": clock.now()})
@@ -211,7 +212,7 @@ class GenerateTabs:
             if tab_id not in [t["id"] for t in self._state["closed"]]:
                 raise KeyError(tab_id)
             if len(self._state["tabs"]) >= MAX_OPEN:
-                raise ValueError(f"at most {MAX_OPEN} tabs can be open; close one first")
+                raise Invalid("tab.limit_reached", "at most {max} tabs can be open; close one first", max=MAX_OPEN)
             self._state["closed"] = [t for t in self._state["closed"] if t["id"] != tab_id]
             self._state["tabs"].append({"id": tab_id})
             self._state["active"] = tab_id

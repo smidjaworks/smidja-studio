@@ -190,6 +190,77 @@ ErrorCode:
     - catalog.link_no_project
     - library.duplicate
     - lineage.no_project
+    - render.size_malformed
+    - render.size_too_small
+    - render.no_settings
+    - render.many_starts
+    - render.prompt_without_start
+    - render.field_invalid
+    - render.body_invalid
+    - render.no_prompts
+    - render.images_per_prompt_too_small
+    - render.nothing_to_retry
+    - render.prompt_gone
+    - render.no_prompt_known
+    - render.prompt_not_listed
+    - render.text_for_one
+    - render.seed_too_high
+    - render.edit_needs_picture
+    - render.edit_nothing_sent
+    - render.no_such_set
+    - render.no_such_frame
+    - render.not_held
+    - generate.unknown_source_node
+    - generate.source_missing
+    - generate.sources_short
+    - render.not_a_picture
+    - render.not_a_clip
+    - source.choose_one
+    - source.unreadable
+    - source.too_large
+    - library.image_gone
+    - source.not_a_picture
+    - source.file_gone
+    - source.label_not_a_picture
+    - source.not_addable
+    - source.not_stored
+    - line.kind_unknown
+    - line.body_not_object
+    - line.bad_id
+    - line.full
+    - line.running
+    - line.not_running
+    - render.missing
+    - line.sweep_too_big
+    - pipeline.starter_kind
+    - pipeline.kind_unknown
+    - pipeline.scope_unknown
+    - pipeline.no_folder
+    - pipeline.missing
+    - pipeline.starter_kept
+    - pipeline.import_scope
+    - pipeline.import_no_project
+    - pipeline.file_missing
+    - pipeline.not_json
+    - tab.limit_reached
+    - tab.last
+    - tab.rendering
+    - sweep.axes
+    - sweep.same_field
+    - sweep.too_big
+    - palette.not_a_colour
+    - palette.slot_unused
+    - palette.no_slot
+    - palette.slot_off
+    - motion.no_prompt
+    - motion.prompt_too_long
+    - motion.note_too_long
+    - motion.rules_too_long
+    - motion.no_answer
+    - source.folder_missing
+    - source.game_folder
+    - project.none_open
+    - frameset.none_open
 
 SubError:
   type: object

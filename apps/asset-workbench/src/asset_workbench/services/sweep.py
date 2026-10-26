@@ -15,6 +15,7 @@ import itertools
 import uuid
 
 from pydantic import BaseModel, Field
+from sprite_workbench.web.errors import Invalid
 
 MAX_CELLS = 48
 MAX_AXES = 2
@@ -35,14 +36,14 @@ def cells(body: dict, axes: list[SweepAxis]) -> list[tuple[dict, str]]:
     """The queue bodies of a sweep, each with its label: one per combination of the axes' values,
     the first axis varying slowest. ``body`` is a queue body (workflow, size, overrides, ...)."""
     if not 1 <= len(axes) <= MAX_AXES:
-        raise ValueError(f"a sweep has one or two axes, not {len(axes)}")
+        raise Invalid("sweep.axes", "a sweep has one or two axes, not {count}", count=len(axes))
     if len({(a.node, a.widget) for a in axes}) != len(axes):
-        raise ValueError("a sweep cannot vary the same field twice")
+        raise Invalid("sweep.same_field", "a sweep cannot vary the same field twice")
     total = 1
     for axis in axes:
         total *= len(set(axis.values))
     if total > MAX_CELLS:
-        raise ValueError(f"a sweep makes at most {MAX_CELLS} renders, this one would make {total}")
+        raise Invalid("sweep.too_big", "a sweep makes at most {max} renders, this one would make {count}", max=MAX_CELLS, count=total)
     sweep_id = uuid.uuid4().hex[:8]
     meta = [{"node": a.node, "widget": a.widget, "label": a.label or a.widget} for a in axes]
     combos = list(itertools.product(*[list(dict.fromkeys(a.values)) for a in axes]))
