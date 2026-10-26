@@ -1,6 +1,6 @@
 [project]
 name = "workbench-api"
-version = "0.1.0"
+version = "1.0.0"
 description = "asset-workbench's HTTP API as an OpenAPI schema: the routes its page calls, as they are served"
 readme = "README.md"
 authors = [

@@ -1,6 +1,6 @@
 [project]
 name = "workbench-export"
-version = "0.1.0"
+version = "1.0.0"
 description = "Writing exports out of a workbench: names, a game folder that keeps what was edited there, bundles and manifests"
 readme = "README.md"
 authors = [

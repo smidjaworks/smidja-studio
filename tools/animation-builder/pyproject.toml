@@ -1,6 +1,6 @@
 [project]
 name = "animation-builder"
-version = "0.1.0"
+version = "1.0.0"
 description = "Build a GIF, APNG or animated WebP from a folder of frames"
 readme = "README.md"
 authors = [
