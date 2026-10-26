@@ -15,7 +15,7 @@ import { clock, useJob, useProgress } from "../../state/progress.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
 import { ChipGroup } from "../../ui/chip.js";
-import { FolderBrowser, useFolder } from "../../shared/folder_browser.js";
+import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { ProgressBar } from "../../shared/jobpanel.js";
 import { useAction } from "../../ui/action.js";
@@ -127,7 +127,7 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
                 options=${SOURCES.map((s) => [s.id, s.label])} />
               <span class="hint">${kind.hint}</span>
             </div>
-            <${FolderBrowser} folder=${folder} className="import-list" chosen=${chosen} onFile=${setChosen}
+            <${FolderField} folder=${folder} open className="import-list" chosen=${chosen} onFile=${setChosen}
               empty=${source === "video" ? "no videos or subfolders here" : "no subfolders here"} />
           `}
         </div>

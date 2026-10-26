@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { IconFolder } from "../ui/icons.js";
-import { FolderBrowser, useFolder } from "../shared/folder_browser.js";
+import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
 import { t } from "../lib/i18n.js";
 
@@ -30,7 +30,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
     <${DialogHeader} title=${t("open a project")} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body handoff open-dialog">
       <div class="handoff-main">
-        <${FolderBrowser} folder=${folder}
+        <${FolderField} folder=${folder} open
           badge=${(entry) => entry.project && html`<span class="badge info" title=${t("the workbench has worked in this folder")}>${t("project")}</span>`} />
       </div>
 

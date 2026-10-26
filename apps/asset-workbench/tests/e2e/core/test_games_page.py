@@ -74,10 +74,13 @@ def test_the_tab_menu_opens_the_sources_and_a_folder_added_there_is_a_set(workbe
     dialog = page.get_by_role("dialog", name=re.compile("sources$"))
     expect(dialog.locator(".src-row")).to_have_count(1)
     dialog.get_by_role("button", name="+ add a folder…").click()
-    dialog.get_by_label("path", exact=True).fill(str(footage))
-    dialog.get_by_label("path", exact=True).press("Enter")
-    expect(dialog.locator(".open-path")).to_have_text(str(footage))
-    dialog.get_by_role("button", name="add this folder").click()
+    field = dialog.get_by_label("footage folder", exact=True)
+    field.fill(str(footage))
+    field.press("Enter")
+    expect(field).to_have_value(str(footage))
+    # One foot: while a folder is chosen it is cancel and add this folder, not close (board 2 A).
+    expect(dialog.locator(".dialog-footer").get_by_role("button", name="close")).to_have_count(0)
+    dialog.locator(".dialog-footer").get_by_role("button", name="add this folder").click()
 
     expect(dialog.locator(".src-row")).to_have_count(2)
     expect(dialog.locator(".src-row").nth(1)).to_contain_text("sleeping")

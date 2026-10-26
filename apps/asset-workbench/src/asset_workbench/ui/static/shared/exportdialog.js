@@ -9,13 +9,11 @@ import { OptionCards } from "../ui/options.js";
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { useBanner } from "../ui/banner.js";
-import { IconArrowUp, IconFolder } from "../ui/icons.js";
-import { NumberField, Segmented, TextField } from "../ui/components.js";
-import * as api from "../lib/api.js";
+import { NumberField, Segmented } from "../ui/components.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
 import { plural } from "../lib/format.js";
+import { FolderField, useFolder } from "./folder_browser.js";
 
 const WAYS = [
   { id: "zip", title: "Download a zip", body: "The images and a manifest.json with prompt, seed, star and tags." },
@@ -45,50 +43,10 @@ function ContactFields({ knobs, onChange }) {
 // `whose` names the copy kept ("Godot's", "the game's"). The level and the game export ask the same.
 export const conflictChoices = (whose) => [["keep", `keep ${whose}`], ["replace", "replace"]];
 
-// A folder chooser inside the dialog: the path to type, and a list to walk.
-// `label` and `hint` say what the folder is for; the defaults are the image export's.
-export function FolderField({
-  value, onChange, label = "folder",
-  hint = "A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing.",
-}) {
-  const showBanner = useBanner();
-  const [open, setOpen] = useState(false);
-  const [parent, setParent] = useState(null);
-  const [entries, setEntries] = useState([]);
-
-  const browse = (target) =>
-    api.browse(target || undefined, "folder")
-      .then((payload) => {
-        onChange(payload.path || "");
-        setParent(payload.parent);
-        setEntries(payload.entries);
-      })
-      .catch((e) => showBanner.error(e));
-
-  return html`<div class="exp-folder">
-    <label class="field"><span>${label}</span>
-      <div class="browse-bar">
-        <${TextField} bare value=${value} placeholder="paste a path, or browse"
-          onInput=${(e) => onChange(e.currentTarget.value)} />
-        <button type="button" class="btn tonal" aria-expanded=${open}
-          onClick=${() => { if (!open) browse(value || undefined); setOpen(!open); }}>browse…</button>
-      </div></label>
-    ${open && html`<div class="exp-browse">
-      <button type="button" class="btn text small" disabled=${parent == null} onClick=${() => browse(parent)}>
-        <${IconArrowUp} size="sm" /> up</button>
-      <ul class="browse-list">
-        ${entries.map((entry) => html`<li key=${entry.path}><button type="button" onClick=${() => browse(entry.path)}>
-          <${IconFolder} size="md" /> ${entry.name}</button></li>`)}
-      </ul>
-      ${entries.length === 0 && html`<p class="hint">no subfolders here</p>`}
-    </div>`}
-    <span class="hint">${hint}</span>
-  </div>`;
-}
-
 export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onContact }) {
   const [chosenWay, setWay] = usePref("export.way", "zip", { valid: (w) => WAYS.some(({ id }) => id === w) });
   const [folder, setFolder] = useState("");
+  const where = useFolder("folder", { value: folder, onChange: setFolder });
   const { busy, run } = useAction();
   const [contact, setContact] = usePref("export.contact", { columns: 4, tile: 256, caption: "prompt" },
     { valid: (c) => c && typeof c === "object" && "columns" in c && "tile" in c && "caption" in c });
@@ -109,7 +67,8 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
       <${DialogHeader} title=${`export ${plural(count, "image")}`} disabled=${busy} onClose=${onClose} />
       <div class="dialog-body exp-body">
         <${OptionCards} label="how to export" options=${ways} value=${way} onChange=${setWay} />
-        ${way === "folder" && html`<${FolderField} value=${folder} onChange=${setFolder} />`}
+        ${way === "folder" && html`<${FolderField} folder=${where} label="folder"
+          hint="A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing." />`}
         ${way === "contact" && html`<${ContactFields} knobs=${contact} onChange=${setContact} />`}
       </div>
       <div class="dialog-footer">
