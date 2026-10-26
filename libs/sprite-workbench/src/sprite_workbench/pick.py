@@ -40,6 +40,7 @@ from frame_picker.unique import (
 
 from .outputs import drop_stale, images_in
 from .positions import at
+from .refusals import Exists, Invalid
 from .size import DEFAULT_FLAG, Measure, measure
 from .thumbs import flatten_over_white, jpeg_thumbnail
 
@@ -132,7 +133,7 @@ class PickStage:
     @staticmethod
     def _check_pick(pick: str) -> None:
         if pick not in PICKS:
-            raise ValueError(f"pick must be one of {', '.join(PICKS)}")
+            raise Invalid("pick.method_unknown", "pick must be one of {allowed}", allowed=", ".join(PICKS))
 
     def _apply(
         self,
@@ -296,7 +297,7 @@ class PickStage:
             if isinstance(index, bool) or not isinstance(index, int):
                 raise TypeError(f"no frame {index!r}")
             if not 0 <= index < len(self.stats):
-                raise ValueError(f"no frame {index}")
+                raise Invalid("pick.no_frame", "no frame {frame}", frame=index)
             chosen.append(index)
 
         picks = []
@@ -315,7 +316,7 @@ class PickStage:
             }
 
         if not force and output.is_dir() and any(output.iterdir()):
-            raise FileExistsError(f"{output} is not empty; save with overwrite on to replace it")
+            raise Exists("save.not_empty", "{path} is not empty; save with overwrite on to replace it", path=output)
         earlier = images_in(output)
 
         manifest = write_selected(

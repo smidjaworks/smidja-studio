@@ -55,7 +55,7 @@ def test_every_refusal_is_a_known_code_with_the_params_its_message_uses():
     for where, kind, code, message, names in _calls():
         if not (isinstance(code, ast.Constant) and isinstance(code.value, str)):
             # Only the shape's own modules pass a code along; anywhere else it is spelled out.
-            if Path(where.split(":")[0]).parts[-2:] != ("web", "errors.py"):
+            if Path(where.split(":")[0]).parts[-2:] not in (("web", "errors.py"), ("sprite_workbench", "refusals.py")):
                 problems.append(f"{where}: {kind}'s code is not a literal")
             continue
         if code.value not in CODES:

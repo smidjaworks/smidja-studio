@@ -19,6 +19,8 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageChops
 
+from .refusals import Invalid
+
 
 @dataclass(frozen=True)
 class LayerKind:
@@ -69,7 +71,7 @@ def kind(name: str) -> LayerKind:
     try:
         return KINDS[name]
     except KeyError:
-        raise ValueError(f"layer kind must be one of {', '.join(KINDS)}, not {name!r}") from None
+        raise Invalid("edit.layer_kind_unknown", "layer kind must be one of {allowed}, not {value!r}", allowed=", ".join(KINDS), value=name) from None
 
 
 def fold(source: Image.Image, layers: tuple[Layer, ...]) -> Image.Image:

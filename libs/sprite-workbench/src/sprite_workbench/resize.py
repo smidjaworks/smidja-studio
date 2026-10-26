@@ -30,6 +30,8 @@ from dataclasses import dataclass
 from PIL import Image
 from sprite_packer.pixelsnap import detect_pixel_size, snap
 
+from .refusals import Invalid
+
 FITS = ("pad", "crop", "stretch")
 ANCHORS = ("centre", "feet")
 RESAMPLES = ("snap", "nearest", "smooth")
@@ -65,13 +67,13 @@ class ResizeSettings:
 
 def _side(raw: object, name: str) -> int:
     if isinstance(raw, bool) or not isinstance(raw, (int, str)):
-        raise ValueError(f"{name} must be a whole number of pixels")
+        raise Invalid("resize.not_whole", "{field} must be a whole number of pixels", field=name)
     try:
         value = int(raw)
     except ValueError:
-        raise ValueError(f"{name} must be a whole number of pixels, not {raw!r}") from None
+        raise Invalid("resize.not_whole_value", "{field} must be a whole number of pixels, not {value!r}", field=name, value=raw) from None
     if not 1 <= value <= MAX_SIZE:
-        raise ValueError(f"{name} must be between 1 and {MAX_SIZE}, not {value}")
+        raise Invalid("resize.out_of_range", "{field} must be between 1 and {max}, not {value}", field=name, max=MAX_SIZE, value=value)
     return value
 
 
@@ -84,16 +86,16 @@ def resize_settings(knobs: dict | None) -> ResizeSettings | None:
     if not knobs:
         return None
     if not isinstance(knobs, dict):
-        raise ValueError("size must be an object")
+        raise Invalid("resize.not_object", "size must be an object")
     fit = knobs.get("fit") or "pad"
     anchor = knobs.get("anchor") or "centre"
     resample = knobs.get("resample") or "snap"
     if fit not in FITS:
-        raise ValueError(f"fit must be one of {', '.join(FITS)}, not {fit!r}")
+        raise Invalid("resize.fit_unknown", "fit must be one of {allowed}, not {value!r}", allowed=", ".join(FITS), value=fit)
     if anchor not in ANCHORS:
-        raise ValueError(f"anchor must be one of {', '.join(ANCHORS)}, not {anchor!r}")
+        raise Invalid("resize.anchor_unknown", "anchor must be one of {allowed}, not {value!r}", allowed=", ".join(ANCHORS), value=anchor)
     if resample not in RESAMPLES:
-        raise ValueError(f"resample must be one of {', '.join(RESAMPLES)}, not {resample!r}")
+        raise Invalid("resize.resample_unknown", "resample must be one of {allowed}, not {value!r}", allowed=", ".join(RESAMPLES), value=resample)
     trim = bool(knobs.get("trim", True))
     if knobs.get("art"):
         # The art's own size is reached by snapping; nothing else gets there.

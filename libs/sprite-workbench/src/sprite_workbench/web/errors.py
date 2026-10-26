@@ -7,7 +7,8 @@ is built from, and the sub-errors (each ``{code, message, field?, params}``; a
 refused body lists every bad field). Everything -- a pydantic refusal, a
 stage's knob complaint, a refused overwrite, a missing route -- is translated
 here, once, rather than route by route. A route or service that wants a code
-of its own raises ``Refusal``; anything else gets its handler's fallback code.
+of its own raises a ``Refusal`` (``..refusals``, re-exported here); anything else gets
+its handler's fallback code.
 """
 
 from __future__ import annotations
@@ -21,17 +22,12 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..chain import NoSheet, StaleStage
+from ..refusals import CODES, Conflict, Exists, Gone, Invalid, Missing, Refusal, error_body, sub_error
 
-
-def sub_error(code: str, message: str, field: str | None = None, params: Mapping[str, Any] | None = None) -> dict:
-    """One entry of an error's ``errors``."""
-    return {"code": code, "message": message, **({"field": field} if field else {}), "params": dict(params or {})}
-
-
-def error_body(code: str, message: str, params: Mapping[str, Any] | None = None,
-               errors: Iterable[Mapping[str, Any]] = ()) -> dict:
-    """The Error object on its own: what an answer's ``error`` field holds too."""
-    return {"code": code, "message": message, "params": dict(params or {}), "errors": [dict(e) for e in errors]}
+# The shape and the refusals live in ..refusals (no web, so a stage can raise them); the app
+# imports them from here, beside the handlers.
+__all__ = ["CODES", "Conflict", "Exists", "Gone", "Invalid", "Missing", "Refusal", "answer", "error_body",
+           "error_of", "install_handlers", "sub_error"]
 
 
 def answer(status: int, code: str, message: str, params: Mapping[str, Any] | None = None,
@@ -43,88 +39,6 @@ def error_of(exc: BaseException, code: str) -> dict:
     """An Error object for an answer's ``error`` field: a Refusal's own, else ``code`` with the
     exception's words."""
     return exc.body() if isinstance(exc, Refusal) else error_body(code, str(exc))
-
-
-def _plain(value: Any) -> Any:
-    """A param as JSON carries it: a path or an enum by its words."""
-    return value if isinstance(value, (str, int, float, bool, type(None), list, dict)) else str(value)
-
-
-class Refusal(Exception):
-    """A no with a code: ``Refusal("board.limit_reached", "a game holds at most {max} boards", status=409, max=8)``.
-
-    The message is formatted from ``params``, so the sentence and the values the
-    page translates from cannot drift apart. Every code is in ``CODES`` with the
-    names of its params (a test reads the raises). Raise one of the kinds below
-    where a builtin was raised, so a caller's ``except ValueError`` still holds."""
-
-    status = 400
-
-    def __init__(self, code: str, message: str, *, status: int | None = None,
-                 errors: Iterable[Mapping[str, Any]] = (), **params: Any):
-        self.code = code
-        self.params = {k: _plain(v) for k, v in params.items()}
-        self.message = message.format(**params) if params else message
-        if status is not None:
-            self.status = status
-        self.errors = [dict(e) for e in errors]
-        super().__init__(self.message)
-
-    def __str__(self) -> str:  # a KeyError's own would quote it
-        return self.message
-
-    def body(self) -> dict:
-        return error_body(self.code, self.message, self.params, self.errors)
-
-
-class Invalid(Refusal, ValueError):
-    """A bad value or something the state does not allow: 400, a ValueError to a caller."""
-
-
-class Missing(Refusal, KeyError):
-    """What was named is not there: 404, a KeyError to a caller."""
-
-    status = 404
-
-
-class Gone(Refusal, FileNotFoundError):
-    """A file or folder that was named is not on disk: 404, a FileNotFoundError to a caller."""
-
-    status = 404
-
-
-class Exists(Refusal, FileExistsError):
-    """It would overwrite or clash with what is there: 409, a FileExistsError to a caller."""
-
-    status = 409
-
-
-class Conflict(Refusal):
-    """Nothing is wrong with what was asked, only not now (no project open, already running): 409."""
-
-    status = 409
-
-
-# Every code a failure can carry, with the names of the params its message is built from. The
-# fallbacks are the handlers' own; a stage's refusals follow. The app adds its own to these
-# (asset_workbench.web.errors.CODES), and the schema's ErrorCode names the same.
-CODES: dict[str, tuple[str, ...]] = {
-    "bad_request": (),
-    "validation.missing": ("field",),
-    "validation.invalid": (),
-    "validation.json": (),
-    "validation.not_object": (),
-    "forbidden": (),
-    "not_found": (),
-    "no_route": ("path",),
-    "no_frame": (),
-    "conflict": (),
-    "conflict.exists": (),
-    "conflict.stale": (),
-    "conflict.no_sheet": (),
-    "disk": (),
-    "internal": ("type",),
-}
 
 
 def _field(loc: Sequence) -> str:

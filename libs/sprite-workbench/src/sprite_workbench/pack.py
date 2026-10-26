@@ -34,6 +34,7 @@ from sprite_packer import (
 from sprite_packer.layout import DEFAULT_MAX_WIDTH
 
 from . import anchors as anchor_marks
+from .refusals import Exists, Invalid
 from .size import DEFAULT_FLAG, Measure, measure, median_height
 
 # The preview is a picture to look at, not pixels to ship, so it never needs
@@ -57,10 +58,10 @@ def parse_cell(value: str) -> tuple[int, int]:
     """
     match = _CELL.match(value.strip())
     if not match:
-        raise ValueError(f"cell must look like 64x64, not {value!r}")
+        raise Invalid("pack.cell_malformed", "cell must look like 64x64, not {value!r}", value=value)
     width, height = int(match.group(1)), int(match.group(2))
     if width < 1 or height < 1:
-        raise ValueError("cell must be at least 1x1")
+        raise Invalid("pack.cell_too_small", "cell must be at least 1x1")
     return width, height
 
 
@@ -79,17 +80,17 @@ def parse_color(value: str) -> tuple[int, int, int, int] | None:
         try:
             parts = [int(p) for p in value.split(",")]
         except ValueError:
-            raise ValueError(f"not a colour: {value!r}") from None
+            raise Invalid("pack.not_a_colour", "not a colour: {value!r}", value=value) from None
         if len(parts) == 3:
             parts.append(255)
         if len(parts) != 4 or not all(0 <= p <= 255 for p in parts):
-            raise ValueError(f"not a colour: {value!r}")
+            raise Invalid("pack.not_a_colour", "not a colour: {value!r}", value=value)
         return tuple(parts)  # type: ignore[return-value]
 
     try:
         return ImageColor.getcolor(value, "RGBA")  # type: ignore[return-value]
     except ValueError:
-        raise ValueError(f"not a colour: {value!r}") from None
+        raise Invalid("pack.not_a_colour", "not a colour: {value!r}", value=value) from None
 
 
 def _whole(value: object, name: str, *, minimum: int) -> int:
@@ -98,10 +99,10 @@ def _whole(value: object, name: str, *, minimum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"{name} must be a number")
     if value != int(value):
-        raise ValueError(f"{name} must be a whole number")
+        raise Invalid("pack.not_whole", "{field} must be a whole number", field=name)
     number = int(value)
     if number < minimum:
-        raise ValueError(f"{name} must be >= {minimum}")
+        raise Invalid("pack.below_minimum", "{field} must be >= {min}", field=name, min=minimum)
     return number
 
 
@@ -139,7 +140,7 @@ def _exports(knobs: dict) -> tuple[str, ...]:
         raise TypeError("exports must be a list of engine names")
     for engine in chosen:
         if engine not in ENGINES:
-            raise ValueError(f"exports must be among {', '.join(ENGINES)}, not {engine!r}")
+            raise Invalid("pack.engine_unknown", "exports must be among {allowed}, not {value!r}", allowed=", ".join(ENGINES), value=engine)
     return tuple(dict.fromkeys(chosen))
 
 
@@ -157,7 +158,7 @@ def _colors(knobs: dict) -> int | None:
         return None
     number = _whole(knobs["colors"], "colors", minimum=1)
     if number > 256:
-        raise ValueError("colors must be 256 or fewer")
+        raise Invalid("pack.colors_too_many", "colors must be {max} or fewer", max=256)
     return number
 
 
@@ -165,7 +166,7 @@ def pack_settings(knobs: dict) -> PackSettings:
     """Turn the page's knobs into packer arguments, or raise why not."""
     mode = str(knobs.get("mode") or "grid")
     if mode not in MODES:
-        raise ValueError(f"mode must be one of {', '.join(MODES)}")
+        raise Invalid("pack.mode_unknown", "mode must be one of {allowed}", allowed=", ".join(MODES))
 
     cell = parse_cell(str(knobs["cell"])) if knobs.get("cell") else None
     return PackSettings(
@@ -257,7 +258,7 @@ class PackStage:
         if not settings.frame_data:
             return None
         if settings.pixel_size is not None or settings.colors:
-            raise ValueError("frame data sits on the frames as they are; turn pixel snap off to write it")
+            raise Invalid("pack.data_with_snap", "frame data sits on the frames as they are; turn pixel snap off to write it")
         frames = [(source.path.stem, source.source_size) for source in self.sources(trim=False)]
         return anchor_marks.frame_data(anchor_marks.read(self.folder), frames)
 
@@ -313,7 +314,7 @@ class PackStage:
         """
         settings = pack_settings(knobs)
         if not self.paths:
-            raise ValueError("there are no frames to preview")
+            raise Invalid("pack.nothing_to_preview", "there are no frames to preview")
         index = max(0, min(int(index), len(self.paths) - 1))
         before = self.sources(trim=False)[index].image
         after = self.sources(trim=False, snap=settings.snap_key)[index].image
@@ -347,9 +348,7 @@ class PackStage:
         if not force:
             for path in [output, *(export_path(output, e) for e in settings.exports)]:
                 if path.exists():
-                    raise FileExistsError(
-                        f"{path} already exists; save with overwrite on to replace it"
-                    )
+                    raise Exists("save.exists", "{path} already exists; save with overwrite on to replace it", path=path)
         if animations is None:
             kept, changed = kept_animations(output.with_suffix(".json"), len(self.paths))
         else:

@@ -27,6 +27,7 @@ import re
 from pathlib import Path
 
 from .atomic import write_json
+from .refusals import Invalid
 
 FILE = "anchors.json"
 VERSION = 1
@@ -74,27 +75,27 @@ def write(folder: str | Path, document: dict) -> bool:
 
 def _whole(value: object, what: str) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value != int(value):
-        raise ValueError(f"{what} must be a whole number")
+        raise Invalid("anchors.not_whole", "{field} must be a whole number", field=what)
     return int(value)
 
 
 def _pair(value: object, what: str, size: tuple[int, int]) -> list[int]:
     if not isinstance(value, (list, tuple)) or len(value) != 2:
-        raise ValueError(f"{what} must be [x, y]")
+        raise Invalid("anchors.point_malformed", "{field} must be [x, y]", field=what)
     x, y = _whole(value[0], what), _whole(value[1], what)
     if not (0 <= x <= size[0] and 0 <= y <= size[1]):
-        raise ValueError(f"{what} {x}, {y} is outside the {size[0]}×{size[1]} frame")
+        raise Invalid("anchors.point_outside", "{field} {x}, {y} is outside the {width}×{height} frame", field=what, x=x, y=y, width=size[0], height=size[1])
     return [x, y]
 
 
 def _box(value: object, what: str, size: tuple[int, int]) -> list[int]:
     if not isinstance(value, (list, tuple)) or len(value) != 4:
-        raise ValueError(f"{what} must be [x, y, w, h]")
+        raise Invalid("anchors.box_malformed", "{field} must be [x, y, w, h]", field=what)
     x, y, w, h = (_whole(v, what) for v in value)
     if w < 1 or h < 1:
-        raise ValueError(f"{what} must be at least 1×1")
+        raise Invalid("anchors.box_too_small", "{field} must be at least 1×1", field=what)
     if x < 0 or y < 0 or x + w > size[0] or y + h > size[1]:
-        raise ValueError(f"{what} {x}, {y}, {w}, {h} is outside the {size[0]}×{size[1]} frame")
+        raise Invalid("anchors.box_outside", "{field} {x}, {y}, {w}, {h} is outside the {width}×{height} frame", field=what, x=x, y=y, w=w, h=h, width=size[0], height=size[1])
     return [x, y, w, h]
 
 
@@ -129,19 +130,19 @@ def _crosses(corners: list[list[int]]) -> bool:
 
 def _polygon(value: object, what: str, size: tuple[int, int]) -> list[list[int]]:
     if not isinstance(value, (list, tuple)) or not 3 <= len(value) <= MAX_VERTICES:
-        raise ValueError(f"{what} must have 3 to {MAX_VERTICES} corners")
+        raise Invalid("anchors.shape_corners", "{field} must have 3 to {max} corners", field=what, max=MAX_VERTICES)
     corners = [_pair(v, f"{what} corner", size) for v in value]
     if any(a == b for a, b in zip(corners, corners[1:] + corners[:1])):
-        raise ValueError(f"{what} has two corners in the same place")
+        raise Invalid("anchors.shape_doubled", "{field} has two corners in the same place", field=what)
     turns = []
     for i, (ax, ay) in enumerate(corners):
         bx, by = corners[(i + 1) % len(corners)]
         cx, cy = corners[(i + 2) % len(corners)]
         turns.append((bx - ax) * (cy - by) - (by - ay) * (cx - bx))
     if all(t == 0 for t in turns):
-        raise ValueError(f"{what} has no area")
+        raise Invalid("anchors.shape_flat", "{field} has no area", field=what)
     if _crosses(corners):
-        raise ValueError(f"{what} crosses itself")
+        raise Invalid("anchors.shape_crossed", "{field} crosses itself", field=what)
     return corners
 
 
@@ -150,13 +151,13 @@ def _shape(value: object, what: str, size: tuple[int, int]) -> list[int] | dict:
     if isinstance(value, (list, tuple)):
         return _box(value, what, size)
     if not isinstance(value, dict):
-        raise ValueError(f"{what} must be [x, y, w, h] or a shape")
+        raise Invalid("anchors.area_malformed", "{field} must be [x, y, w, h] or a shape", field=what)
     shape = value.get("shape")
     if shape in BOX_SHAPES:
         return {"shape": shape, "box": _box(value.get("box"), what, size)}
     if shape == "polygon":
         return {"shape": shape, "points": _polygon(value.get("points"), what, size)}
-    raise ValueError(f"{what} has an unknown shape {shape!r}")
+    raise Invalid("anchors.shape_unknown", "{field} has an unknown shape {shape!r}", field=what, shape=shape)
 
 
 def clean(raw: object, sizes: dict[str, tuple[int, int]]) -> dict:
@@ -169,23 +170,23 @@ def clean(raw: object, sizes: dict[str, tuple[int, int]]) -> dict:
     if raw is None:
         return empty()
     if not isinstance(raw, dict):
-        raise ValueError("anchors must be an object")
+        raise Invalid("edit.anchors_not_object", "anchors must be an object")
     names = raw.get("points") or []
     if not isinstance(names, list) or len(names) > MAX_POINTS:
-        raise ValueError(f"points must be a list of at most {MAX_POINTS} names")
+        raise Invalid("anchors.too_many_points", "points must be a list of at most {max} names", max=MAX_POINTS)
     points = []
     for name in names:
         name = str(name).strip().lower()
         if not _POINT.match(name):
-            raise ValueError(f"point name {name!r} must be lowercase letters, digits, - or _, starting with a letter")
+            raise Invalid("anchors.bad_point_name", "point name {name!r} must be lowercase letters, digits, - or _, starting with a letter", name=name)
         if name not in points:
             points.append(name)
     frames: dict[str, dict] = {}
     for stem, entry in (raw.get("frames") or {}).items():
         if stem not in sizes:
-            raise ValueError(f"no frame {stem} to put anchors on")
+            raise Invalid("edit.anchors_no_frame", "no frame {frame} to put anchors on", frame=stem)
         if not isinstance(entry, dict):
-            raise ValueError(f"anchors for {stem} must be an object")
+            raise Invalid("anchors.frame_not_object", "anchors for {frame} must be an object", frame=stem)
         size = sizes[stem]
         kept: dict = {}
         if entry.get("pivot") is not None:
@@ -195,11 +196,11 @@ def clean(raw: object, sizes: dict[str, tuple[int, int]]) -> dict:
                 kept[kind] = _shape(entry[kind], f"{stem} {kind}", size)
         placed = entry.get("points") or {}
         if not isinstance(placed, dict):
-            raise ValueError(f"points of {stem} must be an object")
+            raise Invalid("anchors.points_not_object", "points of {frame} must be an object", frame=stem)
         found = {}
         for name, at in placed.items():
             if name not in points:
-                raise ValueError(f"{stem} has a point {name!r} the set does not list")
+                raise Invalid("anchors.point_unlisted", "{frame} has a point {name!r} the set does not list", frame=stem, name=name)
             found[name] = _pair(at, f"{stem} {name}", size)
         if found:
             kept["points"] = found
