@@ -76,6 +76,13 @@ export default {
   // ---- audit, board, browse ---------------------------------------------------
   "audit.level_unknown": "level musí být jedno z: {allowed}",
   "audit.source_unknown": "source musí být z: {allowed}",
+  "board.export.format": "nástěnka se exportuje jako {allowed}",
+  "board.import.newer": "tu nástěnku exportoval novější workbench",
+  "board.import.no_board": "ten zip nemá board.json; nejdřív nástěnku exportujte jako zip nástěnky",
+  "board.import.not_zip": "to není zip; nástěnka se vrací ze svého zipu nástěnky",
+  "board.import.too_large": "ten zip je na vrácení příliš velký",
+  "board.import.too_many": "ten zip obsahuje víc, než nástěnka pojme",
+  "board.import.unreadable": "board.json ze zipu nejde přečíst",
   "board.last": "poslední nástěnku nelze odstranit",
   "board.limit_reached": "hra má nejvýš {max} nástěnek; nejdřív jednu odstraňte",
   "board.missing": "nástěnka {id} není",
