@@ -12,6 +12,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid
+
 
 from .. import frameset, lineage
 from ..projectdir import project_file
@@ -41,7 +43,7 @@ class LineageService:
         if kind != "library" and not project:
             studio = self._registry.active()
             if studio is None:
-                raise ValueError("open a project, or say which project the item is in")
+                raise Invalid("lineage.no_project", "open a project, or say which project the item is in")
             project = str(studio.folder)
         return lineage.ref(kind, project, item_id)
 

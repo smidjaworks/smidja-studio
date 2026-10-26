@@ -8,6 +8,8 @@ library when the person asks.
 
 from __future__ import annotations
 
+from sprite_workbench.web.errors import Invalid
+
 from ..marks import MAX_TAGS, clean_tags
 
 TEXT_FIELDS = ("prompt", "label", "project")
@@ -21,28 +23,28 @@ def checked(data: dict) -> dict:
     """A rule as it is stored, or ``ValueError`` saying what is wrong with it."""
     field = str(data.get("field") or "")
     if field not in OPS:
-        raise ValueError(f"a rule's field must be one of {', '.join(OPS)}")
+        raise Invalid("tag_rule.field_unknown", "a rule's field must be one of {allowed}", allowed=", ".join(OPS))
     value = " ".join(str(data.get("value") if data.get("value") is not None else "").split())
     if not value:
-        raise ValueError("a rule needs a value to look for")
+        raise Invalid("tag_rule.no_value", "a rule needs a value to look for")
     if len(value) > MAX_VALUE:
-        raise ValueError(f"a rule's value can be at most {MAX_VALUE} characters")
+        raise Invalid("tag_rule.value_too_long", "a rule's value can be at most {max} characters", max=MAX_VALUE)
     if field in TEXT_FIELDS:
         value = value.lower()
     elif field == "kind":
         value = value.lower()
         if value not in KINDS:
-            raise ValueError(f"kind must be one of {', '.join(KINDS)}")
+            raise Invalid("tag_rule.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(KINDS))
     else:
         try:
             value = str(int(value))
         except ValueError:
-            raise ValueError("size must be a whole number of pixels") from None
+            raise Invalid("tag_rule.size_not_whole", "size must be a whole number of pixels") from None
         if int(value) < 1:
-            raise ValueError("size must be at least 1 pixel")
+            raise Invalid("tag_rule.size_too_small", "size must be at least 1 pixel")
     tags = clean_tags([data.get("tag")])
     if not tags:
-        raise ValueError("a rule needs a tag to put")
+        raise Invalid("tag_rule.no_tag", "a rule needs a tag to put")
     return {"field": field, "op": OPS[field], "value": value, "tag": tags[0]}
 
 

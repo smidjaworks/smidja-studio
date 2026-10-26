@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from sprite_workbench.web.errors import Exists, Invalid, Missing
+
 from ..catalog import coverage, seed
 from ..exports import handoff
 from ..catalog.repository import CatalogRepository
@@ -100,11 +102,11 @@ class CatalogService:
     def export(self, title: str, fmt: str, group: str, include: str, scope: str) -> tuple[str, str]:
         """The hand-off as (text, file extension)."""
         if fmt not in ("md", "csv"):
-            raise ValueError("format is md or csv")
+            raise Invalid("catalog.export.format_unknown", "format is md or csv")
         if group not in ("character", "area", "none"):
-            raise ValueError("group is character, area or none")
+            raise Invalid("catalog.export.group_unknown", "group is character, area or none")
         if include not in ("gaps", "all"):
-            raise ValueError("include is gaps or all")
+            raise Invalid("catalog.export.include_unknown", "include is gaps or all")
         data = self.snapshot()
         listing = coverage.listing(data, scope, include_done=include == "all")
         if fmt == "csv":
@@ -123,7 +125,7 @@ class CatalogService:
     def restore(self, document: dict, *, overwrite: bool = False) -> None:
         """Replace the catalog with a dump. Refused while there is anything to lose, unless told to."""
         if not overwrite and self.has_content():
-            raise FileExistsError("the catalog already has content; replace it only when asked to")
+            raise Exists("catalog.has_content", "the catalog already has content; replace it only when asked to")
         self._writer.restore(document)
 
     # ---- writes: what the page saves and removes ------------------------------------------
@@ -209,7 +211,7 @@ class CatalogService:
 
     def level(self, area_id: str) -> dict:
         def missing():
-            raise KeyError("no such area")
+            raise Missing("catalog.area_missing", "no such area")
         return self._read(lambda repo: repo.level(area_id), missing)
 
     def save_level(self, data: dict) -> dict:

@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from sprite_workbench.web.errors import Invalid
+
 from . import vocab
 
 
@@ -201,7 +203,7 @@ def _in_scope(item: dict, scope: str) -> bool:
         return item["kind"] == "background" and item["owner_id"] == ident
     if kind == "assets":
         return item["kind"] in ("asset", "asset_animation")
-    raise ValueError("scope is project, character:<id>, area:<id> or assets")
+    raise Invalid("coverage.scope_unknown", "scope is project, character:<id>, area:<id> or assets")
 
 
 def listing(
@@ -210,10 +212,10 @@ def listing(
 ) -> dict:
     """Work items in scope, the ones that block you first: must before nice, then missing before planned."""
     if priority is not None and priority not in vocab.PRIORITIES:
-        raise ValueError(f"priority must be one of {', '.join(vocab.PRIORITIES)}")
+        raise Invalid("coverage.priority_unknown", "priority must be one of {allowed}", allowed=", ".join(vocab.PRIORITIES))
     for status in statuses or ():
         if status not in vocab.STATUSES:
-            raise ValueError(f"status must be one of {', '.join(vocab.STATUSES)}")
+            raise Invalid("coverage.status_unknown", "status must be one of {allowed}", allowed=", ".join(vocab.STATUSES))
     kept = [
         item for item in work_items(data)
         if _in_scope(item, scope)
