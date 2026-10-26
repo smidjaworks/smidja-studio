@@ -59,18 +59,38 @@ ComfyUI's text as a string.
 
 ## Saying no with a code
 
-Raise `sprite_workbench.web.errors.Refusal`, in a route or a service of either
-project:
+Raise one of `sprite_workbench.web.errors`' refusals, in a route or a service of
+either project. Each is also the builtin it replaces, so a caller's
+`except ValueError` and a test's `pytest.raises(KeyError)` still hold, and the
+status stays what that builtin always answered:
+
+| kind       | is also            | status |
+| ---------- | ------------------ | ------ |
+| `Invalid`  | `ValueError`       | 400    |
+| `Missing`  | `KeyError`         | 404    |
+| `Exists`   | `FileExistsError`  | 409    |
+| `Conflict` | (only a `Refusal`) | 409    |
+| `Refusal`  | (the base)         | 400, or `status=` |
 
 ```python
-raise Refusal("board.limit_reached", "a game holds at most {max} boards; remove one first", 409, max=MAX_BOARDS)
+raise Invalid("board.limit_reached", "a game holds at most {max} boards; remove one first", max=MAX_BOARDS)
 ```
 
 The message is formatted from the params, so the English and the values the
 page translates from cannot drift apart. `params` holds every value the
-sentence uses, by name, and nothing else. `error_body(code, message, params)`
-builds the object for an answer's `error` field; `error_of(exc, code)` builds it
-from an exception (a `Refusal`'s own, or `code` with the exception's words).
+sentence uses, by name, and nothing else; a path or an enum is sent as its words.
+`error_body(code, message, params)` builds the object for an answer's `error`
+field; `error_of(exc, code)` builds it from an exception (a `Refusal`'s own, or
+`code` with the exception's words).
+
+Every code is registered, with the names of its params: the fallbacks and the
+stages' in `sprite_workbench.web.errors.CODES`, the app's in
+`asset_workbench.web.errors.CODES` (which takes the stages'). The schema's
+`ErrorCode` enum names the same codes. `tests/core/test_error_codes.py` reads
+every refusal in both projects' source and fails when a code is not a literal,
+is not registered, is given other params than registered, or its message's
+`{placeholders}` differ from its params, and when the schema's enum differs
+from `CODES`. A new code is a line in `CODES` and one in `ErrorCode`.
 
 The tools stay as they are: they know nothing of the app, and their
 exceptions arrive through the fallback codes. A stage that wants a finer code
@@ -85,12 +105,14 @@ error shows `e.message`, so a banner reads as it always has.
 ## Code map
 
 - `libs/sprite-workbench/src/sprite_workbench/web/errors.py`: the shape,
-  `Refusal`, `answer`, `error_body`, `error_of`, the base handlers.
-- `apps/asset-workbench/src/asset_workbench/web/errors.py`: the app's own
-  handlers, installed after the stages'.
+  `Refusal` and its kinds, `CODES` (fallbacks and stages), `answer`,
+  `error_body`, `error_of`, the base handlers.
+- `apps/asset-workbench/src/asset_workbench/web/errors.py`: the app's `CODES`
+  and its own handlers, installed after the stages'.
 - `libs/workbench-core/src/workbench_core/middleware.py`: the 403.
 - `libs/workbench-audit/src/workbench_audit/middleware.py`: records a refused
   request's `message` and `code`.
 - `schemas/workbench-api/schema/components/schemas/common.yaml`: `Error`, `SubError`.
-- Tests: `apps/asset-workbench/tests/core/test_error_messages.py`;
+- Tests: `apps/asset-workbench/tests/core/test_error_messages.py` (the shape),
+  `test_error_codes.py` (the registry);
   `schemas/workbench-api/tests/test_schema.py::test_every_failure_answer_is_the_one_error_shape`.
