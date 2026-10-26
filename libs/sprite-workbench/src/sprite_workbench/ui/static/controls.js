@@ -423,7 +423,8 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
 
 // MenuButton's list opened at the pointer instead of under a button: a right-click's. `at` is the
 // press in the window ({ x, y }); items are MenuButton's, plus `key`, the shortcut drawn at the
-// right, and `on`, a tick. `head` is drawn above them (what the menu is about). The list takes the
+// right, and `on`, a tick. An item's `desc` is a second line under its label, as in MenuButton,
+// so the label is never cut short for it. `head` is drawn above them (what the menu is about). The list takes the
 // focus as it opens and moves away from the window's edges; Esc, a press outside it, a scroll or
 // another window closes it, and `onClose` hears that as it hears a pick.
 /**
@@ -503,15 +504,16 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }) 
       if (item === "divider") return html`<div key=${"d" + i} class="dd-divider" role="separator"></div>`;
       const mine = ++n;
       return html`<div key=${item.id} role="menuitem" aria-disabled=${!!item.disabled}
-        class=${"dd-opt" + (mine === hi ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
+        class=${"dd-opt" + (item.desc ? " two" : "") + (mine === hi ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
         onMouseMove=${() => !item.disabled && mine !== hi && setHi(mine)}
         onMouseDown=${(e) => { e.preventDefault(); if (e.button === 0) pick(item); }}>
         <span class="dd-main">
           ${item.icon && html`<span class="dd-icon" aria-hidden="true">${item.icon}</span>`}
           <span class="dd-label">${item.label}</span>
           ${item.on && html`<span class="dd-check"><${IconCheck} size="sm" /></span>`}
-          ${(item.key || item.desc) && html`<span class="ctx-key">${item.key || item.desc}</span>`}
+          ${item.key && html`<span class="ctx-key">${item.key}</span>`}
         </span>
+        ${item.desc && html`<span class="dd-detail">${item.desc}</span>`}
       </div>`;
     })}
   </div>`;
