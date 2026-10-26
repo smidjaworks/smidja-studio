@@ -6,6 +6,7 @@ import threading
 from pathlib import Path
 
 
+from sprite_workbench.web.errors import Gone, Invalid
 from workbench_core.jsonstore import JsonFile
 
 from .. import clock
@@ -104,7 +105,7 @@ class Registry:
         output_root: Path | None = None,
     ) -> dict:
         if not folder.is_dir():
-            raise ValueError(f"no such directory: {folder}")
+            raise Invalid("project.no_folder", "no such directory: {path}", path=folder)
         with self._lock:
             entries = projects.load(self.projects_path)
             resolved = str(folder.resolve())
@@ -190,7 +191,7 @@ class Registry:
             if entry_id not in self._open:
                 # A moved or deleted folder would be made again, empty, by the first write.
                 if not Path(entry["path"]).is_dir():
-                    raise FileNotFoundError(f"the folder is gone: {entry['path']}")
+                    raise Gone("project.folder_gone", "the folder is gone: {path}", path=entry["path"])
                 # One studio per folder: a second would have its own render lock and
                 # index, and the two would overwrite each other's images.json.
                 folder = Path(entry["path"]).resolve()

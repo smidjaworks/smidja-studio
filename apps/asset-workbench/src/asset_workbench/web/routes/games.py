@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ...catalog.repository import PromptRepository
 from ...services.catalog_database import for_project
@@ -25,9 +26,9 @@ def other_game(registry: Registry, game_id: str) -> dict:
     """A listed game that is not the open one. KeyError (a 404) for anything else."""
     entry = registry.entry(game_id)
     if entry is None:
-        raise KeyError(f"no game {game_id}")
+        raise Missing("game.missing", "no game {id}", id=game_id)
     if entry["id"] == registry.active_id:
-        raise ValueError("that is the open game")
+        raise Invalid("game.is_open", "that is the open game")
     return entry
 
 
@@ -95,7 +96,7 @@ def copy_prompts(body: CopyBody, registry: Registry = Depends(get_registry), hom
     found = prompts_of(entry, home)["entries"]
     chosen = [p for p in found if p["id"] in set(body.ids)]
     if len(chosen) != len(set(body.ids)):
-        raise KeyError("a prompt chosen is not in that game")
+        raise Missing("game.prompt_missing", "a prompt chosen is not in that game")
     items = [{"prompt": p["prompt"], "label": p.get("label"), "tags": p.get("tags") or [], "lyrics": p.get("lyrics")}
              for p in chosen]
     return library.add(items, project=entry["label"])

@@ -17,6 +17,8 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid, Missing
+
 from .. import gallery, lineage
 from ..studio import Studio
 from .gallery_service import GalleryService
@@ -51,7 +53,7 @@ class SaveFlow:
         """Copy the kept images to the library and record them; ``report`` hears each one done."""
         kept = studio.review.kept_images(studio.generate.snapshot())
         if not kept:
-            raise ValueError("nothing is kept")
+            raise Invalid("library.nothing_kept", "nothing is kept")
         entries, notes = self._copy_in(studio, kept, report)
         return self._record(entries, notes)
 
@@ -76,7 +78,7 @@ class SaveFlow:
                 try:
                     image = studio.generate.image(render_id)
                 except KeyError:
-                    raise KeyError(f"render {render_id} is no longer held") from None
+                    raise Missing("render.no_longer_held", "render {id} is no longer held", id=render_id) from None
                 entry = by_file.get(os.path.normcase(str(Path(image["file"]).resolve())))
                 if entry is None:
                     missing.append(image)
@@ -85,7 +87,7 @@ class SaveFlow:
         if missing:
             entries, notes = self._copy_in(studio, missing)
             if len(entries) != len(missing):
-                raise ValueError(notes[0] if notes else "could not save the images to the library")
+                raise Invalid("library.save_failed", notes[0] if notes else "could not save the images to the library")
             self._record(entries, notes)
             found.update({e["render_id"]: e for e in entries})
         return [found[render_id] for render_id in render_ids]
@@ -114,7 +116,7 @@ class SaveFlow:
         if missing:
             entries, notes = self._copy_in(studio, [{"file": str(p), "label": p.stem, "media": "image"} for p in missing])
             if len(entries) != len(missing):
-                raise ValueError(notes[0] if notes else "could not keep the pictures in the library")
+                raise Invalid("library.keep_failed", notes[0] if notes else "could not keep the pictures in the library")
             self._record(entries, notes)
             library = held()
         return [library[landed(p)] for p in pictures]

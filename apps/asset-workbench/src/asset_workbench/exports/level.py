@@ -30,6 +30,7 @@ from pathlib import Path
 
 from PIL import Image
 from sprite_packer import godot_level_scene, godot_sprite_frames, godot_tileset
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import FileSet, GameFolder, Held, slug, unique
 
 from .. import frameset
@@ -45,10 +46,10 @@ def game_folder(folder: str) -> Path:
     """The game's folder, which must hold a ``project.godot``."""
     text = (folder or "").strip()
     if not text:
-        raise ValueError("choose the game's folder: the one holding project.godot")
+        raise Invalid("export.no_godot_folder", "choose the game's folder: the one holding project.godot")
     root = Path(text).expanduser()
     if not (root / "project.godot").is_file():
-        raise ValueError(f"{root} has no project.godot: choose a Godot project's folder")
+        raise Invalid("export.not_godot", "{path} has no project.godot: choose a Godot project's folder", path=root)
     return root
 
 
@@ -92,7 +93,7 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
     """The level as files under the game folder, the scene first, and what was held back."""
     area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
     if area is None:
-        raise KeyError("no such area")
+        raise Missing("catalog.area_missing", "no such area")
     name = slug(area["name"])
     base = f"levels/{name}"
     files: dict[str, bytes] = {}

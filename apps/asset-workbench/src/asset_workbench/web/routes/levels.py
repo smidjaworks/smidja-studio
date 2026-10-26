@@ -14,7 +14,7 @@ from pathlib import Path
 
 from comfy_batch import load_workflow, media_of
 from fastapi import APIRouter, Depends
-from sprite_workbench.web.errors import error_of
+from sprite_workbench.web.errors import Invalid, Missing, error_of
 
 from ...catalog.models import LevelBody, LevelMendBody, LevelPictureBody, LevelSplitBody, LevelWriteBody, NewLevelBody
 from ...catalog.repository import CatalogRepository
@@ -131,7 +131,7 @@ def export(
 def _background(snapshot: dict, background_id: str) -> dict:
     found = next((b for b in snapshot["backgrounds"] if b["id"] == background_id), None)
     if found is None:
-        raise KeyError(f"no background {background_id}")
+        raise Missing("level.background_missing", "no background {id}", id=background_id)
     return found
 
 
@@ -153,7 +153,7 @@ def seam(
     found = _background(service.snapshot(), background)
     path = level_export.picture_files(registry, gallery)(found.get("source"))
     if path is None:
-        raise ValueError(f"{found['name']} has no picture")
+        raise Invalid("level.background_no_picture", "{name} has no picture", name=found["name"])
     return {"background_id": found["id"], **level_layers.seam(path)}
 
 
@@ -172,7 +172,7 @@ def mend(
     source = found.get("source") or {}
     path = level_export.picture_files(registry, gallery)(source)
     if path is None:
-        raise ValueError(f"{found['name']} has no picture to mend")
+        raise Invalid("level.nothing_to_mend", "{name} has no picture to mend", name=found["name"])
     entry = level_layers.keep(
         gallery, level_layers.folder_for(settings.library_root(), home, found["area_id"]),
         level_layers.mended(path, body.strip), label=f"{found['name']} mended", params={"mend": {"strip": body.strip}},
@@ -199,27 +199,27 @@ def split_state(comfy: ComfyService = Depends(get_comfy), registry: Registry = D
 def _split_picture(body: LevelSplitBody | LevelPictureBody, registry: Registry, gallery: GalleryService) -> tuple[bytes, str, str | None]:
     """The picture's bytes, a file name for ComfyUI, and the library entry it is (None for a render or a file)."""
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
-        raise ValueError("choose one picture")
+        raise Invalid("level.split_choose_one", "choose one picture")
     if body.upload is not None:
         try:
             data = base64.b64decode(body.upload.data, validate=True)
         except (binascii.Error, ValueError):
-            raise ValueError("the dropped file could not be read") from None
+            raise Invalid("source.unreadable", "the dropped file could not be read") from None
         if len(data) > MAX_UPLOAD_BYTES:
-            raise ValueError("that file is too large to split")
+            raise Invalid("level.split_too_large", "that file is too large to split")
         return data, f"asset-workbench-split{Path(body.upload.name).suffix.lower() or '.png'}", None
     if body.render_id is not None:
         studio = registry.active()
         if studio is None:
-            raise ValueError("a render is held in a project, and none is open")
+            raise Invalid("level.split_no_project", "a render is held in a project, and none is open")
         file, entry = Path(studio.generate.image(body.render_id)["file"]), None  # KeyError: gone
     else:
         entry = gallery.entry(body.library_id)
         if entry is None:
-            raise KeyError(f"no library entry {body.library_id}")
+            raise Missing("library.missing", "no library entry {id}", id=body.library_id)
         file = Path(entry["file"])
     if media_of(file.name) != "image" or not file.is_file():
-        raise ValueError("that is no picture on disk")
+        raise Invalid("level.split_not_on_disk", "that is no picture on disk")
     return file.read_bytes(), f"asset-workbench-split{file.suffix.lower()}", entry["id"] if entry else None
 
 
@@ -239,7 +239,7 @@ def split(
     order ComfyUI lists them; the page then places them on the area's layers."""
     area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
     if area is None:
-        raise KeyError(f"no area {body.area_id}")
+        raise Missing("level.area_missing", "no area {id}", id=body.area_id)
     studio = registry.active()
     game = studio.folder if studio else None
     # The run takes minutes: its pictures go to this game's library even if another opens meanwhile.
@@ -278,7 +278,7 @@ def picture(
     split and mended pictures. Places nothing: the page saves the prop or the background."""
     area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
     if area is None:
-        raise KeyError(f"no area {body.area_id}")
+        raise Missing("level.area_missing", "no area {id}", id=body.area_id)
     data, _, entry_id = _split_picture(body, registry, gallery)
     img = level_layers.opened(data)
     if entry_id is None:

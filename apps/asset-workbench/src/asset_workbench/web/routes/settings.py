@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
+from sprite_workbench.web.errors import Invalid
 
 from ... import providers
 from ...keystore import KeyStore
@@ -106,7 +107,7 @@ def clear_key(
 ) -> dict:
     """Forget one provider's stored key; a blank field can only keep or replace."""
     if not providers.is_known(body.provider):
-        raise ValueError(f"provider must be one of {', '.join(providers.PROVIDERS)}")
+        raise Invalid("settings.key_provider_unknown", "provider must be one of {allowed}", allowed=", ".join(providers.PROVIDERS))
     keystore.delete(body.provider)
     return _payload(settings.get(), keystore)
 

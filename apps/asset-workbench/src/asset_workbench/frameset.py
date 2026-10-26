@@ -23,6 +23,7 @@ from pathlib import Path
 
 from PIL import Image
 from sprite_workbench import operations
+from sprite_workbench.web.errors import Exists, Invalid
 from workbench_core.jsonstore import write_atomic
 
 FRAMES_DIR = "frames"
@@ -46,14 +47,12 @@ _DEVICES = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"
 def clean_name(name: object) -> str:
     """A set name that is safe as a folder name on every platform."""
     if not isinstance(name, str) or not _NAME.fullmatch(name.strip()):
-        raise ValueError(
-            "a set name is 1-64 letters, digits, spaces, dots, dashes or underscores, "
-            "starting with a letter or digit"
-        )
+        raise Invalid("frameset.bad_name", "a set name is 1-64 letters, digits, spaces, dots, dashes or underscores, "
+                                           "starting with a letter or digit")
     cleaned = name.strip()
     if (cleaned.endswith(_STAGING) or cleaned.endswith(".")
             or cleaned.split(".")[0].strip().lower() in _DEVICES):
-        raise ValueError(f"set name {cleaned!r} is reserved; pick another")
+        raise Invalid("frameset.name_reserved", "set name {name!r} is reserved; pick another", name=cleaned)
     return cleaned
 
 
@@ -156,9 +155,9 @@ def build_set(
     """
     name = clean_name(name)
     if order not in ORDERS:
-        raise ValueError(f"order must be one of {', '.join(ORDERS)}")
+        raise Invalid("frameset.order_unknown", "order must be one of {allowed}", allowed=", ".join(ORDERS))
     if not renders:
-        raise ValueError("pick at least one image to build from")
+        raise Invalid("frameset.nothing_picked", "pick at least one image to build from")
     entries = [
         {
             "source": Path(render["file"]),
@@ -193,7 +192,7 @@ def import_set(
     """
     name = clean_name(name)
     if not files:
-        raise ValueError("there are no images to build a set from")
+        raise Invalid("frameset.no_images", "there are no images to build a set from")
     entries = [
         {
             "source": Path(file),
@@ -233,7 +232,7 @@ def mirror_set(
     name that need not be one this app would give a set.
     """
     if flip not in FLIPS:
-        raise ValueError(f"flip must be one of {', '.join(FLIPS)}")
+        raise Invalid("frameset.flip_unknown", "flip must be one of {allowed}", allowed=", ".join(FLIPS))
     name = clean_name(name)
     try:
         source = clean_name(source)
@@ -244,7 +243,7 @@ def mirror_set(
             raise KeyError(source) from None
         held = {"frames": folder_frames(folder), "order": "given"}
     if name == source:
-        raise ValueError("a mirrored copy needs a name of its own")
+        raise Invalid("frameset.mirror_same_name", "a mirrored copy needs a name of its own")
     entries = [
         {
             "source": folder / frame["file"],
@@ -272,7 +271,7 @@ def duplicate_set(project: Path, source: str, name: str) -> dict:
     name = clean_name(name)
     source = clean_name(source)
     if name == source:
-        raise ValueError("a copy needs a name of its own")
+        raise Invalid("frameset.copy_same_name", "a copy needs a name of its own")
     held = read_set(project, source)
     folder = set_path(project, source)
     entries = [
@@ -334,10 +333,10 @@ def derive_set(
     from; the manifest says which set and how.
     """
     if op not in DERIVED:
-        raise ValueError(f"op must be one of {', '.join(DERIVED)}")
+        raise Invalid("frameset.op_unknown", "op must be one of {allowed}", allowed=", ".join(DERIVED))
     name = clean_name(name)
     if name == source:
-        raise ValueError("a set made from another needs a name of its own")
+        raise Invalid("frameset.derived_same_name", "a set made from another needs a name of its own")
     try:
         held = {frame["file"]: frame for frame in read_set(project, clean_name(source))["frames"]}
     except (KeyError, ValueError):
@@ -432,11 +431,11 @@ def _write_set_locked(
     field `add` uses to tell what the set already holds.
     """
     if mode not in MODES:
-        raise ValueError(f"mode must be one of {', '.join(MODES)}")
+        raise Invalid("frameset.mode_unknown", "mode must be one of {allowed}", allowed=", ".join(MODES))
     destination = set_path(project, name)
     exists = destination.exists()
     if exists and mode == "new":
-        raise FileExistsError(f"a set called {name} already exists in this project")
+        raise Exists("frameset.exists", "a set called {name} already exists in this project", name=name)
 
     notes: list[str] = []
     previous: dict | None = None
@@ -448,7 +447,7 @@ def _write_set_locked(
             notes.append(f"{len(entries) - len(fresh)} already in the set, so skipped")
         entries = fresh
         if not entries:
-            raise ValueError("every one of those images is already in the set")
+            raise Invalid("frameset.all_present", "every one of those images is already in the set")
 
     # Built beside the destination and moved in, so a replace never leaves a
     # half-written set where a good one was.

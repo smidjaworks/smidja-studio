@@ -24,6 +24,7 @@ import secrets
 from pathlib import Path
 
 from PIL import Image
+from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import write_atomic_bytes
 from workbench_export import UNSAFE_IN_NAMES
 
@@ -102,7 +103,7 @@ def split(client, graph: dict, data: bytes, filename: str, *, seed: int | None =
 
     sources = find_source_images(graph)
     if not sources:
-        raise ValueError("that workflow takes no picture; a split needs one with a Load Image node")
+        raise Invalid("level.split_needs_picture", "that workflow takes no picture; a split needs one with a Load Image node")
     name = client.upload_image(data, filename)
     patched = copy.deepcopy(graph)
     for source in sources:
@@ -118,7 +119,7 @@ def split(client, graph: dict, data: bytes, filename: str, *, seed: int | None =
     # A workflow that saves its layers also previews them; the saved ones are the answer.
     saved = [o for o in found if o.get("type") == "output"] or found
     if not saved:
-        raise ValueError("ComfyUI finished but the workflow made no picture")
+        raise Invalid("level.split_made_nothing", "ComfyUI finished but the workflow made no picture")
     return [client.fetch_image(o["filename"], o["subfolder"], o["type"]) for o in saved]
 
 
@@ -159,7 +160,7 @@ def opened(data: bytes) -> Image.Image:
         with Image.open(io.BytesIO(data)) as img:
             return img.convert("RGBA")
     except OSError:
-        raise ValueError("ComfyUI answered something that is not a picture") from None
+        raise Invalid("level.split_not_picture", "ComfyUI answered something that is not a picture") from None
 
 
 def cover(img: Image.Image) -> float:

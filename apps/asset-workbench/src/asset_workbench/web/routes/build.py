@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator, model_validator
+from sprite_workbench.web.errors import Invalid
 from workbench_events import Likeness
 
 from ...services.comfy_service import ComfyService
@@ -246,15 +247,15 @@ def likeness(
     descriptions. Watchable and stoppable between frames; a stop answers ``{"cancelled": true}``.
     """
     if studio.active_set is None:
-        raise ValueError("open a frame set first")
+        raise Invalid("frameset.open_first", "open a frame set first")
     pick = studio.bench().pick
     listed = pick.payload()["frames"]
     indices = sorted(set(body.indices)) if body.indices else list(range(len(listed)))
     if any(not 0 <= i < len(listed) for i in indices):
-        raise ValueError("a frame asked for is not in the set")
+        raise Invalid("frameset.frame_outside", "a frame asked for is not in the set")
     if not MIN_FRAMES <= len(indices) <= MAX_FRAMES:
-        raise ValueError(f"check between {MIN_FRAMES} and {MAX_FRAMES} frames at a time; "
-                         "pick the ones to check first")
+        raise Invalid("likeness.frame_count", "check between {low} and {high} frames at a time; "
+                                              "pick the ones to check first", low=MIN_FRAMES, high=MAX_FRAMES)
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     completer = llm.completer()
 

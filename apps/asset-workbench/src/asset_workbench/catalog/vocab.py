@@ -6,6 +6,8 @@ slot with no row reads as ``missing``, so "missing" is derived and never needs a
 
 from __future__ import annotations
 
+from sprite_workbench.web.errors import Invalid
+
 # Lowest first: a cell shows the lowest status among its directions.
 STATUSES = ("missing", "planned", "in_progress", "needs_review", "approved")
 DONE = "approved"
@@ -84,9 +86,8 @@ def compass_rank(direction: str) -> int:
 
 def directions_of(count: int) -> list[str]:
     if count not in DIRECTIONS:
-        raise ValueError(
-            f"directions must be one of {', '.join(map(str, DIRECTION_COUNTS))}"
-        )
+        raise Invalid("catalog.directions_unknown", "directions must be one of {allowed}",
+                      allowed=", ".join(map(str, DIRECTION_COUNTS)))
     return list(DIRECTIONS[count])
 
 

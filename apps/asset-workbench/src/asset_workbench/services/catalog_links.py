@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sprite_workbench.web.errors import Missing
+
 from .. import frameset
 from ..studio import project_sets
 from .gallery_service import GalleryService
@@ -19,7 +21,7 @@ def known_project(registry: Registry, path: str) -> dict:
     route never reads a folder that is not a project's."""
     found = next((p for p in registry.known() if same_path(p["path"], path)), None)
     if found is None:
-        raise KeyError(f"not a known project: {path}")
+        raise Missing("project.unknown", "not a known project: {path}", path=path)
     return found
 
 
