@@ -95,6 +95,52 @@ ErrorCode:
     - board.sentence.too_long
     - board.writer.no_answer
     - board.writer.no_notes
+    - catalog.no_name
+    - catalog.not_one_of
+    - catalog.not_entry_id
+    - catalog.animation_name_too_long
+    - catalog.not_whole
+    - catalog.below_one
+    - catalog.missing
+    - catalog.name_taken
+    - catalog.duplicate
+    - catalog.unsaveable
+    - catalog.order_incomplete
+    - catalog.standing_height_too_large
+    - catalog.variant_of_itself
+    - catalog.variant_of_variant
+    - catalog.reference_empty
+    - catalog.animation_owner
+    - catalog.unknown_direction
+    - catalog.not_a_direction
+    - catalog.slot_taken
+    - catalog.scene_owner
+    - catalog.scene_layer_empty
+    - catalog.cue_empty
+    - catalog.cue_not_number
+    - catalog.cue_before_start
+    - catalog.cue_gain_range
+    - catalog.background_owner
+    - catalog.scroll_not_number
+    - catalog.scroll_range
+    - catalog.out_of_range
+    - level.folder_too_long
+    - level.too_many
+    - level.sprite_not_number
+    - level.sprite_scale_range
+    - level.prop_not_entry
+    - level.prop_not_number
+    - level.prop_scale_range
+    - level.marker_not_number
+    - level.tileset_elsewhere
+    - level.collision_unknown
+    - level.cells_malformed
+    - level.tile_size_range
+    - level.cell_range
+    - catalog.type_under_itself
+    - catalog.dump.not_a_dump
+    - catalog.dump.no_tables
+    - catalog.dump.bad_row
 
 SubError:
   type: object
