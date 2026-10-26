@@ -31,6 +31,7 @@ import { Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { IconBoard } from "../ui/icons.js";
 import { readImageFile } from "../shared/picker.js";
+import { saveBlob } from "../lib/download.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { isSendable, sourceOf } from "../shared/sources.js";
@@ -105,6 +106,8 @@ function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAc
       <span class="hint">→ ${nameOf(to)}</span>
       <${Switch} label="loose" title="dashed: reminds me of, left out when making" checked=${!!edge.loose}
         onChange=${() => onEdge(edge.id, { loose: !edge.loose })} />
+      <button type="button" class="btn tonal small" title=${edge.note ? "edit its note" : "write why the two are related, in markdown"}
+        onClick=${() => onAction("note")}>note</button>
       <button type="button" class="btn text small" onClick=${() => onAction("reverse")}>reverse</button>
       <button type="button" class="btn text small danger" onClick=${() => onAction("remove")}>remove</button>
     </div>`;
@@ -179,6 +182,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const [selection, setSelection] = useState(new Set());
   const [selEdge, setSelEdge] = useState(null);
   const [editing, setEditing] = useState(null);
+  // The relation whose note is being written, or null.
+  const [noteEdit, setNoteEdit] = useState(null);
   const [menu, setMenu] = useState(null);
   const [tabMenu, setTabMenu] = useState(null);
   const [picking, setPicking] = useState(null);
@@ -260,12 +265,15 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     for (const k of Object.keys(patch)) if (patch[k] === undefined) delete next[k];
     return next;
   }) }), opts);
-  const patchEdge = (id, patch) => change((d) => ({ ...d, edges: d.edges.map((e) => {
+  const patchEdge = (id, patch, opts) => change((d) => ({ ...d, edges: d.edges.map((e) => {
     if (e.id !== id) return e;
     const next = { ...e, ...patch };
     if (!next.loose) delete next.loose;
+    if (!next.note?.trim()) delete next.note;
     return next;
-  }) }));
+  }) }), opts);
+  // Writing a relation's note is one step of undo, as writing a note is.
+  const startEdgeNote = (id) => { if (id) { remember(); setSelection(new Set()); setSelEdge(id); } setNoteEdit(id); };
 
   const centreOfView = () => ({ x: (size.w / 2 - view.x) / view.zoom, y: (size.h / 2 - view.y) / view.zoom });
   // `write`: the new thing is written at once (a note).
@@ -441,11 +449,36 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     else if (what === "sentence") onList(api.board.create({}), "sentence");
     else if (what === "duplicate") onList(api.board.create({ copy_of: of || boardId }));
     else if (what === "rename" || what === "remove") setAsking({ what, id: of });
+    else if (what === "export" || what === "markdown") exportBoard(of, what === "export" ? "board" : "markdown");
+    else if (what === "import") zipInput.current?.click();
+  };
+  // A board as one zip, downloaded; this board's change not yet sent is kept first.
+  const exportBoard = (id, format) => {
+    const row = boardRow(id);
+    const kept = id === boardId && pending.current ? api.board.save(boardId, pending.current) : Promise.resolve();
+    kept.then(() => api.board.exportZip(id, format))
+      .then((blob) => {
+        const file = `${(row?.name || "board").replace(/[^\w.-]+/g, "_")}${format === "markdown" ? "-markdown" : ""}.zip`;
+        saveBlob(blob, file);
+        showBanner.done(`exported ${row?.name || "the board"} as ${file}`);
+      })
+      .catch((e) => showBanner.error(e));
+  };
+  // "from a board zip…": the file chosen comes back as a new board, the one shown.
+  const zipInput = useRef(null);
+  const importBoard = (file) => {
+    if (!file) return;
+    readImageFile(file)  // any file: its bytes as base64
+      .then(({ name, data }) => onList(api.board.importZip(name, data)))
+      .then((next) => { if (next) showBanner.done(`brought back ${next.boards.find((b) => b.id === next.active)?.name || "the board"}`); })
+      .catch((e) => showBanner.error(e));
   };
   // A tab's right-click: what can be done to that board.
   const tabItems = (id) => [
     { id: "rename:" + id, label: "rename…" },
     { id: "duplicate:" + id, label: "duplicate", desc: "its things and relations" },
+    { id: "export:" + id, label: "export as a board zip", desc: "its pictures too; it can be brought back" },
+    { id: "markdown:" + id, label: "export as markdown", desc: "board.md and its pictures, to read anywhere" },
     "divider",
     { id: "remove:" + id, label: "remove…", danger: true, disabled: list.boards.length < 2 },
   ];
@@ -484,6 +517,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     else if (what === "group") groupSelected();
     else if (what === "relate" && selection.size === 2) { const [a, b] = [...selection]; relate(a, b); }
     else if (what === "reverse" && selEdge) reverse(selEdge);
+    else if (what === "note" && selEdge) startEdgeNote(selEdge);
     else if (what === "colours" && kindFor(one).reads === "pictures") coloursFrom(one);
     else if (what === "edit" && kindFor(one).writes) startEdit(one.id);
   };
@@ -539,6 +573,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       const e = doc.edges.find((x) => x.id === menu.id);
       return [
         { id: "name", label: "name it…" },
+        { id: "note", label: e?.note ? "edit the note…" : "write a note…", desc: "why the two are related, in markdown" },
         { id: "loose", label: e?.loose ? "make it firm" : "loose (dashed): reminds me of" },
         { id: "reverse", label: "reverse it" },
         "divider",
@@ -601,6 +636,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     }
     if (m.kind === "edge") {
       if (id === "name") setFocusTick((n) => n + 1);
+      else if (id === "note") startEdgeNote(m.id);
       else if (id === "loose") patchEdge(m.id, { loose: !doc.edges.find((e) => e.id === m.id)?.loose });
       else action(id);
       return;
@@ -652,12 +688,15 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
 
   return html`<div class="bd-place">
     <${BoardTabs} list=${list} onPick=${pickBoard} onMenu=${(id, at) => setTabMenu({ id, at })} />
+    <input type="file" ref=${zipInput} hidden accept=".zip,application/zip" aria-label="a board zip to bring back"
+      onChange=${(e) => { importBoard(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
     <${PageHead} title="board" count=${doc.items.length ? `${plural(doc.items.length - groupsCount, "thing")} · ${plural(groupsCount, "group")}` : "empty"}
       hint=${doc.edges.length ? plural(doc.edges.length, "relation") : "the game's ideas, before anything is made"}
       aside=${html`<span class=${"hint bd-saved" + (saving === "failed" ? " failed" : "")}>${saving === "saving" ? "saving…" : saving === "failed" ? "not saved" : "saved"}</span>`} />
     <div class="bd-holder" ref=${holder} onDragOver=${(e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); }} onDrop=${drop}>
       <${BoardCanvas} doc=${doc} view=${view} onView=${setView} selection=${selection} selEdge=${selEdge}
-        onSelect=${(ids, edge) => { setSelection(ids); setSelEdge(edge); if (editing && !ids.has(editing)) setEditing(null); }}
+        onSelect=${(ids, edge) => { setSelection(ids); setSelEdge(edge); if (editing && !ids.has(editing)) setEditing(null);
+          if (noteEdit && edge !== noteEdit) setNoteEdit(null); }}
         editing=${editing} onEdit=${startEdit} mdFor=${mdFor}
         onNoteText=${(id, text) => patchItem(id, { text: text.slice(0, 20000) }, { history: false })}
         onBegin=${remember}
@@ -666,6 +705,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         onRelate=${relate} onMenu=${setMenu} onAddNote=${(p) => addNote(p)}
         onRename=${(id) => { setSelection(new Set([id])); setSelEdge(null); setFocusTick((n) => n + 1); }}
         onEdgeLabel=${(id) => { setSelection(new Set()); setSelEdge(id); setFocusTick((n) => n + 1); }}
+        noteEdit=${noteEdit} onNoteEdit=${startEdgeNote}
+        onEdgeNote=${(id, note) => patchEdge(id, { note: note.slice(0, 4000) }, { history: false })}
         onMade=${followMade} />
       ${!doc.items.length && html`<div class="bd-empty">
         <${IconBoard} size=${20} />

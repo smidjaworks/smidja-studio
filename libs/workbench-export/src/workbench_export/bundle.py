@@ -1,4 +1,5 @@
-"""Files packed into one zip, or copied into a folder, with a manifest saying where each came from.
+"""Files packed into one zip, or copied into a folder, with a manifest saying where each came from;
+or a ``FileSet`` packed into a zip as it is (``zip_files``).
 
 An item is ``{"file": path, ...}``: the file, and what the manifest keeps of it (the host chooses;
 paths on its machine mean nothing to whoever unpacks the export). Each file is renamed
@@ -15,6 +16,7 @@ import zipfile
 from pathlib import Path
 
 from ._atomic import write_atomic
+from .files import FileSet, data_of
 from .names import UNSAFE_IN_NAMES
 
 
@@ -112,3 +114,13 @@ def bundle_folder(items: list[dict], folder: str | Path, *, source: str, exporte
         "folder": str(target), "written": len(entries), "renamed": renamed,
         "manifest": manifest, "skipped": skipped,
     }
+
+
+def zip_files(files: FileSet) -> bytes:
+    """A ``FileSet``'s files in one zip, each at its own path, the ``primary`` first."""
+    order = sorted(files.files, key=lambda path: (path != files.primary, path))
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in order:
+            archive.writestr(path, data_of(files.files[path]))
+    return buffer.getvalue()

@@ -6,6 +6,8 @@ and brought back here; ``board.json`` is the active one, ``boards/{id}.json`` an
 put on a board is a library entry pointed at, or a file of the
 board's own: a dropped or pasted file, or a render copied so the gallery can let go of it.
 An empty board can be started from a sentence, which the writer turns into notes and a palette.
+A board is exported as a zip (``exports/board.py``: the board and its pictures, or Markdown), and
+a board zip brought back as a new board.
 """
 
 from __future__ import annotations
@@ -15,18 +17,24 @@ import binascii
 from pathlib import Path
 
 from comfy_batch import media_of
-from fastapi import APIRouter, Depends
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import FileResponse, Response
 from PIL import Image
 from pydantic import BaseModel, Field
 from sprite_workbench.web.errors import Invalid, Missing
+from workbench_export import slug, zip_files
 
+from ...exports.board import board_files, read_board_zip
 from ...services.board_writer import MAX_SENTENCE, start_from_sentence
 from ...services.gallery_service import GalleryService
 from ...services.llm_service import LlmService
 from ...studio import Studio
 from ..deps import get_gallery, get_llm, get_studio
+from ..wire import zip_response
 from .describe import MAX_UPLOAD_BYTES
+
+# A board zip carries its pictures, so it may be far larger than one dropped picture.
+MAX_BOARD_ZIP_BYTES = 200 * 1024 * 1024
 
 router = APIRouter(prefix="/board")
 
@@ -66,6 +74,13 @@ class ActiveBoardBody(BaseModel):
     id: str
 
 
+class BoardZipBody(BaseModel):
+    """A board zip, as a FileReader hands it over."""
+
+    name: str = Field("", max_length=200)
+    data: str
+
+
 class SentenceBody(BaseModel):
     sentence: str = Field(min_length=1, max_length=MAX_SENTENCE)
 
@@ -99,6 +114,40 @@ def remove_board(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
 @router.post("/boards/{board_id}/bring-back")
 def bring_back_board(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
     return studio.boards.bring_back(board_id)
+
+
+@router.get("/boards/{board_id}/export")
+def export_board(board_id: str, fmt: str = Query("board", alias="format"), studio: Studio = Depends(get_studio),
+                 gallery: GalleryService = Depends(get_gallery)) -> Response:
+    """A board as one zip: ``board`` (board.json and its pictures, to bring back) or ``markdown``."""
+    doc = studio.boards.board(board_id).read()
+    name = next((b["name"] for b in studio.boards.payload()["boards"] if b["id"] == board_id), "board")
+
+    def picture_of(source: dict) -> Path | None:
+        if source["kind"] == "library":
+            entry = gallery.entry(source["ref"])
+            return Path(entry["file"]) if entry else None
+        try:
+            return studio.boards.picture_file(source["ref"])
+        except KeyError:
+            return None
+
+    files = board_files(doc, name, picture_of, fmt)
+    suffix = "-markdown" if fmt == "markdown" else ""
+    return zip_response(zip_files(files), f"{slug(name, 'board')}{suffix}.zip")
+
+
+@router.post("/boards/import")
+def import_board(body: BoardZipBody, studio: Studio = Depends(get_studio)) -> dict:
+    """A board zip brought back as a new board, made the active one; its pictures become the game's."""
+    try:
+        data = base64.b64decode(body.data, validate=True)
+    except (binascii.Error, ValueError):
+        raise Invalid("board.import.not_zip", "that is no zip; a board is brought back from its board zip") from None
+    if len(data) > MAX_BOARD_ZIP_BYTES:
+        raise Invalid("board.import.too_large", "that zip is too large to bring back")
+    name, doc = read_board_zip(data, studio.boards.keep_picture)
+    return studio.boards.create(name or Path(body.name).stem[:60], doc=doc)
 
 
 @router.get("/boards/{board_id}.json")

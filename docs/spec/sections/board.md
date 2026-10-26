@@ -17,11 +17,13 @@ it into characters, prompts and palettes).
   `panels/board_boards.js` `BoardTabs`): a tab per board with how many things it holds, the one
   shown underlined in `--accent-info`. A double-click on a tab, or *rename…* on its right-click
   menu, renames it (a name dialog; refused for a name another board has); the right-click menu also
-  has *duplicate* and *remove…*. × on a tab (none when there is one board) removes it after a
+  has *duplicate*, *export as a board zip* / *export as markdown* (a download, see *Export*) and
+  *remove…*. × on a tab (none when there is one board) removes it after a
   `RemoveDialog` (its things and relations go, its pictures stay on disk until the disk place prunes
   them, what was made from it stays; "It can be brought back from the + new board menu.").
   **+ new board ▾**: *blank*, *from a sentence…* (a blank board that opens the sentence dialog),
-  *duplicate <name>* (its things, named `<name> copy`), and *bring back <name>* for each removed board.
+  *duplicate <name>* (its things, named `<name> copy`), *from a board zip…* (a file chosen, brought
+  back as a new board), and *bring back <name>* for each removed board.
 - A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
   right (`aside`).
 - **The dock** at the canvas' foot (`panels/board_dock.js`, `BoardDock`), centred between the
@@ -48,10 +50,14 @@ it into characters, prompts and palettes).
     45% zoom. Double-click or Enter writes; Escape stops;
   - **swatches**: a row of colours;
   - **groups**: a named frame; a thing belongs to the smallest group holding its centre;
-  - **relations**: arrows with a label chip; a *loose* one is dashed.
+  - **relations**: arrows with a label chip; a *loose* one is dashed. A relation may carry a **note**
+    (markdown, up to 4000 characters: why the two are related); its chip then shows a note icon (a
+    relation with a note and no label shows *note*). While the relation is selected the note is drawn
+    under its chip; a click there writes it (a textarea; Escape or leaving it stops), as *note* on
+    the bar and *write a note…* / *edit the note…* on its menu do.
 - **Selection bar** over the canvas, what is selected decides it: a relation has its label (a
   `ComboBox` of suggestions: favourite weapon, lives in, rides, enemy of …), a `Switch` *loose*,
-  reverse and remove; several things have group / relate / remove; a group or picture its name
+  *note*, reverse and remove; several things have group / relate / remove; a group or picture its name
   (`TextField`); a picture also *its colours* (a swatch of its main colours); a note a `Segmented`
   note/page and *write*; a swatch a `ColorBox` per colour, + and −.
 - **Relations** panel at bottom-left while one thing is selected: its relations both ways; a row
@@ -71,8 +77,8 @@ it into characters, prompts and palettes).
     pictures (the others are its references), the look started from the notes and *add what the
     portrait shows* (describe). The pictures are kept in the library on the way.
   - *prompts…*: what the writer reads (the pictures, described first by the describe pipeline; the
-    notes; the swatches' colours as the palette; the firm relations, `A — label → B`, a loose one
-    left out; for a group, the board's notes in no group too), how many, and into *a new tab* (for a
+    notes; the swatches' colours as the palette; the firm relations, `A — label → B` and their note
+    after a colon, a loose one left out; for a group, the board's notes in no group too), how many, and into *a new tab* (for a
     pipeline chosen there) or an open tab (after its own prompts). The target model follows the
     pipeline's kind. *write, stay here* or *write, open in generate*; the prompts are saved in the
     tab. The hand-off then says "N prompts from M groups wait there".
@@ -93,7 +99,7 @@ it into characters, prompts and palettes).
   first board's pref `board.view`, another's `board.view.<id>`).
 - Each board (`board.Board`): `items`
   (`picture`, `note`, `swatch`, `group`; position and size in board units, `group` the id of the
-  group holding it) and `edges` (`from`, `to`, `label`, `loose`). The server cleans what it is given
+  group holding it) and `edges` (`from`, `to`, `label`, `loose`, `note`; a blank note is left out). The server cleans what it is given
   (`board.clean`): unknown kinds, a group that does not exist, relations to nothing, to themselves or
   repeated in one direction are dropped; colours are lowercased hex. Any item may carry `made`
   (at most 12, newest last): `{kind: character|prompts|palette, label, ref?, tab?}`; the board does
@@ -109,10 +115,28 @@ it into characters, prompts and palettes).
   steps, not kept across reloads). The view (offset and zoom) is a preference per board, `board.view` for the first and
   `board.view.<id>` for another.
 
+## Export
+A board leaves as one zip, downloaded (`exports/board.py`, `GET /board/boards/{id}/export?format=`;
+packed by `workbench_export.zip_files`):
+- **board** (`<name>.zip`): `board.json` (`format: "asset-workbench board"`, `version: 1`, its name,
+  items and edges as kept) and `pictures/`, each picture's source pointing at its file there
+  (`{kind: "file", ref: "pictures/fox.png"}`). Library pictures are copied in too, so the zip stands
+  on its own. *from a board zip…* brings one back (`POST /board/boards/import`): a new board, made the
+  active one, named as it was (`ideas 2` when taken); its pictures become board pictures; a picture
+  not in the zip, outside `pictures/` or no picture is left out; anything else goes through
+  `board.clean`. A zip of anything else is refused (`board.import.not_zip`, `board.import.no_board`).
+- **markdown** (`<name>-markdown.zip`): `board.md`, to read anywhere: the title, the things in no
+  group in reading order (top to bottom, then left to right), then a `##` section per group, then
+  `## Relations` (`- A — label → B`, *(loose)*, the note quoted under it). Notes as written,
+  pictures as `![name](pictures/…)`, swatches as `` Colours: `#hex` ``. And `pictures/`.
+- A picture whose file is gone is left out of both. SVG was not built: it would draw markdown and
+  the layout a second time on the server, for little over these two.
+
 ## Routes
 `web/routes/board.py`: `GET /board/boards` (`{active, boards: [{id, name, things}], removed}`),
 `POST /board/boards` (`{name?, copy_of?}`), `PUT /board/boards/active`, `PATCH` / `DELETE
-/board/boards/{id}`, `POST /board/boards/{id}/bring-back` (each answers the list), `GET` / `PUT
+/board/boards/{id}`, `POST /board/boards/{id}/bring-back`, `POST /board/boards/import` (`{name, data}`, a board zip as base64)
+(each answers the list), `GET /board/boards/{id}/export?format=board|markdown` (a zip), `GET` / `PUT
 /board/boards/{id}.json` (one board, what the page reads and writes), `GET` / `PUT /board/board.json`
 (the active board), `POST /board/picture` (one of `render_id`,
 `library_id`, `upload`), `GET /board/picture/{name}`, `POST /board/from-sentence` (`{sentence}` →
@@ -123,7 +147,8 @@ it into characters, prompts and palettes).
 `components/schemas/board.yaml`).
 
 ## Code map
-- `board.py` (clean, `Board`, the `@kind` cleaners), `studio.py` (`studio.boards`), `services/prune.py` (`board-pictures`),
+- `board.py` (clean, `Board`, the `@kind` cleaners), `exports/board.py` (`board_files`, `to_markdown`,
+  `read_board_zip`), `studio.py` (`studio.boards`), `services/prune.py` (`board-pictures`),
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id: load, save, undo, keys, menus, the bar, relations, hand-off, move /
@@ -132,7 +157,7 @@ it into characters, prompts and palettes).
   what each kind is, see *Kinds*), `panels/board_model.js` (geometry, relation suggestions, colours
   of a picture), `panels/board_make.js` (scope, the prompts, character and sentence dialogs, the
   palette hand-over), `lib/markdown.js`.
-- Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`,
+- Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py` (`BOARD_SHOTS=<folder>` writes screenshots).
 
 ## Kinds

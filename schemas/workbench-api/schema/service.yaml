@@ -302,6 +302,10 @@ paths:
     $ref: ./paths/board@boards@{board_id}.yaml
   /board/boards/{board_id}/bring-back:
     $ref: ./paths/board@boards@{board_id}@bring-back.yaml
+  /board/boards/{board_id}/export:
+    $ref: ./paths/board@boards@{board_id}@export.yaml
+  /board/boards/import:
+    $ref: ./paths/board@boards@import.yaml
   /board/boards/{board_id}.json:
     $ref: ./paths/board@boards@{board_id}.json.yaml
   /board/picture:

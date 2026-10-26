@@ -370,3 +370,69 @@ def test_a_new_board_starts_from_a_sentence(workbench, page):
     expect(page.locator(".bd-note")).to_have_count(1)
     assert get_json(workbench.base, "/board/boards")["active"] == "2"
     _saved(workbench.base, lambda b: len(b["items"]) == 1)
+
+
+def _related(base):
+    put_json(base, "/board/board.json", {"items": [
+        {"id": "fox", "kind": "note", "x": 40, "y": 40, "w": 200, "h": 100, "text": "# Fox Girl"},
+        {"id": "blade", "kind": "note", "x": 480, "y": 40, "w": 200, "h": 100, "text": "# Lantern blade"},
+    ], "edges": [{"id": "e1", "from": "fox", "to": "blade", "label": "favourite weapon"}]})
+
+
+def test_a_relation_carries_a_markdown_note_written_under_its_name(workbench, page):
+    _related(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    chip = page.locator(".bd-edge-label")
+    chip.click()
+    page.locator(".bd-bar").get_by_role("button", name="note", exact=True).click()
+    text = page.get_by_label("the relation's note, in markdown")
+    expect(text).to_be_focused()
+    text.fill("she **stole** it from the guard")
+    page.keyboard.press("Escape")
+    expect(page.locator(".bd-edge-note-read strong")).to_have_text("stole")
+    board = _saved(workbench.base, lambda b: b["edges"][0].get("note") == "she **stole** it from the guard")
+    assert board["edges"][0]["label"] == "favourite weapon"
+
+    # One undo takes the whole note away, and a redo brings it back.
+    page.keyboard.press("Control+z")
+    _saved(workbench.base, lambda b: "note" not in b["edges"][0])
+    page.keyboard.press("Control+Shift+z")
+    _saved(workbench.base, lambda b: b["edges"][0].get("note") == "she **stole** it from the guard")
+
+    # Once written, the chip says so, and the note is read again after a reload.
+    page.reload()
+    expect(page.locator(".bd-edge-label svg")).to_have_count(1)
+    expect(page.locator(".bd-edge-note")).to_have_count(0)
+    page.locator(".bd-edge-label").click()
+    expect(page.locator(".bd-edge-note")).to_contain_text("she stole it from the guard")
+    _shot(page, "relation-note")
+    page.locator(".bd-edge-label").click(button="right")
+    expect(page.get_by_role("menuitem", name=re.compile("^edit the note"))).to_be_visible()
+    page.keyboard.press("Escape")
+
+
+def test_a_board_is_exported_from_its_tab_and_a_board_zip_brought_back(workbench, page, tmp_path):
+    _related(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    expect(page.locator(".bd-note")).to_have_count(2)
+
+    _tab(page, "ideas").locator(".rt-open").click(button="right")
+    with page.expect_download() as got:
+        page.get_by_role("menuitem", name="export as markdown").click()
+    assert got.value.suggested_filename == "ideas-markdown.zip"
+    expect(page.locator(".toast").last).to_contain_text("exported ideas as ideas-markdown.zip")
+
+    _tab(page, "ideas").locator(".rt-open").click(button="right")
+    with page.expect_download() as got:
+        page.get_by_role("menuitem", name="export as a board zip").click()
+    zip_path = tmp_path / "ideas.zip"
+    got.value.save_as(zip_path)
+
+    page.locator(".bd-tabs .run-tab-new > button").click()
+    with page.expect_file_chooser() as chooser:
+        page.get_by_role("menuitem", name=re.compile("^from a board zip")).click()
+    chooser.value.set_files(str(zip_path))
+    expect(_active(page)).to_have_text("ideas 2")
+    expect(page.locator(".bd-note")).to_have_count(2)
+    expect(page.locator(".bd-edge-label")).to_have_text("favourite weapon")
+

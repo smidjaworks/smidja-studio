@@ -16,6 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   checkpoint, LoRA or VAE (any choice input) set to something ComfyUI's lists do not offer is
   named (`/generate/compat` gains `values`). Importing a workflow answers the same check for
   it (`check`) and the toast warns what is missing; the file is imported either way.
+- **A board relation can carry a note** in markdown (why the two are related), drawn under
+  its name while it is selected and read by *make… › prompts*.
+- **A board is exported as one zip** from its tab's menu: a board zip (`board.json` and its
+  pictures, library ones too) that *+ new board › from a board zip…* brings back, or Markdown
+  (`board.md` and its pictures) to read anywhere. workbench-export gains `zip_files`.
 
 ### Changed
 

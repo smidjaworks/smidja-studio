@@ -43,6 +43,8 @@ FILE_NAME = re.compile(r"^[0-9a-f]{12}\.(png|jpe?g|webp|gif)$")
 MAX_ITEMS = 2000
 MAX_EDGES = 4000
 MAX_TEXT = 20000
+# A relation's note, in markdown: a few lines about why, not a page.
+MAX_EDGE_NOTE = 4000
 MAX_COLOURS = 16
 HEX = re.compile(r"^#[0-9a-f]{6}$")
 ITEM_ID = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
@@ -186,6 +188,9 @@ def clean(data) -> dict:
         edge = {"id": raw["id"], "from": a, "to": b, "label": _text(raw.get("label"), 80)}
         if raw.get("loose") is True:
             edge["loose"] = True
+        note = _text(raw.get("note"), MAX_EDGE_NOTE)
+        if note.strip():
+            edge["note"] = note
         edges.append(edge)
         if len(edges) >= MAX_EDGES:
             break
@@ -283,13 +288,17 @@ class Boards:
             state["active"] = board_id
             return self._save(state)
 
-    def create(self, name: str = "", copy_of: str | None = None) -> dict:
-        """A new board, made the active one: empty, or a copy of ``copy_of``'s things."""
+    def create(self, name: str = "", copy_of: str | None = None, doc: dict | None = None) -> dict:
+        """A new board, made the active one: empty, a copy of ``copy_of``'s things, or ``doc``
+        (a board brought back from its zip)."""
         with self._lock:
             state = self.state()
             if len(state["boards"]) >= MAX_BOARDS:
                 raise Invalid("board.limit_reached", "a game holds at most {max} boards; remove one first", max=MAX_BOARDS)
-            source = self.board(copy_of).read() if copy_of is not None else {"items": [], "edges": []}
+            if doc is not None:
+                source = doc
+            else:
+                source = self.board(copy_of).read() if copy_of is not None else {"items": [], "edges": []}
             used = [int(r["id"]) for r in state["boards"] + state["removed"]]
             used += [int(p.stem) for p in (state_dir(self.folder) / BOARDS).glob("*.json") if p.stem.isdigit()]
             # Ids are never handed out twice, so a removed board's file is never another's.

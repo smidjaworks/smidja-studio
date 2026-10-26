@@ -20,8 +20,8 @@ const GAP = 120;
 
 // The game's boards as tabs, like generate's: each board with how many things it holds, × to
 // remove one (asked first), a double-click or right-click to rename it, and "+ new board ▾":
-// blank, from a sentence, a duplicate of this one, or a removed board brought back.
-// `onPick(id)` hears `open:<id>`, `back:<id>`, `rename:<id>`, `remove:<id>`, new, sentence or duplicate;
+// blank, from a sentence, a duplicate of this one, one from a board zip, or a removed board brought back.
+// `onPick(id)` hears `open:<id>`, `back:<id>`, `rename:<id>`, `remove:<id>`, new, sentence, duplicate or import;
 // `onMenu(id, at)` the right-click on a tab.
 export function BoardTabs({ list, onPick, onMenu }) {
   const here = list.boards.find((b) => b.id === list.active);
@@ -29,6 +29,7 @@ export function BoardTabs({ list, onPick, onMenu }) {
     { id: "new", label: "blank", desc: "an empty board" },
     { id: "sentence", label: "from a sentence…", desc: "the writer starts it with a few notes" },
     { id: "duplicate", label: `duplicate ${here.name}`, desc: "its things and relations" },
+    { id: "import", label: "from a board zip…", desc: "a board exported as a board zip, brought back" },
     ...(list.removed.length ? ["divider", ...list.removed.map((r) => ({
       id: "back:" + r.id, label: `bring back ${r.name}`, desc: `removed · ${plural(r.things, "thing")}`,
     }))] : []),
