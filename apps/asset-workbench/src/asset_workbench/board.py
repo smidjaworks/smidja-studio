@@ -10,6 +10,9 @@ A picture is a library entry, pointed at and never copied, or a file of the boar
 A board file no item names any more is left on disk until the disk place prunes it, so an undo on
 the page can bring the item back.
 
+What an item of each kind keeps of its own is its ``@kind`` cleaner below; the page knows the
+same kinds in ui/static/panels/board_kinds.js.
+
 An item belongs to a group by its ``group`` field; the page sets it when the item is dropped inside
 the group's frame and moves a group's items with it.
 
@@ -23,6 +26,7 @@ from __future__ import annotations
 import re
 import secrets
 import threading
+from collections.abc import Callable
 from io import BytesIO
 from pathlib import Path
 
@@ -32,7 +36,6 @@ from workbench_core.jsonstore import JsonFile
 from . import clock
 from .projectdir import project_file, state_dir
 
-KINDS = ("picture", "note", "swatch", "group")
 PICTURES = "board"
 # What a board file is called: its id and the extension of what was dropped.
 FILE_NAME = re.compile(r"^[0-9a-f]{12}\.(png|jpe?g|webp|gif)$")
@@ -86,28 +89,70 @@ def _made(value) -> list[dict]:
     return made[-MAX_MADE:]
 
 
+# What each kind of item keeps of its own, beside the fields every item has. Adding a kind is one
+# ``@kind`` function here and its entry in the page's ui/static/panels/board_kinds.js.
+Cleaner = Callable[[dict, dict], dict | None]
+_KINDS: dict[str, Cleaner] = {}
+# Kinds that hold others (a group): an item's ``group`` names one, and one is never in another.
+CONTAINERS: set[str] = set()
+
+
+def kind(name: str, *, container: bool = False) -> Callable[[Cleaner], Cleaner]:
+    """Register what an item of this kind keeps: ``(raw, item) -> item``, or None to drop it."""
+
+    def register(clean_it: Cleaner) -> Cleaner:
+        _KINDS[name] = clean_it
+        if container:
+            CONTAINERS.add(name)
+        return clean_it
+
+    return register
+
+
+@kind("picture")
+def _picture(raw: dict, item: dict) -> dict | None:
+    source = _source(raw.get("source"))
+    if source is None:
+        return None
+    item["source"] = source
+    item["name"] = _text(raw.get("name"), 120)
+    return item
+
+
+@kind("note")
+def _note(raw: dict, item: dict) -> dict:
+    item["text"] = _text(raw.get("text"), MAX_TEXT)
+    if raw.get("page") is True:
+        item["page"] = True
+    return item
+
+
+@kind("swatch")
+def _swatch(raw: dict, item: dict) -> dict:
+    colours = [c.lower() for c in raw.get("colours") or [] if isinstance(c, str) and HEX.match(c.lower())]
+    item["colours"] = colours[:MAX_COLOURS]
+    return item
+
+
+@kind("group", container=True)
+def _group(raw: dict, item: dict) -> dict:
+    item["name"] = _text(raw.get("name"), 120)
+    return item
+
+
+KINDS = tuple(_KINDS)
+
+
 def _item(raw) -> dict | None:
-    if not isinstance(raw, dict) or raw.get("kind") not in KINDS or not ITEM_ID.match(str(raw.get("id", ""))):
+    if not isinstance(raw, dict) or raw.get("kind") not in _KINDS or not ITEM_ID.match(str(raw.get("id", ""))):
         return None
     item = {"id": raw["id"], "kind": raw["kind"], "x": _num(raw.get("x")), "y": _num(raw.get("y")),
             "w": _num(raw.get("w"), 200, 8, 20000), "h": _num(raw.get("h"), 160, 8, 20000)}
-    if isinstance(raw.get("group"), str) and ITEM_ID.match(raw["group"]) and raw["kind"] != "group":
+    if isinstance(raw.get("group"), str) and ITEM_ID.match(raw["group"]) and raw["kind"] not in CONTAINERS:
         item["group"] = raw["group"]
-    if raw["kind"] == "picture":
-        source = _source(raw.get("source"))
-        if source is None:
-            return None
-        item["source"] = source
-        item["name"] = _text(raw.get("name"), 120)
-    elif raw["kind"] == "note":
-        item["text"] = _text(raw.get("text"), MAX_TEXT)
-        if raw.get("page") is True:
-            item["page"] = True
-    elif raw["kind"] == "swatch":
-        colours = [c.lower() for c in raw.get("colours") or [] if isinstance(c, str) and HEX.match(c.lower())]
-        item["colours"] = colours[:MAX_COLOURS]
-    else:
-        item["name"] = _text(raw.get("name"), 120)
+    item = _KINDS[raw["kind"]](raw, item)
+    if item is None:
+        return None
     made = _made(raw.get("made"))
     if made:
         item["made"] = made
@@ -125,7 +170,7 @@ def clean(data) -> dict:
             items.append(item)
         if len(items) >= MAX_ITEMS:
             break
-    groups = {i["id"] for i in items if i["kind"] == "group"}
+    groups = {i["id"] for i in items if i["kind"] in CONTAINERS}
     for item in items:
         if item.get("group") not in groups:
             item.pop("group", None)
@@ -346,7 +391,7 @@ class Boards:
         state = self.state()
         named = {i["source"]["ref"] for row in state["boards"] + state["removed"]
                  for i in Board(self._file(row["id"])).read()["items"]
-                 if i["kind"] == "picture" and i["source"]["kind"] == "board"}
+                 if i.get("source", {}).get("kind") == "board"}
         return sorted(p for p in self.pictures.iterdir() if p.is_file() and p.name not in named)
 
 

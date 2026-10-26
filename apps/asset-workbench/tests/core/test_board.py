@@ -5,13 +5,20 @@ from __future__ import annotations
 import base64
 import io
 import json
+import re
 import urllib.request
+from pathlib import Path
 
+import yaml
 from PIL import Image
 
-from asset_workbench.board import Boards, clean
+from asset_workbench.board import CONTAINERS, KINDS, Boards, clean
 from asset_workbench.services import prune
+from asset_workbench.web.routes.static import STATIC
 from conftest import get_json, post_json, put_json, render
+
+APP = Path(__file__).resolve().parents[2]
+API_BOARD = APP.parents[1] / "schemas" / "workbench-api" / "schema" / "components" / "schemas" / "board.yaml"
 
 
 def _png(w=12, h=8, colour=(200, 80, 40)):
@@ -69,6 +76,31 @@ def test_what_cannot_be_kept_is_left_out():
     assert "group" not in kept["items"][0]
     assert kept["items"][1]["x"] == 0
     assert kept["edges"] == [{"id": "e1", "from": "a", "to": "d", "label": "x", "loose": True}]
+
+
+def test_every_kind_is_known_to_the_page_and_the_schema():
+    # board.py's @kind cleaners, the page's KINDS (board_kinds.js) and the schema's enum name the same kinds.
+    page = (STATIC / "panels" / "board_kinds.js").read_text(encoding="utf-8")
+    entries = re.findall(r"(?m)^  (\w+): \{$", page[page.index("export const KINDS = {"):])
+    containers = {name for name, body in re.findall(r"(?ms)^  (\w+): \{$(.*?)^  \},$", page) if "container: true" in body}
+    assert sorted(entries) == sorted(KINDS)
+    assert containers == CONTAINERS
+    if API_BOARD.is_file():
+        schema = yaml.safe_load(API_BOARD.read_text(encoding="utf-8"))
+        enums = [p["kind"]["enum"] for p in _properties(schema) if "kind" in p and "picture" in p["kind"].get("enum", [])]
+        assert enums and all(sorted(e) == sorted(KINDS) for e in enums)
+
+
+def _properties(node):
+    """Every `properties` mapping in a schema document."""
+    if isinstance(node, dict):
+        if isinstance(node.get("properties"), dict):
+            yield node["properties"]
+        for value in node.values():
+            yield from _properties(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _properties(value)
 
 
 def test_a_dropped_picture_is_kept_as_a_board_file_and_served(workbench):

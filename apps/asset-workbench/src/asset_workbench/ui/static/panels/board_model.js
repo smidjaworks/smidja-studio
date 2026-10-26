@@ -1,24 +1,16 @@
 "use strict";
 
-// The board's document and what can be worked out from it, with no drawing: ids, where a picture
-// is served, which group an item falls in, the frames of a selection, where a relation's line meets
-// two frames, and the colours of a picture. The board place (board.js) holds the document; the
+// The board's document and what can be worked out from it, with no drawing: which group an item
+// falls in, the frames of a selection, where a relation's line meets two frames, and the colours
+// of a picture. The board place (board.js) holds the document; the
 // canvas (board_canvas.js) draws it.
 //
 // A document is {items, edges}, as the server keeps it (board.py). Items are drawn in their order,
-// groups always behind the rest.
+// containers (groups) always behind the rest. What each kind of item is lives in board_kinds.js.
 
-import * as api from "../lib/api.js";
+import { isContainer } from "./board_kinds.js";
 
 export const RELATIONS = ["wields", "wears", "lives in", "enemy of", "friend of", "variant of", "favourite weapon", "made from"];
-
-export const newId = () => Math.random().toString(36).slice(2, 10);
-
-export function pictureUrl(item, thumb = 0) {
-  const { kind, ref } = item.source;
-  if (kind === "library") return thumb ? api.library.thumbUrl(ref, thumb) : `/library/image/${encodeURIComponent(ref)}`;
-  return api.board.pictureUrl(ref);
-}
 
 export const centre = (it) => ({ x: it.x + it.w / 2, y: it.y + it.h / 2 });
 
@@ -26,10 +18,10 @@ export const inside = (p, it) => p.x >= it.x && p.x <= it.x + it.w && p.y >= it.
 
 export const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-// The smallest group whose frame holds the item's centre, or null.
+// The smallest container (a group) whose frame holds the item's centre, or null.
 export function groupAt(items, item) {
   const c = centre(item);
-  const holding = items.filter((g) => g.kind === "group" && g.id !== item.id && inside(c, g));
+  const holding = items.filter((g) => isContainer(g) && g.id !== item.id && inside(c, g));
   holding.sort((a, b) => a.w * a.h - b.w * b.h);
   return holding[0] || null;
 }
@@ -62,14 +54,6 @@ export function edgeLine(a, b) {
   const p = edgePoint(a, centre(b));
   const q = edgePoint(b, centre(a));
   return { x1: p.x, y1: p.y, x2: q.x, y2: q.y, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 };
-}
-
-// What an item is called in a list or a relation: a group's or a picture's name, a note's title.
-export function nameOf(item, titleOf) {
-  if (!item) return "?";
-  if (item.kind === "group" || item.kind === "picture") return item.name || item.kind;
-  if (item.kind === "note") return titleOf(item.text) || "note";
-  return `${item.colours?.length || 0} colours`;
 }
 
 // A frame `w` × `h` no bigger than `max` on its long side.

@@ -125,6 +125,38 @@ def test_things_are_grouped_related_and_named(workbench, page):
     assert board["edges"] == []
 
 
+def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, page):
+    # What board_kinds.js gives each kind: its "+ add" and board-menu entries, its bar, its own menu entries.
+    page.goto(workbench.base + "/#/board")
+    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    page.get_by_role("button", name="+ add").click()
+    page.get_by_role("menuitem", name=re.compile("^colours")).click()
+    expect(page.locator(".bd-swatch .bd-colour")).to_have_count(1)
+    page.get_by_role("button", name="add a colour").click()
+    expect(page.locator(".bd-swatch .bd-colour")).to_have_count(2)
+    board = _saved(workbench.base, lambda b: b["items"] and len(b["items"][0].get("colours", [])) == 2)
+    assert board["items"][0]["kind"] == "swatch" and board["items"][0]["w"] == 120
+
+    page.locator(".bd-stage").click(button="right", position={"x": 500, "y": 400})
+    page.get_by_role("menuitem", name="page here").click()
+    text = page.get_by_label("the note, in markdown")
+    expect(text).to_be_focused()
+    text.fill("# Lore")
+    text.press("Escape")
+    expect(page.locator(".bd-page-title")).to_have_text("Lore")
+    note = _saved(workbench.base, lambda b: any(i.get("page") for i in b["items"]))["items"][-1]
+    assert (note["kind"], note["w"], note["h"]) == ("note", 520, 420)
+
+    # By its head: a press lower down scrolls the page's body, and a scroll closes a menu.
+    page.locator(f'[data-id="{note["id"]}"] .bd-page-head').click(button="right")
+    expect(page.get_by_role("menuitem", name="write")).to_be_visible()
+    expect(page.get_by_role("menuitem", name="name it…")).to_have_count(0)
+    page.get_by_role("menuitem", name="make it a note").click()
+    expect(page.locator(".bd-page")).to_have_count(0)
+    _saved(workbench.base, lambda b: not any(i.get("page") for i in b["items"]))
+    expect(page.locator(".bd-bar")).to_contain_text("write")
+
+
 def test_the_board_hands_off_to_generate(workbench, page):
     page.goto(workbench.base + "/#/board")
     page.get_by_role("button", name=re.compile("on to generate")).click()

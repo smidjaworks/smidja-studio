@@ -117,15 +117,27 @@ it into characters, prompts and palettes).
 `components/schemas/board.yaml`).
 
 ## Code map
-- `board.py` (clean, `Board`), `studio.py` (`studio.board`), `services/prune.py` (`board-pictures`),
+- `board.py` (clean, `Board`, the `@kind` cleaners), `studio.py` (`studio.board`), `services/prune.py` (`board-pictures`),
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `ui/static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id: load, save, undo, keys, menus, the bar, relations, hand-off, move /
-  copy), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`, `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_model.js` (geometry,
-  names, relation suggestions, colours of a picture), `panels/board_make.js` (scope, the prompts,
-  character and sentence dialogs, the palette hand-over), `lib/markdown.js`.
+  copy), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
+  `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_kinds.js` (`KINDS`:
+  what each kind is, see *Kinds*), `panels/board_model.js` (geometry, relation suggestions, colours
+  of a picture), `panels/board_make.js` (scope, the prompts, character and sentence dialogs, the
+  palette hand-over), `lib/markdown.js`.
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`,
   `tests/e2e/core/test_board_place.py` (`BOARD_SHOTS=<folder>` writes screenshots).
+
+## Kinds
+An item's kind is one entry in `KINDS` (`panels/board_kinds.js`) and one `@kind` cleaner in
+`board.py`. Outside these two, nothing asks what kind a thing is. The entry holds what the place
+needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
+`writes`; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in
+its frame, its `bar`, its own `menu` entries and `act`, and its `adds` (in *+ add* and the board's
+menu). The board's own verbs (move, copy, group, relate, remove, bring to front) are the same for
+every kind. Relations are not kinds: a relation is `{from, to, label, loose}` between any two
+items. `test_board.py` fails when the server's kinds, the page's and the schema's enum disagree.
 
 ## Decisions and open
 - 2026-10-25, idea board canvas (https://claude.ai/artifact/8JrGvQe8wsNAQjRyfEwaoS): R2 (board first
@@ -150,3 +162,6 @@ it into characters, prompts and palettes).
 - Kept per game in JSON files, not the catalog: a board is a sketch, its pictures are references,
   and it needs no migration. `[[links]]` name things on the board only; linking to catalog things
   waits for step 2.
+- 2026-10-26: the four kinds became one registry (`board_kinds.js`, `@kind`), so a new kind (vary's
+  drafts, a character card) is one entry rather than a branch in every file. Nothing the person
+  sees changed, nor did `board.json` or the schema.

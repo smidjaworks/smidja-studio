@@ -14,7 +14,6 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { plural } from "../lib/format.js";
 import { pref, setPref, tabKey } from "../lib/prefs.js";
-import { titleOf } from "../lib/markdown.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { Check, NumberField, Segmented, SelectBox, TextField } from "../ui/components.js";
@@ -23,7 +22,8 @@ import { useProgress } from "../state/progress.js";
 import { ROLES } from "../shared/catalog_status.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { TARGET_FOR_KIND, kindOf } from "../shared/pipeline_kind.js";
-import { membersOf, nameOf, pictureUrl } from "./board_model.js";
+import { membersOf } from "./board_model.js";
+import { isContainer, nameOf, pictureUrl, reading } from "./board_kinds.js";
 
 const DESCRIBE = "Describe this picture for an image prompt: the subject, its look, colours and art style. " +
   "One short paragraph. Leave out the background unless it is the subject.";
@@ -37,11 +37,11 @@ export function scopeOf(items, ids) {
   const inside = (groupId, seen = new Set()) => {
     if (seen.has(groupId)) return [];
     seen.add(groupId);
-    return membersOf(items, groupId).flatMap((it) => (it.kind === "group" ? inside(it.id, seen) : [it]));
+    return membersOf(items, groupId).flatMap((it) => (isContainer(it) ? inside(it.id, seen) : [it]));
   };
   const things = new Map();
-  for (const it of picked) for (const t of it.kind === "group" ? inside(it.id) : [it]) things.set(t.id, t);
-  const group = picked.length === 1 && picked[0].kind === "group" ? picked[0] : null;
+  for (const it of picked) for (const t of isContainer(it) ? inside(it.id) : [it]) things.set(t.id, t);
+  const group = picked.length === 1 && isContainer(picked[0]) ? picked[0] : null;
   return { things: [...things.values()], group, owners: picked };
 }
 
@@ -50,15 +50,15 @@ function partsOf(doc, scope) {
   const things = scope.things;
   const ids = new Set(things.map((t) => t.id));
   const byId = new Map(doc.items.map((it) => [it.id, it]));
-  const colours = [...new Set(things.filter((t) => t.kind === "swatch").flatMap((t) => t.colours))].slice(0, MAX_PALETTE);
+  const colours = [...new Set(reading(things, "colours").flatMap((t) => t.colours))].slice(0, MAX_PALETTE);
   return {
-    pictures: things.filter((t) => t.kind === "picture"),
-    notes: things.filter((t) => t.kind === "note" && t.text.trim()),
+    pictures: reading(things, "pictures"),
+    notes: reading(things, "notes").filter((t) => t.text.trim()),
     colours,
     relations: doc.edges.filter((e) => !e.loose && (ids.has(e.from) || ids.has(e.to)) && byId.get(e.from) && byId.get(e.to))
-      .map((e) => `${nameOf(byId.get(e.from), titleOf)} — ${e.label || "related to"} → ${nameOf(byId.get(e.to), titleOf)}`),
+      .map((e) => `${nameOf(byId.get(e.from))} — ${e.label || "related to"} → ${nameOf(byId.get(e.to))}`),
     // A group's make may also read the notes of no group: the board's loose thoughts about the game.
-    loose: scope.group ? doc.items.filter((it) => it.kind === "note" && !it.group && it.text.trim() && !ids.has(it.id)) : [],
+    loose: scope.group ? reading(doc.items, "notes").filter((it) => !it.group && it.text.trim() && !ids.has(it.id)) : [],
   };
 }
 
@@ -69,7 +69,7 @@ const pictureBody = (p) => (p.source.kind === "library" ? { library_id: p.source
 export async function describePictures(track, pictures) {
   const said = {};
   for (const [i, p] of pictures.entries()) {
-    const label = `describing ${nameOf(p, titleOf) || "a picture"} (${i + 1} of ${pictures.length})`;
+    const label = `describing ${nameOf(p) || "a picture"} (${i + 1} of ${pictures.length})`;
     const data = await track(label, (id) => api.describe.run({ ...pictureBody(p), question: DESCRIBE, shape: "free" }, id), { stage: "board" });
     if (data.cancelled) break;
     said[p.id] = (data.items || []).map((x) => x.text).filter(Boolean).join(" ").trim() || String(data.raw || "").trim();
@@ -96,7 +96,7 @@ const titleOfPipeline = (w) => (w.title || w.name || w.ref).replace(/\.json$/, "
 export function PromptsDialog({ doc, scope, tabs, workflows, onMade, onClose }) {
   const track = useProgress();
   const parts = partsOf(doc, scope);
-  const name = scope.group?.name || (scope.owners.length === 1 ? nameOf(scope.owners[0], titleOf) : "");
+  const name = scope.group?.name || (scope.owners.length === 1 ? nameOf(scope.owners[0]) : "");
   const pipelines = pipelinesOf(workflows);
   const open = tabs?.tabs || [];
   const active = open.find((t) => t.id === tabs?.active);
