@@ -1,13 +1,13 @@
 # workbench-api
 
-asset-workbench's HTTP API as an OpenAPI 3.1 schema: the 194 operations its page
+asset-workbench's HTTP API as an OpenAPI 3.1 schema: every operation its page
 calls, with their parameters, request bodies, answers and failures, described as
 the server answers today. It is a schema package, not a tool: no command, and
 nothing in it runs the app. Use it to read the API without reading the routes, to
 generate a client, or to check that a change to the server still answers the same.
 
 The schema covers all of asset-workbench's routes, including sprite-workbench's
-pick, edit, pack and animate stages, which asset-workbench mounts under `/build`.
+pick, edit, pack, compose and animate stages, which asset-workbench mounts under `/build`.
 It leaves out the page's own files (`/`, the modules, `/build-ui/*`) and FastAPI's
 generated `/docs`.
 
@@ -42,7 +42,7 @@ FastAPI can produce a document from the routes, but it only knows the request
 side. Every answer is typed as a free-form `dict`, and every failure is listed as
 the 422 the app never sends: it answers 400, 404, 409 or 502 with
 `{"code", "message", "params", "errors"}`. So this schema is written by hand, split under `schema/` the
-way [novel-lumen-api](../../../novel-proofreading/novel-lumen/novel-lumen-api) is.
+way novel-lumen-api (in the novel-proofreading repository) is.
 The answers were worked out from the route code and checked against 2,482 real
 answers recorded while asset-workbench's own test suite ran.
 
@@ -111,7 +111,7 @@ uv run pytest           # bundles again first when schema/ is newer
 uv run pytest
 ```
 
-The package tests need nothing. The three app tests need `../asset-workbench`
+The package tests need nothing. The three app tests need `../../apps/asset-workbench`
 (or `ASSET_WORKBENCH_PROJECT` pointing at it) and uv, and are skipped without
 them. They take about half a minute, most of it starting asset-workbench's
 environment.

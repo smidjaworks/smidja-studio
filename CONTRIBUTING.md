@@ -1,6 +1,6 @@
 # Contributing
 
-The nine tools are separate projects that happen to live in one repository.
+The eight tools are separate projects that happen to live in one repository.
 Work happens inside a tool's folder, not at the root.
 
 ## Setup
@@ -32,7 +32,7 @@ that the diff against `main` can break. The layout and markers are in
 
 ## How a tool is put together
 
-All six have the same shape:
+All eight have the same shape:
 
 ```
 sprite-packer/

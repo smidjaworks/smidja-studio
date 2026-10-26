@@ -32,7 +32,8 @@ before and after.
 | `qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors` | `text_encoders/`    |
 | `qwen_image_2.1_vae_bf16.safetensors`                       | `vae/`              |
 
-Saves PNG under `Qwen_image_2.1`. No test uses it yet.
+Saves PNG under `Qwen_image_2.1`. asset-workbench's `make/test_comfy_service.py` reads it
+(its title).
 
 ## video_minimax_h3_image_to_video
 
@@ -86,4 +87,5 @@ workflow.
 | `qwen3vl_4b_fp8_scaled.safetensors` | `text_encoders/` |
 
 Saves nothing; the text is read from the preview. Used by comfy-batch's
-`test_describe.py`, which checks `describe_workflow_ok` accepts it.
+`test_describe.py`, which checks `describe_workflow_ok` accepts it, and by asset-workbench's
+`make/test_comfy_service.py` (its title).

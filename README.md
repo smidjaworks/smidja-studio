@@ -26,7 +26,8 @@ sheets/  sheet.png + sheet.json        anims/  cutouts.gif + cutouts.json
 ```
 
 In asset-workbench a video or a folder of frames opens straight into the
-pick, edit, pack and animate pages (sprite-workbench's): the knobs of each
+pick, edit, sheet and scene pages (sprite-workbench's pick, edit, pack and
+compose): the knobs of each
 page can be turned with the result drawn on screen, and every save writes
 exactly what the command would.
 
@@ -42,7 +43,7 @@ exactly what the command would.
 
 Each README covers its own tool in full: every flag, what the output looks like,
 and how to call it as a library instead. [`sprite-workbench`](libs/sprite-workbench/README.md)
-is not a tool of its own any more but the pick, edit, pack and animate pages
+is not a tool of its own any more but the pick, edit, pack and compose pages
 asset-workbench runs, with the cutouts, the sheet and the animation drawn live.
 
 Each tool also has an `examples/` folder: sample frames, every documented command
@@ -145,10 +146,10 @@ sheets/<folder>-contact.png
 `asset-workbench` does this lane's work with the results on screen. A
 `prompts.json` or `renders/` folder is handed between the command-line tools
 by file. The two lanes meet inside `asset-workbench`, which also runs
-`sprite-workbench`'s pick, edit, pack and animate pages: renders chosen in its
+`sprite-workbench`'s pick, edit, pack and compose pages: renders chosen in its
 gallery become a frame set, as does a video or a folder of frames, and that
-goes on to a sheet and an animation without leaving the page. A second view of
-each project, the **catalog**, tracks what the game needs (characters and the
+goes on to a sheet and an animation without leaving the page. A place of each
+game, the **catalog**, tracks what the game needs (characters and the
 animations each should have, backgrounds by area, props and effects) against what
 exists, and writes the list of what an artist still owes you.
 
@@ -162,7 +163,7 @@ the running app.
 Each tool is an independent [uv](https://docs.astral.sh/uv/) project with its own
 lockfile and its own `.venv`. There is no workspace and no shared environment,
 which is deliberate: `frame-extractor` pulls in PyAV and a bundled FFmpeg, and
-the other three have no use for it.
+the other tools have no use for it.
 
 ```
 animation-builder/      pillow
@@ -170,13 +171,16 @@ background-remover/     numpy, pillow
 frame-extractor/        av, pillow
 frame-picker/           numpy, pillow
 sprite-packer/          pillow
-sprite-workbench/       frame-extractor, frame-picker, background-remover, sprite-packer, animation-builder (path deps); the build stages, a library
+sprite-workbench/       fastapi, pydantic, frame-extractor, frame-picker, background-remover, sprite-packer, animation-builder, workbench-events (path deps); the build stages, a library
 prompt-forge/           openai
 comfy-batch/            websocket-client
 contact-sheet/          pillow
-asset-workbench/        fastapi, uvicorn, pydantic, pillow, sqlmodel, alembic, prompt-forge, comfy-batch, contact-sheet, sprite-workbench, workbench-core (path deps)
+asset-workbench/        fastapi, uvicorn, pydantic, pillow, keyring, sqlmodel, alembic, pyyaml, pystray, prompt-forge, comfy-batch, contact-sheet, sprite-workbench, workbench-core, workbench-events, workbench-audit, workbench-export (path deps)
 workbench-api/          nothing (asset-workbench's HTTP API as an OpenAPI schema; in schemas/)
 workbench-core/         fastapi, uvicorn (asset-workbench's server scaffolding)
+workbench-events/       pydantic (the activity log's typed, versioned events)
+workbench-audit/        nothing (the audit trail's marks and sink)
+workbench-export/       nothing (writing exports out: names, a game folder, bundles)
 samples/                a clip to try the chain on
 ```
 
@@ -184,8 +188,9 @@ Nothing is installed globally. `uv run` builds the environment on first use.
 The chain and generation tools stay standalone; `sprite-workbench` and
 `asset-workbench` are the two projects allowed to depend on siblings, each only
 on the tools it drives (asset-workbench drives `sprite-workbench` too, for the
-build half of its flow). `workbench-core` is a library only asset-workbench
-uses.
+build half of its flow). `workbench-core`, `workbench-audit` and `workbench-export` are
+libraries only asset-workbench uses; `workbench-events` is shared with
+`sprite-workbench`.
 
 ## Requirements
 

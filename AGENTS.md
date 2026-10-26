@@ -77,7 +77,8 @@ site/                     the public project page: static HTML + CSS, no build
   `preact-structure.md` (frontend), `ui-components.md` and `component-catalog.md`
   (which shared component a control must be), `catalog.md` (the catalog).
 - `docs/spec/sections/`: one short spec per asset-workbench section (shell, board, prompts,
-  generate, gallery, build, framesets, game, disk, pick, edit, pack, animate, compose, catalog, log): what it is,
+  generate, gallery, pickers, build, framesets, game, disk, pick, edit, pack, animate, compose,
+  catalog, level, log): what it is,
   its state, its code map and the decisions made. Read the section's spec before changing it.
 - `docs/design/` is the design system the pages share: foundations (colour,
   type, layout, icons, interaction, voice), components, patterns, drift. A
@@ -106,9 +107,9 @@ site/                     the public project page: static HTML + CSS, no build
 - A failure is the one error shape, `{code, message, params, errors}`; the server
   never translates. Say no with a code through `Refusal` (`docs/spec/errors.md`).
 - A change to asset-workbench's routes, bodies or answers changes
-  `schemas/workbench-api/schema/` in the same commit. `openapi.yaml` and
-  `docs/api.html` are generated and untracked (`bundle-schema.sh`, `generate-docs.sh`), never
-  hand-edited.
+  `schemas/workbench-api/schema/` in the same commit. `openapi.yaml`,
+  `docs/api.html` and asset-workbench's `types/api.d.ts` are generated and untracked
+  (`bundle-schema.sh`, `generate-docs.sh`, `generate-types.sh`), never hand-edited.
 - Output folders (`frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`,
   `prompts/`, `renders/`, `out/`) are gitignored everywhere. Never name a
   tracked folder after one (an `examples/input/` renamed `frames/` vanishes

@@ -11,8 +11,7 @@ build half of its flow, and it does what sprite-workbench's own app used to:
 opening a video or a folder of frames, projects side by side, and one library
 of every sheet and animation. The last version with its own app (the
 `sprite-workbench` command, its projects, library and settings under
-`~/.sprite-workbench`) is tagged `sprite-workbench-standalone`;
-asset-workbench copies that saved state in the first time it starts.
+`~/.sprite-workbench`) is tagged `sprite-workbench-standalone`.
 
 It is one of the two projects in this repository that depend on the others,
 asset-workbench being the second. The chain tools stay standalone;
@@ -30,7 +29,7 @@ cd sprite-workbench
 uv sync
 ```
 
-which also builds the five sibling projects, since the stages import them.
+which also builds the six sibling projects, since the stages import them.
 To use the stages, run asset-workbench:
 
 ```powershell
@@ -64,12 +63,6 @@ uv run asset-workbench
   and `composed_set` compose from it, so saving again never writes an
   edited frame back to its source, and the cutouts a save replaces are
   copied to `.previous/` first.
-  `composed_set` hands back every frame with the page's hand work, keyed
-  and resized, and writes nothing, for a host that makes a new set of them.
-  The edit page takes the host's `onDerive(body)` the same way: given one,
-  **remove background** and **resize** leave the frames alone and hand it
-  the hand work with the key or the size; without it the key lands on the
-  page, undoably, and the size is applied at save.
   `composed_set` hands back every frame with the page's hand work, keyed
   and resized, and writes nothing, for a host that makes a new set of them.
   The edit page takes the host's `onDerive(body)` the same way: given one,
