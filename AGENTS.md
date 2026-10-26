@@ -75,7 +75,8 @@ site/                     the public project page: static HTML + CSS, no build
   changing it.
 - `docs/spec/`: `cli-conventions.md` (CLI contract), `preact-conventions.md` and
   `preact-structure.md` (frontend), `ui-components.md` and `component-catalog.md`
-  (which shared component a control must be), `catalog.md` (the catalog).
+  (which shared component a control must be), `catalog.md` (the catalog),
+  `errors.md` and `i18n.md` (refusals and the page's languages).
 - `docs/spec/sections/`: one short spec per asset-workbench section (shell, board, prompts,
   generate, gallery, pickers, build, framesets, game, disk, pick, edit, pack, animate, compose,
   catalog, level, log): what it is,
@@ -106,7 +107,11 @@ site/                     the public project page: static HTML + CSS, no build
   modules starting with `// @ts-check` (`docs/spec/preact-conventions.md`, Types).
 - A failure is the one error shape, `{code, message, params, errors}`; the server
   never translates. Say no with a code through `Invalid`, `Missing`, `Gone`, `Exists` or
-  `Conflict` and register it in `CODES` and `ErrorCode` (`docs/spec/errors.md`).
+  `Conflict` and register it in `CODES` and `ErrorCode` (`docs/spec/errors.md`), and
+  give it a sentence in `lib/locales/cs/errors.js`.
+- The page's words go through `t()`/`tn()`/`tx()` with the English as a literal, and a
+  shown error through `errorText(e)`; a new or changed sentence gets its Czech in
+  `lib/locales/cs/` in the same commit (`docs/spec/i18n.md`).
 - A change to asset-workbench's routes, bodies or answers changes
   `schemas/workbench-api/schema/` in the same commit. `openapi.yaml`,
   `docs/api.html` and asset-workbench's `types/api.d.ts` are generated and untracked

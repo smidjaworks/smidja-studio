@@ -17,6 +17,7 @@ import { directionLabel } from "../../shared/catalog_status.js";
 import { usePref } from "../../lib/prefs.js";
 import { folderName, plural } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
+import { errorText } from "../../lib/i18n.js";
 
 const OPPOSITE = { left: "right", right: "left", up_left: "up_right", up_right: "up_left", down_left: "down_right", down_right: "down_left" };
 // How the character is seen from each side, and which way it moves in the clip.
@@ -87,7 +88,7 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
       const clips = d.workflows.filter(usable("video"));
       if (edits.length && !edits.some((w) => w.ref === editWf)) setEditWf(edits[0].ref);
       if (clips.length && !clips.some((w) => w.ref === clipWf)) setClipWf(clips[0].ref);
-    }).catch((e) => setProblem(e.message || String(e)));
+    }).catch((e) => setProblem(errorText(e)));
   }, [here]);
 
   const title = `${owner.name}'s ${type.name}: the missing directions`;
@@ -107,7 +108,7 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
       line. Open it here; the catalog stays where it is.</p>`,
       html`<button type="button" class="btn text" onClick=${onClose}>cancel</button>
         <button type="button" class="btn filled" disabled=${busy}
-          onClick=${() => { setBusy(true); onUseProject(base.project).then(look).catch((e) => setProblem(e.message || String(e))).finally(() => setBusy(false)); }}>
+          onClick=${() => { setBusy(true); onUseProject(base.project).then(look).catch((e) => setProblem(errorText(e))).finally(() => setBusy(false)); }}>
           open ${folderName(base.project)}</button>`);
   }
 
@@ -139,7 +140,7 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
       if (edits.length) update({ phase: "views" });
       else { sessions.delete(sessionKey); onClose(); }
     } catch (e) {
-      setProblem(e.message || String(e));
+      setProblem(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -164,7 +165,7 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
     setDrafting(d);
     api.prompts.motion({ still: `${owner.description || owner.name}, ${VIEW[d]}`, note: moveNote(type, d) })
       .then((made) => setRow(d, { motion: made.prompt }))
-      .catch((e) => setProblem(e.message || String(e)))
+      .catch((e) => setProblem(errorText(e)))
       .finally(() => setDrafting(null));
   };
   const finish = () => {

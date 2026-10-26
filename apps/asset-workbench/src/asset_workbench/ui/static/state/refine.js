@@ -18,6 +18,7 @@ import { html } from "../lib/html.js";
 import { useJobs, useProgress } from "./progress.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
+import { errorText } from "../lib/i18n.js";
 
 export const MAX_AUTO = 5;
 const NOTICE_MS = 12000;
@@ -176,7 +177,7 @@ export function RefineProvider({ children }) {
   }, [anyBusy, load]);
 
   const fail = (s, at, error) =>
-    update(s, { failure: { step: at, message: error && error.message ? error.message : String(error) }, step: "failed" });
+    update(s, { failure: { step: at, message: errorText(error) }, step: "failed" });
 
   // A run from the panel: the form as it stands goes with it, so a round that ends with the panel
   // shut is kept on the row with the settings it was run with.

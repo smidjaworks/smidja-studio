@@ -35,6 +35,7 @@ import { PlayPanel, findings, playable, slotFor, usePlay } from "./level_play.js
 import { BudgetMain, BudgetPanel, useBudget } from "./level_budget.js";
 import { LevelSplitDialog } from "./level_split.js";
 import { COLLISIONS, TILE_TOOLS, TILE_TOOL_KEYS, TilePalette, cellList, cellMap, seams, useTileset } from "./level_tiles.js";
+import { errorText } from "../lib/i18n.js";
 
 const NUMBERS = [
   ["w", "width", 16, 65536, 16], ["h", "height", 16, 65536, 16], ["view_w", "camera width", 16, 8192, 16],
@@ -609,7 +610,7 @@ export function LevelEditor({ areaId, version, onBack }) {
       <${Segmented} label="mode" value=${mode} options=${[["edit", "edit"], ["play", "▶ play"], ["budget", "budget"]]}
         onChange=${(next) => { setMode(next); if (next === "play") { setSelection(null); document.activeElement?.blur?.(); } }} />
       <button type="button" class=${"btn small" + (level.export.live ? " lv-live" + (written?.error ? " warn" : "") : "")}
-        title=${level.export.live ? (written?.error ? `not written: ${written.error.message}` : `every save is written into ${level.export.folder}`) : ""}
+        title=${level.export.live ? (written?.error ? `not written: ${errorText(written.error)}` : `every save is written into ${level.export.folder}`) : ""}
         onClick=${() => setExporting(true)}>${level.export.live ? "● live · Godot" : "export to Godot"}</button>
     </div>
     <div class="lv-body">

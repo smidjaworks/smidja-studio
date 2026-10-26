@@ -176,7 +176,8 @@ export const pick = {
 - **A refusal is a `ServerError` carrying the server's error.** The helpers read
   `{code, message, params, errors}` off a non-OK response and throw it (`status`,
   `code`, `params`, `errors`, and the message as `e.message`), so a stage's `.catch`
-  can hand it straight to the banner ([errors](errors.md)).
+  can hand it straight to the banner, which says it with `errorText(e)` in the
+  page's language ([errors](errors.md), [i18n](i18n.md)).
 - **`query(params)`** builds the query string, dropping `null` / `undefined` —
   the one place params are serialised.
 - Routes are grouped into an object per surface (sprite-workbench's `pick`,

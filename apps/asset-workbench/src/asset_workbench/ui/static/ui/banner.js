@@ -18,6 +18,7 @@
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { errorText } from "../lib/i18n.js";
 import { IconAlert, IconCheck, IconInfo, IconWarn, IconX } from "./icons.js";
 
 /** @typedef {"info" | "done" | "warn" | "error"} ToastKind */
@@ -77,7 +78,7 @@ export function toastOf(what, how) {
   /** @type {ToastKind} */
   const kind = asked in ICONS ? asked : "info";
   return {
-    text: what instanceof Error ? what.message : String(what),
+    text: what instanceof Error ? errorText(what) : String(what),
     kind,
     action: opts.action || null,
     sticky: opts.sticky ?? SHOWN_MS[kind] == null,

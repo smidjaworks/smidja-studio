@@ -1,0 +1,113 @@
+"""Every language the page speaks has a sentence for each of the server's codes, with the params
+that code is registered with, and one for each English sentence the page passes to t(), tn() or
+tx(), with the same {names}; a catalog holds no sentence nothing asks for (docs/spec/i18n.md)."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from asset_workbench.web.errors import CODES
+from asset_workbench.web.routes.static import STATIC
+
+LOCALES = STATIC / "lib" / "locales"
+LANGUAGES = ("cs",)
+
+_STRING = r'"((?:[^"\\]|\\.)*)"'
+_ENTRY = re.compile(r"^\s*" + _STRING + r":\s*(.+?),?\s*$")
+_FORM = re.compile(r"(\w+):\s*" + _STRING)
+_NAME = re.compile(r"\{(\w+)\}")
+_IMPORTS_T = re.compile(r"import\s*\{[^}]*\b(t|tn|tx)\b[^}]*\}\s*from\s*\"[./]*(?:lib/)?i18n\.js\"")
+_T = re.compile(r"(?<![\w.$])(t|tx)\(\s*(\S)")
+_T_LITERAL = re.compile(r"(?<![\w.$])(?:t|tx)\(\s*" + _STRING)
+_TN = re.compile(r"(?<![\w.$])tn\([^\"]*?" + _STRING + r"\s*,\s*" + _STRING)
+
+
+def _text(raw: str) -> str:
+    return json.loads(f'"{raw}"')
+
+
+def catalog(path) -> dict[str, str | dict[str, str] | None]:
+    """A locale module's entries, one per line: "key": "words" | null | { one: "…", other: "…" }."""
+    entries = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = _ENTRY.match(line)
+        if not match:
+            continue
+        key, value = _text(match.group(1)), match.group(2)
+        if value == "null":
+            entries[key] = None
+        elif value.startswith("{"):
+            entries[key] = {form: _text(words) for form, words in _FORM.findall(value)}
+        else:
+            entries[key] = _text(re.fullmatch(_STRING, value).group(1))
+    return entries
+
+
+def ui_catalog(language: str) -> dict:
+    words = {}
+    for path in sorted((LOCALES / language).glob("*.js")):
+        if path.name != "errors.js":
+            words.update(catalog(path))
+    return words
+
+
+def names(text: str) -> set[str]:
+    return set(_NAME.findall(text))
+
+
+def sentences() -> tuple[dict[str, set[str]], list[str]]:
+    """Each English sentence the page asks for, with the {names} its translation must use, and
+    the calls whose sentence is not a literal."""
+    asked: dict[str, set[str]] = {}
+    problems = []
+    for path in sorted(STATIC.rglob("*.js")):
+        if "vendor" in path.parts or "locales" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        if not _IMPORTS_T.search(text):
+            continue
+        where = path.relative_to(STATIC).as_posix()
+        for match in _T.finditer(text):
+            if match.group(2) != '"':
+                line = text.count("\n", 0, match.start()) + 1
+                problems.append(f"{where}:{line}: {match.group(1)}() takes its English as a \"literal\"")
+        for raw in _T_LITERAL.findall(text):
+            asked[_text(raw)] = names(_text(raw))
+        for one, other in _TN.findall(text):
+            asked[_text(other)] = names(_text(other)) | names(_text(one)) | {"n"}
+    return asked, problems
+
+
+def test_every_code_has_a_sentence_with_its_params():
+    for language in LANGUAGES:
+        errors = catalog(LOCALES / language / "errors.js")
+        assert sorted(errors) == sorted(CODES), f"{language}: codes differ from CODES"
+        for code, words in errors.items():
+            if words is None:
+                continue
+            assert names(words) <= set(CODES[code]) | {"message"}, f"{language} {code}: {sorted(names(words))}"
+
+
+def test_t_is_given_its_english_as_a_literal():
+    _, problems = sentences()
+    assert not problems, "\n".join(problems)
+
+
+def test_every_sentence_the_page_asks_for_is_translated_with_its_names():
+    asked, _ = sentences()
+    for language in LANGUAGES:
+        words = ui_catalog(language)
+        missing = sorted(set(asked) - set(words))
+        assert not missing, f"{language} lacks:\n" + "\n".join(missing)
+        for english, wanted in asked.items():
+            forms = words[english]
+            for form in forms.values() if isinstance(forms, dict) else [forms]:
+                assert names(form) <= wanted, f"{language} {english!r}: {sorted(names(form) - wanted)}"
+
+
+def test_a_catalog_holds_no_sentence_nothing_asks_for():
+    asked, _ = sentences()
+    for language in LANGUAGES:
+        stale = sorted(set(ui_catalog(language)) - set(asked))
+        assert not stale, f"{language} has unused:\n" + "\n".join(stale)

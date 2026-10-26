@@ -1,7 +1,10 @@
 // @ts-check
 "use strict";
 
-// Small text and number helpers the pages share.
+// Small text and number helpers the pages share. Dates and times are written the way the
+// page's language writes them (lib/i18n.js).
+
+import { locale } from "./i18n.js";
 
 // The last segment of a path, either slash style; the path itself if it has none, "" for none.
 export function folderName(path) {
@@ -58,7 +61,7 @@ const moment = (at) => {
 // "Oct 23" (with `year`, "Oct 23, 2026"): the day of a moment; "" for none.
 export function dayText(at, { year = false } = {}) {
   const when = moment(at);
-  return when ? when.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}) }) : "";
+  return when ? when.toLocaleDateString(locale, { month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}) }) : "";
 }
 
 // The time of day of a moment, as the person's locale writes it ("14:05"); with `ms` always
@@ -66,7 +69,7 @@ export function dayText(at, { year = false } = {}) {
 export function timeText(at, { ms = false } = {}) {
   const when = moment(at);
   if (!when) return "";
-  if (!ms) return when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  if (!ms) return when.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   return `${pad(when.getHours())}:${pad(when.getMinutes())}:${pad(when.getSeconds())}.${pad(when.getMilliseconds(), 3)}`;
 }
 
