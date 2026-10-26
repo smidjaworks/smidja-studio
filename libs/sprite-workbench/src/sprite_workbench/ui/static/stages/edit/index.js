@@ -69,6 +69,7 @@ import { Filmstrip } from "./filmstrip.js";
 import { CompareView, VARIANTS } from "./compare.js";
 import { ResizedView } from "./resized.js";
 import { IconX } from "../../icons.js";
+import { Loading } from "../../empty.js";
 
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
 const GRID_ZOOM = 8;
@@ -752,7 +753,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
                   onClick=${() => setSettings({ pixelGrid: !settings.pixelGrid })}>#</button>
         <//>
         <div class="hud bottom-left hud-hint">${currentTool.hint}${frame && frame.selection && !/ctrl\+d/.test(currentTool.hint) ? " · inside the selection · ctrl+d deselects" : ""}</div>
-        ${!frame && html`<div class="hud centre hud-hint">loading frame…</div>`}
+        ${!frame && html`<${Loading} inline className="hud centre">reading the frame…<//>`}
         ${sizeToggle}
       </div>`}
 

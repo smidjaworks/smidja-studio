@@ -18,7 +18,8 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MenuButton, Segmented, TextField } from "../ui/components.js";
-import { IconChevronDown, IconChevronRight, IconGrip, IconMore } from "../ui/icons.js";
+import { IconChevronDown, IconChevronRight, IconGrip, IconLevel, IconMore } from "../ui/icons.js";
+import { EmptyState } from "../ui/empty.js";
 
 export const VIEWS = ["layers", "things", "markers"];
 
@@ -164,10 +165,11 @@ export function LevelList({ view, onView, layers, level, slotOf, selection, hidd
     <${TextField} bare=${true} label=${`find in ${view}`} value=${find} placeholder=${`find in ${view}…`}
       onInput=${(e) => setFind(e.currentTarget.value)} />
     <div class="lv-tree">
-      ${empty ? html`<p class="hint">${view === "layers"
-          ? "No layers yet: right-click the level to add a background, or drop a picture on it."
-          : view === "things" ? "Nothing placed yet: right-click the level to add a character or a prop."
-          : "No markers yet: right-click the level where one goes."}</p>`
+      ${empty ? html`<${EmptyState} inline icon=${IconLevel} title=${view === "layers" ? "no layers yet"
+          : view === "things" ? "nothing placed yet" : "no markers yet"}>${view === "layers"
+          ? "Right-click the level to add a background, or drop a picture on it."
+          : view === "things" ? "Right-click the level to add a character or a prop."
+          : "Right-click the level where one goes."}<//>`
         : body}
     </div>
     <div class="lv-list-foot">

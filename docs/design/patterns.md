@@ -132,9 +132,19 @@ on a 2px left edge in the state colour.
 - A long job is shown by the stage that started it (`.job`: title, segment bar,
   stats, stop/pause) and by a line in the title bar's jobs pill elsewhere. State
   colours as in [`foundations/interaction.md`](foundations/interaction.md#status-colours).
-- `EmptyState` fills an empty page: the place's icon in a dashed 56px square in
-  brand, a title, one line, one action. `inline` in a panel: left-aligned, no icon.
-- `Loading` while a list is read.
+- Nothing to show comes in six kinds, each one look from `ui/empty.js`:
+  - a page: `EmptyState`, the place's icon in a dashed 56px square in brand, a title, one line,
+    one action, centred;
+  - a section: `EmptyState inline`, the section's icon (`--text-tertiary`) left of the title and
+    the line, where the list would start;
+  - a slot: `EmptySlot`, a dashed box at the size its picture will have, the icon of what goes in
+    and a word, so nothing moves when it arrives;
+  - needs something first: `EmptyState needs`, a note tinted `--accent-warn-bg` with a warn icon,
+    whose one action (`GoTo`) goes to the missing thing; never a red error;
+  - nothing matches: `NoMatch`, what hid it and the way back (*clear filters, show all N*);
+  - loading: `Loading`, a 12px ring in `--accent-info` and what it reads (*reading the sheet…*,
+    never a bare *loading…*), on a page, inline or in a slot, drawn after 250 ms.
+  A title says what is missing, in lower case; the line says how it gets here.
 
 ## The hand-off
 

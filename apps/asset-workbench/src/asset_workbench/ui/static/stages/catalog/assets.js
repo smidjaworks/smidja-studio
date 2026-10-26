@@ -13,7 +13,7 @@ import { typePath } from "./item_drawer.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { ConfirmButton, Field, FormActions, usedBy } from "./fields.js";
-import { EmptyState } from "../../ui/empty.js";
+import { EmptyState, NoMatch } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 
 // The ids of a type and everything under it.
@@ -91,7 +91,9 @@ export function AssetsTab({ data, act, open }) {
         ? html`<${EmptyState} icon=${IconPlus} title="no assets yet"
             action=${html`<button type="button" class="btn filled" onClick=${() => open({ kind: "asset", id: null, typeId: chosen })}>add an asset</button>`}>Props,
             items, pickups, projectiles, UI, icons and effects the game needs. Add the first one.<//>`
-        : shown.length === 0 ? html`<${EmptyState} inline>Nothing here matches.<//>`
+        : shown.length === 0 ? html`<${NoMatch} inline title=${needle ? `no asset matches “${query.trim()}”` : "no asset of this type"}
+            clear=${`clear filters, show all ${data.assets.length}`} onClear=${() => { setQuery(""); setChosen(""); }}>${needle
+              ? "The search hides every asset." : "Pick another type, or add one of this type."}<//>`
         : html`<div class="cat-list-box">
             <div class="cat-at head"><span>asset</span><span>type</span><span>size</span><span>animation</span><span>status</span><span>priority</span></div>
             ${shown.map((a) => {

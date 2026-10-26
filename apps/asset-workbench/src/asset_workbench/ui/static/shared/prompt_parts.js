@@ -14,7 +14,8 @@ import { QueryInput } from "../ui/components.js";
 import { PromptChat } from "./prompt_chat.js";
 import { dayText } from "../lib/format.js";
 import { SavedQueries, suggestionsOf } from "./saved_queries.js";
-import { EmptyState } from "../ui/empty.js";
+import { EmptyState, NoMatch } from "../ui/empty.js";
+import { IconBookmark } from "../ui/icons.js";
 
 const PAGE = 100; // how many saved prompts show before "show more"
 export const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
@@ -76,9 +77,10 @@ export function SearchEmpty({ search }) {
   const { found, asked, query } = search;
   if (!found || found.total > 0) return null;
   return asked
-    ? html`<${EmptyState} inline>No saved prompt matches “${query.trim()}”.<//>`
-    : html`<${EmptyState} inline>Nothing saved yet. Use the bookmark on a prompt, or <b>save kept to library</b>,
-        and it shows up here for the game.<//>`;
+    ? html`<${NoMatch} inline title=${`no saved prompt matches “${query.trim()}”`} onClear=${() => search.change("")}
+        clear="clear the search">The search hides every saved prompt.<//>`
+    : html`<${EmptyState} inline icon=${IconBookmark} title="nothing saved yet">Use the bookmark on a prompt, or
+        <b>save kept to library</b>, and it shows up here for the game.<//>`;
 }
 
 export function ShowMore({ search }) {

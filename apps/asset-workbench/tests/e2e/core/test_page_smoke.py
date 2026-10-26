@@ -768,7 +768,7 @@ def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(wor
     drawer = page.get_by_label("prompt library")
     expect(drawer.locator(".plib-item")).to_have_count(8)
     drawer.get_by_label("search saved prompts").fill(first_text.split()[0] + " zzz-nothing")
-    expect(drawer).to_contain_text("No saved prompt matches")
+    expect(drawer).to_contain_text("no saved prompt matches")
     drawer.get_by_label("search saved prompts").fill("")
 
     # Insert adds below the last prompt; replace needs one open for editing.
@@ -917,7 +917,7 @@ def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_fi
     expect(drawer.get_by_role("button", name="remove tag:enemy")).to_be_visible()
 
     drawer.get_by_role("button", name="remove tag enemy").click()
-    expect(drawer.get_by_text("No saved prompt matches “tag:enemy”.")).to_be_visible()
+    expect(drawer.get_by_text("no saved prompt matches “tag:enemy”")).to_be_visible()
     assert get_json(workbench.base, "/prompt-library.json")["entries"][0]["tags"] == []
 
 

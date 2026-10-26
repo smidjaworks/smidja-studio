@@ -10,7 +10,8 @@ import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
 import { StageHead } from "../chrome.js";
-import { IconCheck, IconChevronDown, IconChevronUp, IconWarn } from "../icons.js";
+import { IconCheck, IconChevronDown, IconChevronUp, IconFilm, IconWarn } from "../icons.js";
+import { EmptyState } from "../empty.js";
 import { Lightbox, NumberField, Select, Slider, Switch } from "../components.js";
 import { tileInRow } from "../gridnav.js";
 import { DEFAULT_FLAG, percent, surveyOf } from "../sizes.js";
@@ -410,7 +411,8 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
             </div>`
           )}
         </div>`
-      : html`<div class="empty">no frames found in this folder</div>`}
+      : html`<${EmptyState} icon=${IconFilm} title="no frames found in this folder">Pick reads the PNGs in the set's folder; this
+          one has none. Import frames or a video into the set.<//>`}
     ${frames.length > 0 && html`<${PicksTray} picks=${picks} frames=${frames} revision=${stage.revision} onFind=${find} onUnpick=${unpick}
       onSave=${save} saveLabel=${`save ${count || ""} ${count === 1 ? "pick" : "picks"}${onContinue ? " →" : ""}`}
       saveTitle=${onContinue ? "save the picks and go on to edit" : "save the picks"}

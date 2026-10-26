@@ -8,7 +8,8 @@ import { html } from "../../lib/html.js";
 import { Segmented, SelectBox } from "../../ui/components.js";
 import { TagEditor } from "../../shared/marks.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
-import { IconPlus } from "../../ui/icons.js";
+import { IconChecklist, IconPlus } from "../../ui/icons.js";
+import { EmptyState } from "../../ui/empty.js";
 import { plural } from "../../lib/format.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 
@@ -97,7 +98,7 @@ export function EditableList({ title, hint, add, items, empty = null, Form, form
             ${tools && tools(item, i)}
             <button type="button" class="btn text small" onClick=${() => setEditing(item.id)}>edit</button>
           </div>`)}
-      ${items.length === 0 && editing !== "new" && empty && html`<p class="hint">${empty}</p>`}
+      ${items.length === 0 && editing !== "new" && empty && html`<${EmptyState} inline icon=${IconChecklist} title=${`no ${add}s yet`}>${empty}<//>`}
     </div>
   </section>`;
 }

@@ -13,7 +13,7 @@ import { setHashParams, useHashParam } from "../lib/route.js";
 import { useGridCursor } from "../lib/gridcursor.js";
 import { useBanner } from "../ui/banner.js";
 import { KeyHints, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
-import { IconArrowRight, IconExpand, IconFilm } from "../ui/icons.js";
+import { IconArrowRight, IconChecklist, IconExpand, IconFilm } from "../ui/icons.js";
 import { ItemMenu } from "../shared/item_menu.js";
 import { History } from "../shared/history.js";
 import { FrameSetViewer } from "../shared/frameviewer.js";
@@ -25,7 +25,7 @@ import { Thumb } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
 import { useAnswer } from "../lib/hooks.js";
 import { RemoveSelected, SelectionBar } from "../shared/marks.js";
-import { EmptyState, Loading } from "../ui/empty.js";
+import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { Drawer } from "../ui/drawer.js";
 
@@ -74,7 +74,7 @@ function SetDrawer({ set, onClose, onOpen, onShow, onRemove }) {
       empty="Not made from another set, and nothing has been made from it yet." />`}
     <div class="cap">used by</div>
     ${set.used_by.length === 0
-      ? html`<div class="hint">No catalog entry links to this set.</div>`
+      ? html`<${EmptyState} inline icon=${IconChecklist} title="nothing links to this set">A catalog slot that links it shows here.<//>`
       : html`<ul class="fs-used">${set.used_by.map((u) => html`<li key=${u}>${u}</li>`)}</ul>`}
   <//>`;
 }
@@ -184,7 +184,7 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
     <div class="lib-split">
     <div class="stage-body">
       ${data === null
-        ? html`<${Loading} />`
+        ? html`<${Loading}>reading the frame sets…<//>`
         : all.length === 0 && !narrowed
         ? html`<${EmptyState} icon=${IconFilm} title="no frame sets yet">Build one from kept renders in the
             gallery, import a folder or a video, or add footage to the game from its tab.<//>`
@@ -209,9 +209,11 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
             <div class="lib-pick"><span>size</span><${TileSize} value=${tiles} onChange=${setTiles} /></div>
           </div>
           ${shown.length === 0
-            ? html`${bulkBar}<${EmptyState} icon=${IconFilm}
-                title=${all.length === 0 ? "no frame sets from this source" : "no set matches"}>${all.length === 0
-                  ? "Pick all sources." : "Clear the search or pick another filter."}<//>`
+            ? html`${bulkBar}${all.length === 0
+                ? html`<${EmptyState} icon=${IconFilm} title="no frame sets from this source">Pick all sources.<//>`
+                : html`<${NoMatch} title=${query.trim() ? `no set matches “${query.trim()}”` : "no set matches"}
+                    clear=${`clear filters, show all ${all.length}`} onClear=${() => { setQuery(""); setFilter("all"); }}>The
+                    search and the filter above hide every set.<//>`}`
             : html`<div class=${"gallery-grid " + tileClass(tiles)} ref=${gridRef}>
                 ${shown.map((s, at) => html`<${ImageTile} key=${keyOf(s)} item=${{ prompt: s.name }} at=${at} cursor=${at === cursor}
                   src=${api.catalog.framesetThumbUrl(s.project_path, s.name, 320)} badge=${badgeOf(s)}

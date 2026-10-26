@@ -26,7 +26,7 @@ import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
 import { ComboBox, ContextMenu, KeyHints, Switch, TextField } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { Loading } from "../ui/empty.js";
+import { EmptyState, Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { IconBoard } from "../ui/icons.js";
 import { readImageFile } from "../shared/picker.js";
@@ -167,7 +167,7 @@ export function BoardPlace(props) {
   const onList = (answer, then = null) => answer.then((next) => { setStart(then); setList(next); return next; })
     .catch((e) => { showBanner.error(e); return false; });
   if (failed) return html`<div class="bd-place"><p class="hint">${t("the boards could not be read: {why}", { why: failed })}</p></div>`;
-  if (!list) return html`<${Loading} />`;
+  if (!list) return html`<${Loading}>${t("reading the boards…")}<//>`;
   return html`<${BoardEditor} key=${list.active} ...${props} boardId=${list.active} list=${list} onList=${onList}
     start=${start} onStarted=${() => setStart(null)} />`;
 }
@@ -676,7 +676,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   });
 
   if (failed) return html`<div class="bd-place"><p class="hint">${t("the board could not be read: {why}", { why: failed })}</p></div>`;
-  if (!doc) return html`<${Loading} />`;
+  if (!doc) return html`<${Loading}>${t("reading the board…")}<//>`;
   const one = selection.size === 1 ? doc.items.find((it) => selection.has(it.id)) : null;
   // What the board itself made waits in generate: "10 prompts from 2 groups wait there".
   const promptLinks = doc.items.filter((it) => (it.made || []).some((m) => m.kind === "prompts"));
@@ -710,14 +710,11 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         noteEdit=${noteEdit} onNoteEdit=${startEdgeNote}
         onEdgeNote=${(id, note) => patchEdge(id, { note: note.slice(0, 4000) }, { history: false })}
         onMade=${followMade} />
-      ${!doc.items.length && html`<div class="bd-empty">
-        <${IconBoard} size=${20} />
-        <b>${t("What is the game about?")}</b>
-        <span class="hint">${t("Drop pictures here, paste one, or double-click anywhere to write a note.")}<br />
-          ${t("Nothing here is a prompt yet; any of it can become one later.")}</span>
-        <${AddButtons} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })} />
-        <span class="hint">${t("start from a sentence: the writer turns one line into a few notes and a palette to begin with")}</span>
-      </div>`}
+      ${!doc.items.length && html`<${EmptyState} className="bd-empty" icon=${IconBoard} title=${t("What is the game about?")}
+        action=${html`<${AddButtons} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })} />
+          <span class="hint">${t("start from a sentence: the writer turns one line into a few notes and a palette to begin with")}</span>`}>
+        ${t("Drop pictures here, paste one, or double-click anywhere to write a note.")}<br />
+        ${t("Nothing here is a prompt yet; any of it can become one later.")}<//>`}
       <${SelectionBar} doc=${doc} selection=${selection} selEdge=${selEdge} focusTick=${focusTick}
         onItem=${(id, patch) => patchItem(id, patch)} onEdge=${patchEdge} onAction=${action} />
       ${one && html`<${Relations} doc=${doc} item=${one} onPick=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}

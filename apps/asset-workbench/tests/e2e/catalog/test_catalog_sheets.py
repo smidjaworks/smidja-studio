@@ -53,7 +53,7 @@ def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_
     # The save named the slot after the sheet's animation, the set's only anim type.
     expect(idle.locator(".cat-sheet-files")).to_have_text("deer-walk-deer-walk.png › anim")
     attack = cards.filter(has_text="attack")
-    expect(attack).to_contain_text("nothing linked")
+    expect(attack).to_contain_text("no sheet yet")
     expect(page.locator(".cat-views")).to_contain_text("sheets 1/2")
 
     # The idle's sheet is shown when "sheet" is chosen; the play view shows the animation.
@@ -144,7 +144,7 @@ def test_a_scene_is_added_by_name_given_a_layer_and_saved(workbench, page):
     page.get_by_placeholder("a new scene's name, like sword swing").fill("sword swing")
     page.get_by_role("button", name="scene", exact=True).click()
     drawer = page.get_by_role("dialog", name="Moss Imp sword swing")
-    expect(drawer).to_contain_text("No sounds yet")
+    expect(drawer).to_contain_text("no sounds yet")
 
     drawer.get_by_role("combobox", name="add a slot as a layer").click()
     page.get_by_role("option", name=re.compile(r"^Moss Imp · idle")).click()

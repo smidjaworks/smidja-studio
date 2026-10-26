@@ -335,3 +335,7 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   shade (B2); the loupe at the pointer (A), the hold-to-open ring (C) and the lightness ramp (B3)
   not picked. The tray is anchored with `useAnchoredList`, as the colour box's popup is. Open:
   merging shades into one colour, and feeding the grouping into `ColorBox`'s *in this frame* list.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): the anchors fold's *no marks on this frame* is an inline `EmptyState`; the
+  canvas waits with *reading the frame…*, the steps with *reading the steps…* and the size strip
+  with *measuring the frames…*, all `Loading`.

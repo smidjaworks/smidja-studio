@@ -59,6 +59,9 @@ filmstrip and compose.
   pane changes.
 - Tabs are the shared `Tabs` (`role=tab`, arrow keys move); they were a `Segmented` until `Tabs` took a
   node label for the count (2026-10-23).
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): an empty tab is an inline `EmptyState` with the image icon, and the grid waits
+  with *reading the pictures…*.
 
 ## Open
 - Not eyeballed on real data beyond the test fixtures.

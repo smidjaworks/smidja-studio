@@ -9,6 +9,8 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { EmptyState, GoTo, Loading } from "../../ui/empty.js";
+import { IconFilm } from "../../ui/icons.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Check, NumberField, Segmented, SelectBox, TextField } from "../../ui/components.js";
 import { useProgress } from "../../state/progress.js";
@@ -99,10 +101,10 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
   <//>`;
 
   if (!base) {
-    return shell(html`<p class="hint">No direction of ${type.name} is linked to a frame set yet. Link one in this drawer's
-      source first; the others are made from it.</p>`, html`<button type="button" class="btn text" onClick=${onClose}>close</button>`);
+    return shell(html`<${EmptyState} inline icon=${IconFilm} title="no direction linked">Link one direction of ${type.name} to a
+      frame set in this drawer's source first; the others are made from it.<//>`, html`<button type="button" class="btn text" onClick=${onClose}>close</button>`);
   }
-  if (open === undefined) return shell(html`<p class="hint">looking at the open project…</p>`, null);
+  if (open === undefined) return shell(html`<${Loading} inline>looking at the open project…<//>`, null);
   if (!here) {
     return shell(html`<p class="hint">${base.ref} is in ${folderName(base.project)}, and its renders go on that project's render
       line. Open it here; the catalog stays where it is.</p>`,
@@ -186,10 +188,12 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
       <div class="dirs-pipes">
         ${editOptions.length
           ? html`<${SelectBox} label="edit pipeline" value=${editWf} options=${editOptions} onChange=${(e) => setEditWf(e.currentTarget.value)} />`
-          : html`<p class="hint">No image pipeline here takes a picture; import an edit workflow on the generate step.</p>`}
+          : html`<${EmptyState} inline needs title="needs a pipeline that takes a picture"
+              action=${html`<${GoTo} href="#/game?tab=pipelines">pipelines<//>`}>Import an edit workflow, one with a Load Image node.<//>`}
         ${clipOptions.length
           ? html`<${SelectBox} label="clip pipeline" value=${clipWf} options=${clipOptions} onChange=${(e) => setClipWf(e.currentTarget.value)} />`
-          : html`<p class="hint">No video pipeline here starts from a picture; import an image-to-video workflow.</p>`}
+          : html`<${EmptyState} inline needs title="needs a video pipeline that starts from a picture"
+              action=${html`<${GoTo} href="#/game?tab=pipelines">pipelines<//>`}>Import an image-to-video workflow.<//>`}
       </div>
       <div class="dirs-table" role="table" aria-label="directions">
         <div class="dirs-row head" role="row"><span>direction</span><span>made by</span><span>start frame and view</span><span>the clip</span></div>

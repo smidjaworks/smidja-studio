@@ -45,6 +45,7 @@ def test_there_is_something_remapped():
         "/build-ui/banner.js",
         "/build-ui/icons.js",
         "/build-ui/i18n.js",
+        "/build-ui/empty.js",
     }
 
 

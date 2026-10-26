@@ -11,6 +11,7 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { PickerBody, PickerDialog } from "../../shared/picker.js";
 import { IconAlert, IconExpand, IconImage, IconStar } from "../../ui/icons.js";
+import { EmptySlot, Loading } from "../../ui/empty.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import * as api from "../../lib/api.js";
 import { entrySize, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
@@ -100,7 +101,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
           ? html`${thumb && html`<span class="cat-linkthumb"><${Thumb} className="pic" src=${thumb} lazy=${false} /></span>`}
             <span class=${"cat-linkname" + (gone ? " broken" : "")} title=${gone ? "the file this points at is gone" : describeLink(value)}>
               ${name}${gone ? " (missing)" : ""}</span>`
-          : html`<span class="hint">nothing linked</span>`}
+          : html`<${EmptySlot} small>nothing linked<//>`}
         <button type="button" class="btn tonal small" onClick=${() => setChoosing(true)}>${value ? "change" : "link a file"}</button>
         ${value && html`<button type="button" class="btn text small" onClick=${() => onChange(null)}>clear</button>`}
       </div>
@@ -117,7 +118,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
       ? html`<div class="pt broken"><span class="pt-glyph"><${IconAlert} size=${26} /></span><b>the file is gone</b>
           <span class="hint">It was removed. The link is kept so you can see what it was.</span></div>`
       : html`<div class="pt">
-          ${thumb ? html`<${Thumb} className="pic" src=${thumb} alt=${`portrait${subject ? " of " + subject : ""}`} lazy=${false} />` : html`<span class="hint">reading…</span>`}
+          ${thumb ? html`<${Thumb} className="pic" src=${thumb} alt=${`portrait${subject ? " of " + subject : ""}`} lazy=${false} />` : html`<${Loading} slot className="pt-reading">reading the picture…<//>`}
           ${value.kind === "library" ? html`<${Star} on=${!!(entry && entry.starred)} />` : html`<span class="bd kind">frame set</span>`}
           <button type="button" class="bd big" title="view at full size" aria-label="view the portrait at full size"
             onClick=${() => setViewing(true)}><${IconExpand} size="md" /></button>

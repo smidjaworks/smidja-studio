@@ -8,6 +8,8 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { EmptySlot, EmptyState } from "../../ui/empty.js";
+import { IconFilm } from "../../ui/icons.js";
 import { usePref } from "../../lib/prefs.js";
 import { Segmented } from "../../ui/components.js";
 import { ChipGroup } from "../../ui/chip.js";
@@ -88,7 +90,8 @@ export function LineupTab({ data, act, open, onOpenSet }) {
   return html`<div class="cat-page cat-lineup">
     <${PageHead} title="line-up" hint="one animation, every character, side by side on one floor" />
     ${playable.length === 0
-      ? html`<p class="hint">No character has an animation file yet. Save one from animate, or assign one from the library or a character's reel.</p>`
+      ? html`<${EmptyState} inline icon=${IconFilm} title="no animation files yet">Save one from animate, or assign one from the library
+          or a character's reel.<//>`
       : html`
         <div class="anim-bar">
           <${ChipGroup} label="animation" value=${typeId} onChange=${setChosen} className="cat-chips"
@@ -109,11 +112,11 @@ export function LineupTab({ data, act, open, onOpenSet }) {
               const z = scaleOf(anim);
               const label = `${c.character.name} ${type ? type.name : ""}`;
               if (!c.shows) {
-                return html`<div key=${c.character.id} class="anim-actor none" style=${{ height: `${high + FLOOR}px` }}>
-                  <span class="hint">no ${type ? type.name : "file"} yet</span>
-                  <button type="button" class="btn tonal small" onClick=${() => assign({ character: c.character, animTypeId: typeId,
-                    directions: (DIRECTIONS[c.character.directions] || [""]).includes(facing) ? [facing] : null })}>assign…</button>
-                </div>`;
+                return html`<${EmptySlot} key=${c.character.id} className="anim-actor none" icon=${IconFilm}
+                  style=${{ height: `${high + FLOOR}px` }}
+                  action=${html`<button type="button" class="btn tonal small" onClick=${() => assign({ character: c.character, animTypeId: typeId,
+                    directions: (DIRECTIONS[c.character.directions] || [""]).includes(facing) ? [facing] : null })}>assign…</button>`}>no
+                  ${type ? type.name : "file"} yet<//>`;
               }
               // Stand on the floor by the lowest opaque pixel: the clear rows under it go below the line.
               const under = anim && anim.box ? (anim.height - 1 - anim.box.bottom) * z : 0;

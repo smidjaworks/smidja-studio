@@ -131,3 +131,7 @@ remove, collections), `refine.py`, `describe.py`, `games.py` (another game's pro
   a `PageHead`, its detail pane's too.
 - 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV), 4A: a saved prompt is removed from the last line of
   its ⋯ menu (in the library pane and the prompts place), asked first; the separate bin is gone.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): the library's empty and no-match lines are shared: *nothing saved yet* (bookmark
+  icon), *no saved prompt matches “…”* with *clear the search*, *no styles yet*, *no variations*;
+  the file-under dialog's list says the same, and versions wait with *reading the versions…*.

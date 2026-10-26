@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { Loading } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, NumberField, Segmented, Select } from "../../ui/components.js";
@@ -179,7 +180,7 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
               <${Strip} label="before" survey=${survey} revision=${revision} after=${false} onion=${view === "onion"} />
               <${Strip} label="after" survey=${survey} revision=${revision} after=${true} onion=${view === "onion"} />
             </div>`
-          : html`<p class="hint">measuring the frames…</p>`}
+          : html`<${Loading} inline>measuring the frames…<//>`}
         ${survey &&
         html`<table class="norm-table" aria-label="frames">
           <thead><tr><th>frame</th><th>height</th><th>vs ${goal} px</th><th>scale</th><th class="norm-apply">apply</th></tr></thead>

@@ -6,6 +6,8 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { EmptyState } from "../ui/empty.js";
+import { IconText } from "../ui/icons.js";
 import { Segmented, Switch, TextField } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { plural } from "../lib/format.js";
@@ -138,7 +140,7 @@ export function PasteDialog({ rows, onAdd, onClose }) {
         <div class="own-paste-out" aria-label="what will be added">
           <div class="own-paste-head"><span class="dsc-lbl">what will be added</span>
             <span class="pcount">${adding.length} of ${found.length}</span></div>
-          ${found.length === 0 && html`<p class="hint">nothing yet; paste a list on the left</p>`}
+          ${found.length === 0 && html`<${EmptyState} inline icon=${IconText} title="nothing yet">Paste a list on the left, one prompt a line.<//>`}
           ${found.map((item, i) => html`<div class=${"own-item" + (item.skip ? " skipped" : "")} key=${i}>
             <span class="mono">${i + 1}</span>
             <div><div class="own-item-text">${item.text}</div>

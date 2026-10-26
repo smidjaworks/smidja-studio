@@ -122,3 +122,6 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   workflow.
 - sprite-workbench was a standalone app; it is now a stages library (git tag
   `sprite-workbench-standalone`).
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): *edit with Qwen* without an image pipeline is a needs note going to the
+  pipelines tab; normalise and the build host wait with a `Loading` saying what they read.

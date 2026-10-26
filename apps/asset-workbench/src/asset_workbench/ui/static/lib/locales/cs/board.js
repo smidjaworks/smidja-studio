@@ -21,6 +21,8 @@ export default {
   "name": "název",
   "name it": "pojmenujte",
   "the boards could not be read: {why}": "nástěnky nejde přečíst: {why}",
+  "reading the boards…": "načítám nástěnky…",
+  "reading the board…": "načítám nástěnku…",
   "made {name}; it is in the catalog": "vytvořeno {name}; je v katalogu",
   "wrote {what}; they wait in generate": "napsáno {what}; čekají v tvorbě",
   "there are no colours here: add a swatch or a picture": "nejsou tu žádné barvy: přidejte vzorník nebo obrázek",

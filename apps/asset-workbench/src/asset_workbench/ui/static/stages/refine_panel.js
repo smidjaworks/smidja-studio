@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { EmptyState } from "../ui/empty.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { MAX_AUTO, differing, isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { clock, stripDetail, useJob } from "../state/progress.js";
@@ -274,7 +275,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
           <div class="tag-row" aria-label="lines to keep">
             ${keep.map((line) => html`<${Chip} key=${line} on=${true} title="stop keeping this"
               disabled=${busy} onClick=${() => toggleKeep(line)}>✓ ${line.length > 40 ? line.slice(0, 40) + "…" : line}<//>`)}
-            ${keep.length === 0 && html`<span class="hint">nothing yet</span>`}
+            ${keep.length === 0 && html`<${EmptyState} inline icon=${IconCheck} title="nothing kept yet">Press keep on a line the model saw, or type one below.<//>`}
           </div>
           <${TextField} bare label="add a line to keep" placeholder="type one and press Enter, or press keep on a line the model saw"
             value=${typedKeep} disabled=${busy} onInput=${(e) => setTypedKeep(e.currentTarget.value)} onEnter=${addKeep} />

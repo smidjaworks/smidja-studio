@@ -24,6 +24,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Empty and loading look the same everywhere**, in six kinds: a page with nothing, a section
+  with nothing (now with its icon), a slot that keeps its picture's size (a dashed box with the
+  icon of what goes in), *needs something first* (a warn-tinted note whose button goes to the
+  missing thing: *pipelines →*, *catalog →*), *nothing matches* (with *clear filters, show
+  all N*), and loading (a small ring and what is read, never a bare *loading…*, shown only
+  after a moment). About 70 hand-drawn lines and boxes moved onto them.
 - **The project page (`site/`) catches up with the app**, in the same design: the hero
   names pictures, clips and music; make and build list the idea board, sweeps, compare and
   looks, layers, engine files, the catalog and levels; quick start mentions the Windows

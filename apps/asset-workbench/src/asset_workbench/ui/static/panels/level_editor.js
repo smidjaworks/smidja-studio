@@ -23,8 +23,8 @@ import { useKeys } from "../lib/keys.js";
 import { useBanner } from "../ui/banner.js";
 import { ContextMenu, KeyHints, NumberField, Segmented, SelectBox, Switch, TextField } from "../ui/components.js";
 import { Drawer } from "../ui/drawer.js";
-import { IconChevronLeft, IconRedo, IconUndo } from "../ui/icons.js";
-import { Loading } from "../ui/empty.js";
+import { IconChevronLeft, IconLevel, IconRedo, IconUndo } from "../ui/icons.js";
+import { EmptyState, GoTo, Loading } from "../ui/empty.js";
 import * as api from "../lib/api.js";
 import { LevelCanvas, ScreenStrip } from "./level_canvas.js";
 import { LevelList } from "./level_list.js";
@@ -88,8 +88,8 @@ function SlotDrawer({ slots, onPick, onClose }) {
   return html`<${Drawer} title="add a character or NPC" hint="every slot of the catalog that has a sheet; it stays a pointer to the slot"
     label="add a character" onClose=${onClose}>
     ${slots.length === 0
-      ? html`<p class="hint">No character has a sheet yet. A pack or animate save of a slot's frame set gives it one, or assign a
-          library sheet to it in the catalog.</p>`
+      ? html`<${EmptyState} inline needs title="needs a character with a sheet" action=${html`<${GoTo} href="#/catalog">catalog<//>`}>A
+          pack or animate save of a slot's frame set gives it one, or assign a library sheet to it in the catalog.<//>`
       : html`<div class="lv-slots">${slots.map((s) => html`<button type="button" key=${s.id} class="lv-slot" onClick=${() => onPick(s)}>
           <span class="lv-slot-pic">${s.draw && html`<${SlotPicture} slot=${s} />`}</span>
           <span class="lv-slot-text"><b>${s.owner}</b><span class="hint">${s.animation}${s.direction ? ` · ${s.direction}` : ""}</span></span>
@@ -188,7 +188,7 @@ function SeamCheck({ layer, onMended }) {
   };
   return html`<div class="lv-seam">
     <span class="cap">wraps?</span>
-    ${!seam ? html`<span class="hint">measuring…</span>` : html`
+    ${!seam ? html`<${Loading} inline>measuring the edges…<//>` : html`
       <div class="lv-seam-edges" aria-label="the right edge beside the left">
         <span style=${`background-image:url(${layer.image});background-position:right center`}></span>
         <i class=${seam.wraps ? "" : "warn"}></i>
@@ -209,7 +209,8 @@ function LayerInspector({ layer, onChange, onFront, onPicture, onMended }) {
   return html`<div class="lv-inspect">
     <div class="lv-inspect-head"><b>${layer.name}</b>
       <span class="hint">${layer.type}${layer.variant ? ` · ${layer.variant}` : ""} · ${STATUS_WORDS[layer.status] || layer.status}</span></div>
-    ${!layer.image && html`<p class="hint warn">No picture yet.</p>`}
+    ${!layer.image && html`<${EmptyState} inline needs title="needs a picture">Choose one below, link one to this background in
+      the catalog, or split one.<//>`}
     <div class="lv-prop-pic">
       ${layer.image && html`<span class="lv-thumb" style=${`background-image:url("${layer.image}")`} aria-hidden="true"></span>`}
       <button type="button" class="btn tonal small" onClick=${onPicture}>${layer.image ? "replace the picture…" : "choose a picture…"}</button>
@@ -585,7 +586,7 @@ export function LevelEditor({ areaId, version, onBack }) {
   const budget = useBudget(areaId, mode === "budget", (e) => showBanner.error(e));
   const frame = usePlay({ on: mode === "play" && !!level && ownSlots.length > 0, level, run: playing.run, jump: playing.jump, slow: playing.slow, onExit: () => setMode("edit") });
 
-  if (!data || !level) return html`<div class="stage"><${Loading} /></div>`;
+  if (!data || !level) return html`<div class="stage"><${Loading}>reading the level…<//></div>`;
 
   const selected = THINGS.has(selection?.kind) ? level[listOf(selection.kind)][selection.index] : null;
   const empty = !layers.some((l) => l.drawn && l.image) && level.tiles.length + level.sprites.length + (level.props || []).length === 0;
@@ -648,8 +649,8 @@ export function LevelEditor({ areaId, version, onBack }) {
               setLevel((now) => ({ ...now, [key]: now[key].map((item, i) => (i === index ? { ...item, x, y } : item)) }));
             }}
             onDone=${() => { setSaved("saving…"); store(latest.current); }} />
-          ${empty && !play && html`<p class="lv-empty hint">An empty level. Right-click it to add a background layer, a character or a
-            prop where you pressed, or use + add at the foot of the list.</p>`}
+          ${empty && !play && html`<${EmptyState} className="lv-empty" icon=${IconLevel} title="an empty level">Right-click it to add a
+            background layer, a character or a prop where you pressed, or use + add at the foot of the list.<//>`}
         </div>
         ${!play && html`<div class="lv-strip-row">
           <span class="cap">camera</span>

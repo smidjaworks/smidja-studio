@@ -7,7 +7,8 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { copyText } from "../lib/download.js";
-import { IconCopy } from "../ui/icons.js";
+import { IconCopy, IconText } from "../ui/icons.js";
+import { EmptySlot } from "../ui/empty.js";
 import * as api from "../lib/api.js";
 import { Thumb, thumbRef } from "./thumb.js";
 import { pad, plural } from "../lib/format.js";
@@ -15,7 +16,7 @@ import { pad, plural } from "../lib/format.js";
 // `img` is the picture pointed at (hovered or focused), else the last one clicked.
 export function PickDetail({ img, hint = "point at a picture to read the prompt it was made from" }) {
   const [copied, setCopied] = useState(null);
-  if (!img) return html`<aside class="pick-detail empty" aria-label="the picture's prompt"><p class="hint">${hint}</p></aside>`;
+  if (!img) return html`<aside class="pick-detail empty" aria-label="the picture's prompt"><${EmptySlot} icon=${IconText}>${hint}<//></aside>`;
   const copy = async () => {
     if (await copyText(img.prompt || "")) setCopied(img.id);
   };

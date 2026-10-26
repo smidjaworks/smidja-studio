@@ -863,12 +863,12 @@ function App() {
     projects: () => (showProject
       ? html`<div class="project" key=${prefsKey}>
           ${stage === null || prefsFor !== prefsKey
-            ? html`<${Loading} />`
+            ? html`<${Loading}>${t("opening the game…")}<//>`
             : (makeViews[stage] || buildView)()}
         </div>`
       : showEmpty
       ? html`<${Landing} entries=${entries} onOpen=${openEntry} onNew=${addProject} />`
-      : html`<${Loading} />`),
+      : html`<${Loading}>${t("reading your games…")}<//>`),
   };
 
   return html`

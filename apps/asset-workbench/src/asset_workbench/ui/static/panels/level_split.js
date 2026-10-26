@@ -8,6 +8,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { EmptyState, GoTo } from "../ui/empty.js";
 import { plural } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
@@ -104,7 +105,8 @@ export function LevelSplitDialog({ areaId, layers, onPlaced, onClose }) {
           options=${workflows.map((w) => ({ value: w.ref, label: w.name, detail: w.scope }))}
           onChange=${(e) => setWorkflow(e.currentTarget.value)} /></div>
       ${state && workflows.length === 0
-        ? html`<p class="hint warn">No picture workflow takes a picture yet: import Qwen-Image-Layered's workflow (it has a Load Image node) on the pipeline step.</p>`
+        ? html`<${EmptyState} inline needs title="needs Qwen-Image-Layered" action=${html`<${GoTo} href="#/game?tab=pipelines">pipelines<//>`}>Import
+          its workflow; it has a Load Image node.<//>`
         : html`<p class="hint">Every picture the workflow saves comes back as a layer, back to front, kept in the library. Qwen-Image-Layered answers
           the picture's layers with see-through edges.</p>`}
     </div>`}

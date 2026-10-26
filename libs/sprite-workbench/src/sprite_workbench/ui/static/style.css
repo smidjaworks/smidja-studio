@@ -1221,6 +1221,8 @@ canvas.pixels {
   border-radius: var(--radius-sm);
   background: var(--bg-panel);
 }
+/* Before any pick, the loop's box is an empty slot (ui/empty.js). */
+.picks-empty.empty-slot { display: flex; padding: 0; border-style: dashed; background: none; }
 .picks-play:disabled { cursor: default; }
 .picks-play-label { display: inline-flex; align-items: center; gap: 4px; }
 .picks-save { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 170px; text-align: center; }
@@ -1250,12 +1252,6 @@ canvas.pixels {
   font-size: 11.5px;
 }
 
-.empty {
-  padding: 32px;
-  text-align: center;
-  color: var(--text-secondary);
-  font-size: 13.5px;
-}
 
 /* The pack and animate stages: a stats line over a workspace. */
 .stats {
@@ -1293,7 +1289,8 @@ canvas.pixels {
   justify-content: center;
 }
 .checker img { max-width: 100%; height: auto; }
-.checker .placeholder { color: var(--text-faint); font-size: 12px; }
+.empty-slot.stage-slot { flex: 1; min-height: 220px; }
+.player .empty-slot.stage-slot { width: 100%; min-height: 200px; }
 
 .player { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .player .checker { width: 100%; min-height: 200px; }
@@ -1716,10 +1713,5 @@ button.size-chip:hover { color: var(--text-primary); }
 .anim-file .knobs { padding-top: 8px; align-items: flex-end; }
 .anim-foot { display: flex; justify-content: flex-end; }
 .btn.text.danger { color: var(--accent-danger); }
-.anim-empty {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px;
-  border: 1px dashed var(--border-strong); border-radius: var(--radius-md); color: var(--text-secondary); font-size: 13px;
-}
-.anim-empty b { color: var(--text-primary); }
 /* Pack's line naming the saved sheet's animations. */
 .anim-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: 12px; color: var(--text-secondary); }

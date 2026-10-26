@@ -10,6 +10,8 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
+import { EmptySlot } from "../empty.js";
+import { IconGrid } from "../icons.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { useKnobs } from "../hooks.js";
@@ -279,11 +281,10 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
               : view === "play" && preview && layout
               ? html`<${SheetPlayer} src=${preview} layout=${layout} fps=${12}
                   pixelated=${!!(snapped && snapped.size > 1)} />`
+              : !preview
+              ? html`<${EmptySlot} className="stage-slot" icon=${IconGrid}>the sheet shows here<//>`
               : html`<div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
-                  ${preview
-                    ? html`<img src=${preview} alt="sheet preview"
-                        style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />`
-                    : html`<span class="placeholder">sheet preview</span>`}
+                  <img src=${preview} alt="sheet preview" style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
                 </div>
                 ${zoom > 1 && html`<div class="stats">drawn ${zoom}× larger</div>`}`}
             ${snapPair && html`<div class="card-label sub">first frame · before and after</div>

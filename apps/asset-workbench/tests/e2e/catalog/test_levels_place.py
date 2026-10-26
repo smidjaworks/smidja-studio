@@ -127,7 +127,7 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(workb
 
     page.get_by_role("button", name="export to Godot").click()
     dialog = page.get_by_role("dialog", name="export to Godot")
-    expect(dialog.get_by_text("Nothing to show until the folder is a Godot game.")).to_be_visible()
+    expect(dialog.get_by_text("needs a Godot game folder")).to_be_visible()
     dialog.get_by_placeholder("paste a path, or browse").fill(str(game))
     rows = dialog.get_by_role("table", name="files to write").locator("tbody tr")
     expect(rows.first).to_contain_text("levels/moss_cave/moss_cave.tscn")

@@ -7,6 +7,8 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { EmptyState } from "../ui/empty.js";
+import { IconClock } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 import { sourceOf } from "./sources.js";
 import { Thumb as Picture } from "./thumb.js";
@@ -165,7 +167,8 @@ export function History({ kind, id, project = null, onOpen = openHistoryItem, em
   const made = item ? item.children || [] : [];
   if (!levels.length && !made.length)
     return html`<section class="lbx-block hist" aria-label="history">${head("")}
-      <p class="hist-empty">${empty || "Nothing went into this but its prompt, and nothing has been made from it yet."}</p>
+      <${EmptyState} inline className="hist-empty" icon=${IconClock} title="no history yet">${empty
+        || "Nothing went into this but its prompt, and nothing has been made from it yet."}<//>
     </section>`;
 
   const folded = !unfolded && levels.length > FOLD_AFTER;

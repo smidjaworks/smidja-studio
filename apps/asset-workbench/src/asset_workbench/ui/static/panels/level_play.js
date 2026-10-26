@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { propRect } from "./level_canvas.js";
 import { html } from "../lib/html.js";
+import { EmptyState, GoTo } from "../ui/empty.js";
 import { clamp, plural } from "../lib/format.js";
 import { useKeys } from "../lib/keys.js";
 import { NumberField, SelectBox, Switch } from "../ui/components.js";
@@ -186,7 +187,8 @@ export function PlayPanel({ owners, owner, onOwner, settings, onSettings, found,
       <${SelectBox} label="play as" value=${owner || ""} placeholder="choose who plays…"
         options=${[...owners.keys()].map((name) => ({ value: name, label: name, detail: plural(owners.get(name).length, "slot") }))}
         onChange=${(e) => onOwner(e.currentTarget.value)} /></div>
-    ${owners.size === 0 && html`<p class="hint warn">No character has a slot with a sheet yet.</p>`}
+    ${owners.size === 0 && html`<${EmptyState} inline needs title="needs a character with a sheet"
+      action=${html`<${GoTo} href="#/catalog">catalog<//>`}>A pack or animate save of a slot's frame set gives it one.<//>`}
     <${NumberField} label="run" unit="px/s" min=${10} max=${2000} step=${10} value=${String(settings.run)} onInput=${num("run", 10, 2000)} />
     <${NumberField} label="jump" unit="tiles" min=${0.5} max=${20} step=${0.5} value=${String(settings.jump)} onInput=${num("jump", 0.5, 20)} />
     <${Switch} label="boxes" checked=${settings.boxes} onChange=${(e) => onSettings({ boxes: e.currentTarget.checked })} />

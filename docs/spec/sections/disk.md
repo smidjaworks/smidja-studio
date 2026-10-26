@@ -72,3 +72,6 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
   per-set prune button in the frame sets drawer; sorting the table by a column.
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the head is a `PageHead` (two lines, prune in its tool row),
   loading a `Loading` and no projects an `EmptyState`.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): nothing to prune is *nothing to make again* (inline, the disk icon) on the place
+  and *nothing to prune* in the sheet; the place waits with *measuring the folders…*.

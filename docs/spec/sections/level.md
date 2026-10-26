@@ -274,3 +274,9 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   with a sheet), multi-select, scale handles on the level, dragging sprites in the list.
 - Not yet: patrol paths, a placed catalog Scene, the layer's *variant* field of L3. The layers-apart,
   scroll and seams views of L3 are not built; the eye, the strip and the wraps check stand in for them.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): the empty level is the shared `EmptyState` (still letting a right-click
+  through); a card with no drawn layer is an `EmptySlot`; *needs a character with a sheet* (add a
+  character, play), *needs a picture* (a layer), *needs Qwen-Image-Layered* (split) and *needs a
+  Godot game folder* (export) are needs notes; the budget's empty list is *nothing to weigh yet*;
+  the seam check says *measuring the edges…*.
