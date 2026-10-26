@@ -15,6 +15,7 @@ import threading
 import uuid
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
 
 MAX_INSTRUCTION = 4000
@@ -123,11 +124,11 @@ def build_instruction(text: str, shape: str) -> str:
     """The question as sent: the user's words, plus the format request in labelled mode."""
     text = text.strip()
     if not text:
-        raise ValueError("write what the model should look for")
+        raise Invalid("describe.no_question", "write what the model should look for")
     if len(text) > MAX_INSTRUCTION:
-        raise ValueError(f"the question is longer than {MAX_INSTRUCTION} characters")
+        raise Invalid("describe.question_too_long", "the question is longer than {max} characters", max=MAX_INSTRUCTION)
     if shape not in SHAPES:
-        raise ValueError(f"shape must be one of {', '.join(SHAPES)}")
+        raise Invalid("describe.shape_unknown", "shape must be one of {allowed}", allowed=", ".join(SHAPES))
     return f"{text}\n\n{LABELLED_SUFFIX}" if shape == "labelled" else text
 
 
@@ -163,9 +164,9 @@ class DescribeService:
         """Add a preset of the user's own, or change one (a built-in keeps its id)."""
         name, text = " ".join(name.split()), text.strip()
         if not name:
-            raise ValueError("give the preset a name")
+            raise Invalid("describe.preset_no_name", "give the preset a name")
         if len(name) > MAX_NAME:
-            raise ValueError(f"a preset name is at most {MAX_NAME} characters")
+            raise Invalid("describe.preset_name_too_long", "a preset name is at most {max} characters", max=MAX_NAME)
         build_instruction(text, "free")  # the same checks as a run
         with self._lock:
             current = self._file.read()
@@ -207,9 +208,9 @@ class DescribeService:
         from comfy_batch import describe_image
 
         if detail not in DETAIL_TOKENS:
-            raise ValueError(f"detail must be one of {', '.join(DETAIL_TOKENS)}")
+            raise Invalid("describe.detail_unknown", "detail must be one of {allowed}", allowed=", ".join(DETAIL_TOKENS))
         if not 0 <= temperature <= 2:
-            raise ValueError("temperature must be between 0 and 2")
+            raise Invalid("describe.temperature_range", "temperature must be between {low} and {high}", low=0, high=2)
         instruction = build_instruction(question, shape)
         raw = describe_image(
             client, graph, data, filename, instruction,

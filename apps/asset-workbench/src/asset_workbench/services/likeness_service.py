@@ -15,6 +15,8 @@ rather than guessed at, since a picture named wrongly would be unpicked for noth
 
 from __future__ import annotations
 
+from sprite_workbench.web.errors import Invalid
+
 
 from .refine_service import MAX_LINES, MAX_LINE_TEXT, _object
 
@@ -89,17 +91,17 @@ def describe_each(describe, client, graph: dict, pictures: list, job, noun: str 
 
 def _check_described(frames: list[list[dict]], minimum: int = MIN_FRAMES) -> None:
     if not isinstance(frames, list) or not minimum <= len(frames) <= MAX_FRAMES:
-        raise ValueError(f"check between {minimum} and {MAX_FRAMES} pictures at a time")
+        raise Invalid("likeness.count", "check between {low} and {high} pictures at a time", low=minimum, high=MAX_FRAMES)
     for items in frames:
         if not isinstance(items, list) or len(items) > MAX_LINES:
-            raise ValueError(f"each picture's description must be a list of at most {MAX_LINES} lines")
+            raise Invalid("likeness.lines_too_many", "each picture's description must be a list of at most {max} lines", max=MAX_LINES)
         for line in items:
             if not (isinstance(line, dict) and isinstance(line.get("label"), str) and isinstance(line.get("text"), str)):
-                raise ValueError("every line of a description needs a label and a text")
+                raise Invalid("likeness.line_malformed", "every line of a description needs a label and a text")
             if len(line["text"]) > MAX_LINE_TEXT:
-                raise ValueError("a line of a description is too long")
+                raise Invalid("likeness.line_too_long", "a line of a description is too long")
     if not any(frames):
-        raise ValueError("the pictures were described with nothing to compare; describe them again")
+        raise Invalid("likeness.nothing_described", "the pictures were described with nothing to compare; describe them again")
 
 
 def _number(value, count: int) -> int | None:
@@ -129,7 +131,7 @@ def compare(completer, frames: list[list[dict]]) -> dict:
     reply = completer.complete(build_messages(frames))
     loaded = _object(reply)
     if not loaded or not isinstance(loaded.get("odd"), list):
-        raise ValueError("the writer's model did not answer in the requested format; try again")
+        raise Invalid("writer.bad_format", "the writer's model did not answer in the requested format; try again")
     odd: list[dict] = []
     for entry in loaded["odd"]:
         if not isinstance(entry, dict):
@@ -141,8 +143,8 @@ def compare(completer, frames: list[list[dict]]) -> dict:
         odd.append({"frame": at, "reason": reason})
     # Most of the frames must be the "rest" the odd ones are measured against.
     if len(odd) * 2 > len(frames):
-        raise ValueError("the model found most frames odd, so there is no common look to compare with; "
-                         "check fewer, more alike frames")
+        raise Invalid("likeness.mostly_odd", "the model found most frames odd, so there is no common look to compare with; "
+                                             "check fewer, more alike frames")
     agree = " ".join(str(loaded.get("agree") or "").split())[:MAX_REASON]
     return {"odd": sorted(odd, key=lambda o: o["frame"]), "agree": agree}
 
@@ -166,7 +168,7 @@ def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
     _check_described(pictures)
     loaded = _object(completer.complete(build_group_messages(pictures)))
     if not loaded or not isinstance(loaded.get("groups"), list):
-        raise ValueError("the writer's model did not answer in the requested format; try again")
+        raise Invalid("writer.bad_format", "the writer's model did not answer in the requested format; try again")
     placed: set[int] = set()
     groups: list[dict] = []
     for entry in loaded["groups"]:
@@ -182,7 +184,7 @@ def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
             summary = " ".join(str(entry.get("summary") or "").split())[:MAX_REASON]
             groups.append({"pictures": sorted(members), "summary": summary})
     if not groups:
-        raise ValueError("the writer's model put no picture in any group; try again")
+        raise Invalid("looks.writer_grouped_none", "the writer's model put no picture in any group; try again")
     groups.sort(key=lambda g: (-len(g["pictures"]), g["pictures"][0]))
     left = [at for at in range(len(pictures)) if at not in placed]
     if left:
@@ -228,10 +230,10 @@ def add_to_looks(completer, known: list[dict], pictures: list[list[dict]]) -> di
     """
     _check_described(pictures, minimum=1)
     if not known:
-        raise ValueError("there are no looks to add to; group the renders first")
+        raise Invalid("looks.none_yet", "there are no looks to add to; group the renders first")
     loaded = _object(completer.complete(build_add_messages(known, pictures)))
     if not loaded or not isinstance(loaded.get("groups"), list):
-        raise ValueError("the writer's model did not answer in the requested format; try again")
+        raise Invalid("writer.bad_format", "the writer's model did not answer in the requested format; try again")
     placed: set[int] = set()
     into: dict[int, list[int]] = {}
     new: list[dict] = []
@@ -257,7 +259,7 @@ def add_to_looks(completer, known: list[dict], pictures: list[list[dict]]) -> di
             summary = " ".join(str(entry.get("summary") or "").split())[:MAX_REASON]
             new.append({"pictures": sorted(members), "summary": summary})
     if not placed:
-        raise ValueError("the writer's model put no picture in any look; try again")
+        raise Invalid("looks.writer_placed_none", "the writer's model put no picture in any look; try again")
     new.sort(key=lambda g: (-len(g["pictures"]), g["pictures"][0]))
     return {
         "into": {look: sorted(members) for look, members in sorted(into.items())},

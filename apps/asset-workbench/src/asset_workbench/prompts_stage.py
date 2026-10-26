@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from prompt_forge import generate_variations
-from sprite_workbench.web.errors import error_body
+from sprite_workbench.web.errors import Invalid, error_body
 
 from workbench_core.jsonstore import write_atomic
 
@@ -316,7 +316,7 @@ class PromptsStage:
     def manifest(self) -> dict:
         """The batch as prompts.json holds it: what save writes and export hands over."""
         if not self.prompts:
-            raise ValueError("there are no prompts to save")
+            raise Invalid("prompts.nothing_to_save", "there are no prompts to save")
         return {
             "source": {
                 "anchor": self.request.get("anchor"),

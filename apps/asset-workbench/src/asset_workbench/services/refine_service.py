@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import re
 
+from sprite_workbench.web.errors import Invalid
+
 MAX_TARGET = 2000
 MAX_PROMPT = 4000
 # What the page can send as "what was seen", the lines to keep and the rules; each becomes
@@ -64,12 +66,12 @@ def _object(text: str) -> dict | None:
 def _check_lines(lines, name: str) -> None:
     """Each of ``lines`` is a ``{label, text}`` of sensible size, else a ValueError naming ``name``."""
     if not isinstance(lines, list) or len(lines) > MAX_LINES:
-        raise ValueError(f"{name} must be a list of at most {MAX_LINES} lines")
+        raise Invalid("refine.lines_too_many", "{field} must be a list of at most {max} lines", field=name, max=MAX_LINES)
     for line in lines:
         if not (isinstance(line, dict) and isinstance(line.get("label"), str) and isinstance(line.get("text"), str)):
-            raise ValueError(f"every line of {name} needs a label and a text")
+            raise Invalid("refine.line_malformed", "every line of {field} needs a label and a text", field=name)
         if len(line["label"]) > 60 or len(line["text"]) > MAX_LINE_TEXT:
-            raise ValueError(f"a line of {name} is too long")
+            raise Invalid("refine.line_too_long", "a line of {field} is too long", field=name)
 
 
 def _seen_block(seen: list[list[dict]]) -> str:
@@ -113,25 +115,25 @@ def improve(
     ``matches``/``differs`` verdict per label so the page can show where the gap is.
     """
     if not target.strip() and not reference:
-        raise ValueError("say what you want, or choose a picture to match")
+        raise Invalid("refine.no_target", "say what you want, or choose a picture to match")
     if len(target) > MAX_TARGET:
-        raise ValueError(f"the target is longer than {MAX_TARGET} characters")
+        raise Invalid("refine.target_too_long", "the target is longer than {max} characters", max=MAX_TARGET)
     if not prompt.strip():
-        raise ValueError("there is no prompt to improve")
+        raise Invalid("refine.no_prompt", "there is no prompt to improve")
     if len(prompt) > MAX_PROMPT:
-        raise ValueError(f"the prompt is longer than {MAX_PROMPT} characters")
+        raise Invalid("prompt.too_long", "the prompt is longer than {max} characters", max=MAX_PROMPT)
     if not isinstance(seen, list) or len(seen) > MAX_SEEN:
-        raise ValueError(f"seen must be a list of at most {MAX_SEEN} described renders")
+        raise Invalid("refine.seen_too_many", "seen must be a list of at most {max} described renders", max=MAX_SEEN)
     for group in seen:
         _check_lines(group, "seen")
     if not any(seen):
-        raise ValueError("the renders were described with nothing to compare; describe them again")
+        raise Invalid("refine.nothing_described", "the renders were described with nothing to compare; describe them again")
     if reference is not None:
         _check_lines(reference, "reference")
     if len(keep or []) > MAX_KEEP or any(len(k) > MAX_KEEP_TEXT for k in keep or []):
-        raise ValueError(f"keep takes at most {MAX_KEEP} lines of {MAX_KEEP_TEXT} characters")
+        raise Invalid("refine.keep_too_long", "keep takes at most {max} lines of {max_text} characters", max=MAX_KEEP, max_text=MAX_KEEP_TEXT)
     if len(rules) > MAX_RULES:
-        raise ValueError(f"the rules are longer than {MAX_RULES} characters")
+        raise Invalid("prompt.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES)
 
     reply = completer.complete(build_messages(
         target=target, prompt=prompt, seen=seen, keep=keep or [], rules=rules, reference=reference))
@@ -151,7 +153,7 @@ def improve(
         reason, lines = "", []
         note = "the model did not answer in the requested format, so its whole reply is shown as the proposal"
         if not proposed:
-            raise ValueError("the writer's model answered with nothing; try again")
+            raise Invalid("writer.empty_answer", "the writer's model answered with nothing; try again")
     return {
         "prompt": proposed, "reason": reason, "lines": lines,
         "unchanged": _same(proposed, prompt), "note": note,

@@ -7,9 +7,10 @@ import binascii
 from pathlib import Path
 
 from comfy_batch import describe_workflow_ok, load_workflow, media_of
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_events import Described
 
 from ...services.comfy_service import ComfyService
@@ -82,13 +83,13 @@ def describe_pipeline(
     if chosen is None:
         wanted = override or settings.get().get("describe_workflow")
         if wanted:
-            raise ValueError(f"no describe pipeline named {wanted} is set up any more; choose another")
-        raise ValueError("no describe pipeline is set up; import a workflow with a Generate Text node"
-                         " from the pipeline step, or use the bundled starter")
+            raise Invalid("describe.pipeline_gone", "no describe pipeline named {name} is set up any more; choose another", name=wanted)
+        raise Invalid("describe.no_pipeline", "no describe pipeline is set up; import a workflow with a Generate Text node"
+                                               " from the pipeline step, or use the bundled starter")
     graph = load_workflow(chosen["path"])
     problem = describe_workflow_ok(graph)
     if problem:
-        raise ValueError(f"{chosen['name']} cannot describe a picture: {problem}")
+        raise Invalid("describe.pipeline_unfit", "{name} cannot describe a picture: {problem}", name=chosen["name"], problem=problem)
     return chosen, graph
 
 
@@ -113,7 +114,7 @@ def save_preset(body: PresetBody, describe: DescribeService = Depends(get_descri
     try:
         saved = describe.save_preset(body.name, body.text, body.id)
     except KeyError:
-        raise HTTPException(status_code=404, detail="no such preset") from None
+        raise Missing("describe.preset_missing", "no such preset") from None
     return {"saved": saved, "presets": describe.presets()}
 
 
@@ -122,7 +123,7 @@ def remove_preset(id: str, describe: DescribeService = Depends(get_describe)) ->
     try:
         describe.remove_preset(id)
     except KeyError:
-        raise HTTPException(status_code=404, detail="no such preset") from None
+        raise Missing("describe.preset_missing", "no such preset") from None
     return {"presets": describe.presets()}
 
 
@@ -130,42 +131,42 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
     """The bytes and a file name of the one picture the request names."""
     named = [x for x in (body.render_id, body.library_id, body.upload, body.reference, body.board) if x]
     if len(named) != 1:
-        raise ValueError("choose one image to describe")
+        raise Invalid("describe.choose_one", "choose one image to describe")
     if body.board:
         try:
             file = studio.boards.picture_file(body.board)
         except KeyError:
-            raise HTTPException(status_code=404, detail="that picture is no longer on the board") from None
+            raise Missing("board.picture.gone", "that picture is no longer on the board") from None
         return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower()}"
     if body.reference:
         try:
             file = resolve_reference(studio.folder, body.reference)
         except KeyError:
-            raise HTTPException(status_code=404, detail="that picture is no longer stored in the project") from None
+            raise Missing("source.not_stored", "that picture is no longer stored in the project") from None
         return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"
     if body.upload is not None:
         try:
             data = base64.b64decode(body.upload.data, validate=True)
         except (binascii.Error, ValueError):
-            raise ValueError("the dropped file could not be read") from None
+            raise Invalid("source.unreadable", "the dropped file could not be read") from None
         if len(data) > MAX_UPLOAD_BYTES:
-            raise ValueError("that file is too large to describe")
+            raise Invalid("describe.too_large", "that file is too large to describe")
         suffix = Path(body.upload.name).suffix.lower() or ".png"
         return data, f"asset-workbench-describe{suffix}"
     if body.render_id:
         try:
             file = Path(studio.generate.image(body.render_id)["file"])
         except KeyError:
-            raise HTTPException(status_code=404, detail="that render is no longer held") from None
+            raise Missing("render.gone", "that render is no longer held") from None
     else:
         entry = gallery.entry(body.library_id)
         if entry is None:
-            raise HTTPException(status_code=404, detail="no such image in the library")
+            raise Missing("library.image_gone", "no such image in the library")
         file = Path(entry["file"])
     if media_of(file.name) != "image":
-        raise ValueError("describe reads a picture, and that is a video clip or an audio track")
+        raise Invalid("describe.not_a_picture", "describe reads a picture, and that is a video clip or an audio track")
     if not file.is_file():
-        raise ValueError("that image's file is gone")
+        raise Invalid("source.file_gone", "that image's file is gone")
     return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"
 
 
@@ -235,4 +236,4 @@ def _stored(studio: Studio, name: str) -> Path:
     try:
         return resolve_reference(studio.folder, name)
     except KeyError:
-        raise HTTPException(status_code=404, detail="that picture is no longer stored in the project") from None
+        raise Missing("source.not_stored", "that picture is no longer stored in the project") from None

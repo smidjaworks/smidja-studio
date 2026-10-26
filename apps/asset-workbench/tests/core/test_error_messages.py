@@ -14,7 +14,7 @@ from asset_workbench.web.errors import _missing, install_handlers
 
 def test_a_routes_own_404_reaches_the_page_in_its_words(workbench):
     status, body = post_json(workbench.base, "/describe/presets", {"id": "nobody", "name": "x", "text": "y"})
-    assert (status, body) == (404, {"code": "not_found", "message": "no such preset", "params": {}, "errors": []})
+    assert (status, body) == (404, {"code": "describe.preset_missing", "message": "no such preset", "params": {}, "errors": []})
 
 
 def test_a_path_nothing_answers_is_still_no_such_endpoint(workbench):

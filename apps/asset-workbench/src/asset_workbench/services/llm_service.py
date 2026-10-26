@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable
 from contextlib import contextmanager
 
-from sprite_workbench.web.errors import error_body
+from sprite_workbench.web.errors import Invalid, error_body
 from workbench_audit import audited_calls
 
 from .. import providers
@@ -129,7 +129,7 @@ class LlmService:
     def completer(self):
         current = dict(self._settings.get())
         if not current["llm_model"]:
-            raise ValueError("no LLM model set; choose one in settings")
+            raise Invalid("llm.no_model_set", "no LLM model set; choose one in settings")
         current["llm_api_key"] = self._key_store.get(current["llm_provider"]) or ""
         client = self._factory(current)
 

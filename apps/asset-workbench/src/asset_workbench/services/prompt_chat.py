@@ -8,6 +8,8 @@ refine_service: a completer in, a dict out, checked with a fake completer.
 
 from __future__ import annotations
 
+from sprite_workbench.web.errors import Invalid
+
 from .refine_service import MAX_PROMPT, _object, _same
 
 MAX_ASK = 1000
@@ -45,22 +47,22 @@ def build_messages(*, prompt: str, ask: str, turns: list[dict], target: str, rul
 
 def _check(*, prompt: str, ask: str, turns: list[dict], rules: str) -> None:
     if not prompt.strip():
-        raise ValueError("there is no prompt to edit")
+        raise Invalid("chat.no_prompt", "there is no prompt to edit")
     if not ask.strip():
-        raise ValueError("say what should change")
+        raise Invalid("chat.no_ask", "say what should change")
     if len(ask) > MAX_ASK:
-        raise ValueError(f"what should change is longer than {MAX_ASK} characters")
+        raise Invalid("chat.ask_too_long", "what should change is longer than {max} characters", max=MAX_ASK)
     if not isinstance(turns, list) or len(turns) > MAX_TURNS:
-        raise ValueError(f"the thread holds at most {MAX_TURNS} changes; use one and start again")
+        raise Invalid("chat.thread_full", "the thread holds at most {max} changes; use one and start again", max=MAX_TURNS)
     for turn in turns:
         if not (isinstance(turn, dict) and isinstance(turn.get("ask"), str) and isinstance(turn.get("prompt"), str)):
-            raise ValueError("every change in the thread needs what was asked and the prompt it gave")
+            raise Invalid("chat.turn_malformed", "every change in the thread needs what was asked and the prompt it gave")
         if len(turn["ask"]) > MAX_ASK or len(turn["prompt"]) > MAX_PROMPT:
-            raise ValueError("a change in the thread is too long")
+            raise Invalid("chat.turn_too_long", "a change in the thread is too long")
     if len(prompt) > MAX_PROMPT:
-        raise ValueError(f"the prompt is longer than {MAX_PROMPT} characters")
+        raise Invalid("prompt.too_long", "the prompt is longer than {max} characters", max=MAX_PROMPT)
     if len(rules) > MAX_RULES:
-        raise ValueError(f"the rules are longer than {MAX_RULES} characters")
+        raise Invalid("prompt.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES)
 
 
 def edit(completer, *, prompt: str, ask: str, turns: list[dict] | None = None, target: str = "", rules: str = "") -> dict:
@@ -84,5 +86,5 @@ def edit(completer, *, prompt: str, ask: str, turns: list[dict] | None = None, t
         note = ""
         format_note = "the model did not answer in the requested format, so its whole reply is shown as the prompt"
         if not proposed:
-            raise ValueError("the writer's model answered with nothing; try again")
+            raise Invalid("writer.empty_answer", "the writer's model answered with nothing; try again")
     return {"prompt": proposed, "note": note, "unchanged": _same(proposed, latest), "format_note": format_note}

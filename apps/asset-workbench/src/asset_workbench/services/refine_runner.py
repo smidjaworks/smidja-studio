@@ -25,6 +25,7 @@ import uuid
 from contextlib import nullcontext
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid
 from workbench_audit import audited
 
 from ..prompts_stage import clean_refine
@@ -204,7 +205,7 @@ class RefineLoops:
         """Drop a loop that is not running (its row was removed, or the person discarded it)."""
         with self._lock:
             if self.busy(session_id):
-                raise ValueError("that loop is running; stop it first")
+                raise Invalid("refine.loop_running", "that loop is running; stop it first")
             self.sessions = [s for s in self.sessions if s["id"] != session_id]
             self._save()
 
@@ -214,11 +215,11 @@ class RefineLoops:
             settings: dict, rounds: int = 1) -> dict:
         """Start ``rounds`` rounds (more than one is auto-run) with ``settings``; answers at once."""
         if not 1 <= rounds <= MAX_AUTO:
-            raise ValueError(f"rounds must be between 1 and {MAX_AUTO}")
+            raise Invalid("refine.rounds_range", "rounds must be between 1 and {max}", max=MAX_AUTO)
         with self._lock:
             s = self.ensure(label, slot, record)
             if self.busy(s["id"]):
-                raise ValueError("this prompt is already being refined; stop it first")
+                raise Invalid("refine.prompt_busy", "this prompt is already being refined; stop it first")
             s["slot"] = slot
             self._update(s, form=form, failure=None, step="render", pending=None, auto=rounds if rounds > 1 else None)
             self._start(steps, studio, s, settings, rounds, resume=False)
@@ -229,9 +230,9 @@ class RefineLoops:
         with self._lock:
             s = self._find(session_id)
             if self.busy(session_id):
-                raise ValueError("this loop is already running")
+                raise Invalid("refine.already_running", "this loop is already running")
             if s["step"] != "interrupted" or not s.get("pending"):
-                raise ValueError("there is no interrupted round to resume")
+                raise Invalid("refine.nothing_to_resume", "there is no interrupted round to resume")
             self._update(s, step=s["pending"].get("at") or "render", failure=None)
             self._start(steps, studio, s, s["pending"]["settings"], max(1, s.get("auto_left") or 1), resume=True)
             return self._public(s)
@@ -241,7 +242,7 @@ class RefineLoops:
         with self._lock:
             s = self._find(session_id)
             if self.busy(session_id):
-                raise ValueError("this loop is running; stop it first")
+                raise Invalid("refine.loop_running", "this loop is running; stop it first")
             self._update(s, pending=None, step="awaiting" if s["rounds"] else "idle", failure=None)
             return self._public(s)
 
@@ -260,10 +261,10 @@ class RefineLoops:
         with self._lock:
             s = self._find(session_id)
             if self.busy(session_id):
-                raise ValueError("this loop is running; wait for it or stop it")
+                raise Invalid("refine.loop_running_wait", "this loop is running; wait for it or stop it")
             round_ = next((r for r in s["rounds"] if r.get("n") == n), None)
             if round_ is None:
-                raise ValueError(f"there is no round {n}")
+                raise Invalid("refine.no_round", "there is no round {n}", n=n)
             event = threading.Event()
             self._stop[s["id"]] = event
 
@@ -366,7 +367,7 @@ class RefineLoops:
                 at = "render"
                 ids = self._render(steps, studio, s, event, settings)
                 if not ids:
-                    raise ValueError("the render made no images")
+                    raise Invalid("refine.render_empty", "the render made no images")
                 pending = {**pending, "ids": ids, "at": "describe"}
                 self._update(s, pending=pending)
 

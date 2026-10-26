@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid
+
 
 from .. import clock
 from ..marks import clean_tags
@@ -34,7 +36,7 @@ def clean_tag(text: str) -> str:
     """One tag as the marks keep it (lower case, at most 24 characters); blank is refused."""
     tags = clean_tags([text])
     if not tags:
-        raise ValueError("a look's tag cannot be blank")
+        raise Invalid("looks.tag_blank", "a look's tag cannot be blank")
     return tags[0]
 
 
@@ -101,7 +103,7 @@ def added(looks: dict, into: dict[int, list[str]], new: list[dict], left: list[s
             g["ids"] = [i for i in g["ids"] if i not in moving]
     for at, ids in into.items():
         if not 0 <= at < len(groups):
-            raise ValueError("no such group")
+            raise Invalid("looks.no_group", "no such group")
         groups[at]["ids"] += [i for i in ids if i not in groups[at]["ids"]]
 
     used = {g.get("tag") for g in groups}
@@ -128,7 +130,7 @@ def merged(looks: dict, group: int, into: int) -> list[dict]:
     """The groups with group ``group`` folded into group ``into`` (both counted from 0)."""
     groups = [dict(g, ids=list(g["ids"])) for g in looks["groups"]]
     if not (0 <= group < len(groups) and 0 <= into < len(groups)) or group == into:
-        raise ValueError("choose two different groups to merge")
+        raise Invalid("looks.merge_same", "choose two different groups to merge")
     groups[into]["ids"] += [i for i in groups[group]["ids"] if i not in groups[into]["ids"]]
     del groups[group]
     return groups
@@ -138,9 +140,9 @@ def renamed(looks: dict, group: int, tag: str) -> list[dict]:
     """The groups with group ``group``'s tag set to ``tag``, refused if another group has it."""
     groups = [dict(g, ids=list(g["ids"])) for g in looks["groups"]]
     if not 0 <= group < len(groups):
-        raise ValueError("no such group")
+        raise Invalid("looks.no_group", "no such group")
     tag = clean_tag(tag)
     if any(g.get("tag") == tag for at, g in enumerate(groups) if at != group):
-        raise ValueError(f"another look is already tagged {tag}")
+        raise Invalid("looks.tag_taken", "another look is already tagged {tag}", tag=tag)
     groups[group]["tag"] = tag
     return groups
