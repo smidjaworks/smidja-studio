@@ -5,8 +5,8 @@
 // library or the disk), markdown notes (a long one is a page), colour swatches and groups, with
 // named relations drawn between them (Fox Girl → favourite weapon → the sword).
 //
-// A game has one or more boards (multiple boards canvas 2026-10-26, B + D-F), switched from the
-// menu after the title (board_boards.js); things are moved or copied between them. A board is
+// A game has one or more boards (multiple boards canvas 2026-10-26, A + D-F), a tab each on a
+// strip like generate's (board_boards.js); things are moved or copied between them. A board is
 // read once and kept whole as it changes (`PUT /board/boards/{id}.json`, a moment after the last
 // change); undo and redo go back through the changes made since it was opened. Where a board is
 // looked at from is remembered per board. The canvas (board_canvas.js) draws it and takes
@@ -36,7 +36,7 @@ import { isSendable, sourceOf } from "../shared/sources.js";
 import { BoardCanvas, Minimap, ZOOM_MAX, ZOOM_MIN } from "./board_canvas.js";
 import { RELATIONS, bounds, coloursOf, fitted, groupAt, membersOf, nameOf, newId, pictureUrl } from "./board_model.js";
 import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
-import { BoardSwitcher, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
+import { BoardTabs, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
 
 // The first board's view is `board.view`, as it was before there were several; another's `board.view.<id>`.
 const viewPref = (id) => (id === "1" ? "board.view" : `board.view.${id}`);
@@ -187,6 +187,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const [selEdge, setSelEdge] = useState(null);
   const [editing, setEditing] = useState(null);
   const [menu, setMenu] = useState(null);
+  const [tabMenu, setTabMenu] = useState(null);
   const [picking, setPicking] = useState(null);
   // A make dialog: { what: "prompts" | "character" | "sentence", scope }.
   const [making, setMaking] = useState(() => (start === "sentence" ? { what: "sentence" } : null));
@@ -443,15 +444,25 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
           { ms: UNDO_MS, action: { label: "undo", onClick: undoSend } });
       });
   };
-  const here = list.boards.find((b) => b.id === boardId);
+  const boardRow = (id) => list.boards.find((b) => b.id === id);
   const pickBoard = (id) => {
-    if (id.startsWith("open:")) onList(api.board.open(id.slice(5)));
-    else if (id.startsWith("back:")) onList(api.board.bringBack(id.slice(5)));
-    else if (id === "new") onList(api.board.create({}));
-    else if (id === "sentence") onList(api.board.create({}), "sentence");
-    else if (id === "duplicate") onList(api.board.create({ copy_of: boardId }));
-    else if (id === "rename" || id === "remove") setAsking({ what: id });
+    const [what, of] = id.split(":");
+    if (what === "open") onList(api.board.open(of));
+    else if (what === "back") onList(api.board.bringBack(of));
+    else if (what === "new") onList(api.board.create({}));
+    else if (what === "sentence") onList(api.board.create({}), "sentence");
+    else if (what === "duplicate") onList(api.board.create({ copy_of: of || boardId }));
+    else if (what === "rename" || what === "remove") setAsking({ what, id: of });
   };
+  // A tab's right-click: what can be done to that board.
+  const tabItems = (id) => [
+    { id: "rename:" + id, label: "rename…" },
+    { id: "duplicate:" + id, label: "duplicate", desc: "its things and relations" },
+    "divider",
+    { id: "remove:" + id, label: "remove…", danger: true, disabled: list.boards.length < 2 },
+  ];
+  const asked = asking && (asking.what === "rename" || asking.what === "remove") ? boardRow(asking.id) : null;
+  const askedHere = asked && asked.id === boardId;
 
   const followMade = (item, link) => {
     if (link.kind === "character") { if (onCharacter) onCharacter(link.ref); }
@@ -491,7 +502,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
 
   // ---- keys, paste, drop ----
   useKeys((e, key) => {
-    if (!doc || picking || menu || making || asking) return false;
+    if (!doc || picking || menu || tabMenu || making || asking) return false;
     const ctrl = e.ctrlKey || e.metaKey;
     const one = selection.size === 1 ? docRef.current.items.find((it) => selection.has(it.id)) : null;
     if (ctrl && key === "z") { if (e.shiftKey) redo(); else undo(); }
@@ -670,7 +681,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const groupsCount = doc.items.filter((it) => it.kind === "group").length;
 
   return html`<div class="bd-place">
-    <${PageHead} title="board" after=${html`<span class="bd-crumb" aria-hidden="true">›</span><${BoardSwitcher} list=${list} onPick=${pickBoard} />`} count=${doc.items.length ? `${plural(doc.items.length - groupsCount, "thing")} · ${plural(groupsCount, "group")}` : "empty"}
+    <${BoardTabs} list=${list} onPick=${pickBoard} onMenu=${(id, at) => setTabMenu({ id, at })} />
+    <${PageHead} title="board" count=${doc.items.length ? `${plural(doc.items.length - groupsCount, "thing")} · ${plural(groupsCount, "group")}` : "empty"}
       hint=${doc.edges.length ? plural(doc.edges.length, "relation") : "the game's ideas, before anything is made"}>
       <${MenuButton} label="+ add" caret title="add to the board"
         items=${addItems} onPick=${pickAdd} />
@@ -724,13 +736,17 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     ${making?.what === "character" && html`<${CharacterDialog} doc=${doc} scope=${making.scope}
       onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}
     ${making?.what === "sentence" && html`<${SentenceDialog} onStarted=${started} onClose=${() => setMaking(null)} />`}
-    ${asking?.what === "rename" && html`<${NameDialog} title=${`rename ${here.name}`} value=${here.name} yes="rename"
-      onYes=${(name) => onList(api.board.rename(boardId, name))} onClose=${() => setAsking(null)} />`}
-    ${asking?.what === "remove" && html`<${RemoveDialog} what=${`the board ${here.name}`} kind="board"
-      goes=${doc.items.length ? [["things", doc.items.length], ["relations", doc.edges.length]].filter(([, n]) => n) : undefined}
+    ${tabMenu && html`<${ContextMenu} at=${tabMenu.at} label=${`the board ${boardRow(tabMenu.id)?.name || ""}`}
+      items=${tabItems(tabMenu.id)} onPick=${pickBoard} onClose=${() => setTabMenu(null)} />`}
+    ${asked && asking.what === "rename" && html`<${NameDialog} title=${`rename ${asked.name}`} value=${asked.name} yes="rename"
+      onYes=${(name) => onList(api.board.rename(asked.id, name))} onClose=${() => setAsking(null)} />`}
+    ${asked && asking.what === "remove" && html`<${RemoveDialog} what=${`the board ${asked.name}`} kind="board"
+      goes=${askedHere
+        ? (doc.items.length ? [["things", doc.items.length], ["relations", doc.edges.length]].filter(([, n]) => n) : undefined)
+        : (asked.things ? [["things", asked.things]] : undefined)}
       stays="Its pictures stay on disk until the disk place prunes them; library pictures, and what was made from it, stay."
-      undone="It can be brought back from the boards menu."
-      onConfirm=${() => onList(api.board.remove(boardId))} onClose=${() => setAsking(null)} />`}
+      undone="It can be brought back from the + new board menu."
+      onConfirm=${() => onList(api.board.remove(asked.id))} onClose=${() => setAsking(null)} />`}
     ${asking?.what === "send" && html`<${SendDialog} list=${list} count=${carried(doc.items, asking.ids).size} copy=${asking.copy}
       onPick=${(target) => send(target, asking.ids, asking.copy)} onClose=${() => setAsking(null)} />`}
     ${picking && html`<${BoardPictureDialog} onClose=${() => setPicking(null)}

@@ -13,15 +13,17 @@ it into characters, prompts and palettes).
   read as one flow (a small ▾ under board and generate, a rule under compose); the shelves follow.
   An existing game opens where it left off; only a game opened *by idea* with nothing made yet lands
   on the board (`app.js`, the open dialog's `onOpened`).
-- A `PageHead`: **board › ideas ▾**, the title followed by the board shown as a `MenuButton`
-  (`panels/board_boards.js`, `BoardSwitcher`): each of the game's boards with its count (a tick on
-  the one shown), *new board*, *new board from a sentence…* (a blank board that opens the sentence
-  dialog), *duplicate <name>* (its things, named `<name> copy`), *rename <name>…* (a name dialog;
-  refused for a name another board has), *bring back <name>* for each removed board, and
-  *remove <name>…* (`RemoveDialog`: its things and relations go, its pictures stay on disk until
-  the disk place prunes them, what was made from it stays; "It can be brought back from the boards
-  menu."; off for the last board). Then *saved* / *saving…* / *not saved*, undo and redo, zoom out /
-  percent / in, *fit*, and a `MenuButton` *+ add* (note, page, pictures…, swatch).
+- **Board tabs** under the project tabs, generate's strip (`ui/tab_strip.js` `TabStrip`;
+  `panels/board_boards.js` `BoardTabs`): a tab per board with how many things it holds, the one
+  shown underlined in `--accent-info`. A double-click on a tab, or *rename…* on its right-click
+  menu, renames it (a name dialog; refused for a name another board has); the right-click menu also
+  has *duplicate* and *remove…*. × on a tab (none when there is one board) removes it after a
+  `RemoveDialog` (its things and relations go, its pictures stay on disk until the disk place prunes
+  them, what was made from it stays; "It can be brought back from the + new board menu.").
+  **+ new board ▾**: *blank*, *from a sentence…* (a blank board that opens the sentence dialog),
+  *duplicate <name>* (its things, named `<name> copy`), and *bring back <name>* for each removed board.
+- A `PageHead`: *board* with its count, then *saved* / *saving…* / *not saved*, undo and redo, zoom
+  out / percent / in, *fit*, and a `MenuButton` *+ add* (note, page, pictures…, swatch).
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
   other boards (and a field for a new one). What goes is the selection with what its groups hold;
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:
@@ -119,7 +121,7 @@ it into characters, prompts and palettes).
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `ui/static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id: load, save, undo, keys, menus, the bar, relations, hand-off, move /
-  copy), `panels/board_boards.js` (`BoardSwitcher`, `NameDialog`, `SendDialog`, `carried`, `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_model.js` (geometry,
+  copy), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`, `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_model.js` (geometry,
   names, relation suggestions, colours of a picture), `panels/board_make.js` (scope, the prompts,
   character and sentence dialogs, the palette hand-over), `lib/markdown.js`.
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`,
@@ -142,6 +144,9 @@ it into characters, prompts and palettes).
   duplicate, bring back) and F (remove, brought back) — built. Each board is self-contained:
   relations, `[[links]]` and `made` never cross boards. The hand-off speaks for the board shown.
   The toast after a move has *undo* only (a toast holds one action), not the drawn *open it*.
+- 2026-10-26, later: A (tabs) replaces B, so the board reads like generate. The strip is one
+  `TabStrip` for both; a board tab, unlike a generate tab, is named by hand, and its × removes
+  (asked first) rather than closes.
 - Kept per game in JSON files, not the catalog: a board is a sketch, its pictures are references,
   and it needs no migration. `[[links]]` name things on the board only; linking to catalog things
   waits for step 2.
