@@ -179,6 +179,7 @@ code, pre { font-family: var(--font-mono); }
   box-shadow: 4px 4px 0 var(--shadow-ink);
 }
 .terminal .p { color: var(--accent-brand); }
+.terminal .c { color: var(--text-secondary); }
 
 /* What comes later */
 

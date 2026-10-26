@@ -24,7 +24,6 @@
       <a href="#how">How</a>
       <a href="#tools">Tools</a>
       <a href="#start">Quick start</a>
-      <a href="#later">Docs</a>
     </div>
     <div class="spacer"></div>
     <a class="btn small primary" href="https://github.com/ppincak/asset-workbench">github ↗</a>
@@ -34,9 +33,9 @@
 <main id="top">
   <section class="wrap hero">
     <div class="hero-copy">
-      <span class="chip">local · comfyui · any llm · mit</span>
+      <span class="chip">local · comfyui · image · video · music · mit</span>
       <h1>From one prompt to a playable sprite.</h1>
-      <p>Write prompts with an LLM, render them in your own ComfyUI, keep the good ones, and pack them into sprite sheets, animations and Godot levels. One localhost page, eight tools underneath.</p>
+      <p>Write prompts with an LLM, render pictures, clips and music in your own ComfyUI, keep the good ones, and pack them into sprite sheets, animations and Godot levels. One localhost page, eight tools underneath.</p>
       <div class="actions">
         <a class="btn primary" href="#start">▶ quick start</a>
         <a class="btn secondary" href="https://github.com/ppincak/asset-workbench">source</a>
@@ -83,17 +82,19 @@
       <div class="half">
         <h2><span>01</span> make</h2>
         <ul>
-          <li><b>Prompts</b> — an LLM writes a batch from one anchor; a library keeps every version.</li>
-          <li><b>Generate</b> — images, video clips and music through ComfyUI; stop, pause, resume.</li>
-          <li><b>Gallery + refine</b> — keep the good ones; render, describe, improve.</li>
+          <li><b>Idea board</b> — pictures, notes and links for a game; prompts or a character made from them.</li>
+          <li><b>Prompts</b> — an LLM writes a batch from one anchor or a picture; a library keeps every version.</li>
+          <li><b>Generate</b> — images, video clips and music through ComfyUI; pause, stop, resume, sweeps.</li>
+          <li><b>Gallery + refine</b> — keep, compare, group by look; render, describe, improve.</li>
         </ul>
       </div>
       <div class="half">
         <h2><span>02</span> build</h2>
         <ul>
-          <li><b>Pick + edit</b> — drop duplicates, cut out, resize, pixel pencil.</li>
-          <li><b>Pack + animate</b> — sheets with atlases and anchors; gif, apng, webp.</li>
-          <li><b>Levels</b> — compose areas and export a Godot 4 scene.</li>
+          <li><b>Pick + edit</b> — drop duplicates, cut out, resize to a pixel grid, pencil, layers.</li>
+          <li><b>Sheet + scene</b> — atlases and anchors; a sword on a hand; gif, apng, webp.</li>
+          <li><b>Engine files</b> — Godot .tres, Aseprite and Unity .meta beside each sheet.</li>
+          <li><b>Catalog + levels</b> — what the game still needs; areas exported as a Godot 4 scene.</li>
         </ul>
       </div>
     </div>
@@ -122,11 +123,12 @@
     <div>
       <h2>Insert coin</h2>
       <p>Bring <a href="https://docs.astral.sh/uv/">uv</a>, a running ComfyUI and any OpenAI-compatible LLM: ollama, LM Studio, vLLM or a cloud endpoint. The server binds to 127.0.0.1 and keeps keys in your OS keyring.</p>
+      <p>On Windows there is also a setup exe that needs no Python or uv; it starts with a tray icon and opens the page.</p>
     </div>
     <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/asset-workbench
 <span class="p">&gt;</span> cd asset-workbench/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
-<span class="p">&gt;</span> uv run asset-workbench my-sprites</pre>
+<span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
   </section>
 
   <section id="later" class="wrap later">
