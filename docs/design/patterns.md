@@ -75,8 +75,9 @@ picks, save the sheet). Everything else is tonal or text.
 - The foot: on the left a quiet extra (`.btn.text.remove`, a hint), then
   `.grow`, then cancel (text) and the yes (filled, or `.btn.danger` when it
   removes) last.
-- A question is `ConfirmDialog`: the title is the question ("remove fox?"), the
-  body says what goes and what stays, the yes repeats the verb.
+- A remove is asked with `RemoveDialog`: the title is the question ("remove fox?"),
+  the body says what goes and what stays, the yes repeats the verb in red. Any
+  other question is a `ConfirmDialog`.
 - While a job runs inside it, the dialog is `locked` and its close is disabled.
 
 ## A drawer

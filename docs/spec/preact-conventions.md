@@ -43,7 +43,8 @@ none. `tests/ui/test_types.py` runs the check (skipped without `npx`).
 
 - **Opt in per module.** A module is checked once its first line is `// @ts-check`;
   the rest are read for their types but not checked. `lib/api.js`, `lib/html.js`,
-  `lib/hooks.js`, `lib/format.js`, `ui/components.js` and `ui/dialog.js` are. A new
+  `lib/hooks.js`, `lib/format.js`, `ui/components.js`, `ui/dialog.js`, `ui/banner.js` and
+  `ui/nav_rail.js` are. A new
   module in `lib/` or `ui/` starts with it.
 - **Types are JSDoc.** A component's props are one `@param {{ ... }} props` after its
   prose comment; a hook or helper gets `@param` / `@returns`. Short global names
@@ -172,20 +173,22 @@ export const pick = {
 - **JSON in, JSON or an image out.** `getJson` / `postJson` for data, `getBlob`
   / `postImage` for pictures. `postImage` returns an object URL; the caller
   revokes it when done.
-- **A refusal is an `Error` carrying the server's message.** The helpers read
-  `{ "error": ... }` off a non-OK response and throw it, so a stage's `.catch`
-  can hand the message straight to the banner.
+- **A refusal is a `ServerError` carrying the server's error.** The helpers read
+  `{code, message, params, errors}` off a non-OK response and throw it (`status`,
+  `code`, `params`, `errors`, and the message as `e.message`), so a stage's `.catch`
+  can hand it straight to the banner ([errors](errors.md)).
 - **`query(params)`** builds the query string, dropping `null` / `undefined` —
   the one place params are serialised.
-- Routes are grouped into an object per surface (`pick`, `edit`, `pack`,
-  `animate`, `gallery`, `settings`, `projects`). Add a route to its group; do
+- Routes are grouped into an object per surface (sprite-workbench's `pick`,
+  `edit`, `pack`, `compose`, `animate`; asset-workbench's `gallery`, `settings`,
+  `projects` and the rest). Add a route to its group; do
   not inline a path in a stage.
 
 ## Singletons via context: banner and progress
 
 Two things there is exactly one of — the snackbar and the progress bar — are
 held by a provider mounted once at the root in `app.js`
-(`<${BannerProvider}><${ProgressProvider}><${App}/>`), and reached anywhere
+(`<${BannerProvider}><${ServerHealthProvider}><${ComfyHealthProvider}><${ProgressProvider}><${RefineProvider}><${App}/>`), and reached anywhere
 through a hook.
 
 - **`useBanner()`** returns the toaster, `showBanner`: say the kind,

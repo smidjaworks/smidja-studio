@@ -13,11 +13,11 @@ in the workbench is the truth, and the mockup can lag.
 
 - [`settings-connection-test.html`](settings-connection-test.html) — the settings
   dialog with a **Test connection** control under the LLM fields, and its idle /
-  testing / connected / error result states. Shipped in `app.js` (the `Settings`
-  dialog), `style.css` (`.test*`), `web/routes/settings.py` (`POST /settings/test`)
+  testing / connected / error result states. Shipped in `panels/settings.js` (the
+  `Settings` dialog), `style.css` (`.test*`), `web/routes/settings.py` (`POST /settings/test`)
   and `services/llm_service.py` (`LlmService.test`).
 - [`settings-tabs.html`](settings-tabs.html) — the settings dialog split into
-  comfyui / llm / library / programs tabs, with a **detect** button on each program
+  comfyui / llm / library / programs tabs (appearance and log came later), with a **detect** button on each program
   (Aseprite, Clip Studio Paint, Photoshop) on the programs tab. Shipped in
   `ui/components.js` (`Tabs`), `panels/settings.js`, `panels/editors.js` and
   `POST /editors/{id}/scan`.

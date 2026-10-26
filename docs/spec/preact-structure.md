@@ -2,8 +2,9 @@
 
 How to lay out the files of a page once it outgrows a handful of modules.
 [`preact-conventions.md`](preact-conventions.md) says how a module is written; this
-says where it lives. `asset-workbench` (about thirty modules) follows it;
-`sprite-workbench`, now only the build stages' pages, is small enough to stay flat.
+says where it lives. `asset-workbench` (about 170 modules) follows it;
+`sprite-workbench`, now only the build stages' pages, keeps a flat top with a
+`stages/` folder (edit has its own `model/` and `tools/`).
 
 ## What the guides agree on
 
@@ -33,7 +34,8 @@ static/
   state/                            app-wide state behind a provider and a hook (jobs)
   shared/                           domain-aware pieces used by more than one stage
   stages/                           one module (or folder) per step of the flow
-  panels/                           the shell's side surfaces: activity, library, settings
+  panels/                           the shell's surfaces and the places that are not steps: activity,
+                                    settings, library, board, levels, game, frame sets
 ```
 
 **Dependency direction** (a layer may import only from layers above it in this list):
@@ -49,7 +51,7 @@ vendor → lib → ui → state → shared → stages, panels → app.js
 | `state/`  | a provider + hook for something there is exactly one of             | `lib/`, `ui/`     |
 | `shared/` | domain widgets two or more stages need (lightbox, marks, job panel) | the layers above  |
 | `stages/` | a step's page and its private parts                                 | the layers above  |
-| `panels/` | the activity rail, the library, settings                            | the layers above  |
+| `panels/` | the activity rail, settings, and the places that are not steps      | the layers above  |
 | `app.js`  | what is open, which step is current                                 | everything        |
 
 `stages/` and `panels/` never import each other. If a second stage needs something a
@@ -64,16 +66,17 @@ first one has, it moves down to `shared/`.
    [`ui-components.md`](ui-components.md) for the one that already exists.
 4. Otherwise it belongs to the one stage or panel that uses it. Keep it beside that
    stage; when a stage passes about 300 lines or three parts, make it a folder
-   (`stages/generate/index.js` plus its parts) and let the folder's `index.js` be
-   the only file the rest of the app imports.
+   (`stages/build/` plus its parts) and let one entry file be the only one the
+   rest of the app imports (`build/build.js`, `catalog/catalog.js`). Generate's parts
+   predate the rule and sit flat as `stages/generate_*.js`.
 
 ## Rules that keep it working without a build
 
 - **Import with relative paths and the `.js` extension**, `../ui/icons.js`, never
   from the root. The browser resolves them as written.
 - **The import map is the only place a path is mapped.** If a module is shared with
-  another app through the map (`asset-workbench` shares `html.js` and `banner.js`
-  with the build pages), moving it means updating the map, and `tests/ui/test_importmap.py`
+  another app through the map (`asset-workbench` shares `html.js`, `banner.js` and
+  `icons.js` with the build pages), moving it means updating the map, and `tests/ui/test_importmap.py`
   fails until you do.
 - **Name a file for what it exports.** `lightbox.js` exports `Lightbox`; a file named
   `utils.js` or `helpers.js` is a sign something has not found its home.

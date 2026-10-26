@@ -8,7 +8,7 @@ the reference for the split form. When this document is vaguer than the code,
 the code wins; extend this file rather than diverge from it.
 
 The conventions the whole chain shares — exit codes, flag spellings, the
-manifest every writer leaves — live in [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
+manifest every writer leaves — live in [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 This file is about the one module every tool has: how `cli.py` is arranged so
 that a parser with thirty flags and a `main` with five jobs still reads.
 
@@ -51,7 +51,7 @@ _summarize, _advise      reporting
 if __name__ == "__main__"
 ```
 
-`frame-extractor`'s `cli.py` is this list with nothing missing and nothing
+`animation-builder`'s `cli.py` is this list with nothing missing and nothing
 extra. A tool that can be read that way needs no more helpers than it has.
 
 ## Epilogs are data
@@ -83,6 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=_EPILOG,
     )
     _add_input_arguments(parser)
+    _add_output_arguments(parser)
     _add_timing_arguments(parser)
     _add_size_arguments(parser)
     _add_encoding_arguments(parser)
@@ -211,17 +212,16 @@ def main(argv: list[str] | None = None) -> int:
   `2` where the tool already said so, everything else a `1`, both printed
   with the `\r` that clears the progress line where there was one.
 - asset-workbench's `main` ends by serving; the five moves still hold, with
-  *run* split into the prelude helpers and the server last.
+  *run* being the server, last.
 
 ## Reporting: `_summarize` and `_advise`
 
 The summary says what happened, on stderr, in the tool's own words; the
 advisory `note:` hints fire when a result looks wrong and name the exact
 command that would fix it. Both stay as they are — refactoring arrangement,
-never wording. A command that reports for several stages keeps one function
-per stage (`_report_pick`, `_report_edit`, ...) dispatched by name through a
-table, so a stage's report sits next to its own logic and a new stage is a new
-entry, not another `elif`.
+never wording. A command that reports for several stages keeps one function that
+takes the stage (asset-workbench's `_report(stage, saved, library)`), so a
+new stage needs no new branch.
 
 ## Helpers that are copied, never shared
 

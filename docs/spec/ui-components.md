@@ -7,8 +7,8 @@ the pieces many pages share are used and built. The catalogue of every class and
 look is [`../design/components.md`](../design/components.md).
 
 The rules are drawn from asset-workbench's `src/asset_workbench/ui/static/`, which has
-the most shared widgets. sprite-workbench follows the same contract with fewer of them
-(it keeps native `<select>`s, see [Where the browser tools differ](#where-the-browser-tools-differ)).
+the most shared widgets. sprite-workbench follows the same contract with a copy of the general controls
+(see [Where the browser tools differ](#where-the-browser-tools-differ)).
 
 [`component-catalog.md`](component-catalog.md) lists every reusable component with its
 props, what it replaces and the known hand-rolled copies still to retire. Look there first.
@@ -259,21 +259,17 @@ It is used everywhere, so a change ripples further than it looks.
 
 ## Where the browser tools differ
 
-sprite-workbench's `components.js` is smaller: its knob row keeps the native
-`<select>` and number input. Its pages are embedded in asset-workbench's build half,
+sprite-workbench's general controls are a copy of `ui/components.js` (`controls.js`,
+kept the same by `tests/ui/test_copies.py`), re-exported from its `components.js`
+beside its own pieces. Its pages are embedded in asset-workbench's build half,
 so a prop a sprite-workbench page grows for asset-workbench (`marks`, `only`,
 `Toolbar` on pick) follows the same rule as an optional prop here: the page looks the
-same when it is not passed. Moving sprite-workbench onto the themed controls means
-copying them into its own `ui/`, since the tools share no package and only
-workbench-core's server scaffolding is common.
+same when it is not passed. The controls are copied, not imported, since the projects
+share no package and only workbench-core's server scaffolding is common.
 
 ## What is not a component yet
 
-The extracted ones (`Dialog`, `Segmented`, `Check`, `ImageTile`, `Media`) are in
-[`component-catalog.md`](component-catalog.md). Still written by hand, to extract the next
-time a change touches two of them (each extraction converts every copy, as in
-[Adding a general component](#adding-a-general-component)):
-
-| pattern     | copies today                       | what the component would own                |
-| ----------- | ---------------------------------- | ------------------------------------------- |
-| a tab strip | `shared/picker.js` (a `Segmented`) | `role=tablist`, `aria-selected`, arrow keys |
+The extracted ones (`Dialog`, `Segmented`, `Check`, `ImageTile`, `Media`, `Tabs`, `TabStrip`) are in
+[`component-catalog.md`](component-catalog.md). What is still written by hand is listed there, in
+*What is still not unified*; each extraction converts every copy, as in
+[Adding a general component](#adding-a-general-component).
