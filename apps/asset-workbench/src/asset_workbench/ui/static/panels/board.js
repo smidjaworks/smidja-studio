@@ -19,7 +19,6 @@
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { plural } from "../lib/format.js";
 import { useKeys } from "../lib/keys.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { toggleTodo } from "../lib/markdown.js";
@@ -41,7 +40,7 @@ import { AddButtons, BoardDock } from "./board_dock.js";
 import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./board_kinds.js";
 import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
 import { BoardTabs, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
-import { errorText } from "../lib/i18n.js";
+import { errorText, t, tn, tw } from "../lib/i18n.js";
 
 // The first board's view is `board.view`, as it was before there were several; another's `board.view.<id>`.
 const viewPref = (id) => (id === "1" ? "board.view" : `board.view.${id}`);
@@ -75,15 +74,15 @@ function BoardPictureDialog({ onPicked, onClose }) {
       .then((answer) => { rememberPicture(choice); onPicked(answer); })
       .catch((e) => { showBanner.error(e); setBusy(false); });
   };
-  return html`<${Dialog} size="large" className="bd-picture" label="a picture for the board" locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title="a picture for the board" disabled=${busy} onClose=${onClose} />
+  return html`<${Dialog} size="large" className="bd-picture" label=${t("a picture for the board")} locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${t("a picture for the board")} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body">
       <${PicturePicker} picked=${picked} onPick=${setPicked} onUse=${(p) => { setPicked(p); put(p); }} />
     </div>
     <div class="dialog-footer">
-      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
       <button type="button" class="btn filled" disabled=${!picked || busy} onClick=${() => put(picked)}>
-        ${busy ? "putting it on…" : "put it on the board"}</button>
+        ${busy ? t("putting it on…") : t("put it on the board")}</button>
     </div>
   <//>`;
 }
@@ -101,38 +100,38 @@ function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAc
     return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
       <span class="hint">${nameOf(from)} →</span>
       <span class="bd-bar-field" ref=${field}>
-        <${ComboBox} label="what it is to it" value=${edge.label} placeholder="name it: favourite weapon, lives in…"
+        <${ComboBox} label=${t("what it is to it")} value=${edge.label} placeholder=${t("name it: favourite weapon, lives in…")}
           options=${RELATIONS} onInput=${(e) => onEdge(edge.id, { label: e.currentTarget.value.slice(0, 80) })} />
       </span>
       <span class="hint">→ ${nameOf(to)}</span>
-      <${Switch} label="loose" title="dashed: reminds me of, left out when making" checked=${!!edge.loose}
+      <${Switch} label=${t("loose")} title=${t("dashed: reminds me of, left out when making")} checked=${!!edge.loose}
         onChange=${() => onEdge(edge.id, { loose: !edge.loose })} />
-      <button type="button" class="btn tonal small" title=${edge.note ? "edit its note" : "write why the two are related, in markdown"}
-        onClick=${() => onAction("note")}>note</button>
-      <button type="button" class="btn text small" onClick=${() => onAction("reverse")}>reverse</button>
-      <button type="button" class="btn text small danger" onClick=${() => onAction("remove")}>remove</button>
+      <button type="button" class="btn tonal small" title=${edge.note ? t("edit its note") : t("write why the two are related, in markdown")}
+        onClick=${() => onAction("note")}>${t("note")}</button>
+      <button type="button" class="btn text small" onClick=${() => onAction("reverse")}>${t("reverse")}</button>
+      <button type="button" class="btn text small danger" onClick=${() => onAction("remove")}>${t("remove")}</button>
     </div>`;
   }
   if (selection.size > 1) {
     const two = selection.size === 2;
     return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
-      <span class="hint">${selection.size} selected</span>
-      <button type="button" class="btn tonal small" onClick=${() => onAction("group")}>group them <kbd>ctrl G</kbd></button>
-      ${two && html`<button type="button" class="btn tonal small" onClick=${() => onAction("relate")}>relate them <kbd>L</kbd></button>`}
-      <button type="button" class="btn text small danger" onClick=${() => onAction("remove")}>remove</button>
+      <span class="hint">${t("{n} selected", { n: selection.size })}</span>
+      <button type="button" class="btn tonal small" onClick=${() => onAction("group")}>${t("group them")} <kbd>ctrl G</kbd></button>
+      ${two && html`<button type="button" class="btn tonal small" onClick=${() => onAction("relate")}>${t("relate them")} <kbd>L</kbd></button>`}
+      <button type="button" class="btn text small danger" onClick=${() => onAction("remove")}>${t("remove")}</button>
     </div>`;
   }
   const it = selection.size === 1 ? byId.get([...selection][0]) : null;
   if (!it) return null;
   const kind = kindFor(it);
   const nameField = html`<span class="bd-bar-field" ref=${field}>
-    <${TextField} bare ariaLabel="name" value=${it.name || ""} placeholder=${kind.namePlaceholder || "name it"}
+    <${TextField} bare ariaLabel=${t("name")} value=${it.name || ""} placeholder=${tw(kind.namePlaceholder) || t("name it")}
       maxLength=${120} onInput=${(e) => onItem(it.id, { name: e.currentTarget.value })}
       onEnter=${(e) => e.currentTarget.blur()} /></span>`;
   const ctx = { nameField, patch: (patch) => onItem(it.id, patch), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
     count: (id) => membersOf(doc.items, id).length };
   return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
-    ${kind.bar ? kind.bar(it, ctx) : html`<span class="hint">${kind.label}</span>`}
+    ${kind.bar ? kind.bar(it, ctx) : html`<span class="hint">${tw(kind.label)}</span>`}
   </div>`;
 }
 
@@ -142,12 +141,12 @@ function Relations({ doc, item, onPick }) {
   const mine = doc.edges.filter((e) => e.from === item.id || e.to === item.id);
   if (!mine.length) return null;
   return html`<div class="bd-relations" onPointerDown=${(e) => e.stopPropagation()}>
-    <div class="bd-relations-head"><b>${nameOf(item)}</b> <span class="hint">${plural(mine.length, "relation")}</span></div>
+    <div class="bd-relations-head"><b>${nameOf(item)}</b> <span class="hint">${tn(mine.length, "{n} relation", "{n} relations")}</span></div>
     ${mine.map((e) => {
       const out = e.from === item.id;
       const other = byId.get(out ? e.to : e.from);
       return html`<button type="button" key=${e.id} class=${"bd-relation" + (e.loose ? " loose" : "")} onClick=${() => onPick(e.id)}>
-        <span class="hint">${out ? "" : "← "}${e.label || "related"}${out ? " →" : ""}</span><span>${nameOf(other)}</span>
+        <span class="hint">${out ? "" : "← "}${e.label || t("related")}${out ? " →" : ""}</span><span>${nameOf(other)}</span>
       </button>`;
     })}
   </div>`;
@@ -167,7 +166,7 @@ export function BoardPlace(props) {
   // A change to the list: its answer, once it comes; `then` is what a new board starts with.
   const onList = (answer, then = null) => answer.then((next) => { setStart(then); setList(next); return next; })
     .catch((e) => { showBanner.error(e); return false; });
-  if (failed) return html`<div class="bd-place"><p class="hint">the boards could not be read: ${failed}</p></div>`;
+  if (failed) return html`<div class="bd-place"><p class="hint">${t("the boards could not be read: {why}", { why: failed })}</p></div>`;
   if (!list) return html`<${Loading} />`;
   return html`<${BoardEditor} key=${list.active} ...${props} boardId=${list.active} list=${list} onList=${onList}
     start=${start} onStarted=${() => setStart(null)} />`;
@@ -350,9 +349,9 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     setMaking(null);
     keepMade(scope.owners, link);
     if (answer && onTabs) onTabs(answer);
-    if (link.kind === "character") showBanner.done(`made ${link.label}; it is in the catalog`);
+    if (link.kind === "character") showBanner.done(t("made {name}; it is in the catalog", { name: link.label }));
     else if (thenOpen && onOpenTab) onOpenTab(link.tab);
-    else showBanner.done(`wrote ${link.label}; they wait in generate`);
+    else showBanner.done(t("wrote {what}; they wait in generate", { what: link.label }));
   };
   const giveColours = (scope) => {
     const colours = paletteOf(docRef.current, scope);
@@ -360,10 +359,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     const from = colours.length ? Promise.resolve(colours)
       : Promise.all(pictures.slice(0, 4).map((p) => coloursOf(pictureUrl(p, 200)))).then((all) => [...new Set(all.flat())].slice(0, 16));
     from.then((list) => {
-      if (!list.length) { showBanner.error("there are no colours here: add a swatch or a picture"); return; }
+      if (!list.length) { showBanner.error(t("there are no colours here: add a swatch or a picture")); return; }
       const link = handPalette(tabs, list);
       keepMade(scope.owners, link);
-      showBanner(`${list.length} colours are the palette of generate's tab ${link.tab} now, switched on`);
+      showBanner(t("{n} colours are the palette of generate's tab {tab} now, switched on", { n: list.length, tab: link.tab }));
     }).catch((e) => showBanner.error(e));
   };
   // "describe the pictures": what the describe pipeline sees, as a note under each picture.
@@ -417,7 +416,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
           setSelection(new Set());
         }
         onList(Promise.resolve(next));
-        const name = next.boards.find((b) => b.id === to)?.name || "the board";
+        const name = next.boards.find((b) => b.id === to)?.name || t("the board");
         const fresh = new Set(added.items.map((it) => it.id));
         const undoSend = () => {
           api.board.read(to)
@@ -437,8 +436,9 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
             .then(() => api.board.boards()).then((again) => onList(Promise.resolve(again)))
             .catch((e) => showBanner.error(e));
         };
-        showBanner.done(`${copy ? "copied" : "moved"} ${plural(taking.size, "thing")} to ${name}`,
-          { ms: UNDO_MS, action: { label: "undo", onClick: undoSend } });
+        showBanner.done((copy ? t("copied {things} to {board}", { things: tn(taking.size, "{n} thing", "{n} things"), board: name })
+          : t("moved {things} to {board}", { things: tn(taking.size, "{n} thing", "{n} things"), board: name })),
+          { ms: UNDO_MS, action: { label: t("undo"), onClick: undoSend } });
       });
   };
   const boardRow = (id) => list.boards.find((b) => b.id === id);
@@ -461,7 +461,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       .then((blob) => {
         const file = `${(row?.name || "board").replace(/[^\w.-]+/g, "_")}${format === "markdown" ? "-markdown" : ""}.zip`;
         saveBlob(blob, file);
-        showBanner.done(`exported ${row?.name || "the board"} as ${file}`);
+        showBanner.done(t("exported {name} as {file}", { name: row?.name || t("the board"), file }));
       })
       .catch((e) => showBanner.error(e));
   };
@@ -471,17 +471,17 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     if (!file) return;
     readImageFile(file)  // any file: its bytes as base64
       .then(({ name, data }) => onList(api.board.importZip(name, data)))
-      .then((next) => { if (next) showBanner.done(`brought back ${next.boards.find((b) => b.id === next.active)?.name || "the board"}`); })
+      .then((next) => { if (next) showBanner.done(t("brought back {name}", { name: next.boards.find((b) => b.id === next.active)?.name || t("the board") })); })
       .catch((e) => showBanner.error(e));
   };
   // A tab's right-click: what can be done to that board.
   const tabItems = (id) => [
-    { id: "rename:" + id, label: "rename…" },
-    { id: "duplicate:" + id, label: "duplicate", desc: "its things and relations" },
-    { id: "export:" + id, label: "export as a board zip", desc: "its pictures too; it can be brought back" },
-    { id: "markdown:" + id, label: "export as markdown", desc: "board.md and its pictures, to read anywhere" },
+    { id: "rename:" + id, label: t("rename…") },
+    { id: "duplicate:" + id, label: t("duplicate"), desc: t("its things and relations") },
+    { id: "export:" + id, label: t("export as a board zip"), desc: t("its pictures too; it can be brought back") },
+    { id: "markdown:" + id, label: t("export as markdown"), desc: t("board.md and its pictures, to read anywhere") },
     "divider",
-    { id: "remove:" + id, label: "remove…", danger: true, disabled: list.boards.length < 2 },
+    { id: "remove:" + id, label: t("remove…"), danger: true, disabled: list.boards.length < 2 },
   ];
   const asked = asking && (asking.what === "rename" || asking.what === "remove") ? boardRow(asking.id) : null;
   const askedHere = asked && asked.id === boardId;
@@ -573,12 +573,12 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     if (menu.kind === "edge") {
       const e = doc.edges.find((x) => x.id === menu.id);
       return [
-        { id: "name", label: "name it…" },
-        { id: "note", label: e?.note ? "edit the note…" : "write a note…", desc: "why the two are related, in markdown" },
-        { id: "loose", label: e?.loose ? "make it firm" : "loose (dashed): reminds me of" },
-        { id: "reverse", label: "reverse it" },
+        { id: "name", label: t("name it…") },
+        { id: "note", label: e?.note ? t("edit the note…") : t("write a note…"), desc: t("why the two are related, in markdown") },
+        { id: "loose", label: e?.loose ? t("make it firm") : t("loose (dashed): reminds me of") },
+        { id: "reverse", label: t("reverse it") },
         "divider",
-        { id: "remove", label: "remove the line", key: "del", danger: true },
+        { id: "remove", label: t("remove the line"), key: "del", danger: true },
       ];
     }
     if (menu.kind === "item") {
@@ -586,30 +586,30 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       if (!it) return [];
       if (selection.size > 1) return [
         ...makeItems(scopeOf(doc.items, selection)),
-        { id: "group", label: "group them", key: "ctrl G" },
-        ...(selection.size === 2 ? [{ id: "relate", label: "relate them", key: "L" }] : []),
-        { id: "move", label: "move to board…" },
-        { id: "copy", label: "copy to board…" },
+        { id: "group", label: t("group them"), key: "ctrl G" },
+        ...(selection.size === 2 ? [{ id: "relate", label: t("relate them"), key: "L" }] : []),
+        { id: "move", label: t("move to board…") },
+        { id: "copy", label: t("copy to board…") },
         "divider",
-        { id: "remove", label: `remove ${selection.size}`, key: "del", danger: true },
+        { id: "remove", label: t("remove {n}", { n: selection.size }), key: "del", danger: true },
       ];
       const kind = kindFor(it);
       return [
         ...makeItems(scopeOf(doc.items, new Set([it.id]))),
-        ...(kind.writes ? [{ id: "edit", label: "write", key: "enter" }] : []),
-        ...(kind.named ? [{ id: "rename", label: "name it…" }] : []),
+        ...(kind.writes ? [{ id: "edit", label: t("write"), key: "enter" }] : []),
+        ...(kind.named ? [{ id: "rename", label: t("name it…") }] : []),
         ...(kind.menu ? kind.menu(it) : []),
-        ...(kind.container ? [{ id: "ungroup", label: "ungroup", key: "ctrl shift G" }] : [{ id: "front", label: "bring to front" }]),
-        { id: "move", label: "move to board…" },
-        { id: "copy", label: "copy to board…" },
+        ...(kind.container ? [{ id: "ungroup", label: t("ungroup"), key: "ctrl shift G" }] : [{ id: "front", label: t("bring to front") }]),
+        { id: "move", label: t("move to board…") },
+        { id: "copy", label: t("copy to board…") },
         "divider",
-        { id: "remove", label: kind.container ? `remove the ${kind.label}, keep what is in it` : "remove from the board", key: "del", danger: true },
+        { id: "remove", label: kind.container ? t("remove the {kind}, keep what is in it", { kind: tw(kind.label) }) : t("remove from the board"), key: "del", danger: true },
       ];
     }
     return [
-      ...ADDS.map((a) => ({ id: a.id, label: a.here, ...(a.key ? { key: a.key } : {}) })),
+      ...ADDS.map((a) => ({ id: a.id, label: tw(a.here), ...(a.key ? { key: a.key } : {}) })),
       "divider",
-      { id: "fit", label: "fit the board", key: "F", disabled: !doc.items.length },
+      { id: "fit", label: t("fit the board"), key: "F", disabled: !doc.items.length },
     ];
   };
   // The make section of a thing's or a selection's menu, for what the scope holds.
@@ -617,10 +617,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     const has = (what) => reading(scope.things, what).length > 0;
     const words = has("notes") || has("pictures") || !!scope.group?.name;
     const items = [
-      ...(has("pictures") ? [{ id: "make-character", label: "character in the catalog…", desc: "its pictures, one the portrait" }] : []),
-      ...(words ? [{ id: "make-prompts", label: "prompts…", desc: "written from it into a generate tab" }] : []),
-      ...(has("colours") || has("pictures") ? [{ id: "make-palette", label: "palette for generate", desc: "the active tab's, switched on" }] : []),
-      ...(has("pictures") ? [{ id: "describe", label: "describe the pictures", desc: "a note under each" }] : []),
+      ...(has("pictures") ? [{ id: "make-character", label: t("character in the catalog…"), desc: t("its pictures, one the portrait") }] : []),
+      ...(words ? [{ id: "make-prompts", label: t("prompts…"), desc: t("written from it into a generate tab") }] : []),
+      ...(has("colours") || has("pictures") ? [{ id: "make-palette", label: t("palette for generate"), desc: t("the active tab's, switched on") }] : []),
+      ...(has("pictures") ? [{ id: "describe", label: t("describe the pictures"), desc: t("a note under each") }] : []),
     ];
     return items.length ? [...items, "divider"] : [];
   };
@@ -671,11 +671,11 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     onToggle: (line) => patchItem(item.id, { text: toggleTodo(item.text, line) }),
     link: (name) => {
       const found = named.get(name.toLowerCase());
-      return found && found.id !== item.id ? { title: `show ${name} on the board`, onOpen: () => show(found) } : null;
+      return found && found.id !== item.id ? { title: t("show {name} on the board", { name }), onOpen: () => show(found) } : null;
     },
   });
 
-  if (failed) return html`<div class="bd-place"><p class="hint">the board could not be read: ${failed}</p></div>`;
+  if (failed) return html`<div class="bd-place"><p class="hint">${t("the board could not be read: {why}", { why: failed })}</p></div>`;
   if (!doc) return html`<${Loading} />`;
   const one = selection.size === 1 ? doc.items.find((it) => selection.has(it.id)) : null;
   // What the board itself made waits in generate: "10 prompts from 2 groups wait there".
@@ -683,17 +683,18 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const madeCount = promptLinks.flatMap((it) => it.made.filter((m) => m.kind === "prompts"))
     .reduce((n, m) => n + (parseInt(m.label, 10) || 0), 0);
   const handoff = madeCount
-    ? `${plural(madeCount, "prompt")} from ${plural(promptLinks.length, promptLinks.every(isContainer) ? "group" : "thing")} wait there`
+    ? t("{prompts} from {things} wait there", { prompts: tn(madeCount, "{n} prompt", "{n} prompts"),
+      things: promptLinks.every(isContainer) ? tn(promptLinks.length, "{n} group", "{n} groups") : tn(promptLinks.length, "{n} thing", "{n} things") })
     : handoffNote;
   const groupsCount = doc.items.filter(isContainer).length;
 
   return html`<div class="bd-place">
     <${BoardTabs} list=${list} onPick=${pickBoard} onMenu=${(id, at) => setTabMenu({ id, at })} />
-    <input type="file" ref=${zipInput} hidden accept=".zip,application/zip" aria-label="a board zip to bring back"
+    <input type="file" ref=${zipInput} hidden accept=".zip,application/zip" aria-label=${t("a board zip to bring back")}
       onChange=${(e) => { importBoard(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
-    <${PageHead} title="board" count=${doc.items.length ? `${plural(doc.items.length - groupsCount, "thing")} · ${plural(groupsCount, "group")}` : "empty"}
-      hint=${doc.edges.length ? plural(doc.edges.length, "relation") : "the game's ideas, before anything is made"}
-      aside=${html`<span class=${"hint bd-saved" + (saving === "failed" ? " failed" : "")}>${saving === "saving" ? "saving…" : saving === "failed" ? "not saved" : "saved"}</span>`} />
+    <${PageHead} title=${t("board")} count=${doc.items.length ? `${tn(doc.items.length - groupsCount, "{n} thing", "{n} things")} · ${tn(groupsCount, "{n} group", "{n} groups")}` : t("empty")}
+      hint=${doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}
+      aside=${html`<span class=${"hint bd-saved" + (saving === "failed" ? " failed" : "")}>${saving === "saving" ? t("saving…") : saving === "failed" ? t("not saved") : t("saved")}</span>`} />
     <div class="bd-holder" ref=${holder} onDragOver=${(e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); }} onDrop=${drop}>
       <${BoardCanvas} doc=${doc} view=${view} onView=${setView} selection=${selection} selEdge=${selEdge}
         onSelect=${(ids, edge) => { setSelection(ids); setSelEdge(edge); if (editing && !ids.has(editing)) setEditing(null);
@@ -711,11 +712,11 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         onMade=${followMade} />
       ${!doc.items.length && html`<div class="bd-empty">
         <${IconBoard} size=${20} />
-        <b>What is the game about?</b>
-        <span class="hint">Drop pictures here, paste one, or double-click anywhere to write a note.<br />
-          Nothing here is a prompt yet; any of it can become one later.</span>
+        <b>${t("What is the game about?")}</b>
+        <span class="hint">${t("Drop pictures here, paste one, or double-click anywhere to write a note.")}<br />
+          ${t("Nothing here is a prompt yet; any of it can become one later.")}</span>
         <${AddButtons} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })} />
-        <span class="hint">start from a sentence: the writer turns one line into a few notes and a palette to begin with</span>
+        <span class="hint">${t("start from a sentence: the writer turns one line into a few notes and a palette to begin with")}</span>
       </div>`}
       <${SelectionBar} doc=${doc} selection=${selection} selEdge=${selEdge} focusTick=${focusTick}
         onItem=${(id, patch) => patchItem(id, patch)} onEdge=${patchEdge} onAction=${action} />
@@ -723,28 +724,28 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       <${BoardDock} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })}
         zoom=${view.zoom} onZoom=${zoomBy} onFit=${fit} canFit=${doc.items.length > 0} />
       <${Minimap} doc=${doc} view=${view} size=${size} onView=${setView} />
-      ${onGenerate && html`<button type="button" class="bd-handoff" onClick=${onGenerate} title="go on to generate">
-        <span class="bd-handoff-title">on to generate →</span><span class="hint">${handoff}</span>
+      ${onGenerate && html`<button type="button" class="bd-handoff" onClick=${onGenerate} title=${t("go on to generate")}>
+        <span class="bd-handoff-title">${t("on to generate →")}</span><span class="hint">${handoff}</span>
       </button>`}
     </div>
-    <${KeyHints} keys=${[["dbl-click", "note"], ["ctrl V", "paste"], ["ctrl G", "group"], ["L", "relate two"], ["drag ●", "relate"],
-      ["del", "remove"], ["ctrl Z", "undo"], ["space", "pan"], ["F", "fit"]]} />
-    ${menu && html`<${ContextMenu} at=${menu.at} label="the board" items=${menuItems()} onPick=${pickMenu} onClose=${() => setMenu(null)} />`}
+    <${KeyHints} keys=${[["dbl-click", t("note")], ["ctrl V", t("paste")], ["ctrl G", t("group")], ["L", t("relate two")], ["drag ●", t("relate")],
+      ["del", t("remove")], ["ctrl Z", t("undo")], ["space", t("pan")], ["F", t("fit")]]} />
+    ${menu && html`<${ContextMenu} at=${menu.at} label=${t("the board")} items=${menuItems()} onPick=${pickMenu} onClose=${() => setMenu(null)} />`}
     ${making?.what === "prompts" && html`<${PromptsDialog} doc=${doc} scope=${making.scope} tabs=${tabs} workflows=${workflows}
       onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}
     ${making?.what === "character" && html`<${CharacterDialog} doc=${doc} scope=${making.scope}
       onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}
     ${making?.what === "sentence" && html`<${SentenceDialog} onStarted=${started} onClose=${() => setMaking(null)} />`}
-    ${tabMenu && html`<${ContextMenu} at=${tabMenu.at} label=${`the board ${boardRow(tabMenu.id)?.name || ""}`}
+    ${tabMenu && html`<${ContextMenu} at=${tabMenu.at} label=${t("the board {name}", { name: boardRow(tabMenu.id)?.name || "" })}
       items=${tabItems(tabMenu.id)} onPick=${pickBoard} onClose=${() => setTabMenu(null)} />`}
-    ${asked && asking.what === "rename" && html`<${NameDialog} title=${`rename ${asked.name}`} value=${asked.name} yes="rename"
+    ${asked && asking.what === "rename" && html`<${NameDialog} title=${t("rename {name}", { name: asked.name })} value=${asked.name} yes=${t("rename")}
       onYes=${(name) => onList(api.board.rename(asked.id, name))} onClose=${() => setAsking(null)} />`}
-    ${asked && asking.what === "remove" && html`<${RemoveDialog} what=${`the board ${asked.name}`} kind="board"
+    ${asked && asking.what === "remove" && html`<${RemoveDialog} what=${t("the board {name}", { name: asked.name })} kind=${t("board")}
       goes=${askedHere
-        ? (doc.items.length ? [["things", doc.items.length], ["relations", doc.edges.length]].filter(([, n]) => n) : undefined)
-        : (asked.things ? [["things", asked.things]] : undefined)}
-      stays="Its pictures stay on disk until the disk place prunes them; library pictures, and what was made from it, stay."
-      undone="It can be brought back from the + new board menu."
+        ? (doc.items.length ? [[t("things"), doc.items.length], [t("relations"), doc.edges.length]].filter(([, n]) => n) : undefined)
+        : (asked.things ? [[t("things"), asked.things]] : undefined)}
+      stays=${t("Its pictures stay on disk until the disk place prunes them; library pictures, and what was made from it, stay.")}
+      undone=${t("It can be brought back from the + new board menu.")}
       onConfirm=${() => onList(api.board.remove(asked.id))} onClose=${() => setAsking(null)} />`}
     ${asking?.what === "send" && html`<${SendDialog} list=${list} count=${carried(doc.items, asking.ids).size} copy=${asking.copy}
       onPick=${(target) => send(target, asking.ids, asking.copy)} onClose=${() => setAsking(null)} />`}

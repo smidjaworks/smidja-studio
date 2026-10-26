@@ -24,6 +24,7 @@ import { ImageTile } from "../shared/imagetile.js";
 import { TARGET_FOR_KIND, kindOf } from "../shared/pipeline_kind.js";
 import { membersOf } from "./board_model.js";
 import { isContainer, nameOf, pictureUrl, reading } from "./board_kinds.js";
+import { t, tn, tw } from "../lib/i18n.js";
 
 const DESCRIBE = "Describe this picture for an image prompt: the subject, its look, colours and art style. " +
   "One short paragraph. Leave out the background unless it is the subject.";
@@ -70,7 +71,7 @@ const pictureBody = (p) => (p.source.kind === "library" ? { library_id: p.source
 export async function describePictures(track, pictures) {
   const said = {};
   for (const [i, p] of pictures.entries()) {
-    const label = `describing ${nameOf(p) || "a picture"} (${i + 1} of ${pictures.length})`;
+    const label = t("describing {name} ({at} of {all})", { name: nameOf(p) || t("a picture"), at: i + 1, all: pictures.length });
     const data = await track(label, (id) => api.describe.run({ ...pictureBody(p), question: DESCRIBE, shape: "free" }, id), { stage: "board" });
     if (data.cancelled) break;
     said[p.id] = (data.items || []).map((x) => x.text).filter(Boolean).join(" ").trim() || String(data.raw || "").trim();
@@ -114,17 +115,17 @@ export function PromptsDialog({ doc, scope, tabs, workflows, onMade, onClose }) 
   const anything = (read.pictures && parts.pictures.length) || (read.notes && parts.notes.length) ||
     (read.colours && parts.colours.length) || (read.relations && parts.relations.length) || (read.loose && parts.loose.length) || name;
   const n = Math.max(1, Math.min(MAX_COUNT, Number(count) || 1));
-  const why = !anything ? "there is nothing here to write from"
-    : into === "new" && !pipeline ? "choose a pipeline: there is none yet"
-    : tab && !tab.pipeline ? "that tab has no pipeline yet" : "";
+  const why = !anything ? t("there is nothing here to write from")
+    : into === "new" && !pipeline ? t("choose a pipeline: there is none yet")
+    : tab && !tab.pipeline ? t("that tab has no pipeline yet") : "";
 
   const write = (thenOpen) => run(async () => {
-    setStep(read.pictures && parts.pictures.length ? "describing the pictures…" : "writing…");
+    setStep(read.pictures && parts.pictures.length ? t("describing the pictures…") : t("writing…"));
     const said = read.pictures ? await describePictures(track, parts.pictures) : {};
     // The tab is opened (or made) first: the writer writes into the active one.
     const tabs2 = into === "new" ? await api.generate.newTab("blank", { pipeline }) : await api.generate.openTab(into);
     const tabId = tabs2.active;
-    setStep("writing…");
+    setStep(t("writing…"));
     const existing = into === "new" ? null : (await api.prompts.read()).prompts;
     const idea = ideaOf({
       name,
@@ -133,7 +134,7 @@ export function PromptsDialog({ doc, scope, tabs, workflows, onMade, onClose }) 
       relations: read.relations ? parts.relations : [],
       colours: read.colours ? parts.colours : [],
     });
-    const data = await track(`writing ${plural(n, "prompt")} from the board`,
+    const data = await track(tn(n, "writing {n} prompt from the board", "writing {n} prompts from the board"),
       (id) => api.prompts.generate({ idea, count: n, target_model: target, existing }, id), { stage: "prompts", tab: tabId });
     if (data.cancelled) return;
     await api.prompts.save();
@@ -141,40 +142,41 @@ export function PromptsDialog({ doc, scope, tabs, workflows, onMade, onClose }) 
   });
 
   const reads = [
-    ["pictures", parts.pictures.length && `${plural(parts.pictures.length, "picture")}, described first`],
-    ["notes", parts.notes.length && (parts.notes.length === 1 ? `the note: "${parts.notes[0].text.trim().slice(0, 40)}…"` : plural(parts.notes.length, "note"))],
-    ["colours", parts.colours.length && `${plural(parts.colours.length, "colour")}, as the palette`],
-    ["relations", parts.relations.length && plural(parts.relations.length, "relation")],
-    ["loose", parts.loose.length && `the board's loose notes (${parts.loose.length})`],
+    ["pictures", parts.pictures.length && tn(parts.pictures.length, "{n} picture, described first", "{n} pictures, described first")],
+    ["notes", parts.notes.length && (parts.notes.length === 1 ? t("the note: \"{text}…\"", { text: parts.notes[0].text.trim().slice(0, 40) }) : tn(parts.notes.length, "{n} note", "{n} notes"))],
+    ["colours", parts.colours.length && tn(parts.colours.length, "{n} colour, as the palette", "{n} colours, as the palette")],
+    ["relations", parts.relations.length && tn(parts.relations.length, "{n} relation", "{n} relations")],
+    ["loose", parts.loose.length && t("the board's loose notes ({n})", { n: parts.loose.length })],
   ].filter(([, label]) => label);
 
-  return html`<${Dialog} label="prompts from the board" locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title=${`prompts from ${name || plural(scope.things.length, "thing")}`} disabled=${busy} onClose=${onClose} />
+  return html`<${Dialog} label=${t("prompts from the board")} locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${t("prompts from {what}", { what: name || tn(scope.things.length, "{n} thing", "{n} things") })} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body bd-make">
-      <div class="handoff-field"><span class="cap">the writer reads</span>
+      <div class="handoff-field"><span class="cap">${t("the writer reads")}</span>
         ${reads.length ? reads.map(([key, label]) => html`<${Check} key=${key} label=${label} checked=${read[key]} disabled=${busy}
           onChange=${() => setRead((r) => ({ ...r, [key]: !r[key] }))} />`)
-          : html`<span class="hint">only the name: put notes or pictures in it first</span>`}
+          : html`<span class="hint">${t("only the name: put notes or pictures in it first")}</span>`}
       </div>
       <div class="bd-make-row">
-        <${NumberField} label="how many" value=${count} min=${1} max=${MAX_COUNT} disabled=${busy} onInput=${(e) => setCount(e.currentTarget.value)} />
-        <label class="handoff-field"><span class="cap">into</span>
-          <${SelectBox} label="into tab" value=${into} disabled=${busy}
-            options=${[["new", "a new tab"], ...open.map((t) => [t.id, `tab ${t.id}`, t.pipeline ? titleOfPipeline(pipelines.find((w) => w.ref === t.pipeline) || { ref: t.pipeline }) : "no pipeline"])]}
+        <${NumberField} label=${t("how many")} value=${count} min=${1} max=${MAX_COUNT} disabled=${busy} onInput=${(e) => setCount(e.currentTarget.value)} />
+        <label class="handoff-field"><span class="cap">${t("into")}</span>
+          <${SelectBox} label=${t("into tab")} value=${into} disabled=${busy}
+            options=${[["new", t("a new tab")], ...open.map((one) => [one.id, t("tab {id}", { id: one.id }),
+              one.pipeline ? titleOfPipeline(pipelines.find((w) => w.ref === one.pipeline) || { ref: one.pipeline }) : t("no pipeline")])]}
             onChange=${(e) => setInto(e.currentTarget.value)} /></label>
-        ${into === "new" && html`<label class="handoff-field grow"><span class="cap">for</span>
-          <${SelectBox} label="pipeline" value=${pipeline} disabled=${busy || !pipelines.length} placeholder="no pipelines yet"
+        ${into === "new" && html`<label class="handoff-field grow"><span class="cap">${t("for")}</span>
+          <${SelectBox} label=${t("pipeline")} value=${pipeline} disabled=${busy || !pipelines.length} placeholder=${t("no pipelines yet")}
             options=${pipelines.map((w) => [w.ref, titleOfPipeline(w)])} onChange=${(e) => setPipeline(e.currentTarget.value)} /></label>`}
       </div>
-      <span class="hint">${read.pictures && parts.pictures.length ? "Each picture is described by the describe pipeline, then " : ""}the
-        writer writes ${plural(n, "prompt")} for ${target}; they wait in the tab's prompts step.</span>
+      <span class="hint">${read.pictures && parts.pictures.length ? t("Each picture is described by the describe pipeline, then the writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts: tn(n, "{n} prompt", "{n} prompts"), target })
+        : t("The writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts: tn(n, "{n} prompt", "{n} prompts"), target })}</span>
       ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
     </div>
     <div class="dialog-footer">
       <span class="hint grow">${busy ? step : why}</span>
-      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
-      <button type="button" class="btn tonal" disabled=${busy || !!why} onClick=${() => write(false)}>write, stay here</button>
-      <button type="button" class="btn filled" disabled=${busy || !!why} onClick=${() => write(true)}>write, open in generate</button>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
+      <button type="button" class="btn tonal" disabled=${busy || !!why} onClick=${() => write(false)}>${t("write, stay here")}</button>
+      <button type="button" class="btn filled" disabled=${busy || !!why} onClick=${() => write(true)}>${t("write, open in generate")}</button>
     </div>
   <//>`;
 }
@@ -211,36 +213,36 @@ export function CharacterDialog({ doc, scope, onMade, onClose }) {
     }), { onDone: (saved) => onMade({ kind: "character", label: `character ${clean}`, ref: saved.id }) });
   };
 
-  return html`<${Dialog} label="a character from the board" locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title=${`a character from ${plural(pictures.length, "picture")}`} disabled=${busy} onClose=${onClose} />
+  return html`<${Dialog} label=${t("a character from the board")} locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${tn(pictures.length, "a character from {n} picture", "a character from {n} pictures")} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body bd-make">
-      <label class="handoff-field"><span class="cap">name</span>
-        <${TextField} bare label="character name" value=${name} maxLength=${64} placeholder="Ember"
+      <label class="handoff-field"><span class="cap">${t("name")}</span>
+        <${TextField} bare label=${t("character name")} value=${name} maxLength=${64} placeholder="Ember"
           onInput=${(e) => setName(e.currentTarget.value)} /></label>
-      <div class="handoff-field"><span class="cap">role</span>
-        <${Segmented} wide label="role" value=${role} onChange=${setRole} options=${ROLES.map((r) => [r, r])} /></div>
-      <div class="handoff-field"><span class="cap">portrait · the others are its references</span>
+      <div class="handoff-field"><span class="cap">${t("role")}</span>
+        <${Segmented} wide label=${t("role")} value=${role} onChange=${setRole} options=${ROLES.map((r) => [r, tw(r)])} /></div>
+      <div class="handoff-field"><span class="cap">${t("portrait · the others are its references")}</span>
         <div class="bd-make-pictures">
-          ${pictures.map((p) => html`<${ImageTile} key=${p.id} pick mini on=${p.id === portrait} label=${p.name || "a picture"}
-            title="make it the portrait" onClick=${() => setPortrait(p.id)}
+          ${pictures.map((p) => html`<${ImageTile} key=${p.id} pick mini on=${p.id === portrait} label=${p.name || t("a picture")}
+            title=${t("make it the portrait")} onClick=${() => setPortrait(p.id)}
             thumb=${html`<img src=${pictureUrl(p, 160)} alt=${p.name || ""} loading="lazy" />`} />`)}
         </div>
       </div>
-      <div class="handoff-field"><span class="cap">look</span>
-        <textarea class="cat-notes" rows="4" aria-label="look description" value=${look}
-          placeholder="what it looks like, for the prompts that will draw it" onInput=${(e) => setLook(e.currentTarget.value)}></textarea>
+      <div class="handoff-field"><span class="cap">${t("look")}</span>
+        <textarea class="cat-notes" rows="4" aria-label=${t("look description")} value=${look}
+          placeholder=${t("what it looks like, for the prompts that will draw it")} onInput=${(e) => setLook(e.currentTarget.value)}></textarea>
         <div class="handoff-choices">
           <button type="button" class="btn tonal small" disabled=${describing || busy || !portrait} onClick=${describe}>
-            ${describing ? "describing…" : "add what the portrait shows"}</button>
+            ${describing ? t("describing…") : t("add what the portrait shows")}</button>
         </div>
       </div>
-      <span class="hint">The pictures are kept in the library; the character links to them.</span>
+      <span class="hint">${t("The pictures are kept in the library; the character links to them.")}</span>
       ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
     </div>
     <div class="dialog-footer">
       <span class="hint grow"></span>
-      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
-      <button type="button" class="btn filled" disabled=${busy || describing || !clean} onClick=${submit}>${busy ? "making…" : "make character"}</button>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
+      <button type="button" class="btn filled" disabled=${busy || describing || !clean} onClick=${submit}>${busy ? t("making…") : t("make character")}</button>
     </div>
   <//>`;
 }
@@ -263,20 +265,20 @@ export function SentenceDialog({ onStarted, onClose }) {
   const [sentence, setSentence] = useState("");
   const { busy, problem, run } = useAction({ inline: true });
   const start = () => run(() => api.board.fromSentence(sentence.trim()), { onDone: onStarted });
-  return html`<${Dialog} label="start from a sentence" locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title="start from a sentence" disabled=${busy} onClose=${onClose} />
+  return html`<${Dialog} label=${t("start from a sentence")} locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${t("start from a sentence")} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body bd-make">
-      <label class="handoff-field"><span class="cap">what is the game about?</span>
-        <${TextField} bare label="the game in a sentence" value=${sentence} maxLength=${600} autoFocus disabled=${busy}
-          placeholder="a cozy platformer about a fox who carries lanterns through a forest at dusk"
+      <label class="handoff-field"><span class="cap">${t("what is the game about?")}</span>
+        <${TextField} bare label=${t("the game in a sentence")} value=${sentence} maxLength=${600} autoFocus disabled=${busy}
+          placeholder=${t("a cozy platformer about a fox who carries lanterns through a forest at dusk")}
           onInput=${(e) => setSentence(e.currentTarget.value)} onEnter=${() => sentence.trim() && start()} /></label>
-      <span class="hint">The writer turns it into a few notes and a palette to begin with. Change or remove any of them after.</span>
+      <span class="hint">${t("The writer turns it into a few notes and a palette to begin with. Change or remove any of them after.")}</span>
       ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
     </div>
     <div class="dialog-footer">
-      <span class="hint grow">${busy ? "writing…" : ""}</span>
-      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
-      <button type="button" class="btn filled" disabled=${busy || !sentence.trim()} onClick=${start}>start</button>
+      <span class="hint grow">${busy ? t("writing…") : ""}</span>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
+      <button type="button" class="btn filled" disabled=${busy || !sentence.trim()} onClick=${start}>${t("start")}</button>
     </div>
   <//>`;
 }

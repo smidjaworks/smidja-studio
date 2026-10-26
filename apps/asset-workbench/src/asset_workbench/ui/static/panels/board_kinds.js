@@ -29,10 +29,10 @@
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { plural } from "../lib/format.js";
 import { Markdown, titleOf } from "../lib/markdown.js";
 import { ColorBox, Segmented } from "../ui/components.js";
 import { IconImage, IconNote, IconPage, IconPalette, IconPlus } from "../ui/icons.js";
+import { t, tn, w } from "../lib/i18n.js";
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -53,15 +53,15 @@ function Note({ item, editing, zoom, onText, onDone, mdOpts }) {
   const ref = useRef(null);
   useEffect(() => { if (editing && ref.current) ref.current.focus(); }, [editing]);
   if (item.page && !editing && zoom < 0.45) {
-    return html`<div class="bd-page-small"><span>${titleOf(item.text) || "page"}</span></div>`;
+    return html`<div class="bd-page-small"><span>${titleOf(item.text) || t("page")}</span></div>`;
   }
   const area = editing && html`<textarea ref=${ref} class="bd-note-text" value=${item.text} spellcheck="false"
-    aria-label="the note, in markdown" onInput=${(e) => onText(e.currentTarget.value)}
+    aria-label=${t("the note, in markdown")} onInput=${(e) => onText(e.currentTarget.value)}
     onPointerDown=${(e) => e.stopPropagation()} onWheel=${(e) => e.stopPropagation()}
     onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone}></textarea>`;
   if (item.page) {
     return html`<div class="bd-page">
-      <div class="bd-page-head"><span class="bd-page-title">${titleOf(item.text) || "page"}</span><span class="hint">page</span></div>
+      <div class="bd-page-head"><span class="bd-page-title">${titleOf(item.text) || t("page")}</span><span class="hint">${t("page")}</span></div>
       <div class=${"bd-page-body" + (editing ? " split" : "")} onWheel=${(e) => e.stopPropagation()}>
         ${area}
         <div class="bd-page-read"><${Markdown} text=${item.text} opts=${mdOpts} /></div>
@@ -73,7 +73,7 @@ function Note({ item, editing, zoom, onText, onDone, mdOpts }) {
 
 function Swatch({ item }) {
   return html`<div class="bd-swatch">
-    ${item.colours.length === 0 && html`<span class="hint">no colours yet</span>`}
+    ${item.colours.length === 0 && html`<span class="hint">${t("no colours yet")}</span>`}
     ${item.colours.map((c, i) => html`<span key=${i} class="bd-colour" style=${`background:${c}`} title=${c}></span>`)}
   </div>`;
 }
@@ -85,86 +85,86 @@ function Picture({ item, zoom }) {
 
 export const KINDS = {
   note: {
-    label: "note",
+    label: w("note"),
     writes: true,
     reads: "notes",
     create: (at, { page = false, text = "", w, h } = {}) => ({ id: newId(), kind: "note", x: Math.round(at.x), y: Math.round(at.y),
       w: w ?? (page ? 520 : 220), h: h ?? (page ? 420 : 140), text, ...(page ? { page: true } : {}) }),
-    nameOf: (it) => titleOf(it.text) || "note",
+    nameOf: (it) => titleOf(it.text) || t("note"),
     Body: Note,
     bar: (it, ctx) => html`
-      <${Segmented} label="note or page" value=${it.page ? "page" : "note"} options=${[["note", "note"], ["page", "page"]]}
+      <${Segmented} label=${t("note or page")} value=${it.page ? "page" : "note"} options=${[["note", t("note")], ["page", t("page")]]}
         onChange=${(v) => ctx.patch(asPage(it, v === "page"))} />
-      <button type="button" class="btn tonal small" onClick=${ctx.edit}>write <kbd>enter</kbd></button>`,
-    menu: (it) => [{ id: "page", label: it.page ? "make it a note" : "make it a page" }],
+      <button type="button" class="btn tonal small" onClick=${ctx.edit}>${t("write")} <kbd>enter</kbd></button>`,
+    menu: (it) => [{ id: "page", label: it.page ? t("make it a note") : t("make it a page") }],
     act: (id, it, ctx) => {
       if (id !== "page") return false;
       ctx.patch(asPage(it, !it.page));
       return true;
     },
     adds: [
-      { id: "note", label: "note", here: "note here", icon: IconNote, key: "dbl-click", desc: "markdown; double-click the board",
+      { id: "note", label: w("note"), here: w("note here"), icon: IconNote, key: "dbl-click", desc: w("markdown; double-click the board"),
         put: (p, ctx) => ctx.add(KINDS.note.create(p), { write: true }) },
-      { id: "page", label: "page", here: "page here", icon: IconPage, desc: "a long note: the design doc",
+      { id: "page", label: w("page"), here: w("page here"), icon: IconPage, desc: w("a long note: the design doc"),
         put: (p, ctx) => ctx.add(KINDS.note.create(p, { page: true }), { write: true }) },
     ],
   },
   picture: {
-    label: "picture",
+    label: w("picture"),
     named: true,
     keepsShape: true,
     reads: "pictures",
     // `at` is its centre; `w` and `h` its frame, already fitted.
     create: (at, { source, name = "", w, h }) => ({ id: newId(), kind: "picture", x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2),
       w, h, source, name }),
-    nameOf: (it) => it.name || "picture",
+    nameOf: (it) => it.name || t("picture"),
     Body: Picture,
-    bar: (it, ctx) => html`<span class="hint">picture</span>${ctx.nameField}
-      <button type="button" class="btn tonal small" onClick=${ctx.coloursFrom}>its colours</button>`,
-    menu: () => [{ id: "colours", label: "its colours, as a swatch" }],
+    bar: (it, ctx) => html`<span class="hint">${t("picture")}</span>${ctx.nameField}
+      <button type="button" class="btn tonal small" onClick=${ctx.coloursFrom}>${t("its colours")}</button>`,
+    menu: () => [{ id: "colours", label: t("its colours, as a swatch") }],
     act: (id, it, ctx) => {
       if (id !== "colours") return false;
       ctx.coloursFrom();
       return true;
     },
     adds: [
-      { id: "pictures", label: "pictures…", here: "pictures here…", icon: IconImage, desc: "renders, the library or a file; or drop or paste them",
+      { id: "pictures", label: w("pictures…"), here: w("pictures here…"), icon: IconImage, desc: w("renders, the library or a file; or drop or paste them"),
         put: (p, ctx) => ctx.pick(p) },
     ],
   },
   swatch: {
-    label: "colours",
+    label: w("colours"),
     reads: "colours",
     create: (at, { colours = [] } = {}) => ({ id: newId(), kind: "swatch", x: Math.round(at.x), y: Math.round(at.y),
       w: swatchWidth(colours.length), h: 46, colours }),
-    nameOf: (it) => `${it.colours?.length || 0} colours`,
+    nameOf: (it) => tn(it.colours?.length || 0, "{n} colour", "{n} colours"),
     Body: Swatch,
-    bar: (it, ctx) => html`<span class="hint">colours</span>
-      ${it.colours.map((c, i) => html`<${ColorBox} key=${i} label=${`colour ${i + 1}`} value=${c}
+    bar: (it, ctx) => html`<span class="hint">${t("colours")}</span>
+      ${it.colours.map((c, i) => html`<${ColorBox} key=${i} label=${t("colour {n}", { n: i + 1 })} value=${c}
         onInput=${(e) => ctx.patch({ colours: it.colours.map((x, j) => (j === i ? e.currentTarget.value : x)) })} />`)}
-      <button type="button" class="icon-btn" title="add a colour" aria-label="add a colour" disabled=${it.colours.length >= MAX_COLOURS}
+      <button type="button" class="icon-btn" title=${t("add a colour")} aria-label=${t("add a colour")} disabled=${it.colours.length >= MAX_COLOURS}
         onClick=${() => ctx.patch({ colours: [...it.colours, it.colours[it.colours.length - 1] || FIRST_COLOUR], w: Math.max(it.w, swatchWidth(it.colours.length + 1)) })}>
         <${IconPlus} size="md" /></button>
-      ${it.colours.length > 0 && html`<button type="button" class="btn text small" onClick=${() => ctx.patch({ colours: it.colours.slice(0, -1) })}>take the last off</button>`}`,
+      ${it.colours.length > 0 && html`<button type="button" class="btn text small" onClick=${() => ctx.patch({ colours: it.colours.slice(0, -1) })}>${t("take the last off")}</button>`}`,
     adds: [
-      { id: "swatch", label: "colours", here: "colours here", icon: IconPalette, desc: "a swatch of colours",
+      { id: "swatch", label: w("colours"), here: w("colours here"), icon: IconPalette, desc: w("a swatch of colours"),
         put: (p, ctx) => ctx.add(KINDS.swatch.create(p, { colours: [FIRST_COLOUR] })) },
     ],
   },
   group: {
-    label: "group",
+    label: w("group"),
     container: true,
     named: true,
-    namePlaceholder: "name the group",
+    namePlaceholder: w("name the group"),
     // `at` is the frame of what it holds; the title sits above it.
     create: (at) => ({ id: newId(), kind: "group", x: at.x - 24, y: at.y - 44, w: at.w + 48, h: at.h + 68, name: "" }),
-    nameOf: (it) => it.name || "group",
-    bar: (it, ctx) => html`<span class="hint">group · ${plural(ctx.count(it.id), "thing")}</span>${ctx.nameField}`,
+    nameOf: (it) => it.name || t("group"),
+    bar: (it, ctx) => html`<span class="hint">${t("group")} · ${tn(ctx.count(it.id), "{n} thing", "{n} things")}</span>${ctx.nameField}`,
   },
 };
 
 // A thing's entry; a kind the page does not know (a newer server's) is drawn as a bare frame.
-const UNKNOWN = { label: "thing", nameOf: (it) => it.kind };
+const UNKNOWN = { label: w("thing"), nameOf: (it) => it.kind };
 export const kindFor = (item) => KINDS[item?.kind] || UNKNOWN;
 
 export const isContainer = (item) => !!kindFor(item).container;

@@ -8,13 +8,13 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { plural } from "../lib/format.js";
 import { TextField } from "../ui/components.js";
 import { TabStrip } from "../ui/tab_strip.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
 import { bounds } from "./board_model.js";
 import { newId } from "./board_kinds.js";
+import { t, tn } from "../lib/i18n.js";
 
 const GAP = 120;
 
@@ -26,22 +26,22 @@ const GAP = 120;
 export function BoardTabs({ list, onPick, onMenu }) {
   const here = list.boards.find((b) => b.id === list.active);
   const items = [
-    { id: "new", label: "blank", desc: "an empty board" },
-    { id: "sentence", label: "from a sentence…", desc: "the writer starts it with a few notes" },
-    { id: "duplicate", label: `duplicate ${here.name}`, desc: "its things and relations" },
-    { id: "import", label: "from a board zip…", desc: "a board exported as a board zip, brought back" },
+    { id: "new", label: t("blank"), desc: t("an empty board") },
+    { id: "sentence", label: t("from a sentence…"), desc: t("the writer starts it with a few notes") },
+    { id: "duplicate", label: t("duplicate {name}", { name: here.name }), desc: t("its things and relations") },
+    { id: "import", label: t("from a board zip…"), desc: t("a board exported as a board zip, brought back") },
     ...(list.removed.length ? ["divider", ...list.removed.map((r) => ({
-      id: "back:" + r.id, label: `bring back ${r.name}`, desc: `removed · ${plural(r.things, "thing")}`,
+      id: "back:" + r.id, label: t("bring back {name}", { name: r.name }), desc: t("removed · {things}", { things: tn(r.things, "{n} thing", "{n} things") }),
     }))] : []),
   ];
   const tabs = list.boards.map((b) => ({
-    id: b.id, name: b.name, count: b.things, countTitle: plural(b.things, "thing"),
-    title: `${b.name}: double-click to rename`, closeLabel: `remove ${b.name}`,
+    id: b.id, name: b.name, count: b.things, countTitle: tn(b.things, "{n} thing", "{n} things"),
+    title: t("{name}: double-click to rename", { name: b.name }), closeLabel: t("remove {name}", { name: b.name }),
   }));
-  return html`<${TabStrip} label="boards" className="bd-tabs" tabs=${tabs} active=${list.active}
+  return html`<${TabStrip} label=${t("boards")} className="bd-tabs" tabs=${tabs} active=${list.active}
     onOpen=${(id) => onPick("open:" + id)} onClose=${(id) => onPick("remove:" + id)}
-    closeTitle="remove this board; it can be brought back" onRename=${(id) => onPick("rename:" + id)} onMenu=${onMenu}
-    newLabel="new board" newTitle="start another board for this game" newItems=${items} onNew=${onPick} />`;
+    closeTitle=${t("remove this board; it can be brought back")} onRename=${(id) => onPick("rename:" + id)} onMenu=${onMenu}
+    newLabel=${t("new board")} newTitle=${t("start another board for this game")} newItems=${items} onNew=${onPick} />`;
 }
 
 // One line asked for: a board's new name. `onYes(name)` may return a promise; the dialog closes once it settles.
@@ -52,10 +52,10 @@ export function NameDialog({ title, value = "", yes, onYes, onClose }) {
   return html`<${Dialog} label=${title} locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${title} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body">
-      <${TextField} label="board name" value=${name} maxLength=${60} autoFocus onInput=${(e) => setName(e.currentTarget.value)} onEnter=${go} />
+      <${TextField} label=${t("board name")} value=${name} maxLength=${60} autoFocus onInput=${(e) => setName(e.currentTarget.value)} onEnter=${go} />
     </div>
     <div class="dialog-footer">
-      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
       <button type="button" class="btn filled" disabled=${busy || !name.trim()} onClick=${go}>${busy ? "…" : yes}</button>
     </div>
   <//>`;
@@ -65,28 +65,28 @@ export function NameDialog({ title, value = "", yes, onYes, onClose }) {
 export function SendDialog({ list, count, copy, onPick, onClose }) {
   const [name, setName] = useState("");
   const { busy, run } = useAction();
-  const verb = copy ? "copy" : "move";
-  const go = (target) => { if (!busy) run(() => onPick(target), { onDone: (ok) => ok !== false && onClose() }); };
+    const go = (target) => { if (!busy) run(() => onPick(target), { onDone: (ok) => ok !== false && onClose() }); };
   const others = list.boards.filter((b) => b.id !== list.active);
-  const title = `${verb} ${plural(count, "thing")} to`;
+  const things = tn(count, "{n} thing", "{n} things");
+  const title = copy ? t("copy {things} to", { things }) : t("move {things} to", { things });
   return html`<${Dialog} className="bd-send" label=${title} locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${title} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body">
-      ${others.length > 0 && html`<div class="bd-targets" role="group" aria-label="boards">
+      ${others.length > 0 && html`<div class="bd-targets" role="group" aria-label=${t("boards")}>
         ${others.map((b) => html`<button type="button" key=${b.id} class="btn tonal bd-target" disabled=${busy} onClick=${() => go({ id: b.id })}>
           <span class="grow">${b.name}</span><span class="mono hint">${b.things}</span></button>`)}
       </div>`}
       <div class="bd-target-new">
-        <${TextField} label="a new board" value=${name} placeholder="its name" maxLength=${60}
+        <${TextField} label=${t("a new board")} value=${name} placeholder=${t("its name")} maxLength=${60}
           onInput=${(e) => setName(e.currentTarget.value)} onEnter=${() => name.trim() && go({ name: name.trim() })} />
-        <button type="button" class="btn tonal" disabled=${busy || !name.trim()} onClick=${() => go({ name: name.trim() })}>${verb} to a new board</button>
+        <button type="button" class="btn tonal" disabled=${busy || !name.trim()} onClick=${() => go({ name: name.trim() })}>${copy ? t("copy to a new board") : t("move to a new board")}</button>
       </div>
       <p class="hint">${copy
-        ? "The copies take the relations among them; the things here stay as they are."
-        : "Their relations to each other go with them; a relation to a thing left here goes."}</p>
+        ? t("The copies take the relations among them; the things here stay as they are.")
+        : t("Their relations to each other go with them; a relation to a thing left here goes.")}</p>
     </div>
     <div class="dialog-footer">
-      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
     </div>
   <//>`;
 }
