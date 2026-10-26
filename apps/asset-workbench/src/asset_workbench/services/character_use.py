@@ -12,6 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
+from sprite_workbench.web.errors import Invalid
 
 from .palette_use import SLOT, resolved_palette
 from .references import store_reference
@@ -41,7 +42,7 @@ def apply_character(use: CharacterUse, *, project: Path, wanted: list[dict], cho
     if use.describe:
         prefix = " ".join(character.get("description", "").split())
         if not prefix:
-            raise ValueError(f"{character['name']} has no description to put in front of the prompts")
+            raise Invalid("character.no_description", "{name} has no description to put in front of the prompts", name=character["name"])
     sources = {node: pick for node, pick in (chosen or {}).items() if pick}  # a node left empty is the references'
     if use.references:
         files: list[str] = []
@@ -50,14 +51,14 @@ def apply_character(use: CharacterUse, *, project: Path, wanted: list[dict], cho
                 continue
             entry = library_entry(link["ref"])
             if entry is None or not Path(entry["file"]).is_file():
-                raise ValueError(f"a reference of {character['name']} is no longer on disk")
+                raise Invalid("character.reference_gone", "a reference of {name} is no longer on disk", name=character["name"])
             file = Path(entry["file"])
             files.append(REF_PREFIX + store_reference(project, file.read_bytes(), file.suffix).split("/", 1)[1])
         if not files:
-            raise ValueError(f"none of the chosen references belong to {character['name']}")
+            raise Invalid("character.references_not_theirs", "none of the chosen references belong to {name}", name=character["name"])
         if not wanted:
-            raise ValueError("this pipeline starts from no picture, so the references cannot be used; "
-                             "use the description instead")
+            raise Invalid("character.references_unused", "this pipeline starts from no picture, so the references cannot be used; "
+                                                       "use the description instead")
         for position, source in enumerate(wanted):
             sources.setdefault(source["node"], files[position % len(files)])
     return {"prompt_prefix": prefix, "sources": sources or None,
@@ -74,7 +75,7 @@ def resolved_body(body: dict, *, studio, comfy, catalog, gallery) -> dict:
         try:
             use = CharacterUse.model_validate(use)
         except ValidationError as e:
-            raise ValueError(f"use_character: {e.errors()[0].get('msg')}") from None
+            raise Invalid("character.use_invalid", "use_character: {reason}", reason=e.errors()[0].get("msg")) from None
         # The pipeline's "palette" picture is the palette's, never a character reference's.
         wanted = [w for w in studio.generate.sources(comfy.resolve_workflow(plain["workflow"], studio.folder))
                   if not SLOT.search(w.get("label") or "")]

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from sprite_workbench.web.errors import Invalid
 from sqlalchemy import and_, delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
@@ -217,7 +218,7 @@ class PromptRepository:
                 ids.append(None)
                 continue
             if len(text) > MAX_PROMPT_LENGTH:
-                raise ValueError(f"a saved prompt can be at most {MAX_PROMPT_LENGTH} characters")
+                raise Invalid("prompts.too_long", "a saved prompt can be at most {max} characters", max=MAX_PROMPT_LENGTH)
             tags = clean_tags(item.get("tags"))
             key = same(text)
             row = seen.get(key)
@@ -225,7 +226,7 @@ class PromptRepository:
             wanted = wanted if isinstance(wanted, str) else None
             lyrics = item.get("lyrics") if isinstance(item.get("lyrics"), str) and item["lyrics"].strip() else None
             if lyrics is not None and len(lyrics) > MAX_LYRICS_LENGTH:
-                raise ValueError(f"saved lyrics can be at most {MAX_LYRICS_LENGTH} characters")
+                raise Invalid("prompts.lyrics_too_long", "saved lyrics can be at most {max} characters", max=MAX_LYRICS_LENGTH)
             if row is not None:
                 seen[key] = row
                 already += 1
@@ -263,7 +264,7 @@ class PromptRepository:
             if self.session.get(SavedPrompt, parent_id) is None:
                 raise KeyError(parent_id)
             if self._parent_for(parent_id, row.id) is None:
-                raise ValueError("a prompt cannot be a variation of itself or of one of its own variations")
+                raise Invalid("prompts.variation_loop", "a prompt cannot be a variation of itself or of one of its own variations")
         row.parent_id = parent_id
         self.session.add(row)
         self.session.flush()
@@ -295,16 +296,16 @@ class PromptRepository:
         text and label are the same; a text that is another saved prompt is refused."""
         text = " ".join(str(text).split())
         if not text:
-            raise ValueError("a saved prompt cannot be empty")
+            raise Invalid("prompts.empty", "a saved prompt cannot be empty")
         if len(text) > MAX_PROMPT_LENGTH:
-            raise ValueError(f"a saved prompt can be at most {MAX_PROMPT_LENGTH} characters")
+            raise Invalid("prompts.too_long", "a saved prompt can be at most {max} characters", max=MAX_PROMPT_LENGTH)
         label = row.label if label is None else str(label)
         if text == row.prompt and label == row.label:
             return
         key = same(text)
         clash = self.session.exec(select(SavedPrompt).where(SavedPrompt.key == key)).first()
         if clash is not None and clash.id != row.id:
-            raise ValueError("that text is already saved as another prompt")
+            raise Invalid("prompts.duplicate", "that text is already saved as another prompt")
         if text != row.prompt:
             self.session.add(PromptVersion(prompt_id=row.id, prompt=row.prompt, label=row.label, created=stamp(), note=note))
         row.prompt, row.key, row.label = text, key, label
@@ -370,13 +371,13 @@ class PromptRepository:
         """
         name, line = _name(name), str(line).strip()
         if not name:
-            raise ValueError("give the style a name")
+            raise Invalid("prompts.style.no_name", "give the style a name")
         if len(name) > MAX_NAME:
-            raise ValueError(f"a style name can be at most {MAX_NAME} characters")
+            raise Invalid("prompts.style.name_too_long", "a style name can be at most {max} characters", max=MAX_NAME)
         if not line:
-            raise ValueError("there is nothing to save: the rules are empty")
+            raise Invalid("prompts.style.empty", "there is nothing to save: the rules are empty")
         if len(line) > MAX_PROMPT_LENGTH:
-            raise ValueError(f"a style can be at most {MAX_PROMPT_LENGTH} characters")
+            raise Invalid("prompts.style.too_long", "a style can be at most {max} characters", max=MAX_PROMPT_LENGTH)
         key = name.casefold()
         row = self.session.exec(select(PromptStyle).where(PromptStyle.name_key == key)).first()
         if row is not None:
@@ -411,13 +412,13 @@ class PromptRepository:
         """Keep a search under a name; naming it again replaces its query."""
         name, query = _name(name), " ".join(str(query).split())
         if not name:
-            raise ValueError("give the search a name")
+            raise Invalid("prompts.search.no_name", "give the search a name")
         if len(name) > MAX_NAME:
-            raise ValueError(f"a search name can be at most {MAX_NAME} characters")
+            raise Invalid("prompts.search.name_too_long", "a search name can be at most {max} characters", max=MAX_NAME)
         if not query:
-            raise ValueError("there is nothing to save: the search is empty")
+            raise Invalid("prompts.search.empty", "there is nothing to save: the search is empty")
         if len(query) > MAX_QUERY:
-            raise ValueError(f"a search can be at most {MAX_QUERY} characters")
+            raise Invalid("prompts.search.too_long", "a search can be at most {max} characters", max=MAX_QUERY)
         key = name.casefold()
         row = self.session.exec(select(SavedSearch).where(SavedSearch.name_key == key)).first()
         if row is not None:
@@ -451,13 +452,13 @@ class PromptRepository:
         """Keep a library query under a name; naming it again replaces its query."""
         name, query = _name(name), " ".join(str(query).split())
         if not name:
-            raise ValueError("give the collection a name")
+            raise Invalid("prompts.collection.no_name", "give the collection a name")
         if len(name) > MAX_NAME:
-            raise ValueError(f"a collection name can be at most {MAX_NAME} characters")
+            raise Invalid("prompts.collection.name_too_long", "a collection name can be at most {max} characters", max=MAX_NAME)
         if not query:
-            raise ValueError("there is nothing to save: the search is empty")
+            raise Invalid("prompts.search.empty", "there is nothing to save: the search is empty")
         if len(query) > MAX_QUERY:
-            raise ValueError(f"a collection query can be at most {MAX_QUERY} characters")
+            raise Invalid("prompts.collection.too_long", "a collection query can be at most {max} characters", max=MAX_QUERY)
         key = name.casefold()
         row = self.session.exec(select(LibraryCollection).where(LibraryCollection.name_key == key)).first()
         if row is not None:

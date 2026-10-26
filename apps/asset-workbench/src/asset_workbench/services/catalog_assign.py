@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from sprite_workbench.web.errors import Invalid, Missing
+
 from .catalog_service import CatalogService
 from .gallery_service import GalleryService
 
@@ -33,7 +35,7 @@ def sheet_animations(entry: dict) -> list[dict]:
     """A library sheet's named animations, as the assign dialog lists them: name, frames played,
     milliseconds of one pass, loop (0 for forever). Read from its atlas beside it."""
     if entry.get("kind") != "sheet":
-        raise ValueError("only a sheet has animations")
+        raise Invalid("catalog.assign.not_a_sheet", "only a sheet has animations")
     return [
         {"name": a["name"], "count": len(a.get("frames") or []), "ms": sum(a.get("durations") or []), "loop": a.get("loop", 0)}
         for a in manifest_of(entry).get("animations") or []
@@ -59,7 +61,7 @@ def what_it_says(entry: dict, animation: str | None = None) -> dict:
         if animation is not None:
             chosen = next((a for a in named if a.get("name") == animation), None)
             if chosen is None:
-                raise ValueError(f"the sheet has no animation called {animation!r}")
+                raise Invalid("catalog.assign.no_such_animation", "the sheet has no animation called {animation!r}", animation=animation)
             found["frames"], found["fps"] = len(chosen.get("frames") or []), fps_of(chosen.get("durations"))
         # Else the sheet's first animation; a sheet saved before they had names carries one "animation".
         elif named and fps_of(named[0].get("durations")):
@@ -75,15 +77,15 @@ def what_it_says(entry: dict, animation: str | None = None) -> dict:
 def assign(service: CatalogService, gallery: GalleryService, body: dict) -> list[dict]:
     entry = gallery.entry(body["entry_id"])
     if entry is None:
-        raise KeyError("no such entry in the library")
+        raise Missing("library.entry_missing", "no such entry in the library")
     use = body.get("use") or entry.get("kind")
     if use not in FIELDS:
-        raise ValueError("only a sheet or an animation can be assigned to an anim type")
+        raise Invalid("catalog.assign.wrong_kind", "only a sheet or an animation can be assigned to an anim type")
     if bool(body.get("character_id")) == bool(body.get("asset_id")):
-        raise ValueError("assign to a character or an asset")
+        raise Invalid("catalog.assign.no_owner", "assign to a character or an asset")
     animation = (body.get("animation") or "").strip() or None
     if animation and use != "sheet":
-        raise ValueError("an animation is named on a sheet")
+        raise Invalid("catalog.assign.animation_unnamed", "an animation is named on a sheet")
     owner = {"character_id": body["character_id"]} if body.get("character_id") else {"asset_id": body["asset_id"]}
     return service.assign(
         owner, body["anim_type_id"], body.get("directions") or [""], FIELDS[use], entry["id"],

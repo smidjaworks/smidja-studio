@@ -141,6 +141,55 @@ ErrorCode:
     - catalog.dump.not_a_dump
     - catalog.dump.no_tables
     - catalog.dump.bad_row
+    - prompts.too_long
+    - prompts.lyrics_too_long
+    - prompts.variation_loop
+    - prompts.empty
+    - prompts.duplicate
+    - prompts.style.no_name
+    - prompts.style.name_too_long
+    - prompts.style.empty
+    - prompts.style.too_long
+    - prompts.search.no_name
+    - prompts.search.name_too_long
+    - prompts.search.empty
+    - prompts.search.too_long
+    - prompts.collection.no_name
+    - prompts.collection.name_too_long
+    - prompts.collection.too_long
+    - tag_rule.field_unknown
+    - tag_rule.no_value
+    - tag_rule.value_too_long
+    - tag_rule.kind_unknown
+    - tag_rule.size_not_whole
+    - tag_rule.size_too_small
+    - tag_rule.no_tag
+    - catalog.export.format_unknown
+    - catalog.export.group_unknown
+    - catalog.export.include_unknown
+    - catalog.has_content
+    - catalog.area_missing
+    - catalog.assign.not_a_sheet
+    - catalog.assign.no_such_animation
+    - library.entry_missing
+    - catalog.assign.wrong_kind
+    - catalog.assign.no_owner
+    - catalog.assign.animation_unnamed
+    - character.no_description
+    - character.reference_gone
+    - character.references_not_theirs
+    - character.references_unused
+    - character.use_invalid
+    - coverage.scope_unknown
+    - coverage.priority_unknown
+    - coverage.status_unknown
+    - character.no_images
+    - character.portrait_not_chosen
+    - library.image_missing
+    - catalog.link_malformed
+    - catalog.link_no_project
+    - library.duplicate
+    - lineage.no_project
 
 SubError:
   type: object

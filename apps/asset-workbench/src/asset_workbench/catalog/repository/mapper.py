@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from sprite_workbench.web.errors import Invalid
 from sqlmodel import SQLModel
 
 from ..vocab import LINK_KINDS
@@ -20,10 +21,10 @@ def link_fields(link, prefix: str) -> dict:
     if link in (None, {}, ""):
         return {f"{prefix}_kind": None, f"{prefix}_ref": None, f"{prefix}_project": None}
     if not isinstance(link, dict) or link.get("kind") not in LINK_KINDS or not str(link.get("ref") or "").strip():
-        raise ValueError(f"a link is {{kind: {' or '.join(LINK_KINDS)}, ref}}")
+        raise Invalid("catalog.link_malformed", "a link is {{kind: {kinds}, ref}}", kinds=" or ".join(LINK_KINDS))
     project = str(link.get("project") or "").strip() or None
     if link["kind"] == "frameset" and project is None:
-        raise ValueError("a frame-set link names the project its set is in")
+        raise Invalid("catalog.link_no_project", "a frame-set link names the project its set is in")
     if link["kind"] == "library":
         project = None
     return {f"{prefix}_kind": link["kind"], f"{prefix}_ref": str(link["ref"]).strip(), f"{prefix}_project": project}

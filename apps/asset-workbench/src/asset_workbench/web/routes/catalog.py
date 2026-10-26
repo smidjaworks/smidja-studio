@@ -13,6 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ...catalog.models import (
     AnimTypeBody,
@@ -259,12 +260,12 @@ def character_from_images(
 ) -> dict:
     """Make a character out of generated images: the library keeps them, the catalog links them."""
     if not body.render_ids and not body.library_ids and not body.board_pictures:
-        raise ValueError("pick at least one image")
+        raise Invalid("character.no_images", "pick at least one image")
     if not 0 <= body.portrait < len(body.render_ids) + len(body.library_ids) + len(body.board_pictures):
-        raise ValueError("the portrait is one of the images")
+        raise Invalid("character.portrait_not_chosen", "the portrait is one of the images")
     for library_id in body.library_ids:
         if gallery.entry(library_id) is None:
-            raise KeyError(f"no such image in the library: {library_id}")
+            raise Missing("library.image_missing", "no such image in the library: {id}", id=library_id)
     board_files = [studio.boards.picture_file(name) for name in body.board_pictures]  # KeyError: gone
     ids = ([entry["id"] for entry in flow.library_entries(studio, body.render_ids)] + body.library_ids
            + [entry["id"] for entry in flow.library_files(studio, board_files)])
@@ -320,7 +321,7 @@ def sheet_animations(entry_id: str, gallery: GalleryService = Depends(get_galler
     """A library sheet's named animations, which the assign dialog offers once the sheet is picked."""
     entry = gallery.entry(entry_id)
     if entry is None:
-        raise KeyError("no such entry in the library")
+        raise Missing("library.entry_missing", "no such entry in the library")
     return {"animations": catalog_assign.sheet_animations(entry)}
 
 

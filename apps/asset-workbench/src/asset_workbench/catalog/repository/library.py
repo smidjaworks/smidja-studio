@@ -7,6 +7,7 @@ columns the database searches by, the rest as it was given (``extra``), and its 
 
 from __future__ import annotations
 
+from sprite_workbench.web.errors import Invalid
 from sqlalchemy import and_, delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
@@ -189,7 +190,7 @@ class LibraryRepository:
                 self._update(held, entry)
                 continue
             if self.session.get(LibraryEntry, entry["id"]) is not None:
-                raise ValueError(f"the library already holds {entry['id']}")
+                raise Invalid("library.duplicate", "the library already holds {id}", id=entry["id"])
             self._insert(entry, position)
             position += 1
 
