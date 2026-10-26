@@ -20,8 +20,8 @@
 //   Body                what is drawn in its frame: {item, zoom, editing, mdOpts, onText, onDone}
 //   bar(item, ctx)      the bar's controls while it alone is selected
 //   menu(item)          the entries of its own in its right-click menu; act(id, item, ctx) does one
-//   adds                its entries in "+ add" and in the board's menu: {id, label, here, key?,
-//                       desc, put(point, ctx)}
+//   adds                its entries in the board's dock, the empty board and the board's menu:
+//                       {id, label, here, icon, key?, desc, put(point, ctx)}
 //
 // `ctx` is the place's: patch(patch), edit(), coloursFrom(), count(id) (what a container holds),
 // nameField (the bar's), add(item, {write?}), pick(point) (the picture dialog, for there).
@@ -32,7 +32,7 @@ import * as api from "../lib/api.js";
 import { plural } from "../lib/format.js";
 import { Markdown, titleOf } from "../lib/markdown.js";
 import { ColorBox, Segmented } from "../ui/components.js";
-import { IconPlus } from "../ui/icons.js";
+import { IconImage, IconNote, IconPage, IconPalette, IconPlus } from "../ui/icons.js";
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -103,9 +103,9 @@ export const KINDS = {
       return true;
     },
     adds: [
-      { id: "note", label: "note", here: "note here", key: "dbl-click", desc: "markdown; double-click the board",
+      { id: "note", label: "note", here: "note here", icon: IconNote, key: "dbl-click", desc: "markdown; double-click the board",
         put: (p, ctx) => ctx.add(KINDS.note.create(p), { write: true }) },
-      { id: "page", label: "page", here: "page here", desc: "a long note: the design doc",
+      { id: "page", label: "page", here: "page here", icon: IconPage, desc: "a long note: the design doc",
         put: (p, ctx) => ctx.add(KINDS.note.create(p, { page: true }), { write: true }) },
     ],
   },
@@ -128,7 +128,7 @@ export const KINDS = {
       return true;
     },
     adds: [
-      { id: "pictures", label: "pictures…", here: "pictures here…", desc: "renders, the library or a file; or drop or paste them",
+      { id: "pictures", label: "pictures…", here: "pictures here…", icon: IconImage, desc: "renders, the library or a file; or drop or paste them",
         put: (p, ctx) => ctx.pick(p) },
     ],
   },
@@ -147,7 +147,7 @@ export const KINDS = {
         <${IconPlus} size="md" /></button>
       ${it.colours.length > 0 && html`<button type="button" class="btn text small" onClick=${() => ctx.patch({ colours: it.colours.slice(0, -1) })}>take the last off</button>`}`,
     adds: [
-      { id: "swatch", label: "colours", here: "colours here", desc: "a swatch of colours",
+      { id: "swatch", label: "colours", here: "colours here", icon: IconPalette, desc: "a swatch of colours",
         put: (p, ctx) => ctx.add(KINDS.swatch.create(p, { colours: [FIRST_COLOUR] })) },
     ],
   },
@@ -175,5 +175,5 @@ export const nameOf = (item) => (item ? kindFor(item).nameOf(item) : "?");
 // What make… reads of each, by what it is: "pictures", "notes" or "colours".
 export const reading = (items, what) => items.filter((it) => kindFor(it).reads === what);
 
-// Every kind's "+ add" entries, in the order of KINDS.
+// Every kind's add entries, in the order of KINDS.
 export const ADDS = Object.values(KINDS).flatMap((k) => k.adds || []);

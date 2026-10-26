@@ -11,6 +11,7 @@
 // change); undo and redo go back through the changes made since it was opened. Where a board is
 // looked at from is remembered per board. The canvas (board_canvas.js) draws it and takes
 // the pointer; this file holds the document, the menus, the keys and the bar over the selection.
+// What can be put on it, and the zoom, are in the dock at its foot (board_dock.js).
 // "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.
 // A group or a selection is made into things from its right-click menu (board_make.js, canvas M):
 // a character, prompts in a generate tab, a tab's palette; each is kept on it as a link.
@@ -24,7 +25,7 @@ import { pref, setPref } from "../lib/prefs.js";
 import { toggleTodo } from "../lib/markdown.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
-import { ComboBox, ContextMenu, KeyHints, MenuButton, Switch, TextField } from "../ui/components.js";
+import { ComboBox, ContextMenu, KeyHints, Switch, TextField } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
@@ -35,6 +36,7 @@ import { RemoveDialog } from "../shared/remove_dialog.js";
 import { isSendable, sourceOf } from "../shared/sources.js";
 import { BoardCanvas, Minimap, ZOOM_MAX, ZOOM_MIN } from "./board_canvas.js";
 import { RELATIONS, bounds, coloursOf, fitted, groupAt, membersOf } from "./board_model.js";
+import { AddButtons, BoardDock } from "./board_dock.js";
 import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./board_kinds.js";
 import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
 import { BoardTabs, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
@@ -274,7 +276,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   };
   const addNote = (p, page = false) => add(KINDS.note.create(p, { page }), { write: true });
   const addPicture = (answer, p) => add(KINDS.picture.create(p, { ...fitted(answer.w, answer.h), source: answer.source, name: answer.name || "" }));
-  // What "+ add" and the board's menu put at a point (board_kinds.js, `adds`).
+  // What the dock, the empty board and the board's menu put at a point (board_kinds.js, `adds`).
   const putAt = (id, p) => ADDS.find((a) => a.id === id)?.put(p, { add, pick: setPicking });
   const upload = (files, p) => {
     files.filter((f) => f.type.startsWith("image/")).forEach((file, i) => {
@@ -617,7 +619,6 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     if (id === "fit") fit();
     else putAt(id, m.point);
   };
-  const addItems = ADDS.map((a) => ({ id: a.id, label: a.label, desc: a.desc }));
 
   // ---- links from notes ----
   const named = useMemo(() => {
@@ -652,18 +653,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   return html`<div class="bd-place">
     <${BoardTabs} list=${list} onPick=${pickBoard} onMenu=${(id, at) => setTabMenu({ id, at })} />
     <${PageHead} title="board" count=${doc.items.length ? `${plural(doc.items.length - groupsCount, "thing")} · ${plural(groupsCount, "group")}` : "empty"}
-      hint=${doc.edges.length ? plural(doc.edges.length, "relation") : "the game's ideas, before anything is made"}>
-      <${MenuButton} label="+ add" caret title="add to the board"
-        items=${addItems} onPick=${(id) => putAt(id, centreOfView())} />
-      <span class="grow"></span>
-      <span class=${"hint bd-saved" + (saving === "failed" ? " failed" : "")}>${saving === "saving" ? "saving…" : saving === "failed" ? "not saved" : "saved"}</span>
-      <div class="bd-zoom" role="group" aria-label="zoom">
-        <button type="button" class="btn tonal small" aria-label="zoom out" onClick=${() => zoomBy(1 / 1.25)}>−</button>
-        <span class="mono">${Math.round(view.zoom * 100)}%</span>
-        <button type="button" class="btn tonal small" aria-label="zoom in" onClick=${() => zoomBy(1.25)}>+</button>
-        <button type="button" class="btn tonal small" disabled=${!doc.items.length} onClick=${fit}>fit</button>
-      </div>
-    <//>
+      hint=${doc.edges.length ? plural(doc.edges.length, "relation") : "the game's ideas, before anything is made"}
+      aside=${html`<span class=${"hint bd-saved" + (saving === "failed" ? " failed" : "")}>${saving === "saving" ? "saving…" : saving === "failed" ? "not saved" : "saved"}</span>`} />
     <div class="bd-holder" ref=${holder} onDragOver=${(e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); }} onDrop=${drop}>
       <${BoardCanvas} doc=${doc} view=${view} onView=${setView} selection=${selection} selEdge=${selEdge}
         onSelect=${(ids, edge) => { setSelection(ids); setSelEdge(edge); if (editing && !ids.has(editing)) setEditing(null); }}
@@ -681,17 +672,14 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         <b>What is the game about?</b>
         <span class="hint">Drop pictures here, paste one, or double-click anywhere to write a note.<br />
           Nothing here is a prompt yet; any of it can become one later.</span>
-        <span class="bd-empty-actions">
-          <button type="button" class="btn tonal" onClick=${() => setPicking(centreOfView())}>+ pictures…</button>
-          <button type="button" class="btn tonal" onClick=${() => addNote(centreOfView())}>+ note</button>
-          <button type="button" class="btn tonal" onClick=${() => addNote(centreOfView(), true)}>+ page</button>
-          <button type="button" class="btn filled" onClick=${() => setMaking({ what: "sentence" })}>start from a sentence…</button>
-        </span>
+        <${AddButtons} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })} />
         <span class="hint">start from a sentence: the writer turns one line into a few notes and a palette to begin with</span>
       </div>`}
       <${SelectionBar} doc=${doc} selection=${selection} selEdge=${selEdge} focusTick=${focusTick}
         onItem=${(id, patch) => patchItem(id, patch)} onEdge=${patchEdge} onAction=${action} />
       ${one && html`<${Relations} doc=${doc} item=${one} onPick=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
+      <${BoardDock} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })}
+        zoom=${view.zoom} onZoom=${zoomBy} onFit=${fit} canFit=${doc.items.length > 0} />
       <${Minimap} doc=${doc} view=${view} size=${size} onView=${setView} />
       ${onGenerate && html`<button type="button" class="bd-handoff" onClick=${onGenerate} title="go on to generate">
         <span class="bd-handoff-title">on to generate →</span><span class="hint">${handoff}</span>

@@ -22,8 +22,13 @@ it into characters, prompts and palettes).
   them, what was made from it stays; "It can be brought back from the + new board menu.").
   **+ new board ▾**: *blank*, *from a sentence…* (a blank board that opens the sentence dialog),
   *duplicate <name>* (its things, named `<name> copy`), and *bring back <name>* for each removed board.
-- A `PageHead`: *board* with its count, then *saved* / *saving…* / *not saved*, undo and redo, zoom
-  out / percent / in, *fit*, and a `MenuButton` *+ add* (note, page, pictures…, swatch).
+- A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
+  right (`aside`).
+- **The dock** at the canvas' foot (`panels/board_dock.js`, `BoardDock`), centred between the
+  relations panel and the minimap: each kind's adds (`adds` in `board_kinds.js`, each with its icon:
+  note, page, pictures…, colours), put in the middle of the view; *from a sentence…*; then the zoom:
+  zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and *fit*. The empty board's
+  buttons are the same adds (`AddButtons`) and *start from a sentence…*, the one filled button.
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
   other boards (and a field for a new one). What goes is the selection with what its groups hold;
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:
@@ -121,7 +126,7 @@ it into characters, prompts and palettes).
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `ui/static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id: load, save, undo, keys, menus, the bar, relations, hand-off, move /
-  copy), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
+  copy), `panels/board_dock.js` (`BoardDock`, `AddButtons`), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
   `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_kinds.js` (`KINDS`:
   what each kind is, see *Kinds*), `panels/board_model.js` (geometry, relation suggestions, colours
   of a picture), `panels/board_make.js` (scope, the prompts, character and sentence dialogs, the
@@ -134,8 +139,8 @@ An item's kind is one entry in `KINDS` (`panels/board_kinds.js`) and one `@kind`
 `board.py`. Outside these two, nothing asks what kind a thing is. The entry holds what the place
 needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
 `writes`; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in
-its frame, its `bar`, its own `menu` entries and `act`, and its `adds` (in *+ add* and the board's
-menu). The board's own verbs (move, copy, group, relate, remove, bring to front) are the same for
+its frame, its `bar`, its own `menu` entries and `act`, and its `adds` (in the dock, the empty board
+and the board's menu, each with its `icon`). The board's own verbs (move, copy, group, relate, remove, bring to front) are the same for
 every kind. Relations are not kinds: a relation is `{from, to, label, loose}` between any two
 items. `test_board.py` fails when the server's kinds, the page's and the schema's enum disagree.
 
@@ -159,6 +164,11 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
 - 2026-10-26, later: A (tabs) replaces B, so the board reads like generate. The strip is one
   `TabStrip` for both; a board tab, unlike a generate tab, is named by hand, and its × removes
   (asked first) rather than closes.
+- 2026-10-26, board add canvas (https://claude.ai/artifact/8p5cy2sfLuNGoKjdeqoWbc): *+ add* sat
+  alone on a second head line and was drawn unlike *+ new board ▾* above it. D (a dock at the
+  canvas' foot, the zoom in it) picked over A (a tool rail on the left edge), B (*+ add ▾* on the
+  title line) and C (a split *+ note | ▾*). A click puts a thing in the middle of the view; dragging
+  from the dock to a point is not built.
 - Kept per game in JSON files, not the catalog: a board is a sketch, its pictures are references,
   and it needs no migration. `[[links]]` name things on the board only; linking to catalog things
   waits for step 2.
