@@ -17,6 +17,7 @@ import { Segmented, Switch } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Loading } from "../ui/empty.js";
 import { FolderField, conflictChoices } from "../shared/exportdialog.js";
+import { errorText } from "../lib/i18n.js";
 
 const STATES = { new: ["new", "info"], update: ["update", "info"], unchanged: ["unchanged", ""], changed: ["changed in Godot", "warn"] };
 const CONFLICTS = conflictChoices("Godot's");
@@ -38,7 +39,7 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }) {
       if (!folder.trim()) { setPlan(null); setProblem("choose the game's folder: the one holding project.godot"); return; }
       api.levels.exportPlan({ area_id: areaId, folder: folder.trim() })
         .then((answer) => { if (current) { setPlan(answer); setProblem(""); } })
-        .catch((e) => { if (current) { setPlan(null); setProblem(e.message || String(e)); } });
+        .catch((e) => { if (current) { setPlan(null); setProblem(errorText(e)); } });
     }, plan ? 350 : 0);
     return () => { current = false; clearTimeout(timer); };
   }, [folder, areaId]);

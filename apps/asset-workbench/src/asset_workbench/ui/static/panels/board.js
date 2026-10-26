@@ -41,6 +41,7 @@ import { AddButtons, BoardDock } from "./board_dock.js";
 import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./board_kinds.js";
 import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
 import { BoardTabs, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
+import { errorText } from "../lib/i18n.js";
 
 // The first board's view is `board.view`, as it was before there were several; another's `board.view.<id>`.
 const viewPref = (id) => (id === "1" ? "board.view" : `board.view.${id}`);
@@ -162,7 +163,7 @@ export function BoardPlace(props) {
   const [failed, setFailed] = useState(null);
   // What a board just made starts with: "sentence" opens the sentence dialog on it.
   const [start, setStart] = useState(null);
-  useEffect(() => { api.board.boards().then(setList).catch((e) => setFailed(e.message)); }, []);
+  useEffect(() => { api.board.boards().then(setList).catch((e) => setFailed(errorText(e))); }, []);
   // A change to the list: its answer, once it comes; `then` is what a new board starts with.
   const onList = (answer, then = null) => answer.then((next) => { setStart(then); setList(next); return next; })
     .catch((e) => { showBanner.error(e); return false; });
@@ -203,7 +204,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
 
   useEffect(() => {
     if (start) onStarted();
-    api.board.read(boardId).then((d) => { setDoc(d); }).catch((e) => setFailed(e.message));
+    api.board.read(boardId).then((d) => { setDoc(d); }).catch((e) => setFailed(errorText(e)));
     return () => { alive.current = false; };
   }, []);
 

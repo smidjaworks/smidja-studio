@@ -10,6 +10,7 @@ import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
+import { errorText } from "../lib/i18n.js";
 
 const UP_MS = 15000;
 const DOWN_MS = 5000;
@@ -28,9 +29,9 @@ export function ComfyHealthProvider({ children }) {
     asking.current = true;
     setChecking(true);
     try {
-      // error is the Error object; what the page shows is its message.
+      // error is the Error object; what the page shows is its sentence, in the person's language.
       const answer = await api.comfy.health(force);
-      setHealth({ ...answer, error: answer.error?.message || "" });
+      setHealth({ ...answer, error: errorText(answer.error) });
     } catch {
       // The workbench's own server not answering is not ComfyUI's state; keep what was known.
     } finally {

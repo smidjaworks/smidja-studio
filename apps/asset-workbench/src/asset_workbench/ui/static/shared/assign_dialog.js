@@ -20,6 +20,7 @@ import { directionLabel, statusMeta } from "./catalog_status.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { folderName } from "../lib/format.js";
+import { errorText } from "../lib/i18n.js";
 
 // Frames per second of one pass of a sheet animation.
 const fpsOf = (a) => (a.ms ? Math.max(1, Math.round((a.count * 1000) / a.ms)) : "?");
@@ -33,7 +34,6 @@ export const DIRECTIONS = {
 };
 // The direction a sprite faces when one facing the other way is drawn mirrored (up and down have none).
 export const MIRROR = { left: "right", right: "left", up_left: "up_right", up_right: "up_left", down_left: "down_right", down_right: "down_left" };
-const TAKEN = /already points? at another/;
 
 const ownerKey = (owner) => (owner?.character_id ? "c:" + owner.character_id : owner?.asset_id ? "a:" + owner.asset_id : "");
 const ownerOf = (key) => (key.startsWith("c:") ? { character_id: key.slice(2) } : key.startsWith("a:") ? { asset_id: key.slice(2) } : null);
@@ -98,7 +98,7 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
       entry_id: entry.id, ...who, anim_type_id: typeId, directions, use, replace,
       ...(animation ? { animation: animation.name } : {}),
     }).catch((error) => {
-      if (TAKEN.test(error.message)) { setTaken(error.message); return null; }
+      if (error.code === "catalog.slot_taken") { setTaken(errorText(error)); return null; }
       throw error;
     }), { onDone: (answer) => answer && onDone(answer.animations) });
   };

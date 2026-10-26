@@ -18,6 +18,8 @@ import { THEMES, useTheme } from "../lib/hooks.js";
 import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
+import { LANGUAGES, errorText, language, t } from "../lib/i18n.js";
+import { setLanguage } from "../lib/language.js";
 
 // Settings grouped by what they drive: the renderer (ComfyUI), the prompt
 // writer (LLM), and where kept images land (library). Each group is a tab.
@@ -72,7 +74,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const keep = (patch, keys = Object.keys(patch)) =>
     api.settings.update(patch)
       .then((saved) => { mark(keys, "saved"); onChanged(saved); return true; })
-      .catch((e) => { mark(keys, String(e.message || e)); return false; });
+      .catch((e) => { mark(keys, errorText(e)); return false; });
 
   const changedText = () => Object.fromEntries(TEXT_FIELDS.map(([k]) => k)
     .filter((k) => (form[k] ?? "") !== (settings?.[k] ?? "")).map((k) => [k, form[k] ?? ""]));
@@ -135,7 +137,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     if (key) body.llm_api_key = key;
     api.settings
       .test(body)
-      .then((r) => setTest(r.ok ? { status: "ok", model: r.model, ms: r.ms } : { status: "err", error: r.error?.message, hint: r.hint }))
+      .then((r) => setTest(r.ok ? { status: "ok", model: r.model, ms: r.ms } : { status: "err", error: errorText(r.error), hint: r.hint }))
       .catch((e) => setTest({ status: "err", error: String(e) }));
   };
 
@@ -204,7 +206,13 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
           </div>
           <p class="hint">${look.dark
             ? "Dark mode is on (the moon in the title bar); picking a theme turns it off."
-            : "The moon in the title bar turns dark mode on over this theme, and off again."}</p>`}
+            : "The moon in the title bar turns dark mode on over this theme, and off again."}</p>
+          <div class="field" key="language">
+            <span>${t("language")}</span>
+            <${Segmented} label=${t("language")} value=${language} options=${LANGUAGES.map((l) => [l.id, l.name])}
+              onChange=${setLanguage} />
+          </div>
+          <p class="hint">${t("Changing the language reloads the page.")}</p>`}
 
         ${tab === "log" && html`<div class="field" key="show_log">
             <${Switch} label="show the log button in the title bar" checked=${!!form.show_log}

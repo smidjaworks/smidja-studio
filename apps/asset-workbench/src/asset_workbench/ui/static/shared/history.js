@@ -11,6 +11,7 @@ import * as api from "../lib/api.js";
 import { sourceOf } from "./sources.js";
 import { Thumb as Picture } from "./thumb.js";
 import { agoText, dayText, plural } from "../lib/format.js";
+import { errorText } from "../lib/i18n.js";
 
 export const OPEN_ITEM_EVENT = "open-history-item";
 
@@ -144,7 +145,7 @@ export function History({ kind, id, project = null, onOpen = openHistoryItem, em
     api.lineage
       .history(kind, id, project)
       .then((d) => alive && setState({ data: d }))
-      .catch((e) => alive && setState({ error: e.message }));
+      .catch((e) => alive && setState({ error: errorText(e) }));
     return () => { alive = false; };
   }, [kind, id, project]);
 

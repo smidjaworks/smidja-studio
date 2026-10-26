@@ -103,7 +103,9 @@ catches a tool's exception and raises a `Refusal`.
 
 `lib/api.js` (and sprite-workbench's `api.js`) throw a `ServerError` on a no:
 `message`, `status`, `code`, `params`, `errors`. Everything that shows an
-error shows `e.message`, so a banner reads as it always has.
+error shows `errorText(e)` (`lib/i18n.js`): the page's language's sentence for
+the code, filled from the params, or `e.message` when it has none
+([i18n](i18n.md)). Code that decides on an error reads `e.code`.
 
 ## Code map
 

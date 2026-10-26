@@ -16,6 +16,7 @@ import { MenuButton } from "../ui/components.js";
 import { IconAlert, IconCheck, IconChevronDown, IconPause, IconPlay, IconSpinner, IconStop, IconX } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 import { pad, plural } from "../lib/format.js";
+import { errorText } from "../lib/i18n.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar
 // is not mistaken for a slow render.
@@ -117,7 +118,7 @@ export function PromptsOutcome({ incomplete, received, wanted, onKeep, onRetry }
         ? `Stopped after ${received} of ${wanted} prompts`
         : `Stopped after ${received} of ${wanted} prompts: the model's reply was cut off`}</span>
     </div>
-    ${incomplete.error && html`<div class="job-error">${incomplete.error.message}</div>`}
+    ${incomplete.error && html`<div class="job-error">${errorText(incomplete.error)}</div>`}
     <p class="hint">The ${received} it already wrote are kept below.</p>
     <div class="job-actions">
       <button class="btn filled" onClick=${onRetry}>start over</button>

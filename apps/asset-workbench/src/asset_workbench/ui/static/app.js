@@ -10,6 +10,7 @@ import { html } from "./lib/html.js";
 import { folderName, plural } from "./lib/format.js";
 import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
 import { loadPrefs, pref, prefStore, setPref } from "./lib/prefs.js";
+import { applyRememberedLanguage } from "./lib/language.js";
 import { formatRoute, hashPath, parseRoute, setHashParams } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { JobsPill, ProgressProvider, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
@@ -1021,6 +1022,7 @@ function App() {
 window.SPRITE_PREF_STORE = prefStore;
 await loadPrefs();
 applyRememberedTheme();
+applyRememberedLanguage();
 
 render(
   html`<${BannerProvider}><${ServerHealthProvider}><${ComfyHealthProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//><//><//>`,

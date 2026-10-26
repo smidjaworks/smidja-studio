@@ -11,6 +11,7 @@ import { html } from "../lib/html.js";
 import { useJobs } from "../state/progress.js";
 import { ImageTile } from "./imagetile.js";
 import * as api from "../lib/api.js";
+import { errorText } from "../lib/i18n.js";
 
 // key -> {id, body, total, items, made (null until it ends), failed (its error, or null)}
 const runs = new Map();
@@ -35,7 +36,7 @@ export function startEdit(track, key, body, label, total) {
       run.made = ids;
       changed();
     })
-    .catch((e) => { run.failed = e.message || String(e); changed(); });
+    .catch((e) => { run.failed = errorText(e); changed(); });
   return run;
 }
 

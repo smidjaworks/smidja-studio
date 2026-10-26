@@ -74,7 +74,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   provider with its key and the target model (a connection test tries the form's live values;
   both tabs draw it with `TestRow`), the
   library folder, the programs images open in (`panels/editors.js`), *appearance*: the everyday
-  theme, plum dusk (the default) or light, and *log*: whether the title bar shows the log button.
+  theme, plum dusk (the default) or light, and the language (English or čeština; picking one reloads
+  the page in it, see `docs/spec/i18n.md`), and *log*: whether the title bar shows the log button.
   Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when it is
   left, on Enter, or when the dialog closes from it, with "saved ✓" by its label for a moment and
   the reason under it when the server refuses; a choice when it is made. No tab has a save, the

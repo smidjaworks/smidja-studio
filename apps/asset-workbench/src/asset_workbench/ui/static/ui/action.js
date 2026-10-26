@@ -14,6 +14,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { useBanner } from "./banner.js";
+import { errorText } from "../lib/i18n.js";
 
 export function useAction({ inline = false } = {}) {
   const showBanner = useBanner();
@@ -39,7 +40,7 @@ export function useAction({ inline = false } = {}) {
       })
       .catch((error) => {
         if (error && error.cancelled) return false;
-        if (inline && mounted.current) setProblem(error && error.message ? error.message : String(error));
+        if (inline && mounted.current) setProblem(errorText(error));
         else showBanner.error(error);
         return false;
       })
