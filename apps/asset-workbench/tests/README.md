@@ -8,11 +8,11 @@ Two suites, kept apart on purpose.
 | e2e     | `tests/e2e/` | the real page in Chrome or Edge, the way a person uses it                | yes             | tens of seconds |
 
 ```powershell
-uv run pytest -n 4                 # both, on four workers
+uv run pytest -n 2                 # both, on two workers
 uv run pytest --ignore=tests/e2e   # regular only (or: -m "not e2e")
 uv run pytest tests/e2e            # e2e only (or: -m e2e)
-uv run pytest -n 4 -m frames       # one area, regular and e2e
-uv run pytest -n 4 -m "make or refine"
+uv run pytest -n 2 -m frames       # one area, regular and e2e
+uv run pytest -n 2 -m "make or refine"
 ```
 
 Anything under `tests/e2e/` is marked `e2e` automatically, and every test is marked with its
@@ -20,18 +20,22 @@ area folder (`catalog core export frames gallery llm make refine ui`), see `pyte
 in `conftest.py`. The markers and the folders cannot drift apart, so `-m frames` is exactly
 `tests/frames` plus `tests/e2e/frames`.
 
-`-n 4` (pytest-xdist) is the speed-up that matters: serial, the regular tests take about 3.5
-minutes and the e2e tests about 9; on four workers about 50 seconds and 3 minutes. Each test
-has its own server on a free port and its own home, so the workers do not share anything.
-A browser test that fails on four workers and passes alone is timing under load, not a
+`-n 2` (pytest-xdist) is the speed-up that matters: serial, the regular tests take about 3.5
+minutes and the e2e tests about 9; on two workers the regular ones take about 100 seconds, on
+`-n 4` about 60, at the cost of a busier machine. Each test has its own server on a free port
+and its own home, so the workers do not share anything.
+A browser test that fails under xdist and passes alone is timing under load, not a
 regression: rerun it alone (`uv run pytest path::test`) before chasing it, and fix the wait.
 
 What keeps a test cheap, in `conftest.py`: a new catalog or audit file starts as a copy of one
 migrated once per worker (`_copy_migrated_files`), and the server stops the moment it is asked
 (workbench-core's `LocalServer`; uvicorn alone waited about 0.2 s per test). The run goes at
 below-normal priority, Chrome included, so it takes the cores the desktop leaves:
-`AW_TEST_PRIORITY=normal` turns that off. `AW_TEST_WORKERS=2` sets `affected-tests.py`'s worker
-count when two runs share the machine.
+`AW_TEST_PRIORITY=normal` turns that off. Priority does not lower the load, though: numpy's
+OpenBLAS (and OpenMP) open a thread per logical CPU in every worker, which took a 20-thread
+machine to 100%. So `conftest.py` sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and the like
+to 1 before numpy loads (`AW_TEST_THREADS` raises it; a variable already set wins).
+`AW_TEST_WORKERS=4` sets `affected-tests.py`'s worker count when the machine is otherwise idle.
 
 Most of an e2e test is page loads: one is some 175 requests (150 ES modules), about a second.
 The static route answers from memory (re-read when a file changes) without the thread pool, and
