@@ -6,7 +6,7 @@ carried along. The host installs the sink the entries land in. Until it does,
 the marks record nothing.
 
 asset-workbench keeps the trail in `audit.sqlite3` and shows it in its log
-dock. sprite-workbench and asset-workbench mark their own code. The
+dock. asset-workbench marks its own code (sprite-workbench's stages included, where it mounts them). The
 command-line tools are never marked: the host marks the clients it builds from
 them, with `audited_calls`. It is a library only: no command, no pages, and no
 dependencies outside the standard library.

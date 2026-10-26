@@ -512,11 +512,11 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `directions.js`  | make the directions a slot lacks, mirrored or edited from one it has                                                |
 | `reel.js`        | a character's reel: every animation playing on one clock, anim types across and directions down                     |
 | `sheets.js`      | a character's sheets: a card per anim type, a line per direction, the sheet and animation it points at              |
-| `slot_player.js` | the player on a slot: its file, status, sources and the ways on                                                      |
+| `slot_player.js` | the player on a slot: its file, status, sources and the ways on                                                     |
 | `lineup.js`      | the line-up: one animation, every character side by side, at true scale                                             |
-| `scenes.js`      | a character's scenes: slots animated together, with sound cues                                                       |
-| `tag_rules.js`   | the auto-tag rules and *run on the library*                                                                          |
-| `game_export.js` | export game assets: where and how, and exactly what would be written                                                 |
+| `scenes.js`      | a character's scenes: slots animated together, with sound cues                                                      |
+| `tag_rules.js`   | the auto-tag rules and *run on the library*                                                                         |
+| `game_export.js` | export game assets: where and how, and exactly what would be written                                                |
 
 `shared/catalog_status.js` holds the statuses, `StatusTag` and `DirectionSquares`. Controls are
 the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`, `.fseg`,

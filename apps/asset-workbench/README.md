@@ -3,8 +3,8 @@
 # asset-workbench
 
 Generate game assets in the browser. Write a batch of variation prompts with an
-LLM, render them all through ComfyUI, and keep the ones worth keeping — five
-stages on one localhost page, the same work the `prompt-forge` and `comfy-batch`
+LLM, render them all through ComfyUI, and keep the ones worth keeping — four
+steps on one localhost page, the same work the `prompt-forge` and `comfy-batch`
 command-line tools do, driven by eye.
 
 It also turns those renders, a video or a folder of frames into a sprite sheet
@@ -83,8 +83,10 @@ Closing a tab forgets the project from the tabs, never its folder.
 
 The project tabs run across the window under the title bar. Below them, a rail down the left
 edge picks the **place**: **generate** (pipeline, prompts, render, gallery) and **compose** (pick,
-edit, sheet, scene), the open project's steps in two halves, then the **library** of everything
-saved, **prompts**, and the **catalog**. Generate ends on an **on to compose** button, and compose
+edit, sheet, scene), the open project's steps in two halves, led by the **board** of the game's
+ideas; then **frame sets**, the **library** of everything saved, **prompts**, the **catalog** and
+its **levels**; and at the rail's foot the **game** itself (disk, pipelines, footage sources).
+The rail is `ui/static/lib/nav.json`. Generate ends on an **on to compose** button, and compose
 shows how many frame sets wait for a pick. The open project's tab and its activity button stay lit
 in every place; choosing another tab keeps the place.
 
@@ -106,8 +108,12 @@ The address follows the page, so a reload, Back or a pasted link lands where you
 | `#/projects/<id>/compose/<step>`                        | a step of compose (`pick` ... `scene`)    |
 | `#/catalog/<tab>`                                       | the catalog, on a tab                     |
 | `#/projects/<id>/generate/gallery?image=<id>`           | the gallery with an image open            |
-| `#/library?kind=&q=&project=&sort=&missing=1&item=<id>` | the library, filtered, with an image open |
+| `#/library?kind=&q=&sort=&missing=1&item=<id>`          | the library, filtered, with an image open |
 | `#/prompts`                                             | the prompts place                         |
+| `#/board`                                               | the board                                 |
+| `#/framesets`                                           | the frame sets place                      |
+| `#/levels?level=<area id>`                              | the levels place, on a level              |
+| `#/game?tab=<tab>`                                      | the game place, on a tab (`#/disk` too)   |
 
 The older forms without `<id>` open the active project, an unknown `<id>` is ignored, and `?stage=<step>`
 still works as a way in. `#/projects/<id>/workflow/<step>` from before generate and compose opens the
@@ -123,26 +129,25 @@ opens the catalog on that tab. Opening an image pushes a history entry (Back clo
    preset's path, ready for ComfyUI's `Workflow ▸ Open` (ComfyUI can't be told to
    preload one from outside).
 
-   **Choose pipeline** opens a dialog listing every preset already imported, in
-   three groups: *this project* (copied into `<project>/pipelines/`), *global*
-   (the `workflow_dir` folder, `~/.asset-workbench/workflows` by default, shared
-   by every project) and the bundled *starters*. A new workflow is imported into
-   either the project or all projects, and a starter can be added to either. The
-   choice is saved in `<project>/.asset-workbench/pipeline.json` as `scope:name`, so it survives a
-   restart.
-   Each preset is a card that says what it is before it is picked: its kind and what one
+   **Choose pipeline** opens a dialog listing every preset the game can use: its own
+   (`<project>/pipelines/`), *everywhere*'s (the `workflow_dir` folder,
+   `~/.asset-workbench/workflows` by default) and the bundled *starters*, as one list.
+   The one in use stands first, the rest grouped by what they make, and a filter narrows
+   by name, model, kind or place. Text pipelines are left out: they are chosen in the
+   describe dialogs. Importing, copying between scopes, setting a kind and removing are the
+   game place's **pipelines** tab (*manage pipelines…*). The choice is saved in
+   `<project>/.asset-workbench/pipeline.json` as `scope:name`, so it survives a restart.
+   Each preset says what it is before it is picked: its kind and what one
    render makes (*a clip from a source image* when it has a `LoadImage` node), and **missing
    <node>** when it uses a node this ComfyUI does not have (asked once from ComfyUI's node
-   list; nothing is claimed while ComfyUI cannot be reached). The chosen card's panel lists
+   list; nothing is claimed while ComfyUI cannot be reached). The chosen preset's panel lists
    what it needs, what it makes, the node that decided its kind ("video, because it saves
    with VHS_VideoCombine") and whether every node is installed. When the guess is wrong,
-   **treat it as** sets the kind by hand; it is kept in `<preset>.kind` beside the preset
-   (`PUT /generate/workflows/kind`), and a starter is added to the project or globally
-   before it can be changed. Importing a workflow says what kind it came in as, and the
+   **treat as** in the pipelines tab sets the kind by hand; it is kept in `<preset>.kind`
+   beside the preset (`PUT /generate/workflows/kind`), and a starter is added to the game
+   or everywhere before it can be changed. Importing a workflow says what kind it came in as, and the
    stepper's note under *pipeline* wears the kind's icon.
-   The dialog's **show** filter narrows the cards to one kind, with a count for each; a
-   text pipeline's card is dimmed among all of them, since it describes pictures rather
-   than rendering. Under the chosen pipeline, **what one render is** gives what it takes
+   Under the chosen pipeline, **what one render is** gives what it takes
    and the size, length and format read from the graph's typed-in values, each naming the
    node it came from ("832×480, EmptyHunyuanLatentVideo"); a wired value is left out
    rather than guessed.
@@ -274,10 +279,8 @@ opens the catalog on that tab. Opening an image pushes a history entry (Back clo
    comes first.
 
    The **prompts** place on the rail shows the same saved prompts and styles as a page of
-   its own, without insert and replace, since there is no batch there. Its **global | project**
-   switch swaps the list for the prompts one saved project holds (picked from a
-   dropdown; the project need not be open): each has **save to library**, or save every one
-   not yet saved at once, filed under that project. The choice is remembered.
+   its own, without insert and replace, since there is no batch there. It is the open game's
+   list; **copy from another game…** brings another game's prompts across.
 
    A prompt can be **tagged** like an image (lower-cased, 24 characters, 12 per prompt):
    open a prompt for editing and type a tag under the text. Tags live on the page's batch
@@ -568,18 +571,17 @@ rather than failing the rest. Marks are stored with the render in `.asset-workbe
 travel into the library entry when you save, and can be changed there too. Library
 entries saved before this simply read as unmarked.
 
-The **library** place on the rail opens every image ever saved, from any
-project, as a page of its own. It works with no project open; pick **generate** or
-**compose** on the rail to go back. A search box matches prompts, tags and project
-names; a project select and a sort (newest, oldest, starred first) narrow the list;
+The **library** place on the rail opens every image saved in the open game, as a
+page of its own; pick **generate** or **compose** on the rail to go back. A search box
+matches prompts, tags and project names (`project:` too); a sort (newest, oldest,
+starred first) narrows the list;
 a **file missing** toggle appears only when a saved file is no longer on disk, and
 those tiles are dimmed and labelled. The star and tag bar, the bulk bar and the
-viewer work as in the gallery, and the tag counts follow the search and project
-picked. The grid shows 120 at a time, with a button for more. The gallery ends with
+viewer work as in the gallery, and the tag counts follow the search. The grid shows 120 at a time, with a button for more. The gallery ends with
 a link to it, and the activity rail's kept rows open it.
 
-Only the last three leave anything on disk (`.asset-workbench/`, `renders/`, and the
-library index); pipeline just chooses what the later stages work on.
+Pipeline leaves only its choice (`pipeline.json`); the last three leave the rest
+(`.asset-workbench/`, `renders/`, and the library index).
 
 ### The build half
 
@@ -642,16 +644,6 @@ frame it mirrors (`mirrored_from`); the manifest's `source` says which set it ca
 copy opens, with picks, cutouts and sheets of its own, and the name, add and replace rules
 are the same as for any set (`POST /build/frames/mirror` with `name`, `flip`, `mode`, and
 `source` to mirror a set other than the open one).
-
-**Background removed, or resized.** On edit, **remove background** and **resize · new set**
-never change the open set: they make a new one from it, with the page's brush work baked in,
-and open it. Remove background keys the frame in view, or the checked ones, and copies the
-rest as they are (`<set>-nobg`); resize takes every frame to the size chosen in the size
-section (`<set>-64`, `<set>-art`); a taken name gets `-2` and on. Each frame names the one it
-was made from (`derived_from`), the manifest's `source` says which set and how, and the item
-history links the two ("background removed from", "resized from"). The set bar's
-**↩ from <set>** opens the set it was made from, which is the way back
-(`POST /build/frames/derive` with `op`, `frames`, and `knobs` and `indices` or `size`).
 
 **Background removed, or resized.** On edit, **remove background** and **resize · new set**
 never change the open set: they make a new one from it, with the page's brush work baked in,
@@ -793,7 +785,7 @@ sprite-workbench no longer runs on its own (its last standalone version is tagge
 
 Making and building answer "how do I get this asset"; the **catalog** answers "what does the game
 need, and which of it do I have". It is a place in the rail of its own, and each game keeps its own:
-switching the tab switches the characters, backgrounds and assets shown. Its tabs sit where a project's steps would. It has six tabs. It is kept in
+switching the tab switches the characters, backgrounds and assets shown. Its tabs sit where a project's steps would. It has seven tabs. It is kept in
 the game's `.asset-workbench/catalog.sqlite3`, made by the first change (the home's with no game open).
 
 - **Coverage** — characters down the side, animations across the top. A cell is the lowest status
@@ -860,6 +852,7 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 | `library_path`      | folder kept images are copied into                                                                             |
 | `describe_workflow` | the text pipeline describe and refine start on (a preset ref; unset = first)                                   |
 | `open_browser`      | whether a launched workbench opens a tab                                                                       |
+| `show_log`          | whether the title bar shows the log dock's button (settings › log); the trail is kept either way               |
 
 The LLM key is **not** a setting: it lives in the operating system's credential
 store (Windows Credential Manager, macOS Keychain, the Secret Service on Linux)
@@ -941,8 +934,7 @@ stop. A request whose `Host` is not `127.0.0.1`, `localhost` or `[::1]` gets a
 403 (that is DNS rebinding: a web page reaching the server under its own name),
 and so does any write whose `Origin` is a different site. `comfy_host` and
 `llm_base_url` must be `http://` or `https://` URLs. One render runs per project
-at a time; a second queue request answers 409 until the first finishes or is
-stopped.
+at a time; another waits its turn in the render line.
 
 ## Output
 
@@ -1007,7 +999,8 @@ the tests run the whole stack with no backend.
 layers that import one way, `lib/` (html, hooks, the server client), `ui/` (generic widgets,
 icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job panel and
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
-holds the build pages' shell, `stages/catalog/` the catalog's tabs) and `panels/` (activity, library, settings), under `app.js`.
+holds the build pages' shell, `stages/catalog/` the catalog's tabs) and `panels/` (activity, settings, the log, ctrl+K, and the
+places that are not steps: board, frame sets, library, prompts, levels, game), under `app.js`.
 [`spec/preact-structure.md`](../../docs/spec/preact-structure.md) explains the layout and where a
 new file goes; `tests/ui/test_ui_layers.py` fails on an import that points the wrong way.
 [`spec/ui-components.md`](../../docs/spec/ui-components.md) says which shared component a control
@@ -1037,5 +1030,5 @@ skipped when no such browser is found. A page test's `page.problems` lists every
 console error, uncaught exception and failed request, so a silent 404 fails it.
 
 Offline: the suite brings the real app up on a picked port but injects a fake LLM
-completer and a fake ComfyUI client, so the three stages, the save flow, and the
+completer and a fake ComfyUI client, so the four steps, the save flow, and the
 library are exercised end to end with no network, no model, and no ComfyUI.

@@ -41,7 +41,7 @@ A consumer lists it as an editable path source in its `pyproject.toml`:
 
 ```toml
 [tool.uv.sources]
-workbench-core = { path = "../workbench-core", editable = true }
+workbench-core = { path = "../../libs/workbench-core", editable = true }
 ```
 
 ## Tests

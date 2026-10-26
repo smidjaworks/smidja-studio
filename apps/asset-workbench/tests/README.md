@@ -62,7 +62,7 @@ Both suites are grouped by feature area, and `tests/e2e/` repeats the same area 
 | `frames/`  | frame sets and the build stages: pick, edit, pack and animate                                                          |
 | `catalog/` | the catalog (what a game needs) and its page                                                                           |
 | `llm/`     | providers, API keys and settings                                                                                       |
-| `ui/`      | the page's own code: scoped CSS, the import map and the layer rules (regular only)                                     |
+| `ui/`      | the page's own code: scoped CSS, the import map, layer rules, nav, types, copies, design system (regular only)         |
 
 Each folder is a package (it has an `__init__.py`), so two areas can both have a `test_x.py`. Import
 another test file by its package path (`from make.test_source_images import _img2img`), never by

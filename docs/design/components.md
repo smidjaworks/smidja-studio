@@ -113,7 +113,7 @@ sprite-workbench's `StageHead` (`chrome.js`); asset-workbench's steps write a
 | component / class  | class         | props                                                   | what it is                                                         |
 | ------------------ | ------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
 | the title bar      | `.title-bar`  | —                                                       | 44px bar: `.app-mark`, `.title`, `.subtitle` path, dark-mode moon  |
-| the project tabs   | `.tabs-bar`   | —                                                       | the tabs and `.tab-open` (+ open ▾), full width under the title bar |
+| the project tabs   | `.tabs-bar`   | —                                                       | the tabs, then `.tab-open` (+ open ▾), under the title bar         |
 | `Stepper(props)`   | `.stepper`    | `active, done, disabled, onStep, why, notes, attention` | the steps as `.step` buttons joined by `.step-link` hairlines      |
 | `StageHead(props)` | `.stage-head` | `title, count, folder, actions, children`               | the heading row every stage opens with                             |
 
@@ -289,7 +289,7 @@ light-theme value.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `KindTag(props)`      | `.kind-tag.k-<kind>`: the kind as a small uppercase pill in its colour, with its icon; `type, title`                                                                                                                |
 | `PipelineIcon(props)` | the kind's icon (image, film, audio lines, text lines) in `currentColor`; `type, size`                                                                                                                              |
-| `.k-<kind>`           | sets `--kind` for anything inside, so `.k-icon` and a row's `.p-icon` take the kind's colour                                                                                                                       |
+| `.k-<kind>`           | sets `--kind` for anything inside, so `.k-icon` and a row's `.p-icon` take the kind's colour                                                                                                                        |
 | `.outcome`            | the pipeline step's "what happens to what it makes": `.outcome-step` with `.ok` (happens, green), `.warn` (only another way, amber) or `.off` (dashed, cannot follow)                                               |
 | `.step-kind`          | the stepper note under *pipeline*: the kind's `.k-icon` before the preset's name                                                                                                                                    |
 | `MediaBadge(props)`   | `.media-badge.k-<media>`: a clip's or a track's icon on its thumbnail, filled in its kind's colour; `item` (nothing for a picture)                                                                                  |
