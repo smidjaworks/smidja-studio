@@ -244,3 +244,13 @@ palette's `/search.json`).
   `Path(__file__)` data and keyring's entry points work unchanged), a C launcher built with zig that
   runs it in a job object, and an Inno Setup per-user install. The bundled runtime is also what a
   later Wails shell would start as its sidecar. Uninstalling keeps the home and the game folders.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): every empty and loading look is `ui/empty.js`'s, in six kinds: a page
+  (`EmptyState`), a section (`EmptyState inline`, now with the section's icon at its left), a slot
+  (`EmptySlot`, a dashed box at the picture's size with the icon of what goes in), needs something
+  first (`EmptyState needs`, a warn-tinted note whose action is a `GoTo` there; never a red error),
+  nothing matches (`NoMatch`, moved from marks.js) and loading (`Loading`, a small turning ring and
+  what it reads, drawn after 250 ms, still under reduced motion). sprite-workbench reaches it
+  through the import map (`/build-ui/empty.js`). The activity rail's empties carry its icon; the
+  page waits with *opening the game…* and *reading your games…*. The guard test knows every
+  hand-rolled empty class, empty hint and loading line.

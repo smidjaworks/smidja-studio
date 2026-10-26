@@ -169,3 +169,6 @@ it was used. `GET /lineage.json`.
 - 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV), 4A: remove left the open-in menu (which only opens
   now) for the last line of each tile's ⋯ menu, and the selection bar's *more* for a red *remove N…*
   at its end; the same in the library, frame sets, saved prompts and the catalog.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): `NoMatch` lives in `ui/empty.js` (marks.js keeps the filter's words on it); the
+  library waits with *reading the library…*, and a picture's history says *no history yet* inline.

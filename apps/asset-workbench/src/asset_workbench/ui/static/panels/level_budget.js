@@ -11,7 +11,8 @@ import { html } from "../lib/html.js";
 import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { NumberField } from "../ui/components.js";
-import { Loading } from "../ui/empty.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+import { IconImage } from "../ui/icons.js";
 import { useAnswer } from "../lib/hooks.js";
 
 const KINDS = [["sheet", "sprite sheets"], ["prop", "props"], ["background", "backgrounds"], ["tileset", "tilesets"]];
@@ -43,7 +44,8 @@ export function BudgetMain({ budget, budgetMb }) {
     <div class="lv-budget-legend">${byKind.map(([kind, label, bytes]) => html`<span key=${kind}><i class=${"k-" + kind}></i>${label} ${bytesText(bytes)}</span>`)}</div>
     <span class="cap">biggest costs</span>
     ${budget.items.length === 0
-      ? html`<p class="hint">Nothing with a picture yet: link pictures to the backgrounds, and place sprites whose slots have sheets.</p>`
+      ? html`<${EmptyState} inline icon=${IconImage} title="nothing to weigh yet">Link pictures to the backgrounds, and place sprites
+          whose slots have sheets.<//>`
       : html`<table class="game-table lv-costs" aria-label="biggest costs">
           <thead><tr><th>what</th><th>size</th><th>memory</th><th></th></tr></thead>
           <tbody>${budget.items.map((item, i) => html`<tr key=${i}>

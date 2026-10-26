@@ -7,6 +7,8 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { EmptySlot } from "../../ui/empty.js";
+import { IconFilm } from "../../ui/icons.js";
 import { Switch } from "../../ui/components.js";
 import { PlayBar, Sprite, behindClass, fitZoom, useAnim, useAnims, usePlayback } from "../../shared/anim_play.js";
 import { DIRECTIONS, MIRROR, useAssign } from "../../shared/assign_dialog.js";
@@ -52,10 +54,9 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }) {
               const twin = mirror && !own && MIRROR[d] ? playsOf(slotOf(data, character, a.id, MIRROR[d])) : null;
               const label = `${character.name} ${a.name}${d ? " " + directionLabel(d) : ""}`;
               if (!own && !twin) {
-                return html`<div key=${a.id + d} class="anim-tile empty">
-                  <span class="hint">nothing linked</span>
-                  <button type="button" class="btn tonal small" onClick=${() => assign({ character, animTypeId: a.id, directions: [d] })}>assign animation…</button>
-                </div>`;
+                return html`<${EmptySlot} key=${a.id + d} className="anim-tile empty" icon=${IconFilm}
+                  action=${html`<button type="button" class="btn tonal small"
+                    onClick=${() => assign({ character, animTypeId: a.id, directions: [d] })}>assign animation…</button>`}>nothing linked<//>`;
               }
               return html`<${Tile} key=${a.id + d} url=${api.library.imageUrl(own || twin)} mirrored=${!own} from=${MIRROR[d]}
                 clock=${playback.clock} zoom=${zoom} behind=${playback.behind} label=${label}

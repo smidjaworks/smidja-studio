@@ -14,7 +14,7 @@ import { ExportCatalog } from "./gaps.js";
 import { GameExport } from "./game_export.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { Chip } from "../../ui/chip.js";
-import { EmptyState } from "../../ui/empty.js";
+import { EmptyState, GoTo, NoMatch } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 
 
@@ -60,7 +60,8 @@ export function CoverageTab({ data, matrix, open, onGo }) {
         onPick=${setExporting} />
     <//>
     ${columns.length === 0
-      ? html`<p class="hint">No character has a template or any animation yet. Give one a template in Characters.</p>`
+      ? html`<${EmptyState} inline needs title="needs a template" action=${html`<${GoTo} href="#/catalog/characters">characters<//>`}>Give
+          a character a template, or any animation, in characters.<//>`
       : html`<div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label="coverage">
           <div class="cat-r head" role="row" style=${grid}>
             <span role="columnheader">character</span>
@@ -94,7 +95,9 @@ export function CoverageTab({ data, matrix, open, onGo }) {
             </div>`;
           })}
         </div></div>
-        ${rows.length === 0 && html`<p class="hint">No character matches these filters.</p>`}
+        ${rows.length === 0 && html`<${NoMatch} inline title="no character matches these filters"
+          clear=${`clear filters, show all ${matrix.rows.length}`}
+          onClear=${() => { setRole("all"); setMustOnly(false); setHideDone(false); }}>The role and the switches above hide every row.<//>`}
         <div class="cat-legend">
           ${STATUSES.map((s) => html`<${StatusTag} key=${s.id} status=${s.id} />`)}
           <span class="grow"></span>

@@ -10,7 +10,8 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
-import { IconStepBack, IconStepForward } from "../icons.js";
+import { IconFilm, IconStepBack, IconStepForward } from "../icons.js";
+import { EmptySlot, EmptyState, Loading } from "../empty.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
@@ -364,7 +365,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
             <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size="md" /></button>
           </div>
         </div>`
-      : html`<div class="checker"><span class="placeholder">set the knobs to see the animation</span></div>`}
+      : html`<${EmptySlot} className="stage-slot" icon=${IconFilm}>set the knobs to see the animation<//>`}
     <${SheetStrip} v=${v} count=${sheet.count} base=${base} repeats=${repeats}
       now=${order.length ? order[Math.min(position, order.length - 1)] : -1}
       onToggle=${toggle} onCount=${setCount} seam=${showSeam ? seam : null} />
@@ -440,14 +441,12 @@ export function SheetAnimations({ version, onSaved, onPack }) {
     return () => { live = false; };
   }, [version]);
 
-  if (!sheet) return html`<div class="checker"><span class="placeholder">reading the sheet…</span></div>`;
+  if (!sheet) return html`<${Loading} slot className="stage-slot">reading the sheet…<//>`;
   if (!sheet.sheet) {
-    return html`<div class="anim-empty" role="note">
-      <b>animations are made on a sheet</b>
-      <span>This set has no saved sheet yet. Save the sheet first; every animation then plays the
-        sheet's own frames, trimmed and snapped the way the game gets them.</span>
-      ${onPack && html`<button class="btn filled" onClick=${onPack}>back to the sheet</button>`}
-    </div>`;
+    return html`<${EmptyState} needs title="animations are made on a sheet"
+      action=${onPack && html`<button type="button" class="btn filled" onClick=${onPack}>back to the sheet</button>`}>This set has
+      no saved sheet yet. Save the sheet first; every animation then plays the sheet's own frames, trimmed and snapped the way
+      the game gets them.<//>`;
   }
 
   const names = sheet.animations.map((a) => a.name);

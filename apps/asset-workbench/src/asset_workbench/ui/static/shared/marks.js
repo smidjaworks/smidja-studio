@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import { MenuButton, Segmented, TextField } from "../ui/components.js";
 import { IconArrowRight, IconCheck, IconChevronDown, IconImage, IconStar, IconX } from "../ui/icons.js";
 import { Chip, TagChip } from "../ui/chip.js";
-import { EmptyState } from "../ui/empty.js";
+import { NoMatch as Hidden } from "../ui/empty.js";
 
 export const MAX_TAGS = 12;
 
@@ -127,9 +127,8 @@ export function NoMatch({ filter, total, onClear, narrowing = false }) {
     : filter.text.trim()
     ? `nothing matches “${filter.text.trim()}”`
     : "nothing matches the search and picks above";
-  return html`<${EmptyState} className="no-match" icon=${starred ? IconStar : IconImage}
-    title=${starred ? "nothing starred yet" : "no image matches"}
-    action=${html`<button type="button" class="btn tonal" onClick=${onClear}>clear filters, show all ${total}</button>`}>${starred
+  return html`<${Hidden} icon=${starred ? IconStar : IconImage} title=${starred ? "nothing starred yet" : "no image matches"}
+    clear=${`clear filters, show all ${total}`} onClear=${onClear}>${starred
       ? "Press the star on an image, or s in the viewer, to find your favorites here."
       : tagged}<//>`;
 }

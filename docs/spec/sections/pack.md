@@ -66,3 +66,6 @@ with none goes); the answer's `changed` names them and the banner asks to check 
 - Game-asset board 2 (anchors, game export) is built; board 1 (character size) too.
 - Boards 3 (palette, style, pixel art) and 4 (tiles, scene, expressions, 9-slice) are designed and
   unbuilt; see [catalog](catalog.md).
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): before there is a sheet the preview is an `EmptySlot` (*the sheet shows here*,
+  the grid icon) at the checker's size.

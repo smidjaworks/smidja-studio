@@ -12,7 +12,8 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
 import { Check, ColorBox, NumberField, Segmented, Select, Slider, TextField } from "../../components.js";
-import { IconChevronDown, IconChevronRight, IconContrast, IconCrosshair, IconDiamond, IconGrid, IconRect, IconRectDashed, IconX } from "../../icons.js";
+import { IconAnchor, IconChevronDown, IconChevronRight, IconContrast, IconCrosshair, IconDiamond, IconGrid, IconRect, IconRectDashed, IconX } from "../../icons.js";
+import { EmptyState, Loading } from "../../empty.js";
 import { Pills } from "./pills.js";
 import { MODES } from "./select.js";
 import { SHAPES, boundsOf, countOf, entryOf, isConvex, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
@@ -419,7 +420,8 @@ function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCou
               ${x(`remove ${name} from the set`, () => act.drop(name))}
             </div>`;
       })}
-      ${count === 0 && names.length === 0 && html`<p class="panel-hint">no marks on this frame. Click the canvas with a place chosen, or use + add.</p>`}
+      ${count === 0 && names.length === 0 && html`<${EmptyState} inline icon=${IconAnchor} title="no marks on this frame">Click the
+        canvas with a place chosen, or use + add.<//>`}
     </div>
     ${naming && html`<${PointAdder} taken=${names} onAdd=${(name) => { act.addName(name); setNaming(false); }} />`}
     <div class="mark-rule"></div>
@@ -472,7 +474,7 @@ function HistorySection({ frame, onJump, open, onToggle }) {
               <span class="dot"></span>${op.label}
             </button>`
           )
-        : html`<p class="panel-hint">loading…</p>`}
+        : html`<${Loading} inline>reading the steps…<//>`}
     </div>
   <//>`;
 }

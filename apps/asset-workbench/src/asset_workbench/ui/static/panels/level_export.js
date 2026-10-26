@@ -15,7 +15,7 @@ import * as api from "../lib/api.js";
 import { useAction } from "../ui/action.js";
 import { Segmented, Switch } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { Loading } from "../ui/empty.js";
+import { EmptyState, Loading } from "../ui/empty.js";
 import { conflictChoices } from "../shared/exportdialog.js";
 import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { errorText } from "../lib/i18n.js";
@@ -77,7 +77,8 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }) {
           <span class="hint">${plan ? `${plural(plan.rows.length, "file")} · ${plan.counts.new} new · ${plan.counts.update} to update · ` +
             `${plan.counts.unchanged} unchanged · ${changed} changed in Godot` : ""}</span></div>
         ${plan === null
-          ? (problem ? html`<p class="hint">Nothing to show until the folder is a Godot game.</p>` : html`<${Loading} inline>reading the level…<//>`)
+          ? (problem ? html`<${EmptyState} inline needs title="needs a Godot game folder">Choose the folder that holds
+              project.godot.<//>` : html`<${Loading} inline>reading the level…<//>`)
           : html`<div class="game-table-wrap"><table class="game-table" aria-label="files to write">
               <thead><tr><th>file</th><th>size</th><th>state</th></tr></thead>
               <tbody>${plan.rows.map((row) => html`<tr key=${row.path}>

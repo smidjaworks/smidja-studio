@@ -55,7 +55,7 @@ export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, s
       title=${playing ? "pause" : "play"} onClick=${() => setPlaying(!playing)}>
       ${picks.length
         ? html`<img draggable="false" alt="the picks played as a loop" src=${api.pick.thumbUrl(picks[at], 240, revision)} />`
-        : html`<span class="picks-empty"></span>`}
+        : html`<span class="picks-empty empty-slot"><${IconPlay} size="lg" /></span>`}
       <span class="picks-play-label">${playing ? html`<${IconPause} size="sm" />` : html`<${IconPlay} size="sm" />`} ${FPS} fps</span>
     </button>
     <div class="picks-save">

@@ -118,7 +118,7 @@ export function GapsTab({ data, matrix, open }) {
         onClick=${() => setFolded(allFolded ? new Set() : new Set(groups.map((g) => g.key)))}>${allFolded ? "expand all" : "collapse all"}</button>
       <button type="button" class="btn filled" onClick=${() => setExporting(true)}>export hand-off…</button>
     <//>
-    ${listing === null ? html`<${Loading}>reading…<//>`
+    ${listing === null ? html`<${Loading}>reading the gaps…<//>`
       : groups.length === 0
       ? html`<${EmptyState} icon=${nothing ? IconChecklist : IconCheck} title=${nothing ? "nothing to track yet" : "nothing is missing"}>${nothing
           ? "Add characters, backgrounds or assets and what they need shows up here."
@@ -183,7 +183,8 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
             <${SelectBox} label="export scope" value=${scope} options=${scopeOptions(data)} onChange=${(e) => setScope(e.currentTarget.value)} /><//>
         </div>
         <${Field} label="preview">
-          <pre class="cat-preview" aria-label="preview">${preview === null ? "reading…" : preview}</pre><//>
+          ${preview === null ? html`<${Loading} slot className="cat-preview">reading the preview…<//>`
+            : html`<pre class="cat-preview" aria-label="preview">${preview}</pre>`}<//>
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn tonal" disabled=${!preview} onClick=${copy}>copy</button>

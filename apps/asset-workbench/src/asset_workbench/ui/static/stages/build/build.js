@@ -377,7 +377,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
     ]
     : []);
 
-  if (state === null) return html`<${Loading} />`;
+  if (state === null) return html`<${Loading}>reading the frame sets…<//>`;
   const taken = new Set(state.sets.map((s) => s.name));
   const sheet = importing && html`<${ImportSheet} source=${importing} sets=${taken}
     onClose=${() => setImporting(null)}
@@ -435,7 +435,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
             standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`
-        : html`<${Loading} />`}
+        : html`<${Loading}>reading the set…<//>`}
     </div>
     ${sheet}
     ${removing && html`<${RemoveSheet} sets=${[{ name: removing }]} onClose=${() => setRemoving(null)}

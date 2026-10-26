@@ -13,7 +13,8 @@ import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { useAnswer } from "../lib/hooks.js";
 import { plural } from "../lib/format.js";
-import { EmptyState, Loading } from "../ui/empty.js";
+import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
+import { IconBookmark, IconFolder, IconLibrary } from "../ui/icons.js";
 import { ImageTile } from "./imagetile.js";
 import { Thumb } from "./thumb.js";
 
@@ -61,9 +62,10 @@ export function CopyFromGame({ kind, onCopied, onClose }) {
     <${DialogHeader} title=${`copy from another game`} step=${kind} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body copy-body">
       ${games === null
-        ? html`<${Loading} inline />`
+        ? html`<${Loading} inline>reading the games…<//>`
         : games.length === 0
-        ? html`<${EmptyState} inline>There is no other game to copy from.<//>`
+        ? html`<${EmptyState} inline icon=${IconFolder} title="no other game">Open or make another game, and its ${kind} can be
+            copied here.<//>`
         : html`
           <div class="copy-tools">
             <${SelectBox} label="game" value=${game} options=${games.map((g) => ({ value: g.id, label: g.label }))}
@@ -72,9 +74,13 @@ export function CopyFromGame({ kind, onCopied, onClose }) {
               onInput=${(e) => setQuery(e.currentTarget.value)} />
           </div>
           ${found === null
-            ? html`<${Loading} inline />`
+            ? html`<${Loading} inline>reading its ${kind}…<//>`
             : entries.length === 0
-            ? html`<${EmptyState} inline>Nothing ${query.trim() ? "matches" : "saved there yet"}.<//>`
+            ? (query.trim()
+              ? html`<${NoMatch} inline title=${`nothing matches “${query.trim()}”`} onClear=${() => setQuery("")}>The search hides
+                  everything saved there.<//>`
+              : html`<${EmptyState} inline icon=${kind === "library" ? IconLibrary : IconBookmark} title="nothing saved there yet">Its
+                  ${kind} show here once that game keeps some.<//>`)
             : kind === "library"
             ? html`<div class="pkr-grid copy-grid">
                 ${entries.map((e) => html`<${ImageTile} pick key=${e.id} on=${chosen.has(e.id)}

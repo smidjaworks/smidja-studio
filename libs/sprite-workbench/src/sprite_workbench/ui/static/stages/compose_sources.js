@@ -8,6 +8,8 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
+import { EmptyState } from "../empty.js";
+import { IconFilm } from "../icons.js";
 import * as api from "../api.js";
 import { Select, Tabs } from "../components.js";
 import { FrameStrip } from "./compose_strip.js";
@@ -67,7 +69,8 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
     <${Tabs} label="where the pictures come from" className="cs-tabs" value=${tab} tabs=${TABS.filter(([key]) => key !== "gallery" || Gallery)} onChange=${setTab} />
 
     ${tab === "sheets" && html`<div class="cs-anims" role="listbox" aria-label="sheet animations">
-      ${animations.length === 0 ? html`<p class="note">No saved sheet has an animation yet. Make one on a set's sheet, and it will be here.</p>` : null}
+      ${animations.length === 0 ? html`<${EmptyState} inline icon=${IconFilm} title="no sheet animations yet">Make one on a set's sheet, and it
+        will be here.<//>` : null}
       ${owners.map((owner) => html`<div key=${owner} class="cs-group" role="group" aria-label=${owner || sheet}>
         <span class="cs-owner">${owner || sheet}</span>
         ${animations.filter((s) => s.sheet === owner).map((s) => html`<button key=${s.name} type="button" role="option"
@@ -82,7 +85,8 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
     ${tab === "gallery" && Gallery && html`<${Gallery} picked=${new Set(pictures.map((p) => p.key))} onToggle=${toggle} />`}
 
     ${tab === "sets" && html`<div class="cs-sets">
-      ${sets.length === 0 ? html`<p class="note">There is no other frame set. Make or import one, and it will be here.</p>` : null}
+      ${sets.length === 0 ? html`<${EmptyState} inline icon=${IconFilm} title="no other frame set">Make or import one, and it will be
+        here.<//>` : null}
       ${sets.map((s) => html`<button key=${s.name} type="button" class=${"cs-tile" + (s.name === chosen ? " on" : "")}
           aria-pressed=${s.name === chosen} onClick=${() => { setChosen(s.name); setRange(null); }}>
         <img src=${api.compose.layerUrl(s.name, 0)} alt="" loading="lazy" draggable="false" />

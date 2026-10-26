@@ -9,7 +9,8 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { bytesText, clamp } from "../lib/format.js";
 import { NumberField } from "../ui/components.js";
-import { IconArrowRight, IconPause, IconPlay } from "../ui/icons.js";
+import { IconArrowRight, IconChecklist, IconPause, IconPlay } from "../ui/icons.js";
+import { EmptyState } from "../ui/empty.js";
 import { History } from "./history.js";
 import * as api from "../lib/api.js";
 import { closeOnSelf, FrameStrip, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
@@ -87,7 +88,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
           empty="Not made from another set, and nothing has been made from it yet." />`}
         <section class="lbx-block"><div class="lbx-label">used by</div>
           ${set.used_by.length === 0
-            ? html`<div class="hint">No catalog entry links to this set.</div>`
+            ? html`<${EmptyState} inline icon=${IconChecklist} title="nothing links to this set">A catalog slot that links it shows here.<//>`
             : html`<ul class="fs-used">${set.used_by.map((u) => html`<li key=${u}>${u}</li>`)}</ul>`}</section>
   <//>`;
 }

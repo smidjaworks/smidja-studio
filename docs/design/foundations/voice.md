@@ -43,7 +43,9 @@ A dialog's foot is cancel then the yes, the yes last. Cancel is "cancel", or
 - **An error** says what was tried and what happened, then what to check:
   "could not reach ComfyUI at 127.0.0.1:8188: connection refused. Is it running?"
 - **An empty state** says what will be here and how to start: a title, one line,
-  one action.
+  one action. One that needs something first names it (*needs a pipeline that takes a picture*)
+  and its action goes there. **Loading** says what it reads: *reading the sheet…*, never a bare
+  *loading…*.
 - **A hint** is one line under what it explains, `--text-tertiary`.
 
 ## Numbers

@@ -90,3 +90,7 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the head is a `PageHead` (two lines), the empty states
   `EmptyState`, the drawer the shared `Drawer` floating on a light scrim (3B; docked A and actions in
   the head C not picked), the viewer's facts a `Facts` list.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): the search and filter hiding every set is a `NoMatch` with *clear filters, show
+  all N*; *used by* with nothing is *nothing links to this set* (here and in the viewer); the place
+  waits with *reading the frame sets…*.

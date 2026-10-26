@@ -56,7 +56,7 @@ export function TagRules({ data, act }) {
   return html`<${EditableList} title="auto-tag rules" hint="a render kept to the library gets the tag of every rule it matches" add="rule"
     items=${rules} Form=${RuleForm} formProps=${{ act }}
     actions=${rules.length > 0 && html`<button type="button" class="btn tonal" onClick=${run}>run on the library</button>`}
-    empty="No rules yet: “prompt contains fox → fox”, “kind is clip → clip”, “size over 1024 → hires”."
+    empty="“prompt contains fox → fox”, “kind is clip → clip”, “size over 1024 → hires”."
     line=${(r) => html`${sentence(r)} <span class="hint">→ tag</span> <b>${r.tag}</b>`}>
     ${note && html`<p class="hint" role="status">${note}</p>`}
   <//>`;

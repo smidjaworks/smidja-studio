@@ -131,8 +131,10 @@ right).
 | `Check(props)` (`ui/components.js`)         | `.check-row`                                                                    | a visible native tick box for choosing rows                                                                                        |
 | `ImageTile(props)` (`shared/imagetile.js`)  | `.gallery-tile`, `.rtile`                                                       | one thumbnail card (card or `compact`); an action is drawn only when its handler is passed                                         |
 | `Media(props)` (`shared/media.js`)          | `.lbx-img`, `.cmp-img`, `.lbx-audio`                                            | a picture, clip or track at size, for the lightbox and compare                                                                     |
-| `EmptyState(props)` (`ui/empty.js`)         | `.empty-state`, `.empty-glyph`, `.empty-inline`, `.empty-title`                 | a page's empty state, centred with the place's icon in a dashed square, title, line, one action; `inline` in a panel, left-aligned |
-| `Loading(props)` (`ui/empty.js`)            | `.loading`, `.loading-line`                                                     | the line while a list is read, centred on a page, left-aligned inline                                                              |
+| `EmptyState(props)` (`ui/empty.js`)         | `.empty-state`, `.empty-glyph`, `.empty-inline`, `.empty-icon`, `.needs`        | a page's empty state, centred with the place's icon in a dashed square; `inline` a section's, icon at left; `needs` tinted warn    |
+| `Loading(props)` (`ui/empty.js`)            | `.loading`, `.loading-line`, `.loading-slot`, `.load-ring`                      | a ring and what is read, after 250 ms: centred on a page, left-aligned inline, or in a slot's box                                  |
+| `EmptySlot(props)` (`ui/empty.js`)          | `.empty-slot`, `.small`                                                         | a dashed box at its picture's size, the icon of what goes in and a word                                                            |
+| `NoMatch(props)` (`ui/empty.js`)            | `.no-match` on an `EmptyState`                                                  | a search or filters hide everything: what hid it, and the way back                                                                 |
 | `PageHead(props)` (`ui/page_head.js`)       | `.page-head`, `.page-head-top`, `.page-head-tools`                              | a place's or catalog page's head on two lines: title, count, hint; then its tools (34px in the catalog)                            |
 | `Facts(props)` (`ui/facts.js`)              | `.facts`, `.fact` (`.wide`)                                                     | facts about one thing: a small upper-case grey term above its value, in columns                                                    |
 | `Drawer(props)` (`ui/drawer.js`)            | `.cat-drawer`, `.drawer-title`, `.drawer-scrim`                                 | the side drawer; with `scrim` it slides in over a lightly dimmed page that still takes clicks                                      |
@@ -357,7 +359,6 @@ and `--id-0`..`--id-5`, the six identity colours of the round marks. The other f
 
 | class          | what it is                                                              |
 | -------------- | ----------------------------------------------------------------------- |
-| `.empty`       | sprite-workbench's inline empty message inside a stage                  |
 | `.empty-state` | a page's empty state (`EmptyState`), centred; `.empty-inline` a panel's |
 | `.hint`        | a faint helper line (shortcuts, guidance)                               |
 | `.placeholder` | the muted variant of a `.path` or `.checker` awaiting input             |

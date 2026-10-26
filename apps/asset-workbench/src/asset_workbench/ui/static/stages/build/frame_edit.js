@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { EmptyState, GoTo } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Check, NumberField, Segmented, SelectBox, Switch, TextField } from "../../ui/components.js";
 import { Chip } from "../../ui/chip.js";
@@ -89,8 +90,9 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
       </div>
       <div class="fedit-form">
         ${workflows && !workflows.length
-          ? html`<p class="hint">No image pipeline here takes a picture. Import an edit workflow (one with a
-              Load Image node, like Qwen-Image edit) on the generate step first.</p>`
+          ? html`<${EmptyState} inline needs title="needs a pipeline that takes a picture"
+              action=${html`<${GoTo} href="#/game?tab=pipelines">pipelines<//>`}>Import an edit workflow, one with a Load Image
+              node, like Qwen-Image edit.<//>`
           : html`<${SelectBox} label="pipeline" value=${workflow}
               options=${(workflows || []).map((w) => ({ value: w.ref, label: pipelineLabel(w), detail: `image · ${plural(w.needs.length, "picture")}` }))}
               onChange=${(e) => setWorkflow(e.currentTarget.value)} />`}

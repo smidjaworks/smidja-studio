@@ -16,7 +16,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { IconLevel, IconPlus } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
-import { EmptyState, Loading } from "../ui/empty.js";
+import { EmptySlot, EmptyState, Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { ItemMenu } from "../shared/item_menu.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
@@ -29,7 +29,7 @@ function Stack({ layers }) {
   const drawn = layers.filter((l) => l.drawn && l.image);
   if (drawn.length === 0) {
     const missing = layers.filter((l) => l.status === "missing").length;
-    return html`<div class="lv-card-pic empty"><span>${layers.length === 0 ? "no layers yet" : `${plural(missing, "layer")} to draw`}</span></div>`;
+    return html`<${EmptySlot} className="lv-card-pic" icon=${IconLevel}>${layers.length === 0 ? "no layers yet" : `${plural(missing, "layer")} to draw`}<//>`;
   }
   return html`<div class="lv-card-pic">
     ${drawn.map((l) => html`<span key=${l.name} class="lv-card-layer" style=${`background-image:url("${l.image}")`}></span>`)}
@@ -118,7 +118,7 @@ export function LevelsPlace({ version, onChanged }) {
     <//>
     <div class="stage-body">
       ${data === null
-        ? html`<${Loading} />`
+        ? html`<${Loading}>reading the levels…<//>`
         : cards.length === 0
         ? html`<${EmptyState} icon=${IconLevel} title="no levels yet"
             action=${html`<button type="button" class="btn filled" onClick=${() => setMaking(true)}>make a level</button>`}>A level is

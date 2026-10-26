@@ -344,7 +344,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
     <div class="lib-split">
     <div class="stage-body">
       ${pages.entries === null || facets === null
-        ? html`<${Loading} />`
+        ? html`<${Loading}>reading the library…<//>`
         : counts.total === 0
         ? html`<${EmptyState} icon=${IconLibrary} title="nothing saved yet">Keep images in the gallery and press
             save kept; they land here, in this game's library.<//>`

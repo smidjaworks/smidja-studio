@@ -26,6 +26,7 @@ COPIES = {
     "ui/banner.js": "banner.js",
     "lib/html.js": "html.js",
     "lib/i18n.js": "i18n.js",
+    "ui/empty.js": "empty.js",
 }
 
 # helpers both format.js files have, which must read the same in each

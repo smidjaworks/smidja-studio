@@ -52,15 +52,22 @@ PATTERNS = {
         "app:shared/viewer_shell.js",
         "app:shared/lightbox.js",  # "these images are no longer in memory", no viewer to frame
     }),
-    "an empty state (EmptyState)": (r'class="(no-match|cat-empty|rail-empty|log-empty)', set()),
-    "a loading line (Loading)": (r'<(div|p|span) class="[^"]*">(loading|reading)[^<]*…</', {
-        "app:stages/catalog/link_field.js",  # a thumbnail's stand-in inside the field, not a list's
-        # sprite-workbench sits below ui/empty.js and has no Loading
-        "sprite:stages/compose.js",
-        "sprite:stages/animate.js",
-        "sprite:stages/edit/index.js",
-        "sprite:stages/edit/panel.js",
-    }),
+    # board 3 of the UI consistency canvas (2026-10-26): every empty and loading look is ui/empty.js's
+    "an empty state, slot or no-match of its own (ui/empty.js)": (
+        r'class="[^"]*(empty|empty-state|empty-inline|empty-slot|empty-glyph|no-match|placeholder|cat-empty|rail-empty|log-empty'
+        r'|bd-empty|lv-empty|hist-empty|anim-empty|pick-detail-empty)', {
+            "app:ui/empty.js",
+            "sprite:empty.js",
+            "app:shared/pickdetail.js",  # the pane's own `empty` state around an EmptySlot
+            "sprite:stages/pick_tray.js",  # the loop's box before any pick sits inside a button: a span, not a div
+        }),
+    "an empty sentence as a hint line (EmptyState inline)": (
+        r'<(p|div|span) class="[^"]*hint[^"]*">\s*(No |Nothing |nothing |None |no \w+ yet)', {
+            "app:panels/board_kinds.js",  # a colours thing with none: its value, not a section
+        }),
+    "an empty sentence of its own (EmptyState: a title, then the line)": (
+        r'["`>](No|Nothing) [a-z ]{0,30}yet[:.]', set()),
+    "a loading line (Loading)": (r'<(div|p|span)[^>]*>\s*(loading|reading|measuring|looking)[^<]*…\s*</', set()),
     "a page head (PageHead)": (r'class="(cat-toolbar|plib-head|pdetail-head)', set()),
     "a side drawer (Drawer)": (r'class="(lib-drawer|plib)"', set()),
     "a facts list (Facts)": (r'<dl', {"app:ui/facts.js", "app:stages/pipeline.js"}),  # pipeline: its shape card

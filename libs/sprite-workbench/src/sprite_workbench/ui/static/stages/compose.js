@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import { IconStepBack, IconStepForward } from "../icons.js";
+import { EmptyState, Loading } from "../empty.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { useDebounced, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
@@ -236,14 +237,12 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     }
   };
 
-  if (!data) return html`<div class="stage"><div class="empty">loading…</div></div>`;
+  if (!data) return html`<div class="stage"><${Loading}>reading the set…<//></div>`;
   if (!data.sheet) {
-    return html`<div class="stage compose"><div class="anim-empty" role="note">
-      <b>compose is made on a sheet</b>
-      <span>This set has no saved sheet yet. Save the sheet first; the layers then ride one of its
-        animations, with its frames and timing as the game gets them.</span>
-      ${onStep && html`<button class="btn filled" onClick=${() => onStep("pack")}>back to the sheet</button>`}
-    </div></div>`;
+    return html`<div class="stage compose"><${EmptyState} needs title="a scene is made on a sheet"
+      action=${onStep && html`<button type="button" class="btn filled" onClick=${() => onStep("pack")}>back to the sheet</button>`}>This
+      set has no saved sheet yet. Save the sheet first; the layers then ride one of its animations, with its frames and timing as
+      the game gets them.<//></div>`;
   }
   const notes = [...(layout ? layout.notes : []), ...(plan ? plan.animate.notes : [])];
   const set = (name, value) => setKnob(name, value);

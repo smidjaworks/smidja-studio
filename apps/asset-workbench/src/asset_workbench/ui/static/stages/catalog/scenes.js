@@ -8,7 +8,8 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { SelectBox, TextField } from "../../ui/components.js";
-import { IconPlus, IconTrash } from "../../ui/icons.js";
+import { IconAudio, IconPlus, IconTrash } from "../../ui/icons.js";
+import { EmptySlot, EmptyState } from "../../ui/empty.js";
 import { Drawer } from "../../ui/drawer.js";
 import { Avatar, StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
@@ -77,7 +78,7 @@ function SceneDrawer({ data, scene, character, act, onClose }) {
     <//>
     <${Field} label="sound cues" hint="written by compose's save; the file is the truth">
       ${scene.cues.length === 0
-        ? html`<p class="hint">No sounds yet. Add them on compose's sound row and save it into this scene.</p>`
+        ? html`<${EmptyState} inline icon=${IconAudio} title="no sounds yet">Add them on compose's sound row and save it into this scene.<//>`
         : html`<div class="cat-cues" role="table" aria-label="sound cues">
             <div class="cat-cue head" role="row"><span role="columnheader">at</span><span role="columnheader">frame</span>
               <span role="columnheader">track</span><span role="columnheader">gain</span></div>
@@ -104,7 +105,8 @@ export function ScenesView({ data, character, act }) {
       const meta = statusMeta(scene.status);
       const file = scene.source && scene.source.kind === "library" && scene.source.ok !== false ? byId.get(scene.source.ref) : null;
       return html`<button type="button" key=${scene.id} class=${"cat-scene-card " + meta.cls} onClick=${() => setOpen(scene.id)}>
-        <span class="cat-sheet-pic checker">${file ? html`<img class="px" src=${api.library.imageUrl(file.id)} alt=${scene.name} />` : html`<span class="hint">no file</span>`}</span>
+        ${file ? html`<span class="cat-sheet-pic checker"><img class="px" src=${api.library.imageUrl(file.id)} alt=${scene.name} /></span>`
+          : html`<${EmptySlot} className="cat-sheet-pic">no picture<//>`}
         <span class="grow cat-scene-facts">
           <span class="cat-row"><b class="grow">${scene.name}</b><${StatusTag} status=${scene.status} /></span>
           <span class="cat-chips">${scene.layers.map((l, i) => html`<span key=${i} class="badge">${l.label || "slot"}</span>`)}

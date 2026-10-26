@@ -206,3 +206,7 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
 - 2026-10-26: the four kinds became one registry (`board_kinds.js`, `@kind`), so a new kind (vary's
   drafts, a character card) is one entry rather than a branch in every file. Nothing the person
   sees changed, nor did `board.json` or the schema.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): the empty board is the shared `EmptyState` (its icon, the question, the two
+  lines, the adds), no dashed box of its own; it waits with *reading the boards…* and *reading the
+  board…*.

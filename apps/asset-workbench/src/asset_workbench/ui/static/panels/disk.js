@@ -66,7 +66,7 @@ export function DiskTab({ game, version, onChanged }) {
     </div>
     <div>
       ${data === null
-        ? html`<${Loading} />`
+        ? html`<${Loading}>measuring the folders…<//>`
         : projects.length === 0
         ? html`<${EmptyState} icon=${IconDisk} title="nothing on disk yet">The game's frames, picks, cutouts and sheets
             show here with the room they take.<//>`
@@ -80,9 +80,11 @@ export function DiskTab({ game, version, onChanged }) {
               ${projects.map((p) => html`<${ProjectRows} key=${p.id} project=${p} onPrune=${() => setPruning({ project: p.path })} />`)}
             </tbody>
           </table>
-          <p class="hint disk-note">${free > 0
-            ? `Up to ${bytesText(free)} can be made again. Sets other sets were made from are listed, never ticked for you.`
-            : "Nothing here can be made again."}</p>`}
+          ${free > 0
+            ? html`<p class="hint disk-note">Up to ${bytesText(free)} can be made again. Sets other sets were made from are listed,
+                never ticked for you.</p>`
+            : html`<${EmptyState} inline icon=${IconDisk} title="nothing to make again">Every folder here is a source; pruning
+                would lose work.<//>`}`}
     </div>
     ${pruning && html`<${PruneSheet} project=${pruning.project} onClose=${() => setPruning(null)} onDone=${done} />`}
   </div>`;

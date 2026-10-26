@@ -12,7 +12,7 @@ import { plural } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented, SelectBox } from "../ui/components.js";
-import { IconImage, IconPlus } from "../ui/icons.js";
+import { IconComfy, IconImage, IconPlus } from "../ui/icons.js";
 import { FolderField, useFolder } from "./folder_browser.js";
 import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf } from "./pipeline_kind.js";
 import { RemoveDialog } from "./remove_dialog.js";
@@ -130,7 +130,7 @@ export function PipelinesTab({ current, onCleared, onChanged }) {
       })
       .catch((error) => showBanner.error(error));
 
-  if (workflows === null) return html`<${Loading} />`;
+  if (workflows === null) return html`<${Loading}>reading the pipelines…<//>`;
   const kindCounts = Object.keys(KINDS)
     .map((k) => [k, workflows.filter((w) => kindOf(w.type) === k).length])
     .filter(([, n]) => n > 0);
@@ -157,7 +157,8 @@ export function PipelinesTab({ current, onCleared, onChanged }) {
       <${FolderField} folder=${folder} open fileIcon=${IconImage} onFile=${importFile} empty="no subfolders or workflows here" />
     </div>`}
     ${rows.length === 0
-      ? html`<${EmptyState} inline>No ${only === "all" ? "" : only + " "}pipelines yet: import a ComfyUI workflow.<//>`
+      ? html`<${EmptyState} inline icon=${IconComfy} title=${`no ${only === "all" ? "" : only + " "}pipelines yet`}>Import a
+          ComfyUI workflow.<//>`
       : html`<table class="disk-table pipes-table" aria-label="pipelines">
           <thead><tr>
             <th scope="col">pipeline</th><th scope="col">kind</th><th scope="col">whose</th>

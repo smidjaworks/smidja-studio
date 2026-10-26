@@ -178,3 +178,7 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   F (one gallery, filtered by tab) and G (+ new tab menu, also in the line) built. B, C and E not
   picked. Compose keeps its set bar. The strip became the shared `TabStrip` when the board's boards
   took tabs too (2026-10-26). A generate tab is not renamed by hand: its pipeline names it.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): *own prompts* says *nothing yet* (paste a list on the left, one prompt a line),
+  the refine panel's kept lines *nothing kept yet*, and the pipelines table *no pipelines yet* with
+  the ComfyUI icon; *no pipeline chosen* stays as it was.

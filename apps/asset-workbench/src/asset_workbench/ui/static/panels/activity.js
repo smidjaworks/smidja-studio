@@ -17,7 +17,7 @@ import { clock, useLiveJob } from "../state/progress.js";
 import { ProgressBar } from "../shared/jobpanel.js";
 import {
   IconArrowRight, IconCheck, IconChevronDown, IconClock, IconExpand, IconFilm, IconFolder,
-  IconImage, IconLibrary, IconPencil, IconPin, IconStop, IconTrash, IconX,
+  IconActivity, IconImage, IconLibrary, IconPencil, IconPin, IconStop, IconTrash, IconX,
 } from "../ui/icons.js";
 import { Thumb, renderRef } from "../shared/thumb.js";
 import { Segmented } from "../ui/components.js";
@@ -311,11 +311,12 @@ export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
             <span>${f.label}</span>` }))} />`}
         ${live && html`<${LiveCard} job=${live} cancel=${cancel} />`}
         ${events.length === 0
-          ? html`<${EmptyState} inline className="rail-empty" title="nothing yet"
+          ? html`<${EmptyState} inline className="rail-empty" icon=${IconActivity} title="nothing yet"
               action=${html`<button class="rl-open" onClick=${() => onJump("prompts")}>start with prompts <${IconArrowRight} size="xs" /></button>`}>Write
               prompts, render a batch or keep an image and each step lands here, newest first.<//>`
           : html`<div class="rail-list">
-              ${shown.length === 0 && html`<${EmptyState} inline className="rail-empty">no ${FILTERS.find((f) => f.id === filter).label} yet<//>`}
+              ${shown.length === 0 && html`<${EmptyState} inline className="rail-empty" icon=${IconActivity}
+                title=${`no ${FILTERS.find((f) => f.id === filter).label} yet`} />`}
               ${groups.map((group) => html`<section key=${group.day}>
                 <div class="rl-day"><span>${group.day}</span><span class="rl-rule"></span></div>
                 ${group.events.map((event, i) => {

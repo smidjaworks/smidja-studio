@@ -219,3 +219,11 @@ templates, characters (and `from-images`), animations (and `assign`), scenes, ar
   the two-press inline confirm and the at-once delete of an unused item (6B above) are gone.
 - 2026-10-24, canvas 1A: that question is the shared `RemoveDialog` (`ConfirmButton` builds it; the
   button says *remove character*, *remove reference*, ...). An area removed here is a level gone too.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): characters, line-up, scene cues and the game export's empty lines are inline
+  `EmptyState`s with titles; coverage with no template is a needs note going to characters, its
+  filters hiding every row a `NoMatch`; assets' search a `NoMatch`; the reel's and the line-up's
+  missing cells, the sheets tab's *no sheet yet* line, a scene's *no picture* and a link field's
+  *nothing linked* are `EmptySlot`s; directions' missing pipelines are needs notes going to the
+  pipelines tab, and it says *looking at the open project…* as a `Loading`; gaps reads *reading the
+  gaps…* and its preview waits in a slot.

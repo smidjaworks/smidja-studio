@@ -48,7 +48,7 @@ def test_compose_rides_a_sheet_animation_and_adds_another_sheets_animation(workb
 def test_compose_without_a_sheet_sends_you_back_to_the_sheet(workbench, page, tmp_path):
     dot_set(workbench, tmp_path, [20, 40], "bare")
     open_stage(page, workbench, "compose")
-    note = page.get_by_role("note").filter(has_text="Compose is made on a sheet")
+    note = page.get_by_role("note").filter(has_text="a scene is made on a sheet")
     expect(note).to_be_visible()
     note.get_by_role("button", name="back to the sheet").click()
     expect(page.get_by_role("button", name=re.compile(r"^save sheet"))).to_be_visible()

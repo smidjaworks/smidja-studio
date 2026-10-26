@@ -8,7 +8,8 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox, TextField } from "../../ui/components.js";
-import { IconPlus, IconTrash, IconX } from "../../ui/icons.js";
+import { IconChecklist, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
+import { EmptyState } from "../../ui/empty.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { Avatar, Ring, ROLES } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
@@ -234,7 +235,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet }) {
     <div class="cat-list">
       <div class="cat-row"><h2>characters</h2><span class="grow"></span>
         <button type="button" class="btn tonal" onClick=${() => { setVariantOf(""); setChosen("new"); }}><${IconPlus} size="md" /> character</button></div>
-      ${order.length === 0 ? html`<p class="hint">No characters yet. Fill in the form and add the first.</p>` : html`<div class="panel">
+      ${order.length === 0 ? html`<${EmptyState} inline icon=${IconChecklist} title="no characters yet">Fill in the form and add the first.<//>` : html`<div class="panel">
         ${order.map((c) => html`<button type="button" key=${c.id} class=${"cat-item" + (c.id === chosen ? " on" : "") + (c.variant_of ? " variant" : "")}
           aria-pressed=${c.id === chosen} onClick=${() => { setVariantOf(""); setChosen(c.id); }}>
           <${Avatar} name=${c.name} src=${linkThumb(c.portrait, byId, 96)} starred=${!!(c.portrait && c.portrait.kind === "library" && byId.get(c.portrait.ref)?.starred)} />

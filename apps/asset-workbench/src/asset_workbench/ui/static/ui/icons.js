@@ -596,6 +596,13 @@ export function IconLast(props) {
   return html`<${Icon} ...${props}><path d="m7 18 6-6-6-6" /><path d="M17 6v12" /><//>`;
 }
 
+export function IconSearch(props) {
+  return html`<${Icon} ...${props}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m21 21-4.3-4.3" />
+  <//>`;
+}
+
 export function IconEye(props) {
   return html`<${Icon} ...${props}>
     <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />

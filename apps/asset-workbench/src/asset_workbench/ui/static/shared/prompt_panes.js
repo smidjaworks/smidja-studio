@@ -12,7 +12,7 @@ import { useBanner } from "../ui/banner.js";
 import { Chip, TagChip } from "../ui/chip.js";
 import { TextField } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { IconChevronDown, IconChevronRight, IconTrash } from "../ui/icons.js";
+import { IconChevronDown, IconChevronRight, IconText, IconTrash } from "../ui/icons.js";
 import {
   PromptDiff,
   PromptSearch,
@@ -26,7 +26,7 @@ import {
   usePromptVersions,
 } from "./prompt_parts.js";
 import { plural } from "../lib/format.js";
-import { Loading } from "../ui/empty.js";
+import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { PromptRow } from "./prompt_row.js";
 import { ItemMenu } from "./item_menu.js";
 import { RemoveDialog } from "./remove_dialog.js";
@@ -118,7 +118,7 @@ function VersionsDialog({ entry, onChanged, onClose }) {
   return html`<${Dialog} label="versions of a saved prompt" onClose=${onClose} size="medium">
     <${DialogHeader} title="versions" onClose=${onClose} />
     <div class="dialog-body">
-      ${!v.versions && html`<${Loading} inline />`}
+      ${!v.versions && html`<${Loading} inline>reading the versions…<//>`}
       ${v.versions && html`<div class="plib-versions">
         <div class="plib-timeline-box"><${VersionList} v=${v} /></div>
         <div class="plib-diff">
@@ -150,7 +150,8 @@ function ParentPicker({ entry, onPick, onClose }) {
       <${TextField} label="search saved prompts" value=${text} placeholder="search"
         onInput=${(e) => setText(e.currentTarget.value)} />
       <div class="plib-list">
-        ${options.length === 0 && html`<div class="hint">No saved prompt matches.</div>`}
+        ${options.length === 0 && html`<${NoMatch} inline title=${text.trim() ? `no saved prompt matches “${text.trim()}”` : "no saved prompt matches"}
+          onClear=${text.trim() ? () => setText("") : null}>${text.trim() ? "The search hides every saved prompt." : "There is no other saved prompt to file this under."}<//>`}
         ${options.map((option) => html`<button type="button" class="plib-pick" key=${option.id}
           onClick=${() => onPick(entry, option)}>${option.prompt}</button>`)}
       </div>
@@ -171,8 +172,8 @@ export function StylesPane({ styles, rules, hasPrompts, onSave, onAddToRules, on
       stays="It goes from the styles of every game; prompts it was added to keep their text."
       onConfirm=${() => onRemove(removing)} onClose=${() => setRemoving(null)} />`}
     <div class="plib-list">
-      ${styles.length === 0 && html`<div class="hint">No styles yet. Write the rules for the writer
-        (the part of every prompt that stays the same), name it below, and it is kept here for the game.</div>`}
+      ${styles.length === 0 && html`<${EmptyState} inline icon=${IconText} title="no styles yet">Write the rules for the writer
+        (the part of every prompt that stays the same), name it below, and it is kept here for the game.<//>`}
       ${styles.map((style) => html`<div class="plib-item" key=${style.id}>
         <div class="plib-meta"><b class="plib-name">${style.name}</b><span class="grow"></span>
           <button type="button" class="icon-btn" aria-label=${"remove the style " + style.name}

@@ -54,3 +54,6 @@ differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watcha
 ## Decisions and open
 - Declutter redesign: option C (leaner view plus the picks tray) was picked and merged.
 - Frame-pick methods work (a separate branch) must rebase onto it.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): a folder with no frames is the shared `EmptyState` (film icon, what pick reads,
+  how to fill it); the picks tray's loop box before any pick is a dashed slot with the play icon.

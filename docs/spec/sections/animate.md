@@ -69,3 +69,7 @@ too), `animate/save` (`{name, previous, knobs}`), `animate/remove` (`{name}`),
   [catalog](catalog.md)). Open: exporting every animation of a sheet, not only the slot's.
 - Attaching one sprite to another lives in [compose](compose.md); compose borrows the plan and
   encoder, and the timing knobs only when the sheet has no animation yet.
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): a set with no saved sheet is an `EmptyState needs` page (*animations are made on
+  a sheet*, *back to the sheet*); the preview before the knobs is an `EmptySlot`, and the sheet is
+  read in a `Loading` slot.

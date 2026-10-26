@@ -7,6 +7,7 @@
 // folds to one line and nothing is measured.
 
 import { html } from "../../html.js";
+import { Loading } from "../../empty.js";
 import { Check, HeightBars } from "../../components.js";
 
 export function SizeStrip({ measure, onMeasure, survey, active, onPick, guides, onGuides, canNormalise, busy, onNormalise, onReport }) {
@@ -25,7 +26,7 @@ export function SizeStrip({ measure, onMeasure, survey, active, onPick, guides, 
         <span class=${"size-chip" + (off ? " warn" : "")}>${off ? `${off} of ${survey.frames.length} off size` : "even"}</span>
         <div class="size-bars"><${HeightBars} frames=${survey.frames} median=${survey.median} flag=${survey.flag}
           active=${active} onPick=${onPick} height=${28} /></div>`
-      : html`<span class="hint">measuring…</span>`}
+      : html`<${Loading} inline>measuring the frames…<//>`}
     <span class="grow"></span>
     <${Check} label="guides" checked=${guides} onChange=${(e) => onGuides(e.currentTarget.checked)}
       title="draw the median, the foot line and this frame's box over the picture" />

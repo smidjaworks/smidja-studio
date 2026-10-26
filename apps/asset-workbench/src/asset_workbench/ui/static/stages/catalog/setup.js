@@ -92,7 +92,7 @@ function Templates({ data, act }) {
   const names = new Map(data.anim_types.map((a) => [a.id, a.name]));
   return html`<${EditableList} title="requirement templates" hint="a named set of animations, applied to a character, then adjusted" add="template"
     items=${data.templates} Form=${TemplateForm} formProps=${{ data, act }}
-    empty=${'No templates yet: "Basic Enemy = idle, walk, attack, hurt, death" saves choosing them for every enemy.'}
+    empty=${'"Basic Enemy = idle, walk, attack, hurt, death" saves choosing them for every enemy.'}
     line=${(t) => html`<b>${t.name}</b> <span class="hint">${t.anim_type_ids.map((id) => names.get(id)).filter(Boolean).join(", ") || "nothing yet"}</span>`} />`;
 }
 

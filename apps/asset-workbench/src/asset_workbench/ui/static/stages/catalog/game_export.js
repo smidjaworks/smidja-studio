@@ -20,7 +20,8 @@ import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { folderName, plural } from "../../lib/format.js";
-import { Loading } from "../../ui/empty.js";
+import { EmptyState, Loading } from "../../ui/empty.js";
+import { IconChecklist } from "../../ui/icons.js";
 
 const ENGINES = [["godot", "Godot"], ["unity", "Unity"], ["plain", "plain"]];
 const WHICH = [["approved", "approved"], ["review", "+ review"], ["all", "all"]];
@@ -105,8 +106,8 @@ export function GameExport({ onClose }) {
         ${plan === null
           ? html`<${Loading} inline>reading the catalog…<//>`
           : plan.rows.length === 0
-          ? html`<p class="hint">No animation links a frame set at this status yet. Link one in the coverage matrix, or choose
-              “+ review” or “all”.</p>`
+          ? html`<${EmptyState} inline icon=${IconChecklist} title="nothing at this status">Link a frame set to an animation in the
+              coverage matrix, or choose “+ review” or “all”.<//>`
           : html`<div class="game-table-wrap"><table class="game-table" aria-label="sheets to export">
               <thead><tr><th></th><th>id</th><th>files</th><th>size</th><th>state</th></tr></thead>
               <tbody>

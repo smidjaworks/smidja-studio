@@ -110,8 +110,8 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
       </div>
       <div>
         <div class="cap">variations ${kids.length > 0 && html`<span class="mono">${kids.length}</span>`}</div>
-        ${kids.length === 0 && html`<div class="hint">None filed under this prompt. Write variations of it on the
-          prompts step, or file another saved prompt here.</div>`}
+        ${kids.length === 0 && html`<${EmptyState} inline icon=${IconCopy} title="no variations">Write variations of it on the
+          prompts step, or file another saved prompt here.<//>`}
         <div class="pkids">
           ${kids.map((kid) => html`<${PromptRow} key=${kid.id} className="pitem" role=${null} render=${kid.render}
             title=${nameOf(kid)} text=${kid.prompt} onPick=${() => onPick(kid.id)} />`)}

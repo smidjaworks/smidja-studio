@@ -113,3 +113,7 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   may bring it back. A plan row's `child` counts inside the window, `file` in the whole set.
 - Gallery pictures are taken as already cut out. Not built from the canvas: live preview of a
   hovered picture, dragging rows to reorder, solo, dragging from the gallery tab (only files drop).
+- 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
+  (I2, S2, N2, L2): a set with no saved sheet is an `EmptyState needs` page (*a scene is made on a
+  sheet*, *back to the sheet*), the player with nothing to show an `EmptySlot`, and the set is read
+  with *reading the set…*.

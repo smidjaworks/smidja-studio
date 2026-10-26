@@ -25,7 +25,8 @@ import { keyOf, sourceOf } from "./sources.js";
 import { Thumb, thumbRef } from "./thumb.js";
 import { TileSize, tileClass, useTileSize } from "./tilesize.js";
 import { folderName, plural } from "../lib/format.js";
-import { Loading } from "../ui/empty.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+import { IconImage } from "../ui/icons.js";
 
 const NO_KEPT = new Set();
 const TABS = { renders: ["renders", "render"], library: ["library", "library"], frameset: ["frame sets", "frameset"], disk: ["from disk", null] };
@@ -227,8 +228,8 @@ export function PickerBody({
           onClick=${(e) => click(img, e)} onDblClick=${onUse ? () => onUse(img) : undefined} />`)}</div>`}
       <div class="pkr-main">
         <div class="pkr-scroll">
-          ${loading ? html`<${Loading} inline />`
-            : all.length === 0 ? html`<p class="hint">${empty[tab] || "nothing here yet"}</p>`
+          ${loading ? html`<${Loading} inline>reading the pictures…<//>`
+            : all.length === 0 ? html`<${EmptyState} inline icon=${IconImage} title=${empty[tab] || "nothing here yet"} />`
             : shown.length === 0 ? html`<${NoMatch} filter=${filter} total=${all.length} narrowing=${isScoped(scope)}
                 onClear=${() => { setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
             : groups.map((group) => html`<section key=${group.id}>

@@ -6,6 +6,8 @@
 
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
+import { EmptySlot } from "../empty.js";
+import { IconFilm } from "../icons.js";
 import * as api from "../api.js";
 import { fitScale, offsetOf } from "./compose_model.js";
 
@@ -30,7 +32,7 @@ export function ComposePlayer({
 }) {
   const box = useRef(null);
   const [live, setLive] = useState(null);
-  if (!layout) return html`<div class="checker"><span class="placeholder">nothing to show yet</span></div>`;
+  if (!layout) return html`<${EmptySlot} className="stage-slot" icon=${IconFilm}>nothing to show yet<//>`;
 
   const { size, origin } = layout.canvas;
   const scale = fitScale(size, MAX_W, MAX_H);
