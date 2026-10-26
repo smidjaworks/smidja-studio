@@ -1,10 +1,18 @@
 """Bring the real app up on a picked port with fake LLM and ComfyUI clients,
 so the whole stack is exercised over HTTP without any network or real backend."""
 
+import os
+
+# One native thread per worker, set before numpy loads: OpenBLAS and OpenMP otherwise open a
+# thread per logical CPU in every xdist worker (and Chrome inherits the same), which spikes the
+# whole machine to 100%. AW_TEST_THREADS=4 gives each worker more; a variable already set wins.
+for _pool in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+              "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_pool, os.environ.get("AW_TEST_THREADS", "1"))
+
 import base64
 import io
 import json
-import os
 import re
 import shutil
 import threading

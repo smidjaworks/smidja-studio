@@ -24,7 +24,7 @@ PNGs drawn in code, an mp4 encoded on the fly — so there are no fixture files 
 keep in step and no network access is needed. Each one tests the geometry or the
 maths directly, then runs the tool end to end and checks what landed on disk.
 
-asset-workbench's suite is large, so it runs on four workers (`uv run pytest -n 4`) and every
+asset-workbench's suite is large, so it runs on two workers (`uv run pytest -n 2`) and every
 test carries the marker of its area (`-m frames`, `-m "make or refine"`, `-m "not e2e"`).
 `python scripts/affected-tests.py --run`, from the repo root, runs only the projects and areas
 that the diff against `main` can break. The layout and markers are in

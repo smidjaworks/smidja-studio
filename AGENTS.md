@@ -93,7 +93,7 @@ site/                     the public project page: static HTML + CSS, no build
 - Test what a change touches, not everything: `python scripts/affected-tests.py --run`
   (stdlib only, from the repo root) maps the diff against `main` to the projects and
   asset-workbench areas it can break. By hand, asset-workbench is
-  `uv run pytest -n 4 -m frames` (areas: `catalog core export frames gallery llm make refine ui`;
+  `uv run pytest -n 2 -m frames` (areas: `catalog core export frames gallery llm make refine ui`;
   `-m "make or refine"` combines; `-m "not e2e"` skips the browser). Run the whole
   suite (`--all`) once, before fast-forwarding `main`. See `apps/asset-workbench/tests/README.md`.
 - A change to a section's behaviour updates its `docs/spec/sections/` file in the same commit.
