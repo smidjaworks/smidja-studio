@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 
+from sprite_workbench.web.errors import Exists, Invalid, Missing
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, SQLModel, col, select
@@ -51,7 +52,7 @@ TILE_COLLISIONS = ("solid", "one_way", "none")
 def _name(data: dict, what: str) -> str:
     name = " ".join(str(data.get("name") or "").split())
     if not name:
-        raise ValueError(f"a {what} needs a name")
+        raise Invalid("catalog.no_name", "a {what} needs a name", what=what)
     return name
 
 
@@ -65,7 +66,7 @@ def _named(self_get, model, data: dict) -> dict:
 
 def _one_of(value, allowed, what: str):
     if value not in allowed:
-        raise ValueError(f"{what} must be one of {', '.join(map(str, allowed))}")
+        raise Invalid("catalog.not_one_of", "{field} must be one of {allowed}", field=what, allowed=", ".join(map(str, allowed)))
     return value
 
 
@@ -73,7 +74,7 @@ def _entry_ref(value, what: str) -> str | None:
     """A library entry's id, or None when blank: what a slot's sheet and animation and a cue's track keep."""
     ref = str(value or "").strip()
     if len(ref) > 40:
-        raise ValueError(f"{what} is a library entry id")
+        raise Invalid("catalog.not_entry_id", "{field} is a library entry id", field=what)
     return ref or None
 
 
@@ -81,7 +82,7 @@ def _anim_name(value) -> str | None:
     """An animation's name on a sheet, or None when blank."""
     name = str(value or "").strip()
     if len(name) > 64:
-        raise ValueError("an animation's name is at most 64 characters")
+        raise Invalid("catalog.animation_name_too_long", "an animation's name is at most {max} characters", max=64)
     return name or None
 
 
@@ -93,9 +94,9 @@ def _count(data: dict, key: str) -> int | None:
     try:
         number = int(value)
     except (TypeError, ValueError):
-        raise ValueError(f"{key} must be a whole number") from None
+        raise Invalid("catalog.not_whole", "{field} must be a whole number", field=key) from None
     if number < 1:
-        raise ValueError(f"{key} must be at least 1")
+        raise Invalid("catalog.below_one", "{field} must be at least 1", field=key)
     return number
 
 
@@ -108,7 +109,7 @@ class CatalogRepository:
     def _get(self, model: type[SQLModel], key: str, what: str):
         found = self._s.get(model, key)
         if found is None:
-            raise KeyError(f"no such {what}")
+            raise Missing("catalog.missing", "no such {what}", what=what)
         return found
 
     def _flush(self, what: str, name: str = "") -> None:
@@ -117,8 +118,10 @@ class CatalogRepository:
         except IntegrityError as error:
             self._s.rollback()
             if "UNIQUE" in str(error.orig):
-                raise ValueError(f"there is already a {what}" + (f" named {name!r}" if name else "")) from None
-            raise ValueError(f"that {what} cannot be saved: {error.orig}") from None
+                if name:
+                    raise Invalid("catalog.name_taken", "there is already a {what} named {name!r}", what=what, name=name) from None
+                raise Invalid("catalog.duplicate", "there is already a {what}", what=what) from None
+            raise Invalid("catalog.unsaveable", "that {what} cannot be saved: {reason}", what=what, reason=str(error.orig)) from None
 
     def _apply(self, item: SQLModel, data: dict, fields) -> None:
         for field in fields:
@@ -231,7 +234,7 @@ class CatalogRepository:
     def reorder_anim_types(self, ids: list[str]) -> None:
         known = {a.id: a for a in self._s.exec(select(AnimType)).all()}
         if set(ids) != set(known):
-            raise ValueError("the order must name every animation type once")
+            raise Invalid("catalog.order_incomplete", "the order must name every animation type once")
         for position, anim_id in enumerate(ids):
             known[anim_id].position = position
 
@@ -270,16 +273,16 @@ class CatalogRepository:
             # Blank clears it; the game's pixels are whole numbers, and 4096 is as tall as edit goes.
             height = _count(data, "standing_height")
             if height is not None and height > 4096:
-                raise ValueError("standing_height must be at most 4096")
+                raise Invalid("catalog.standing_height_too_large", "standing_height must be at most {max}", max=4096)
             data["standing_height"] = height
         if data.get("template_id"):
             self._get(Template, data["template_id"], "template")
         if data.get("variant_of"):
             parent = self._get(Character, data["variant_of"], "character")
             if parent.id == item.id:
-                raise ValueError("a character cannot be a variant of itself")
+                raise Invalid("catalog.variant_of_itself", "a character cannot be a variant of itself")
             if parent.variant_of:
-                raise ValueError("a variant of a variant is not kept: point at the original")
+                raise Invalid("catalog.variant_of_variant", "a variant of a variant is not kept: point at the original")
 
     def save_character(self, data: dict) -> dict:
         creating = not data.get("id")
@@ -312,7 +315,7 @@ class CatalogRepository:
         for position, link in enumerate(links):
             fields = link_fields(link, "ref")
             if fields["ref_kind"] is None:
-                raise ValueError("a reference is a link, not empty")
+                raise Invalid("catalog.reference_empty", "a reference is a link, not empty")
             self._s.add(CharacterRef(
                 character_id=character_id, position=position,
                 kind=fields["ref_kind"], ref=fields["ref_ref"], project=fields["ref_project"],
@@ -381,15 +384,16 @@ class CatalogRepository:
         else:
             character_id, asset_id = data.get("character_id"), data.get("asset_id")
             if bool(character_id) == bool(asset_id):
-                raise ValueError("an animation belongs to a character or an asset")
+                raise Invalid("catalog.animation_owner", "an animation belongs to a character or an asset")
             self._get(AnimType, data.get("anim_type_id") or "", "animation type")
             direction = data.get("direction") or ""
             if direction and direction not in vocab.ALL_DIRECTIONS:
-                raise ValueError("unknown direction")
+                raise Invalid("catalog.unknown_direction", "unknown direction")
             if character_id:
                 character = self._get(Character, character_id, "character")
                 if direction not in vocab.directions_of(character.directions) and direction:
-                    raise ValueError(f"{character.name} has {character.directions} directions; {direction!r} is not one")
+                    raise Invalid("catalog.not_a_direction", "{name} has {count} directions; {direction!r} is not one",
+                              name=character.name, count=character.directions, direction=direction)
                 owner = Animation.character_id == character_id
             else:
                 self._get(Asset, asset_id, "asset")
@@ -503,7 +507,8 @@ class CatalogRepository:
         taken = [d or "the slot" for d in directions if elsewhere(existing.get(d))]
         if taken and not replace:
             what = "sheet" if field == "sheet_ref" else "animation"
-            raise FileExistsError(f"{', '.join(taken)} already {'points' if len(taken) == 1 else 'point'} at another {what}")
+            said = "{slots} already points at another {what}" if len(taken) == 1 else "{slots} already point at another {what}"
+            raise Exists("catalog.slot_taken", said, slots=", ".join(taken), count=len(taken), what=what)
         saved = []
         for direction in directions:
             slot = existing.get(direction)
@@ -562,7 +567,7 @@ class CatalogRepository:
         if creating:
             character_id, asset_id = data.get("character_id"), data.get("asset_id")
             if bool(character_id) == bool(asset_id):
-                raise ValueError("a scene belongs to a character or an asset")
+                raise Invalid("catalog.scene_owner", "a scene belongs to a character or an asset")
             if character_id:
                 self._get(Character, character_id, "character")
             else:
@@ -597,7 +602,7 @@ class CatalogRepository:
             if animation_id:
                 self._get(Animation, animation_id, "animation")
             elif not label:
-                raise ValueError("a scene layer is a slot or has a label")
+                raise Invalid("catalog.scene_layer_empty", "a scene layer is a slot or has a label")
             self._s.add(SceneLayer(scene_id=scene_id, position=position, animation_id=animation_id, label=label))
         self._s.flush()
 
@@ -607,17 +612,17 @@ class CatalogRepository:
             track_ref = _entry_ref(cue.get("track_ref"), "track_ref")
             label = " ".join(str(cue.get("label") or "").split())[:128]
             if not track_ref and not label:
-                raise ValueError("a sound cue names a track or has a label")
+                raise Invalid("catalog.cue_empty", "a sound cue names a track or has a label")
             try:
                 at_ms = int(cue.get("at_ms") or 0)
                 gain_db = float(cue.get("gain_db") or 0)
                 frame = None if cue.get("frame") in (None, "") else int(cue["frame"])
             except (TypeError, ValueError):
-                raise ValueError("a cue's at_ms and frame are whole numbers, its gain_db a number") from None
+                raise Invalid("catalog.cue_not_number", "a cue's at_ms and frame are whole numbers, its gain_db a number") from None
             if at_ms < 0 or (frame is not None and frame < 0):
-                raise ValueError("a cue starts at 0 ms or later")
+                raise Invalid("catalog.cue_before_start", "a cue starts at 0 ms or later")
             if not -60 <= gain_db <= 24:
-                raise ValueError("a cue's gain_db is between -60 and 24")
+                raise Invalid("catalog.cue_gain_range", "a cue's gain_db is between {low} and {high}", low=-60, high=24)
             self._s.add(SceneCue(
                 scene_id=scene_id, position=position, track_ref=track_ref, label=label,
                 at_ms=at_ms, frame=frame, gain_db=gain_db,
@@ -697,7 +702,7 @@ class CatalogRepository:
         if "area_id" in data:
             self._get(Area, data["area_id"], "area")
         elif creating:
-            raise ValueError("a background belongs to an area")
+            raise Invalid("catalog.background_owner", "a background belongs to an area")
         if "type" in data:
             _one_of(data["type"], vocab.BACKGROUND_TYPES, "type")
         if "status" in data:
@@ -715,9 +720,9 @@ class CatalogRepository:
             try:
                 data["scroll"] = float(data["scroll"])
             except (TypeError, ValueError):
-                raise ValueError("scroll is a number") from None
+                raise Invalid("catalog.scroll_not_number", "scroll is a number") from None
             if not 0 <= data["scroll"] <= 4:
-                raise ValueError("scroll is between 0 and 4")
+                raise Invalid("catalog.scroll_range", "scroll is between {low} and {high}", low=0, high=4)
         before = item.status if not creating else "missing"
         self._apply(item, data, BACKGROUND_FIELDS)
         if "source" in data:
@@ -766,9 +771,9 @@ class CatalogRepository:
             try:
                 value = int(data[key])
             except (TypeError, ValueError):
-                raise ValueError(f"{key} must be a whole number") from None
+                raise Invalid("catalog.not_whole", "{field} must be a whole number", field=key) from None
             if not low <= value <= high:
-                raise ValueError(f"{key} is between {low} and {high}")
+                raise Invalid("catalog.out_of_range", "{field} is between {low} and {high}", field=key, low=low, high=high)
             setattr(item, key, value)
         try:
             doc = json.loads(item.doc or "{}")
@@ -786,14 +791,14 @@ class CatalogRepository:
             try:
                 mb = int(data["budget_mb"])
             except (TypeError, ValueError):
-                raise ValueError("budget_mb must be a whole number") from None
+                raise Invalid("catalog.not_whole", "{field} must be a whole number", field="budget_mb") from None
             if not 1 <= mb <= 65536:
-                raise ValueError("budget_mb is between 1 and 65536")
+                raise Invalid("catalog.out_of_range", "{field} is between {low} and {high}", field="budget_mb", low=1, high=65536)
             doc["budget_mb"] = mb
         if data.get("export") is not None:
             folder = str(data["export"].get("folder") or "").strip()
             if len(folder) > 1024:
-                raise ValueError("the game folder is at most 1024 characters")
+                raise Invalid("level.folder_too_long", "the game folder is at most {max} characters", max=1024)
             doc["export"] = {"folder": folder, "live": bool(data["export"].get("live")) and bool(folder)}
         item.doc = json.dumps(doc, separators=(",", ":"))
         item.updated = now()
@@ -803,7 +808,7 @@ class CatalogRepository:
 
     def _level_sprites(self, sprites) -> list[dict]:
         if len(sprites) > LEVEL_MAX_ITEMS:
-            raise ValueError(f"a level holds at most {LEVEL_MAX_ITEMS} sprites")
+            raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_ITEMS, things="sprites")
         out = []
         for sprite in sprites:
             # A slot removed since the page read it leaves its sprite in place, pointing at nothing.
@@ -814,9 +819,9 @@ class CatalogRepository:
                 scale = float(1 if sprite.get("scale") is None else sprite["scale"])
                 x, y = int(sprite.get("x") or 0), int(sprite.get("y") or 0)
             except (TypeError, ValueError):
-                raise ValueError("a sprite's x and y are whole numbers, its scale a number") from None
+                raise Invalid("level.sprite_not_number", "a sprite's x and y are whole numbers, its scale a number") from None
             if not 0.05 <= scale <= 20:
-                raise ValueError("a sprite's scale is between 0.05 and 20")
+                raise Invalid("level.sprite_scale_range", "a sprite's scale is between {low} and {high}", low=0.05, high=20)
             out.append({
                 "animation_id": slot, "name": " ".join(str(sprite.get("name") or "").split())[:64],
                 "x": x, "y": y, "scale": scale, "flip": bool(sprite.get("flip")),
@@ -827,19 +832,19 @@ class CatalogRepository:
         """Props as kept: a library entry's id (not checked here: the library is not the catalog's), where,
         how big, and whether they stand in front of the characters and are stood on."""
         if len(props) > LEVEL_MAX_ITEMS:
-            raise ValueError(f"a level holds at most {LEVEL_MAX_ITEMS} props")
+            raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_ITEMS, things="props")
         out = []
         for prop in props:
             picture = str(prop.get("picture") or "").strip() or None
             if picture is not None and len(picture) > 64:
-                raise ValueError("a prop's picture is a library entry's id")
+                raise Invalid("level.prop_not_entry", "a prop's picture is a library entry's id")
             try:
                 scale = float(1 if prop.get("scale") is None else prop["scale"])
                 x, y = int(prop.get("x") or 0), int(prop.get("y") or 0)
             except (TypeError, ValueError):
-                raise ValueError("a prop's x and y are whole numbers, its scale a number") from None
+                raise Invalid("level.prop_not_number", "a prop's x and y are whole numbers, its scale a number") from None
             if not 0.01 <= scale <= 20:
-                raise ValueError("a prop's scale is between 0.01 and 20")
+                raise Invalid("level.prop_scale_range", "a prop's scale is between {low} and {high}", low=0.01, high=20)
             out.append({
                 "picture": picture, "name": " ".join(str(prop.get("name") or "").split())[:64],
                 "x": x, "y": y, "scale": scale, "flip": bool(prop.get("flip")),
@@ -849,19 +854,19 @@ class CatalogRepository:
 
     def _level_markers(self, markers) -> list[dict]:
         if len(markers) > LEVEL_MAX_ITEMS:
-            raise ValueError(f"a level holds at most {LEVEL_MAX_ITEMS} markers")
+            raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_ITEMS, things="markers")
         out = []
         for marker in markers:
             try:
                 x, y = int(marker.get("x") or 0), int(marker.get("y") or 0)
             except (TypeError, ValueError):
-                raise ValueError("a marker's x and y are whole numbers") from None
+                raise Invalid("level.marker_not_number", "a marker's x and y are whole numbers") from None
             out.append({"name": _name(marker, "marker")[:64], "x": x, "y": y})
         return out
 
     def _level_tiles(self, area_id: str, layers, tile: int) -> list[dict]:
         if len(layers) > LEVEL_MAX_TILE_LAYERS:
-            raise ValueError(f"a level holds at most {LEVEL_MAX_TILE_LAYERS} tile layers")
+            raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_TILE_LAYERS, things="tile layers")
         out, total = [], 0
         for layer in layers:
             # A tileset is one of the area's tileset backgrounds; one removed since leaves the cells, drawn as nothing.
@@ -871,23 +876,23 @@ class CatalogRepository:
                 if found is None:
                     tileset = None
                 elif found.area_id != area_id or found.type != "tileset":
-                    raise ValueError("a tile layer's tileset is a tileset background of the same area")
+                    raise Invalid("level.tileset_elsewhere", "a tile layer's tileset is a tileset background of the same area")
             collision = layer.get("collision") or "none"
             if collision not in TILE_COLLISIONS:
-                raise ValueError(f"a tile layer's collision is one of {', '.join(TILE_COLLISIONS)}")
+                raise Invalid("level.collision_unknown", "a tile layer's collision is one of {allowed}", allowed=", ".join(TILE_COLLISIONS))
             try:
                 src = int(tile if layer.get("src") is None else layer["src"])
                 cells = {(int(c[0]), int(c[1])): (int(c[2]), int(c[3])) for c in layer.get("cells") or []}
                 solid = sorted({(int(t[0]), int(t[1])) for t in layer.get("solid") or []})
             except (TypeError, ValueError, IndexError):
-                raise ValueError("a tile layer's cells are [x, y, tile x, tile y] and its solid tiles [tile x, tile y], whole numbers") from None
+                raise Invalid("level.cells_malformed", "a tile layer's cells are [x, y, tile x, tile y] and its solid tiles [tile x, tile y], whole numbers") from None
             if not 1 <= src <= 1024:
-                raise ValueError("a tileset's tile is between 1 and 1024 px")
+                raise Invalid("level.tile_size_range", "a tileset's tile is between {low} and {high} px", low=1, high=1024)
             if any(min(*at, *t) < 0 or max(at) > 16383 or max(t) > 1023 for at, t in cells.items()):
-                raise ValueError("a cell is at 0 to 16383 and names a tile at 0 to 1023")
+                raise Invalid("level.cell_range", "a cell is at 0 to {max_at} and names a tile at 0 to {max_tile}", max_at=16383, max_tile=1023)
             total += len(cells)
             if total > LEVEL_MAX_CELLS:
-                raise ValueError(f"a level holds at most {LEVEL_MAX_CELLS} painted cells")
+                raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_CELLS, things="painted cells")
             out.append({
                 "name": _name(layer, "tile layer")[:64], "tileset_id": tileset, "src": src, "collision": collision,
                 "cells": [[x, y, *cells[(x, y)]] for x, y in sorted(cells, key=lambda at: (at[1], at[0]))],
@@ -910,7 +915,7 @@ class CatalogRepository:
                 seen, cursor = {item.id}, parent_id
                 while cursor:
                     if cursor in seen:
-                        raise ValueError("an asset type cannot sit under itself")
+                        raise Invalid("catalog.type_under_itself", "an asset type cannot sit under itself")
                     seen.add(cursor)
                     parent = self._s.get(AssetType, cursor)
                     cursor = parent.parent_id if parent else None
@@ -1004,10 +1009,10 @@ class CatalogRepository:
     def restore(self, document: dict) -> None:
         """Replace everything with a dump's contents; nothing changes if any of it is wrong."""
         if not isinstance(document, dict) or document.get("format") != "asset-workbench-catalog":
-            raise ValueError("that is not a catalog dump")
+            raise Invalid("catalog.dump.not_a_dump", "that is not a catalog dump")
         tables = document.get("tables")
         if not isinstance(tables, dict):
-            raise ValueError("that dump has no tables")
+            raise Invalid("catalog.dump.no_tables", "that dump has no tables")
         built: list[tuple[type[SQLModel], list[SQLModel]]] = []
         for model in TABLES:
             rows = []
@@ -1015,7 +1020,7 @@ class CatalogRepository:
                 try:
                     rows.append(model(**entry))
                 except Exception as error:  # a refusal of one row
-                    raise ValueError(f"a {model.__tablename__} row in the dump is wrong: {error}") from None
+                    raise Invalid("catalog.dump.bad_row", "a {table} row in the dump is wrong: {reason}", table=model.__tablename__, reason=str(error)) from None
             built.append((model, rows))
         for model in reversed(TABLES):
             self._s.exec(delete(model))
