@@ -24,6 +24,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **One folder picker everywhere**: a path to type or paste, *browse…* opening the list
+  under it, and *up* as the list's first row. The exports, open, the pipelines, the frame
+  import and the game's sources all use it; the sources dialog has one foot (cancel and
+  *add this folder* while adding).
 - **The places rail reads in three named runs**: *make* (board, generate, compose), *kept*
   (prompts, library, frame sets, now in the order the flow uses them) and *plan* (catalog,
   levels), each with a small heading. A run is a `heading` on its first item in `nav.json`;
