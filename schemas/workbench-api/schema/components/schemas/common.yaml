@@ -76,6 +76,25 @@ ErrorCode:
     - llm.no_key
     - export.failed
     - write.failed
+    - board.missing
+    - board.limit_reached
+    - board.no_name
+    - board.name_taken
+    - board.last
+    - board.not_removed
+    - board.picture.not_image
+    - board.picture.missing
+    - board.picture.not_on_disk
+    - board.picture.choose_one
+    - board.picture.unreadable
+    - board.picture.too_large
+    - board.picture.render_not_image
+    - library.missing
+    - board.picture.library_not_image
+    - board.sentence.empty
+    - board.sentence.too_long
+    - board.writer.no_answer
+    - board.writer.no_notes
 
 SubError:
   type: object
