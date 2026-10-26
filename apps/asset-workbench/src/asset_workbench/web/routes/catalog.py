@@ -2,9 +2,8 @@
 
 Reads answer the whole catalog, the coverage matrix or the gap list; writes are one
 ``save`` and one ``remove`` per kind of thing. A save with an ``id`` updates and keeps
-every field it does not mention; without one it creates. There is one catalog for the
-whole workbench (``catalog.sqlite3`` in its home), shared by every project and made on
-the first write; it needs no project open.
+every field it does not mention; without one it creates. Each game has its own
+catalog (``catalog.sqlite3`` in its ``.asset-workbench/``), made on the first write.
 """
 
 from __future__ import annotations

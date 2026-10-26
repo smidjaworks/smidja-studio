@@ -59,7 +59,7 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
       <${ShowMore} search=${search} />
     </div>
     ${filing && html`<${ParentPicker} entry=${filing} onPick=${fileUnder} onClose=${() => setFiling(null)} />`}
-    <div class="hint plib-foot">Shared by every project.${onInsert && html` <b>Insert</b> adds below the last
+    <div class="hint plib-foot">Kept with this game.${onInsert && html` <b>Insert</b> adds below the last
       prompt; <b>replace</b> swaps the prompt you have open for editing.`}</div>`;
 }
 
@@ -172,7 +172,7 @@ export function StylesPane({ styles, rules, hasPrompts, onSave, onAddToRules, on
       onConfirm=${() => onRemove(removing)} onClose=${() => setRemoving(null)} />`}
     <div class="plib-list">
       ${styles.length === 0 && html`<div class="hint">No styles yet. Write the rules for the writer
-        (the part of every prompt that stays the same), name it below, and it is kept here for every project.</div>`}
+        (the part of every prompt that stays the same), name it below, and it is kept here for the game.</div>`}
       ${styles.map((style) => html`<div class="plib-item" key=${style.id}>
         <div class="plib-meta"><b class="plib-name">${style.name}</b><span class="grow"></span>
           <button type="button" class="icon-btn" aria-label=${"remove the style " + style.name}

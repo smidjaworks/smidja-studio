@@ -86,7 +86,7 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
-  // The place belongs to no project, so its tile size is remembered for the whole workbench.
+  // The tile size is remembered for the whole workbench, not per game.
   const [tiles, setTiles] = useTileSize("framesets", "global");
   const [focus, setFocus] = useState(null); // keyOf the set whose drawer is open
   const [selected, setSelected] = useState(new Set());

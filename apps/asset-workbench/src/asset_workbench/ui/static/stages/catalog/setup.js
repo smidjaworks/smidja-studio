@@ -147,7 +147,7 @@ function Backup({ data, act }) {
       return has ? setPending(doc) : act(api.catalog.restore(doc), "restored the catalog");
     });
   };
-  return html`<${Section} title="backup" hint="the catalog is one file shared by every project; a dump is the same data as readable JSON">
+  return html`<${Section} title="backup" hint="the catalog is the game's own file; a dump is the same data as readable JSON">
     <div class="cat-row">
       <button type="button" class="btn tonal" onClick=${download}>download a backup</button>
       <button type="button" class="btn tonal" onClick=${() => file.current && file.current.click()}>restore from a backup…</button>

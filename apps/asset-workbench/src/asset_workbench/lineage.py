@@ -5,7 +5,7 @@ rendered with a still as its start frame, a still kept to the library, a frame
 set built from renders or decoded from a clip, a sheet packed from a set. The
 item that was made also carries the link itself (its ``origin``), so a copied
 index entry still says where it came from; the history is what answers the other
-way round, "what was made from this?", across every project.
+way round, "what was made from this?", within the game.
 
 The links are rows of each game's catalog (``lineage_items`` and ``lineage_links``,
 see ``catalog/repository/lineage.py``), in the game's ``.asset-workbench/``. Each item keeps a small snapshot -- a

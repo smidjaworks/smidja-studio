@@ -13,7 +13,7 @@ import { pref, setPref } from "../../lib/prefs.js";
 export const text = (value) => (value == null ? "" : String(value));
 export const whole = (value) => (String(value ?? "").trim() === "" ? null : Number(value));
 
-// A shared preference: there is one catalog for every project.
+// A shared preference: the tab shown is the same in every game.
 const TAB_PREF = "catalog.tab";
 
 export const TABS = [
@@ -28,8 +28,8 @@ export const TABS = [
 
 const stored = () => pref(TAB_PREF, "coverage", (value) => TABS.some(([id]) => id === value));
 
-// `enabled` is whether the catalog is the place on show; nothing is fetched while it is not. There is
-// one catalog for every project, so opening another project does not read it again.
+// `enabled` is whether the catalog is the place on show; nothing is fetched while it is not. Each game
+// has its own catalog, so opening another game reads it again.
 export function useCatalog(enabled) {
   const showBanner = useBanner();
   const [data, setData] = useState(null);

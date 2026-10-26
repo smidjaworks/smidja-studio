@@ -376,7 +376,7 @@ export const lineage = {
   fileUrl: (kind, id, project) => `/lineage/file${query({ kind, id, project })}`,
 };
 
-// Prompts saved across projects (not the images in `library`).
+// The game's saved prompts (not the images in `library`).
 export const promptLibrary = {
   /** @returns {Promise<Answer<"listLibraryPrompts">>} */
   list: () => getJson("/prompt-library.json"),

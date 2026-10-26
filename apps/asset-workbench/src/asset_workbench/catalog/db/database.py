@@ -1,7 +1,7 @@
 """The engine for the catalog's file, and bringing its schema up to date.
 
-One file for the whole workbench (``catalog.sqlite3`` in the home), opened once and kept
-by the service that owns it. It holds the catalog and the prompt library. Nobody runs the Alembic command line against
+One file per game (``catalog.sqlite3`` in its ``.asset-workbench/``, the home's with none
+open), each opened once and kept by ``services/catalog_database.py``. It holds the catalog and the prompt library. Nobody runs the Alembic command line against
 these: ``upgrade`` runs the migrations shipped inside the package whenever a file is
 first opened, so an older file is brought forward and a new one is made.
 """

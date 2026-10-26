@@ -75,7 +75,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const [incomplete, setIncomplete] = useState(null);
   const [mode, setMode] = useState("add");
   const [undo, setUndo] = useState(null);
-  // The saved prompts shared by every project, and whether their drawer is open.
+  // The game's saved prompts, and whether their drawer is open.
   // The drawer searches the library itself; the stage keeps how many there are and their tags.
   const [saved, setSaved] = useState({ total: 0, tags: [] });
   const [revision, setRevision] = useState(0); // up whenever the library changed, so the drawer asks again

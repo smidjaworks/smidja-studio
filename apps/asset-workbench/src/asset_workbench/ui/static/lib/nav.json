@@ -30,28 +30,28 @@
     "label": "frame sets",
     "icon": "film",
     "path": "#/framesets",
-    "title": "the frame sets of every project: sizes, what uses them, remove"
+    "title": "the open game's frame sets: sizes, what uses them, remove"
   },
   {
     "id": "library",
     "label": "library",
     "icon": "library",
     "path": "#/library",
-    "title": "every image, sheet and animation saved from any project"
+    "title": "every image, sheet and animation saved in the open game"
   },
   {
     "id": "prompts",
     "label": "prompts",
     "icon": "bookmark",
     "path": "#/prompts",
-    "title": "prompts and styles saved from any project"
+    "title": "the open game's saved prompts and styles"
   },
   {
     "id": "catalog",
     "label": "catalog",
     "icon": "checklist",
     "path": "#/catalog",
-    "title": "what the game needs and which of it exists, across every project"
+    "title": "what the game needs and which of it exists"
   },
   {
     "id": "levels",
