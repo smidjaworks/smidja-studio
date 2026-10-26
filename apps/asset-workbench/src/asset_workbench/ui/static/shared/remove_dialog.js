@@ -19,8 +19,9 @@ import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
+import { t } from "../lib/i18n.js";
 
-export function RemoveDialog({ what, kind, action, title, goes, lead = "Goes with it:", stays, undone = "It cannot be undone.", onConfirm, onClose }) {
+export function RemoveDialog({ what, kind, action, title, goes, lead = t("Goes with it:"), stays, undone = t("It cannot be undone."), onConfirm, onClose }) {
   const { busy, run } = useAction();
   const yes = useRef(null);
   const counting = goes === null;
@@ -42,16 +43,16 @@ export function RemoveDialog({ what, kind, action, title, goes, lead = "Goes wit
     return true;
   };
 
-  const heading = title || `remove ${what}?`;
+  const heading = title || t("remove {what}?", { what });
   return html`<${Dialog} role="alertdialog" className="confirm-dialog remove-dialog" scrimClass="confirm" label=${heading}
       locked=${busy} onClose=${onClose} onKey=${onKey}>
     <${DialogHeader} title=${heading} onClose=${onClose} />
     <div class="dialog-body remove-body">
       ${goes !== undefined && html`<p>${lead}</p>
-        <table class="remove-counts" aria-label="what goes with it">
+        <table class="remove-counts" aria-label=${t("what goes with it")}>
           <tbody>
             ${counting
-              ? html`<tr><td class="hint">counting…</td><td></td></tr>`
+              ? html`<tr><td class="hint">${t("counting…")}</td><td></td></tr>`
               : goes.map(([label, n]) => html`<tr key=${label}><td>${label}</td><td class="num">${n}</td></tr>`)}
           </tbody>
         </table>`}
@@ -59,10 +60,10 @@ export function RemoveDialog({ what, kind, action, title, goes, lead = "Goes wit
       <p class="hint">${undone}</p>
     </div>
     <div class="dialog-footer">
-      <span class="hint grow remove-keys"><kbd>enter</kbd> remove · <kbd>esc</kbd> keep</span>
-      <button type="button" class="btn text" onClick=${onClose}>cancel</button>
+      <span class="hint grow remove-keys"><kbd>enter</kbd> ${t("remove")} · <kbd>esc</kbd> ${t("keep")}</span>
+      <button type="button" class="btn text" onClick=${onClose}>${t("cancel")}</button>
       <button type="button" class="btn filled danger" ref=${yes} disabled=${busy || counting} onClick=${go}>
-        ${busy ? "removing…" : action || `remove ${kind}`}</button>
+        ${busy ? t("removing…") : action || t("remove {kind}", { kind })}</button>
     </div>
   </${Dialog}>`;
 }

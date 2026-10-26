@@ -7,7 +7,7 @@
 import { render } from "./vendor/preact.module.js";
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
-import { folderName, plural } from "./lib/format.js";
+import { folderName } from "./lib/format.js";
 import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
 import { loadPrefs, pref, prefStore, setPref } from "./lib/prefs.js";
 import { applyRememberedLanguage } from "./lib/language.js";
@@ -51,6 +51,7 @@ import { useKeys } from "./lib/keys.js";
 import { useCommands } from "./lib/commands.js";
 import { Loading } from "./ui/empty.js";
 import { MergeDialog, SourcesDialog } from "./shared/games.js";
+import { t, tn, tw, w } from "./lib/i18n.js";
 
 // The chain has two halves, each a place of the rail: make is *generate* (prompts to renders)
 // and build is *compose* (frames to a sheet and its animations, sprite-workbench's own pages).
@@ -60,15 +61,15 @@ import { MergeDialog, SourcesDialog } from "./shared/games.js";
 // saved for a frame set. What each make step draws is `makeViews` in App; the build steps are
 // one BuildStage.
 const STEPS = [
-  { id: "pipeline", name: "pipeline", half: "make" },
-  { id: "prompts", name: "prompts", half: "make" },
-  { id: "generate", name: "render", half: "make" },
-  { id: "gallery", name: "gallery", half: "make" },
-  { id: "pick", name: "pick", half: "build", event: "picked" },
-  { id: "edit", name: "edit", half: "build", event: "cutout" },
+  { id: "pipeline", name: w("pipeline"), half: "make" },
+  { id: "prompts", name: w("prompts"), half: "make" },
+  { id: "generate", name: w("render"), half: "make" },
+  { id: "gallery", name: w("gallery"), half: "make" },
+  { id: "pick", name: w("pick"), half: "build", event: "picked" },
+  { id: "edit", name: w("edit"), half: "build", event: "cutout" },
   // The sheet step packs the frames and names the animations the sheet carries.
-  { id: "pack", name: "sheet", half: "build", event: "packed" },
-  { id: "compose", name: "scene", half: "build", event: "composed" },
+  { id: "pack", name: w("sheet"), half: "build", event: "packed" },
+  { id: "compose", name: w("scene"), half: "build", event: "composed" },
 ];
 const MAKE_STEPS = STEPS.filter((s) => s.half === "make");
 const BUILD_STEPS = STEPS.filter((s) => s.half === "build");
@@ -95,8 +96,8 @@ const SEEN_KEY = "asset-workbench:activity-seen:";
 const LOG_PREF = "log.open";
 // What the palette says for each settings tab (panels/settings.js names them by id).
 const SETTINGS_NAMES = {
-  comfyui: "ComfyUI host", llm: "LLM provider, key and model", library: "library folder",
-  programs: "programs images open in", appearance: "theme", log: "the log button",
+  comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), library: w("library folder"),
+  programs: w("programs images open in"), appearance: w("theme and language"), log: w("the log button"),
 };
 
 function stored(key) {
@@ -161,8 +162,8 @@ export function resumeStage({ studio, pipeline, buildOnly }) {
 // what waits there), so the two places still read as one chain.
 function Stepper({ half, active, done, disabled, onStep, why, notes = {}, attention = new Set(), handoff = null }) {
   const steps = half === "make" ? MAKE_STEPS : BUILD_STEPS;
-  return html`<nav class="stepper" aria-label="stages">
-    <span class=${"step-group " + half}><i></i>${PLACE_OF[half]}</span>
+  return html`<nav class="stepper" aria-label=${t("stages")}>
+    <span class=${"step-group " + half}><i></i>${tw(PLACE_OF[half])}</span>
     ${steps.map(
       (s, i) => html`<div class="step-slot" key=${s.id}>
         <button class=${"step" + (s.id === active ? " on" : "") + (done.has(s.id) ? " done" : "") + (attention.has(s.id) ? " attention" : "")}
@@ -173,7 +174,7 @@ function Stepper({ half, active, done, disabled, onStep, why, notes = {}, attent
             ${attention.has(s.id) ? "!" : done.has(s.id) && s.id !== active ? html`<${IconCheck} size="sm" />` : i + 1}
           </span>
           <span class="step-text">
-            <span class="step-name">${s.name}</span>
+            <span class="step-name">${tw(s.name)}</span>
             ${notes[s.id] && html`<span class="step-note">${notes[s.id]}</span>`}
           </span>
         </button>
@@ -181,10 +182,10 @@ function Stepper({ half, active, done, disabled, onStep, why, notes = {}, attent
       </div>`
     )}
     ${handoff && html`<span class="step-link handoff-link"></span>
-      <button class="step-handoff" title="go on to compose" onClick=${handoff.onClick}>
+      <button class="step-handoff" title=${t("go on to compose")} onClick=${handoff.onClick}>
         <${IconLayers} size="md" />
         <span class="step-text">
-          <span class="step-name">on to compose</span>
+          <span class="step-name">${t("on to compose")}</span>
           <span class="step-note">${handoff.note}</span>
         </span>
       </button>`}
@@ -540,7 +541,7 @@ function App() {
     .then((d) => loadPrefs().then(() => takeTabs(d, start === "this" ? null : opts.pipeline ? "prompts" : "pipeline")))
     .catch(tabError);
   const closeGenTab = (id) => api.generate.closeTab(id)
-    .then((d) => { takeTabs(d); showBanner.done("closed the tab; its renders stay in the gallery, and + new tab can reopen it"); })
+    .then((d) => { takeTabs(d); showBanner.done(t("closed the tab; its renders stay in the gallery, and + new tab can reopen it")); })
     .catch(tabError);
   const reopenGenTab = (id) => api.generate.reopenTab(id).then((d) => takeTabs(d)).catch(tabError);
 
@@ -682,8 +683,8 @@ function App() {
   }
 
   const openItems = [
-    { id: "open", label: "open a folder…", desc: "a folder becomes a project, or opens as one" },
-    { id: "frames", label: "start from frames or video…", desc: "skip the make steps" },
+    { id: "open", label: t("open a folder…"), desc: t("a folder becomes a project, or opens as one") },
+    { id: "frames", label: t("start from frames or video…"), desc: t("skip the make steps") },
     ...(closedProjects.length ? ["divider"] : []),
     ...closedProjects.map((c) => ({ id: "closed:" + c.path, label: c.label, desc: c.path })),
   ];
@@ -733,17 +734,17 @@ function App() {
   const activeFrames = studio?.build?.sets?.find((x) => x.name === studio.build.active);
   const notes = {
     pipeline: activePipeline
-      ? html`<span class="step-kind">${pipelineKind && html`<span class=${"k-icon k-" + kindOf(pipelineKind)} title=${kindOf(pipelineKind) + " pipeline"}>
+      ? html`<span class="step-kind">${pipelineKind && html`<span class=${"k-icon k-" + kindOf(pipelineKind)} title=${t("{kind} pipeline", { kind: kindOf(pipelineKind) })}>
           <${PipelineIcon} type=${pipelineKind} size="xs" /></span>`}${String(activePipeline).split(":").pop().replace(/\.json$/, "")}</span>`
-      : "choose one",
-    prompts: (s.prompts?.count || 0) > 0 ? plural(s.prompts.count, "prompt") : "none yet",
-    generate: failedImages > 0 ? `${failedImages} failed, retry`
-      : (s.generate?.count || 0) > 0 ? plural(s.generate.count, "image") : "",
-    gallery: (s.gallery?.kept || 0) > 0 ? `${s.gallery.kept} kept`
-      : (s.generate?.count || 0) > 0 ? plural(s.generate.count, "image") : "",
-    pick: activeFrames ? plural(activeFrames.count, "frame") : "needs frames",
+      : t("choose one"),
+    prompts: (s.prompts?.count || 0) > 0 ? tn(s.prompts.count, "{n} prompt", "{n} prompts") : t("none yet"),
+    generate: failedImages > 0 ? t("{n} failed, retry", { n: failedImages })
+      : (s.generate?.count || 0) > 0 ? tn(s.generate.count, "{n} image", "{n} images") : "",
+    gallery: (s.gallery?.kept || 0) > 0 ? t("{n} kept", { n: s.gallery.kept })
+      : (s.generate?.count || 0) > 0 ? tn(s.generate.count, "{n} image", "{n} images") : "",
+    pick: activeFrames ? tn(activeFrames.count, "{n} frame", "{n} frames") : t("needs frames"),
   };
-  for (const name of ["edit", "pack", "compose"]) if (done.has(name)) notes[name] = "saved";
+  for (const name of ["edit", "pack", "compose"]) if (done.has(name)) notes[name] = t("saved");
   // A step that needs a look: the last render left images that failed.
   const attention = new Set(failedImages > 0 ? ["generate"] : []);
 
@@ -754,12 +755,12 @@ function App() {
   const waiting = sets.filter((x) => !events.some((e) => e.kind === "picked" && e.set === x.name) &&
     (oldestEvent === -Infinity || Date.parse(x.updated || x.created || "") >= oldestEvent));
   const badges = waiting.length
-    ? { compose: { count: waiting.length, title: `${plural(waiting.length, "frame set")} not picked yet` } }
+    ? { compose: { count: waiting.length, title: tn(waiting.length, "{n} frame set not picked yet", "{n} frame sets not picked yet") } }
     : {};
   const handoff = {
-    note: waiting.length ? `${plural(waiting.length, "frame set")} waiting`
-      : activeFrames ? `${activeSet} · ${plural(activeFrames.count, "frame")}`
-      : "no frame sets yet",
+    note: waiting.length ? tn(waiting.length, "{n} frame set waiting", "{n} frame sets waiting")
+      : activeFrames ? `${activeSet} · ${tn(activeFrames.count, "{n} frame", "{n} frames")}`
+      : t("no frame sets yet"),
     onClick: () => goPlace("compose"),
   };
 
@@ -780,24 +781,24 @@ function App() {
   // What the palette can do from anywhere: the places, the open project's steps, the app's own
   // switches and every settings tab.
   useCommands("places", PLACES.map((p) => ({
-    id: p.id, label: p.label, detail: p.title, run: () => goPlace(p.id),
+    id: p.id, label: tw(p.label), detail: tw(p.title), run: () => goPlace(p.id),
   })).concat(TABS.map(([id, name]) => ({
-    id: "catalog:" + id, label: `catalog › ${name.toLowerCase()}`, detail: "catalog",
+    id: "catalog:" + id, label: t("catalog › {tab}", { tab: tw(name).toLowerCase() }), detail: t("catalog"),
     run: () => { catalog.setTab(id); setPlace("catalog"); },
   }))));
-  useCommands(studio ? `in ${folderName(studio.folder)}` : "project", showProject ? STEPS.map((step) => ({
-    id: step.id, label: `go to ${step.name}`, detail: `${PLACE_OF[step.half]} step`,
+  useCommands(studio ? t("in {folder}", { folder: folderName(studio.folder) }) : t("project"), showProject ? STEPS.map((step) => ({
+    id: step.id, label: t("go to {step}", { step: tw(step.name) }), detail: t("{place} step", { place: tw(PLACE_OF[step.half]) }),
     disabled: blocked.has(step.id),
     run: () => { setPlace("projects"); setStage(activeId, step.id); },
-  })).concat([{ id: "activity", label: shown ? "close activity" : "show activity", detail: "title bar", run: toggleActivity }]) : []);
-  useCommands("app", [
-    { id: "open", label: "open a folder…", detail: "a folder becomes a project", run: () => addProject("idea") },
-    { id: "frames", label: "start from frames or video…", detail: "skip the make steps", run: () => addProject("frames") },
-    { id: "dark", label: dark ? "dark mode off" : "dark mode on", detail: "title bar", run: toggleDark },
-    ...(showLog ? [{ id: "log", label: logOpen ? "close the log" : "open the log", detail: "title bar", run: () => setLogOpen(!logOpen) }] : []),
+  })).concat([{ id: "activity", label: shown ? t("close activity") : t("show activity"), detail: t("title bar"), run: toggleActivity }]) : []);
+  useCommands(t("app"), [
+    { id: "open", label: t("open a folder…"), detail: t("a folder becomes a project"), run: () => addProject("idea") },
+    { id: "frames", label: t("start from frames or video…"), detail: t("skip the make steps"), run: () => addProject("frames") },
+    { id: "dark", label: dark ? t("dark mode off") : t("dark mode on"), detail: t("title bar"), run: toggleDark },
+    ...(showLog ? [{ id: "log", label: logOpen ? t("close the log") : t("open the log"), detail: t("title bar"), run: () => setLogOpen(!logOpen) }] : []),
   ]);
-  useCommands("settings", SETTINGS_TABS.map((id) => ({
-    id, label: `settings › ${id}`, detail: SETTINGS_NAMES[id] || id,
+  useCommands(t("settings"), SETTINGS_TABS.map((id) => ({
+    id, label: t("settings › {tab}", { tab: tw(id) }), detail: tw(SETTINGS_NAMES[id] || id),
     run: () => { setSettingsTab(id); setShowSettings(true); },
   })));
 
@@ -815,7 +816,7 @@ function App() {
       goGallery=${() => setStage(activeId, "gallery")} />`,
     gallery: () => html`<${GalleryStage} tabs=${genTabs} workflows=${workflows} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
       onCharacter=${(made) => {
-        showBanner.done(`made ${made.name}`);
+        showBanner.done(t("made {name}", { name: made.name }));
         bump();
         showCharacter(made.id);
         catalog.setTab("characters");
@@ -824,7 +825,7 @@ function App() {
       onToPrompts=${() => setStage(activeId, "prompts")}
       onBuilt=${(result, then) => {
         const count = result.frames.length;
-        showBanner.done(`built ${result.name}: ${plural(count, "frame")}` +
+        showBanner.done(t("built {name}: {frames}", { name: result.name, frames: tn(count, "{n} frame", "{n} frames") }) +
           (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
         bump();
         setStage(activeId, then);
@@ -846,8 +847,8 @@ function App() {
   // What each place of the rail (panels/places.js) draws.
   const placeViews = {
     board: () => html`<${BoardPlace} key=${"board:" + activeId} onGenerate=${() => goPlace("generate")}
-      handoffNote=${(s.prompts?.count || 0) > 0 ? `${plural(s.prompts.count, "prompt")} wait there`
-        : activePipeline ? "write prompts there" : "choose a pipeline there"}
+      handoffNote=${(s.prompts?.count || 0) > 0 ? tn(s.prompts.count, "{n} prompt waits there", "{n} prompts wait there")
+        : activePipeline ? t("write prompts there") : t("choose a pipeline there")}
       tabs=${genTabs} workflows=${workflows} onTabs=${(d) => takeTabs(d)}
       onOpenTab=${(id) => api.generate.openTab(id).then((d) => { setPlace("projects"); takeTabs(d, "prompts"); }).catch(tabError)}
       onCharacter=${(id) => { showCharacter(id); catalog.setTab("characters"); setPlace("catalog"); setVisit((n) => n + 1); }} />`,
@@ -881,22 +882,22 @@ function App() {
         <${JobsPill} />
         ${showProject &&
         html`<button class=${"activity-btn" + (shown ? " on" : "")} aria-pressed=${shown}
-          title=${pinned ? "unpin the activity bar" : "recent activity"}
-          aria-label=${"activity" + (unseen ? `, ${unseen} new` : "") + (liveJob ? ", a job is running" : "")}
+          title=${pinned ? t("unpin the activity bar") : t("recent activity")}
+          aria-label=${t("activity") + (unseen ? t(", {n} new", { n: unseen }) : "") + (liveJob ? t(", a job is running") : "")}
           onClick=${toggleActivity}>
           <${IconClock} size="md" />
-          <span class="activity-label">activity</span>
+          <span class="activity-label">${t("activity")}</span>
           ${liveJob && html`<span class="jdot live"></span>`}
           ${unseen > 0 && html`<span class="activity-badge mono">${unseen > 9 ? "9+" : unseen}</span>`}
         </button>
         <span class="bar-rule" aria-hidden="true"></span>`}
         ${showLog &&
         html`<button class=${"activity-btn log-btn" + (logOpen ? " on" : "")} aria-pressed=${logOpen}
-          title=${logOpen ? "close the log" : "the log: what changed, and what was sent to ComfyUI and the LLM"}
-          aria-label=${"log" + (logErrors ? `, ${logErrors} new ${logErrors === 1 ? "error" : "errors"}` : "")}
+          title=${logOpen ? t("close the log") : t("the log: what changed, and what was sent to ComfyUI and the LLM")}
+          aria-label=${t("log") + (logErrors ? tn(logErrors, ", {n} new error", ", {n} new errors") : "")}
           onClick=${() => setLogOpen(!logOpen)}>
           <${IconTerminal} size="md" />
-          <span class="activity-label">log</span>
+          <span class="activity-label">${t("log")}</span>
           ${logErrors > 0 && html`<span class="activity-badge mono error">${logErrors > 9 ? "9+" : logErrors}</span>`}
         </button>
         <span class="bar-rule" aria-hidden="true"></span>`}
@@ -904,10 +905,10 @@ function App() {
         <span class="bar-rule" aria-hidden="true"></span>
         <span class="bar-group">
           <button class="icon-btn bar-icon" aria-pressed=${dark} onClick=${toggleDark}
-            aria-label="dark mode" title=${dark ? "dark mode on — turn off for your theme (settings › appearance)" : "dark mode"}>
+            aria-label=${t("dark mode")} title=${dark ? t("dark mode on — turn off for your theme (settings › appearance)") : t("dark mode")}>
             <${IconMoon} size="md" />
           </button>
-          <button class="icon-btn bar-icon" title="settings" aria-label="settings" onClick=${() => setShowSettings(true)}>
+          <button class="icon-btn bar-icon" title=${t("settings")} aria-label=${t("settings")} onClick=${() => setShowSettings(true)}>
             <${IconGear} size="md" />
           </button>
         </span>
@@ -928,7 +929,7 @@ function App() {
       html`<${CommandPalette} onClose=${() => setPaletteOpen(false)} onOpen=${openHit} />`}
 
       ${sourcesAsk && activeId &&
-      html`<${SourcesDialog} game=${(tabs.find((t) => t.id === activeId) || {}).label || "this game"} adding=${sourcesAsk.adding}
+      html`<${SourcesDialog} game=${(tabs.find((tab) => tab.id === activeId) || {}).label || t("this game")} adding=${sourcesAsk.adding}
         onChanged=${bump} onClose=${() => setSourcesAsk(null)} />`}
 
       ${merge &&
@@ -943,22 +944,22 @@ function App() {
       ${!onLanding && html`<div class="tabs-bar">
         <div class="tabs">
           ${tabs.map(
-            (t) => html`<span class=${"tab" + (t.id === activeTab ? " on" : "")}
-              key=${t.id} title=${t.path || t.label} onClick=${() => selectTab(t.id)}>
+            (tab) => html`<span class=${"tab" + (tab.id === activeTab ? " on" : "")}
+              key=${tab.id} title=${tab.path || tab.label} onClick=${() => selectTab(tab.id)}>
               <span class="dot"></span>
-              <span class="label">${t.label}</span>
-              ${t.id === activeTab && html`<span class="tab-menu" onClick=${(ev) => ev.stopPropagation()}>
-                <${MenuButton} title="this game: its sources" label="this game" icon=${html`<${IconChevronDown} size="sm" />`}
-                  items=${[{ id: "sources", label: "sources…", desc: "its folder and the footage it reads" }]}
+              <span class="label">${tab.label}</span>
+              ${tab.id === activeTab && html`<span class="tab-menu" onClick=${(ev) => ev.stopPropagation()}>
+                <${MenuButton} title=${t("this game: its sources")} label=${t("this game")} icon=${html`<${IconChevronDown} size="sm" />`}
+                  items=${[{ id: "sources", label: t("sources…"), desc: t("its folder and the footage it reads") }]}
                   onPick=${(id) => id === "sources" && setSourcesAsk({ adding: false })} /></span>`}
-              <button class="close" title="close"
-                onClick=${(ev) => { ev.stopPropagation(); removeEntry(t.id); }}>
+              <button class="close" title=${t("close")}
+                onClick=${(ev) => { ev.stopPropagation(); removeEntry(tab.id); }}>
                 <${IconX} size="sm" />
               </button>
             </span>`
           )}
-          <${MenuButton} className="tab-open" title="open a project"
-            label=${html`<${IconPlus} size="md" /> open <${IconChevronDown} size="sm" />`}
+          <${MenuButton} className="tab-open" title=${t("open a project")}
+            label=${html`<${IconPlus} size="md" /> ${t("open")} <${IconChevronDown} size="sm" />`}
             items=${openItems} onPick=${pickOpen} />
         </div>
       </div>`}
@@ -977,22 +978,25 @@ function App() {
       ${inProjects && showProject &&
       html`<${Stepper} half=${half || "make"} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
         handoff=${half === "build" ? null : handoff} onStep=${(name) => setStage(activeId, name)} />`}
-      ${catalogOpen && showProject && html`<nav class="cat-nav" aria-label="catalog"><${CatalogTabs} catalog=${catalog} /></nav>`}
+      ${catalogOpen && showProject && html`<nav class="cat-nav" aria-label=${t("catalog")}><${CatalogTabs} catalog=${catalog} /></nav>`}
 
       ${inProjects && showProject && leftOver.length > 0 &&
       html`<div class="waiting-note held" role="status">
         <${IconPause} size="md" />
-        <span><b>Rendering is paused:</b> ${heldBy === "comfy"
-          ? `ComfyUI stopped answering, so ${leftOver.length === 1 ? "the render" : `the ${leftOver.length} renders`} after it ${leftOver.length === 1 ? "waits" : "wait"}. Start ComfyUI again, then resume.`
-          : html`the workbench restarted${cutOff
-          ? ` in the middle of a render. ${cutOffLeft} of its ${(cutOff.items || []).length || "?"} images are still to make`
-          : " with renders in its line"}${leftOver.length - (cutOff ? 1 : 0) > 0
-          ? `${cutOff ? ", and" : ":"} ${leftOver.length - (cutOff ? 1 : 0)} ${leftOver.length - (cutOff ? 1 : 0) === 1 ? "render is" : "renders are"} waiting`
+        <span><b>${t("Rendering is paused:")}</b> ${heldBy === "comfy"
+          ? tn(leftOver.length, "ComfyUI stopped answering, so the render after it waits. Start ComfyUI again, then resume.",
+            "ComfyUI stopped answering, so the {n} renders after it wait. Start ComfyUI again, then resume.")
+          : html`${cutOff
+          ? t("the workbench restarted in the middle of a render. {left} of its {all} images are still to make",
+            { left: cutOffLeft, all: (cutOff.items || []).length || "?" })
+          : t("the workbench restarted with renders in its line")}${leftOver.length - (cutOff ? 1 : 0) > 0
+          ? (cutOff ? tn(leftOver.length - 1, ", and {n} render is waiting", ", and {n} renders are waiting")
+            : tn(leftOver.length, ": {n} render is waiting", ": {n} renders are waiting"))
           : ""}.`}</span>
         <span class="grow"></span>
-        <button class="btn filled small" title="carry on, in the order they were asked for"
-          onClick=${() => renderLine.resume().catch((e) => showBanner.error(e))}><${IconPlay} size="sm" /> resume</button>
-        <button class="btn text small" title="take them off the line" onClick=${() => renderLine.clear().catch((e) => showBanner.error(e))}>clear the line</button>
+        <button class="btn filled small" title=${t("carry on, in the order they were asked for")}
+          onClick=${() => renderLine.resume().catch((e) => showBanner.error(e))}><${IconPlay} size="sm" /> ${t("resume")}</button>
+        <button class="btn text small" title=${t("take them off the line")} onClick=${() => renderLine.clear().catch((e) => showBanner.error(e))}>${t("clear the line")}</button>
       </div>`}
 
       <main>

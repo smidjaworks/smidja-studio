@@ -12,6 +12,7 @@
 import { html } from "../lib/html.js";
 import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
+import { t } from "../lib/i18n.js";
 
 // label   the accessible name (defaults to the title, when that is text)
 // meta    lines under the title, each a hint (or a node)
@@ -23,7 +24,7 @@ export function Drawer({ title, titleTip, hint, meta = [], lead = null, label, o
       ${lead}
       <div class="grow drawer-title"><h2 title=${titleTip}>${title}</h2>${hint && html`<div class="hint">${hint}</div>`}
         ${meta.filter(Boolean).map((line, i) => html`<div class="hint" key=${i}>${line}</div>`)}</div>
-      <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size="md" /></button>
+      <button type="button" class="icon-btn" title=${t("close")} aria-label=${t("close")} onClick=${onClose}><${IconX} size="md" /></button>
     </div>
     <div class="cat-drawer-body">${children}</div>
     ${foot && html`<div class="cat-drawer-foot">${foot}</div>`}

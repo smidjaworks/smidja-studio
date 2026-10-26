@@ -14,6 +14,7 @@ import { pref, setPref } from "../lib/prefs.js";
 import * as api from "../lib/api.js";
 import { Dialog } from "../ui/dialog.js";
 import { KeyHints, TextField } from "../ui/components.js";
+import { t, tw } from "../lib/i18n.js";
 
 const RECENT_PREF = "command.recent";
 const RECENT_MAX = 8;
@@ -40,9 +41,9 @@ function remember(entry) {
 // What Tab offers on a hit: where it can be opened.
 function actionsOn(hit) {
   if (hit.kind === "frameset" || hit.kind === "project") {
-    return STEPS.map(([step, name]) => ({ id: step, label: `open in ${name}`, step }));
+    return STEPS.map(([step, name]) => ({ id: step, label: t("open in {step}", { step: tw(name) }), step }));
   }
-  return [{ id: "open", label: "open" }];
+  return [{ id: "open", label: t("open") }];
 }
 
 // `onOpen(hit, step)` goes where a hit lives (App knows the places); `onClose` closes the palette.
@@ -97,15 +98,15 @@ export function CommandPalette({ onOpen, onClose }) {
     const recentKeys = new Set(recent.map((e) => e.key));
     if (!needle) {
       for (const entry of recent) {
-        if (entry.hit && !actionsOnly) rows.push({ key: entry.key, section: "recent", label: entry.hit.label, detail: entry.hit.detail, hit: entry.hit, go: () => openHit(entry.hit) });
+        if (entry.hit && !actionsOnly) rows.push({ key: entry.key, section: t("recent"), label: entry.hit.label, detail: entry.hit.detail, hit: entry.hit, go: () => openHit(entry.hit) });
         const command = entry.command && live.get(entry.key);
-        if (command) rows.push({ key: entry.key, section: "recent", label: command.label, detail: command.detail || command.group, go: () => runCommand(command) });
+        if (command) rows.push({ key: entry.key, section: t("recent"), label: command.label, detail: command.detail || command.group, go: () => runCommand(command) });
       }
     }
     // Hits the person opened before go first, then the server's order.
     const ordered = [...hits].sort((a, b) => Number(recentKeys.has(hitKey(b))) - Number(recentKeys.has(hitKey(a))));
     for (const hit of ordered) {
-      rows.push({ key: hitKey(hit), section: "go to", label: hit.label, detail: hit.detail, hit, go: () => openHit(hit) });
+      rows.push({ key: hitKey(hit), section: t("go to"), label: hit.label, detail: hit.detail, hit, go: () => openHit(hit) });
     }
     const fitting = commands
       .map((c) => ({ c, score: rank(c.label, needle) }))
@@ -147,10 +148,10 @@ export function CommandPalette({ onOpen, onClose }) {
   };
 
   let index = -1;
-  return html`<${Dialog} label="search everything" onClose=${onClose} className="cmdk" scrimClass="cmdk-scrim">
+  return html`<${Dialog} label=${t("search everything")} onClose=${onClose} className="cmdk" scrimClass="cmdk-scrim">
     <div class="cmdk-field">
-      <${TextField} bare type="search" className="cmdk-input" label="search everything" inputRef=${inputRef}
-        placeholder=${on ? `what to do on ${on.label}` : "go to anything, or > to do something"}
+      <${TextField} bare type="search" className="cmdk-input" label=${t("search everything")} inputRef=${inputRef}
+        placeholder=${on ? t("what to do on {name}", { name: on.label }) : t("go to anything, or > to do something")}
         value=${text} onInput=${(e) => setText(e.currentTarget.value)} onKeyDown=${onKeyDown} />
       <kbd class="cmdk-chord">ctrl K</kbd>
     </div>
@@ -169,10 +170,10 @@ export function CommandPalette({ onOpen, onClose }) {
           </div>`;
         })}
       </div>`)}
-      ${flat.length === 0 && html`<div class="cmdk-none">${needle ? `nothing fits “${needle}”` : "type to search"}</div>`}
+      ${flat.length === 0 && html`<div class="cmdk-none">${needle ? t("nothing fits “{query}”", { query: needle }) : t("type to search")}</div>`}
     </div>
     <div class="cmdk-foot">
-      <${KeyHints} className="cmdk-keys" keys=${[["↑↓", "move"], ["↵", "open"], ["tab", on ? "back" : "actions on it"], [">", "actions only"]]} />
+      <${KeyHints} className="cmdk-keys" keys=${[["↑↓", t("move")], ["↵", t("open")], ["tab", on ? t("back") : t("actions on it")], [">", t("actions only")]]} />
       <span class="cmdk-scope">${SCOPE}</span>
     </div>
   <//>`;

@@ -18,8 +18,8 @@
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { errorText } from "../lib/i18n.js";
 import { IconAlert, IconCheck, IconInfo, IconWarn, IconX } from "./icons.js";
+import { errorText, t } from "../lib/i18n.js";
 
 /** @typedef {"info" | "done" | "warn" | "error"} ToastKind */
 /** @typedef {{ label: string, onClick: () => void }} ToastAction */
@@ -161,8 +161,8 @@ export function BannerProvider({ children }) {
     <div class="toasts" aria-live="polite" onMouseEnter=${() => { hovered.current = true; }}
         onMouseLeave=${() => { hovered.current = false; }}>
       ${folded > 0 && html`<button type="button" class="btn tonal small toast-more" onClick=${() => commit([])}>
-        +${folded} more · clear all</button>`}
-      ${toasts.slice(folded).map((t) => html`<${ToastView} key=${t.id} toast=${t} onClose=${() => close(t.id)} />`)}
+        ${t("+{n} more · clear all", { n: folded })}</button>`}
+      ${toasts.slice(folded).map((toast) => html`<${ToastView} key=${toast.id} toast=${toast} onClose=${() => close(toast.id)} />`)}
     </div>
   <//>`;
 }
@@ -179,7 +179,7 @@ function ToastView({ toast, onClose }) {
       ${action && html`<button type="button" class="btn text small"
         onClick=${() => { action.onClick(); onClose(); }}>${action.label}</button>`}
     </div>
-    <button type="button" class="icon-btn" aria-label="dismiss" title="dismiss" onClick=${onClose}><${IconX} size="sm" /></button>
+    <button type="button" class="icon-btn" aria-label=${t("dismiss")} title=${t("dismiss")} onClick=${onClose}><${IconX} size="sm" /></button>
   </div>`;
 }
 

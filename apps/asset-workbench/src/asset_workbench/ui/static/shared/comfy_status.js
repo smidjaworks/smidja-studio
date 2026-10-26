@@ -8,6 +8,7 @@ import { html } from "../lib/html.js";
 import { MenuButton } from "../ui/components.js";
 import { IconAlert, IconChevronDown, IconRefresh } from "../ui/icons.js";
 import { useComfyHealth } from "../state/comfy.js";
+import { t, tx } from "../lib/i18n.js";
 
 // The title bar's mark: a dot and the name, quiet while ComfyUI answers and red ("offline") while
 // it does not. It opens a menu that says where ComfyUI is and why it fails, and offers to check
@@ -16,33 +17,33 @@ import { useComfyHealth } from "../state/comfy.js";
 export function ComfyStatus({ onSettings }) {
   const { ok, host, version, error, checking, recheck } = useComfyHealth();
   const state = ok === null ? "unknown" : ok ? "up" : "down";
-  const where = ok === null ? `checking ${host || "ComfyUI"}…`
-    : ok ? `running at ${host}${version ? ` · ${version}` : ""}`
-    : error || `not reachable at ${host}`;
+  const where = ok === null ? t("checking {host}…", { host: host || "ComfyUI" })
+    : ok ? t("running at {host}", { host }) + (version ? ` · ${version}` : "")
+    : error || t("not reachable at {host}", { host });
   const items = [
-    { id: "check", label: checking ? "checking…" : "check again", desc: where, disabled: checking },
-    ...(onSettings ? [{ id: "host", label: "change host…", desc: "in settings" }] : []),
+    { id: "check", label: checking ? t("checking…") : t("check again"), desc: where, disabled: checking },
+    ...(onSettings ? [{ id: "host", label: t("change host…"), desc: t("in settings") }] : []),
   ];
   const mark = html`<span class="cdot"></span>
     <span class="comfy-status-label">ComfyUI</span>
-    ${ok === false && html`<span class="comfy-status-off">offline</span>
+    ${ok === false && html`<span class="comfy-status-off">${t("offline")}</span>
       <${IconChevronDown} size="sm" />`}`;
   return html`<${MenuButton} className=${"comfy-status " + state + (checking ? " checking" : "")}
     icon=${mark} title=${`ComfyUI ${where}`} items=${items}
-    label=${ok === null ? "ComfyUI: checking" : ok ? "ComfyUI: running" : "ComfyUI: not reachable"}
+    label=${ok === null ? t("ComfyUI: checking") : ok ? t("ComfyUI: running") : t("ComfyUI: not reachable")}
     onPick=${(id) => (id === "host" ? onSettings() : recheck())} />`;
 }
 
 // The warning a rendering step shows while ComfyUI does not answer; nothing otherwise.
-export function ComfyOffline({ what = "rendering" }) {
+export function ComfyOffline({ what = t("rendering") }) {
   const { ok, host, checking, recheck } = useComfyHealth();
   if (ok !== false) return null;
   return html`<div class="comfy-offline" role="alert">
     <${IconAlert} size="lg" />
-    <span>ComfyUI is not reachable at <span class="mono">${host}</span>, so ${what} will fail.
-      Start it, or change the host in settings.</span>
+    <span>${tx("ComfyUI is not reachable at {host}, so {what} will fail. Start it, or change the host in settings.",
+      { host: html`<span class="mono">${host}</span>`, what })}</span>
     <span class="grow"></span>
     <button type="button" class="btn tonal small" disabled=${checking} onClick=${recheck}>
-      <${IconRefresh} size="md" /> ${checking ? "checking…" : "check again"}</button>
+      <${IconRefresh} size="md" /> ${checking ? t("checking…") : t("check again")}</button>
   </div>`;
 }

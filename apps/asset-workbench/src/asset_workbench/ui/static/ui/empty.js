@@ -8,6 +8,7 @@
 // shown while a list is read, centred on a page and left-aligned inline.
 
 import { html } from "../lib/html.js";
+import { t } from "../lib/i18n.js";
 
 // icon     an icon component (IconLibrary, IconPlus, ...); a string is drawn as it is
 // title    the headline ("nothing saved yet")
@@ -29,6 +30,6 @@ export function EmptyState({ icon: Icon, title, action, inline = false, classNam
   </div>`;
 }
 
-export function Loading({ inline = false, children = "loading…" }) {
+export function Loading({ inline = false, children = t("loading…") }) {
   return html`<div class=${inline ? "loading-line" : "loading"} role="status">${children}</div>`;
 }

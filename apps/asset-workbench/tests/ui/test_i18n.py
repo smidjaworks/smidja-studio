@@ -17,10 +17,13 @@ _STRING = r'"((?:[^"\\]|\\.)*)"'
 _ENTRY = re.compile(r"^\s*" + _STRING + r":\s*(.+?),?\s*$")
 _FORM = re.compile(r"(\w+):\s*" + _STRING)
 _NAME = re.compile(r"\{(\w+)\}")
-_IMPORTS_T = re.compile(r"import\s*\{[^}]*\b(t|tn|tx)\b[^}]*\}\s*from\s*\"[./]*(?:lib/)?i18n\.js\"")
-_T = re.compile(r"(?<![\w.$])(t|tx)\(\s*(\S)")
-_T_LITERAL = re.compile(r"(?<![\w.$])(?:t|tx)\(\s*" + _STRING)
+_IMPORTS_T = re.compile(r"import\s*\{[^}]*\b(t|tn|tx|w)\b[^}]*\}\s*from\s*\"[./]*(?:lib/)?i18n\.js\"")
+# t, tx and w (a word a list keeps, drawn with tw) take their English as a literal.
+_T = re.compile(r"(?<![\w.$])(t|tx|w)\(\s*(\S)")
+_T_LITERAL = re.compile(r"(?<![\w.$])(?:t|tx|w)\(\s*" + _STRING)
 _TN = re.compile(r"(?<![\w.$])tn\([^\"]*?" + _STRING + r"\s*,\s*" + _STRING)
+# Words a module draws with tw() from a file rather than a w() in the code: the rail's places.
+NAV = STATIC / "lib" / "nav.json"
 
 
 def _text(raw: str) -> str:
@@ -76,6 +79,10 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
             asked[_text(raw)] = names(_text(raw))
         for one, other in _TN.findall(text):
             asked[_text(other)] = names(_text(other)) | names(_text(one)) | {"n"}
+    for item in json.loads(NAV.read_text(encoding="utf-8")):
+        for key in ("label", "title"):
+            if item.get(key):
+                asked.setdefault(item[key], names(item[key]))
     return asked, problems
 
 

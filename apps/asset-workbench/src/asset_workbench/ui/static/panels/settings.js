@@ -18,22 +18,23 @@ import { THEMES, useTheme } from "../lib/hooks.js";
 import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
-import { LANGUAGES, errorText, language, t } from "../lib/i18n.js";
+import { errorText, language, LANGUAGES, t, tw, w } from "../lib/i18n.js";
 import { setLanguage } from "../lib/language.js";
 
 // Settings grouped by what they drive: the renderer (ComfyUI), the prompt
 // writer (LLM), and where kept images land (library). Each group is a tab.
 const COMFY_FIELDS = [
-  ["comfy_host", "ComfyUI host"],
-  ["workflow_dir", "workflow folder"],
+  ["comfy_host", w("ComfyUI host")],
+  ["workflow_dir", w("workflow folder")],
 ];
 const LLM_FIELDS = [
-  ["llm_base_url", "LLM base URL"],
-  ["llm_model", "LLM model"],
+  ["llm_base_url", w("LLM base URL")],
+  ["llm_model", w("LLM model")],
 ];
-const LIBRARY_FIELDS = [["library_path", "library folder"]];
+const LIBRARY_FIELDS = [["library_path", w("library folder")]];
 const TEXT_FIELDS = [...COMFY_FIELDS, ...LLM_FIELDS, ...LIBRARY_FIELDS];
-export const TABS = ["comfyui", "llm", "library", "programs", "appearance", "log"];
+// Each id is also its tab's name (tw).
+export const TABS = [w("comfyui"), w("llm"), w("library"), w("programs"), w("appearance"), w("log")];
 // How long "saved ✓" stays by a field.
 const SAVED_MS = 1800;
 
@@ -90,7 +91,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   };
 
   const field = ([k, label]) => html`<label class="field" key=${k}>
-    <span>${label}${marks[k] === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> saved</span>`}</span>
+    <span>${tw(label)}${marks[k] === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> ${t("saved")}</span>`}</span>
     <${TextField} bare className="" value=${form[k] ?? ""}
       onInput=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, [k]: v })); if (marks[k] && marks[k] !== "saved") mark([k], null); }}
       onBlur=${() => keepField(k)} onEnter=${() => keepField(k)} />
@@ -121,10 +122,10 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const clearKey = () =>
     api.settings
       .clearKey(provider)
-      .then((saved) => { showBanner.done("key removed"); onChanged(saved); })
+      .then((saved) => { showBanner.done(t("key removed")); onChanged(saved); })
       .catch((e) => showBanner.error(e));
   const storeKey = () =>
-    keep({ llm_provider: provider, llm_api_key: key }, ["llm_api_key"]).then((ok) => { if (ok) { setKey(""); showBanner.done("key stored"); } });
+    keep({ llm_provider: provider, llm_api_key: key }, ["llm_api_key"]).then((ok) => { if (ok) { setKey(""); showBanner.done(t("key stored")); } });
 
   const keyStored = !!settings?.keys_set?.[provider];
   const needsKey = providers.find((p) => p.id === provider)?.needs_key;
@@ -138,7 +139,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     api.settings
       .test(body)
       .then((r) => setTest(r.ok ? { status: "ok", model: r.model, ms: r.ms } : { status: "err", error: errorText(r.error), hint: r.hint }))
-      .catch((e) => setTest({ status: "err", error: String(e) }));
+      .catch((e) => setTest({ status: "err", error: errorText(e) }));
   };
 
   // ComfyUI is asked at the host kept in settings, so a host typed and not yet kept is kept
@@ -148,65 +149,65 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     keepField("comfy_host")
       .then((kept) => (kept ? api.comfy.health(true) : null))
       .then((r) => setComfyTest(r === null ? { status: "idle" }
-        : r.ok ? { status: "ok", version: r.version, ms: r.ms } : { status: "err", error: r.error?.message, hint: `host: ${r.host}` }))
-      .catch((e) => setComfyTest({ status: "err", error: String(e.message || e) }));
+        : r.ok ? { status: "ok", version: r.version, ms: r.ms } : { status: "err", error: errorText(r.error), hint: t("host: {host}", { host: r.host }) }))
+      .catch((e) => setComfyTest({ status: "err", error: errorText(e) }));
   };
 
-  return html`<${Dialog} size="medium" label="settings" className="settings" onClose=${close}>
-      <${DialogHeader} title="settings" onClose=${close} />
-      <${Tabs} label="settings sections" value=${tab} onChange=${setTab} tabs=${TABS.map((id) => [id, id])} />
-      <div class="dialog-body" role="tabpanel" aria-label=${tab}>
+  return html`<${Dialog} size="medium" label=${t("settings")} className="settings" onClose=${close}>
+      <${DialogHeader} title=${t("settings")} onClose=${close} />
+      <${Tabs} label=${t("settings sections")} value=${tab} onChange=${setTab} tabs=${TABS.map((id) => [id, tw(id)])} />
+      <div class="dialog-body" role="tabpanel" aria-label=${tw(tab)}>
         ${tab === "comfyui" && html`${COMFY_FIELDS.map(field)}
-          <${TestRow} test=${comfyTest} onTest=${runComfyTest} idle="asks this host for its version"
-            testing=${`asking ${form.comfy_host || "the host"}…`}
-            ok=${html`connected<span class="test-meta"> · ComfyUI ${comfyTest.version || "(version not said)"} · answered in ${comfyTest.ms} ms</span>`} />
-          <p class="hint">The ComfyUI host must be reachable for the generate stage. A field is kept when you leave it.</p>`}
+          <${TestRow} test=${comfyTest} onTest=${runComfyTest} idle=${t("asks this host for its version")}
+            testing=${t("asking {host}…", { host: form.comfy_host || t("the host") })}
+            ok=${html`${t("connected")}<span class="test-meta"> · ComfyUI ${comfyTest.version || t("(version not said)")} · ${t("answered in {ms} ms", { ms: comfyTest.ms })}</span>`} />
+          <p class="hint">${t("The ComfyUI host must be reachable for the generate stage. A field is kept when you leave it.")}</p>`}
 
         ${tab === "llm" && html`<div class="field" key="llm_provider">
-            <span>LLM provider${marks.llm_provider === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> saved</span>`}</span>
-            <${SelectBox} label="LLM provider" value=${provider}
-              options=${providers.map((p) => [p.id, p.label, p.needs_key ? "needs a key" : ""])}
+            <span>${t("LLM provider")}${marks.llm_provider === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> ${t("saved")}</span>`}</span>
+            <${SelectBox} label=${t("LLM provider")} value=${provider}
+              options=${providers.map((p) => [p.id, p.label, p.needs_key ? t("needs a key") : ""])}
               onChange=${(e) => pickProvider(e.currentTarget.value)} />
           </div>
           ${LLM_FIELDS.map(field)}
           <div class="field" key="llm_api_key">
-            <span>LLM API key (write-only)${keyStored ? " (set)" : ""}</span>
+            <span>${t("LLM API key (write-only)")}${keyStored ? t(" (set)") : ""}</span>
             <div class="key-row">
-              <${TextField} bare className="" type="password" label="LLM API key" value=${key}
+              <${TextField} bare className="" type="password" label=${t("LLM API key")} value=${key}
                 onInput=${(e) => { setKey(e.currentTarget.value); if (marks.llm_api_key) mark(["llm_api_key"], null); }}
                 onEnter=${() => key && storeKey()} />
-              <button class="btn tonal small" disabled=${!key} onClick=${storeKey}>store key</button>
-              ${keyStored && html`<button class="btn text small" onClick=${() => setForgetting(true)}>remove stored ${provider} key…</button>`}
+              <button class="btn tonal small" disabled=${!key} onClick=${storeKey}>${t("store key")}</button>
+              ${keyStored && html`<button class="btn text small" onClick=${() => setForgetting(true)}>${t("remove stored {provider} key…", { provider })}</button>`}
             </div>
             ${marks.llm_api_key && marks.llm_api_key !== "saved" && html`<p class="note-error">${marks.llm_api_key}</p>`}
           </div>
           <div class="field" key="target_model">
-            <span>target model${marks.target_model === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> saved</span>`}</span>
-            <${SelectBox} label="target model" value=${form.target_model ?? "qwen"} options=${TARGET_MODELS}
+            <span>${t("target model")}${marks.target_model === "saved" && html` <span class="field-saved"><${IconCheck} size="xs" /> ${t("saved")}</span>`}</span>
+            <${SelectBox} label=${t("target model")} value=${form.target_model ?? "qwen"} options=${TARGET_MODELS.map(([id, name, what]) => [id, name, tw(what)])}
               onChange=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, target_model: v })); keep({ target_model: v }); }} />
           </div>
-          ${forgetting && html`<${RemoveDialog} what=${`the stored ${provider} key`} kind="key"
-            stays=${`It is deleted from the system keyring; to use ${provider} again, paste the key in once more.`}
+          ${forgetting && html`<${RemoveDialog} what=${t("the stored {provider} key", { provider })} kind=${t("key")}
+            stays=${t("It is deleted from the system keyring; to use {provider} again, paste the key in once more.", { provider })}
             onConfirm=${clearKey} onClose=${() => setForgetting(false)} />`}
           ${needsKey && !keyStored && !key &&
-          html`<p class="hint">${provider} needs an API key; enter one above.</p>`}
+          html`<p class="hint">${t("{provider} needs an API key; enter one above.", { provider })}</p>`}
 
-          <${TestRow} test=${test} onTest=${runTest} idle="sends one tiny completion to this endpoint"
-            testing=${`testing ${form.llm_model || "the model"}…`}
-            ok=${html`connected<span class="test-meta"> · replied in ${test.ms} ms · ${test.model}</span>`} />
-          <p class="hint">The LLM endpoint must be reachable for the prompts stage. The key is kept in your OS keyring, one per provider, and never shown back.</p>`}
+          <${TestRow} test=${test} onTest=${runTest} idle=${t("sends one tiny completion to this endpoint")}
+            testing=${t("testing {model}…", { model: form.llm_model || t("the model") })}
+            ok=${html`${t("connected")}<span class="test-meta"> · ${t("replied in {ms} ms", { ms: test.ms })} · ${test.model}</span>`} />
+          <p class="hint">${t("The LLM endpoint must be reachable for the prompts stage. The key is kept in your OS keyring, one per provider, and never shown back.")}</p>`}
 
         ${tab === "library" && LIBRARY_FIELDS.map(field)}
 
         ${tab === "programs" && html`<${EditorsSection} />`}
 
         ${tab === "appearance" && html`<div class="field" key="theme">
-            <span>theme</span>
-            <${Segmented} label="theme" value=${look.everyday} options=${THEMES} onChange=${look.setEveryday} />
+            <span>${t("theme")}</span>
+            <${Segmented} label=${t("theme")} value=${look.everyday} options=${THEMES.map(([id, name]) => [id, tw(name)])} onChange=${look.setEveryday} />
           </div>
           <p class="hint">${look.dark
-            ? "Dark mode is on (the moon in the title bar); picking a theme turns it off."
-            : "The moon in the title bar turns dark mode on over this theme, and off again."}</p>
+            ? t("Dark mode is on (the moon in the title bar); picking a theme turns it off.")
+            : t("The moon in the title bar turns dark mode on over this theme, and off again.")}</p>
           <div class="field" key="language">
             <span>${t("language")}</span>
             <${Segmented} label=${t("language")} value=${language} options=${LANGUAGES.map((l) => [l.id, l.name])}
@@ -215,15 +216,13 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
           <p class="hint">${t("Changing the language reloads the page.")}</p>`}
 
         ${tab === "log" && html`<div class="field" key="show_log">
-            <${Switch} label="show the log button in the title bar" checked=${!!form.show_log}
+            <${Switch} label=${t("show the log button in the title bar")} checked=${!!form.show_log}
               onChange=${(e) => { const v = e.currentTarget.checked; setForm((f) => ({ ...f, show_log: v })); keep({ show_log: v }); }} />
           </div>
-          <p class="hint">The log is a dock along the bottom of the page: every change you make, each call to
-            ComfyUI and the LLM, the renders and refine steps, and the server's warnings and errors, live.
-            Reading is not logged. It is kept for 30 days in audit.sqlite3 in the workbench's home either way.</p>`}
+          <p class="hint">${t("The log is a dock along the bottom of the page: every change you make, each call to ComfyUI and the LLM, the renders and refine steps, and the server's warnings and errors, live. Reading is not logged. It is kept for 30 days in audit.sqlite3 in the workbench's home either way.")}</p>`}
       </div>
       <div class="dialog-footer">
-        <button class="btn text" onClick=${close}>close</button>
+        <button class="btn text" onClick=${close}>${t("close")}</button>
       </div>
   </${Dialog}>`;
 }
@@ -234,7 +233,7 @@ function TestRow({ test, onTest, idle, testing, ok }) {
   return html`<div class="test">
     <div class="test-row">
       <button class="btn tonal small" disabled=${test.status === "testing"} onClick=${onTest}>
-        <${IconActivity} size="md" /> ${test.status === "testing" ? "testing…" : "test connection"}
+        <${IconActivity} size="md" /> ${test.status === "testing" ? t("testing…") : t("test connection")}
       </button>
       ${test.status === "idle" ? html`<span class="test-hint">${idle}</span>` : ""}
     </div>

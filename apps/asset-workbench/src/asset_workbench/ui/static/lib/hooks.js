@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { pref, setPref } from "./prefs.js";
+import { w } from "./i18n.js";
 
 // A call the page wants soon but not on every keystroke. The latest callback
 // is the one that fires, so a closure over fresh state is safe to pass every
@@ -121,7 +122,7 @@ export function useNearEnd(ref, more, active, deps) {
 // The look is two choices: the everyday theme, picked in settings (plum dusk or light), and
 // dark mode, the title bar's switch, which shows the dark theme over it while on.
 // <html data-theme> carries the one painted: "dusk", "light" or "dark".
-export const THEMES = [["dusk", "plum dusk"], ["light", "light"]];
+export const THEMES = [["dusk", w("plum dusk")], ["light", w("light")]];
 const THEME_KEY = "asset-workbench:theme";
 const EVERYDAY_PREF = "theme";
 const DARK_PREF = "dark_mode";

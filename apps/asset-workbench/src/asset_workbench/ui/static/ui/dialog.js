@@ -16,6 +16,7 @@ import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
+import { t } from "../lib/i18n.js";
 
 // label        the accessible name (and what tests find the dialog by)
 // size         "small" 480 wide, as tall as it needs (a question, a short form); "medium" 880 and
@@ -83,10 +84,10 @@ export function Dialog({ label, onClose, size = "", wide = false, className = ""
  *   children?: Children,
  * }} props
  */
-export function DialogHeader({ title, step, onClose, disabled = false, closeTitle = "close", children }) {
+export function DialogHeader({ title, step, onClose, disabled = false, closeTitle = t("close"), children }) {
   return html`<div class="dialog-header">
     <span>${title}${step && html`<span class="dsc-step">${step}</span>`}</span>
     ${children}
-    <button type="button" class="icon-btn" title=${closeTitle} aria-label="close" disabled=${disabled} onClick=${onClose}><${IconX} size="md" /></button>
+    <button type="button" class="icon-btn" title=${closeTitle} aria-label=${t("close")} disabled=${disabled} onClick=${onClose}><${IconX} size="md" /></button>
   </div>`;
 }
