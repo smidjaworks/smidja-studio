@@ -8,6 +8,49 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-27 · A board page is written in a sheet, over a layer of its own marks
+A page first opened in a wide drawer over the board's right (`size="wide"`). It now rises as a
+sheet from the board's foot (`Drawer side="bottom"`, the lower 68%, at most 760px), its text
+centred, and opens on write every time.
+
+The text is a transparent `<textarea>` over a layer drawing the same text with its marks toned down.
+The layer changes colour only, never size or weight, so both wrap alike and the browser keeps its
+own caret, selection, undo and spelling. The well, not a focus ring, says the text has the focus
+(no blue box round the text). The title field is the drawer's head, and the views are icons beside
+close (`Drawer actions`, a `Segmented` of icons named by their titles). There is no foot and no
+second close, since the page saves as it is typed.
+
+A colour from the picker goes in quietly while it is being picked, then once more as typed when the
+text has the focus back, so one undo takes it out.
+
+## 2026-10-27 · The make dialogs take a width of their own
+Start from a sentence…, prompts… and character in the catalog… asked their body for 520px inside
+the 480px small dialog, so the sentence field ran out of its right edge. They are `.bd-make-dialog` at min(560px, 92vw), next to ctrl+K (620) and the pipeline dialog
+(600), the only other dialogs that set a width. A sentence's notes land on the board only once the
+filled yes is pressed, and that yes counts what lands ("add 3 notes and the palette").
+
+## 2026-10-27 · Every key in one keymap, every number a knob
+Keys were written in each place's handler, so a hint, a menu's `kbd` and the palette could each say
+something different, and none could be changed. Now a place declares its actions once
+(`defineKeys`), answers actions, not keys, and every hint reads the key as bound now.
+- **Fixed keys** (Escape, Enter choosing, a list's arrows, a held space or alt, a part's in-place
+  keys) are listed so they can be seen, but never rebound.
+- **Chords** are written "ctrl+shift+z": meta counts as ctrl, and shift is kept only for a letter
+  or digit.
+- **A clash** is said on the row ("f is also …"), not prevented.
+- **The tool in hand** hears a key first, after undo, Escape and the held keys.
+
+The numbers places behaved by (a zoom step, a nudge, a seek, the board's double-click, new note
+sizes) became knobs the same way (`defineKnobs`): declared by the place that reads them, listed in
+settings › behaviour, and back to the default when a value falls out of range. For both, only what
+differs from a default is stored.
+
+## 2026-10-26 · Settings as a side list with a search
+This overturns the 2026-10-19 "Settings in tabs" entry below. Its sections are a side list under two heads, *services* and
+*workbench*, each with a status dot. One search finds any setting by its name or hint. Every
+setting is one `SettingRow` (name and hint at the left, the control at the right, saved ✓, the
+server's reason), so a knob, a key and a folder read alike.
+
 ## 2026-10-25 · The system codified as it runs
 The README had grown into one page that was both the rules and a token table, copied by hand from
 sprite-workbench's stylesheet, which stopped being the reference when sprite-workbench became a
@@ -45,6 +88,7 @@ the picture; which programs it offers is a setting, kept in settings › program
 overturns the line about "editors in settings…" in the 2026-10-19 entry below.
 
 ## 2026-10-19 · Settings in tabs, program detection on its own tab
+*Superseded by 2026-10-26, settings as a side list with a search.*
 
 The settings dialog had grown into one long scroll (ComfyUI, LLM and its test, library, programs). It is now four tabs,
 **comfyui · llm · library · programs**, over one body, with one **save** that covers the first three; a dot on a tab marks
@@ -200,7 +244,7 @@ what was done, and what was left alone on purpose.
 | --------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Focus ring on the custom controls | a soft glow (`box-shadow`)                                                           | the app's solid 2px `--accent-info` outline, 1px offset                                                                        | Plain inputs, switches and rail items already use that ring. Two focus languages on one page reads as a bug. Error focus uses `--accent-danger` in the same shape.               |
 | Field caption size                | 11px in a `.fields` row, 12px above a stacked `.field`                               | 12px both                                                                                                                      | The prompts stage showed both in one form.                                                                                                                                       |
-| Type sizes                        | 10, 10.5, 11, 11.5, 12, 12.5, 12.75, 13, 13.5, 14, 15, 16, 17                        | 10.5, 11, 12, 12.5, 13, 14, 16 (see [Typography](foundations/typography.md))                                                        | Half-pixel sizes were drift, not decisions.                                                                                                                                      |
+| Type sizes                        | 10, 10.5, 11, 11.5, 12, 12.5, 12.75, 13, 13.5, 14, 15, 16, 17                        | 10.5, 11, 12, 12.5, 13, 14, 16 (see [Typography](foundations/typography.md))                                                   | Half-pixel sizes were drift, not decisions.                                                                                                                                      |
 | Pill radius                       | `20px` on `.keep` and `.pcount`, `999px` elsewhere                                   | `999px` for every pill                                                                                                         | Same shape, one value.                                                                                                                                                           |
 | Gallery tile caption              | an unkept tile read "keep" in green                                                  | tertiary grey until kept, then green "✓ kept"                                                                                  | Green means done everywhere else (the stepper tick, the prompts' kept pill). A green word on an unkept tile read as already kept, under a header saying "0 kept".                |
 | Gallery tile selection            | a corner checkbox, plus a blue border, a 1px shadow and a keyboard ring that stacked | no checkbox: a click selects; one inset blue edge and a 16% wash; the keyboard cursor is a faint grey ring, blue once selected | The click already selected, so the checkbox only repeated it, and three blue outlines on one tile read as noise. The library panel keeps its checkbox because its click focuses. |

@@ -10,7 +10,7 @@ says how every view is laid out.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ .title-bar   mark · name · path          activity log · ComfyUI · ☾ ⚙   │ 44
+│ .title-bar   anvil · smidja studio · path  activity log · ComfyUI · ☾ ⚙  │ 44
 ├──────────────────────────────────────────────────────────────────────────┤
 │ .tabs-bar    [ fox ● ] [ forest ] [ + open ▾ ]                            │ 44
 ├──────┬───────────────────────────────────────────────────────────────────┤
@@ -69,9 +69,12 @@ picks, save the sheet). Everything else is tonal or text.
 
 `Dialog` + `DialogHeader` + `.dialog-body` + `.dialog-footer`.
 
-- Sizes: small (480, as tall as it needs), medium (880) or large (1120); medium
-  and large keep one height, min(640px, 84vh), on every tab and step, and the body
-  scrolls, so nothing jumps.
+- Sizes: small (480, as tall as it needs, at most 80vh), medium (880) or large
+  (1120); medium and large keep one height, min(640px, 84vh), on every tab and
+  step, and the body scrolls, so nothing jumps. A dialog with one field and a list
+  under it may take its own width between small and medium through `className`:
+  the board's make dialogs are min(560px, 92vw) (`.bd-make-dialog`), the ctrl+K
+  palette 620px, the pipeline dialog 600px. Nothing else sets a width.
 - Sections are `Tabs` under the header (`.tabstrip`); a dot marks a tab with
   unsaved edits.
 - The foot: on the left a quiet extra (`.btn.text.remove`, a hint), then
@@ -86,9 +89,41 @@ picks, save the sheet). Everything else is tonal or text.
 
 `Drawer`: a side panel over the page's right edge, min(440px, 100%) wide,
 `--bg-bar`, `--border-strong` on its left, `--shadow-snackbar`. A head (picture,
-title, meta lines, close), a scrolling body of `Facts` and fields, a foot of
-actions: `.btn.text.remove` on the left, save on the right. Escape closes it; a
-`scrim` dims the page lightly and still lets it be clicked.
+title, meta lines, then its `actions` and close), a scrolling body of `Facts` and
+fields (padded 18 by 20, head 16 by 20, foot 14 by 20), a foot of actions:
+`.btn.text.remove` on the left, save on the right. Escape closes it; a `scrim` dims
+the page lightly and still lets it be clicked.
+
+- An editor that wants the page's width is a sheet: `side="bottom"`, over the lower
+  68% of the page (at most 760px), rounded at the top, rising from below. The board
+  page is one.
+- An editor that saves as it is typed has no foot and no second close: its views
+  are icon `actions` beside close (a `Segmented` of icons named by their titles),
+  its title is the head itself.
+
+## Settings
+
+The settings dialog (`panels/settings.js`) is a large `Dialog`: a side list of
+sections on the left (a vertical `Tabs` under the heads *services* and
+*workbench*, each section with its icon, a status dot and, while searching, its
+count of hits), the open section on the right.
+
+- The search (`/` focuses it) matches every setting's name and hint without
+  accents or case and shows the hits live under a crumb (*behaviour › board*);
+  Enter goes to the first hit's section, Escape clears.
+- A section opens with its head: its icon in a tile, its name over what it is
+  for, its tools at the right (test, detect again, reset all…).
+- Every setting is one `SettingRow` in a `SettingGroup`: name and a short hint on
+  the left, the control on the right, a saved ✓ by the name, the server's reason
+  as an alert under it. The control is the shared one its value implies: `Switch`,
+  `Segmented` or `SelectBox`, a `NumberField` with its unit, a `FolderField`,
+  `OptionCards`.
+- **Behaviour** lists every place's knobs (`defineKnobs`), a group per place, in
+  the rail's order; a changed knob has ↺ back to its default, and *reset all…*
+  asks through `ConfirmDialog`. **Keys** lists every scope's actions
+  (`defineKeys`), each key a `KeyCapture`; a fixed key is shown locked; a clash is
+  said on the row, not prevented.
+- Only what differs from a default is stored.
 
 ## A grid with a selection
 
@@ -167,3 +202,9 @@ the space, chrome floats over it.
 - Selection is marching ants or an `--accent-info` box; a selection bar per kind
   floats near it.
 - Right-click is the add and act menu; keys are in `KeyHints`.
+- Text written on a canvas (a board page) sits in a darker well under a row of
+  marks (`role=toolbar`, icon buttons in groups split by a hairline, a
+  `MenuButton` and a `ColorBox` among them). The marks are put in at the caret or
+  round the selection, as markdown. The text is a transparent `<textarea>` over a
+  layer drawing the same text with the marks toned down, colour only, so both
+  wrap alike and the browser's own undo, selection and spelling stay.
