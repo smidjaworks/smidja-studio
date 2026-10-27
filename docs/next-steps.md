@@ -1,0 +1,104 @@
+# Next steps: what is still not done
+
+Everything below was checked against main on 2026-10-27. It replaces `feature-ideas.md`,
+`feature-ideas-discussion.md`, `edit-next-steps.md` and `test-cleanup.md`; what those listed and
+is now built is left out. The designs are on the
+[feature ideas canvas](https://claude.ai/artifact/WRzpAJSvEEJmELdka4gzUD), each board found by its
+code at the start of its title. A picked item follows the usual flow: its section spec, a
+worktree, main fast-forwarded at the end.
+
+Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions
+(mirror, Qwen edit of one frame, H3 clip), and 6A/6B/6C-budget/10A/10B/10C as the levels place
+(play, Godot export with live link, budget, parallax with split and seam mend, tile layers).
+
+## Shared building blocks
+
+| Name            | What it is                                                                                     |
+|-----------------|------------------------------------------------------------------------------------------------|
+| **derive**      | `Studio.derive`: a new linked frame set, never in place, recorded in the lineage store         |
+| **render line** | `services/render_queue.py`: the server-side queue with stop/pause/resume                       |
+| **pipeline**    | a ComfyUI workflow plus its knobs (`media_knobs`), run through `comfy_service` and comfy-batch |
+| **writer**      | `llm_service` with prompt-forge's output contracts                                             |
+| **describe**    | `describe_service`; `likeness_service` compares pictures on top of it                          |
+| **game export** | `exports/` through `workbench_export`, engine files from sprite-packer's `engines.py`          |
+
+Pixel work a command-line tool could do goes in that tool as a function with a CLI flag, called
+from the app; a tool never learns about the app.
+
+## 1 · Edit
+
+1. **"replace?" on save (S).** Edit's and pick's save refuse with code `save.not_empty`
+   (`edit.py`, `pick.py`), but `sprite_workbench/ui/static/api.js` asks "replace?" only when the
+   message matches `/already exists/`. Check the code instead, for every saver; an e2e test that
+   a not-empty save asks.
+2. **Onion skin in edit (S, board 5C).** The animation player has one; edit does not. Client only:
+   draw the previous and next frames under the active one, tinted, at a chosen opacity. Edit
+   already holds every frame's bitmap.
+3. **Move `EditStage`'s state out of `index.js` (M).** `stages/edit/index.js` is 829 lines, target
+   400. One `useEditState` hook in its own file owning the ~30 `useState`s, in slices `view`,
+   `frames`, `anchors`, `ui`; `live.current` built in one place; the `make<Name>(env)` modules take
+   slices, `env.late()` mostly gone. Done when the edit e2e tests (`test_edit_*`, `test_undo`,
+   `test_pixel_pencil`, `test_anchors*`) pass unchanged.
+4. **Undo history across a reload (M).** Per frame `cutouts/<set>/.edit/<stem>.history` (ops +
+   cursor, slices compressed, `seq` kept), the layout's ops in `.edit/.layout.json`; sent with the
+   kept work (`POST /build/edit/work`, only new ops), capped per set; cleared when the frame's
+   stamp or the set's revision moves. Undecided: whether a save or "remove background" clears it.
+   Changes `EditWorkBody`/`EditWork` and the spec's "Kept work".
+5. **Layers strip leftovers.** A mask's keep/cut on the colour brush; delete clearing a layer;
+   "on N" and filmstrip marks count only loaded frames; light theme never looked at.
+
+## 2 · Feature boards not built
+
+Sizes: S days, M about a week, L several weeks.
+
+| Code     | Idea                                    | Size | How, in short                                                                                                                                                                                                       |
+|----------|-----------------------------------------|------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 11C      | pixel-art fold                          | M    | grid detection (most common run length), stray pixels, outline redraw (dilate alpha, fill ring); sprite-packer function behind **derive**. Also the cleanup 4A's H3 clips still lack, and needed by 7B and 8B       |
+| 5B       | frame events                            | M    | `events: [{name, from, to, point?}]` on the atlas animation; flag lane in animate; assets.json + a Godot `AnimationPlayer` method track. Unlocks 7A and 9B                                                          |
+| 8A       | review pass by keyboard                 | M    | `viewer_shell` over the gap list's `review` slots; checks: seam, height, fps vs median, palette ΔE; "send back" = `in_progress` + note                                                                              |
+| 1A/1B/1C | recolour copies (11A is the same as 1C) | M    | Lab k-means over all frames, merged by hue into groups; shift in LCh keeps shading; **derive** op `recolour`; 1B replays it over a character's sets as a `variant_of` (alembic); 1C a live shader fold in edit      |
+| 8B       | compare downscales                      | S–M  | nearest, snap, k-centroid (new), palette quantise, outline; compare grid as in background methods                                                                                                                   |
+| 13B      | bin with restore                        | M    | files to `<home>/bin/<id>/` with a manifest, `deleted_at` on catalog rows (alembic), restore with a free name, emptying as a prune rule; a set's footprint moves as one                                             |
+| 13C      | Aseprite/Krita round trip               | S–M  | open-a-copy exists; new: write the set as `.aseprite` or PNGs, poll the file's mtime, diff frames back, bring them in as **derive**                                                                                 |
+| 2A/2B    | normal maps                             | M    | height field from alpha distance + luminance in sprite-packer (or a ComfyUI normal pipeline); WebGL light preview; `_n.png` packed in the same layout; Godot `CanvasTexture`                                        |
+| 5A       | in-between frames                       | M    | RIFE/FILM **pipeline** 2×–4×, blend in-process, palette snap after; **derive** with `made: true` frames                                                                                                             |
+| 7A       | effects as additive sheets              | M    | pipeline kind `effect` on black; alpha = max(R,G,B), un-premultiply; `blend: add` sheet, additive material in Godot                                                                                                 |
+| 7B       | icon set from a list                    | M    | one batch from a shared style prompt, fit to 28 in 32, palette snap, 11C outline; one atlas, regions linked to Item assets                                                                                          |
+| 8C       | model sheet                             | M    | server HTML template from the catalog, rendered to PNG/PDF with Playwright's Chromium                                                                                                                               |
+| 6C       | shared atlases per area                 | M    | the budget is built; packing every area's frames into shared atlases is not                                                                                                                                         |
+| 11B      | catalog Style tab                       | M    | palettes and a style row (pixel size, tile size, outline) in the catalog; drift = mean ΔE to the palette, cached per file                                                                                           |
+| 12A      | expressions and portraits               | M    | (character, expression) slots with status (alembic), made by Qwen-Image-Edit from the portrait on the **render line**                                                                                               |
+| 12B      | 9-slice for UI assets                   | S–M  | margins in the frame data, Godot `NinePatchRect` on export, CSS `border-image` preview                                                                                                                              |
+| 3A/3B    | recipes and runs report                 | L    | a recipe = a list of existing ops with knobs, read off a set's lineage; `recipe_runner` on the **render line**, parks in `needs_you` below a score; events `recipe.step/parked/done`; 3B a drawer to resume         |
+| 4B       | same moves, another character           | L    | DWPose per frame kept with the set, render with the target's references + pose ControlNet, skeleton scaled by standing height                                                                                       |
+| 9A       | character LoRA                          | L    | dataset from portrait/references/approved frames (dedupe, caption by **describe**), ComfyUI or kohya trainer on the render line alone, A/B scored by likeness, injected when a prompt names the character (alembic) |
+| 9B       | attack from key poses                   | L    | keys from a frame, a sketch (scribble ControlNet) or text; H3 first-and-last-frame clips between keys, resampled with easing; one **derive** with a `hit` event (needs 5B)                                          |
+
+Other canvases with boards never picked: attach layers (2026-10-21, animate "attach" tab), toasts
+(A/B/C), board add A/B/C, multiple boards C, board page B/C, catalog redesign, item history B/C,
+BG removal B, animation viewer C.
+
+## 3 · Owed checks
+
+- Real ComfyUI/LLM runs never made: Qwen-Image-Layered split for levels, Qwen palette obedience,
+  MiniMax Music 3 pipeline, prompt chat-edit, describe-from-image.
+- Turnaround caveat for 4A: Qwen-Image-Edit invents the unseen side; turns of 20–30° hold far
+  better than 180°, so the view is checked by a person before the H3 clip.
+- With 640 px frames the catalog reel's walk row looked taller than the others; not looked into.
+
+## 4 · Tests
+
+- Flaky, last seen 2026-10-25: `test_page_smoke.py::test_stopping_a_refine_round_that_is_waiting_for_the_queue_leaves_the_running_render_alone`
+  (failed every time), `test_character_size.py::test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links`
+  (one in three), the pixel pencil colour picker tests and
+  `test_preferences_on_page.py::test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared`
+  (under load), and the openapi reset flake.
+- The 2026-10-19 test audit's phases 2-4 (redundant tests, shared helpers in conftest, splitting
+  `core/test_server.py` and `e2e/core/test_page_smoke.py`) and the weak assertions left in phase
+  1. Line numbers are stale; the list is in `git show 4cea5ff:docs/test-cleanup.md`.
+
+## 5 · Housekeeping
+
+- 50 worktrees under `.claude/worktrees/`; all but two are merged into main. Unmerged:
+  `frame-pick-methods` (old, must rebase) and `worktree-library-key-hints` (81efaea, the library
+  following the gallery).
