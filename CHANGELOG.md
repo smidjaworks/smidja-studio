@@ -26,7 +26,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `title`); a row puts markdown in (heading, bold, italic, list, to-do, quote, *link a
   thing…* from the board's names, a colour as `#hex`, and *what the page takes*); ctrl+B and
   ctrl+I are the `board.page` keys. The text under the title is written in a darker well
-  with its marks toned down, and no longer repeats the `# title` line.
+  with its marks toned down, and no longer repeats the `# title` line. Enter goes on with a
+  list, to-do, numbered or quoted line (an empty one ends it) and Tab / shift+Tab indent a
+  list's lines; a `` `#hex` `` is underlined in its colour while written, and a colour from
+  the picker is taken out by one undo.
 
 - **Every key is in one keymap and can be rebound** (keys canvas 2026-10-27, K1):
   `lib/keymap.js` holds each place's actions with their default keys; settings › keys lists

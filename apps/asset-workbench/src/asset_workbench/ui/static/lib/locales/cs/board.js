@@ -268,6 +268,8 @@ export default {
   "Write the page in markdown.": "Pište stránku v markdownu.",
   "bold": "tučně",
   "italic": "kurzíva",
+  "go on with the list, or end it on an empty line": "pokračovat v seznamu, na prázdném řádku ho ukončit",
+  "indent a list's lines (shift: outdent)": "odsadit řádky seznamu (shift: zpět)",
   "heading": "nadpis",
   "list": "seznam",
   "to-do": "úkol",

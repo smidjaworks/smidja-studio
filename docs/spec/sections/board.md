@@ -61,11 +61,16 @@ it into characters, prompts and palettes).
     open) and *what the page takes* (the marks, each put in when picked); ctrl+B and ctrl+I are the
     `board.page` scope. The text is written in a darker well (`--bg-log`) without its leading
     heading, which is the title: a layer behind a transparent textarea draws the same lines with
-    the marks toned down (colour only, so it wraps alike). A heading typed at the top of a page
+    the marks toned down (colour only, so it wraps alike; a `` `#hex` `` is underlined in its
+    colour, drawn behind the text). Enter on a list's, to-do's, numbered or quoted line starts the
+    next one (the number one up, the box empty) and on a line that is only its mark ends the list;
+    Tab indents a list's selected lines by two spaces, shift+Tab takes them back (both fixed keys
+    of `board.page`; off a list they are the browser's). A heading typed at the top of a page
     without a title stays in the text until a title is typed. The preview has its to-dos and
     `[[links]]` live (a link shows the thing on the board beside the drawer). The text is written
     into the board as typed (one undo step at opening; the browser's own undo inside the text,
-    which takes the row's marks back too). Double-click, Enter, the bar's *open ⏎*, the menu's
+    which takes the row's marks back too; a colour from the picker goes in quietly while it is
+    picked and is put in again as typed once the text has the focus back, so one undo takes it). Double-click, Enter, the bar's *open ⏎*, the menu's
     *open* and the dock's *page* open it; Escape and × close it; while it is open the board's keys
     and paste are off.
     "make it a note" closes it;
