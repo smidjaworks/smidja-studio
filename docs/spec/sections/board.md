@@ -45,9 +45,20 @@ it into characters, prompts and palettes).
   - **pictures** (a library entry, a render, or a file dropped or pasted) with their name under them;
   - **notes** drawn as markdown (`lib/markdown.js`: headings, lists, to-dos that tick in place,
     quotes, code, a rule, bold, italic, struck, links, `#hex` shown with its colour, and `[[name]]`
-    that selects and shows the thing of that name, dim when nothing has it). A note is a sticky; a
-    *page* is a bigger card with a title head, edited side by side, and shows only its title below
-    45% zoom. Double-click or Enter writes; Escape stops;
+    that selects and shows the thing of that name, dim when nothing has it). A note is a sticky,
+    written in place: double-click or Enter writes, Escape stops. A **page** (`panels/board_page.js`)
+    is a document card: a head (page icon, its title, that is its first heading, else *untitled
+    page*; its words), the rendered text fading out at the foot, a foot of counts (*1 / 3 to-dos*,
+    *2 links*, *double-click to open*); empty, an `EmptySlot` says *nothing written yet*; below 45%
+    zoom only its title. A page is written in its **drawer** (`PageEditor`, the shared `Drawer` at
+    `size="wide"`, 760px, with a scrim the board still takes clicks through): a title field that
+    rewrites the first heading (`withTitle`), *write | preview | side by side* (`Segmented`, kept as
+    the global pref `board.page.view`), a textarea in the page's face, the preview with its to-dos
+    and `[[links]]` live (a link shows the thing on the board beside the drawer), and the markdown
+    it takes as `kbd` hints at the foot. The text is written into the board as typed (one undo step
+    at opening). Double-click, Enter, the bar's *open ⏎*, the menu's *open* and the dock's *page*
+    open it; Escape and *close* close it; while it is open the board's keys and paste are off.
+    "make it a note" closes it;
   - **swatches**: a row of colours;
   - **groups**: a named frame; a thing belongs to the smallest group holding its centre;
   - **relations**: arrows with a label chip; a *loose* one is dashed. A relation may carry a **note**
@@ -59,7 +70,7 @@ it into characters, prompts and palettes).
   `ComboBox` of suggestions: favourite weapon, lives in, rides, enemy of …), a `Switch` *loose*,
   *note*, reverse and remove; several things have group / relate / remove; a group or picture its name
   (`TextField`); a picture also *its colours* (a swatch of its main colours); a note a `Segmented`
-  note/page and *write*; a swatch a `ColorBox` per colour, + and −.
+  note/page and *write* (a page: *open*); a swatch a `ColorBox` per colour, + and −.
 - **Relations** panel at bottom-left while one thing is selected: its relations both ways; a row
   selects that relation.
 - **Minimap** at bottom-right (click to move there), and above it the dashed hand-off **on to
@@ -152,7 +163,7 @@ packed by `workbench_export.zip_files`):
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id: load, save, undo, keys, menus, the bar, relations, hand-off, move /
-  copy), `panels/board_dock.js` (`BoardDock`, `AddButtons`), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
+  copy), `panels/board_page.js` (`PageCard`, `PageEditor`), `panels/board_dock.js` (`BoardDock`, `AddButtons`), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
   `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_kinds.js` (`KINDS`:
   what each kind is, see *Kinds*), `panels/board_model.js` (geometry, relation suggestions, colours
   of a picture), `panels/board_make.js` (scope, the prompts, character and sentence dialogs, the
@@ -210,3 +221,12 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   (I2, S2, N2, L2): the empty board is the shared `EmptyState` (its icon, the question, the two
   lines, the adds), no dashed box of its own; it waits with *reading the boards…* and *reading the
   board…*.
+- 2026-10-27, board page canvas (https://claude.ai/artifact/KSRZqhnn3v2a1uiAkQsjWF): a page added
+  from the dock was a 520×420 card with an empty mono textarea beside an empty preview. P1 (a
+  document card: head, fading excerpt, counts) picked over P2 (the whole page readable, a new head);
+  E1 (a wide drawer, hints only) over E1 with a toolbar, E2 (a large dialog) and E3 (a page view
+  with an outline), so the board stays beside the page and `[[links]]` can be followed. The same
+  commit fixed the double-click: the stage captures the pointer at a press, so the browser aimed
+  every double-click at the stage and a double-click on a thing added a note instead of opening it;
+  the stage now looks up what is under the pointer (`elementFromPoint`) and dispatches from one
+  place.

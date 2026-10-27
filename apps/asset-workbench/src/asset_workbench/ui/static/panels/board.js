@@ -38,6 +38,7 @@ import { BoardCanvas, Minimap, ZOOM_MAX, ZOOM_MIN } from "./board_canvas.js";
 import { RELATIONS, bounds, coloursOf, fitted, groupAt, membersOf } from "./board_model.js";
 import { AddButtons, BoardDock } from "./board_dock.js";
 import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./board_kinds.js";
+import { PageEditor } from "./board_page.js";
 import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
 import { BoardTabs, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
 import { errorText, t, tn, tw } from "../lib/i18n.js";
@@ -182,6 +183,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const [selection, setSelection] = useState(new Set());
   const [selEdge, setSelEdge] = useState(null);
   const [editing, setEditing] = useState(null);
+  // The page open in its drawer (board_page.js), or null; a sticky is `editing` in place instead.
+  const [pageOpen, setPageOpen] = useState(null);
   // The relation whose note is being written, or null.
   const [noteEdit, setNoteEdit] = useState(null);
   const [menu, setMenu] = useState(null);
@@ -276,11 +279,11 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const startEdgeNote = (id) => { if (id) { remember(); setSelection(new Set()); setSelEdge(id); } setNoteEdit(id); };
 
   const centreOfView = () => ({ x: (size.w / 2 - view.x) / view.zoom, y: (size.h / 2 - view.y) / view.zoom });
-  // `write`: the new thing is written at once (a note).
+  // `write`: the new thing is written at once (a note in place, a page in its drawer).
   const add = (item, { select = true, write = false } = {}) => {
     change((d) => ({ ...d, items: regroup([...d.items, item]) }));
     if (select) { setSelection(new Set([item.id])); setSelEdge(null); }
-    if (write) setEditing(item.id);
+    if (write) { if (item.page) setPageOpen(item.id); else setEditing(item.id); }
   };
   const addNote = (p, page = false) => add(KINDS.note.create(p, { page }), { write: true });
   const addPicture = (answer, p) => add(KINDS.picture.create(p, { ...fitted(answer.w, answer.h), source: answer.source, name: answer.name || "" }));
@@ -506,7 +509,13 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     setSelEdge(null);
     setView((v) => ({ ...v, x: size.w / 2 - (item.x + item.w / 2) * v.zoom, y: size.h / 2 - (item.y + item.h / 2) * v.zoom }));
   };
-  const startEdit = (id) => { if (id) remember(); setEditing(id); };
+  // Writing is one step of undo. A page opens in its drawer, selected; a sticky is written in place.
+  const startEdit = (id) => {
+    if (!id) { setEditing(null); return; }
+    remember();
+    if (docRef.current.items.find((it) => it.id === id)?.page) { setSelection(new Set([id])); setSelEdge(null); setPageOpen(id); }
+    else setEditing(id);
+  };
   const zoomBy = (f) => setView((v) => {
     const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v.zoom * f));
     return { zoom, x: size.w / 2 - ((size.w / 2 - v.x) * zoom) / v.zoom, y: size.h / 2 - ((size.h / 2 - v.y) * zoom) / v.zoom };
@@ -525,7 +534,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
 
   // ---- keys, paste, drop ----
   useKeys((e, key) => {
-    if (!doc || picking || menu || tabMenu || making || asking) return false;
+    if (!doc || picking || menu || tabMenu || making || asking || pageOpen) return false;
     const ctrl = e.ctrlKey || e.metaKey;
     const one = selection.size === 1 ? docRef.current.items.find((it) => selection.has(it.id)) : null;
     if (ctrl && key === "z") { if (e.shiftKey) redo(); else undo(); }
@@ -544,7 +553,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   });
   const pasteRef = useRef(null);
   pasteRef.current = (e) => {
-    if (typing(e) || picking || document.querySelector(".dialog-scrim")) return;
+    if (typing(e) || picking || pageOpen || document.querySelector(".dialog-scrim")) return;
     const files = [...(e.clipboardData?.files || [])];
     if (files.length) { e.preventDefault(); upload(files, centreOfView()); return; }
     const text = e.clipboardData?.getData("text/plain");
@@ -596,7 +605,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       const kind = kindFor(it);
       return [
         ...makeItems(scopeOf(doc.items, new Set([it.id]))),
-        ...(kind.writes ? [{ id: "edit", label: t("write"), key: "enter" }] : []),
+        ...(kind.writes ? [{ id: "edit", label: it.page ? t("open") : t("write"), key: "enter" }] : []),
         ...(kind.named ? [{ id: "rename", label: t("name it…") }] : []),
         ...(kind.menu ? kind.menu(it) : []),
         ...(kind.container ? [{ id: "ungroup", label: t("ungroup"), key: "ctrl shift G" }] : [{ id: "front", label: t("bring to front") }]),
@@ -678,6 +687,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   if (failed) return html`<div class="bd-place"><p class="hint">${t("the board could not be read: {why}", { why: failed })}</p></div>`;
   if (!doc) return html`<${Loading}>${t("reading the board…")}<//>`;
   const one = selection.size === 1 ? doc.items.find((it) => selection.has(it.id)) : null;
+  // The page open in its drawer, while it is still a page on this board (undo or "make it a note" closes it).
+  const openPage = pageOpen ? doc.items.find((it) => it.id === pageOpen && it.page) : null;
   // What the board itself made waits in generate: "10 prompts from 2 groups wait there".
   const promptLinks = doc.items.filter((it) => (it.made || []).some((m) => m.kind === "prompts"));
   const madeCount = promptLinks.flatMap((it) => it.made.filter((m) => m.kind === "prompts"))
@@ -721,6 +732,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       <${BoardDock} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })}
         zoom=${view.zoom} onZoom=${zoomBy} onFit=${fit} canFit=${doc.items.length > 0} />
       <${Minimap} doc=${doc} view=${view} size=${size} onView=${setView} />
+      ${openPage && html`<${PageEditor} item=${openPage} mdOpts=${mdFor(openPage)}
+        onText=${(text) => patchItem(openPage.id, { text: text.slice(0, 20000) }, { history: false })} onClose=${() => setPageOpen(null)} />`}
       ${onGenerate && html`<button type="button" class="bd-handoff" onClick=${onGenerate} title=${t("go on to generate")}>
         <span class="bd-handoff-title">${t("on to generate →")}</span><span class="hint">${handoff}</span>
       </button>`}

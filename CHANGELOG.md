@@ -10,6 +10,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **A board page is a document card and opens in a wide drawer** (board page canvas
+  2026-10-27, P1 + E1): on the board a page shows its title, the rendered text fading out
+  and its counts (to-dos, links, words); double-click, Enter, the bar's *open* or the dock's
+  *page* open it in a 760px drawer over the board's right (`Drawer` gains `size="wide"`),
+  with a title field over the first heading, *write | preview | side by side* and the
+  markdown it takes as hints. The board stays beside it, so a `[[link]]` shows its thing.
+
+### Fixed
+
+- **A double-click on a board thing opened nothing and added a note instead**: the canvas
+  captures the pointer at a press, so the browser aimed the double-click at the plane. The
+  canvas now looks up what is under the pointer and writes, opens or names it.
+
 - **Settings › comfyui tests the connection**, as the LLM tab does: a host typed and not yet
   kept is kept, then asked for its version.
 - **A pipeline is checked against this ComfyUI for its files too**, not only its nodes: a
