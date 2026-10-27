@@ -69,6 +69,8 @@ def test_the_board_is_written_whole_and_read_back(workbench):
                 "w": 120,
                 "h": 30,
                 "colours": ["#C84B2C", "#f0bb5a", "red"],
+                # A name goes with its colour, so "red" takes "rust" with it; a name that is not text is "".
+                "names": ["coat", 5, "rust"],
             },
             {
                 "id": "p1",
@@ -87,6 +89,7 @@ def test_the_board_is_written_whole_and_read_back(workbench):
     assert status == 200
     assert kept["items"][1]["group"] == "g1"
     assert kept["items"][2]["colours"] == ["#c84b2c", "#f0bb5a"]
+    assert kept["items"][2]["names"] == ["coat", ""]
     assert kept["items"][3]["page"] is True
     assert kept["edges"] == [{"id": "e1", "from": "g1", "to": "p1", "label": "favourite weapon"}]
     assert get_json(workbench.base, "/board/board.json") == kept

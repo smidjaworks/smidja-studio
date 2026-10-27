@@ -8,7 +8,9 @@
 // side or preview as icons beside close; a row that puts the markdown in (heading, bold, italic, list,
 // to-do, quote, a link to a thing, a colour, and what the page takes); the text under the title in
 // a dark well, its marks toned down, a colour underlined in itself; Enter goes on with a list and
-// Tab indents it. The board stays beside the drawer and takes clicks, so a
+// Tab indents it. A # typed after a space lists the board's colours at the caret (board palette
+// canvas 2026-10-27: P2), narrowed by the hex or name typed after it; Enter, Tab or a click puts
+// the colour in as `#hex`. The board stays beside the drawer and takes clicks, so a
 // [[link]] in the preview shows the thing it names. Escape closes it; the text is written into the
 // board as typed.
 
@@ -226,10 +228,59 @@ function indentLines(el, out) {
   return true;
 }
 
+// ---- a colour by #, at the caret ----
+
+// The # being typed just before the caret and what follows it, when it starts a word: {from, query}.
+const HASH = /(^|[\s(])#([\w-]{0,20})$/;
+function hashAt(el) {
+  if (el.selectionStart !== el.selectionEnd) return null;
+  const before = el.value.slice(Math.max(0, el.selectionStart - 24), el.selectionStart);
+  const m = HASH.exec(before);
+  return m ? { from: el.selectionStart - m[2].length - 1, query: m[2].toLowerCase() } : null;
+}
+
+// Where `at` in the textarea is drawn, from its top left (a copy of its text, measured): the
+// caret's line's foot.
+const COPIED = ["boxSizing", "width", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth",
+  "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "fontFamily", "fontSize", "fontWeight", "letterSpacing",
+  "lineHeight", "tabSize", "wordSpacing"];
+function caretOf(el, at) {
+  const cs = getComputedStyle(el);
+  const copy = document.createElement("div");
+  for (const k of COPIED) copy.style[k] = cs[k];
+  Object.assign(copy.style, { position: "absolute", visibility: "hidden", whiteSpace: "pre-wrap", overflowWrap: "break-word", left: "-9999px", top: "0" });
+  copy.textContent = el.value.slice(0, at);
+  const mark = document.createElement("span");
+  mark.textContent = "#";
+  copy.appendChild(mark);
+  document.body.appendChild(copy);
+  const line = parseFloat(cs.lineHeight) || mark.offsetHeight;
+  const out = { x: el.offsetLeft + mark.offsetLeft - el.scrollLeft, y: el.offsetTop + mark.offsetTop - el.scrollTop + line };
+  copy.remove();
+  return out;
+}
+
+// The board's colours that answer `query`: a hex starting so, or a name with a word starting so.
+const answering = (colours, query) => colours.filter(({ hex, name }) => !query || hex.slice(1).startsWith(query)
+  || (name && name.toLowerCase().split(/\s+/).some((word) => word.startsWith(query)))).slice(0, 8);
+
+// The list under the caret. `hi` is the one Enter takes.
+function HashList({ at, colours, hi, onPick, onHi }) {
+  return html`<div class="dd-list bd-hash-list" role="listbox" id="bd-hash-list" aria-label=${t("the board's colours")}
+      style=${{ left: `${at.x}px`, top: `${at.y + 4}px` }}>
+    ${colours.map((c, i) => html`<div key=${c.hex} id=${"bd-hash-" + i} role="option" aria-selected=${i === hi}
+        class=${"dd-opt" + (i === hi ? " dd-hi" : "")} onMouseMove=${() => i !== hi && onHi(i)}
+        onMouseDown=${(e) => { e.preventDefault(); onPick(c.hex); }}>
+      <span class="dd-main"><span class="bd-hash-chip" style=${{ background: c.hex }}></span>
+        <span class="dd-label">${c.name || c.hex}</span>${c.name && html`<span class="hint mono">${c.hex}</span>`}</span>
+    </div>`)}
+  </div>`;
+}
+
 // The drawer a page is written in. `onText(text)` hears every keystroke; `onClose()` Escape and close.
 // `names` are the things on the board a [[link]] can name; `where` the board's name; `saving` what
-// the board's save says (saved, saving…, not saved).
-export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", onText, onClose }) {
+// the board's save says (saved, saving…, not saved); `colours` the board's ([{hex, name}]), for #.
+export function PageEditor({ item, mdOpts, names = [], colours = [], where = "", saving = "", onText, onClose }) {
   useKeymapVersion();
   // It opens to be written; the other views last while it is open.
   const [view, setView] = useState("write");
@@ -240,7 +291,33 @@ export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", 
   const [colour, setColour] = useState("#f08a4b");
   const area = useRef(null);
   const colourAt = useRef(null);
+  // The # being typed: {from, query, at (where its list goes), hi}, or null.
+  const [hash, setHash] = useState(null);
   useEffect(() => { area.current?.focus(); }, []);
+  const found = hash ? answering(colours, hash.query) : [];
+  const lookHash = () => {
+    const el = area.current;
+    const h = el && colours.length ? hashAt(el) : null;
+    setHash(h && answering(colours, h.query).length ? { ...h, at: caretOf(el, h.from), hi: 0 } : null);
+  };
+  const putHash = (hex) => {
+    const el = area.current;
+    if (!el || !hash) return;
+    const code = "`" + hex + "`";
+    put(el, hash.from, el.selectionStart, code, hash.from + code.length, hash.from + code.length);
+    setHash(null);
+  };
+  // Keys the list takes while it is open; true when taken.
+  const hashKeys = (e) => {
+    if (!hash || !found.length) return false;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const by = e.key === "ArrowDown" ? 1 : -1;
+      setHash({ ...hash, hi: (Math.min(hash.hi, found.length - 1) + by + found.length) % found.length });
+    } else if (e.key === "Enter" || e.key === "Tab") putHash(found[Math.min(hash.hi, found.length - 1)].hex);
+    else if (e.key === "Escape") { e.stopPropagation(); setHash(null); }
+    else return false;
+    return true;
+  };
   const shown = apart ? bodyOf(item.text) : item.text;
   const setShown = (value) => onText(apart ? withBody(item.text, value) : value);
   const title = leadOf(item.text).head ?? "";
@@ -326,7 +403,8 @@ export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", 
         items=${names.length ? names.map((name) => ({ id: name, label: name })) : [{ id: "", label: t("nothing on the board has a name yet"), disabled: true }]}
         onPick=${(name) => area.current && insert(area.current, `[[${name}]]`)} />
       <span class="bd-page-colour" title=${t("a colour, put in as its #hex")}>
-        <${ColorBox} label=${t("a colour")} value=${colour} onInput=${pickColour} />
+        <${ColorBox} label=${t("a colour")} value=${colour} onInput=${pickColour}
+          palette=${colours.length ? () => colours.map((c) => c.hex) : null} paletteLabel=${t("on the board")} />
       </span>
       <span class="grow"></span>
       <${MenuButton} label=${t("what the page takes")} title=${t("what the page takes")} icon=${html`<${IconHelp} size="md" />`}
@@ -338,9 +416,14 @@ export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", 
           <div class="bd-page-tone" aria-hidden="true">${toneOf(shown)}</div>
           <textarea ref=${area} class="bd-page-text" value=${shown} spellcheck="false"
             aria-label=${t("the page, in markdown")} placeholder=${t("Write the page in markdown.")}
-            onFocus=${settleColour}
-            onKeyDown=${(e) => { if (keys(e)) e.preventDefault(); }}
-            onInput=${(e) => { if (e.isTrusted) colourAt.current = null; setShown(e.currentTarget.value); }}></textarea>
+            role="combobox" aria-autocomplete="list" aria-expanded=${found.length > 0}
+            aria-controls=${found.length ? "bd-hash-list" : undefined}
+            aria-activedescendant=${found.length ? "bd-hash-" + Math.min(hash.hi, found.length - 1) : undefined}
+            onFocus=${settleColour} onBlur=${() => setHash(null)} onClick=${lookHash}
+            onKeyDown=${(e) => { if (hashKeys(e) || keys(e)) e.preventDefault(); }}
+            onInput=${(e) => { if (e.isTrusted) colourAt.current = null; setShown(e.currentTarget.value); lookHash(); }}></textarea>
+          ${found.length > 0 && html`<${HashList} at=${hash.at} colours=${found} hi=${Math.min(hash.hi, found.length - 1)}
+            onPick=${putHash} onHi=${(hi) => setHash({ ...hash, hi })} />`}
         </div>
       </div>`}
       ${view !== "write" && html`<div class="bd-page-preview">

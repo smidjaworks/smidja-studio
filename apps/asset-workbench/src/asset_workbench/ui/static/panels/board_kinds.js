@@ -12,6 +12,8 @@
 //               note's [[name]] can point at it; `namePlaceholder` is that field's
 //   writes      has markdown text: a double-click or Enter writes it (a page: opens it); [[name]]
 //               can point at it
+//   opens       is changed in a sheet of its own: a double-click, Enter or "colours…" opens it (a
+//               swatch's colours, board_swatch.js)
 //   keepsShape  a resize keeps its shape unless shift is held
 //   reads       what make… reads of it: "pictures" (its `source`), "notes" (its `text`) or
 //               "colours" (its `colours`)
@@ -25,15 +27,17 @@
 //                       {id, label, here, icon, key?, desc, put(point, ctx)}
 //
 // `ctx` is the place's: patch(patch), edit(), coloursFrom(), count(id) (what a container holds),
-// nameField (the bar's), add(item, {write?}), pick(point) (the picture dialog, for there).
+// nameField (the bar's), add(item, {write?}), pick(point) (the picture dialog, for there),
+// pictures (the board's), colours(picture) (a picture's colours).
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { Markdown, titleOf } from "../lib/markdown.js";
-import { ColorBox, Segmented } from "../ui/components.js";
+import { MenuButton, Segmented } from "../ui/components.js";
 import { IconImage, IconNote, IconPage, IconPalette, IconPlus } from "../ui/icons.js";
 import { PageCard } from "./board_page.js";
+import { FIRST_COLOUR, MAX_COLOURS, addItems, addTo, swatchWidth } from "./board_swatch.js";
 import { keyOf } from "../lib/keymap.js";
 import { knob } from "../lib/knobs.js";
 import { t, tn, w } from "../lib/i18n.js";
@@ -46,10 +50,6 @@ export function pictureUrl(item, thumb = 0) {
   return api.board.pictureUrl(ref);
 }
 
-const MAX_COLOURS = 16;
-const FIRST_COLOUR = "#f08a4b";
-// A swatch is as wide as its colours.
-const swatchWidth = (n) => Math.max(120, n * 30 + 16);
 // A new note's or page's size, [w, h], from settings › behaviour.
 const sizeOf = (page) => knob("board", page ? "page_size" : "note_size", page ? [520, 420] : [220, 140]);
 // A note made a page grows to a page's size; made a note again it keeps its size.
@@ -73,7 +73,8 @@ function Note({ item, editing, zoom, onText, onDone, mdOpts }) {
 function Swatch({ item }) {
   return html`<div class="bd-swatch">
     ${item.colours.length === 0 && html`<span class="hint">${t("no colours yet")}</span>`}
-    ${item.colours.map((c, i) => html`<span key=${i} class="bd-colour" style=${`background:${c}`} title=${c}></span>`)}
+    ${item.colours.map((c, i) => html`<span key=${i} class="bd-colour" style=${`background:${c}`}
+      title=${item.names?.[i] ? `${item.names[i]} ${c}` : c}></span>`)}
   </div>`;
 }
 
@@ -138,13 +139,13 @@ export const KINDS = {
       w: swatchWidth(colours.length), h: 46, colours }),
     nameOf: (it) => tn(it.colours?.length || 0, "{n} colour", "{n} colours"),
     Body: Swatch,
-    bar: (it, ctx) => html`<span class="hint">${t("colours")}</span>
-      ${it.colours.map((c, i) => html`<${ColorBox} key=${i} label=${t("colour {n}", { n: i + 1 })} value=${c}
-        onInput=${(e) => ctx.patch({ colours: it.colours.map((x, j) => (j === i ? e.currentTarget.value : x)) })} />`)}
-      <button type="button" class="icon-btn" title=${t("add a colour")} aria-label=${t("add a colour")} disabled=${it.colours.length >= MAX_COLOURS}
-        onClick=${() => ctx.patch({ colours: [...it.colours, it.colours[it.colours.length - 1] || FIRST_COLOUR], w: Math.max(it.w, swatchWidth(it.colours.length + 1)) })}>
-        <${IconPlus} size="md" /></button>
-      ${it.colours.length > 0 && html`<button type="button" class="btn text small" onClick=${() => ctx.patch({ colours: it.colours.slice(0, -1) })}>${t("take the last off")}</button>`}`,
+    opens: true,
+    bar: (it, ctx) => html`<span class="hint">${tn(it.colours.length, "{n} colour", "{n} colours")}</span>
+      <button type="button" class="btn tonal small" onClick=${ctx.edit}>${t("colours…")} <kbd>${keyOf("board", "write")}</kbd></button>
+      <${MenuButton} label=${t("add a colour")} title=${t("add a colour")} icon=${html`<${IconPlus} size="md" />`}
+        disabled=${it.colours.length >= MAX_COLOURS} items=${addItems(it, ctx.pictures)}
+        onPick=${(id) => addTo(id, it, { pictures: ctx.pictures, coloursOf: ctx.colours, patch: ctx.patch })
+          .then((at) => { if (at >= 0) ctx.edit(); })} />`,
     adds: [
       { id: "swatch", label: w("colours"), here: w("colours here"), icon: IconPalette, desc: w("a swatch of colours"),
         put: (p, ctx) => ctx.add(KINDS.swatch.create(p, { colours: [FIRST_COLOUR] })) },

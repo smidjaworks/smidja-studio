@@ -110,6 +110,11 @@ def board_files(
     return FileSet(files=files, held=held, primary="board.json")
 
 
+def _colour(item: dict, at: int) -> str:
+    name = (item.get("names") or [])[at : at + 1]
+    return f"`{item['colours'][at]}`" + (f" {name[0]}" if name and name[0] else "")
+
+
 def _block(item: dict, paths: dict[str, str]) -> str | None:
     if item["kind"] == "note":
         return item.get("text", "").strip() or None
@@ -121,7 +126,7 @@ def _block(item: dict, paths: dict[str, str]) -> str | None:
         )
     if item["kind"] == "swatch":
         return (
-            "Colours: " + " ".join(f"`{c}`" for c in item.get("colours", []))
+            "Colours: " + ", ".join(_colour(item, i) for i in range(len(item.get("colours", []))))
             if item.get("colours")
             else None
         )

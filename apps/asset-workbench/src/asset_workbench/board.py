@@ -133,10 +133,17 @@ def _note(raw: dict, item: dict) -> dict:
 
 @kind("swatch")
 def _swatch(raw: dict, item: dict) -> dict:
-    colours = [
-        c.lower() for c in raw.get("colours") or [] if isinstance(c, str) and HEX.match(c.lower())
-    ]
-    item["colours"] = colours[:MAX_COLOURS]
+    # A colour's name (coat, lantern) stands at its place in `names`; it goes with its colour.
+    names = raw.get("names") if isinstance(raw.get("names"), list) else []
+    kept = [
+        (c.lower(), names[i] if i < len(names) else "")
+        for i, c in enumerate(raw.get("colours") or [])
+        if isinstance(c, str) and HEX.match(c.lower())
+    ][:MAX_COLOURS]
+    item["colours"] = [c for c, _ in kept]
+    named = [_text(n, 40) for _, n in kept]
+    if any(named):
+        item["names"] = named
     return item
 
 

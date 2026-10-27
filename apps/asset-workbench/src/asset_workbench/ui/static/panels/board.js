@@ -41,6 +41,7 @@ import { RELATIONS, bounds, coloursOf, fitted, groupAt, membersOf } from "./boar
 import { AddButtons, BoardDock } from "./board_dock.js";
 import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./board_kinds.js";
 import { PageEditor } from "./board_page.js";
+import { SwatchSheet, boardColours } from "./board_swatch.js";
 import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
 import { BoardTabs, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
 import { errorText, t, tn, tw, w } from "../lib/i18n.js";
@@ -158,7 +159,7 @@ function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAc
       maxLength=${120} onInput=${(e) => onItem(it.id, { name: e.currentTarget.value })}
       onEnter=${(e) => e.currentTarget.blur()} /></span>`;
   const ctx = { nameField, patch: (patch) => onItem(it.id, patch), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
-    count: (id) => membersOf(doc.items, id).length };
+    count: (id) => membersOf(doc.items, id).length, pictures: reading(doc.items, "pictures"), colours: (p) => coloursOf(pictureUrl(p, 200)) };
   return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
     ${kind.bar ? kind.bar(it, ctx) : html`<span class="hint">${tw(kind.label)}</span>`}
   </div>`;
@@ -211,7 +212,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const [selection, setSelection] = useState(new Set());
   const [selEdge, setSelEdge] = useState(null);
   const [editing, setEditing] = useState(null);
-  // The page open in its drawer (board_page.js), or null; a sticky is `editing` in place instead.
+  // The page or swatch open in its sheet (board_page.js, board_swatch.js), or null; a sticky is
+  // `editing` in place instead.
   const [pageOpen, setPageOpen] = useState(null);
   // The relation whose note is being written, or null.
   const [noteEdit, setNoteEdit] = useState(null);
@@ -368,7 +370,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     setFocusTick((n) => n + 1);
   };
   const reverse = (id) => change((d) => ({ ...d, edges: d.edges.map((e) => (e.id === id ? { ...e, from: e.to, to: e.from } : e)) }));
-  const coloursFrom = (item) => coloursOf(pictureUrl(item, 200))
+  const pictureColours = (item) => coloursOf(pictureUrl(item, 200));
+  const coloursFrom = (item) => pictureColours(item)
     .then((colours) => add(KINDS.swatch.create({ x: item.x, y: item.y + item.h + 16 }, { colours })))
     .catch((e) => showBanner.error(e));
   // ---- making ----
@@ -537,11 +540,21 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     setSelEdge(null);
     setView((v) => ({ ...v, x: size.w / 2 - (item.x + item.w / 2) * v.zoom, y: size.h / 2 - (item.y + item.h / 2) * v.zoom }));
   };
-  // Writing is one step of undo. A page opens in its drawer, selected; a sticky is written in place.
+  // Writing is one step of undo. A page or a swatch opens in its sheet, selected; a sticky is written
+  // in place.
   const startEdit = (id) => {
     if (!id) { setEditing(null); return; }
     remember();
-    if (docRef.current.items.find((it) => it.id === id)?.page) { setSelection(new Set([id])); setSelEdge(null); setPageOpen(id); }
+    const it = docRef.current.items.find((x) => x.id === id);
+    if (it?.page || kindFor(it).opens) { setSelection(new Set([id])); setSelEdge(null); setPageOpen(id); }
+    // A swatch stays in sight above its sheet (style.css: .bd-swatch-drawer, min(46%, 420px)).
+    if (kindFor(it).opens) {
+      const room = size.h - Math.min(size.h * 0.46, 420) - 16;
+      setView((v) => {
+        const foot = v.y + (it.y + it.h) * v.zoom;
+        return foot > room ? { ...v, y: v.y - (foot - room) } : v;
+      });
+    }
     else setEditing(id);
   };
   const zoomBy = (f) => setView((v) => {
@@ -557,7 +570,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     else if (what === "reverse" && selEdge) reverse(selEdge);
     else if (what === "note" && selEdge) startEdgeNote(selEdge);
     else if (what === "colours" && kindFor(one).reads === "pictures") coloursFrom(one);
-    else if (what === "edit" && kindFor(one).writes) startEdit(one.id);
+    else if (what === "edit" && (kindFor(one).writes || kindFor(one).opens)) startEdit(one.id);
   };
 
   // ---- keys, paste, drop ----
@@ -578,7 +591,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     selectAll: act(() => setSelection(new Set(docRef.current.items.map((it) => it.id)))),
     remove: act(() => removeSelected()),
     deselect: act(() => { if (!(selection.size || selEdge)) return false; setSelection(new Set()); setSelEdge(null); return true; }),
-    write: act((one) => (kindFor(one).writes ? startEdit(one.id) : false)),
+    write: act((one) => (kindFor(one).writes || kindFor(one).opens ? startEdit(one.id) : false)),
     fit: act(() => fit()),
     relate: act(() => (selection.size === 2 ? action("relate") : false)),
     note: act(() => addNote(centreOfView())),
@@ -645,6 +658,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       return [
         ...makeItems(scopeOf(doc.items, new Set([it.id]))),
         ...(kind.writes ? [{ id: "edit", label: it.page ? t("open") : t("write"), key: keyOf("board", "write") }] : []),
+        ...(kind.opens ? [{ id: "edit", label: t("colours…"), key: keyOf("board", "write") }] : []),
         ...(kind.named ? [{ id: "rename", label: t("name it…") }] : []),
         ...(kind.menu ? kind.menu(it) : []),
         ...(kind.container ? [{ id: "ungroup", label: t("ungroup"), key: keyOf("board", "ungroup") }] : [{ id: "front", label: t("bring to front") }]),
@@ -728,6 +742,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const one = selection.size === 1 ? doc.items.find((it) => selection.has(it.id)) : null;
   // The page open in its drawer, while it is still a page on this board (undo or "make it a note" closes it).
   const openPage = pageOpen ? doc.items.find((it) => it.id === pageOpen && it.page) : null;
+  const openSwatch = pageOpen ? doc.items.find((it) => it.id === pageOpen && kindFor(it).opens) : null;
+  const saidSaving = saving === "saving" ? t("saving…") : saving === "failed" ? t("not saved") : t("saved");
   // What the board itself made waits in generate: "10 prompts from 2 groups wait there".
   const promptLinks = doc.items.filter((it) => (it.made || []).some((m) => m.kind === "prompts"));
   const madeCount = promptLinks.flatMap((it) => it.made.filter((m) => m.kind === "prompts"))
@@ -774,8 +790,11 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       <${Minimap} doc=${doc} view=${view} size=${size} onView=${setView} />
       ${openPage && html`<${PageEditor} item=${openPage} mdOpts=${mdFor(openPage)} where=${boardRow(boardId)?.name || ""}
         names=${[...named.values()].filter((it) => it.id !== openPage.id).map((it) => nameOf(it).trim())}
-        saving=${saving === "saving" ? t("saving…") : saving === "failed" ? t("not saved") : t("saved")}
+        colours=${boardColours(doc.items)} saving=${saidSaving}
         onText=${(text) => patchItem(openPage.id, { text: text.slice(0, 20000) }, { history: false })} onClose=${() => setPageOpen(null)} />`}
+      ${openSwatch && html`<${SwatchSheet} key=${openSwatch.id} item=${openSwatch} pictures=${reading(doc.items, "pictures")}
+        coloursOf=${pictureColours} saving=${saidSaving}
+        onPatch=${(patch) => patchItem(openSwatch.id, patch, { history: false })} onClose=${() => setPageOpen(null)} />`}
       ${onGenerate && html`<button type="button" class="bd-handoff" onClick=${onGenerate} title=${t("go on to generate")}>
         <span class="bd-handoff-title">${t("on to generate →")}</span><span class="hint">${handoff}</span>
       </button>`}
