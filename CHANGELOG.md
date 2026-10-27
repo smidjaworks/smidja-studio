@@ -43,6 +43,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The board's make dialogs overflowed**: *start from a sentence…*, *prompts…* and
+  *character in the catalog…* asked their body for 520px inside the 480px small dialog, so
+  the sentence field ran out of the right edge. The three take a width of their own, 560px
+  (`.bd-make-dialog`), and the body sets none.
 - **A double-click on a board thing opened nothing and added a note instead**: the canvas
   captures the pointer at a press, so the browser aimed the double-click at the plane. The
   canvas now looks up what is under the pointer and writes, opens or names it.
