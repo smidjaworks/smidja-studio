@@ -50,7 +50,9 @@ def test_one_request_writing_a_prompt_and_a_catalog_row_commits_both(db):
         PromptRepository(session).add([{"prompt": "a deer"}], project="forest")
 
     with db.reading() as session:
-        assert [a["name"] for a in CatalogRepository(session).load()["areas"]] == ["Whispering Woods"]
+        assert [a["name"] for a in CatalogRepository(session).load()["areas"]] == [
+            "Whispering Woods"
+        ]
         assert [e["prompt"] for e in PromptRepository(session).search()["entries"]] == ["a deer"]
 
 

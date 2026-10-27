@@ -45,9 +45,7 @@ class Hold:
         end = self.end if self.end >= 0 else count + self.end
         for edge in (start, end):
             if not 0 <= edge < count:
-                raise ValueError(
-                    f"hold index {edge} is past the last frame ({count} frames)"
-                )
+                raise ValueError(f"hold index {edge} is past the last frame ({count} frames)")
         return range(start, end + 1)
 
 
@@ -70,9 +68,7 @@ class Repeat:
         end = self.end if self.end >= 0 else count + self.end
         for edge in (start, end):
             if not 0 <= edge < count:
-                raise ValueError(
-                    f"repeat index {edge} is past the last frame ({count} frames)"
-                )
+                raise ValueError(f"repeat index {edge} is past the last frame ({count} frames)")
         return range(start, end + 1)
 
 
@@ -103,9 +99,7 @@ def parse_hold(text: str) -> Hold:
     """Read one ``3=200``, ``4-7=200``, ``first=200`` or ``last=200``."""
     match = _HOLD.match(text.strip())
     if not match:
-        raise ValueError(
-            f"hold must look like 3=200, 4-7=200 or last=200, not {text!r}"
-        )
+        raise ValueError(f"hold must look like 3=200, 4-7=200 or last=200, not {text!r}")
 
     target = match.group(1).lower()
     milliseconds = int(match.group(2))
@@ -130,9 +124,7 @@ def parse_repeat(text: str) -> Repeat:
     """Read one ``3=2``, ``4-7=2``, ``first=2`` or ``last=3``."""
     match = _REPEAT.match(text.strip())
     if not match:
-        raise ValueError(
-            f"repeat must look like 3=2, 4-7=2 or last=3, not {text!r}"
-        )
+        raise ValueError(f"repeat must look like 3=2, 4-7=2 or last=3, not {text!r}")
 
     target = match.group(1).lower()
     times = int(match.group(2))
@@ -217,8 +209,7 @@ def _tile(durations: list[int], count: int) -> list[int]:
         raise ValueError("durations is empty")
     if count % len(durations):
         raise ValueError(
-            f"--durations gives {len(durations)} durations, "
-            f"which does not fit {count} frames"
+            f"--durations gives {len(durations)} durations, which does not fit {count} frames"
         )
     return durations * (count // len(durations))
 

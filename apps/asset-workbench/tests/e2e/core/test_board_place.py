@@ -25,7 +25,11 @@ def _shot(page, name):
 def _picture(base, colour=(200, 80, 40)):
     out = io.BytesIO()
     Image.new("RGB", (120, 90), colour).save(out, "PNG")
-    _, made = post_json(base, "/board/picture", {"upload": {"name": "fox.png", "data": base64.b64encode(out.getvalue()).decode()}})
+    _, made = post_json(
+        base,
+        "/board/picture",
+        {"upload": {"name": "fox.png", "data": base64.b64encode(out.getvalue()).decode()}},
+    )
     return made
 
 
@@ -64,7 +68,10 @@ def test_a_note_is_written_in_markdown_and_kept(workbench, page):
     expect(note.locator("h3")).to_have_text("Fox Girl")
     expect(note.locator("strong")).to_have_text("shy")
     expect(note.locator(".md-hex")).to_contain_text("#c84b2c")
-    board = _saved(workbench.base, lambda b: b["items"] and b["items"][0].get("text", "").startswith("# Fox Girl"))
+    board = _saved(
+        workbench.base,
+        lambda b: b["items"] and b["items"][0].get("text", "").startswith("# Fox Girl"),
+    )
     assert board["items"][0]["kind"] == "note"
     note.get_by_role("checkbox", name="jump").click()
     _saved(workbench.base, lambda b: "- [x] jump" in b["items"][0]["text"])
@@ -75,12 +82,53 @@ def test_a_note_is_written_in_markdown_and_kept(workbench, page):
 def test_things_are_grouped_related_and_named(workbench, page):
     fox = _picture(workbench.base)
     sword = _picture(workbench.base, (180, 190, 210))
-    put_json(workbench.base, "/board/board.json", {"items": [
-        {"id": "fox", "kind": "picture", "x": 40, "y": 40, "w": 160, "h": 120, "source": fox["source"], "name": "Fox Girl"},
-        {"id": "note", "kind": "note", "x": 40, "y": 200, "w": 200, "h": 100, "text": "carries a lantern; see [[Lantern blade]]"},
-        {"id": "sword", "kind": "picture", "x": 480, "y": 60, "w": 120, "h": 90, "source": sword["source"], "name": "Lantern blade"},
-        {"id": "sw", "kind": "swatch", "x": 480, "y": 220, "w": 120, "h": 46, "colours": ["#c84b2c", "#f0bb5a"]},
-    ], "edges": []})
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {
+            "items": [
+                {
+                    "id": "fox",
+                    "kind": "picture",
+                    "x": 40,
+                    "y": 40,
+                    "w": 160,
+                    "h": 120,
+                    "source": fox["source"],
+                    "name": "Fox Girl",
+                },
+                {
+                    "id": "note",
+                    "kind": "note",
+                    "x": 40,
+                    "y": 200,
+                    "w": 200,
+                    "h": 100,
+                    "text": "carries a lantern; see [[Lantern blade]]",
+                },
+                {
+                    "id": "sword",
+                    "kind": "picture",
+                    "x": 480,
+                    "y": 60,
+                    "w": 120,
+                    "h": 90,
+                    "source": sword["source"],
+                    "name": "Lantern blade",
+                },
+                {
+                    "id": "sw",
+                    "kind": "swatch",
+                    "x": 480,
+                    "y": 220,
+                    "w": 120,
+                    "h": 46,
+                    "colours": ["#c84b2c", "#f0bb5a"],
+                },
+            ],
+            "edges": [],
+        },
+    )
     page.goto(workbench.base + "/#/board")
     expect(page.locator(".bd-picture")).to_have_count(2)
     expect(page.locator(".md-link")).to_have_text("Lantern blade")
@@ -90,14 +138,21 @@ def test_things_are_grouped_related_and_named(workbench, page):
     note_box = page.locator('[data-id="note"]').bounding_box()
     page.mouse.move(fox_box["x"] - 15, fox_box["y"] - 15)
     page.mouse.down()
-    page.mouse.move(note_box["x"] + note_box["width"] + 10, note_box["y"] + note_box["height"] + 10, steps=6)
+    page.mouse.move(
+        note_box["x"] + note_box["width"] + 10, note_box["y"] + note_box["height"] + 10, steps=6
+    )
     page.mouse.up()
     expect(page.locator(".bd-bar")).to_contain_text("2 selected")
     page.keyboard.press("Control+g")
     name = page.get_by_label("name")
     expect(name).to_be_focused()
     name.fill("Fox Girl · the hero")
-    board = _saved(workbench.base, lambda b: any(i["kind"] == "group" and i["name"] == "Fox Girl · the hero" for i in b["items"]))
+    board = _saved(
+        workbench.base,
+        lambda b: any(
+            i["kind"] == "group" and i["name"] == "Fox Girl · the hero" for i in b["items"]
+        ),
+    )
     group = next(i for i in board["items"] if i["kind"] == "group")
     assert {i["id"] for i in board["items"] if i.get("group") == group["id"]} == {"fox", "note"}
 
@@ -108,7 +163,9 @@ def test_things_are_grouped_related_and_named(workbench, page):
     label = page.locator(".bd-bar input").first
     label.fill("favourite weapon")
     expect(page.locator(".bd-edge-label")).to_have_text("favourite weapon")
-    board = _saved(workbench.base, lambda b: b["edges"] and b["edges"][0]["label"] == "favourite weapon")
+    board = _saved(
+        workbench.base, lambda b: b["edges"] and b["edges"][0]["label"] == "favourite weapon"
+    )
     assert (board["edges"][0]["from"], board["edges"][0]["to"]) == ("fox", "sword")
 
     page.locator('[data-id="fox"]').click()
@@ -156,11 +213,15 @@ def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, pa
     # What board_kinds.js gives each kind: its dock and board-menu entries, its bar, its own menu entries.
     page.goto(workbench.base + "/#/board")
     expect(page.get_by_text("What is the game about?")).to_be_visible()
-    page.get_by_role("toolbar", name="add to the board").get_by_role("button", name="colours").click()
+    page.get_by_role("toolbar", name="add to the board").get_by_role(
+        "button", name="colours"
+    ).click()
     expect(page.locator(".bd-swatch .bd-colour")).to_have_count(1)
     page.get_by_role("button", name="add a colour").click()
     expect(page.locator(".bd-swatch .bd-colour")).to_have_count(2)
-    board = _saved(workbench.base, lambda b: b["items"] and len(b["items"][0].get("colours", [])) == 2)
+    board = _saved(
+        workbench.base, lambda b: b["items"] and len(b["items"][0].get("colours", [])) == 2
+    )
     assert board["items"][0]["kind"] == "swatch" and board["items"][0]["w"] == 120
 
     page.locator(".bd-stage").click(button="right", position={"x": 500, "y": 400})
@@ -192,12 +253,47 @@ def test_the_board_hands_off_to_generate(workbench, page):
 def _hero(base):
     """A group holding a picture, a note and a swatch: Ember, the hero."""
     fox = _picture(base)
-    put_json(base, "/board/board.json", {"items": [
-        {"id": "g", "kind": "group", "x": 20, "y": 20, "w": 520, "h": 360, "name": "Ember"},
-        {"id": "fox", "kind": "picture", "x": 50, "y": 70, "w": 160, "h": 120, "source": fox["source"], "name": "fox", "group": "g"},
-        {"id": "note", "kind": "note", "x": 240, "y": 70, "w": 220, "h": 120, "text": "carries a lantern, shy", "group": "g"},
-        {"id": "sw", "kind": "swatch", "x": 50, "y": 230, "w": 120, "h": 46, "colours": ["#c84b2c", "#f0bb5a"], "group": "g"},
-    ], "edges": []})
+    put_json(
+        base,
+        "/board/board.json",
+        {
+            "items": [
+                {"id": "g", "kind": "group", "x": 20, "y": 20, "w": 520, "h": 360, "name": "Ember"},
+                {
+                    "id": "fox",
+                    "kind": "picture",
+                    "x": 50,
+                    "y": 70,
+                    "w": 160,
+                    "h": 120,
+                    "source": fox["source"],
+                    "name": "fox",
+                    "group": "g",
+                },
+                {
+                    "id": "note",
+                    "kind": "note",
+                    "x": 240,
+                    "y": 70,
+                    "w": 220,
+                    "h": 120,
+                    "text": "carries a lantern, shy",
+                    "group": "g",
+                },
+                {
+                    "id": "sw",
+                    "kind": "swatch",
+                    "x": 50,
+                    "y": 230,
+                    "w": 120,
+                    "h": 46,
+                    "colours": ["#c84b2c", "#f0bb5a"],
+                    "group": "g",
+                },
+            ],
+            "edges": [],
+        },
+    )
 
 
 def _make(page, what):
@@ -218,10 +314,17 @@ def test_a_group_is_made_into_prompts_in_a_new_tab(workbench, page):
     expect(chip).to_contain_text(re.compile(r"→ \d+ prompts? · tab 2"))
     tabs = get_json(workbench.base, "/generate/tabs")
     assert tabs["active"] == "2" and len(tabs["tabs"]) == 2
-    assert get_json(workbench.base, "/prompts.json")["prompts"], "the new tab holds what was written"
+    assert get_json(workbench.base, "/prompts.json")["prompts"], (
+        "the new tab holds what was written"
+    )
     board = _saved(workbench.base, lambda b: b["items"][0].get("made"))
-    assert board["items"][0]["made"][0]["kind"] == "prompts" and board["items"][0]["made"][0]["tab"] == "2"
-    expect(page.locator(".bd-handoff")).to_contain_text(re.compile(r"prompts? from 1 group wait there"))
+    assert (
+        board["items"][0]["made"][0]["kind"] == "prompts"
+        and board["items"][0]["made"][0]["tab"] == "2"
+    )
+    expect(page.locator(".bd-handoff")).to_contain_text(
+        re.compile(r"prompts? from 1 group wait there")
+    )
     _shot(page, "made")
 
     # The chip goes to the tab's prompts.
@@ -252,8 +355,15 @@ def test_a_group_is_made_into_a_character_and_its_palette_handed_to_generate(wor
 
 
 def test_an_empty_board_starts_from_a_sentence(workbench, page):
-    reply = json.dumps({"notes": [{"title": "The hero", "text": "A shy fox with a lantern."},
-                                  {"title": "The world", "text": "A forest at dusk."}], "colours": ["#c84b2c", "#2e5c46"]})
+    reply = json.dumps(
+        {
+            "notes": [
+                {"title": "The hero", "text": "A shy fox with a lantern."},
+                {"title": "The world", "text": "A forest at dusk."},
+            ],
+            "colours": ["#c84b2c", "#2e5c46"],
+        }
+    )
     workbench.fakes.llm = lambda: Answers(reply)
     page.goto(workbench.base + "/#/board")
     page.get_by_role("button", name="start from a sentence…").click()
@@ -263,13 +373,20 @@ def test_an_empty_board_starts_from_a_sentence(workbench, page):
     expect(page.locator(".bd-note h4, .bd-note h3").first).to_contain_text("The hero")
     board = _saved(workbench.base, lambda b: len(b["items"]) == 3)
     assert sorted(i["kind"] for i in board["items"]) == ["note", "note", "swatch"]
-    assert next(i for i in board["items"] if i["kind"] == "swatch")["colours"] == ["#c84b2c", "#2e5c46"]
+    assert next(i for i in board["items"] if i["kind"] == "swatch")["colours"] == [
+        "#c84b2c",
+        "#2e5c46",
+    ]
 
 
 # ---- several boards (multiple boards canvas 2026-10-26, A + D-F) -----------------------------
 
+
 def _tab(page, name):
-    return page.locator(".bd-tabs .run-tab", has=page.locator(".rt-name", has_text=re.compile(f"^{re.escape(name)}$")))
+    return page.locator(
+        ".bd-tabs .run-tab",
+        has=page.locator(".rt-name", has_text=re.compile(f"^{re.escape(name)}$")),
+    )
 
 
 def _active(page):
@@ -282,7 +399,15 @@ def _new(page, label):
 
 
 def test_boards_are_tabs_made_renamed_and_switched(workbench, page):
-    put_json(workbench.base, "/board/board.json", {"items": [{"id": "n", "kind": "note", "x": 40, "y": 40, "w": 200, "h": 100, "text": "first"}]})
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {
+            "items": [
+                {"id": "n", "kind": "note", "x": 40, "y": 40, "w": 200, "h": 100, "text": "first"}
+            ]
+        },
+    )
     page.goto(workbench.base + "/#/board")
     expect(_active(page)).to_have_text("ideas")
     expect(_tab(page, "ideas").locator(".rt-count")).to_have_text("1")
@@ -309,15 +434,34 @@ def test_boards_are_tabs_made_renamed_and_switched(workbench, page):
     expect(_active(page)).to_have_text("notes")
     expect(page.locator(".bd-note")).to_contain_text("first")
     listed = get_json(workbench.base, "/board/boards")
-    assert listed["active"] == "1" and [b["name"] for b in listed["boards"]] == ["notes", "the world"]
+    assert listed["active"] == "1" and [b["name"] for b in listed["boards"]] == [
+        "notes",
+        "the world",
+    ]
 
 
 def test_a_selection_is_moved_to_another_board_and_back(workbench, page):
-    put_json(workbench.base, "/board/board.json", {"items": [
-        {"id": "g", "kind": "group", "x": 20, "y": 20, "w": 320, "h": 200, "name": "Ember"},
-        {"id": "n", "kind": "note", "x": 40, "y": 70, "w": 200, "h": 100, "text": "shy fox", "group": "g"},
-        {"id": "k", "kind": "note", "x": 500, "y": 70, "w": 200, "h": 100, "text": "stays"},
-    ], "edges": [{"id": "e1", "from": "n", "to": "k", "label": "knows"}]})
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {
+            "items": [
+                {"id": "g", "kind": "group", "x": 20, "y": 20, "w": 320, "h": 200, "name": "Ember"},
+                {
+                    "id": "n",
+                    "kind": "note",
+                    "x": 40,
+                    "y": 70,
+                    "w": 200,
+                    "h": 100,
+                    "text": "shy fox",
+                    "group": "g",
+                },
+                {"id": "k", "kind": "note", "x": 500, "y": 70, "w": 200, "h": 100, "text": "stays"},
+            ],
+            "edges": [{"id": "e1", "from": "n", "to": "k", "label": "knows"}],
+        },
+    )
     post_json(workbench.base, "/board/boards", {"name": "the world"})
     put_json(workbench.base, "/board/boards/active", {"id": "1"})
     page.goto(workbench.base + "/#/board")
@@ -344,7 +488,15 @@ def test_a_selection_is_moved_to_another_board_and_back(workbench, page):
 
 def test_a_board_is_removed_and_brought_back(workbench, page):
     post_json(workbench.base, "/board/boards", {"name": "pixel look"})
-    put_json(workbench.base, "/board/board.json", {"items": [{"id": "n", "kind": "note", "x": 0, "y": 0, "w": 200, "h": 100, "text": "squares"}]})
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {
+            "items": [
+                {"id": "n", "kind": "note", "x": 0, "y": 0, "w": 200, "h": 100, "text": "squares"}
+            ]
+        },
+    )
     page.goto(workbench.base + "/#/board")
     _tab(page, "pixel look").get_by_role("button", name="remove pixel look").click()
     dialog = page.locator(".remove-dialog")
@@ -372,10 +524,33 @@ def test_a_new_board_starts_from_a_sentence(workbench, page):
 
 
 def _related(base):
-    put_json(base, "/board/board.json", {"items": [
-        {"id": "fox", "kind": "note", "x": 40, "y": 40, "w": 200, "h": 100, "text": "# Fox Girl"},
-        {"id": "blade", "kind": "note", "x": 480, "y": 40, "w": 200, "h": 100, "text": "# Lantern blade"},
-    ], "edges": [{"id": "e1", "from": "fox", "to": "blade", "label": "favourite weapon"}]})
+    put_json(
+        base,
+        "/board/board.json",
+        {
+            "items": [
+                {
+                    "id": "fox",
+                    "kind": "note",
+                    "x": 40,
+                    "y": 40,
+                    "w": 200,
+                    "h": 100,
+                    "text": "# Fox Girl",
+                },
+                {
+                    "id": "blade",
+                    "kind": "note",
+                    "x": 480,
+                    "y": 40,
+                    "w": 200,
+                    "h": 100,
+                    "text": "# Lantern blade",
+                },
+            ],
+            "edges": [{"id": "e1", "from": "fox", "to": "blade", "label": "favourite weapon"}],
+        },
+    )
 
 
 def test_a_relation_carries_a_markdown_note_written_under_its_name(workbench, page):
@@ -389,7 +564,9 @@ def test_a_relation_carries_a_markdown_note_written_under_its_name(workbench, pa
     text.fill("she **stole** it from the guard")
     page.keyboard.press("Escape")
     expect(page.locator(".bd-edge-note-read strong")).to_have_text("stole")
-    board = _saved(workbench.base, lambda b: b["edges"][0].get("note") == "she **stole** it from the guard")
+    board = _saved(
+        workbench.base, lambda b: b["edges"][0].get("note") == "she **stole** it from the guard"
+    )
     assert board["edges"][0]["label"] == "favourite weapon"
 
     # One undo takes the whole note away, and a redo brings it back.
@@ -434,4 +611,3 @@ def test_a_board_is_exported_from_its_tab_and_a_board_zip_brought_back(workbench
     expect(_active(page)).to_have_text("ideas 2")
     expect(page.locator(".bd-note")).to_have_count(2)
     expect(page.locator(".bd-edge-label")).to_have_text("favourite weapon")
-

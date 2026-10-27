@@ -18,19 +18,37 @@ def test_every_item_has_the_fields_the_rail_draws():
     for item in items():
         assert set(item) <= FIELDS, item["id"]
         assert {"id", "label", "icon", "path"} <= set(item), item
-        assert re.fullmatch(r"[a-z]+", item.get("group", "foot")), item["id"]  # a class on the button
+        assert re.fullmatch(r"[a-z]+", item.get("group", "foot")), item[
+            "id"
+        ]  # a class on the button
 
 
 def test_headings_name_runs_in_the_rails_order():
     # Places rail canvas 2026-10-26, C: what the flow makes, what it keeps, what the game plans.
     order = [item["id"] for item in items()]
-    assert order == ["board", "generate", "compose", "prompts", "library", "framesets", "catalog", "levels", "game"]
-    assert {item["id"]: item["heading"] for item in items() if "heading" in item} == {"board": "make", "prompts": "kept", "catalog": "plan"}
+    assert order == [
+        "board",
+        "generate",
+        "compose",
+        "prompts",
+        "library",
+        "framesets",
+        "catalog",
+        "levels",
+        "game",
+    ]
+    assert {item["id"]: item["heading"] for item in items() if "heading" in item} == {
+        "board": "make",
+        "prompts": "kept",
+        "catalog": "plan",
+    }
 
 
 def test_ids_and_paths_are_unique():
     ids = [item["id"] for item in items()]
-    paths = [item["path"] for item in items()] + [alias for item in items() for alias in item.get("aliases", [])]
+    paths = [item["path"] for item in items()] + [
+        alias for item in items() for alias in item.get("aliases", [])
+    ]
     assert len(ids) == len(set(ids)) and len(paths) == len(set(paths))
     assert "projects" not in ids  # the App's name for "the open project's steps"
 
@@ -47,6 +65,15 @@ def test_each_half_of_the_chain_has_one_place():
 
 
 def test_every_icon_is_one_icons_js_has():
-    icons = set(re.findall(r"^export function Icon(\w+)\(", (STATIC / "ui/icons.js").read_text(encoding="utf-8"), re.M))
-    named = {item["id"]: "".join(word.capitalize() for word in item["icon"].split("-")) for item in items()}
+    icons = set(
+        re.findall(
+            r"^export function Icon(\w+)\(",
+            (STATIC / "ui/icons.js").read_text(encoding="utf-8"),
+            re.M,
+        )
+    )
+    named = {
+        item["id"]: "".join(word.capitalize() for word in item["icon"].split("-"))
+        for item in items()
+    }
     assert {id: name for id, name in named.items() if name not in icons} == {}

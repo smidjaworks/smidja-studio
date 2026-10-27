@@ -9,7 +9,9 @@ from e2e.conftest import open_stage, rendered
 
 
 def _starred(workbench) -> list[str]:
-    return [i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"] if i["starred"]]
+    return [
+        i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"] if i["starred"]
+    ]
 
 
 def test_a_render_in_this_run_is_starred_from_its_tile(workbench, page):
@@ -56,4 +58,6 @@ def test_the_lightbox_opened_from_this_run_stars_and_tags(workbench, page):
     page.keyboard.press("Escape")
 
     # The tile behind it shows the star without a reload.
-    expect(page.locator(".rtile").first.get_by_role("button", name="unstar this image")).to_have_count(1)
+    expect(
+        page.locator(".rtile").first.get_by_role("button", name="unstar this image")
+    ).to_have_count(1)

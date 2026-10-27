@@ -9,7 +9,13 @@ from sprite_packer.engines import aseprite_json, godot_sprite_frames
 from sprite_packer.sheet import write_sheet
 
 IDLE = {"name": "idle", "frames": [0, 1, 2], "durations": [125, 125, 125], "loop": 0}
-RUN = {"name": "run", "frames": [3, 4, 5, 4], "durations": [80, 80, 120, 80], "loop": 0, "knobs": {"fps": 12.5}}
+RUN = {
+    "name": "run",
+    "frames": [3, 4, 5, 4],
+    "durations": [80, 80, 120, 80],
+    "loop": 0,
+    "knobs": {"fps": 12.5},
+}
 HURT = {"name": "hurt", "frames": [5], "durations": [300], "loop": 1}
 
 
@@ -24,7 +30,10 @@ def frames(tmp_path):
 
 def test_whole_sheet_plays_every_frame_at_the_rate():
     assert whole_sheet(3, "walk", fps=10, loop=False) == {
-        "name": "walk", "frames": [0, 1, 2], "durations": [100, 100, 100], "loop": 1
+        "name": "walk",
+        "frames": [0, 1, 2],
+        "durations": [100, 100, 100],
+        "loop": 1,
     }
 
 
@@ -48,7 +57,9 @@ def test_animations_that_cannot_be_are_refused(animations, message):
 def test_a_sheet_keeps_its_animations_and_what_else_they_carry(frames, tmp_path):
     atlas = write_sheet(frames, tmp_path / "fox.png", animations=[IDLE, RUN])
     assert atlas["animations"] == [IDLE, RUN]
-    assert json.loads((tmp_path / "fox.json").read_text(encoding="utf-8"))["animations"][1]["knobs"] == {"fps": 12.5}
+    assert json.loads((tmp_path / "fox.json").read_text(encoding="utf-8"))["animations"][1][
+        "knobs"
+    ] == {"fps": 12.5}
 
 
 def test_godot_gets_an_entry_per_animation_timed_by_its_most_common_frame(frames, tmp_path):
@@ -59,7 +70,7 @@ def test_godot_gets_an_entry_per_animation_timed_by_its_most_common_frame(frames
     assert re.findall(r'"speed": ([\d.]+)', text) == ["8.0", "12.5", "3.333333"]
     assert re.findall(r'"loop": (\w+)', text) == ["true", "true", "false"]
     run = text.split('&"run"')[0].rsplit("[{", 1)[1]
-    assert re.findall(r'AtlasTexture_(\d)', run) == ["3", "4", "5", "4"]
+    assert re.findall(r"AtlasTexture_(\d)", run) == ["3", "4", "5", "4"]
     assert re.findall(r'"duration": ([\d.]+)', run) == ["1.0", "1.0", "1.5", "1.0"]
     assert text.count('[sub_resource type="AtlasTexture"') == 6  # shared, not copied per animation
 
@@ -68,7 +79,12 @@ def test_aseprite_lists_each_animation_s_played_frames_under_its_own_tag(frames,
     atlas = write_sheet(frames, tmp_path / "fox.png", animations=[IDLE, RUN, HURT])
     data = aseprite_json(atlas)
 
-    assert [f["filename"] for f in data["frames"]][3:7] == ["f_3.png", "f_4.png", "f_5.png", "f_4.png"]
+    assert [f["filename"] for f in data["frames"]][3:7] == [
+        "f_3.png",
+        "f_4.png",
+        "f_5.png",
+        "f_4.png",
+    ]
     assert [f["duration"] for f in data["frames"]] == [125, 125, 125, 80, 80, 120, 80, 300]
     assert data["meta"]["frameTags"] == [
         {"name": "idle", "from": 0, "to": 2, "direction": "forward"},
@@ -86,9 +102,17 @@ def test_new_animations_are_set_on_a_written_sheet_and_its_exports_follow(frames
     atlas = set_animations(tmp_path / "fox.json", [IDLE, RUN])
 
     assert [a["name"] for a in atlas["animations"]] == ["idle", "run"]
-    assert json.loads((tmp_path / "fox.json").read_text(encoding="utf-8"))["animations"] == atlas["animations"]
-    assert re.findall(r'"name": &"(\w+)"', (tmp_path / "fox.tres").read_text(encoding="utf-8")) == ["idle", "run"]
-    tags = json.loads((tmp_path / "fox.aseprite.json").read_text(encoding="utf-8"))["meta"]["frameTags"]
+    assert (
+        json.loads((tmp_path / "fox.json").read_text(encoding="utf-8"))["animations"]
+        == atlas["animations"]
+    )
+    assert re.findall(r'"name": &"(\w+)"', (tmp_path / "fox.tres").read_text(encoding="utf-8")) == [
+        "idle",
+        "run",
+    ]
+    tags = json.loads((tmp_path / "fox.aseprite.json").read_text(encoding="utf-8"))["meta"][
+        "frameTags"
+    ]
     assert [t["name"] for t in tags] == ["idle", "run"]
     assert sheet.read_bytes() == before
     with pytest.raises(ValueError, match="the sheet does not have"):
@@ -104,7 +128,10 @@ def test_cli_takes_the_animations_from_a_file(frames, tmp_path):
 
     assert result.returncode == 0, result.stderr
     assert "animations: idle (3), run (4)" in result.stderr
-    assert re.findall(r'"name": &"(\w+)"', (tmp_path / "fox.tres").read_text(encoding="utf-8")) == ["idle", "run"]
+    assert re.findall(r'"name": &"(\w+)"', (tmp_path / "fox.tres").read_text(encoding="utf-8")) == [
+        "idle",
+        "run",
+    ]
 
 
 def test_cli_refuses_a_whole_sheet_name_beside_an_animations_file(frames, tmp_path):

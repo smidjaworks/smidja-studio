@@ -163,7 +163,9 @@ def newer(studio: Studio = Depends(get_studio)) -> dict:
 
 @router.post("/frames/build")
 def build(body: BuildBody, studio: Studio = Depends(get_studio)) -> dict:
-    return studio.build(body.render_ids, body.name, order=body.order, mode=body.mode, from_set=body.from_set)
+    return studio.build(
+        body.render_ids, body.name, order=body.order, mode=body.mode, from_set=body.from_set
+    )
 
 
 @router.post("/frames/import")
@@ -183,7 +185,10 @@ def import_frames(
         return studio.import_folder(body.path, body.name, mode=body.mode)
     job = board.job(watch, "decoding video", total=body.max_frames)
     decode = dict(
-        mode=body.mode, start=body.start, end=body.end, max_frames=body.max_frames,
+        mode=body.mode,
+        start=body.start,
+        end=body.end,
+        max_frames=body.max_frames,
         on_progress=lambda kept: job.counts(kept, body.max_frames),
         should_stop=job.should_stop,
     )
@@ -226,8 +231,13 @@ def remove_set(name: str, studio: Studio = Depends(get_studio)) -> dict:
 def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
     """The open set with its background removed, resized or normalised, as a new set made from it, opened."""
     return studio.derive(
-        body.op, frames=body.frames, key=body.knobs, indices=body.indices, size=body.size,
-        normalise=body.normalise, revision=body.revision,
+        body.op,
+        frames=body.frames,
+        key=body.knobs,
+        indices=body.indices,
+        size=body.size,
+        normalise=body.normalise,
+        revision=body.revision,
     )
 
 
@@ -235,8 +245,6 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
 def open_set(body: OpenBody, studio: Studio = Depends(get_studio)) -> dict:
     studio.open_set(body.name)
     return {"sets": studio.sets(), "active": studio.active_set}
-
-
 
 
 @router.post("/likeness")
@@ -263,8 +271,12 @@ def likeness(
     if any(not 0 <= i < len(listed) for i in indices):
         raise Invalid("frameset.frame_outside", "a frame asked for is not in the set")
     if not MIN_FRAMES <= len(indices) <= MAX_FRAMES:
-        raise Invalid("likeness.frame_count", "check between {low} and {high} frames at a time; "
-                                              "pick the ones to check first", low=MIN_FRAMES, high=MAX_FRAMES)
+        raise Invalid(
+            "likeness.frame_count",
+            "check between {low} and {high} frames at a time; pick the ones to check first",
+            low=MIN_FRAMES,
+            high=MAX_FRAMES,
+        )
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     completer = llm.completer()
 
@@ -280,7 +292,15 @@ def likeness(
             verdict = compare(completer, described)
     finally:
         job.done()
-    odd = [{"index": indices[o["frame"]], "name": listed[indices[o["frame"]]]["name"], "reason": o["reason"]}
-           for o in verdict["odd"]]
-    studio.events.record(Likeness(set=studio.active_set, checked=len(indices), odd=len(odd), workflow=chosen["ref"]))
+    odd = [
+        {
+            "index": indices[o["frame"]],
+            "name": listed[indices[o["frame"]]]["name"],
+            "reason": o["reason"],
+        }
+        for o in verdict["odd"]
+    ]
+    studio.events.record(
+        Likeness(set=studio.active_set, checked=len(indices), odd=len(odd), workflow=chosen["ref"])
+    )
     return {"checked": indices, "odd": odd, "agree": verdict["agree"], "workflow": chosen["ref"]}

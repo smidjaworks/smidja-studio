@@ -223,11 +223,13 @@ instead:
 ```python
 from frame_picker import Uniqueness, pick_frames
 
+
 class BottomHalf(Uniqueness):
     """Only the ground matters; ignore whatever the sky is doing."""
 
     def breaks_run(self, frame, run):
         return crop_hash(frame.path) != crop_hash(run[-1].path)
+
 
 picks = pick_frames("frames/capture", uniqueness=BottomHalf(), pick="sharpest")
 ```

@@ -72,9 +72,7 @@ def test_the_gaps_stay_transparent(frames, tmp_path):
 
 def test_a_background_fills_them_instead(frames, tmp_path):
     out = tmp_path / "s.png"
-    write_sheet(
-        frames, out, columns=COUNT, padding=2, margin=1, background=(0, 0, 255, 255)
-    )
+    write_sheet(frames, out, columns=COUNT, padding=2, margin=1, background=(0, 0, 255, 255))
 
     assert sheet_of(out).getpixel((0, 0)) == (0, 0, 255, 255)
 
@@ -181,12 +179,8 @@ def test_the_atlas_records_what_trimming_took_off(wandering, tmp_path):
 
 def test_trimming_only_pays_off_once_the_layout_can_use_it(wandering, tmp_path):
     plain = write_sheet(wandering, tmp_path / "a.png", columns=3, dry_run=True)
-    trimmed = write_sheet(
-        wandering, tmp_path / "b.png", columns=3, trim=True, dry_run=True
-    )
-    packed = write_sheet(
-        wandering, tmp_path / "c.png", trim=True, mode="packed", dry_run=True
-    )
+    trimmed = write_sheet(wandering, tmp_path / "b.png", columns=3, trim=True, dry_run=True)
+    packed = write_sheet(wandering, tmp_path / "c.png", trim=True, mode="packed", dry_run=True)
 
     # A grid is sized by its cells, so trimming alone buys no space -- it only
     # shrinks what each cell actually claims.
@@ -227,9 +221,7 @@ def test_packed_sprites_do_not_overlap(tmp_path):
 
     atlas = write_sheet(folder, tmp_path / "p.png", mode="packed", max_width=64)
 
-    boxes = [
-        (f["x"], f["y"], f["x"] + f["w"], f["y"] + f["h"]) for f in atlas["frames"]
-    ]
+    boxes = [(f["x"], f["y"], f["x"] + f["w"], f["y"] + f["h"]) for f in atlas["frames"]]
     for i, a in enumerate(boxes):
         assert a[2] <= atlas["sheet"]["width"] and a[3] <= atlas["sheet"]["height"]
         for b in boxes[i + 1 :]:
@@ -307,9 +299,7 @@ def test_cli_reports_a_grid_that_is_too_small(frames, tmp_path):
 
 def test_cli_accepts_a_cell_and_a_colour(frames, tmp_path):
     out = tmp_path / "s.png"
-    result = run_cli(
-        frames, "-o", out, "-c", 4, "--cell", "20x20", "--background", "#ff0000"
-    )
+    result = run_cli(frames, "-o", out, "-c", 4, "--cell", "20x20", "--background", "#ff0000")
 
     assert result.returncode == 0, result.stderr
     sheet = Image.open(out).convert("RGBA")
@@ -390,7 +380,12 @@ def _painted_frames(folder, count=3, block=8):
         art = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
         for y in range(4, 20):
             for x in range(5, 19):
-                art.putpixel((x, y), [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)][(x * 7 + y * 3 + n) % 3])
+                art.putpixel(
+                    (x, y),
+                    [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)][
+                        (x * 7 + y * 3 + n) % 3
+                    ],
+                )
         big = art.resize((24 * block, 24 * block), Image.Resampling.NEAREST)
         big.filter(ImageFilter.GaussianBlur(0.8)).save(folder / f"walk_{n}.png")
     return folder
@@ -404,7 +399,10 @@ def test_pixel_snap_packs_the_frames_at_their_true_size(tmp_path):
     assert atlas["pixel_snap"]["from"] == [192, 192]
     assert atlas["frames"][0]["source"]["w"] <= 24
     assert len(atlas["pixel_snap"]["palette"]) <= 3
-    assert json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))["pixel_snap"] == atlas["pixel_snap"]
+    assert (
+        json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))["pixel_snap"]
+        == atlas["pixel_snap"]
+    )
 
 
 def test_pixel_snap_then_trim_crops_on_the_new_pixels(tmp_path):

@@ -91,7 +91,11 @@ def read(output: Path, paths: list[Path]) -> dict:
                 aside.append(file.stem)
                 continue
             # A file from before the stack (v1) holds the first format's fields; read as a stack.
-            work = entry.get("work") if entry.get("v", 1) >= 2 else {k: entry.get(k) for k in ("key", "mask", "paint")}
+            work = (
+                entry.get("work")
+                if entry.get("v", 1) >= 2
+                else {k: entry.get(k) for k in ("key", "mask", "paint")}
+            )
             frames[index] = upgrade(work)
     return {"frames": frames, "set_aside": aside}
 

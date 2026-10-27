@@ -14,7 +14,15 @@ from asset_workbench.web.errors import CODES
 
 APP = Path(__file__).resolve().parents[2]
 SOURCES = (APP / "src" / "asset_workbench", Path(sprite_workbench.__file__).resolve().parent)
-COMMON = APP.parents[1] / "schemas" / "workbench-api" / "schema" / "components" / "schemas" / "common.yaml"
+COMMON = (
+    APP.parents[1]
+    / "schemas"
+    / "workbench-api"
+    / "schema"
+    / "components"
+    / "schemas"
+    / "common.yaml"
+)
 
 KINDS = {"Refusal", "Invalid", "Missing", "Gone", "Exists", "Conflict"}
 BUILDERS = {"error_body": 0, "error_of": 1, "answer": 1, "sub_error": 0}  # where the code is
@@ -23,7 +31,13 @@ NOT_PARAMS = {"status", "errors"}
 
 def _name(call: ast.Call) -> str | None:
     func = call.func
-    return func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
+    return (
+        func.id
+        if isinstance(func, ast.Name)
+        else func.attr
+        if isinstance(func, ast.Attribute)
+        else None
+    )
 
 
 def _calls():
@@ -47,7 +61,11 @@ def _calls():
 def _placeholders(node: ast.expr | None) -> set[str] | None:
     if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
         return None
-    return {field.split(".")[0].split("[")[0] for _, field, _, _ in string.Formatter().parse(node.value) if field}
+    return {
+        field.split(".")[0].split("[")[0]
+        for _, field, _, _ in string.Formatter().parse(node.value)
+        if field
+    }
 
 
 def test_every_refusal_is_a_known_code_with_the_params_its_message_uses():
@@ -55,7 +73,10 @@ def test_every_refusal_is_a_known_code_with_the_params_its_message_uses():
     for where, kind, code, message, names in _calls():
         if not (isinstance(code, ast.Constant) and isinstance(code.value, str)):
             # Only the shape's own modules pass a code along; anywhere else it is spelled out.
-            if Path(where.split(":")[0]).parts[-2:] not in (("web", "errors.py"), ("sprite_workbench", "refusals.py")):
+            if Path(where.split(":")[0]).parts[-2:] not in (
+                ("web", "errors.py"),
+                ("sprite_workbench", "refusals.py"),
+            ):
                 problems.append(f"{where}: {kind}'s code is not a literal")
             continue
         if code.value not in CODES:
@@ -64,10 +85,14 @@ def test_every_refusal_is_a_known_code_with_the_params_its_message_uses():
         if names is None:
             continue
         if names != set(CODES[code.value]):
-            problems.append(f"{where}: {code.value} takes {sorted(CODES[code.value])}, given {sorted(names)}")
+            problems.append(
+                f"{where}: {code.value} takes {sorted(CODES[code.value])}, given {sorted(names)}"
+            )
         used = _placeholders(message)
         if used is not None and used != names:
-            problems.append(f"{where}: {code.value}'s message uses {sorted(used)}, given {sorted(names)}")
+            problems.append(
+                f"{where}: {code.value}'s message uses {sorted(used)}, given {sorted(names)}"
+            )
     assert not problems, "\n".join(problems)
 
 

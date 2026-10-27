@@ -9,7 +9,9 @@ from asset_workbench.catalog import tag_rules
 
 
 def rule(wb, field, value, tag):
-    status, data = post_json(wb.base, "/catalog/tag-rules/save", {"field": field, "value": value, "tag": tag})
+    status, data = post_json(
+        wb.base, "/catalog/tag-rules/save", {"field": field, "value": value, "tag": tag}
+    )
     assert status == 200, data
     return data
 
@@ -22,7 +24,12 @@ def test_a_rule_is_checked_by_its_field_and_read_back_in_order(workbench):
     first = rule(workbench, "prompt", "  DEER ", "Deer")
     rule(workbench, "size", "1024", "hires")
 
-    assert first["field"] == "prompt" and first["op"] == "contains" and first["value"] == "deer" and first["tag"] == "deer"
+    assert (
+        first["field"] == "prompt"
+        and first["op"] == "contains"
+        and first["value"] == "deer"
+        and first["tag"] == "deer"
+    )
     rules = get_json(workbench.base, "/catalog.json")["tag_rules"]
     assert [r["tag"] for r in rules] == ["deer", "hires"] and rules[1]["op"] == "over"
     for body in (
@@ -34,7 +41,14 @@ def test_a_rule_is_checked_by_its_field_and_read_back_in_order(workbench):
         {"field": "prompt", "value": "x", "tag": "a" * 25},
     ):
         assert post_json(workbench.base, "/catalog/tag-rules/save", body)[0] == 400, body
-    assert post_json(workbench.base, "/catalog/tag-rules/save", {"id": "nope0000", "field": "prompt", "value": "x", "tag": "t"})[0] == 404
+    assert (
+        post_json(
+            workbench.base,
+            "/catalog/tag-rules/save",
+            {"id": "nope0000", "field": "prompt", "value": "x", "tag": "t"},
+        )[0]
+        == 404
+    )
 
 
 def test_a_kept_render_gets_the_tags_of_the_rules_it_matches(workbench):
@@ -70,18 +84,24 @@ def test_applying_the_rules_tags_what_is_already_in_the_library_and_takes_nothin
     assert sorted(library(workbench)[0]["tags"]) == ["mine", "sprite"]
 
 
-@pytest.mark.parametrize("entry, expected", [
-    ({"prompt": "A Deer", "tags": []}, ["deer"]),
-    ({"prompt": "a deer", "tags": ["deer"]}, []),
-    ({"kind": "clip"}, ["clip"]),
-    ({"params": {"width": 512, "height": 2048}}, ["hires"]),
-    ({"params": {"width": 512, "height": 512}}, []),
-    ({"params": {}}, []),
-])
+@pytest.mark.parametrize(
+    "entry, expected",
+    [
+        ({"prompt": "A Deer", "tags": []}, ["deer"]),
+        ({"prompt": "a deer", "tags": ["deer"]}, []),
+        ({"kind": "clip"}, ["clip"]),
+        ({"params": {"width": 512, "height": 2048}}, ["hires"]),
+        ({"params": {"width": 512, "height": 512}}, []),
+        ({"params": {}}, []),
+    ],
+)
 def test_what_a_rule_looks_at(entry, expected):
-    rules = [tag_rules.checked(r) for r in (
-        {"field": "prompt", "value": "deer", "tag": "deer"},
-        {"field": "kind", "value": "clip", "tag": "clip"},
-        {"field": "size", "value": "1024", "tag": "hires"},
-    )]
+    rules = [
+        tag_rules.checked(r)
+        for r in (
+            {"field": "prompt", "value": "deer", "tag": "deer"},
+            {"field": "kind", "value": "clip", "tag": "clip"},
+            {"field": "size", "value": "1024", "tag": "hires"},
+        )
+    ]
     assert tag_rules.tags_for(entry, rules) == expected

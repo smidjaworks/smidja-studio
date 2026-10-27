@@ -104,8 +104,7 @@ def _add_variation_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--rules",
-        help="extra rules for the writer: length, style, things to leave out "
-        "(or @path)",
+        help="extra rules for the writer: length, style, things to leave out (or @path)",
     )
     parser.add_argument(
         "--avoid-existing",
@@ -153,12 +152,8 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="report the request it would send without calling the model or writing",
     )
-    parser.add_argument(
-        "--force", action="store_true", help="overwrite an existing output file"
-    )
-    parser.add_argument(
-        "-q", "--quiet", action="store_true", help="suppress the summary"
-    )
+    parser.add_argument("--force", action="store_true", help="overwrite an existing output file")
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress the summary")
 
 
 def _read_arg(value: str | None) -> str | None:
@@ -255,9 +250,7 @@ def _validate(args: argparse.Namespace, anchor: str | None, idea: str | None) ->
     if args.temperature < 0:
         raise UsageError("--temperature must be >= 0")
     if not args.dry_run and not args.model:
-        raise UsageError(
-            "--model is required (or pass --dry-run to preview the request)"
-        )
+        raise UsageError("--model is required (or pass --dry-run to preview the request)")
 
 
 def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:

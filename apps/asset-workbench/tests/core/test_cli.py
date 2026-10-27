@@ -30,12 +30,15 @@ def in_process(capsys, *args):
     return code, captured.out, captured.err
 
 
-@pytest.mark.parametrize("args, message", [
-    (["ghost"], "no such directory"),
-    ([".", "--port", "99999"], "--port"),
-    ([".", "-o", "elsewhere"], "unrecognized arguments"),
-    ([".", "--stage", "nowhere"], "invalid choice"),
-])
+@pytest.mark.parametrize(
+    "args, message",
+    [
+        (["ghost"], "no such directory"),
+        ([".", "--port", "99999"], "--port"),
+        ([".", "-o", "elsewhere"], "unrecognized arguments"),
+        ([".", "--stage", "nowhere"], "invalid choice"),
+    ],
+)
 def test_cli_refuses_bad_usage_with_exit_2(tmp_path, monkeypatch, capsys, args, message):
     monkeypatch.chdir(tmp_path)
     code, _, err = in_process(capsys, *args)
@@ -57,7 +60,9 @@ def _serve(tmp_path, *args):
     }
     return subprocess.Popen(
         [sys.executable, "-m", "asset_workbench", *[str(a) for a in args]],
-        stderr=subprocess.PIPE, text=True, env=env,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
     )
 
 
@@ -76,7 +81,9 @@ def test_a_launch_serves_the_page_and_exits_cleanly_on_quit(tmp_path):
 
         with urllib.request.urlopen(base + "/") as page:
             assert page.status == 200
-        with urllib.request.urlopen(urllib.request.Request(base + "/quit", method="POST", data=b"")):
+        with urllib.request.urlopen(
+            urllib.request.Request(base + "/quit", method="POST", data=b"")
+        ):
             pass
 
         assert process.wait(timeout=15) == 0

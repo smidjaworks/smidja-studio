@@ -56,7 +56,11 @@ def test_with_no_frame_set_the_build_steps_open_a_start_page(workbench, page):
         expect(page.get_by_role("button", name=door)).to_be_visible()
     # No build step is locked: the build half can be entered with nothing made first.
     for step in ("pick", "edit", "sheet", "scene"):
-        expect(page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(rf"^{step}$")))).to_be_enabled()
+        expect(
+            page.locator(".step").filter(
+                has=page.locator(".step-name", has_text=re.compile(rf"^{step}$"))
+            )
+        ).to_be_enabled()
 
 
 class _SecondLooksOdd:
@@ -65,7 +69,12 @@ class _SecondLooksOdd:
     def complete(self, messages):
         import json
 
-        return json.dumps({"odd": [{"frame": 2, "reason": "eyes closed, no hair ornament"}], "agree": "face and outfit"})
+        return json.dumps(
+            {
+                "odd": [{"frame": 2, "reason": "eyes closed, no hair ornament"}],
+                "agree": "face and outfit",
+            }
+        )
 
 
 def test_the_likeness_check_on_pick_tags_the_odd_frame_and_offers_to_unpick_it(workbench, page):
@@ -188,7 +197,10 @@ def test_the_library_filters_by_kind_and_a_sheet_leads_back_to_its_frame_set(wor
     chips = page.locator(".lib-kinds .fchip")
     expect(chips).to_have_count(4)
     assert [" ".join(text.split()) for text in chips.all_inner_texts()] == [
-        "all 2", "stills 0", "sheets 1", "animations 1",
+        "all 2",
+        "stills 0",
+        "sheets 1",
+        "animations 1",
     ]
 
     chips.nth(2).click()  # sheets
@@ -202,10 +214,14 @@ def test_the_library_filters_by_kind_and_a_sheet_leads_back_to_its_frame_set(wor
 
     page.locator(".lib-drawer-actions .btn.filled").click()
     expect(page.locator(".build-scope .stage-title")).to_be_visible()
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-walk")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "deer-walk"
+    )
 
 
-def test_a_library_query_is_kept_as_a_collection_with_a_live_count_and_applied_again(workbench, page):
+def test_a_library_query_is_kept_as_a_collection_with_a_live_count_and_applied_again(
+    workbench, page
+):
     built_and_saved(workbench)
 
     page.goto(f"{workbench.base}/#/library?q=kind%3Asheet")
@@ -225,7 +241,9 @@ def test_a_library_query_is_kept_as_a_collection_with_a_live_count_and_applied_a
     page.wait_for_url(re.compile(r"q=kind"))
 
     page.get_by_role("button", name="remove the collection Sheets").click()
-    expect(page.locator(".lib-collections")).to_have_count(1)  # the query is still typed, so "save as collection" shows
+    expect(page.locator(".lib-collections")).to_have_count(
+        1
+    )  # the query is still typed, so "save as collection" shows
 
 
 def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbench, page):
@@ -243,7 +261,9 @@ def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbe
 
     page.locator(".rl-filter .rl-count").nth(3).click()  # build
     expect(labels).to_have_count(3)
-    assert all(text.split()[0] in ("built", "packed", "animated") for text in labels.all_inner_texts())
+    assert all(
+        text.split()[0] in ("built", "packed", "animated") for text in labels.all_inner_texts()
+    )
 
 
 def test_the_activity_bar_takes_no_width_while_closed_and_opens_over_the_stage(workbench, page):
@@ -256,8 +276,14 @@ def test_the_activity_bar_takes_no_width_while_closed_and_opens_over_the_stage(w
     places = page.locator(".places").bounding_box()["width"]
     width = page.evaluate("document.documentElement.clientWidth")
     # Closed, the stage has all of that width and the step bar spans it.
-    assert stage["width"] == width - places and stepper["x"] == places and stepper["width"] == width - places
-    assert page.evaluate("(() => { const s = document.querySelector('.stepper'); return s.scrollWidth <= s.clientWidth; })()")
+    assert (
+        stage["width"] == width - places
+        and stepper["x"] == places
+        and stepper["width"] == width - places
+    )
+    assert page.evaluate(
+        "(() => { const s = document.querySelector('.stepper'); return s.scrollWidth <= s.clientWidth; })()"
+    )
 
     open_activity(page)
     rail = page.locator(".rail").bounding_box()
@@ -285,7 +311,9 @@ def test_new_activity_shows_a_count_on_the_button_until_the_bar_has_been_open(wo
     # the page to have recorded that, or the visit below would be a first visit as well.
     # (kept as a shared preference by the server, which a reload or another port reads back)
     for _ in range(100):
-        if str(workbench.project) in (get_json(workbench.base, "/preferences.json")["global"].get("activity.seen") or {}):
+        if str(workbench.project) in (
+            get_json(workbench.base, "/preferences.json")["global"].get("activity.seen") or {}
+        ):
             break
         page.wait_for_timeout(50)
     else:
@@ -302,10 +330,14 @@ def test_new_activity_shows_a_count_on_the_button_until_the_bar_has_been_open(wo
     page.keyboard.press("Escape")
     expect(button.locator(".activity-badge")).to_have_count(0)
     page.reload()
-    expect(page.get_by_role("button", name=re.compile(r"^activity")).locator(".activity-badge")).to_have_count(0)
+    expect(
+        page.get_by_role("button", name=re.compile(r"^activity")).locator(".activity-badge")
+    ).to_have_count(0)
 
 
-def test_a_pinned_activity_bar_docks_beside_the_stage_and_stays_pinned_after_a_reload(workbench, page):
+def test_a_pinned_activity_bar_docks_beside_the_stage_and_stays_pinned_after_a_reload(
+    workbench, page
+):
     built_and_saved(workbench)
 
     open_stage(page, workbench, "pack")
@@ -380,14 +412,20 @@ def test_the_pipeline_dialog_lists_by_kind_and_the_choice_survives_a_reload(work
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
     expect(dialog).to_be_visible()
     image = dialog.get_by_role("region", name="image")
-    expect(image.get_by_role("button", name=re.compile("flux.json")).locator(".where")).to_have_text("everywhere")
-    expect(image.get_by_role("button", name=re.compile("sdxl-txt2img.json")).locator(".where")).to_have_text("starter")
+    expect(
+        image.get_by_role("button", name=re.compile("flux.json")).locator(".where")
+    ).to_have_text("everywhere")
+    expect(
+        image.get_by_role("button", name=re.compile("sdxl-txt2img.json")).locator(".where")
+    ).to_have_text("starter")
     expect(dialog.get_by_role("region", name="in use")).to_have_count(0)
 
     dialog.get_by_role("button", name=re.compile("flux.json")).click()
     dialog.get_by_role("button", name="use this pipeline").click()
     expect(dialog).to_have_count(0)
-    eventually(lambda: get_json(workbench.base, "/generate/pipeline")["pipeline"] == "global:flux.json")
+    eventually(
+        lambda: get_json(workbench.base, "/generate/pipeline")["pipeline"] == "global:flux.json"
+    )
 
     page.reload()
     expect(page.locator(".preset.on.static")).to_contain_text("flux.json")
@@ -436,7 +474,9 @@ def test_a_failed_tile_can_be_retried_and_joins_the_run(workbench, page):
     expect(page.locator(".rbox img")).to_have_count(8)
 
 
-def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_alone(workbench, page):
+def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_alone(
+    workbench, page
+):
     import threading
 
     from conftest import FakeComfyClient, StreamingCompleter
@@ -464,31 +504,48 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     assert render_reached.wait(10)
 
     # Off to the prompts step, and write more while the render is held mid-way.
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^prompts$"))).click()
+    page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile(r"^prompts$"))
+    ).click()
     page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
     assert prompts_reached.wait(10)
 
     # Both jobs are live and neither is on screen, so the title bar's pill lists both.
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^pipeline$"))).click()
+    page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile(r"^pipeline$"))
+    ).click()
     page.locator(".jobs-pill").click()
     expect(page.locator(".jobs-pop .jstrip")).to_have_count(2)
 
     release_prompts.set()
-    expect(page.locator(".jobs-pop .jstrip")).to_have_count(1)  # the prompts finished; the render goes on
+    expect(page.locator(".jobs-pop .jstrip")).to_have_count(
+        1
+    )  # the prompts finished; the render goes on
     release_render.set()
     expect(page.locator(".jobs-pill")).to_have_count(0)
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^render$"))).click()
+    page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile(r"^render$"))
+    ).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rbox img")).to_have_count(8)
 
 
-def test_the_strip_reports_percent_time_left_and_a_slow_count_only_for_counted_jobs(workbench, page):
+def test_the_strip_reports_percent_time_left_and_a_slow_count_only_for_counted_jobs(
+    workbench, page
+):
     page.goto(f"{workbench.base}/")
     detail = lambda job, idle: page.evaluate(
-        "([job, idle]) => import('/state/progress.js').then((m) => m.stripDetail(job, idle))", [job, idle]
+        "([job, idle]) => import('/state/progress.js').then((m) => m.stripDetail(job, idle))",
+        [job, idle],
     )
-    measuring = {"running": True, "stalled": False, "items": [], "total": 1280, "done": 412,
-                 "elapsed_ms": 40000}
+    measuring = {
+        "running": True,
+        "stalled": False,
+        "items": [],
+        "total": 1280,
+        "done": 412,
+        "elapsed_ms": 40000,
+    }
 
     moving = detail(measuring, 1000)
     assert moving["detail"] == "412 / 1,280 · 32% · about 01:24 left"
@@ -502,7 +559,12 @@ def test_the_strip_reports_percent_time_left_and_a_slow_count_only_for_counted_j
     assert detail({**measuring, "done": 0}, 0)["detail"] == "0 / 1,280"
 
     # A render legitimately spends longer than 20 s on one image, so it is never "slow".
-    rendering = {**measuring, "total": 8, "done": 2, "items": [{"image_index": 0, "status": "running", "step": 7, "steps": 20}]}
+    rendering = {
+        **measuring,
+        "total": 8,
+        "done": 2,
+        "items": [{"image_index": 0, "status": "running", "step": 7, "steps": 20}],
+    }
     shown = detail(rendering, 60000)
     assert shown["slow"] is False and shown["detail"] == "image 3 / 8 · step 7 / 20"
 
@@ -515,7 +577,9 @@ def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, p
     class Wordy(FakeComfyClient):
         def await_prompt(self, prompt_id, on_progress=None, on_node=None):
             if self.queued == 3:
-                raise ComfyError("Prompt outputs failed validation: " + "KSampler: value not in list; " * 4)
+                raise ComfyError(
+                    "Prompt outputs failed validation: " + "KSampler: value not in list; " * 4
+                )
             return super().await_prompt(prompt_id, on_progress, on_node)
 
     seed_prompts(workbench)
@@ -526,7 +590,10 @@ def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, p
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     tile = page.locator(".rbox.failed")
     expect(tile).to_have_count(1)
-    box, retry = tile.bounding_box(), tile.get_by_role("button", name=re.compile("Retry")).bounding_box()
+    box, retry = (
+        tile.bounding_box(),
+        tile.get_by_role("button", name=re.compile("Retry")).bounding_box(),
+    )
     assert retry["y"] + retry["height"] <= box["y"] + box["height"] + 1
 
 
@@ -537,8 +604,11 @@ def test_a_page_opened_mid_render_waits_for_it_and_then_shows_its_result(workben
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench, at=2)
     # Started from elsewhere (another tab, say), so this page has no job of its own.
-    threading.Thread(target=post_json, args=(workbench.base, "/generate/queue", {"workflow": "flux.json"}),
-                     daemon=True).start()
+    threading.Thread(
+        target=post_json,
+        args=(workbench.base, "/generate/queue", {"workflow": "flux.json"}),
+        daemon=True,
+    ).start()
     assert reached.wait(10)
 
     open_stage(page, workbench, "generate")
@@ -548,10 +618,14 @@ def test_a_page_opened_mid_render_waits_for_it_and_then_shows_its_result(workben
     expect(page.get_by_role("button", name="queue ")).to_be_enabled()
 
     release.set()
-    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts", timeout=15000)
+    expect(page.locator(".job-title")).to_contain_text(
+        "Rendered 8 images from 8 prompts", timeout=15000
+    )
 
 
-def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_the_gallery(workbench, page, tmp_path):
+def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_the_gallery(
+    workbench, page, tmp_path
+):
     from conftest import FakeComfyClient
     from make.test_source_images import _first_image, _img2img
 
@@ -562,7 +636,9 @@ def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_t
     workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
 
     open_stage(page, workbench, "generate")
-    render = page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$"))
+    render = page.get_by_role("main").get_by_role(
+        "button", name=re.compile(r"^render \d+ images?$")
+    )
     expect(page.get_by_text("starts from a picture")).to_be_visible()
     expect(render).to_be_disabled()
 
@@ -576,7 +652,9 @@ def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_t
     assert len(clients[-1].uploads) == 1
 
 
-def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_for_all(workbench, page, tmp_path):
+def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_for_all(
+    workbench, page, tmp_path
+):
     from conftest import FakeComfyClient
     from make.test_source_images import _first_image, _img2img
 
@@ -587,7 +665,9 @@ def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_f
     workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
 
     open_stage(page, workbench, "generate")
-    render = page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$"))
+    render = page.get_by_role("main").get_by_role(
+        "button", name=re.compile(r"^render \d+ images?$")
+    )
     page.get_by_role("radio", name="one per prompt").click()
     expect(page.locator(".source-list li")).to_have_count(8)
     expect(render).to_be_disabled()
@@ -684,8 +764,11 @@ def test_each_step_says_what_it_holds_and_a_failed_render_marks_the_render_step(
     post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
 
     open_stage(page, workbench, "generate")
-    note = lambda name: page.locator(".step").filter(
-        has=page.locator(".step-name", has_text=re.compile(f"^{name}$"))).locator(".step-note")
+    note = lambda name: (
+        page.locator(".step")
+        .filter(has=page.locator(".step-name", has_text=re.compile(f"^{name}$")))
+        .locator(".step-note")
+    )
     expect(note("pipeline")).to_have_text("flux")
     expect(note("prompts")).to_have_text("8 prompts")
     expect(note("render")).to_have_text("1 failed, retry")
@@ -714,7 +797,9 @@ def test_pipeline_rows_say_what_a_preset_needs_and_what_comfyui_lacks(workbench,
     expect(row).to_contain_text("needs 1 source image")
     expect(row.locator(".badge.warn")).to_have_text("missing VAEDecode")
     expect(row.locator(".badge.warn")).to_have_attribute("title", "this ComfyUI lacks VAEDecode")
-    expect(dialog.get_by_role("button", name=re.compile("sdxl-txt2img.json"))).to_contain_text("missing")
+    expect(dialog.get_by_role("button", name=re.compile("sdxl-txt2img.json"))).to_contain_text(
+        "missing"
+    )
 
 
 def test_the_gallery_search_narrows_the_renders_and_the_selection_exports_as_a_zip(workbench, page):
@@ -789,12 +874,19 @@ def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(wor
     assert len(get_json(workbench.base, "/prompt-library.json")["entries"]) == 7
 
 
-def test_variations_nest_under_their_prompt_in_the_library_and_make_a_root_takes_one_out(workbench, page):
+def test_variations_nest_under_their_prompt_in_the_library_and_make_a_root_takes_one_out(
+    workbench, page
+):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
-    _, root = post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer at dawn"}]})
+    _, root = post_json(
+        workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer at dawn"}]}
+    )
     parent = root["ids"][0]
-    post_json(workbench.base, "/prompt-library/add",
-              {"prompts": [{"prompt": "a deer at dusk", "parent_id": parent}]})
+    post_json(
+        workbench.base,
+        "/prompt-library/add",
+        {"prompts": [{"prompt": "a deer at dusk", "parent_id": parent}]},
+    )
 
     open_stage(page, workbench, "prompts")
     page.get_by_role("button", name=re.compile(r"^prompt library")).click()
@@ -813,7 +905,9 @@ def test_variations_nest_under_their_prompt_in_the_library_and_make_a_root_takes
 
 def test_a_saved_prompt_can_be_edited_and_an_earlier_version_compared_and_restored(workbench, page):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
-    post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer in the snow"}]})
+    post_json(
+        workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer in the snow"}]}
+    )
 
     open_stage(page, workbench, "prompts")
     page.get_by_role("button", name=re.compile(r"^prompt library")).click()
@@ -835,14 +929,19 @@ def test_a_saved_prompt_can_be_edited_and_an_earlier_version_compared_and_restor
     expect(drawer.get_by_role("button", name="v3")).to_be_visible()
 
 
-def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_a_folder(workbench, page, tmp_path):
+def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_a_folder(
+    workbench, page, tmp_path
+):
     import json
     import shutil
 
     rendered(workbench)
     other = tmp_path / "other.json"
     shutil.copy(tmp_path / "workflows" / "flux.json", other)
-    assert post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "global"})[0] == 200
+    assert (
+        post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "global"})[0]
+        == 200
+    )
     assert post_json(workbench.base, "/generate/queue", {"workflow": "global:other.json"})[0] == 200
 
     open_stage(page, workbench, "gallery")
@@ -882,7 +981,9 @@ def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_
     assert json.loads((target / "manifest.json").read_text())["count"] == 2
 
 
-def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_filters(workbench, page):
+def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_filters(
+    workbench, page
+):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
 
     open_stage(page, workbench, "prompts")
@@ -908,10 +1009,14 @@ def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_fi
     drawer.get_by_role("button", name="+ save this search").click()
     drawer.get_by_label("name this search").fill("Enemies")
     drawer.get_by_role("button", name="save search").click()
-    expect(drawer.get_by_role("button", name="Enemies", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(drawer.get_by_role("button", name="Enemies", exact=True)).to_have_attribute(
+        "aria-pressed", "true"
+    )
     drawer.get_by_role("button", name="remove tag:enemy").click()
     expect(drawer.locator(".plib-item")).to_have_count(1)
-    expect(drawer.get_by_role("button", name="Enemies", exact=True)).to_have_attribute("aria-pressed", "false")
+    expect(drawer.get_by_role("button", name="Enemies", exact=True)).to_have_attribute(
+        "aria-pressed", "false"
+    )
     drawer.get_by_role("button", name="Enemies", exact=True).click()
     expect(drawer.get_by_role("button", name="remove tag:enemy")).to_be_visible()
 
@@ -920,7 +1025,9 @@ def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_fi
     assert get_json(workbench.base, "/prompt-library.json")["entries"][0]["tags"] == []
 
 
-def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_prompt_with_undo(workbench, page):
+def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_prompt_with_undo(
+    workbench, page
+):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
 
     open_stage(page, workbench, "prompts")
@@ -933,7 +1040,10 @@ def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_pro
     drawer.get_by_label("style name").fill("Flat bg")
     drawer.get_by_role("button", name="save rules as style").click()
     expect(drawer.locator(".plib-item")).to_have_count(1)
-    assert get_json(workbench.base, "/prompt-styles.json")["styles"][0]["line"] == "flat white background"
+    assert (
+        get_json(workbench.base, "/prompt-styles.json")["styles"][0]["line"]
+        == "flat white background"
+    )
 
     before = page.locator(".prow .ptext").all_inner_texts()
     drawer.get_by_role("button", name="append to all").click()
@@ -954,7 +1064,9 @@ def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_pro
     expect(rules).to_have_value("keep it short\nflat white background")
 
     drawer.get_by_role("button", name="remove the style Flat bg").click()
-    page.get_by_role("alertdialog", name="remove the style “Flat bg”?").get_by_role("button", name="remove").click()
+    page.get_by_role("alertdialog", name="remove the style “Flat bg”?").get_by_role(
+        "button", name="remove"
+    ).click()
     expect(drawer.locator(".plib-item")).to_have_count(0)
 
 
@@ -978,7 +1090,9 @@ def test_the_activity_button_shows_a_blue_dot_while_a_job_of_this_page_runs(work
 # ---- describing a picture ----------------------------------------------------
 
 
-def test_a_picture_is_described_and_the_ticked_lines_land_in_the_anchor_and_the_rules(workbench, page):
+def test_a_picture_is_described_and_the_ticked_lines_land_in_the_anchor_and_the_rules(
+    workbench, page
+):
     rendered(workbench)
 
     open_stage(page, workbench, "prompts")
@@ -991,7 +1105,9 @@ def test_a_picture_is_described_and_the_ticked_lines_land_in_the_anchor_and_the_
     dialog.locator(".ptile-pick").first.click()
     dialog.get_by_role("button", name="use this picture").click()
     dialog.get_by_role("radio", name="Style only").click()
-    expect(dialog.get_by_label("what should it look for?")).to_have_value(re.compile("^Look only at how this image is drawn"))
+    expect(dialog.get_by_label("what should it look for?")).to_have_value(
+        re.compile("^Look only at how this image is drawn")
+    )
     dialog.get_by_role("button", name="describe", exact=True).click()
 
     rows = dialog.locator(".dsc-row")
@@ -1011,7 +1127,9 @@ def test_a_picture_is_described_and_the_ticked_lines_land_in_the_anchor_and_the_
     expect(page.get_by_label("rules for the writer (optional)")).to_have_value("")
 
 
-def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(workbench, page, tmp_path):
+def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(
+    workbench, page, tmp_path
+):
     from conftest import PNG_1x1
 
     picture = tmp_path / "fox.png"
@@ -1031,7 +1149,9 @@ def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(work
     dialog.get_by_label("preset name").fill("hex colours")
     dialog.get_by_role("button", name="save preset").click()
     expect(dialog.get_by_role("radio", name="★ hex colours")).to_be_visible()
-    assert any(p["name"] == "hex colours" for p in get_json(workbench.base, "/describe.json")["presets"])
+    assert any(
+        p["name"] == "hex colours" for p in get_json(workbench.base, "/describe.json")["presets"]
+    )
 
     dialog.get_by_role("button", name="describe", exact=True).click()
     expect(dialog.locator(".dsc-row")).to_have_count(3)
@@ -1109,8 +1229,15 @@ def test_prompts_are_written_by_hand_one_after_another_and_saved_as_yours(workbe
     expect(page.get_by_role("group", name="write your own prompt")).to_have_count(0)
     page.get_by_role("button", name="apply edits").click()
     # The click returns before the edit reaches the server.
-    eventually(lambda: [(p["prompt"], p.get("yours")) for p in get_json(workbench.base, "/prompts.json")["prompts"]] == [
-        ("a deer with a lantern", True), ("a deer asleep", True)])
+    eventually(
+        lambda: (
+            [
+                (p["prompt"], p.get("yours"))
+                for p in get_json(workbench.base, "/prompts.json")["prompts"]
+            ]
+            == [("a deer with a lantern", True), ("a deer asleep", True)]
+        )
+    )
 
 
 def test_cancelling_the_composer_drops_the_draft_but_keeps_what_was_added(workbench, page):
@@ -1133,7 +1260,8 @@ def test_a_pasted_numbered_list_is_split_and_a_repeated_prompt_is_left_out(workb
     page.get_by_role("button", name="paste a list of prompts").click()
     dialog = page.get_by_role("dialog", name="paste prompts")
     dialog.get_by_label("prompts to paste").fill(
-        "1. a deer with a lantern\n2) a deer asleep\n3. a deer with a lantern\n4. deer")
+        "1. a deer with a lantern\n2) a deer asleep\n3. a deer with a lantern\n4. deer"
+    )
 
     expect(dialog.locator(".own-item")).to_have_count(4)
     expect(dialog).to_contain_text("detected: numbered list")
@@ -1192,7 +1320,9 @@ def _described_and_saved(workbench, page):
     expect(page.locator(".made-from")).to_contain_text("made from")
 
 
-def test_the_picture_a_batch_was_made_from_comes_back_after_a_reload_is_asked_again_and_is_missed_once_gone(workbench, page, browser):
+def test_the_picture_a_batch_was_made_from_comes_back_after_a_reload_is_asked_again_and_is_missed_once_gone(
+    workbench, page, browser
+):
     import shutil
 
     _described_and_saved(workbench, page)
@@ -1237,8 +1367,14 @@ def test_describing_a_picture_shows_in_the_activity_bar_as_what_was_read(workben
 
     from conftest import PNG_1x1
 
-    post_json(workbench.base, "/prompts/describe", {
-        "upload": {"name": "fox.png", "data": base64.b64encode(PNG_1x1).decode()}, "question": "what is it?"})
+    post_json(
+        workbench.base,
+        "/prompts/describe",
+        {
+            "upload": {"name": "fox.png", "data": base64.b64encode(PNG_1x1).decode()},
+            "question": "what is it?",
+        },
+    )
 
     open_stage(page, workbench, "prompts")
     open_activity(page)
@@ -1270,7 +1406,9 @@ def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_relo
     expect(page.locator(".stage-head .count")).to_have_text("2 kept")
 
     # The selected tile can be un-kept in bulk.
-    page.get_by_role("group", name="selected images").get_by_role("button", name="un-keep", exact=True).click()
+    page.get_by_role("group", name="selected images").get_by_role(
+        "button", name="un-keep", exact=True
+    ).click()
     expect(tiles.nth(1)).not_to_have_class(re.compile(r"\bkept\b"))
     expect(page.locator(".stage-head .count")).to_have_text("1 kept")
 
@@ -1286,7 +1424,9 @@ def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_relo
     expect(page.locator(".gallery-grid .gallery-tile.kept")).to_have_count(tiles.count())
 
 
-def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_renders_from_there(workbench, page):
+def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_renders_from_there(
+    workbench, page
+):
     rendered(workbench)
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
     rows_before = len(get_json(workbench.base, "/prompts.json")["prompts"])
@@ -1321,7 +1461,11 @@ def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_re
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before
 
     render = new.get_by_role("button", name=re.compile(r"render prompt .*?(\d+) images"))
-    per = int(re.search(r"(\d+) images", render.get_attribute("aria-label") or render.inner_text()).group(1))
+    per = int(
+        re.search(r"(\d+) images", render.get_attribute("aria-label") or render.inner_text()).group(
+            1
+        )
+    )
     render.click()
     expect(new.locator(".render-state")).to_have_text("rendered")
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before + per
@@ -1352,7 +1496,9 @@ def test_a_prompt_is_edited_and_rendered_from_its_row_without_leaving_the_list(w
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 2
 
 
-def test_the_gallery_can_be_laid_out_by_prompt_with_an_edited_prompts_earlier_take_folded(workbench, page):
+def test_the_gallery_can_be_laid_out_by_prompt_with_an_edited_prompts_earlier_take_folded(
+    workbench, page
+):
     rendered(workbench)
     rows = get_json(workbench.base, "/prompts.json")["prompts"]
     rows[0] = {**rows[0], "prompt": "a deer with silver fur"}
@@ -1381,7 +1527,9 @@ def test_the_gallery_can_be_laid_out_by_prompt_with_an_edited_prompts_earlier_ta
     expect(page.locator(".gallery-tile.kept")).to_have_count(1)
 
 
-def test_the_frame_set_bar_offers_kept_renders_that_are_not_in_the_set_and_adds_them(workbench, page):
+def test_the_frame_set_bar_offers_kept_renders_that_are_not_in_the_set_and_adds_them(
+    workbench, page
+):
     ids = rendered(workbench)
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:2], "name": "deer-walk"})
     post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:4]})
@@ -1400,7 +1548,9 @@ def test_the_frame_set_bar_offers_kept_renders_that_are_not_in_the_set_and_adds_
     expect(page.locator(".newer-chip")).to_have_count(0)
 
 
-def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_generate(workbench, page):
+def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_generate(
+    workbench, page
+):
     rendered(workbench)
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench, at=1)
@@ -1417,7 +1567,9 @@ def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_gen
     expect(page.locator(".jobs-more")).to_have_count(0)
 
     # Generate shows it in full, as it does for a render started there.
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^render$"))).click()
+    page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile(r"^render$"))
+    ).click()
     expect(page.locator(".job-title")).to_be_visible()
     release.set()
     expect(page.locator(".jobs-pill")).to_have_count(0)
@@ -1426,7 +1578,9 @@ def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_gen
 # ---- refining a prompt -------------------------------------------------------
 
 
-def test_a_round_renders_describes_and_proposes_and_the_proposal_can_be_used_on_the_row(workbench, page):
+def test_a_round_renders_describes_and_proposes_and_the_proposal_can_be_used_on_the_row(
+    workbench, page
+):
     panel = open_refine(workbench, page)
 
     panel.get_by_role("button", name="start round 1").click()
@@ -1447,7 +1601,9 @@ def test_a_round_renders_describes_and_proposes_and_the_proposal_can_be_used_on_
     expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
 
 
-def test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_the_header(workbench, page):
+def test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_the_header(
+    workbench, page
+):
     import itertools
 
     from conftest import FakeComfyClient
@@ -1460,7 +1616,11 @@ def test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_th
         def answer(self):
             n = next(said)
             pose = "standing" if n % 2 == 0 else "sitting"
-            return FakeComfyClient.answer + f"\npose: {pose}" + ("\nprop: a lantern" if n % 2 == 0 else "")
+            return (
+                FakeComfyClient.answer
+                + f"\npose: {pose}"
+                + ("\nprop: a lantern" if n % 2 == 0 else "")
+            )
 
     panel = open_refine(workbench, page)
     workbench.fakes.comfy = Disagrees
@@ -1495,16 +1655,22 @@ def test_auto_run_goes_round_again_and_stops_when_the_writer_has_nothing_new(wor
 
     # Round 1 proposes the forest-green prompt; round 2 renders it and gets the same proposal back,
     # so there is nothing new and the third round is not run.
-    expect(panel.get_by_role("group", name="rounds").get_by_role("button")).to_have_count(2, timeout=20000)
+    expect(panel.get_by_role("group", name="rounds").get_by_role("button")).to_have_count(
+        2, timeout=20000
+    )
     expect(panel.get_by_role("button", name="accept and run round 3")).to_be_enabled()
 
 
-def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the_prompt(workbench, page):
+def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the_prompt(
+    workbench, page
+):
     import json
 
     panel = open_refine(workbench, page)
     panel.get_by_role("button", name="start round 1").click()
-    expect(panel.get_by_label("round 1")).to_contain_text("a fox girl with orange hair", timeout=15000)
+    expect(panel.get_by_label("round 1")).to_contain_text(
+        "a fox girl with orange hair", timeout=15000
+    )
 
     panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
     expect(panel).to_have_count(0)
@@ -1520,14 +1686,21 @@ def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the
     on_disk = workbench.project / ".asset-workbench" / "prompts.json"
     eventually(lambda: "refine" in json.loads(on_disk.read_text(encoding="utf-8"))["prompts"][0])
     saved = json.loads(on_disk.read_text(encoding="utf-8"))
-    assert saved["prompts"][0]["refine"]["rounds"][0]["proposal"] == "a sprite variation 1, forest-green cloak"
+    assert (
+        saved["prompts"][0]["refine"]["rounds"][0]["proposal"]
+        == "a sprite variation 1, forest-green cloak"
+    )
     assert "refine" not in saved["prompts"][1]
     open_stage(page, workbench, "prompts")
     page.get_by_role("button", name="refined · 1 round").click()
-    expect(page.get_by_role("dialog", name="refine a prompt").get_by_label("what you want")).to_have_value("a deer with a forest-green cloak")
+    expect(
+        page.get_by_role("dialog", name="refine a prompt").get_by_label("what you want")
+    ).to_have_value("a deer with a forest-green cloak")
 
 
-def test_stopping_a_refine_round_that_is_waiting_for_the_queue_leaves_the_running_render_alone(workbench, page):
+def test_stopping_a_refine_round_that_is_waiting_for_the_queue_leaves_the_running_render_alone(
+    workbench, page
+):
     rendered(workbench)
     choose_pipeline(workbench)
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
@@ -1538,7 +1711,9 @@ def test_stopping_a_refine_round_that_is_waiting_for_the_queue_leaves_the_runnin
     assert reached.wait(10)
 
     # The batch render holds the line, so the refine render waits behind it.
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^prompts$"))).click()
+    page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile(r"^prompts$"))
+    ).click()
     page.get_by_role("button", name="refine this prompt").first.click()
     panel = page.get_by_role("dialog", name="refine a prompt")
     panel.get_by_label("what you want").fill("green cloak")
@@ -1550,7 +1725,10 @@ def test_stopping_a_refine_round_that_is_waiting_for_the_queue_leaves_the_runnin
 
     # The batch render was not the one stopped, and the stopped round rendered nothing.
     release.set()
-    eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 8, seconds=20)
+    eventually(
+        lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 8,
+        seconds=20,
+    )
 
 
 def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbench, page):
@@ -1579,7 +1757,9 @@ def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbenc
     release.set()
 
 
-def test_a_refine_round_carries_on_with_its_panel_closed_and_its_proposal_waits_on_the_row(workbench, page):
+def test_a_refine_round_carries_on_with_its_panel_closed_and_its_proposal_waits_on_the_row(
+    workbench, page
+):
     panel = open_refine(workbench, page)
     reached, release = hold_the_refine_render(workbench)
     panel.get_by_role("button", name="start round 1").click()
@@ -1613,7 +1793,9 @@ def test_show_on_a_refine_notice_brings_back_the_prompts_step_with_the_round_ope
     expect(panel).to_have_count(0)
 
     # Off to another step while it runs; the round ends there.
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^gallery$"))).click()
+    page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile(r"^gallery$"))
+    ).click()
     expect(page.locator(".prow")).to_have_count(0)
     release.set()
     notice = page.locator(".toast", has_text="V1: the writer has a new prompt")
@@ -1665,7 +1847,9 @@ def test_refining_a_row_below_a_culled_one_stays_on_that_row(workbench, page):
     expect(panel).to_contain_text("refine “V3”")
 
 
-def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it(workbench, page, tmp_path):
+def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it(
+    workbench, page, tmp_path
+):
 
     # A second describe pipeline in the project, which lists first and so is the default.
     starter = SRC / "starters/describe-qwen3vl.json"
@@ -1680,16 +1864,22 @@ def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it
     page.get_by_role("option", name="describe-qwen3vl.json").click()
     expect(picker).to_have_text("describe-qwen3vl.json")
     panel.get_by_role("button", name="start round 1").click()
-    expect(panel.get_by_label("round 1")).to_contain_text("a fox girl with orange hair", timeout=15000)
+    expect(panel.get_by_label("round 1")).to_contain_text(
+        "a fox girl with orange hair", timeout=15000
+    )
 
     # Both renders were described, and by the pipeline chosen, not the default.
-    described = [e for e in get_json(workbench.base, "/events.json")["events"] if e["kind"] == "described"]
+    described = [
+        e for e in get_json(workbench.base, "/events.json")["events"] if e["kind"] == "described"
+    ]
     assert [e["workflow"] for e in described] == ["starter:describe-qwen3vl.json"] * 2
 
     panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
     page.get_by_role("button", name="refined · 1 round").click()
     reopened = page.get_by_role("dialog", name="refine a prompt")
-    expect(reopened.get_by_role("combobox", name="describe pipeline")).to_have_text("describe-qwen3vl.json")
+    expect(reopened.get_by_role("combobox", name="describe pipeline")).to_have_text(
+        "describe-qwen3vl.json"
+    )
 
 
 def test_the_gallery_key_hints_stay_in_view_however_many_images_there_are(workbench, page):

@@ -62,7 +62,12 @@ def test_a_call_is_one_entry_with_its_target_outcome_and_duration(kept):
 
     assert render("flux.json", 3) == ["a", "a", "a"]
     [entry] = kept
-    assert (entry.source, entry.level, entry.target, entry.status) == ("comfy", "info", "flux.json x3", "3 images")
+    assert (entry.source, entry.level, entry.target, entry.status) == (
+        "comfy",
+        "info",
+        "flux.json x3",
+        "3 images",
+    )
     assert entry.action.endswith("render") and entry.duration_ms is not None
 
 
@@ -74,7 +79,11 @@ def test_an_error_is_recorded_and_raised_on(kept):
     with pytest.raises(RuntimeError):
         complete()
     [entry] = kept
-    assert (entry.level, entry.status, entry.detail["error"]) == ("error", "failed", "RuntimeError: no model")
+    assert (entry.level, entry.status, entry.detail["error"]) == (
+        "error",
+        "failed",
+        "RuntimeError: no model",
+    )
 
 
 def test_a_stop_is_not_an_error(kept):
@@ -173,15 +182,18 @@ def test_calls_on_a_made_object_are_marked_and_the_rest_passes_through(kept):
         def object_info(self):
             return {}
 
-    client = audited_calls(Client(), "comfy", {"queue": {"target": lambda graph: graph["name"]}, "absent": None})
+    client = audited_calls(
+        Client(), "comfy", {"queue": {"target": lambda graph: graph["name"]}, "absent": None}
+    )
     assert client.queue({"name": "flux"}) == "p1"
     assert client.object_info() == {} and client.host.startswith("http")
     assert [(e.action, e.target) for e in kept] == [("Client.queue", "flux")]
 
 
 def test_secrets_are_blanked():
-    assert redact({"llm_api_key": "sk-1", "nested": [{"token": "t", "name": "n"}], "empty_key": ""}) == {
-        "llm_api_key": "•••", "nested": [{"token": "•••", "name": "n"}], "empty_key": ""}
+    assert redact(
+        {"llm_api_key": "sk-1", "nested": [{"token": "t", "name": "n"}], "empty_key": ""}
+    ) == {"llm_api_key": "•••", "nested": [{"token": "•••", "name": "n"}], "empty_key": ""}
 
 
 def _app():
@@ -191,8 +203,15 @@ def _app():
         return JSONResponse({"ok": True})
 
     async def refuse(request):
-        return JSONResponse({"code": "validation.missing", "message": "name is required", "params": {}, "errors": []},
-                            status_code=400)
+        return JSONResponse(
+            {
+                "code": "validation.missing",
+                "message": "name is required",
+                "params": {},
+                "errors": [],
+            },
+            status_code=400,
+        )
 
     async def crash(request):
         raise RuntimeError("boom")
@@ -200,12 +219,14 @@ def _app():
     async def read(request):
         return JSONResponse({})
 
-    app = Starlette(routes=[
-        Route("/items/{id}", save, methods=["POST", "GET"]),
-        Route("/refuse", refuse, methods=["POST"]),
-        Route("/crash", crash, methods=["POST"]),
-        Route("/read", read),
-    ])
+    app = Starlette(
+        routes=[
+            Route("/items/{id}", save, methods=["POST", "GET"]),
+            Route("/refuse", refuse, methods=["POST"]),
+            Route("/crash", crash, methods=["POST"]),
+            Route("/read", read),
+        ]
+    )
     app.add_middleware(AuditMiddleware, project=lambda: "deer", skip=("/quit",))
     return app
 
@@ -216,7 +237,12 @@ def test_only_changing_requests_are_recorded(kept):
     client.get("/items/3")
     client.post("/items/3", json={"name": "a", "api_key": "sk-1"})
     [entry] = kept
-    assert (entry.source, entry.action, entry.status, entry.project) == ("request", "POST /items/{id}", "200", "deer")
+    assert (entry.source, entry.action, entry.status, entry.project) == (
+        "request",
+        "POST /items/{id}",
+        "200",
+        "deer",
+    )
     assert entry.detail["path"] == "/items/3"
     assert "sk-1" not in entry.detail["body"] and '"name": "a"' in entry.detail["body"]
     assert entry.request_id
@@ -228,7 +254,10 @@ def test_a_refusal_carries_its_error_and_a_crash_its_traceback(kept):
     client.post("/crash", json={})
     refused, crashed = kept
     assert (refused.level, refused.status, refused.target) == ("warn", "400", "name is required")
-    assert (refused.detail["error"], refused.detail["code"]) == ("name is required", "validation.missing")
+    assert (refused.detail["error"], refused.detail["code"]) == (
+        "name is required",
+        "validation.missing",
+    )
     assert (crashed.level, crashed.status) == ("error", "500")
     assert "RuntimeError: boom" in crashed.detail["traceback"]
 

@@ -20,8 +20,14 @@ def _h3() -> dict:
 def _wan() -> dict:
     graph = json.loads(json.dumps(WORKFLOW))
     del graph["9"]
-    graph["5"] = {"class_type": "EmptyHunyuanLatentVideo", "inputs": {"width": 832, "height": 480, "length": 81, "batch_size": 1}}
-    graph["12"] = {"class_type": "VHS_VideoCombine", "inputs": {"images": ["8", 0], "frame_rate": 16}}
+    graph["5"] = {
+        "class_type": "EmptyHunyuanLatentVideo",
+        "inputs": {"width": 832, "height": 480, "length": 81, "batch_size": 1},
+    }
+    graph["12"] = {
+        "class_type": "VHS_VideoCombine",
+        "inputs": {"images": ["8", 0], "frame_rate": 16},
+    }
     return graph
 
 
@@ -29,7 +35,10 @@ def test_the_h3_template_s_knobs_are_its_selector_its_duration_its_scheduler_and
     knobs = media_knobs(_h3())
 
     assert knobs["size"]["mode"] == "aspect" and knobs["size"]["node"] == "115"
-    assert knobs["size"]["aspect"]["value"] == "1:1 (Square)" and knobs["size"]["megapixels"]["value"] == 0.5
+    assert (
+        knobs["size"]["aspect"]["value"] == "1:1 (Square)"
+        and knobs["size"]["megapixels"]["value"] == 0.5
+    )
     assert knobs["duration"]["node"] == "105:111" and knobs["duration"]["value"] == 4
     assert knobs["duration"]["snap"] == {"per_second": 24.0, "min": 5, "step": 17}
     assert knobs["frames"] is None
@@ -38,7 +47,11 @@ def test_the_h3_template_s_knobs_are_its_selector_its_duration_its_scheduler_and
 
 
 def test_the_aspect_ratios_offered_are_comfyui_s_own_when_it_answers():
-    info = {"ResolutionSelector": {"input": {"required": {"aspect_ratio": [["1:1 (Square)", "16:9 (Widescreen)"]]}}}}
+    info = {
+        "ResolutionSelector": {
+            "input": {"required": {"aspect_ratio": [["1:1 (Square)", "16:9 (Widescreen)"]]}}
+        }
+    }
 
     knobs = media_knobs(_h3(), info)
 
@@ -55,9 +68,19 @@ def test_a_duration_becomes_h3_s_legal_frame_counts():
 def test_a_wan_style_graph_has_its_size_and_frames_on_its_latent_and_a_frame_rate_on_its_combiner():
     knobs = media_knobs(_wan())
 
-    assert knobs["size"] == {"mode": "wh", "node": "5", "source": "EmptyHunyuanLatentVideo", "width": 832, "height": 480}
+    assert knobs["size"] == {
+        "mode": "wh",
+        "node": "5",
+        "source": "EmptyHunyuanLatentVideo",
+        "width": 832,
+        "height": 480,
+    }
     assert knobs["duration"] is None
-    assert (knobs["frames"]["node"], knobs["frames"]["widget"], knobs["frames"]["value"]) == ("5", "length", 81)
+    assert (knobs["frames"]["node"], knobs["frames"]["widget"], knobs["frames"]["value"]) == (
+        "5",
+        "length",
+        81,
+    )
     assert knobs["fps"]["value"] == 16 and knobs["steps"]["node"] == "3"
 
 

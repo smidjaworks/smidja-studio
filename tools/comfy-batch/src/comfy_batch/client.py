@@ -192,9 +192,7 @@ class ComfyClient:
 
     def fetch_image(self, filename: str, subfolder: str, type: str) -> bytes:
         """Download one output file: ComfyUI's /view serves images, clips and tracks alike."""
-        return self._get(
-            "/view", {"filename": filename, "subfolder": subfolder, "type": type}
-        )
+        return self._get("/view", {"filename": filename, "subfolder": subfolder, "type": type})
 
     def upload_image(self, data: bytes, filename: str, *, overwrite: bool = True) -> str:
         """Put an image in ComfyUI's input folder and return the name to give a

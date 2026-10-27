@@ -21,7 +21,6 @@ from workbench_core.jsonstore import JsonFile
 DIRNAME = ".asset-workbench"
 
 
-
 @dataclass(frozen=True)
 class StateFile:
     """One file the workbench keeps per project: its name in DIRNAME and what it holds."""
@@ -67,7 +66,9 @@ def state_file(folder: str | Path, name: str) -> Path:
 def project_file(folder: str | Path, key: str) -> JsonFile:
     """The project's state file ``key`` (a key of STATE), to read and write."""
     spec = STATE[key]
-    return JsonFile(state_file(folder, spec.name), spec.kind, indent=spec.indent, sort_keys=spec.sort_keys)
+    return JsonFile(
+        state_file(folder, spec.name), spec.kind, indent=spec.indent, sort_keys=spec.sort_keys
+    )
 
 
 def readable(folder: str | Path, name: str) -> Path:

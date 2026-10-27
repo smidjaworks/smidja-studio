@@ -142,17 +142,24 @@ class LlmService:
             usage = getattr(client, "usage", None)
             if not isinstance(usage, dict):
                 return {"model": current["llm_model"]}
-            return {"model": current["llm_model"], "tokens_in": usage.get("prompt_tokens") or 0,
-                    "tokens_out": usage.get("completion_tokens") or 0}
+            return {
+                "model": current["llm_model"],
+                "tokens_in": usage.get("prompt_tokens") or 0,
+                "tokens_out": usage.get("completion_tokens") or 0,
+            }
 
         def replied(reply) -> str:
             out = tokens().get("tokens_out")
             return f"{out} tokens out" if out is not None else f"{len(reply or '')} chars out"
 
-        return audited_calls(client, "llm", {
-            "complete": {"target": said, "outcome": replied, "after": tokens},
-            "stream": {"target": said, "streams": True, "after": tokens},
-        })
+        return audited_calls(
+            client,
+            "llm",
+            {
+                "complete": {"target": said, "outcome": replied, "after": tokens},
+                "stream": {"target": said, "streams": True, "after": tokens},
+            },
+        )
 
     @contextmanager
     def explaining(self):
@@ -169,8 +176,11 @@ class LlmService:
                 raise
             current = self._settings.get()
             error, hint = describe_failure(
-                exc, provider=current["llm_provider"], base_url=current["llm_base_url"],
-                model=current["llm_model"], timeout=current["llm_timeout"],
+                exc,
+                provider=current["llm_provider"],
+                base_url=current["llm_base_url"],
+                model=current["llm_model"],
+                timeout=current["llm_timeout"],
             )
             raise LlmError(f"{error}. {hint}" if hint else error) from exc
 
@@ -197,25 +207,32 @@ class LlmService:
         # saved one or the provider's own. Otherwise a form value pointing at
         # some other host would carry the key off the machine.
         withheld = bool(
-            stored
-            and not typed
-            and not self._trusts(provider, current.get("llm_base_url") or "")
+            stored and not typed and not self._trusts(provider, current.get("llm_base_url") or "")
         )
         current["llm_api_key"] = typed or ("" if withheld else stored)
         if not current.get("llm_model"):
-            return {"ok": False, "error": error_body("llm.no_model", "no LLM model set; choose one above")}
+            return {
+                "ok": False,
+                "error": error_body("llm.no_model", "no LLM model set; choose one above"),
+            }
         if withheld:
             return {
                 "ok": False,
-                "error": error_body("llm.key_withheld", "The stored key is not sent to a base URL that hasn't been saved"),
+                "error": error_body(
+                    "llm.key_withheld",
+                    "The stored key is not sent to a base URL that hasn't been saved",
+                ),
                 "hint": "Save the settings first, or type the key above to test this URL.",
             }
         if providers.PROVIDERS.get(provider, {}).get("needs_key") and not current["llm_api_key"]:
             label = providers.PROVIDERS[provider]["label"]
             return {
                 "ok": False,
-                "error": error_body("llm.no_key", f"{label} needs an API key, and none is typed or stored",
-                                    {"provider": label}),
+                "error": error_body(
+                    "llm.no_key",
+                    f"{label} needs an API key, and none is typed or stored",
+                    {"provider": label},
+                ),
                 "hint": "Enter the key above, then test again.",
             }
         # Answer fast: a dead host should fail in seconds, not minutes.
@@ -234,7 +251,11 @@ class LlmService:
                 model=current["llm_model"],
                 timeout=TEST_TIMEOUT_S,
             )
-            result = {"ok": False, "error": error_body("upstream.llm", error), "ms": _elapsed_ms(started)}
+            result = {
+                "ok": False,
+                "error": error_body("upstream.llm", error),
+                "ms": _elapsed_ms(started),
+            }
             if hint:
                 result["hint"] = hint
             return result

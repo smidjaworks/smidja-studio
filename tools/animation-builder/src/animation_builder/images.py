@@ -11,9 +11,7 @@ from pathlib import Path
 
 # What counts as a frame. Deliberately narrow: a stray .txt or .psd in the
 # folder should be skipped rather than blow up half way through a build.
-SUFFIXES = frozenset(
-    {".png", ".webp", ".gif", ".bmp", ".tga", ".jpg", ".jpeg", ".tif", ".tiff"}
-)
+SUFFIXES = frozenset({".png", ".webp", ".gif", ".bmp", ".tga", ".jpg", ".jpeg", ".tif", ".tiff"})
 
 SORTS = ("natural", "name", "mtime", "none")
 
@@ -26,9 +24,7 @@ def natural_key(text: str) -> tuple:
     Plain lexicographic order puts ``frame_10`` before ``frame_9``, which
     silently scrambles an animation. This does not.
     """
-    return tuple(
-        int(part) if part.isdigit() else part.lower() for part in _DIGITS.split(text)
-    )
+    return tuple(int(part) if part.isdigit() else part.lower() for part in _DIGITS.split(text))
 
 
 def sort_paths(paths: list[Path], sort: str = "natural") -> list[Path]:

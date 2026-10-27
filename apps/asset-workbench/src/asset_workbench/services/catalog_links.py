@@ -84,7 +84,9 @@ def stage_check(registry: Registry, gallery: GalleryService):
             continue
         provenance = entry.get("provenance") or {}
         if provenance.get("set") and provenance.get("project_path"):
-            built[(str(Path(provenance["project_path"]).resolve()), provenance["set"], entry["kind"])] = True
+            built[
+                (str(Path(provenance["project_path"]).resolve()), provenance["set"], entry["kind"])
+            ] = True
 
     def cut_out_set(path: Path, name: str) -> bool:
         for other in frameset.list_sets(path):
@@ -123,8 +125,12 @@ def stage_check(registry: Registry, gallery: GalleryService):
 
 
 # Where the catalog keeps a link to a frame set, by the key of the list holding it.
-_LINKED = {"characters": ("portrait", "references"), "animations": ("source",),
-           "backgrounds": ("source",), "assets": ("source",)}
+_LINKED = {
+    "characters": ("portrait", "references"),
+    "animations": ("source",),
+    "backgrounds": ("source",),
+    "assets": ("source",),
+}
 
 
 def used_by(snapshot: dict, project: str, name: str) -> list[str]:
@@ -135,7 +141,12 @@ def used_by(snapshot: dict, project: str, name: str) -> list[str]:
             for field in fields:
                 value = item.get(field)
                 for link in value if isinstance(value, list) else [value]:
-                    if link and link.get("kind") == "frameset" and link["ref"] == name \
-                            and link.get("project") and same_path(link["project"], project):
+                    if (
+                        link
+                        and link.get("kind") == "frameset"
+                        and link["ref"] == name
+                        and link.get("project")
+                        and same_path(link["project"], project)
+                    ):
                         found.append(f"{key[:-1]} {item.get('name') or item['id']} ({field})")
     return found

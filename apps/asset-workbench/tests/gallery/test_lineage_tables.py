@@ -21,7 +21,9 @@ def db(tmp_path):
 
 def _item(kind, project, item_id, **summary):
     # thumb set, so the JSON store makes no snapshot of a file the tests do not have
-    return lineage.node(lineage.ref(kind, project, item_id), **summary) | {"thumb": summary.get("thumb")}
+    return lineage.node(lineage.ref(kind, project, item_id), **summary) | {
+        "thumb": summary.get("thumb")
+    }
 
 
 def _record(db, child, parents, op, at=AT, detail=None):
@@ -35,15 +37,42 @@ def _read(db, how, *args):
 
 
 def test_a_link_adds_both_items_and_answers_the_origin_the_item_carries(db, tmp_path):
-    still = _item("render", tmp_path, "s1", prompt="a fox girl", seed=4289277448, workflow="qwen.json", media="still")
+    still = _item(
+        "render",
+        tmp_path,
+        "s1",
+        prompt="a fox girl",
+        seed=4289277448,
+        workflow="qwen.json",
+        media="still",
+    )
     clip = _item("render", tmp_path, "c1", prompt="a fox girl turns", media="video")
     origin = _record(db, clip, [{**still, "role": "start frame"}], "render", detail="first")
 
-    summary = {"prompt": "a fox girl", "seed": 4289277448, "workflow": "qwen.json", "media": "still"}
+    summary = {
+        "prompt": "a fox girl",
+        "seed": 4289277448,
+        "workflow": "qwen.json",
+        "media": "still",
+    }
     input_ = {"ref": lineage.ref("render", tmp_path, "s1"), "role": "start frame"}
-    assert origin == {"op": "render", "at": AT, "detail": "first", "inputs": [{**input_, "snapshot": summary}]}
-    assert _read(db, "node", still) == {**lineage.ref("render", tmp_path, "s1"), **summary, "at": AT}
-    assert _read(db, "origin", clip) == {"op": "render", "at": AT, "detail": "first", "inputs": [input_]}
+    assert origin == {
+        "op": "render",
+        "at": AT,
+        "detail": "first",
+        "inputs": [{**input_, "snapshot": summary}],
+    }
+    assert _read(db, "node", still) == {
+        **lineage.ref("render", tmp_path, "s1"),
+        **summary,
+        "at": AT,
+    }
+    assert _read(db, "origin", clip) == {
+        "op": "render",
+        "at": AT,
+        "detail": "first",
+        "inputs": [input_],
+    }
     assert _read(db, "origin", still) is None
 
 
@@ -55,7 +84,10 @@ def test_the_same_link_again_replaces_it_and_another_role_adds_one(db, tmp_path)
     _record(db, child, [{**parent, "role": "more like"}], "more", at=LATER)
     with db.reading() as session:
         links = session.exec(select(LineageLink).order_by(LineageLink.id)).all()
-    assert [(link.role, link.count, link.at) for link in links] == [("frames of", 5, LATER), ("more like", None, LATER)]
+    assert [(link.role, link.count, link.at) for link in links] == [
+        ("frames of", 5, LATER),
+        ("more like", None, LATER),
+    ]
 
 
 def test_a_newer_description_wins_a_missing_field_stays_and_the_first_time_is_kept(db, tmp_path):
@@ -65,7 +97,12 @@ def test_a_newer_description_wins_a_missing_field_stays_and_the_first_time_is_ke
     _record(db, _item("library", None, "k2"), [{**newer, "role": "kept from"}], "keep", at=LATER)
     node = _read(db, "node", parent)
     assert (node["prompt"], node["seed"], node["file"], node["thumb"], node["at"]) == (
-        "new", 1, "a.png", "0123456789abcdef0123.jpg", AT)
+        "new",
+        1,
+        "a.png",
+        "0123456789abcdef0123.jpg",
+        AT,
+    )
 
 
 def test_a_library_item_has_no_project(db, tmp_path):
@@ -85,10 +122,15 @@ def test_a_walk_stops_at_its_depth_and_survives_a_loop(db, tmp_path):
     up = _read(db, "walk", d, "up", 2)
     assert set(up["nodes"]) == {lineage.key_of(x) for x in (d, c, b)}
     assert [(e["child"], e["parent"]) for e in up["edges"]] == [
-        (lineage.key_of(d), lineage.key_of(c)), (lineage.key_of(c), lineage.key_of(b))]
+        (lineage.key_of(d), lineage.key_of(c)),
+        (lineage.key_of(c), lineage.key_of(b)),
+    ]
     down = _read(db, "walk", a, "down", 10)
     assert len(down["nodes"]) == 4 and len(down["edges"]) == 4
-    assert _read(db, "walk", _item("render", tmp_path, "nope"), "up", 3) == {"nodes": {}, "edges": []}
+    assert _read(db, "walk", _item("render", tmp_path, "nope"), "up", 3) == {
+        "nodes": {},
+        "edges": [],
+    }
 
 
 def test_removing_an_item_removes_its_links(db, tmp_path):

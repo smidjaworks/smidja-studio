@@ -107,8 +107,7 @@ def grid_shape(count: int, columns: int | None, rows: int | None) -> tuple[int, 
 
     if columns * rows < count:
         raise ValueError(
-            f"a {columns}x{rows} grid holds {columns * rows} sprites, but there "
-            f"are {count}"
+            f"a {columns}x{rows} grid holds {columns * rows} sprites, but there are {count}"
         )
     return columns, rows
 

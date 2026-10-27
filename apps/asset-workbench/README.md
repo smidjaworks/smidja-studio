@@ -981,10 +981,17 @@ from asset_workbench import Studio
 from prompt_forge import Client
 
 studio = Studio("my-sprites")
-studio.prompts.generate(Client(model="qwen2.5:14b", base_url="http://127.0.0.1:11434/v1"),
-                        anchor="a 2D pixel art sprite of a deer", idea=None, count=8,
-                        target_model="qwen", axes=[], model="qwen2.5:14b",
-                        base_url="http://127.0.0.1:11434/v1", temperature=0.9)
+studio.prompts.generate(
+    Client(model="qwen2.5:14b", base_url="http://127.0.0.1:11434/v1"),
+    anchor="a 2D pixel art sprite of a deer",
+    idea=None,
+    count=8,
+    target_model="qwen",
+    axes=[],
+    model="qwen2.5:14b",
+    base_url="http://127.0.0.1:11434/v1",
+    temperature=0.9,
+)
 ```
 
 `serve_studio(...)` and `studio_server(...)` start the web app. The latter also

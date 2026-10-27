@@ -47,7 +47,9 @@ def test_while_comfyui_is_down_the_page_warns_and_a_render_is_refused_at_once(wo
     open_stage(page, workbench, "generate")
     mark = page.get_by_role("button", name="ComfyUI: not reachable")
     expect(mark).to_contain_text("offline")
-    expect(page.locator(".title-bar")).not_to_contain_text("change host")  # in the menu, not the bar
+    expect(page.locator(".title-bar")).not_to_contain_text(
+        "change host"
+    )  # in the menu, not the bar
     warning = page.locator(".render-bar .comfy-offline")
     expect(warning).to_contain_text("ComfyUI is not reachable at")
 

@@ -31,8 +31,13 @@ def _pixels(path: Path | None) -> tuple[int, int] | None:
         return None
 
 
-def budget(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[dict | None], Path | None],
-           entry_of: Callable[[str], dict | None]) -> dict:
+def budget(
+    snapshot: dict,
+    level: dict,
+    area_id: str,
+    picture_of: Callable[[dict | None], Path | None],
+    entry_of: Callable[[str], dict | None],
+) -> dict:
     """The level's costs, biggest first: {budget_mb, total, items: [{kind, name, w, h, bytes, ...}]}."""
     items = []
     backgrounds = {b["id"]: b for b in snapshot["backgrounds"]}
@@ -41,7 +46,15 @@ def budget(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[dict
             continue
         size = _pixels(picture_of(backgrounds[layer["id"]].get("source")))
         if size:
-            items.append({"kind": "background", "name": layer["name"], "w": size[0], "h": size[1], "uses": []})
+            items.append(
+                {
+                    "kind": "background",
+                    "name": layer["name"],
+                    "w": size[0],
+                    "h": size[1],
+                    "uses": [],
+                }
+            )
     seen_sets: set[str] = set()
     for tiles in level["tiles"]:
         background = backgrounds.get(tiles.get("tileset_id"))
@@ -50,7 +63,15 @@ def budget(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[dict
         seen_sets.add(background["id"])
         size = _pixels(picture_of(background.get("source")))
         if size:
-            items.append({"kind": "tileset", "name": background["name"], "w": size[0], "h": size[1], "uses": [tiles["name"]]})
+            items.append(
+                {
+                    "kind": "tileset",
+                    "name": background["name"],
+                    "w": size[0],
+                    "h": size[1],
+                    "uses": [tiles["name"]],
+                }
+            )
     slots = {s["id"]: s for s in snapshot["animations"]}
     sheets: dict[str, dict] = {}
     for sprite in level["sprites"]:
@@ -66,8 +87,13 @@ def budget(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[dict
         held = sheets.get(slot["sheet_ref"])
         if held is None:
             held = sheets[slot["sheet_ref"]] = {
-                "kind": "sheet", "name": f"{info['owner']} › {info['animation']}", "w": draw["sheet_w"], "h": draw["sheet_h"],
-                "uses": [], "game_scale": 0.0, "frame_h": first["sh"],
+                "kind": "sheet",
+                "name": f"{info['owner']} › {info['animation']}",
+                "w": draw["sheet_w"],
+                "h": draw["sheet_h"],
+                "uses": [],
+                "game_scale": 0.0,
+                "frame_h": first["sh"],
             }
         held["uses"].append(sprite.get("name") or info["owner"])
         held["game_scale"] = max(held["game_scale"], scale)
@@ -81,7 +107,13 @@ def budget(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[dict
             drawn = levels.picture(ref, entry_of)
             if drawn is None:
                 continue
-            pictures[ref] = {"kind": "prop", "name": prop.get("name") or "prop", "w": drawn["w"], "h": drawn["h"], "uses": []}
+            pictures[ref] = {
+                "kind": "prop",
+                "name": prop.get("name") or "prop",
+                "w": drawn["w"],
+                "h": drawn["h"],
+                "uses": [],
+            }
         pictures[ref]["uses"].append(prop.get("name") or "prop")
     items += pictures.values()
     for item in items:
@@ -99,4 +131,3 @@ def budget(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[dict
     total = sum(i["bytes"] for i in items)
     mb = level["budget_mb"]
     return {"budget_mb": mb, "total": total, "left": mb * MB - total, "items": items}
-

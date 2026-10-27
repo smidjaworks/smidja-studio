@@ -34,13 +34,23 @@ def entries(
 ) -> dict:
     """Entries newest first; ``before_id`` pages back through older ones."""
     if level is not None and level not in LEVELS:
-        raise Invalid("audit.level_unknown", "level must be one of {allowed}", allowed=", ".join(LEVELS))
+        raise Invalid(
+            "audit.level_unknown", "level must be one of {allowed}", allowed=", ".join(LEVELS)
+        )
     sources = [s for s in (source or "").split(",") if s]
     unknown = [s for s in sources if s not in SOURCES]
     if unknown:
-        raise Invalid("audit.source_unknown", "source must be among {allowed}", allowed=", ".join(SOURCES))
-    found = audit.query(before_id=before_id, level=None if level == "info" else level, source=sources or None,
-                        project=project or None, q=(q or "").strip() or None, limit=limit)
+        raise Invalid(
+            "audit.source_unknown", "source must be among {allowed}", allowed=", ".join(SOURCES)
+        )
+    found = audit.query(
+        before_id=before_id,
+        level=None if level == "info" else level,
+        source=sources or None,
+        project=project or None,
+        q=(q or "").strip() or None,
+        limit=limit,
+    )
     return {"entries": found, "last_id": audit.last_id}
 
 
@@ -55,7 +65,9 @@ def token_counts(
 
 
 @router.get("/audit/stream")
-async def stream(request: Request, after_id: int | None = None, audit: AuditLog = Depends(get_audit)):
+async def stream(
+    request: Request, after_id: int | None = None, audit: AuditLog = Depends(get_audit)
+):
     """Server-sent events: one ``entry`` event per entry written after ``after_id`` (by default,
     from now on), and a comment line now and then so a quiet stream is not taken for dead."""
     last = audit.last_id if after_id is None else after_id
@@ -74,5 +86,8 @@ async def stream(request: Request, after_id: int | None = None, audit: AuditLog 
                 yield ": ping\n\n"
             await asyncio.sleep(TAIL_S)
 
-    return StreamingResponse(events(), media_type="text/event-stream",
-                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

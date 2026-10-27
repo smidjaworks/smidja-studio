@@ -47,9 +47,7 @@ def test_extracts_every_frame(video):
 
     assert len(frames) == TOTAL
     assert [f.index for f in frames] == list(range(TOTAL))
-    assert [round(f.time_s, 3) for f in frames] == [
-        round(i / FPS, 3) for i in range(TOTAL)
-    ]
+    assert [round(f.time_s, 3) for f in frames] == [round(i / FPS, 3) for i in range(TOTAL)]
 
 
 def test_max_frames_stops_early(video):

@@ -43,7 +43,10 @@ def test_a_program_in_the_yaml_joins_the_built_in_ones(tmp_path):
 def test_a_program_in_the_yaml_is_found_in_its_own_directory(tmp_path):
     root = tmp_path / "pf"
     exe = _exe(root / "Affinity" / "Photo 2" / "Photo.exe")
-    spec = read_config_from(tmp_path, "programs:\n  - name: Affinity\n    exe: Photo.exe\n    search_dirs: ['Affinity/Photo*']\n")
+    spec = read_config_from(
+        tmp_path,
+        "programs:\n  - name: Affinity\n    exe: Photo.exe\n    search_dirs: ['Affinity/Photo*']\n",
+    )
     assert find(spec, {"ProgramFiles": str(root)}, which=_nowhere, app_path=_nowhere) == exe
 
 
@@ -58,17 +61,36 @@ def read_config_from(tmp_path, text):
 def test_a_search_directory_of_the_yaml_is_looked_in_for_every_program(tmp_path):
     tools = tmp_path / "tools"
     exe = _exe(tools / "Krita 5" / "bin" / "krita.exe")
-    assert find(BY_ID["krita"], {}, which=_nowhere, app_path=_nowhere, extra_dirs=[str(tools)]) == exe
+    assert (
+        find(BY_ID["krita"], {}, which=_nowhere, app_path=_nowhere, extra_dirs=[str(tools)]) == exe
+    )
 
 
 def test_a_search_directory_holding_the_program_directly_is_enough(tmp_path):
     exe = _exe(tmp_path / "tools" / "Aseprite.exe")
-    assert find(BY_ID["aseprite"], {}, which=_nowhere, app_path=_nowhere, extra_dirs=[str(tmp_path / "tools")]) == exe
+    assert (
+        find(
+            BY_ID["aseprite"],
+            {},
+            which=_nowhere,
+            app_path=_nowhere,
+            extra_dirs=[str(tmp_path / "tools")],
+        )
+        == exe
+    )
 
 
 def test_an_entry_ending_in_exe_is_a_whole_file_glob(tmp_path):
     exe = _exe(tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO" / "CLIPStudio.exe")
-    assert find(BY_ID["clip-studio-paint"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere) == exe
+    assert (
+        find(
+            BY_ID["clip-studio-paint"],
+            {"ProgramFiles": str(tmp_path)},
+            which=_nowhere,
+            app_path=_nowhere,
+        )
+        == exe
+    )
 
 
 def test_a_program_with_a_built_in_id_replaces_it(tmp_path):

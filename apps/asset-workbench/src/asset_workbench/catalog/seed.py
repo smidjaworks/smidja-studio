@@ -18,18 +18,38 @@ def stable_id(key: str) -> str:
 
 def anim_types() -> list[dict]:
     return [
-        {"id": stable_id("anim_type:" + name), "name": name, "category": category, "loops": loops,
-         "frames": frames, "fps": fps, "position": position}
+        {
+            "id": stable_id("anim_type:" + name),
+            "name": name,
+            "category": category,
+            "loops": loops,
+            "frames": frames,
+            "fps": fps,
+            "position": position,
+        }
         for position, (name, category, loops, frames, fps) in enumerate(vocab.DEFAULT_ANIM_TYPES)
     ]
 
 
 def asset_types() -> list[dict]:
     root = stable_id("asset_type:Sprite")
-    kinds = [{"id": root, "name": "Sprite", "parent_id": None, "default_status": "missing", "position": 0}]
+    kinds = [
+        {
+            "id": root,
+            "name": "Sprite",
+            "parent_id": None,
+            "default_status": "missing",
+            "position": 0,
+        }
+    ]
     kinds += [
-        {"id": stable_id("asset_type:" + name), "name": name, "parent_id": root,
-         "default_status": "missing", "position": position}
+        {
+            "id": stable_id("asset_type:" + name),
+            "name": name,
+            "parent_id": root,
+            "default_status": "missing",
+            "position": position,
+        }
         for position, name in enumerate(vocab.DEFAULT_ASSET_TYPES, start=1)
     ]
     return kinds
@@ -40,15 +60,22 @@ def layer_presets() -> list[dict]:
     presets = []
     for name, spec in vocab.DEFAULT_LAYER_PRESETS.items():
         preset_id = stable_id("layer_preset:" + name)
-        presets.append({
-            "id": preset_id,
-            "name": name,
-            "layers": [
-                {"id": stable_id(f"layer:{name}:{layer}"), "preset_id": preset_id, "name": layer,
-                 "type": kind, "position": position}
-                for position, (layer, kind) in enumerate(spec)
-            ],
-        })
+        presets.append(
+            {
+                "id": preset_id,
+                "name": name,
+                "layers": [
+                    {
+                        "id": stable_id(f"layer:{name}:{layer}"),
+                        "preset_id": preset_id,
+                        "name": layer,
+                        "type": kind,
+                        "position": position,
+                    }
+                    for position, (layer, kind) in enumerate(spec)
+                ],
+            }
+        )
     return presets
 
 

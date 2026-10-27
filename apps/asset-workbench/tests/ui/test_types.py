@@ -31,7 +31,9 @@ def _schema_changed_since(path: Path) -> bool:
 
 
 def _run(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
-    return subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", timeout=600)
+    return subprocess.run(
+        args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", timeout=600
+    )
 
 
 @pytest.mark.skipif(not (NPX and SH), reason="needs node (npx) and sh")
@@ -39,5 +41,7 @@ def test_the_checked_modules_type_check():
     if _schema_changed_since(API_TYPES):
         made = _run([SH, "generate-types.sh"], SCHEMA)
         assert made.returncode == 0, made.stdout + made.stderr
-    checked = _run([NPX, "--yes", "-p", f"typescript@{TYPESCRIPT_VERSION}", "tsc", "-p", "tsconfig.json"], APP)
+    checked = _run(
+        [NPX, "--yes", "-p", f"typescript@{TYPESCRIPT_VERSION}", "tsc", "-p", "tsconfig.json"], APP
+    )
     assert checked.returncode == 0, checked.stdout + checked.stderr

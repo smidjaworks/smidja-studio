@@ -55,16 +55,26 @@ WHICH = {
     "all": ("approved", "needs_review", "in_progress", "planned", "missing"),
 }
 MANIFEST = "assets.json"
-_STATE = {"approved": "approved", "needs_review": "review", "in_progress": "in progress", "planned": "planned", "missing": "missing"}
+_STATE = {
+    "approved": "approved",
+    "needs_review": "review",
+    "in_progress": "in progress",
+    "planned": "planned",
+    "missing": "missing",
+}
 
 
 def _options(body: dict) -> dict:
     engine = body.get("engine") or "godot"
     if engine not in ENGINES:
-        raise Invalid("export.engine_unknown", "engine must be one of {allowed}", allowed=", ".join(ENGINES))
+        raise Invalid(
+            "export.engine_unknown", "engine must be one of {allowed}", allowed=", ".join(ENGINES)
+        )
     which = body.get("which") or "approved"
     if which not in WHICH:
-        raise Invalid("export.which_unknown", "which must be one of {allowed}", allowed=", ".join(WHICH))
+        raise Invalid(
+            "export.which_unknown", "which must be one of {allowed}", allowed=", ".join(WHICH)
+        )
     return {
         "engine": engine,
         "which": which,
@@ -81,7 +91,11 @@ def _conflicts(body: dict) -> str:
     """What to do with a file changed in the game; ``replace: true`` from before conflicts means replace."""
     conflicts = body.get("conflicts") or ("replace" if body.get("replace") else "ask")
     if conflicts not in CONFLICTS:
-        raise Invalid("export.conflicts_unknown", "conflicts is one of {allowed}", allowed=", ".join(CONFLICTS))
+        raise Invalid(
+            "export.conflicts_unknown",
+            "conflicts is one of {allowed}",
+            allowed=", ".join(CONFLICTS),
+        )
     return conflicts
 
 
@@ -113,7 +127,11 @@ def _drift(folder: Path, reference: int | None) -> tuple[int, int]:
     if not heights:
         return 0, reference or 0
     ordered = sorted(heights)
-    middle = ordered[len(ordered) // 2] if len(ordered) % 2 else round((ordered[len(ordered) // 2 - 1] + ordered[len(ordered) // 2]) / 2)
+    middle = (
+        ordered[len(ordered) // 2]
+        if len(ordered) % 2
+        else round((ordered[len(ordered) // 2 - 1] + ordered[len(ordered) // 2]) / 2)
+    )
     target = reference or middle
     worst = max(abs(h - target) for h in heights)
     return round(worst * 100 / target) if target else 0, target
@@ -121,7 +139,9 @@ def _drift(folder: Path, reference: int | None) -> tuple[int, int]:
 
 def _owner(snapshot: dict, animation: dict) -> tuple[str, dict | None]:
     if animation.get("character_id"):
-        found = next((c for c in snapshot["characters"] if c["id"] == animation["character_id"]), None)
+        found = next(
+            (c for c in snapshot["characters"] if c["id"] == animation["character_id"]), None
+        )
     else:
         found = next((a for a in snapshot["assets"] if a["id"] == animation.get("asset_id")), None)
     return (found["name"] if found else ""), found
@@ -133,7 +153,9 @@ def _sheet_animation(animation: dict, atlas_of) -> dict | None:
     if atlas_of is None or not animation.get("anim_name") or not animation.get("sheet_ref"):
         return None
     atlas = atlas_of(animation["sheet_ref"]) or {}
-    found = next((a for a in atlas.get("animations") or [] if a.get("name") == animation["anim_name"]), None)
+    found = next(
+        (a for a in atlas.get("animations") or [] if a.get("name") == animation["anim_name"]), None
+    )
     frames = atlas.get("frames") or []
     if found is None or not found.get("frames"):
         return None
@@ -141,11 +163,17 @@ def _sheet_animation(animation: dict, atlas_of) -> dict | None:
         stems = [Path(frames[i].get("file") or frames[i]["name"]).stem for i in found["frames"]]
     except (IndexError, KeyError, TypeError):
         return None
-    return {"name": found["name"], "stems": stems, "durations": [int(ms) for ms in found.get("durations") or []],
-            "loop": int(found.get("loop", 0))}
+    return {
+        "name": found["name"],
+        "stems": stems,
+        "durations": [int(ms) for ms in found.get("durations") or []],
+        "loop": int(found.get("loop", 0)),
+    }
 
 
-def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None = None, *, atlas_of=None) -> dict:
+def plan(
+    snapshot: dict, registry: Registry, body: dict, only: list[str] | None = None, *, atlas_of=None
+) -> dict:
     """What an export with these options would write: a row per sheet, and the ``assets.json`` text.
 
     A row: ``animation_id``, ``id``, ``files``, ``size`` ("6 × 96 px"), ``state`` with its ``tone``
@@ -161,11 +189,17 @@ def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None 
     rows = []
     for animation in snapshot["animations"]:
         source = animation.get("source")
-        if animation["status"] not in WHICH[opts["which"]] or not source or source["kind"] != "frameset":
+        if (
+            animation["status"] not in WHICH[opts["which"]]
+            or not source
+            or source["kind"] != "frameset"
+        ):
             continue
         owner, entity = _owner(snapshot, animation)
         kind = anim_types.get(animation["anim_type_id"], {})
-        sheet_id = make_id(opts["pattern"], owner, kind.get("name", ""), animation.get("direction", ""))
+        sheet_id = make_id(
+            opts["pattern"], owner, kind.get("name", ""), animation.get("direction", "")
+        )
         row = {
             "animation_id": animation["id"],
             "id": sheet_id,
@@ -198,7 +232,12 @@ def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None 
             pass
         frames = _frames(Path(held["path"])) if held else []
         if not frames:
-            row.update(state="set gone" if held is None else "no frames", tone="warn", on=False, exportable=False)
+            row.update(
+                state="set gone" if held is None else "no frames",
+                tone="warn",
+                on=False,
+                exportable=False,
+            )
             rows.append(row)
             continue
         row["folder"] = held["path"]
@@ -207,37 +246,64 @@ def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None 
             cell = first.size
         row["size"] = f"{len(frames)} × {cell[1]} px"
         row["cell"] = list(cell)
-        percent, target = _drift(Path(held["path"]), (entity or {}).get("effective_height") if animation.get("character_id") else None)
+        percent, target = _drift(
+            Path(held["path"]),
+            (entity or {}).get("effective_height") if animation.get("character_id") else None,
+        )
         row["drift"] = percent
         if percent > DEFAULT_FLAG:
             row["note"] = f"frames stand up to {percent}% off {target} px"
             if opts["hold_drift"]:
                 row.update(state=f"height off {percent}%", tone="warn", on=False)
         if sheet_id in taken:
-            row.update(state="id taken", tone="warn", on=False, exportable=False, note=f"{taken[sheet_id]} already has this id")
+            row.update(
+                state="id taken",
+                tone="warn",
+                on=False,
+                exportable=False,
+                note=f"{taken[sheet_id]} already has this id",
+            )
         else:
-            taken[sheet_id] = f"{owner} {kind.get('name', '')} {animation.get('direction', '')}".strip()
+            taken[sheet_id] = (
+                f"{owner} {kind.get('name', '')} {animation.get('direction', '')}".strip()
+            )
         if game is not None and row["exportable"]:
             _plan_files(game, row)
         rows.append(row)
     rows.sort(key=lambda r: r["id"])
     chosen = [r for r in rows if (r["on"] if only is None else r["animation_id"] in only)]
-    counts = {s: sum(1 for r in chosen if r["exportable"] for f in r.get("paths") or [] if f["state"] == s) for s in _WORST}
-    return {"rows": rows, "manifest": manifest_text(_manifest({}, chosen, opts)), "engine": opts["engine"], "counts": counts}
+    counts = {
+        s: sum(
+            1 for r in chosen if r["exportable"] for f in r.get("paths") or [] if f["state"] == s
+        )
+        for s in _WORST
+    }
+    return {
+        "rows": rows,
+        "manifest": manifest_text(_manifest({}, chosen, opts)),
+        "engine": opts["engine"],
+        "counts": counts,
+    }
 
 
 def _plan_files(target: GameFolder, row: dict) -> None:
     """Each of the row's files as the game's folder has it, and the row's state from its worst: planned
     without packing, so a file that is there is an update or changed, never unchanged."""
     planned = target.plan(FileSet(files=dict.fromkeys(_files_of(row), b"")), compare=False)
-    row["paths"] = [{"path": r["path"], "state": r["state"], "recorded": r["recorded"]} for r in planned["rows"]]
+    row["paths"] = [
+        {"path": r["path"], "state": r["state"], "recorded": r["recorded"]} for r in planned["rows"]
+    ]
     worst = max((r["state"] for r in planned["rows"]), key=_WORST.index, default="new")
     row["write"] = worst
     if worst == "changed":
         foreign = not all(r["recorded"] for r in planned["rows"] if r["state"] == "changed")
-        row.update(state="not written here" if foreign else "changed in game", tone="warn",
-                   note="already in the game's folder, not written by the workbench" if foreign
-                   else "changed in the game's folder since it was exported")
+        row.update(
+            state="not written here" if foreign else "changed in game",
+            tone="warn",
+            note="already in the game's folder, not written by the workbench"
+            if foreign
+            else "changed in the game's folder since it was exported",
+        )
 
 
 def _first_marks(folder: str) -> dict:
@@ -272,7 +338,11 @@ def _manifest(existing: dict, rows: list[dict], opts: dict) -> dict:
             for key in ("pivot", "hurtbox", "hitbox"):
                 if marks.get(key):
                     entry[key] = marks[key]
-        parts = (slug(row["owner"], "owner"), slug(row["animation"], "animation"), slug(row["direction"], "default"))
+        parts = (
+            slug(row["owner"], "owner"),
+            slug(row["animation"], "animation"),
+            slug(row["direction"], "default"),
+        )
         node = doc
         for part in parts[:-1]:
             node = node.setdefault(part, {})
@@ -284,7 +354,11 @@ def manifest_text(document: dict) -> str:
     """The manifest as the dialog previews it: the same text the file holds."""
     text = json.dumps(document, indent=2)
     # A pivot or a box reads better on one line than as a column of numbers.
-    return re.sub(r"\[\s+(-?\d+(?:,\s+-?\d+)*)\s+\]", lambda m: "[" + ", ".join(re.split(r",\s+", m.group(1))) + "]", text)
+    return re.sub(
+        r"\[\s+(-?\d+(?:,\s+-?\d+)*)\s+\]",
+        lambda m: "[" + ", ".join(re.split(r",\s+", m.group(1))) + "]",
+        text,
+    )
 
 
 def _animations(row: dict, paths: list[Path]) -> list[dict]:
@@ -293,12 +367,25 @@ def _animations(row: dict, paths: list[Path]) -> list[dict]:
     name = row["id"].rsplit("/", 1)[-1]
     named = row.get("sheet_animation")
     index = {p.stem: i for i, p in enumerate(paths)}
-    if named and all(stem in index for stem in named["stems"]) and len(named["durations"]) == len(named["stems"]):
-        return [{"name": name, "frames": [index[s] for s in named["stems"]], "durations": named["durations"], "loop": named["loop"]}]
+    if (
+        named
+        and all(stem in index for stem in named["stems"])
+        and len(named["durations"]) == len(named["stems"])
+    ):
+        return [
+            {
+                "name": name,
+                "frames": [index[s] for s in named["stems"]],
+                "durations": named["durations"],
+                "loop": named["loop"],
+            }
+        ]
     return [whole_sheet(len(paths), name, fps=row["fps"], loop=bool(row["loop"]))]
 
 
-def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | None = None, *, atlas_of=None) -> dict:
+def export(
+    snapshot: dict, registry: Registry, body: dict, only: list[str] | None = None, *, atlas_of=None
+) -> dict:
     """Write the sheets. ``only`` names the animations ticked (the plan's own ticks when None).
 
     Returns ``written`` (id, the files written), ``skipped`` (id, why), the manifest's path, the
@@ -336,8 +423,11 @@ def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | Non
                 owner[rel] = row
             packed.append(row)
         # Nothing to pack leaves the folder as it is, ledger and all.
-        done = (target.write(FileSet(files=files), opts["conflicts"]) if files
-                else {**target.plan(FileSet()), "written": [], "stopped": False})
+        done = (
+            target.write(FileSet(files=files), opts["conflicts"])
+            if files
+            else {**target.plan(FileSet()), "written": [], "stopped": False}
+        )
     answer = {"rows": done["rows"], "counts": done["counts"], "stopped": done["stopped"]}
     if done["stopped"]:
         return {**answer, "written": [], "skipped": skipped, "manifest": None}
@@ -365,4 +455,9 @@ def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | Non
             existing = {}
         write_atomic(path, manifest_text(_manifest(existing, packed, opts)))
         manifest = str(path)
-    return {**answer, "written": [{"id": i, "files": f} for i, f in written.items()], "skipped": skipped, "manifest": manifest}
+    return {
+        **answer,
+        "written": [{"id": i, "files": f} for i, f in written.items()],
+        "skipped": skipped,
+        "manifest": manifest,
+    }

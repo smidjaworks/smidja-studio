@@ -18,7 +18,15 @@ from asset_workbench.services import prune
 from asset_workbench.web.routes.static import STATIC
 
 APP = Path(__file__).resolve().parents[2]
-API_BOARD = APP.parents[1] / "schemas" / "workbench-api" / "schema" / "components" / "schemas" / "board.yaml"
+API_BOARD = (
+    APP.parents[1]
+    / "schemas"
+    / "workbench-api"
+    / "schema"
+    / "components"
+    / "schemas"
+    / "board.yaml"
+)
 
 
 def _png(w=12, h=8, colour=(200, 80, 40)):
@@ -28,7 +36,11 @@ def _png(w=12, h=8, colour=(200, 80, 40)):
 
 
 def _upload(base, name="fox.png", data=None):
-    return post_json(base, "/board/picture", {"upload": {"name": name, "data": base64.b64encode(data or _png()).decode()}})
+    return post_json(
+        base,
+        "/board/picture",
+        {"upload": {"name": name, "data": base64.b64encode(data or _png()).decode()}},
+    )
 
 
 def test_an_empty_game_has_an_empty_board(workbench):
@@ -39,9 +51,35 @@ def test_the_board_is_written_whole_and_read_back(workbench):
     board = {
         "items": [
             {"id": "g1", "kind": "group", "x": 0, "y": 0, "w": 400, "h": 300, "name": "Fox Girl"},
-            {"id": "n1", "kind": "note", "x": 10, "y": 20, "w": 200, "h": 120, "text": "# Fox Girl\n- [ ] jump", "group": "g1"},
-            {"id": "s1", "kind": "swatch", "x": 10, "y": 200, "w": 120, "h": 30, "colours": ["#C84B2C", "#f0bb5a", "red"]},
-            {"id": "p1", "kind": "note", "x": 600, "y": 0, "w": 400, "h": 400, "text": "design", "page": True},
+            {
+                "id": "n1",
+                "kind": "note",
+                "x": 10,
+                "y": 20,
+                "w": 200,
+                "h": 120,
+                "text": "# Fox Girl\n- [ ] jump",
+                "group": "g1",
+            },
+            {
+                "id": "s1",
+                "kind": "swatch",
+                "x": 10,
+                "y": 200,
+                "w": 120,
+                "h": 30,
+                "colours": ["#C84B2C", "#f0bb5a", "red"],
+            },
+            {
+                "id": "p1",
+                "kind": "note",
+                "x": 600,
+                "y": 0,
+                "w": 400,
+                "h": 400,
+                "text": "design",
+                "page": True,
+            },
         ],
         "edges": [{"id": "e1", "from": "g1", "to": "p1", "label": "favourite weapon"}],
     }
@@ -52,26 +90,39 @@ def test_the_board_is_written_whole_and_read_back(workbench):
     assert kept["items"][3]["page"] is True
     assert kept["edges"] == [{"id": "e1", "from": "g1", "to": "p1", "label": "favourite weapon"}]
     assert get_json(workbench.base, "/board/board.json") == kept
-    on_disk = json.loads((workbench.project / ".asset-workbench" / "board.json").read_text(encoding="utf-8"))
+    on_disk = json.loads(
+        (workbench.project / ".asset-workbench" / "board.json").read_text(encoding="utf-8")
+    )
     assert on_disk == kept
 
 
 def test_what_cannot_be_kept_is_left_out():
-    kept = clean({
-        "items": [
-            {"id": "a", "kind": "note", "text": "x", "group": "nope"},
-            {"id": "a", "kind": "note", "text": "twice"},
-            {"id": "b", "kind": "dragon"},
-            {"id": "c", "kind": "picture", "source": {"kind": "board", "ref": "../../evil.png"}},
-            {"id": "d", "kind": "picture", "source": {"kind": "library", "ref": "abc"}, "x": "far"},
-        ],
-        "edges": [
-            {"id": "e1", "from": "a", "to": "d", "label": "x", "loose": True},
-            {"id": "e2", "from": "a", "to": "d"},
-            {"id": "e3", "from": "a", "to": "gone"},
-            {"id": "e4", "from": "a", "to": "a"},
-        ],
-    })
+    kept = clean(
+        {
+            "items": [
+                {"id": "a", "kind": "note", "text": "x", "group": "nope"},
+                {"id": "a", "kind": "note", "text": "twice"},
+                {"id": "b", "kind": "dragon"},
+                {
+                    "id": "c",
+                    "kind": "picture",
+                    "source": {"kind": "board", "ref": "../../evil.png"},
+                },
+                {
+                    "id": "d",
+                    "kind": "picture",
+                    "source": {"kind": "library", "ref": "abc"},
+                    "x": "far",
+                },
+            ],
+            "edges": [
+                {"id": "e1", "from": "a", "to": "d", "label": "x", "loose": True},
+                {"id": "e2", "from": "a", "to": "d"},
+                {"id": "e3", "from": "a", "to": "gone"},
+                {"id": "e4", "from": "a", "to": "a"},
+            ],
+        }
+    )
     assert [i["id"] for i in kept["items"]] == ["a", "d"]
     assert "group" not in kept["items"][0]
     assert kept["items"][1]["x"] == 0
@@ -81,13 +132,21 @@ def test_what_cannot_be_kept_is_left_out():
 def test_every_kind_is_known_to_the_page_and_the_schema():
     # board.py's @kind cleaners, the page's KINDS (board_kinds.js) and the schema's enum name the same kinds.
     page = (STATIC / "panels" / "board_kinds.js").read_text(encoding="utf-8")
-    entries = re.findall(r"(?m)^  (\w+): \{$", page[page.index("export const KINDS = {"):])
-    containers = {name for name, body in re.findall(r"(?ms)^  (\w+): \{$(.*?)^  \},$", page) if "container: true" in body}
+    entries = re.findall(r"(?m)^  (\w+): \{$", page[page.index("export const KINDS = {") :])
+    containers = {
+        name
+        for name, body in re.findall(r"(?ms)^  (\w+): \{$(.*?)^  \},$", page)
+        if "container: true" in body
+    }
     assert sorted(entries) == sorted(KINDS)
     assert containers == CONTAINERS
     if API_BOARD.is_file():
         schema = yaml.safe_load(API_BOARD.read_text(encoding="utf-8"))
-        enums = [p["kind"]["enum"] for p in _properties(schema) if "kind" in p and "picture" in p["kind"].get("enum", [])]
+        enums = [
+            p["kind"]["enum"]
+            for p in _properties(schema)
+            if "kind" in p and "picture" in p["kind"].get("enum", [])
+        ]
         assert enums and all(sorted(e) == sorted(KINDS) for e in enums)
 
 
@@ -106,8 +165,14 @@ def _properties(node):
 def test_a_dropped_picture_is_kept_as_a_board_file_and_served(workbench):
     status, made = _upload(workbench.base)
     assert status == 200, made
-    assert made["source"]["kind"] == "board" and (made["w"], made["h"]) == (12, 8) and made["name"] == "fox"
-    with urllib.request.urlopen(workbench.base + "/board/picture/" + made["source"]["ref"]) as answer:
+    assert (
+        made["source"]["kind"] == "board"
+        and (made["w"], made["h"]) == (12, 8)
+        and made["name"] == "fox"
+    )
+    with urllib.request.urlopen(
+        workbench.base + "/board/picture/" + made["source"]["ref"]
+    ) as answer:
         assert Image.open(io.BytesIO(answer.read())).size == (12, 8)
     status, _ = _upload(workbench.base, data=b"not a picture")
     assert status == 400
@@ -129,14 +194,20 @@ def test_a_render_is_copied_and_a_library_entry_pointed_at(workbench):
 def test_a_picture_taken_off_the_board_waits_for_the_disk_place(workbench):
     _, kept = _upload(workbench.base)
     _, gone = _upload(workbench.base, "gone.png")
-    put_json(workbench.base, "/board/board.json", {"items": [
-        {"id": "p", "kind": "picture", "source": kept["source"], "w": 12, "h": 8}]})
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [{"id": "p", "kind": "picture", "source": kept["source"], "w": 12, "h": 8}]},
+    )
     boards = Boards(workbench.project)
     assert [p.name for p in boards.unused_pictures()] == [gone["source"]["ref"]]
     # Held by another board is held.
     post_json(workbench.base, "/board/boards", {})
-    put_json(workbench.base, "/board/board.json", {"items": [
-        {"id": "q", "kind": "picture", "source": gone["source"], "w": 12, "h": 8}]})
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [{"id": "q", "kind": "picture", "source": gone["source"], "w": 12, "h": 8}]},
+    )
     assert boards.unused_pictures() == []
     put_json(workbench.base, "/board/board.json", {"items": []})
     target = prune.Target(folder=workbench.project, output_root=workbench.project / "out", sets=[])
@@ -147,15 +218,30 @@ def test_a_picture_taken_off_the_board_waits_for_the_disk_place(workbench):
 
 def test_a_game_has_boards_and_the_first_is_board_json(workbench):
     listed = get_json(workbench.base, "/board/boards")
-    assert listed == {"active": "1", "boards": [{"id": "1", "name": "ideas", "things": 0}], "removed": []}
-    put_json(workbench.base, "/board/board.json", {"items": [{"id": "n", "kind": "note", "text": "first"}]})
+    assert listed == {
+        "active": "1",
+        "boards": [{"id": "1", "name": "ideas", "things": 0}],
+        "removed": [],
+    }
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [{"id": "n", "kind": "note", "text": "first"}]},
+    )
 
     status, listed = post_json(workbench.base, "/board/boards", {"name": "the world"})
     assert status == 200, listed
-    assert listed["active"] == "2" and [b["name"] for b in listed["boards"]] == ["ideas", "the world"]
+    assert listed["active"] == "2" and [b["name"] for b in listed["boards"]] == [
+        "ideas",
+        "the world",
+    ]
     # board.json follows the active board; the first board's file is where it always was.
     assert get_json(workbench.base, "/board/board.json") == {"items": [], "edges": []}
-    put_json(workbench.base, "/board/boards/2.json", {"items": [{"id": "m", "kind": "note", "text": "world"}]})
+    put_json(
+        workbench.base,
+        "/board/boards/2.json",
+        {"items": [{"id": "m", "kind": "note", "text": "world"}]},
+    )
     assert (workbench.project / ".asset-workbench" / "boards" / "2.json").is_file()
     assert get_json(workbench.base, "/board/boards/1.json")["items"][0]["text"] == "first"
 
@@ -173,8 +259,11 @@ def test_a_game_has_boards_and_the_first_is_board_json(workbench):
 def test_a_removed_board_comes_back_whole(workbench):
     _, kept = _upload(workbench.base)
     post_json(workbench.base, "/board/boards", {"name": "pixel look"})
-    put_json(workbench.base, "/board/board.json", {"items": [
-        {"id": "p", "kind": "picture", "source": kept["source"], "w": 12, "h": 8}]})
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [{"id": "p", "kind": "picture", "source": kept["source"], "w": 12, "h": 8}]},
+    )
     _, listed = post_json(workbench.base, "/board/boards/2", {}, method="DELETE")
     assert listed["active"] == "1" and [b["id"] for b in listed["boards"]] == ["1"]
     assert listed["removed"][0]["id"] == "2" and listed["removed"][0]["things"] == 1
@@ -193,25 +282,52 @@ def test_a_removed_board_comes_back_whole(workbench):
 
 
 def test_what_a_thing_was_made_into_is_kept_on_it():
-    kept = clean({"items": [
-        {"id": "g", "kind": "group", "name": "Ember", "made": [
-            {"kind": "character", "label": "character Ember", "ref": "c1"},
-            {"kind": "prompts", "label": "6 prompts", "tab": "2", "extra": 1},
-            {"kind": "spell", "label": "?"}, "nope"]},
-        {"id": "n", "kind": "note", "text": "x", "made": [{"kind": "palette", "label": "p"}] * 20},
-    ]})
+    kept = clean(
+        {
+            "items": [
+                {
+                    "id": "g",
+                    "kind": "group",
+                    "name": "Ember",
+                    "made": [
+                        {"kind": "character", "label": "character Ember", "ref": "c1"},
+                        {"kind": "prompts", "label": "6 prompts", "tab": "2", "extra": 1},
+                        {"kind": "spell", "label": "?"},
+                        "nope",
+                    ],
+                },
+                {
+                    "id": "n",
+                    "kind": "note",
+                    "text": "x",
+                    "made": [{"kind": "palette", "label": "p"}] * 20,
+                },
+            ]
+        }
+    )
     group, note = kept["items"]
-    assert group["made"] == [{"kind": "character", "label": "character Ember", "ref": "c1"},
-                             {"kind": "prompts", "label": "6 prompts", "tab": "2"}]
+    assert group["made"] == [
+        {"kind": "character", "label": "character Ember", "ref": "c1"},
+        {"kind": "prompts", "label": "6 prompts", "tab": "2"},
+    ]
     assert len(note["made"]) == 12
     assert "made" not in clean({"items": [{"id": "s", "kind": "swatch", "made": []}]})["items"][0]
 
 
 def test_a_board_picture_is_described_by_its_file_name(workbench):
     _, kept = _upload(workbench.base)
-    status, read = post_json(workbench.base, "/prompts/describe", {"board": kept["source"]["ref"], "question": "what is it?"})
+    status, read = post_json(
+        workbench.base,
+        "/prompts/describe",
+        {"board": kept["source"]["ref"], "question": "what is it?"},
+    )
     assert status == 200, read
-    assert post_json(workbench.base, "/prompts/describe", {"board": "000000000000.png", "question": "?"})[0] == 404
+    assert (
+        post_json(
+            workbench.base, "/prompts/describe", {"board": "000000000000.png", "question": "?"}
+        )[0]
+        == 404
+    )
 
 
 def test_a_character_made_from_board_pictures_keeps_them_in_the_library(workbench):
@@ -219,11 +335,16 @@ def test_a_character_made_from_board_pictures_keeps_them_in_the_library(workbenc
     _, b = _upload(workbench.base, "b.png", _png(colour=(30, 20, 10)))
     names = [a["source"]["ref"], b["source"]["ref"]]
 
-    status, made = post_json(workbench.base, "/catalog/characters/from-images",
-                             {"name": "Ember", "board_pictures": names, "portrait": 1})
+    status, made = post_json(
+        workbench.base,
+        "/catalog/characters/from-images",
+        {"name": "Ember", "board_pictures": names, "portrait": 1},
+    )
     assert status == 200, made
     library = get_json(workbench.base, "/library.json")["entries"]
-    character = next(c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == made["id"])
+    character = next(
+        c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == made["id"]
+    )
     refs = [link["ref"] for link in character["references"]]
     assert len(library) == 2 and set(refs) == {e["id"] for e in library}
     assert character["portrait"]["ref"] == refs[1]
@@ -231,7 +352,17 @@ def test_a_character_made_from_board_pictures_keeps_them_in_the_library(workbenc
     assert all("board" not in e["file"].replace("\\", "/").split("/")[-2] for e in library)
 
     # The same pictures again are not kept twice.
-    post_json(workbench.base, "/catalog/characters/from-images", {"name": "Ember II", "board_pictures": names[:1]})
+    post_json(
+        workbench.base,
+        "/catalog/characters/from-images",
+        {"name": "Ember II", "board_pictures": names[:1]},
+    )
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
-    assert post_json(workbench.base, "/catalog/characters/from-images",
-                     {"name": "x", "board_pictures": ["000000000000.png"]})[0] == 404
+    assert (
+        post_json(
+            workbench.base,
+            "/catalog/characters/from-images",
+            {"name": "x", "board_pictures": ["000000000000.png"]},
+        )[0]
+        == 404
+    )

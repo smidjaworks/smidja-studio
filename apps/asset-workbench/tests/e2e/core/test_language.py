@@ -74,7 +74,9 @@ def test_a_toast_shows_a_refusal_in_czech(workbench, page):
         code: "board.limit_reached", message: "a game holds at most 8 boards; remove one first", params: { max: 8 },
       }));
     }""")
-    expect(page.locator("#toast-probe .toast.error")).to_contain_text("hra má nejvýš 8 nástěnek; nejdřív jednu odstraňte")
+    expect(page.locator("#toast-probe .toast.error")).to_contain_text(
+        "hra má nejvýš 8 nástěnek; nejdřív jednu odstraňte"
+    )
 
 
 def test_the_shell_reads_in_czech(workbench, page):
@@ -84,5 +86,7 @@ def test_the_shell_reads_in_czech(workbench, page):
     expect(page.get_by_title("nastavení", exact=True)).to_be_visible()
     expect(page.locator(".places .place-label").first).to_have_text("nástěnka")
     page.get_by_title("nastavení", exact=True).click()
-    dialog = page.locator(".dialog").filter(has=page.locator(".dialog-header", has_text="nastavení"))
+    dialog = page.locator(".dialog").filter(
+        has=page.locator(".dialog-header", has_text="nastavení")
+    )
     expect(dialog.get_by_role("tab", name="vzhled")).to_be_visible()

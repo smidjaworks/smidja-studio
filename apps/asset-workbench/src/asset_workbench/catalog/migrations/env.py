@@ -26,9 +26,7 @@ target_metadata = SQLModel.metadata
 
 
 def _url() -> str:
-    given = context.get_x_argument(as_dictionary=True).get("url") or os.environ.get(
-        "DATABASE_URL"
-    )
+    given = context.get_x_argument(as_dictionary=True).get("url") or os.environ.get("DATABASE_URL")
     return given or config.get_main_option("sqlalchemy.url")
 
 
@@ -55,9 +53,7 @@ def run_migrations_online() -> None:
         return
     section = config.get_section(config.config_ini_section, {})
     section["sqlalchemy.url"] = _url()
-    connectable = engine_from_config(
-        section, prefix="sqlalchemy.", poolclass=pool.NullPool
-    )
+    connectable = engine_from_config(section, prefix="sqlalchemy.", poolclass=pool.NullPool)
     with connectable.connect() as live:
         context.configure(connection=live, **options)
         with context.begin_transaction():

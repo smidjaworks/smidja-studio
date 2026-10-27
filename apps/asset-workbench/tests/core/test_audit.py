@@ -51,7 +51,12 @@ def test_every_post_that_only_previews_is_a_post_route():
     from sprite_workbench import STAGE_ROUTERS
 
     def posts(routers, prefix=""):
-        return {prefix + r.path for router in routers for r in router.routes if "POST" in getattr(r, "methods", ())}
+        return {
+            prefix + r.path
+            for router in routers
+            for r in router.routes
+            if "POST" in getattr(r, "methods", ())
+        }
 
     mounted = posts(ROUTERS) | posts(STAGE_ROUTERS, "/build")
     assert set(NOT_CHANGES) - mounted == set()
@@ -80,7 +85,12 @@ def test_the_tokens_the_writer_used_are_counted_per_day_and_model(workbench):
         post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
     until(workbench, lambda es: len(es) >= 2, source="llm")
     counted = get_json(workbench.base, "/audit/tokens.json")
-    assert counted["today"] == {"day": counted["today"]["day"], "calls": 2, "tokens_in": 240, "tokens_out": 680}
+    assert counted["today"] == {
+        "day": counted["today"]["day"],
+        "calls": 2,
+        "tokens_in": 240,
+        "tokens_out": 680,
+    }
     assert [(d["model"], d["calls"]) for d in counted["days"]] == [("stub-model", 2)]
     elsewhere = get_json(workbench.base, "/audit/tokens.json?project=elsewhere")
     assert elsewhere["today"]["calls"] == 0 and elsewhere["days"] == []
@@ -88,12 +98,17 @@ def test_the_tokens_the_writer_used_are_counted_per_day_and_model(workbench):
 
 def test_a_render_is_a_job_with_its_comfy_calls_under_it(workbench):
     made = len(render(workbench))
-    found = until(workbench, lambda es: any(e["status"] == f"{made} made" for e in es), source="job,comfy")
+    found = until(
+        workbench, lambda es: any(e["status"] == f"{made} made" for e in es), source="job,comfy"
+    )
     job = [e for e in found if e["source"] == "job"]
     assert [e["status"] for e in job] == [f"{made} made", "started"]  # newest first
     job_id = job[0]["job_id"]
     comfy = [e["action"] for e in found if e["source"] == "comfy"]
-    assert comfy.count("FakeComfyClient.queue") == made and comfy.count("FakeComfyClient.await_prompt") == made
+    assert (
+        comfy.count("FakeComfyClient.queue") == made
+        and comfy.count("FakeComfyClient.await_prompt") == made
+    )
     assert all(e["job_id"] == job_id and e["project"] == str(workbench.project) for e in found)
 
 
@@ -132,7 +147,9 @@ def test_the_stream_sends_what_is_written_after_it_opened(workbench):
     lines: list[str] = []
 
     def tail():
-        with urllib.request.urlopen(f"{workbench.base}/audit/stream?after_id={last}", timeout=10) as stream:
+        with urllib.request.urlopen(
+            f"{workbench.base}/audit/stream?after_id={last}", timeout=10
+        ) as stream:
             for raw in stream:
                 lines.append(raw.decode("utf-8").rstrip("\n"))
                 if lines[-1].startswith("data: "):
@@ -161,7 +178,9 @@ def test_the_migrations_make_the_table_the_code_describes(tmp_path):
     try:
         engine = sa.create_engine(f"sqlite:///{tmp_path / 'audit.sqlite3'}")
         with engine.connect() as connection:
-            context = MigrationContext.configure(connection, opts={"version_table": "audit_version"})
+            context = MigrationContext.configure(
+                connection, opts={"version_table": "audit_version"}
+            )
             assert compare_metadata(context, metadata) == []
         engine.dispose()
     finally:
@@ -201,15 +220,31 @@ def test_token_counts_add_up_and_outlive_the_entries(tmp_path):
     log = AuditLog(path)
     old = (datetime.now(UTC) - timedelta(days=40)).isoformat()
     for at, n in ((old, 5), (None, 7), (None, 11)):
-        log.record(AuditEntry(source="llm", action="Client.complete", project="p", **({"at": at} if at else {}),
-                              detail={"model": "qwen", "tokens_in": n, "tokens_out": 2 * n}))
-    log.record(AuditEntry(source="llm", action="Client.complete", detail={"model": "qwen"}))  # no counts sent
+        log.record(
+            AuditEntry(
+                source="llm",
+                action="Client.complete",
+                project="p",
+                **({"at": at} if at else {}),
+                detail={"model": "qwen", "tokens_in": n, "tokens_out": 2 * n},
+            )
+        )
+    log.record(
+        AuditEntry(source="llm", action="Client.complete", detail={"model": "qwen"})
+    )  # no counts sent
     log.close()
     again = AuditLog(path)
     try:
         counted = again.tokens(days=60)
-        assert (counted["today"]["calls"], counted["today"]["tokens_in"], counted["today"]["tokens_out"]) == (2, 18, 36)
-        assert [d["tokens_in"] for d in counted["days"]] == [18, 5]  # the old day's entry is gone, its count is not
+        assert (
+            counted["today"]["calls"],
+            counted["today"]["tokens_in"],
+            counted["today"]["tokens_out"],
+        ) == (2, 18, 36)
+        assert [d["tokens_in"] for d in counted["days"]] == [
+            18,
+            5,
+        ]  # the old day's entry is gone, its count is not
     finally:
         again.close()
 
@@ -232,8 +267,10 @@ def test_the_catalog_and_the_trail_can_be_made_at_the_same_moment(tmp_path):
     for n in range(5):
         catalog = CatalogDatabase(tmp_path / f"catalog-{n}.sqlite3")
         logs: list[AuditLog] = []
-        both = [threading.Thread(target=lambda: catalog.writing().__enter__().close()),
-                threading.Thread(target=lambda: logs.append(AuditLog(tmp_path / f"audit-{n}.sqlite3")))]
+        both = [
+            threading.Thread(target=lambda: catalog.writing().__enter__().close()),
+            threading.Thread(target=lambda: logs.append(AuditLog(tmp_path / f"audit-{n}.sqlite3"))),
+        ]
         for thread in both:
             thread.start()
         for thread in both:

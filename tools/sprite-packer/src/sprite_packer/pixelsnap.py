@@ -170,7 +170,9 @@ def apply_palette(image: Image.Image, palette: list[tuple[int, int, int]]) -> Im
     image = image.convert("RGBA")
     holder = Image.new("P", (1, 1))
     # Pillow wants 256 entries; the rest repeat the first colour, which changes nothing.
-    holder.putpalette([c for colour in palette for c in colour] + list(palette[0]) * (256 - len(palette)))
+    holder.putpalette(
+        [c for colour in palette for c in colour] + list(palette[0]) * (256 - len(palette))
+    )
     mapped = image.convert("RGB").quantize(palette=holder, dither=Image.Dither.NONE).convert("RGB")
     out = np.dstack([np.asarray(mapped), np.asarray(image)[..., 3]])
     out[out[..., 3] == 0] = 0
@@ -200,13 +202,19 @@ def snap_frames(
     detected = size is None
     block = detect_pixel_size(images) if detected else size
     before = images[0].size if images else (0, 0)
-    frames = [snap(image, block) for image in images] if block > 1 else [i.convert("RGBA") for i in images]
+    frames = (
+        [snap(image, block) for image in images]
+        if block > 1
+        else [i.convert("RGBA") for i in images]
+    )
     palette: list[tuple[int, int, int]] = []
     if colors:
         palette = shared_palette(frames, colors)
         frames = [apply_palette(frame, palette) for frame in frames]
     if keep_size and block > 1:
-        frames = [f.resize((f.width * block, f.height * block), Image.Resampling.NEAREST) for f in frames]
+        frames = [
+            f.resize((f.width * block, f.height * block), Image.Resampling.NEAREST) for f in frames
+        ]
     info = {
         "size": block,
         "detected": detected,

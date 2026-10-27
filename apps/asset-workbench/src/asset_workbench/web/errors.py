@@ -423,8 +423,17 @@ def install_handlers(app: FastAPI) -> None:
         # Anything unexpected is our bug; keep the one shape for it. A changing
         # request's crash is already in the audit trail (the middleware saw it); a read's is not.
         if request.method not in MUTATING:
-            record("server", f"{request.method} {request.url.path}", level="error", status="500",
-                   target=f"{type(exc).__name__}: {exc}"[:300],
-                   detail={"traceback": "".join(traceback.format_exception(exc))[-6000:]})
-        return answer(500, "internal", f"internal error: {type(exc).__name__}: {exc}",
-                      {"type": type(exc).__name__})
+            record(
+                "server",
+                f"{request.method} {request.url.path}",
+                level="error",
+                status="500",
+                target=f"{type(exc).__name__}: {exc}"[:300],
+                detail={"traceback": "".join(traceback.format_exception(exc))[-6000:]},
+            )
+        return answer(
+            500,
+            "internal",
+            f"internal error: {type(exc).__name__}: {exc}",
+            {"type": type(exc).__name__},
+        )

@@ -110,9 +110,7 @@ class Workbench:
     def _aim_endings(self, folder: Path) -> None:
         """Re-aim the pack stage at ``folder``. The sheet stays what it is until it is
         packed again."""
-        self.pack = PackStage(
-            folder, recursive=self.recursive, sort=self.sort, force=self.force
-        )
+        self.pack = PackStage(folder, recursive=self.recursive, sort=self.sort, force=self.force)
 
     def note_saved_sheet(self) -> None:
         """Re-read the saved sheet the animate stage plays, or have none."""
@@ -151,7 +149,8 @@ class Workbench:
         """The stamp of the frames ``stage`` reads now (see ``_revision``)."""
         if stage == "pick":
             return _revision(
-                self.pick.folder, find_images(self.pick.folder, recursive=self.recursive, sort=self.sort)
+                self.pick.folder,
+                find_images(self.pick.folder, recursive=self.recursive, sort=self.sort),
             )
         if stage == "animate":
             # The sheet's picture, not its atlas: storing an animation writes the atlas, and

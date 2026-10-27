@@ -56,13 +56,18 @@ def combo_options(object_info: dict | None, class_type: str, widget: str) -> lis
     """The values a node's choice input allows, as ComfyUI's node info lists them, or None
     when the input is not a choice (or is not known). Both spellings are read: the list as
     the type (``[["a", "b"], {...}]``) and the newer ``["COMBO", {"options": [...]}]``."""
-    spec = ((object_info or {}).get(class_type, {}).get("input", {}))
+    spec = (object_info or {}).get(class_type, {}).get("input", {})
     entry = {**spec.get("required", {}), **spec.get("optional", {})}.get(widget)
     if not isinstance(entry, (list, tuple)) or not entry:
         return None
     if isinstance(entry[0], (list, tuple)):
         return list(entry[0])
-    if entry[0] == "COMBO" and len(entry) > 1 and isinstance(entry[1], dict) and isinstance(entry[1].get("options"), list):
+    if (
+        entry[0] == "COMBO"
+        and len(entry) > 1
+        and isinstance(entry[1], dict)
+        and isinstance(entry[1].get("options"), list)
+    ):
         return list(entry[1]["options"])
     return None
 
@@ -72,13 +77,21 @@ def _size(graph: dict, object_info: dict | None) -> dict | None:
         inputs = node.get("inputs") or {}
         aspect, megapixels = inputs.get("aspect_ratio"), _number(inputs.get("megapixels"))
         # A selector counts only when it actually sets a size somewhere.
-        if isinstance(aspect, str) and megapixels is not None and any(
-            name in ("width", "height") for _, name in _feeds(graph, node_id)
+        if (
+            isinstance(aspect, str)
+            and megapixels is not None
+            and any(name in ("width", "height") for _, name in _feeds(graph, node_id))
         ):
             options = combo_options(object_info, node["class_type"], "aspect_ratio")
             return {
-                "mode": "aspect", "node": node_id, "source": _title(graph, node_id),
-                "aspect": {"widget": "aspect_ratio", "value": aspect, "options": options or [aspect]},
+                "mode": "aspect",
+                "node": node_id,
+                "source": _title(graph, node_id),
+                "aspect": {
+                    "widget": "aspect_ratio",
+                    "value": aspect,
+                    "options": options or [aspect],
+                },
                 "megapixels": {"widget": "megapixels", "value": megapixels},
                 "multiple": _number(inputs.get("multiple")),
             }
@@ -89,7 +102,13 @@ def _size(graph: dict, object_info: dict | None) -> dict | None:
     inputs = graph.get(latent, {}).get("inputs", {}) if latent else {}
     width, height = _number(inputs.get("width")), _number(inputs.get("height"))
     if width and height:
-        return {"mode": "wh", "node": latent, "source": _title(graph, latent), "width": int(width), "height": int(height)}
+        return {
+            "mode": "wh",
+            "node": latent,
+            "source": _title(graph, latent),
+            "width": int(width),
+            "height": int(height),
+        }
     return None
 
 
@@ -105,11 +124,17 @@ def _snap(graph: dict, node_id: str) -> dict | None:
         expression = (graph[consumer].get("inputs") or {}).get("expression")
         if not isinstance(expression, str):
             continue
-        per_second, minimum, step = _PER_SECOND.search(expression), _MINIMUM.search(expression), _STEP.search(expression)
+        per_second, minimum, step = (
+            _PER_SECOND.search(expression),
+            _MINIMUM.search(expression),
+            _STEP.search(expression),
+        )
         if per_second:
-            return {"per_second": float(per_second.group(1)),
-                    "min": int(minimum.group(1)) if minimum else 1,
-                    "step": int(step.group(1)) if step else 1}
+            return {
+                "per_second": float(per_second.group(1)),
+                "min": int(minimum.group(1)) if minimum else 1,
+                "step": int(step.group(1)) if step else 1,
+            }
     return None
 
 
@@ -128,19 +153,34 @@ def _length(graph: dict) -> tuple[dict | None, dict | None]:
     """A duration in seconds (a titled primitive), else a frame count typed into a node."""
     for node_id, node in graph.items():
         value = _number((node.get("inputs") or {}).get("value"))
-        if value is not None and node.get("class_type", "").startswith("Primitive") \
-                and _DURATION_TITLE.search(_title(graph, node_id)):
-            return {"node": node_id, "widget": "value", "value": value, "source": _title(graph, node_id),
-                    "snap": _snap(graph, node_id)}, None
+        if (
+            value is not None
+            and node.get("class_type", "").startswith("Primitive")
+            and _DURATION_TITLE.search(_title(graph, node_id))
+        ):
+            return {
+                "node": node_id,
+                "widget": "value",
+                "value": value,
+                "source": _title(graph, node_id),
+                "snap": _snap(graph, node_id),
+            }, None
     for prefer_latent in (True, False):
         for node_id, node in graph.items():
-            if ("latent" in node.get("class_type", "").lower() or "video" in node.get("class_type", "").lower()) != prefer_latent:
+            if (
+                "latent" in node.get("class_type", "").lower()
+                or "video" in node.get("class_type", "").lower()
+            ) != prefer_latent:
                 continue
             inputs = node.get("inputs") or {}
             for widget in FRAME_WIDGETS:
                 if _number(inputs.get(widget)) is not None:
-                    return None, {"node": node_id, "widget": widget, "value": int(inputs[widget]),
-                                  "source": _title(graph, node_id)}
+                    return None, {
+                        "node": node_id,
+                        "widget": widget,
+                        "value": int(inputs[widget]),
+                        "source": _title(graph, node_id),
+                    }
     return None, None
 
 
@@ -149,7 +189,12 @@ def _fps(graph: dict) -> dict | None:
         inputs = node.get("inputs") or {}
         for widget in FPS_WIDGETS:
             if _number(inputs.get(widget)) is not None:
-                return {"node": node_id, "widget": widget, "value": inputs[widget], "source": _title(graph, node_id)}
+                return {
+                    "node": node_id,
+                    "widget": widget,
+                    "value": inputs[widget],
+                    "source": _title(graph, node_id),
+                }
     return None
 
 
@@ -164,7 +209,12 @@ def _steps(graph: dict) -> dict | None:
     value = _number(graph.get(node_id, {}).get("inputs", {}).get("steps"))
     if value is None:
         return None
-    return {"node": node_id, "widget": "steps", "value": int(value), "source": _title(graph, node_id)}
+    return {
+        "node": node_id,
+        "widget": "steps",
+        "value": int(value),
+        "source": _title(graph, node_id),
+    }
 
 
 # A song's length cap, by the widget names an audio model's nodes use, most telling first.
@@ -178,8 +228,13 @@ def _track_length(graph: dict) -> dict | None:
         for node_id in sorted(graph):
             value = _number((graph[node_id].get("inputs") or {}).get(widget))
             if value is not None:
-                return {"node": node_id, "widget": widget, "value": value,
-                        "max": TRACK_MAX_SECONDS, "source": _title(graph, node_id)}
+                return {
+                    "node": node_id,
+                    "widget": widget,
+                    "value": value,
+                    "max": TRACK_MAX_SECONDS,
+                    "source": _title(graph, node_id),
+                }
     return None
 
 
@@ -191,9 +246,17 @@ def _tiled(graph: dict) -> dict | None:
             continue
         for branch, on in (("on_true", True), ("on_false", False)):
             link = inputs.get(branch)
-            if _is_link(link) and "tiled" in graph.get(str(link[0]), {}).get("class_type", "").lower():
-                return {"node": node_id, "widget": "switch", "value": inputs["switch"] == on,
-                        "on": on, "source": _title(graph, str(link[0]))}
+            if (
+                _is_link(link)
+                and "tiled" in graph.get(str(link[0]), {}).get("class_type", "").lower()
+            ):
+                return {
+                    "node": node_id,
+                    "widget": "switch",
+                    "value": inputs["switch"] == on,
+                    "on": on,
+                    "source": _title(graph, str(link[0])),
+                }
     return None
 
 
@@ -210,5 +273,11 @@ def media_knobs(graph: dict, object_info: dict | None = None) -> dict:
     ``track`` is :func:`track_knobs`, for a music pipeline.
     """
     duration, frames = _length(graph)
-    return {"size": _size(graph, object_info), "duration": duration, "frames": frames,
-            "fps": _fps(graph), "steps": _steps(graph), "track": track_knobs(graph)}
+    return {
+        "size": _size(graph, object_info),
+        "duration": duration,
+        "frames": frames,
+        "fps": _fps(graph),
+        "steps": _steps(graph),
+        "track": track_knobs(graph),
+    }

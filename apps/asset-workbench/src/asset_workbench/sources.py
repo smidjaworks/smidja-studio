@@ -25,14 +25,24 @@ def load(game: str | Path) -> list[dict]:
     """The game's footage folders, in the order added. A hand-edited row missing its path is skipped."""
     rows = project_file(game, "sources").read()
     return [
-        {"id": str(r.get("id") or ""), "label": r.get("label") or Path(r["path"]).name or r["path"],
-         "path": r["path"], "output_root": r.get("output_root") or str(Path(r["path"]) / "out")}
-        for r in rows if isinstance(r, dict) and isinstance(r.get("path"), str) and r["path"]
+        {
+            "id": str(r.get("id") or ""),
+            "label": r.get("label") or Path(r["path"]).name or r["path"],
+            "path": r["path"],
+            "output_root": r.get("output_root") or str(Path(r["path"]) / "out"),
+        }
+        for r in rows
+        if isinstance(r, dict) and isinstance(r.get("path"), str) and r["path"]
     ]
 
 
-def add(game: str | Path, folder: str | Path, *, label: str | None = None,
-        output_root: str | Path | None = None) -> dict:
+def add(
+    game: str | Path,
+    folder: str | Path,
+    *,
+    label: str | None = None,
+    output_root: str | Path | None = None,
+) -> dict:
     """Add a folder of frames as footage; one already added answers as it is."""
     folder = Path(folder)
     if not folder.is_dir():
@@ -44,8 +54,12 @@ def add(game: str | Path, folder: str | Path, *, label: str | None = None,
     if found is not None:
         return found
     resolved = folder.resolve()
-    row = {"id": uuid.uuid4().hex[:8], "label": label or resolved.name or str(resolved), "path": str(resolved),
-           "output_root": str(Path(output_root).resolve()) if output_root else str(resolved / "out")}
+    row = {
+        "id": uuid.uuid4().hex[:8],
+        "label": label or resolved.name or str(resolved),
+        "path": str(resolved),
+        "output_root": str(Path(output_root).resolve()) if output_root else str(resolved / "out"),
+    }
     project_file(game, "sources").write([*rows, row])
     return row
 

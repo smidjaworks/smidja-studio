@@ -53,7 +53,9 @@ class GalleryService:
             pairs = [] if session is None else LibraryRepository(session).files_for(q)
         return [entry_id for entry_id, file in pairs if not Path(file).is_file()]
 
-    def search(self, text: str = "", *, sort: str = "kept", limit: int | None = None, offset: int = 0) -> dict:
+    def search(
+        self, text: str = "", *, sort: str = "kept", limit: int | None = None, offset: int = 0
+    ) -> dict:
         """The entries fitting ``text`` (see ``library_query``) in ``sort`` order, a page of them,
         and how many fit in all. Each is told whether its file is still on disk."""
         q = library_query.parse(text)
@@ -61,7 +63,9 @@ class GalleryService:
         with self._db.reading() as session:
             if session is None:
                 return {"entries": [], "total": 0}
-            found = LibraryRepository(session).search(q, sort=sort, limit=limit, offset=offset, ids=ids)
+            found = LibraryRepository(session).search(
+                q, sort=sort, limit=limit, offset=offset, ids=ids
+            )
         for entry in found["entries"]:
             entry.update(marks_of(entry))
             entry["kind"] = entry.get("kind", "still")
@@ -80,8 +84,14 @@ class GalleryService:
         gone = self._missing(library_query.LibraryQuery())
         with self._db.reading() as session:
             if session is None:
-                return {"total": 0, "kinds": {}, "projects": [], "tags": [], "missing": 0,
-                        "matched": {"count": 0, "starred": 0, "tags": []}}
+                return {
+                    "total": 0,
+                    "kinds": {},
+                    "projects": [],
+                    "tags": [],
+                    "missing": 0,
+                    "matched": {"count": 0, "starred": 0, "tags": []},
+                }
             facets = LibraryRepository(session).facets(q, gone if q.missing else None)
         return {**facets, "missing": len(gone)}
 

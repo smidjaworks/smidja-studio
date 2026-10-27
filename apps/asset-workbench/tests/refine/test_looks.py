@@ -23,7 +23,10 @@ from asset_workbench.services.likeness_service import (
     group_looks,
 )
 
-PICTURE = [{"label": "hair", "text": "orange, with an ornament"}, {"label": "outfit", "text": "red dress"}]
+PICTURE = [
+    {"label": "hair", "text": "orange, with an ornament"},
+    {"label": "outfit", "text": "red dress"},
+]
 
 
 def _groups(*groups):
@@ -59,7 +62,9 @@ def test_pictures_left_out_of_every_group_are_put_together_last():
     assert groups[-1] == {"pictures": [2, 3], "summary": UNPLACED}
 
 
-@pytest.mark.parametrize("reply", ["not json", json.dumps({"groups": "x"}), _groups(([9], "none real"))])
+@pytest.mark.parametrize(
+    "reply", ["not json", json.dumps({"groups": "x"}), _groups(([9], "none real"))]
+)
 def test_a_reply_without_usable_groups_is_refused(reply):
     with pytest.raises(ValueError):
         group_looks(Answers(reply), [PICTURE] * 3)
@@ -75,7 +80,9 @@ def test_too_few_pictures_are_refused():
 
 class _SaysTheSecondIsOdd(FakeCompleter):
     def complete(self, messages):
-        return json.dumps({"odd": [{"frame": 2, "reason": "eyes closed"}], "agree": "face and outfit"})
+        return json.dumps(
+            {"odd": [{"frame": 2, "reason": "eyes closed"}], "agree": "face and outfit"}
+        )
 
 
 class _TwoLooks(FakeCompleter):
@@ -99,7 +106,12 @@ def test_the_odd_render_is_named_by_its_id_with_the_reason(workbench):
     assert body["odd"] == [{"id": ids[1], "reason": "eyes closed"}]
     assert sum(c.queued for c in clients) == 4
     event = get_json(workbench.base, "/events.json")["events"][0]
-    assert (event["kind"], event["scope"], event["checked"], event["odd"]) == ("likeness", "renders", 4, 1)
+    assert (event["kind"], event["scope"], event["checked"], event["odd"]) == (
+        "likeness",
+        "renders",
+        4,
+        1,
+    )
 
 
 def test_a_render_described_once_is_not_described_again(workbench):
@@ -123,7 +135,9 @@ def test_too_few_renders_or_a_clip_are_refused(workbench):
     workbench.fakes.comfy = MediaComfyClient
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    status, body = post_json(workbench.base, "/generate/likeness", {"ids": ids[:2] + [made["images"][-1]["id"]]})
+    status, body = post_json(
+        workbench.base, "/generate/likeness", {"ids": ids[:2] + [made["images"][-1]["id"]]}
+    )
     assert status == 400 and "a video clip, not a picture" in body["message"]
 
 
@@ -195,18 +209,27 @@ def test_merge_moves_the_tag_and_rename_renames_it_on_the_renders(workbench):
     assert _tags(workbench)[ids[1]] == ["look-a"]
     assert [i["id"] for i in body["images"]] == [ids[1]]
 
-    status, body = post_json(workbench.base, "/gallery/looks/rename", {"group": 0, "tag": "  Red Dress "})
+    status, body = post_json(
+        workbench.base, "/gallery/looks/rename", {"group": 0, "tag": "  Red Dress "}
+    )
     assert status == 200 and body["looks"]["groups"][0]["tag"] == "red dress"
     assert all(_tags(workbench)[i] == ["red dress"] for i in (ids[0], ids[1], ids[2]))
 
-    assert post_json(workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "red dress"})[0] == 400
-    assert post_json(workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "x" * 30})[0] == 400
+    assert (
+        post_json(workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "red dress"})[0]
+        == 400
+    )
+    assert (
+        post_json(workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "x" * 30})[0] == 400
+    )
     assert post_json(workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "   "})[0] == 400
 
 
 def test_a_render_with_the_most_tags_allowed_is_skipped_and_named(workbench):
     ids = _renders(workbench)
-    post_json(workbench.base, "/generate/mark", {"ids": [ids[0]], "tags": [f"t{n}" for n in range(12)]})
+    post_json(
+        workbench.base, "/generate/mark", {"ids": [ids[0]], "tags": [f"t{n}" for n in range(12)]}
+    )
     workbench.fakes.llm = _TwoLooks
 
     status, body = post_json(workbench.base, "/gallery/looks", {"ids": ids})
@@ -218,12 +241,20 @@ def test_a_render_with_the_most_tags_allowed_is_skipped_and_named(workbench):
 def test_looks_saved_before_tags_read_with_none(workbench):
     ids = _renders(workbench)
     (workbench.project / ".asset-workbench").mkdir(exist_ok=True)
-    (workbench.project / ".asset-workbench" / "looks.json").write_text(json.dumps(
-        {"workflow": "starter:describe-qwen3vl.json", "made": "2026-10-12T10:00:00+00:00",
-         "groups": [{"summary": "red dress", "ids": ids[:3]}]}), encoding="utf-8")
+    (workbench.project / ".asset-workbench" / "looks.json").write_text(
+        json.dumps(
+            {
+                "workflow": "starter:describe-qwen3vl.json",
+                "made": "2026-10-12T10:00:00+00:00",
+                "groups": [{"summary": "red dress", "ids": ids[:3]}],
+            }
+        ),
+        encoding="utf-8",
+    )
 
     assert get_json(workbench.base, "/gallery/looks")["looks"]["groups"] == [
-        {"summary": "red dress", "ids": ids[:3], "tag": None}]
+        {"summary": "red dress", "ids": ids[:3], "tag": None}
+    ]
 
 
 # ---- adding to the looks already made --------------------------------------------
@@ -232,14 +263,18 @@ KNOWN = [{"summary": "red dress", "sample": PICTURE}, {"summary": "eyes closed",
 
 
 def _adds(*groups):
-    return json.dumps({"groups": [{"look": look, "pictures": p, "summary": s} for look, p, s in groups]})
+    return json.dumps(
+        {"groups": [{"look": look, "pictures": p, "summary": s} for look, p, s in groups]}
+    )
 
 
 def test_new_pictures_are_filed_under_a_look_or_into_a_new_one_counted_from_zero():
     answers = Answers(_adds((2, [1], ""), (None, [3, 2], "blue cape"), (1, [4], "")))
 
     assert add_to_looks(answers, KNOWN, [PICTURE] * 4) == {
-        "into": {0: [3], 1: [0]}, "new": [{"pictures": [1, 2], "summary": "blue cape"}], "left": [],
+        "into": {0: [3], 1: [0]},
+        "new": [{"pictures": [1, 2], "summary": "blue cape"}],
+        "left": [],
     }
     text = build_add_messages(KNOWN, [PICTURE])[1]["content"]
     assert "look 1: red dress\nhair: orange" in text and "look 2: eyes closed" in text
@@ -248,7 +283,11 @@ def test_new_pictures_are_filed_under_a_look_or_into_a_new_one_counted_from_zero
 def test_a_made_up_look_or_picture_is_dropped_and_what_is_not_placed_is_left():
     answers = Answers(_adds((9, [1], ""), (1, [2, 2, 9], ""), (None, [2], "dup")))
 
-    assert add_to_looks(answers, KNOWN, [PICTURE] * 3) == {"into": {0: [1]}, "new": [], "left": [0, 2]}
+    assert add_to_looks(answers, KNOWN, [PICTURE] * 3) == {
+        "into": {0: [1]},
+        "new": [],
+        "left": [0, 2],
+    }
 
 
 @pytest.mark.parametrize("reply", ["not json", json.dumps({"groups": "x"}), _adds((1, [9], ""))])
@@ -265,26 +304,43 @@ def test_there_must_be_looks_and_a_picture_to_add():
 
 
 def test_added_keeps_the_old_groups_in_place_and_tags_new_ones_with_a_free_tag():
-    saved = {"groups": [
-        {"summary": "red dress", "ids": ["a", "b"], "tag": "look-a"},
-        {"summary": "renamed", "ids": ["c"], "tag": "look-c"},
-        {"summary": UNPLACED, "ids": ["d", "e"], "tag": None},
-    ]}
+    saved = {
+        "groups": [
+            {"summary": "red dress", "ids": ["a", "b"], "tag": "look-a"},
+            {"summary": "renamed", "ids": ["c"], "tag": "look-c"},
+            {"summary": UNPLACED, "ids": ["d", "e"], "tag": None},
+        ]
+    }
 
-    groups = looks_store.added(saved, {1: ["d"]}, [{"summary": "cape", "ids": ["f"]}, {"summary": "hat", "ids": ["g"]}],
-                               ["h"], UNPLACED)
+    groups = looks_store.added(
+        saved,
+        {1: ["d"]},
+        [{"summary": "cape", "ids": ["f"]}, {"summary": "hat", "ids": ["g"]}],
+        ["h"],
+        UNPLACED,
+    )
 
     assert [(g["tag"], g["ids"]) for g in groups] == [
-        ("look-a", ["a", "b"]), ("look-c", ["c", "d"]), ("look-b", ["f"]), ("look-d", ["g"]), (None, ["e", "h"]),
+        ("look-a", ["a", "b"]),
+        ("look-c", ["c", "d"]),
+        ("look-b", ["f"]),
+        ("look-d", ["g"]),
+        (None, ["e", "h"]),
     ]
     assert saved["groups"][2]["ids"] == ["d", "e"]  # the input is not changed
 
 
 def test_added_makes_the_unplaced_group_when_there_was_none_and_drops_it_when_emptied():
-    saved = {"groups": [{"summary": "a", "ids": ["a"], "tag": "look-a"}, {"summary": UNPLACED, "ids": ["b"], "tag": None}]}
+    saved = {
+        "groups": [
+            {"summary": "a", "ids": ["a"], "tag": "look-a"},
+            {"summary": UNPLACED, "ids": ["b"], "tag": None},
+        ]
+    }
 
     assert looks_store.added(saved, {0: ["b"]}, [], [], UNPLACED) == [
-        {"summary": "a", "ids": ["a", "b"], "tag": "look-a"}]
+        {"summary": "a", "ids": ["a", "b"], "tag": "look-a"}
+    ]
     made = looks_store.added({"groups": saved["groups"][:1]}, {}, [], ["x"], UNPLACED)
     assert made[-1] == {"summary": UNPLACED, "ids": ["x"], "tag": None}
 
@@ -308,7 +364,12 @@ def test_renders_are_added_to_the_looks_without_regrouping_and_tagged(workbench)
 
     assert status == 200, body
     groups = body["looks"]["groups"]
-    assert [g["ids"] for g in groups] == [before[0]["ids"], before[1]["ids"] + [ids[4]], before[2]["ids"], [ids[5]]]
+    assert [g["ids"] for g in groups] == [
+        before[0]["ids"],
+        before[1]["ids"] + [ids[4]],
+        before[2]["ids"],
+        [ids[5]],
+    ]
     assert [g["tag"] for g in groups] == ["look-a", "look-b", "look-c", "look-d"]
     assert groups[3]["summary"] == "blue cape" and body["looks"]["made"] == first["looks"]["made"]
     assert {i["id"] for i in body["images"]} == {ids[4], ids[5]}

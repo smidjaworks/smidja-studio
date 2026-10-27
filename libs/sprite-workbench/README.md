@@ -159,9 +159,9 @@ from sprite_workbench.web import deps
 
 app = FastAPI()
 flow = SaveFlow(
-    library_root=lambda: library_folder,       # None: no library copy
-    label=lambda workbench: project_name,      # the copy's name prefix
-    events=lambda workbench: activity_log,     # anything with .record(event): an EventSink
+    library_root=lambda: library_folder,  # None: no library copy
+    label=lambda workbench: project_name,  # the copy's name prefix
+    events=lambda workbench: activity_log,  # anything with .record(event): an EventSink
 )
 app.dependency_overrides[deps.get_workbench] = lambda: open_workbench
 app.dependency_overrides[deps.get_save_flow] = lambda: flow
@@ -222,9 +222,9 @@ print(plan["order"], plan["effective"], plan["notes"])
 
 workbench = Workbench("frames/capture", output_root="out")
 workbench.pick.save([0, 4, 8])
-workbench.note_saved_picks()        # edit and pack now read the picks
+workbench.note_saved_picks()  # edit and pack now read the picks
 workbench.pack.save({}, workbench.sheet_output())
-workbench.note_saved_sheet()        # animations are made on the saved sheet
+workbench.note_saved_sheet()  # animations are made on the saved sheet
 workbench.animate.store("idle", {"frames": [0, 1], "fps": 6})
 ```
 

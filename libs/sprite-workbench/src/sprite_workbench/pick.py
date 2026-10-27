@@ -133,7 +133,9 @@ class PickStage:
     @staticmethod
     def _check_pick(pick: str) -> None:
         if pick not in PICKS:
-            raise Invalid("pick.method_unknown", "pick must be one of {allowed}", allowed=", ".join(PICKS))
+            raise Invalid(
+                "pick.method_unknown", "pick must be one of {allowed}", allowed=", ".join(PICKS)
+            )
 
     def _apply(
         self,
@@ -304,9 +306,7 @@ class PickStage:
         with self._lock:
             for index in sorted(chosen):
                 group, size = self.run_of[index]
-                picks.append(
-                    Pick(stats=self.stats[index], group=group, group_size=size)
-                )
+                picks.append(Pick(stats=self.stats[index], group=group, group_size=size))
             suggestions = {
                 "every": None,
                 "unique": self.test.describe() if self.test is not None else None,
@@ -316,7 +316,11 @@ class PickStage:
             }
 
         if not force and output.is_dir() and any(output.iterdir()):
-            raise Exists("save.not_empty", "{path} is not empty; save with overwrite on to replace it", path=output)
+            raise Exists(
+                "save.not_empty",
+                "{path} is not empty; save with overwrite on to replace it",
+                path=output,
+            )
         earlier = images_in(output)
 
         manifest = write_selected(

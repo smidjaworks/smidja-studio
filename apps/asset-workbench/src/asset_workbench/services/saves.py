@@ -66,7 +66,8 @@ class SaveFlow:
         library = self._gallery.annotated_entries()
         held = {
             (e["render_id"], e["project_path"]): e
-            for e in library if e.get("render_id") and e.get("project_path")
+            for e in library
+            if e.get("render_id") and e.get("project_path")
         }
         # A render's own file, when it was saved with no library folder.
         by_file = {os.path.normcase(e["file"]): e for e in library}
@@ -78,7 +79,9 @@ class SaveFlow:
                 try:
                     image = studio.generate.image(render_id)
                 except KeyError:
-                    raise Missing("render.no_longer_held", "render {id} is no longer held", id=render_id) from None
+                    raise Missing(
+                        "render.no_longer_held", "render {id} is no longer held", id=render_id
+                    ) from None
                 entry = by_file.get(os.path.normcase(str(Path(image["file"]).resolve())))
                 if entry is None:
                     missing.append(image)
@@ -87,7 +90,10 @@ class SaveFlow:
         if missing:
             entries, notes = self._copy_in(studio, missing)
             if len(entries) != len(missing):
-                raise Invalid("library.save_failed", notes[0] if notes else "could not save the images to the library")
+                raise Invalid(
+                    "library.save_failed",
+                    notes[0] if notes else "could not save the images to the library",
+                )
             self._record(entries, notes)
             found.update({e["render_id"]: e for e in entries})
         return [found[render_id] for render_id in render_ids]
@@ -98,8 +104,12 @@ class SaveFlow:
         Each is copied into the project's references first, where nothing prunes it: with no library
         folder that copy is what the entry points at, and the board may let go of its own file.
         """
-        pictures = [resolve_reference(studio.folder, store_reference(studio.folder, f.read_bytes(), f.suffix))
-                    for f in files]
+        pictures = [
+            resolve_reference(
+                studio.folder, store_reference(studio.folder, f.read_bytes(), f.suffix)
+            )
+            for f in files
+        ]
         root = self._settings.library_root()
         _, label = self._registry.project_identity(studio.folder.name)
         stem = _UNSAFE_IN_NAMES.sub("_", label) + "-"
@@ -109,14 +119,21 @@ class SaveFlow:
 
         def landed(picture: Path) -> str:
             """Where ``_copy_in`` puts the picture's entry: its copy in the library folder, or itself."""
-            return os.path.normcase(str(((root / f"{stem}{picture.name}") if root else picture).resolve()))
+            return os.path.normcase(
+                str(((root / f"{stem}{picture.name}") if root else picture).resolve())
+            )
 
         library = held()
         missing = [p for p in dict.fromkeys(pictures) if landed(p) not in library]
         if missing:
-            entries, notes = self._copy_in(studio, [{"file": str(p), "label": p.stem, "media": "image"} for p in missing])
+            entries, notes = self._copy_in(
+                studio, [{"file": str(p), "label": p.stem, "media": "image"} for p in missing]
+            )
             if len(entries) != len(missing):
-                raise Invalid("library.keep_failed", notes[0] if notes else "could not keep the pictures in the library")
+                raise Invalid(
+                    "library.keep_failed",
+                    notes[0] if notes else "could not keep the pictures in the library",
+                )
             self._record(entries, notes)
             library = held()
         return [library[landed(p)] for p in pictures]
@@ -164,7 +181,9 @@ class SaveFlow:
                     notes.append(f"could not copy {source.name}: {exc}")
                     continue
                 recorded = destination
-            entry = gallery.make_entry(image, recorded, project_label=label, project_path=studio.folder)
+            entry = gallery.make_entry(
+                image, recorded, project_label=label, project_path=studio.folder
+            )
             origin = _kept_from(studio, image, entry)
             if origin is not None:
                 entry["origin"] = origin
@@ -190,8 +209,12 @@ def _kept_from(studio: Studio, image: dict, entry: dict) -> dict | None:
         return None  # a picture that is no render (a board picture) has nothing to lead back to
     child = lineage.node(
         lineage.ref("library", None, entry["id"]),
-        file=entry["file"], label=entry.get("label"), prompt=entry.get("prompt"), seed=entry.get("seed"),
-        workflow=(entry.get("params") or {}).get("workflow"), media=entry["kind"],
+        file=entry["file"],
+        label=entry.get("label"),
+        prompt=entry.get("prompt"),
+        seed=entry.get("seed"),
+        workflow=(entry.get("params") or {}).get("workflow"),
+        media=entry["kind"],
     )
     try:
         return lineage.default(studio.folder).record(

@@ -10,7 +10,9 @@ def test_a_request_under_a_foreign_host_name_is_refused(workbench):
 
 def test_a_state_change_from_another_origin_is_refused(workbench):
     host = urllib.parse.urlsplit(workbench.base).netloc
-    status = raw_status(workbench.base, "/quit", "POST", {"Host": host, "Origin": "http://evil.example"})
+    status = raw_status(
+        workbench.base, "/quit", "POST", {"Host": host, "Origin": "http://evil.example"}
+    )
     assert status == 403
 
 

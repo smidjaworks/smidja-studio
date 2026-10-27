@@ -21,14 +21,26 @@ def link_fields(link, prefix: str) -> dict:
     """
     if link in (None, {}, ""):
         return {f"{prefix}_kind": None, f"{prefix}_ref": None, f"{prefix}_project": None}
-    if not isinstance(link, dict) or link.get("kind") not in LINK_KINDS or not str(link.get("ref") or "").strip():
-        raise Invalid("catalog.link_malformed", "a link is {{kind: {kinds}, ref}}", kinds=" or ".join(LINK_KINDS))
+    if (
+        not isinstance(link, dict)
+        or link.get("kind") not in LINK_KINDS
+        or not str(link.get("ref") or "").strip()
+    ):
+        raise Invalid(
+            "catalog.link_malformed",
+            "a link is {{kind: {kinds}, ref}}",
+            kinds=" or ".join(LINK_KINDS),
+        )
     project = str(link.get("project") or "").strip() or None
     if link["kind"] == "frameset" and project is None:
         raise Invalid("catalog.link_no_project", "a frame-set link names the project its set is in")
     if link["kind"] == "library":
         project = None
-    return {f"{prefix}_kind": link["kind"], f"{prefix}_ref": str(link["ref"]).strip(), f"{prefix}_project": project}
+    return {
+        f"{prefix}_kind": link["kind"],
+        f"{prefix}_ref": str(link["ref"]).strip(),
+        f"{prefix}_project": project,
+    }
 
 
 def row(item: SQLModel, link: str | None = None, **extra) -> dict:
@@ -36,7 +48,9 @@ def row(item: SQLModel, link: str | None = None, **extra) -> dict:
     data = item.model_dump()
     if link:
         data[link] = link_of(
-            data.pop(f"{link}_kind", None), data.pop(f"{link}_ref", None), data.pop(f"{link}_project", None)
+            data.pop(f"{link}_kind", None),
+            data.pop(f"{link}_ref", None),
+            data.pop(f"{link}_project", None),
         )
     data.update(extra)
     return data

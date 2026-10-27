@@ -32,7 +32,12 @@ def build_messages(*, still_prompt: str, note: str = "", rules: str = "") -> lis
         still_prompt.strip(),
     ]
     if note.strip():
-        lines += ["", "What should happen in the clip (from the user; it wins over your own ideas):", "", note.strip()]
+        lines += [
+            "",
+            "What should happen in the clip (from the user; it wins over your own ideas):",
+            "",
+            note.strip(),
+        ]
     if rules.strip():
         lines += [
             "",
@@ -53,15 +58,25 @@ def write_motion(completer, *, still_prompt: str, note: str = "", rules: str = "
     if not still_prompt.strip():
         raise Invalid("motion.no_prompt", "the picture has no prompt to start from")
     if len(still_prompt) > MAX_STILL:
-        raise Invalid("motion.prompt_too_long", "the picture's prompt is longer than {max} characters", max=MAX_STILL)
+        raise Invalid(
+            "motion.prompt_too_long",
+            "the picture's prompt is longer than {max} characters",
+            max=MAX_STILL,
+        )
     if len(note) > MAX_NOTE:
-        raise Invalid("motion.note_too_long", "what moves is longer than {max} characters", max=MAX_NOTE)
+        raise Invalid(
+            "motion.note_too_long", "what moves is longer than {max} characters", max=MAX_NOTE
+        )
     if len(rules) > MAX_RULES:
-        raise Invalid("motion.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES)
+        raise Invalid(
+            "motion.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES
+        )
     reply = completer.complete(build_messages(still_prompt=still_prompt, note=note, rules=rules))
     try:
         written = parse_variations(reply, expected=1)
     except ValueError:
-        raise Invalid("motion.no_answer", "the writer's model answered with no prompt; try again") from None
+        raise Invalid(
+            "motion.no_answer", "the writer's model answered with no prompt; try again"
+        ) from None
     first = written[0]
     return {"label": first.label, "prompt": first.prompt.strip()}

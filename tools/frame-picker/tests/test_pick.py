@@ -159,9 +159,7 @@ def test_write_picks_copies_the_frames_and_a_manifest(frames, tmp_path):
     assert manifest["frames_picked"] == RUNS
     assert manifest["settings"]["pick"] == "sharpest"
     assert [entry["file"] for entry in manifest["frames"]] == planted
-    assert sorted(p.name for p in output.iterdir()) == sorted(
-        [*planted, "manifest.json"]
-    )
+    assert sorted(p.name for p in output.iterdir()) == sorted([*planted, "manifest.json"])
 
     written = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
     assert written == manifest

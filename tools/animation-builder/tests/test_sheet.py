@@ -21,8 +21,15 @@ def sheet(tmp_path):
     atlas = {
         "sheet": {"file": "dots.png", "width": 12, "height": 4},
         "frames": [
-            {"name": f"dot_{i}", "file": f"dot_{i}.png", "x": i * 4, "y": 0, "w": 4, "h": 4,
-             "source": {"w": 8, "h": 8, "offset_x": i, "offset_y": i}}
+            {
+                "name": f"dot_{i}",
+                "file": f"dot_{i}.png",
+                "x": i * 4,
+                "y": 0,
+                "w": 4,
+                "h": 4,
+                "source": {"w": 8, "h": 8, "offset_x": i, "offset_y": i},
+            }
             for i in range(3)
         ],
         "animations": [
@@ -64,7 +71,9 @@ def test_a_named_animation_plays_its_frames_at_its_timing(sheet, tmp_path):
 
 
 def test_reverse_and_boomerang_still_apply_to_a_named_animation(sheet, tmp_path):
-    manifest = write_animation(sheet, tmp_path / "p.png", animation="pulse", reverse=True, dry_run=True)
+    manifest = write_animation(
+        sheet, tmp_path / "p.png", animation="pulse", reverse=True, dry_run=True
+    )
     assert [f["source_index"] for f in manifest["frames"]] == [1, 2, 1, 0]
 
 

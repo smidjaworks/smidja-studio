@@ -16,12 +16,24 @@ from e2e.catalog.test_catalog_page import enemy, open_catalog
 def built(workbench, directions=1):
     """Moss Imp's idle linked to deer-walk, and a pack and an animate save of that set."""
     ids = [image["id"] for image in render(workbench)][:3]
-    assert post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[0] == 200
+    assert (
+        post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[
+            0
+        ]
+        == 200
+    )
     goblin, kinds = enemy(workbench, directions=directions)
-    post_json(workbench.base, "/catalog/animations/save", {
-        "character_id": goblin, "anim_type_id": kinds["idle"], "directions": [""] if directions == 1 else ["left", "right"],
-        "status": "in_progress", "source": {"kind": "frameset", "ref": "deer-walk", "project": str(workbench.project)},
-    })
+    post_json(
+        workbench.base,
+        "/catalog/animations/save",
+        {
+            "character_id": goblin,
+            "anim_type_id": kinds["idle"],
+            "directions": [""] if directions == 1 else ["left", "right"],
+            "status": "in_progress",
+            "source": {"kind": "frameset", "ref": "deer-walk", "project": str(workbench.project)},
+        },
+    )
     post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
     save_animation(workbench.base)
     return goblin, kinds
@@ -32,8 +44,11 @@ def entries(workbench):
 
 
 def slots(workbench, goblin, kind_id):
-    return [a for a in get_json(workbench.base, "/catalog.json")["animations"]
-            if a["character_id"] == goblin and a["anim_type_id"] == kind_id]
+    return [
+        a
+        for a in get_json(workbench.base, "/catalog.json")["animations"]
+        if a["character_id"] == goblin and a["anim_type_id"] == kind_id
+    ]
 
 
 def open_view(workbench, page, view):
@@ -42,7 +57,9 @@ def open_view(workbench, page, view):
     page.locator(".cat-views").get_by_role("button", name=re.compile(rf"^{view}")).click()
 
 
-def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_rest(workbench, page):
+def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_rest(
+    workbench, page
+):
     built(workbench)
     open_view(workbench, page, "sheets")
 
@@ -58,23 +75,33 @@ def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_
 
     # The idle's sheet is shown when "sheet" is chosen; the play view shows the animation.
     animation = idle.locator("img").get_attribute("src")
-    page.get_by_role("group", name="show", exact=True).last.get_by_role("button", name="sheet").click()
+    page.get_by_role("group", name="show", exact=True).last.get_by_role(
+        "button", name="sheet"
+    ).click()
     expect(idle.locator("img")).not_to_have_attribute("src", animation)
 
 
-def test_an_empty_card_assigns_a_sheet_and_one_of_its_animations_and_the_card_shows_it(workbench, page):
+def test_an_empty_card_assigns_a_sheet_and_one_of_its_animations_and_the_card_shows_it(
+    workbench, page
+):
     goblin, kinds = built(workbench)
     open_view(workbench, page, "sheets")
 
-    page.locator(".cat-sheet-card").filter(has_text="attack").get_by_role("button", name="assign animation…").click()
+    page.locator(".cat-sheet-card").filter(has_text="attack").get_by_role(
+        "button", name="assign animation…"
+    ).click()
     dialog = page.get_by_role("dialog", name="assign to the catalog")
-    expect(dialog.get_by_role("radio", name=re.compile(r"^attack"))).to_have_attribute("aria-checked", "true")
+    expect(dialog.get_by_role("radio", name=re.compile(r"^attack"))).to_have_attribute(
+        "aria-checked", "true"
+    )
     # Only sheets are offered; once one is picked, its animations are.
     expect(dialog.locator(".ptile")).to_have_count(1)
     dialog.locator(".ptile").first.locator(".ptile-pick").click()
     anims = dialog.get_by_role("radiogroup", name="animation")
     expect(anims.get_by_role("radio")).to_have_count(1)
-    expect(anims.get_by_role("radio", name="anim · 3 · 8 fps")).to_have_attribute("aria-checked", "true")
+    expect(anims.get_by_role("radio", name="anim · 3 · 8 fps")).to_have_attribute(
+        "aria-checked", "true"
+    )
     expect(dialog).to_contain_text("anim is used by Moss Imp › idle")
     dialog.get_by_role("button", name="assign anim", exact=True).click()
 
@@ -90,9 +117,16 @@ def test_a_library_tile_assigns_its_animation_and_asks_before_replacing_one(work
     goblin, kinds = built(workbench, directions=2)
     animation = entries(workbench)["animation"]["id"]
     # The save linked both directions; left is then pointed at another file by hand.
-    post_json(workbench.base, "/catalog/animations/save", {
-        "character_id": goblin, "anim_type_id": kinds["idle"], "directions": ["left"], "anim_ref": "another",
-    })
+    post_json(
+        workbench.base,
+        "/catalog/animations/save",
+        {
+            "character_id": goblin,
+            "anim_type_id": kinds["idle"],
+            "directions": ["left"],
+            "anim_ref": "another",
+        },
+    )
     page.goto(f"{workbench.base}/")
     page.locator(".place-library").click()
 
@@ -112,7 +146,10 @@ def test_a_library_tile_assigns_its_animation_and_asks_before_replacing_one(work
 
     expect(dialog).to_have_count(0)
     expect(page.locator(".toast", has_text="assigned to 2 slots in the catalog")).to_be_visible()
-    assert {a["direction"]: a["anim_ref"] for a in slots(workbench, goblin, kinds["idle"])} == {"left": animation, "right": animation}
+    assert {a["direction"]: a["anim_ref"] for a in slots(workbench, goblin, kinds["idle"])} == {
+        "left": animation,
+        "right": animation,
+    }
 
 
 def test_the_drawer_shows_the_slot_s_files_and_clearing_one_saves_it_empty(workbench, page):
@@ -121,7 +158,9 @@ def test_the_drawer_shows_the_slot_s_files_and_clearing_one_saves_it_empty(workb
 
     page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
     drawer = page.get_by_role("dialog", name="Moss Imp idle")
-    field = lambda name: drawer.locator(".cat-field").filter(has=page.locator(".knob-label", has_text=re.compile(rf"^{name}( |$)")))
+    field = lambda name: drawer.locator(".cat-field").filter(
+        has=page.locator(".knob-label", has_text=re.compile(rf"^{name}( |$)"))
+    )
     expect(field("sheet").locator(".cat-linkname")).to_be_visible()
     expect(field("sheet")).to_contain_text("plays its animation anim")
     expect(field("animation").locator(".cat-linkname")).to_be_visible()
@@ -158,4 +197,7 @@ def test_a_scene_is_added_by_name_given_a_layer_and_saved(workbench, page):
     expect(card.locator(".badge")).to_have_count(2)
     expect(page.locator(".cat-views")).to_contain_text("scenes 1")
     scene = get_json(workbench.base, "/catalog.json")["scenes"][0]
-    assert [(l["animation_id"] is not None, l["label"]) for l in scene["layers"]] == [(True, ""), (False, "sword")]
+    assert [(l["animation_id"] is not None, l["label"]) for l in scene["layers"]] == [
+        (True, ""),
+        (False, "sword"),
+    ]

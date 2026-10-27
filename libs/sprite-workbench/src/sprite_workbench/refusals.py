@@ -11,20 +11,38 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 
-def sub_error(code: str, message: str, field: str | None = None, params: Mapping[str, Any] | None = None) -> dict:
+def sub_error(
+    code: str, message: str, field: str | None = None, params: Mapping[str, Any] | None = None
+) -> dict:
     """One entry of an error's ``errors``."""
-    return {"code": code, "message": message, **({"field": field} if field else {}), "params": dict(params or {})}
+    return {
+        "code": code,
+        "message": message,
+        **({"field": field} if field else {}),
+        "params": dict(params or {}),
+    }
 
 
-def error_body(code: str, message: str, params: Mapping[str, Any] | None = None,
-               errors: Iterable[Mapping[str, Any]] = ()) -> dict:
+def error_body(
+    code: str,
+    message: str,
+    params: Mapping[str, Any] | None = None,
+    errors: Iterable[Mapping[str, Any]] = (),
+) -> dict:
     """The Error object on its own: what an answer's ``error`` field holds too."""
-    return {"code": code, "message": message, "params": dict(params or {}), "errors": [dict(e) for e in errors]}
+    return {
+        "code": code,
+        "message": message,
+        "params": dict(params or {}),
+        "errors": [dict(e) for e in errors],
+    }
 
 
 def _plain(value: Any) -> Any:
     """A param as JSON carries it: a path or an enum by its words."""
-    return value if isinstance(value, (str, int, float, bool, type(None), list, dict)) else str(value)
+    return (
+        value if isinstance(value, (str, int, float, bool, type(None), list, dict)) else str(value)
+    )
 
 
 class Refusal(Exception):
@@ -37,8 +55,15 @@ class Refusal(Exception):
 
     status = 400
 
-    def __init__(self, code: str, message: str, *, status: int | None = None,
-                 errors: Iterable[Mapping[str, Any]] = (), **params: Any):
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        status: int | None = None,
+        errors: Iterable[Mapping[str, Any]] = (),
+        **params: Any,
+    ):
         self.code = code
         self.params = {k: _plain(v) for k, v in params.items()}
         self.message = message.format(**params) if params else message

@@ -23,7 +23,9 @@ def test_a_bare_json_array_is_parsed():
 
 
 def test_json_wrapped_in_prose_and_a_fence_is_still_found():
-    text = 'Sure! Here you go:\n```json\n{"variations": [{"prompt": "a deer"}]}\n```\nHope that helps.'
+    text = (
+        'Sure! Here you go:\n```json\n{"variations": [{"prompt": "a deer"}]}\n```\nHope that helps.'
+    )
     variations = parse_variations(text)
 
     assert len(variations) == 1
@@ -99,7 +101,11 @@ def test_a_song_s_caption_is_its_prompt_and_its_lyrics_ride_along():
 
     (song,) = parse_variations(reply)
 
-    assert (song.prompt, song.lyrics, song.axes) == ("A driving boss theme.", "[intro]\n[outro]", ("Energy",))
+    assert (song.prompt, song.lyrics, song.axes) == (
+        "A driving boss theme.",
+        "[intro]\n[outro]",
+        ("Energy",),
+    )
 
 
 def test_the_music_skill_s_caption_and_lyrics_blocks_pair_up_into_songs():
@@ -119,6 +125,12 @@ def test_the_music_skill_s_caption_and_lyrics_blocks_pair_up_into_songs():
 def test_a_song_still_arriving_shows_its_caption_and_lyrics_so_far():
     from prompt_forge.parse import parse_partial
 
-    done, writing = parse_partial('{"variations": [{"label": "A", "caption": "A harp theme", "lyrics": "[intro]\\nla')
+    done, writing = parse_partial(
+        '{"variations": [{"label": "A", "caption": "A harp theme", "lyrics": "[intro]\\nla'
+    )
 
-    assert done == [] and writing == {"label": "A", "prompt": "A harp theme", "lyrics": "[intro]\nla"}
+    assert done == [] and writing == {
+        "label": "A",
+        "prompt": "A harp theme",
+        "lyrics": "[intro]\nla",
+    }

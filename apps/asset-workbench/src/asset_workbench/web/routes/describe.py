@@ -73,7 +73,9 @@ def _text_workflows(comfy: ComfyService, studio: Studio) -> list[dict]:
     return [w for w in comfy.workflows(studio.folder) if w["type"] == "text"]
 
 
-def _chosen(comfy: ComfyService, settings: SettingsService, studio: Studio, override: str | None) -> dict | None:
+def _chosen(
+    comfy: ComfyService, settings: SettingsService, studio: Studio, override: str | None
+) -> dict | None:
     """The describe pipeline: the one asked for, else the saved one, else the first found."""
     found = _text_workflows(comfy, studio)
     wanted = override or settings.get().get("describe_workflow")
@@ -90,13 +92,25 @@ def describe_pipeline(
     if chosen is None:
         wanted = override or settings.get().get("describe_workflow")
         if wanted:
-            raise Invalid("describe.pipeline_gone", "no describe pipeline named {name} is set up any more; choose another", name=wanted)
-        raise Invalid("describe.no_pipeline", "no describe pipeline is set up; import a workflow with a Generate Text node"
-                                               " from the pipeline step, or use the bundled starter")
+            raise Invalid(
+                "describe.pipeline_gone",
+                "no describe pipeline named {name} is set up any more; choose another",
+                name=wanted,
+            )
+        raise Invalid(
+            "describe.no_pipeline",
+            "no describe pipeline is set up; import a workflow with a Generate Text node"
+            " from the pipeline step, or use the bundled starter",
+        )
     graph = load_workflow(chosen["path"])
     problem = describe_workflow_ok(graph)
     if problem:
-        raise Invalid("describe.pipeline_unfit", "{name} cannot describe a picture: {problem}", name=chosen["name"], problem=problem)
+        raise Invalid(
+            "describe.pipeline_unfit",
+            "{name} cannot describe a picture: {problem}",
+            name=chosen["name"],
+            problem=problem,
+        )
     return chosen, graph
 
 
@@ -136,7 +150,9 @@ def remove_preset(id: str, describe: DescribeService = Depends(get_describe)) ->
 
 def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tuple[bytes, str]:
     """The bytes and a file name of the one picture the request names."""
-    named = [x for x in (body.render_id, body.library_id, body.upload, body.reference, body.board) if x]
+    named = [
+        x for x in (body.render_id, body.library_id, body.upload, body.reference, body.board) if x
+    ]
     if len(named) != 1:
         raise Invalid("describe.choose_one", "choose one image to describe")
     if body.board:
@@ -149,7 +165,9 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
         try:
             file = resolve_reference(studio.folder, body.reference)
         except KeyError:
-            raise Missing("source.not_stored", "that picture is no longer stored in the project") from None
+            raise Missing(
+                "source.not_stored", "that picture is no longer stored in the project"
+            ) from None
         return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"
     if body.upload is not None:
         try:
@@ -171,7 +189,10 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
             raise Missing("library.image_gone", "no such image in the library")
         file = Path(entry["file"])
     if media_of(file.name) != "image":
-        raise Invalid("describe.not_a_picture", "describe reads a picture, and that is a video clip or an audio track")
+        raise Invalid(
+            "describe.not_a_picture",
+            "describe reads a picture, and that is a video clip or an audio track",
+        )
     if not file.is_file():
         raise Invalid("source.file_gone", "that image's file is gone")
     return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"
@@ -192,8 +213,14 @@ def describe_image(
 
 
 def describe_picture(
-    body: DescribeBody, studio: Studio, comfy: ComfyService, gallery: GalleryService,
-    settings: SettingsService, describe: DescribeService, board: ProgressBoard, watch: str | None,
+    body: DescribeBody,
+    studio: Studio,
+    comfy: ComfyService,
+    gallery: GalleryService,
+    settings: SettingsService,
+    describe: DescribeService,
+    board: ProgressBoard,
+    watch: str | None,
 ) -> dict:
     """What ``POST /prompts/describe`` does, for a caller that is not a request (the refine runner)."""
     data, filename = _picture(body, studio, gallery)
@@ -204,19 +231,29 @@ def describe_picture(
     job.phase("uploading")
     try:
         result = describe.describe(
-            comfy.client(), graph, data, filename, body.question,
-            shape=body.shape, detail=body.detail, temperature=body.temperature,
-            on_node=lambda node: job.phase(f"running {graph.get(node, {}).get('class_type', 'node')}"),
+            comfy.client(),
+            graph,
+            data,
+            filename,
+            body.question,
+            shape=body.shape,
+            detail=body.detail,
+            temperature=body.temperature,
+            on_node=lambda node: job.phase(
+                f"running {graph.get(node, {}).get('class_type', 'node')}"
+            ),
         )
     finally:
         job.done()
     # Kept only now that the model answered, so a failed run leaves nothing behind.
     reference = store_reference(studio.folder, data, Path(filename).suffix)
-    studio.events.record(Described(
-        workflow=chosen["ref"],
-        count=len(result["items"]),
-        snippet=(result["items"][0]["text"] if result["items"] else "")[:160],
-    ))
+    studio.events.record(
+        Described(
+            workflow=chosen["ref"],
+            count=len(result["items"]),
+            snippet=(result["items"][0]["text"] if result["items"] else "")[:160],
+        )
+    )
     # The pipeline a describe was asked to use is the one every later describe starts from
     # (the dialogs, the likeness check, describe-from-image); there is no other place to set it.
     if body.workflow and settings.get().get("describe_workflow") != chosen["ref"]:
@@ -243,4 +280,6 @@ def _stored(studio: Studio, name: str) -> Path:
     try:
         return resolve_reference(studio.folder, name)
     except KeyError:
-        raise Missing("source.not_stored", "that picture is no longer stored in the project") from None
+        raise Missing(
+            "source.not_stored", "that picture is no longer stored in the project"
+        ) from None

@@ -54,7 +54,11 @@ class FolderExportBody(BaseModel):
 
 def attachment(body: bytes | str, media_type: str, filename: str) -> Response:
     """A file the browser saves under ``filename`` instead of showing."""
-    return Response(body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+    return Response(
+        body,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 def zip_response(body: bytes, filename: str) -> Response:

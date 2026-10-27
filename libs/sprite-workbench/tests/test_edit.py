@@ -181,9 +181,7 @@ def test_save_writes_every_frame_keyed_ones_as_remove_background_would(stage):
     assert summary["edited"] == 0
     assert 0 < summary["cleared"] < 1
     written = sorted(stage.output.glob("*.png"))
-    assert [path.name for path in written] == [
-        f"frame_{index:06d}.png" for index in range(FRAMES)
-    ]
+    assert [path.name for path in written] == [f"frame_{index:06d}.png" for index in range(FRAMES)]
     assert [Path(c["file"]).name for c in summary["cutouts"]] == [p.name for p in written]
     assert summary["cutouts"][0]["settings"]["soft"] == 2
     assert summary["cutouts"][2]["settings"] is None
@@ -207,7 +205,9 @@ def test_the_mask_replaces_the_alpha_and_the_paint_goes_over_it(stage):
         {
             "1": {
                 "key": {},
-                "mask": mask_of({(18, 18), (0, 0)}),  # keep the square's corner, restore a background pixel
+                "mask": mask_of(
+                    {(18, 18), (0, 0)}
+                ),  # keep the square's corner, restore a background pixel
                 "paint": layer({(40, 40): (0, 0, 255, 255), (2, 2): (0, 255, 0, 128)}),
             }
         }
@@ -312,7 +312,9 @@ def test_a_composed_set_keys_the_chosen_frames_keeps_their_paint_and_writes_noth
 
 
 def test_a_composed_set_resizes_every_frame_as_one(stage):
-    images, info = stage.composed_set(key={}, size={"width": 16, "height": 16, "resample": "nearest"})
+    images, info = stage.composed_set(
+        key={}, size={"width": 16, "height": 16, "resample": "nearest"}
+    )
 
     assert {image.size for image in images} == {(16, 16)}
     assert info["to"] == [16, 16]
@@ -340,7 +342,9 @@ def test_smooth_drops_the_grid_and_outline_drops_the_colour():
     assert outline.edges is True
 
 
-@pytest.mark.parametrize(("raw", "grid"), [("off", None), ("", None), ("auto", "auto"), ("8", 8), (8, 8), (1, None)])
+@pytest.mark.parametrize(
+    ("raw", "grid"), [("off", None), ("", None), ("auto", "auto"), ("8", 8), (8, 8), (1, None)]
+)
 def test_the_grid_arrives_as_off_auto_or_a_cell_size(raw, grid):
     assert edit_settings({"method": "pixel", "grid": raw}).grid == grid
 
@@ -389,7 +393,10 @@ def test_the_resize_preview_is_the_frame_a_save_writes(stage, tmp_path):
     png, info = stage.resized_preview(2, edits, size)
     assert info["to"] == [20, 20]
     stage.save(edits, size=size)
-    with Image.open(BytesIO(png)) as preview, Image.open(stage.output / "frame_000002.png") as saved:
+    with (
+        Image.open(BytesIO(png)) as preview,
+        Image.open(stage.output / "frame_000002.png") as saved,
+    ):
         assert preview.tobytes() == saved.tobytes()
     # The keyed frame came from the cache the second time; a save does not change it.
     again, _ = stage.resized_preview(2, edits, size)
@@ -456,8 +463,18 @@ def test_a_layer_stack_writes_the_same_cutouts_as_the_first_format(frames, tmp_p
     first = EditStage(frames, output=tmp_path / "v1")
     second = EditStage(frames, output=tmp_path / "v2")
 
-    first.save({0: {"mask": data_url(mask), "paint": data_url(paint)}, 1: {"key": key, "paint": data_url(paint)}})
-    second.save({0: stack_spec(data_url(mask), data_url(paint)), 1: stack_spec(paint=data_url(paint), key=key)})
+    first.save(
+        {
+            0: {"mask": data_url(mask), "paint": data_url(paint)},
+            1: {"key": key, "paint": data_url(paint)},
+        }
+    )
+    second.save(
+        {
+            0: stack_spec(data_url(mask), data_url(paint)),
+            1: stack_spec(paint=data_url(paint), key=key),
+        }
+    )
 
     for path in first.paths:
         with Image.open(first.output / path.name) as a, Image.open(second.output / path.name) as b:
@@ -473,12 +490,15 @@ def test_a_hidden_or_faded_layer_counts_for_nothing_or_part(stage):
     assert half[0].getpixel((0, 0))[3] in (127, 128)
 
 
-@pytest.mark.parametrize("layers, said", [
-    ([{"id": "a", "kind": "blur", "png": "x"}], "layer kind must be one of mask, pixels"),
-    ([{"id": "A b", "kind": "mask", "png": "x"}], "no usable id"),
-    ([{"id": "a", "kind": "mask", "png": "x", "opacity": 2}], "opacity of a on frame 0"),
-    ("nope", "layers of frame 0 must be a list"),
-])
+@pytest.mark.parametrize(
+    "layers, said",
+    [
+        ([{"id": "a", "kind": "blur", "png": "x"}], "layer kind must be one of mask, pixels"),
+        ([{"id": "A b", "kind": "mask", "png": "x"}], "no usable id"),
+        ([{"id": "a", "kind": "mask", "png": "x", "opacity": 2}], "opacity of a on frame 0"),
+        ("nope", "layers of frame 0 must be a list"),
+    ],
+)
 def test_a_bad_layer_is_refused_by_name(stage, layers, said):
     with pytest.raises(ValueError, match=said):
         stage.save({0: {"source": None, "layers": layers}})
@@ -486,7 +506,10 @@ def test_a_bad_layer_is_refused_by_name(stage, layers, said):
 
 def test_two_layers_with_one_id_and_an_unknown_source_are_refused(stage):
     blank = data_url(Image.new("RGBA", (SIZE, SIZE)))
-    twice = [{"id": "a", "kind": "pixels", "png": blank}, {"id": "a", "kind": "pixels", "png": blank}]
+    twice = [
+        {"id": "a", "kind": "pixels", "png": blank},
+        {"id": "a", "kind": "pixels", "png": blank},
+    ]
     with pytest.raises(ValueError, match="two layers called a"):
         stage.save({0: {"layers": twice}})
     with pytest.raises(ValueError, match="source of frame 0 must be one of remove-background"):

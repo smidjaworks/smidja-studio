@@ -42,18 +42,33 @@ _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}")
 # when "x" is built. Windows also treats these device names, and a trailing dot or
 # space, as something else.
 _STAGING = (".building", ".replaced", ".extracting")
-_DEVICES = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+_DEVICES = {
+    "con",
+    "prn",
+    "aux",
+    "nul",
+    *(f"com{i}" for i in range(1, 10)),
+    *(f"lpt{i}" for i in range(1, 10)),
+}
 
 
 def clean_name(name: object) -> str:
     """A set name that is safe as a folder name on every platform."""
     if not isinstance(name, str) or not _NAME.fullmatch(name.strip()):
-        raise Invalid("frameset.bad_name", "a set name is 1-64 letters, digits, spaces, dots, dashes or underscores, "
-                                           "starting with a letter or digit")
+        raise Invalid(
+            "frameset.bad_name",
+            "a set name is 1-64 letters, digits, spaces, dots, dashes or underscores, "
+            "starting with a letter or digit",
+        )
     cleaned = name.strip()
-    if (cleaned.endswith(_STAGING) or cleaned.endswith(".")
-            or cleaned.split(".")[0].strip().lower() in _DEVICES):
-        raise Invalid("frameset.name_reserved", "set name {name!r} is reserved; pick another", name=cleaned)
+    if (
+        cleaned.endswith(_STAGING)
+        or cleaned.endswith(".")
+        or cleaned.split(".")[0].strip().lower() in _DEVICES
+    ):
+        raise Invalid(
+            "frameset.name_reserved", "set name {name!r} is reserved; pick another", name=cleaned
+        )
     return cleaned
 
 
@@ -82,8 +97,16 @@ def folder_frames(folder: Path) -> list[dict]:
     """The frames of a folder opened as a set, which has no manifest: its images in
     natural order, each recording only its file name."""
     return [
-        {"file": f.name, "render_id": None, "seed": None, "prompt": "", "prompt_index": None,
-         "starred": False, "tags": [], "source_file": f.name}
+        {
+            "file": f.name,
+            "render_id": None,
+            "seed": None,
+            "prompt": "",
+            "prompt_index": None,
+            "starred": False,
+            "tags": [],
+            "source_file": f.name,
+        }
         for f in image_files(folder)
     ]
 
@@ -156,7 +179,9 @@ def build_set(
     """
     name = clean_name(name)
     if order not in ORDERS:
-        raise Invalid("frameset.order_unknown", "order must be one of {allowed}", allowed=", ".join(ORDERS))
+        raise Invalid(
+            "frameset.order_unknown", "order must be one of {allowed}", allowed=", ".join(ORDERS)
+        )
     if not renders:
         raise Invalid("frameset.nothing_picked", "pick at least one image to build from")
     entries = [
@@ -233,7 +258,9 @@ def mirror_set(
     name that need not be one this app would give a set.
     """
     if flip not in FLIPS:
-        raise Invalid("frameset.flip_unknown", "flip must be one of {allowed}", allowed=", ".join(FLIPS))
+        raise Invalid(
+            "frameset.flip_unknown", "flip must be one of {allowed}", allowed=", ".join(FLIPS)
+        )
     name = clean_name(name)
     try:
         source = clean_name(source)
@@ -258,7 +285,12 @@ def mirror_set(
         for frame in held["frames"]
     ]
     return _write_set(
-        project, name, entries, "mirrored_from", mode=mode, order=held.get("order", "given"),
+        project,
+        name,
+        entries,
+        "mirrored_from",
+        mode=mode,
+        order=held.get("order", "given"),
         source={"kind": "mirror", "set": source, "flip": flip},
     )
 
@@ -284,7 +316,12 @@ def duplicate_set(project: Path, source: str, name: str) -> dict:
         for frame in held["frames"]
     ]
     return _write_set(
-        project, name, entries, "copied_from", mode="new", order=held.get("order", "given"),
+        project,
+        name,
+        entries,
+        "copied_from",
+        mode="new",
+        order=held.get("order", "given"),
         source={"kind": "copy", "set": source},
     )
 
@@ -334,10 +371,14 @@ def derive_set(
     from; the manifest says which set and how.
     """
     if op not in DERIVED:
-        raise Invalid("frameset.op_unknown", "op must be one of {allowed}", allowed=", ".join(DERIVED))
+        raise Invalid(
+            "frameset.op_unknown", "op must be one of {allowed}", allowed=", ".join(DERIVED)
+        )
     name = clean_name(name)
     if name == source:
-        raise Invalid("frameset.derived_same_name", "a set made from another needs a name of its own")
+        raise Invalid(
+            "frameset.derived_same_name", "a set made from another needs a name of its own"
+        )
     try:
         held = {frame["file"]: frame for frame in read_set(project, clean_name(source))["frames"]}
     except (KeyError, ValueError):
@@ -354,7 +395,12 @@ def derive_set(
         for file, image in images
     ]
     return _write_set(
-        project, name, entries, "derived_from", mode="new", order="given",
+        project,
+        name,
+        entries,
+        "derived_from",
+        mode="new",
+        order="given",
         source={"kind": op, "set": source, **(detail or {})},
     )
 
@@ -412,7 +458,9 @@ def _write_set(
 ) -> dict:
     with _lock_for(project):
         recover_sets(project)
-        return _write_set_locked(project, name, entries, key_field, mode=mode, order=order, source=source)
+        return _write_set_locked(
+            project, name, entries, key_field, mode=mode, order=order, source=source
+        )
 
 
 def _write_set_locked(
@@ -432,11 +480,15 @@ def _write_set_locked(
     field `add` uses to tell what the set already holds.
     """
     if mode not in MODES:
-        raise Invalid("frameset.mode_unknown", "mode must be one of {allowed}", allowed=", ".join(MODES))
+        raise Invalid(
+            "frameset.mode_unknown", "mode must be one of {allowed}", allowed=", ".join(MODES)
+        )
     destination = set_path(project, name)
     exists = destination.exists()
     if exists and mode == "new":
-        raise Exists("frameset.exists", "a set called {name} already exists in this project", name=name)
+        raise Exists(
+            "frameset.exists", "a set called {name} already exists in this project", name=name
+        )
 
     notes: list[str] = []
     previous: dict | None = None
@@ -466,14 +518,19 @@ def _write_set_locked(
             if "image" in entry:
                 filename = f"frame_{start + offset:03d}.png"
                 entry["image"].save(staging / filename)
-                frames.append({"file": filename, **entry["meta"], "size": list(entry["image"].size)})
+                frames.append(
+                    {"file": filename, **entry["meta"], "size": list(entry["image"].size)}
+                )
                 continue
             origin = entry["source"]
             filename = f"frame_{start + offset:03d}{origin.suffix.lower() or '.png'}"
             if entry.get("flip"):
                 with Image.open(origin) as opened:
-                    turn = (Image.Transpose.FLIP_LEFT_RIGHT if entry["flip"] == "horizontal"
-                            else Image.Transpose.FLIP_TOP_BOTTOM)
+                    turn = (
+                        Image.Transpose.FLIP_LEFT_RIGHT
+                        if entry["flip"] == "horizontal"
+                        else Image.Transpose.FLIP_TOP_BOTTOM
+                    )
                     opened.transpose(turn).save(staging / filename)
             else:
                 shutil.copy2(origin, staging / filename)

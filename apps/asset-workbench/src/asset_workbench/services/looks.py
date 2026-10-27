@@ -61,7 +61,9 @@ def save(folder: Path, workflow: str | None, groups: list[dict], made: str | Non
     looks = {
         "workflow": workflow,
         "made": made or clock.now(),
-        "groups": [{"summary": g["summary"], "ids": list(g["ids"]), "tag": g.get("tag")} for g in groups],
+        "groups": [
+            {"summary": g["summary"], "ids": list(g["ids"]), "tag": g.get("tag")} for g in groups
+        ],
     }
     project_file(folder, "looks").write(looks)
     return looks
@@ -81,7 +83,9 @@ def retag(before: list[dict], after: list[dict]) -> dict[str, tuple[list[str], l
     return changes
 
 
-def added(looks: dict, into: dict[int, list[str]], new: list[dict], left: list[str], unplaced: str) -> list[dict]:
+def added(
+    looks: dict, into: dict[int, list[str]], new: list[dict], left: list[str], unplaced: str
+) -> list[dict]:
     """The groups with new renders filed in, the existing groups keeping their place and tag.
 
     ``into`` maps a group (by place, from 0) to the renders it takes; ``new`` is groups

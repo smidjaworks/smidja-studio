@@ -25,7 +25,9 @@ from asset_workbench.services.catalog_service import CatalogService
 
 
 def CatalogHandle(path):
-    return PerCall(CatalogDatabase(path), lambda s: CatalogService(None if s is None else CatalogRepository(s)))
+    return PerCall(
+        CatalogDatabase(path), lambda s: CatalogService(None if s is None else CatalogRepository(s))
+    )
 
 
 @pytest.fixture
@@ -41,13 +43,24 @@ def types_by_name(catalog):
 
 def make_enemy(catalog, directions=4, names=("idle", "walk", "attack")):
     types = types_by_name(catalog)
-    template = catalog.save_template({"name": "Basic Enemy", "anim_type_ids": [types[n] for n in names]})
-    character = catalog.save_character({"name": "Moss Imp", "role": "enemy", "directions": directions, "template_id": template["id"]})
+    template = catalog.save_template(
+        {"name": "Basic Enemy", "anim_type_ids": [types[n] for n in names]}
+    )
+    character = catalog.save_character(
+        {
+            "name": "Moss Imp",
+            "role": "enemy",
+            "directions": directions,
+            "template_id": template["id"],
+        }
+    )
     return template["id"], character["id"], types
 
 
 def slot(catalog, character_id, type_id, direction="", **fields):
-    return catalog.save_animation({"character_id": character_id, "anim_type_id": type_id, "direction": direction, **fields})
+    return catalog.save_animation(
+        {"character_id": character_id, "anim_type_id": type_id, "direction": direction, **fields}
+    )
 
 
 # ---- the file ------------------------------------------------------------------------
@@ -56,7 +69,15 @@ def slot(catalog, character_id, type_id, direction="", **fields):
 def test_a_catalog_with_no_file_reads_the_seeded_lists_and_makes_none(catalog):
     data = catalog.snapshot()
 
-    assert [a["name"] for a in data["anim_types"]] == ["idle", "walk", "run", "jump", "attack", "hurt", "death"]
+    assert [a["name"] for a in data["anim_types"]] == [
+        "idle",
+        "walk",
+        "run",
+        "jump",
+        "attack",
+        "hurt",
+        "death",
+    ]
     assert data["characters"] == [] and data["assets"] == []
     assert catalog.exists() is False
 
@@ -86,7 +107,9 @@ def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(
 
     with engine.connect() as connection:
         assert connection.execute(text("select count(*) from anim_types")).scalar() == 7
-        assert connection.execute(text("select version_num from alembic_version")).scalar() == "0016"
+        assert (
+            connection.execute(text("select version_num from alembic_version")).scalar() == "0016"
+        )
 
 
 def test_the_models_and_the_migrations_describe_the_same_schema(tmp_path, engine):
@@ -154,7 +177,11 @@ def test_added_and_removed_requirements_adjust_the_template(catalog):
 
     row = catalog.coverage()["rows"][0]
 
-    assert {t for t, cell in row["cells"].items() if cell["required"]} == {types["idle"], types["attack"], types["run"]}
+    assert {t for t, cell in row["cells"].items() if cell["required"]} == {
+        types["idle"],
+        types["attack"],
+        types["run"],
+    }
 
 
 def test_going_back_to_default_forgets_an_override(catalog):
@@ -200,7 +227,11 @@ def test_variants_are_listed_straight_after_their_original(catalog):
     catalog.save_character({"name": "Moss Imp - Pale", "variant_of": character})
     names = {c["id"]: c["name"] for c in catalog.snapshot()["characters"]}
 
-    assert [names[row["character_id"]] for row in catalog.coverage()["rows"]] == ["Moss Imp", "Moss Imp - Pale", "Zed"]
+    assert [names[row["character_id"]] for row in catalog.coverage()["rows"]] == [
+        "Moss Imp",
+        "Moss Imp - Pale",
+        "Zed",
+    ]
 
 
 # ---- slots, cells and percentages ------------------------------------------------------------
@@ -217,7 +248,12 @@ def test_an_unrecorded_slot_reads_as_missing(catalog):
 
 def test_a_cell_shows_the_lowest_status_among_its_directions(catalog):
     template, character, types = make_enemy(catalog)
-    for direction, status in (("up", "approved"), ("down", "approved"), ("left", "needs_review"), ("right", "in_progress")):
+    for direction, status in (
+        ("up", "approved"),
+        ("down", "approved"),
+        ("left", "needs_review"),
+        ("right", "in_progress"),
+    ):
         slot(catalog, character, types["idle"], direction, status=status)
 
     cell = catalog.coverage()["rows"][0]["cells"][types["idle"]]
@@ -279,7 +315,10 @@ def test_a_status_change_is_written_to_the_history(catalog):
     history = catalog.history("animation", saved["id"])
 
     # Both changes land in one second, so the order between them is not promised.
-    assert {(h["from_status"], h["to_status"]) for h in history} == {("missing", "in_progress"), ("in_progress", "approved")}
+    assert {(h["from_status"], h["to_status"]) for h in history} == {
+        ("missing", "in_progress"),
+        ("in_progress", "approved"),
+    }
     assert "Moss Imp" in history[0]["label"]
 
 
@@ -351,7 +390,9 @@ def test_an_update_that_leaves_out_the_name_keeps_it(catalog):
 
     catalog.save_area({"id": area["id"], "kind": "biome"})
 
-    assert [(a["name"], a["kind"]) for a in catalog.snapshot()["areas"]] == [("Whispering Woods", "biome")]
+    assert [(a["name"], a["kind"]) for a in catalog.snapshot()["areas"]] == [
+        ("Whispering Woods", "biome")
+    ]
 
 
 # ---- backgrounds ----------------------------------------------------------------------------
@@ -363,7 +404,13 @@ def test_applying_a_layer_preset_makes_one_missing_background_per_layer(catalog)
 
     made = catalog.apply_layer_preset(area["id"], preset["id"])
 
-    assert [b["name"] for b in made] == ["sky", "far hills", "mid trees", "near trees", "foreground"]
+    assert [b["name"] for b in made] == [
+        "sky",
+        "far hills",
+        "mid trees",
+        "near trees",
+        "foreground",
+    ]
     assert {b["status"] for b in made} == {"missing"}
 
 
@@ -459,7 +506,11 @@ def test_gaps_put_must_before_nice_and_missing_before_planned(catalog):
 
     order = [(i["what"], i["status"], i["priority"]) for i in catalog.gaps()["items"]]
 
-    assert order == [("attack", "missing", "must"), ("idle", "planned", "must"), ("walk", "missing", "nice")]
+    assert order == [
+        ("attack", "missing", "must"),
+        ("idle", "planned", "must"),
+        ("walk", "missing", "nice"),
+    ]
 
 
 def test_approved_work_is_not_a_gap(catalog):
@@ -529,24 +580,46 @@ def test_an_unknown_export_option_is_refused(catalog):
 
 def test_a_link_is_stored_as_a_pointer_and_told_whether_it_still_resolves(catalog):
     template, character, types = make_enemy(catalog, directions=1)
-    slot(catalog, character, types["idle"], "", source={"kind": "frameset", "ref": "walk-cycle", "project": "C:/forest"})
+    slot(
+        catalog,
+        character,
+        types["idle"],
+        "",
+        source={"kind": "frameset", "ref": "walk-cycle", "project": "C:/forest"},
+    )
 
     seen = catalog.snapshot(lambda link: link["ref"] == "walk-cycle")["animations"][0]["source"]
     gone = catalog.snapshot(lambda link: False)["animations"][0]["source"]
 
     assert seen == {"kind": "frameset", "ref": "walk-cycle", "project": "C:/forest", "ok": True}
     assert gone["ok"] is False
-    assert catalog.snapshot()["animations"][0]["source"] == {"kind": "frameset", "ref": "walk-cycle", "project": "C:/forest"}
+    assert catalog.snapshot()["animations"][0]["source"] == {
+        "kind": "frameset",
+        "ref": "walk-cycle",
+        "project": "C:/forest",
+    }
 
 
 def test_a_frame_set_link_must_name_its_project_and_a_library_link_keeps_none(catalog):
     template, character, types = make_enemy(catalog, directions=1)
 
     with pytest.raises(ValueError, match="names the project"):
-        slot(catalog, character, types["idle"], "", source={"kind": "frameset", "ref": "walk-cycle"})
-    slot(catalog, character, types["idle"], "", source={"kind": "library", "ref": "abc", "project": "C:/forest"})
+        slot(
+            catalog, character, types["idle"], "", source={"kind": "frameset", "ref": "walk-cycle"}
+        )
+    slot(
+        catalog,
+        character,
+        types["idle"],
+        "",
+        source={"kind": "library", "ref": "abc", "project": "C:/forest"},
+    )
 
-    assert catalog.snapshot()["animations"][0]["source"] == {"kind": "library", "ref": "abc", "project": None}
+    assert catalog.snapshot()["animations"][0]["source"] == {
+        "kind": "library",
+        "ref": "abc",
+        "project": None,
+    }
 
 
 def test_a_link_of_an_unknown_kind_is_refused(catalog):
@@ -561,7 +634,14 @@ def test_a_link_of_an_unknown_kind_is_refused(catalog):
 
 def test_a_dump_restores_to_the_same_catalog(catalog, tmp_path):
     template, character, types = make_enemy(catalog, directions=2)
-    slot(catalog, character, types["idle"], "left", status="approved", source={"kind": "library", "ref": "abc"})
+    slot(
+        catalog,
+        character,
+        types["idle"],
+        "left",
+        status="approved",
+        source={"kind": "library", "ref": "abc"},
+    )
     area = catalog.save_area({"name": "Whispering Woods"})
     catalog.apply_layer_preset(area["id"], catalog.snapshot()["layer_presets"][0]["id"])
     catalog.save_asset({"name": "Lantern", "tags": ["loot"]})
@@ -593,7 +673,14 @@ def test_a_dump_that_is_wrong_changes_nothing(catalog):
     with pytest.raises(ValueError, match="not a catalog dump"):
         catalog.restore({"format": "something else"}, overwrite=True)
     with pytest.raises(ValueError):
-        catalog.restore({"format": "asset-workbench-catalog", "version": 1, "tables": {"characters": [{"id": "x", "bogus": 1}]}}, overwrite=True)
+        catalog.restore(
+            {
+                "format": "asset-workbench-catalog",
+                "version": 1,
+                "tables": {"characters": [{"id": "x", "bogus": 1}]},
+            },
+            overwrite=True,
+        )
 
     assert catalog.snapshot() == before
 
@@ -603,7 +690,14 @@ def test_the_summary_counts_what_is_there_and_what_is_open(catalog):
     slot(catalog, character, types["idle"], "", status="approved")
     catalog.save_asset({"name": "Lantern"})
 
-    assert catalog.summary() == {"characters": 1, "areas": 0, "backgrounds": 0, "assets": 1, "gaps": 2, "must": 2}
+    assert catalog.summary() == {
+        "characters": 1,
+        "areas": 0,
+        "backgrounds": 0,
+        "assets": 1,
+        "gaps": 2,
+        "must": 2,
+    }
 
 
 def test_the_empty_catalog_has_the_shape_the_repository_loads(catalog):
@@ -619,9 +713,13 @@ def test_directions_are_listed_in_compass_order_wherever_they_appear(catalog):
         slot(catalog, character, types["idle"], direction, status="approved")
 
     items = catalog.gaps()["items"]
-    compass = [d for d in ("up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left")]
+    compass = [
+        d for d in ("up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left")
+    ]
 
-    assert [i["direction"] for i in items] == [d for d in compass if d not in ("left", "up_right", "down")]
+    assert [i["direction"] for i in items] == [
+        d for d in compass if d not in ("left", "up_right", "down")
+    ]
     cells = catalog.coverage()["rows"][0]["cells"][types["idle"]]["slots"]
     assert [s["direction"] for s in cells] == compass
 

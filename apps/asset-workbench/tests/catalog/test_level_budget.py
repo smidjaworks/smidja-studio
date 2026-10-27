@@ -12,7 +12,11 @@ from PIL import Image
 
 def test_the_budget_counts_each_picture_once_and_says_what_a_smaller_sheet_would_take(workbench):
     goblin, _ = built(workbench)
-    slot = next(a for a in get_json(workbench.base, "/catalog.json")["animations"] if a["character_id"] == goblin and a["sheet_ref"])
+    slot = next(
+        a
+        for a in get_json(workbench.base, "/catalog.json")["animations"]
+        if a["character_id"] == goblin and a["sheet_ref"]
+    )
     entries = {e["id"]: e for e in get_json(workbench.base, "/library.json")["entries"]}
     # The sheet as a 640 px figure in a 1280 x 640 sheet, and a 480 x 270 sky.
     atlas_file = Path(entries[slot["sheet_ref"]]["manifest_file"])
@@ -27,18 +31,50 @@ def test_the_budget_counts_each_picture_once_and_says_what_a_smaller_sheet_would
 
     _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave"})
     area = made["area_id"]
-    post_json(workbench.base, "/catalog/backgrounds/save", {"area_id": area, "name": "sky", "type": "skybox", "source": {"kind": "library", "ref": sky["id"]}})
-    post_json(workbench.base, "/levels/save", {"area_id": area, "sprites": [
-        {"animation_id": slot["id"], "x": 100, "y": 300}, {"animation_id": slot["id"], "name": "imp 2", "x": 200, "y": 300}]})
+    post_json(
+        workbench.base,
+        "/catalog/backgrounds/save",
+        {
+            "area_id": area,
+            "name": "sky",
+            "type": "skybox",
+            "source": {"kind": "library", "ref": sky["id"]},
+        },
+    )
+    post_json(
+        workbench.base,
+        "/levels/save",
+        {
+            "area_id": area,
+            "sprites": [
+                {"animation_id": slot["id"], "x": 100, "y": 300},
+                {"animation_id": slot["id"], "name": "imp 2", "x": 200, "y": 300},
+            ],
+        },
+    )
 
     budget = get_json(workbench.base, f"/levels/budget.json?area={area}")
     assert budget["budget_mb"] == 32
     sheet, picture = budget["items"]
-    assert sheet["kind"] == "sheet" and sheet["bytes"] == 1280 * 640 * 4 and sheet["uses"] == ["Moss Imp", "imp 2"]
+    assert (
+        sheet["kind"] == "sheet"
+        and sheet["bytes"] == 1280 * 640 * 4
+        and sheet["uses"] == ["Moss Imp", "imp 2"]
+    )
     # Drawn 48 px tall from a 640 px frame: packed at 2x that, 96 px, it would take a fraction.
     assert sheet["drawn_h"] == 48 and sheet["smaller"] == 192 * 96 * 4
-    assert picture == {**picture, "kind": "background", "w": 480, "h": 270, "bytes": 480 * 270 * 4, "smaller": None}
-    assert budget["total"] == sheet["bytes"] + picture["bytes"] and budget["left"] == 32 * 1024 * 1024 - budget["total"]
+    assert picture == {
+        **picture,
+        "kind": "background",
+        "w": 480,
+        "h": 270,
+        "bytes": 480 * 270 * 4,
+        "smaller": None,
+    }
+    assert (
+        budget["total"] == sheet["bytes"] + picture["bytes"]
+        and budget["left"] == 32 * 1024 * 1024 - budget["total"]
+    )
 
     status, saved = post_json(workbench.base, "/levels/save", {"area_id": area, "budget_mb": 2})
     assert status == 200 and saved["budget_mb"] == 2
@@ -47,7 +83,24 @@ def test_the_budget_counts_each_picture_once_and_says_what_a_smaller_sheet_would
     assert status == 400 and "budget_mb is between" in json.dumps(refused)
 
     # A prop's picture counts once, however many props show it.
-    post_json(workbench.base, "/levels/save", {"area_id": area, "props": [
-        {"picture": sky["id"], "name": "rock", "x": 10, "y": 300}, {"picture": sky["id"], "name": "rock 2", "x": 90, "y": 300, "scale": 0.5}]})
-    props = [i for i in get_json(workbench.base, f"/levels/budget.json?area={area}")["items"] if i["kind"] == "prop"]
-    assert len(props) == 1 and props[0]["uses"] == ["rock", "rock 2"] and props[0]["bytes"] == 480 * 270 * 4
+    post_json(
+        workbench.base,
+        "/levels/save",
+        {
+            "area_id": area,
+            "props": [
+                {"picture": sky["id"], "name": "rock", "x": 10, "y": 300},
+                {"picture": sky["id"], "name": "rock 2", "x": 90, "y": 300, "scale": 0.5},
+            ],
+        },
+    )
+    props = [
+        i
+        for i in get_json(workbench.base, f"/levels/budget.json?area={area}")["items"]
+        if i["kind"] == "prop"
+    ]
+    assert (
+        len(props) == 1
+        and props[0]["uses"] == ["rock", "rock 2"]
+        and props[0]["bytes"] == 480 * 270 * 4
+    )

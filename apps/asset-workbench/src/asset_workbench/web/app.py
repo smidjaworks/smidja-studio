@@ -113,9 +113,19 @@ ROUTERS = (
 # rides along. The knob-driven ones fire on every knob change, so they would flood the log.
 # Edit's kept work does change a file, but it is sent after every stroke; its save is logged.
 NOT_CHANGES = (
-    "/build/pack/layout", "/build/pack/preview", "/build/pack/snap-preview", "/build/pick/group",
-    "/build/animate/plan", "/build/compose/plan", "/build/edit/resize", "/build/edit/size", "/build/edit/work",
-    "/catalog/export/game/plan", "/generate/palette/extract", "/levels/export/plan", "/settings/test",
+    "/build/pack/layout",
+    "/build/pack/preview",
+    "/build/pack/snap-preview",
+    "/build/pick/group",
+    "/build/animate/plan",
+    "/build/compose/plan",
+    "/build/edit/resize",
+    "/build/edit/size",
+    "/build/edit/work",
+    "/catalog/export/game/plan",
+    "/generate/palette/extract",
+    "/levels/export/plan",
+    "/settings/test",
 )
 
 
@@ -160,7 +170,9 @@ def create_app(
     # Only requests that change something are recorded. Quitting, the page remembering its own
     # choices (a filter, a pane's size), and the POSTs that only preview (NOT_CHANGES) are not
     # worth a line.
-    app.add_middleware(AuditMiddleware, project=open_project, skip=("/quit", "/preferences", *NOT_CHANGES))
+    app.add_middleware(
+        AuditMiddleware, project=open_project, skip=("/quit", "/preferences", *NOT_CHANGES)
+    )
     app.state.registry = registry
     app.state.gallery = gallery_service
     app.state.lineage = LineageService(registry, gallery_service)
@@ -180,7 +192,9 @@ def create_app(
     # The extraction questions sit beside the prompt library they feed.
     app.state.describe = DescribeService(home / "describe_presets.json")
     # The page's remembered choices every project shares, beside the settings.
-    app.state.preferences = Preferences(JsonFile(settings_service.path.with_name("preferences.json"), sort_keys=True))
+    app.state.preferences = Preferences(
+        JsonFile(settings_service.path.with_name("preferences.json"), sort_keys=True)
+    )
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service, catalog_db)
     # What a refine loop's steps call, for a loop running in its own project (studio.refine).
     app.state.refine_steps = RefineSteps(app.state)

@@ -20,7 +20,9 @@ def _width(width: int) -> int:
     return max(48, min(640, width))
 
 
-def _cached(path: str, entry_id: str, key: str, size: int, cache: ThumbCache, make, what: str = "clip") -> bytes:
+def _cached(
+    path: str, entry_id: str, key: str, size: int, cache: ThumbCache, make, what: str = "clip"
+) -> bytes:
     """``make(file)``, cached under the file's modified time; a missing file is a KeyError
     (a 404) and one that will not decode a ValueError naming ``what`` it should be."""
     file = Path(path)
@@ -35,35 +37,55 @@ def _cached(path: str, entry_id: str, key: str, size: int, cache: ThumbCache, ma
         try:
             body = make(file)
         except UnidentifiedImageError:
-            raise Invalid("file.unreadable", "not a readable {what}: {name}", what=what, name=file.name) from None
+            raise Invalid(
+                "file.unreadable", "not a readable {what}: {name}", what=what, name=file.name
+            ) from None
         cache.put((key, stamp, size), body)
     return body
 
 
 def thumb_response(path: str, entry_id: str, width: int, cache: ThumbCache) -> Response:
     width = _width(width)
-    body = _cached(path, entry_id, entry_id, width, cache, lambda f: thumbnail_of_file(f, width), "image")
+    body = _cached(
+        path, entry_id, entry_id, width, cache, lambda f: thumbnail_of_file(f, width), "image"
+    )
     return Response(body, media_type=thumbnail_type(body), headers={"Cache-Control": IMAGE_CACHE})
 
 
 def peaks_response(path: str, entry_id: str, bars: int, cache: ThumbCache) -> Response:
     """A track's waveform as numbers (``thumbs.peaks``), cached beside the thumbnails."""
     bars = max(8, min(400, bars))
-    body = _cached(path, entry_id, "peaks:" + entry_id, bars, cache, lambda f: json.dumps(peaks(f, bars)).encode(), "track")
+    body = _cached(
+        path,
+        entry_id,
+        "peaks:" + entry_id,
+        bars,
+        cache,
+        lambda f: json.dumps(peaks(f, bars)).encode(),
+        "track",
+    )
     return Response(body, media_type="application/json", headers={"Cache-Control": IMAGE_CACHE})
 
 
 def clip_response(path: str, entry_id: str, cache: ThumbCache) -> Response:
     """A clip's frame count, frame rate, length and size (``thumbs.clip_info``)."""
-    body = _cached(path, entry_id, "clip:" + entry_id, 0, cache, lambda f: json.dumps(clip_info(f)).encode())
+    body = _cached(
+        path, entry_id, "clip:" + entry_id, 0, cache, lambda f: json.dumps(clip_info(f)).encode()
+    )
     return Response(body, media_type="application/json", headers={"Cache-Control": IMAGE_CACHE})
 
 
 def frame_response(path: str, entry_id: str, index: int, width: int, cache: ThumbCache) -> Response:
     """Frame ``index`` of a clip as a JPEG ``width`` wide, for the player's frame strip."""
     index, width = max(0, index), _width(width)
-    body = _cached(path, entry_id, f"frame:{entry_id}:{index}", width, cache,
-                   lambda f: jpeg_thumbnail(clip_frame(f, index), width))
+    body = _cached(
+        path,
+        entry_id,
+        f"frame:{entry_id}:{index}",
+        width,
+        cache,
+        lambda f: jpeg_thumbnail(clip_frame(f, index), width),
+    )
     return Response(body, media_type="image/jpeg", headers={"Cache-Control": IMAGE_CACHE})
 
 

@@ -158,9 +158,7 @@ def test_removing_one_of_two_ids_for_a_folder_leaves_the_other_its_studio(tmp_pa
     registry = Registry(tmp_path / "projects.json")
     first = registry.add(folder)
     # The same folder listed twice, as an older projects.json can have it.
-    projects.save(
-        [first, {**first, "id": "twin"}], tmp_path / "projects.json"
-    )
+    projects.save([first, {**first, "id": "twin"}], tmp_path / "projects.json")
     one = registry.open(first["id"])
     two = registry.open("twin")
     assert one is two

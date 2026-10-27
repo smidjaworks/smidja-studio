@@ -20,11 +20,15 @@ def _h3(workbench, tmp_path):
     copy = tmp_path / "MiniMax_H3.json"
     shutil.copyfile(H3, copy)
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:MiniMax_H3.json"}, method="PUT")
+    post_json(
+        workbench.base, "/generate/pipeline", {"pipeline": "project:MiniMax_H3.json"}, method="PUT"
+    )
     return made["images"][0]["id"]
 
 
-def test_the_h3_card_shows_size_by_aspect_duration_in_frames_steps_and_a_fixed_frame_rate(workbench, page, tmp_path):
+def test_the_h3_card_shows_size_by_aspect_duration_in_frames_steps_and_a_fixed_frame_rate(
+    workbench, page, tmp_path
+):
     _h3(workbench, tmp_path)
     open_stage(page, workbench, "generate")
 
@@ -64,7 +68,9 @@ def test_a_render_sends_the_clip_s_knobs_to_their_nodes(workbench, page, tmp_pat
 
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ clips?$")).click()
 
-    expect(page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ clips?$"))).to_be_enabled(timeout=15000)
+    expect(
+        page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ clips?$"))
+    ).to_be_enabled(timeout=15000)
     graph = next(c.graphs[0] for c in clients if c.graphs)
     assert graph["105:111"]["inputs"]["value"] == 6
     assert graph["115"]["inputs"]["megapixels"] == 0.75

@@ -50,8 +50,12 @@ HEALTH_TTL_S = 5.0
 # The calls to ComfyUI that the audit trail records, and what each says about itself.
 COMFY_AUDITED = {
     "queue": {"target": lambda graph, *_, **__: f"{len(graph)} nodes"},
-    "await_prompt": {"target": lambda prompt_id, *_, **__: prompt_id,
-                     "outcome": lambda entry: f"{sum(len(o.get('images') or []) for o in (entry.get('outputs') or {}).values())} outputs"},
+    "await_prompt": {
+        "target": lambda prompt_id, *_, **__: prompt_id,
+        "outcome": lambda entry: (
+            f"{sum(len(o.get('images') or []) for o in (entry.get('outputs') or {}).values())} outputs"
+        ),
+    },
     "interrupt": {"target": lambda prompt_id, *_, **__: prompt_id, "outcome": lambda where: where},
     "upload_image": {"target": lambda data, filename, *_, **__: f"{filename} · {len(data)} bytes"},
 }
@@ -99,7 +103,9 @@ def check_graph(graph: dict, object_info: dict) -> dict:
                 continue
             options = combo_options(object_info, cls, name)
             if options is not None and value not in options:
-                values.append({"node": str(node_id), "class_type": cls, "input": name, "value": value})
+                values.append(
+                    {"node": str(node_id), "class_type": cls, "input": name, "value": value}
+                )
     return {"missing": sorted(missing), "values": values}
 
 
@@ -117,7 +123,11 @@ def _source_labels(path: Path) -> list[str]:
 
     try:
         graph = json.loads(Path(path).read_text(encoding="utf-8"))
-        return [found["label"] for found in find_source_images(graph)] if isinstance(graph, dict) else []
+        return (
+            [found["label"] for found in find_source_images(graph)]
+            if isinstance(graph, dict)
+            else []
+        )
     except (OSError, ValueError, TypeError, AttributeError):
         return []
 
@@ -149,8 +159,12 @@ def guess_kind(path: Path) -> tuple[str, str | None]:
 
 # What a saving node writes, when its class says so rather than a widget.
 _FORMAT_OF_SAVER = {
-    "saveimage": "png", "saveaudio": "flac", "saveaudiomp3": "mp3", "saveaudioopus": "opus",
-    "saveanimatedwebp": "webp (animated)", "saveanimatedpng": "png (animated)",
+    "saveimage": "png",
+    "saveaudio": "flac",
+    "saveaudiomp3": "mp3",
+    "saveaudioopus": "opus",
+    "saveanimatedwebp": "webp (animated)",
+    "saveanimatedpng": "png (animated)",
 }
 _FRAME_WIDGETS = ("length", "num_frames", "frames", "frame_count", "video_length")
 _FPS_WIDGETS = ("frame_rate", "fps")
@@ -169,8 +183,13 @@ def _nodes(path: Path) -> list[tuple[str, dict]]:
         return []
     if not isinstance(graph, dict):
         return []
-    return [(n["class_type"], n.get("inputs") or {}) for _, n in sorted(graph.items())
-            if isinstance(n, dict) and isinstance(n.get("class_type"), str) and isinstance(n.get("inputs") or {}, dict)]
+    return [
+        (n["class_type"], n.get("inputs") or {})
+        for _, n in sorted(graph.items())
+        if isinstance(n, dict)
+        and isinstance(n.get("class_type"), str)
+        and isinstance(n.get("inputs") or {}, dict)
+    ]
 
 
 def _first(nodes, widgets, prefer=lambda ct: True):
@@ -206,8 +225,13 @@ def read_shape(path: Path, kind: str) -> list[dict]:
         frames, from_f = _first(nodes, _FRAME_WIDGETS, latent)
         fps, from_r = _first(nodes, _FPS_WIDGETS)
         if frames and fps:
-            shape.append({"label": "length", "source": f"{from_f}, {from_r}",
-                          "value": f"{int(frames)} frames at {fps:g} fps ≈ {frames / fps:.1f} s"})
+            shape.append(
+                {
+                    "label": "length",
+                    "source": f"{from_f}, {from_r}",
+                    "value": f"{int(frames)} frames at {fps:g} fps ≈ {frames / fps:.1f} s",
+                }
+            )
         elif frames:
             shape.append({"label": "length", "value": f"{int(frames)} frames", "source": from_f})
         elif fps:
@@ -230,7 +254,9 @@ def read_shape(path: Path, kind: str) -> list[dict]:
             shape.append({"label": "saves as", "value": value, "source": class_type})
             break
         if low in _FORMAT_OF_SAVER:
-            shape.append({"label": "saves as", "value": _FORMAT_OF_SAVER[low], "source": class_type})
+            shape.append(
+                {"label": "saves as", "value": _FORMAT_OF_SAVER[low], "source": class_type}
+            )
             break
     return shape
 
@@ -253,12 +279,24 @@ def _song_shape(path: Path) -> list[dict]:
     if length:
         lyrics = "lyrics" in ((graph.get(length["node"]) or {}).get("inputs") or {})
         if lyrics:
-            shape.append({"label": "takes", "value": "a caption + lyrics", "source": length["source"]})
-        shape.append({"label": "length", "value": f"up to {length['value']:g} s"
-                      + ("; the lyrics set it" if lyrics else ""), "source": length["source"]})
+            shape.append(
+                {"label": "takes", "value": "a caption + lyrics", "source": length["source"]}
+            )
+        shape.append(
+            {
+                "label": "length",
+                "value": f"up to {length['value']:g} s" + ("; the lyrics set it" if lyrics else ""),
+                "source": length["source"],
+            }
+        )
     if track["tiled"]:
-        shape.append({"label": "decode", "value": "tiled" if track["tiled"]["value"] else "in one go",
-                      "source": track["tiled"]["source"]})
+        shape.append(
+            {
+                "label": "decode",
+                "value": "tiled" if track["tiled"]["value"] else "in one go",
+                "source": track["tiled"]["source"],
+            }
+        )
     return shape
 
 
@@ -267,10 +305,14 @@ def _song_shape(path: Path) -> list[dict]:
 _MODEL_WIDGETS = ("unet_name", "ckpt_name", "model_name", "clip_name")
 # A file name's words from the first of these on say how it was stored, not what it is:
 # qwen_image_2.1_int8_convrot -> qwen image 2.1.
-_STORAGE_WORD = re.compile(r"^(fp\d+|bf16|int\d+|nvfp4|awq|gguf|q\d\w*|scaled|pruned|convrot|dit|ema|e4m3fn|e5m2)$")
+_STORAGE_WORD = re.compile(
+    r"^(fp\d+|bf16|int\d+|nvfp4|awq|gguf|q\d\w*|scaled|pruned|convrot|dit|ema|e4m3fn|e5m2)$"
+)
 _TASKS = {
-    "image": ("text to image", "image to image"), "video": ("text to video", "image to video"),
-    "audio": ("text to audio", "image to audio"), "text": ("describe image", "describe image"),
+    "image": ("text to image", "image to image"),
+    "video": ("text to video", "image to video"),
+    "audio": ("text to audio", "image to audio"),
+    "text": ("describe image", "describe image"),
 }
 
 
@@ -283,7 +325,11 @@ def read_model(path: Path) -> str | None:
             value = inputs.get(widget)
             if isinstance(value, str) and value.strip():
                 stem = Path(value.replace("\\", "/")).name
-                stem = stem.rsplit(".", 1)[0] if "." in stem and not stem.rsplit(".", 1)[1].isdigit() else stem
+                stem = (
+                    stem.rsplit(".", 1)[0]
+                    if "." in stem and not stem.rsplit(".", 1)[1].isdigit()
+                    else stem
+                )
                 words = []
                 for word in re.split(r"[_\-\s]+", stem):
                     if _STORAGE_WORD.match(word.lower()):
@@ -359,19 +405,32 @@ class ComfyService:
         host = self._settings.get()["comfy_host"]
         with self._health_lock:
             now = time.monotonic()
-            if (not force and self._health is not None and self._health[1]["host"] == host
-                    and now - self._health[0] < HEALTH_TTL_S):
+            if (
+                not force
+                and self._health is not None
+                and self._health[1]["host"] == host
+                and now - self._health[0] < HEALTH_TTL_S
+            ):
                 return self._health[1]
             started = time.perf_counter()
             try:
                 stats = self.client().system_stats(timeout=HEALTH_TIMEOUT_S)
                 system = stats.get("system") if isinstance(stats, dict) else None
-                answer = {"ok": True, "host": host,
-                          "version": (system or {}).get("comfyui_version")}
+                answer = {
+                    "ok": True,
+                    "host": host,
+                    "version": (system or {}).get("comfyui_version"),
+                }
             except Exception as exc:  # noqa: BLE001 -- any failure to answer means "not reachable"
-                answer = {"ok": False, "host": host,
-                          "error": error_body("upstream.comfy", str(exc) or f"could not reach ComfyUI at {host}",
-                                              {"host": host})}
+                answer = {
+                    "ok": False,
+                    "host": host,
+                    "error": error_body(
+                        "upstream.comfy",
+                        str(exc) or f"could not reach ComfyUI at {host}",
+                        {"host": host},
+                    ),
+                }
             answer["ms"] = round((time.perf_counter() - started) * 1000)
             self._health = (time.monotonic(), answer)
             return answer
@@ -398,7 +457,9 @@ class ComfyService:
             directory = self._directory(scope, project)
             if directory is None or not directory.is_dir():
                 continue
-            for path in sorted(directory.glob(f"*{_WORKFLOW_SUFFIX}"), key=lambda p: p.name.lower()):
+            for path in sorted(
+                directory.glob(f"*{_WORKFLOW_SUFFIX}"), key=lambda p: p.name.lower()
+            ):
                 found.append(self._entry(path, scope))
         return found
 
@@ -409,14 +470,21 @@ class ComfyService:
         kind = by_hand or guessed
         shape, needs, model = read_shape(path, kind), _source_labels(path), read_model(path)
         return {
-            "name": path.name, "path": str(path), "scope": scope, "ref": f"{scope}:{path.name}",
-            "type": kind, "guessed": guessed, "because": because,
+            "name": path.name,
+            "path": str(path),
+            "scope": scope,
+            "ref": f"{scope}:{path.name}",
+            "type": kind,
+            "guessed": guessed,
+            "because": because,
             "set_by_hand": by_hand is not None,
-            "model": model, "title": title_of(path.name, kind, model, needs, shape),
+            "model": model,
+            "title": title_of(path.name, kind, model, needs, shape),
             "shape": shape,
             # What the card says before it is chosen: pictures it needs and the
             # nodes it uses (compared with ComfyUI's in `compatibility`).
-            "needs": needs, "class_types": sorted(_class_types(path)),
+            "needs": needs,
+            "class_types": sorted(_class_types(path)),
         }
 
     def set_kind(self, ref: str, kind: str | None, project: Path | None = None) -> dict:
@@ -425,9 +493,14 @@ class ComfyService:
         A starter is the app's own file and is not changed: import it first.
         """
         if ref.partition(":")[0] == "starter":
-            raise Invalid("pipeline.starter_kind", "a starter's kind cannot be changed; add it to this project or globally first")
+            raise Invalid(
+                "pipeline.starter_kind",
+                "a starter's kind cannot be changed; add it to this project or globally first",
+            )
         if kind is not None and kind not in KINDS:
-            raise Invalid("pipeline.kind_unknown", "a kind is one of {allowed}", allowed=", ".join(KINDS))
+            raise Invalid(
+                "pipeline.kind_unknown", "a kind is one of {allowed}", allowed=", ".join(KINDS)
+            )
         path = self.resolve_workflow(ref, project)
         marker = _kind_file(path)
         if kind is None:
@@ -505,8 +578,11 @@ class ComfyService:
             candidate = (directory / name).resolve()
             # A preset is a .json file: removing or marking one must never reach a note
             # or a kind marker that happens to sit in the same folder.
-            if (candidate.parent == directory.resolve() and candidate.suffix.lower() == _WORKFLOW_SUFFIX
-                    and candidate.is_file()):
+            if (
+                candidate.parent == directory.resolve()
+                and candidate.suffix.lower() == _WORKFLOW_SUFFIX
+                and candidate.is_file()
+            ):
                 return candidate
         raise Invalid("pipeline.missing", "no such workflow: {ref}", ref=ref)
 
@@ -531,7 +607,9 @@ class ComfyService:
         from comfy_batch.workflow import load_workflow
 
         if scope not in ("global", "project"):
-            raise Invalid("pipeline.import_scope", "a preset is imported into the project or globally")
+            raise Invalid(
+                "pipeline.import_scope", "a preset is imported into the project or globally"
+            )
         if scope == "project" and project is None:
             raise Invalid("pipeline.import_no_project", "open a project first to import into it")
         src = Path(src)

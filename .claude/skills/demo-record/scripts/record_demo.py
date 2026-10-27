@@ -161,14 +161,19 @@ examples
 def parse_args(argv):
     parser = build_parser()
     parser.add_argument("scenario", type=Path, help="the scenario.yaml to record")
-    parser.add_argument("-o", "--output", type=Path, help="output folder (default: out/ beside the scenario)")
+    parser.add_argument(
+        "-o", "--output", type=Path, help="output folder (default: out/ beside the scenario)"
+    )
     parser.add_argument("--force", action="store_true", help="overwrite an existing recording")
     parser.add_argument("--headed", action="store_true", help="show the browser while recording")
-    parser.add_argument("--keep-webm", action="store_true", help="keep the raw webm Playwright recorded")
+    parser.add_argument(
+        "--keep-webm", action="store_true", help="keep the raw webm Playwright recorded"
+    )
     return parser.parse_args(argv)
 
 
 # ---- scenario ---------------------------------------------------------------
+
 
 def load_scenario(path: Path) -> dict:
     import yaml
@@ -189,6 +194,7 @@ def load_scenario(path: Path) -> dict:
 
 # ---- environment ------------------------------------------------------------
 
+
 def find_browser() -> str | None:
     if os.environ.get("CHROME"):
         return os.environ["CHROME"]
@@ -207,7 +213,9 @@ def make_home(run: Path, theme: str) -> tuple[Path, dict]:
     """An isolated home that reaches the same backends as the real one."""
     source = real_home() / "settings.json"
     if not source.is_file():
-        raise UsageError(f"no settings at {source}: open asset-workbench once and set ComfyUI and the LLM")
+        raise UsageError(
+            f"no settings at {source}: open asset-workbench once and set ComfyUI and the LLM"
+        )
     settings = json.loads(source.read_text(encoding="utf-8"))
     # Unset, the workflows are looked for under the home, which is about to move.
     settings["workflow_dir"] = settings.get("workflow_dir") or str(real_home() / "workflows")
@@ -229,7 +237,9 @@ def check_comfy(host: str) -> None:
         with urllib.request.urlopen(url, timeout=5) as response:
             response.read()
     except (urllib.error.URLError, OSError) as error:
-        raise UsageError(f"ComfyUI does not answer at {host} ({error}); start it and rerun") from None
+        raise UsageError(
+            f"ComfyUI does not answer at {host} ({error}); start it and rerun"
+        ) from None
 
 
 def seed_project(spec, run: Path) -> Path:
@@ -262,7 +272,15 @@ def free_port() -> int:
 
 def start_app(project: Path, home: Path, run: Path, stage: str | None):
     port = free_port()
-    command = [sys.executable, "-m", "asset_workbench", str(project), "--port", str(port), "--no-browser"]
+    command = [
+        sys.executable,
+        "-m",
+        "asset_workbench",
+        str(project),
+        "--port",
+        str(port),
+        "--no-browser",
+    ]
     if stage:
         command += ["--stage", stage]
     env = {**os.environ, "ASSET_WORKBENCH_HOME": str(home)}
@@ -271,7 +289,9 @@ def start_app(project: Path, home: Path, run: Path, stage: str | None):
     base = f"http://127.0.0.1:{port}"
     for _ in range(300):
         if process.poll() is not None:
-            raise UsageError(f"asset-workbench exited with {process.returncode}; see {run / 'app.log'}")
+            raise UsageError(
+                f"asset-workbench exited with {process.returncode}; see {run / 'app.log'}"
+            )
         try:
             urllib.request.urlopen(base + "/settings.json", timeout=1).read()
             return process, base
@@ -282,6 +302,7 @@ def start_app(project: Path, home: Path, run: Path, stage: str | None):
 
 
 # ---- driving the page -------------------------------------------------------
+
 
 def expand(value, context: dict):
     if isinstance(value, str):
@@ -326,8 +347,10 @@ def move_cursor(page, locator) -> None:
     locator.scroll_into_view_if_needed(timeout=15_000)
     box = locator.bounding_box()
     if box:
-        page.evaluate("p => window.__demo && window.__demo.set(p)",
-                      {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2})
+        page.evaluate(
+            "p => window.__demo && window.__demo.set(p)",
+            {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2},
+        )
         page.wait_for_timeout(550)
 
 
@@ -384,6 +407,7 @@ def run_action(page, base: str, action: dict) -> None:
 
 # ---- post -------------------------------------------------------------------
 
+
 def stamp(seconds: float, sep: str) -> str:
     ms = int(round(seconds * 1000))
     h, ms = divmod(ms, 3_600_000)
@@ -395,7 +419,8 @@ def stamp(seconds: float, sep: str) -> str:
 def write_subtitles(scenes: list[dict], vtt: Path, srt: Path) -> None:
     cues = [s for s in scenes if s.get("caption")]
     vtt.write_text(
-        "WEBVTT\n\n" + "".join(
+        "WEBVTT\n\n"
+        + "".join(
             f"{stamp(s['start'], '.')} --> {stamp(s['end'], '.')}\n{s['caption']}\n\n" for s in cues
         ),
         encoding="utf-8",
@@ -413,14 +438,33 @@ def encode(webm: Path, mp4: Path, segments: list[tuple[float, float, float]]) ->
     """Cut the recording into scenes, speed up the ones that ask for it, join them."""
     parts = []
     for n, (start, end, speed) in enumerate(segments):
-        parts.append(f"[0:v]trim=start={start:.3f}:end={end:.3f},setpts=(PTS-STARTPTS)/{speed}[v{n}]")
+        parts.append(
+            f"[0:v]trim=start={start:.3f}:end={end:.3f},setpts=(PTS-STARTPTS)/{speed}[v{n}]"
+        )
     joined = "".join(f"[v{n}]" for n in range(len(segments)))
     graph = ";".join(parts) + f";{joined}concat=n={len(segments)}:v=1:a=0,fps=30,format=yuv420p,"
     graph += "scale=trunc(iw/2)*2:trunc(ih/2)*2[out]"
     command = [
-        "ffmpeg", "-y", "-loglevel", "error", "-i", str(webm),
-        "-filter_complex", graph, "-map", "[out]",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-movflags", "+faststart", "-an", str(mp4),
+        "ffmpeg",
+        "-y",
+        "-loglevel",
+        "error",
+        "-i",
+        str(webm),
+        "-filter_complex",
+        graph,
+        "-map",
+        "[out]",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "medium",
+        "-crf",
+        "20",
+        "-movflags",
+        "+faststart",
+        "-an",
+        str(mp4),
     ]
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode != 0:
@@ -432,7 +476,8 @@ def duration(path: Path) -> float | None:
         return None
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-        capture_output=True, text=True,
+        capture_output=True,
+        text=True,
     )
     try:
         return float(result.stdout.strip())
@@ -442,7 +487,10 @@ def duration(path: Path) -> float | None:
 
 # ---- main -------------------------------------------------------------------
 
-def record(scenario: dict, base: str, browser_exe: str, run: Path, headed: bool, context_vars: dict):
+
+def record(
+    scenario: dict, base: str, browser_exe: str, run: Path, headed: bool, context_vars: dict
+):
     """Drive the page through every scene; returns (webm, timings, problems, failure)."""
     from playwright.sync_api import sync_playwright
 
@@ -455,8 +503,10 @@ def record(scenario: dict, base: str, browser_exe: str, run: Path, headed: bool,
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=browser_exe, headless=not headed)
         context = browser.new_context(
-            viewport=viewport, color_scheme="light" if theme == "light" else "dark",
-            record_video_dir=str(run / "video"), record_video_size=viewport,
+            viewport=viewport,
+            color_scheme="light" if theme == "light" else "dark",
+            record_video_dir=str(run / "video"),
+            record_video_size=viewport,
         )
         context.add_init_script(f'localStorage.setItem("asset-workbench:theme", "{theme}")')
         context.add_init_script(OVERLAY_JS)
@@ -464,20 +514,29 @@ def record(scenario: dict, base: str, browser_exe: str, run: Path, headed: bool,
         page.on("pageerror", lambda error: problems.append(str(error)))
         page.on(
             "response",
-            lambda r: r.status >= 400 and not r.url.endswith("/favicon.ico")
-            and not (r.status == 409 and r.url.endswith("/state.json"))
-            and problems.append(f"{r.status} {r.url}"),
+            lambda r: (
+                r.status >= 400
+                and not r.url.endswith("/favicon.ico")
+                and not (r.status == 409 and r.url.endswith("/state.json"))
+                and problems.append(f"{r.status} {r.url}")
+            ),
         )
         t0 = time.monotonic()
 
         first = scenario["scenes"][0]
         page.goto(base + scenario.get("start", "/"))
-        page.evaluate("s => window.__demo.set(s)", {"caption": first.get("caption", ""), "card": first.get("card")})
+        page.evaluate(
+            "s => window.__demo.set(s)",
+            {"caption": first.get("caption", ""), "card": first.get("card")},
+        )
         page.wait_for_load_state("load")
 
         for n, scene in enumerate(scenario["scenes"], 1):
             scene = expand(scene, context_vars)
-            page.evaluate("s => window.__demo.set(s)", {"caption": scene.get("caption", ""), "card": scene.get("card")})
+            page.evaluate(
+                "s => window.__demo.set(s)",
+                {"caption": scene.get("caption", ""), "card": scene.get("card")},
+            )
             start = time.monotonic() - t0
             try:
                 for action in scene.get("actions") or []:
@@ -535,7 +594,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         webm, timings, problems, failure = record(
-            scenario, base, browser_exe, run, args.headed,
+            scenario,
+            base,
+            browser_exe,
+            run,
+            args.headed,
             {"project": project, "repo": REPO, "base": base},
         )
     finally:
@@ -554,11 +617,16 @@ def main(argv: list[str] | None = None) -> int:
         speed = float(timing["scene"].get("speed", 1))
         length = (end - start) / speed
         segments.append((start, end, speed))
-        scenes.append({
-            "caption": timing["scene"].get("caption"), "card": timing["scene"].get("card"),
-            "start": round(clock, 3), "end": round(clock + length, 3),
-            "speed": speed, "recorded_seconds": round(end - start, 3),
-        })
+        scenes.append(
+            {
+                "caption": timing["scene"].get("caption"),
+                "card": timing["scene"].get("card"),
+                "start": round(clock, 3),
+                "end": round(clock + length, 3),
+                "speed": speed,
+                "recorded_seconds": round(end - start, 3),
+            }
+        )
         clock += length
 
     try:
@@ -573,7 +641,9 @@ def main(argv: list[str] | None = None) -> int:
 
     real = duration(mp4)
     manifest = {
-        "source": str(scenario_path.relative_to(REPO)) if scenario_path.is_relative_to(REPO) else str(scenario_path),
+        "source": str(scenario_path.relative_to(REPO))
+        if scenario_path.is_relative_to(REPO)
+        else str(scenario_path),
         "settings": {
             "viewport": scenario.get("viewport") or {"width": 1440, "height": 860},
             "theme": scenario.get("theme", "dark"),
@@ -581,7 +651,8 @@ def main(argv: list[str] | None = None) -> int:
             "llm_model": settings.get("llm_model"),
             "browser": browser_exe,
         },
-        "video": mp4.name, "subtitles": [vtt.name, srt.name],
+        "video": mp4.name,
+        "subtitles": [vtt.name, srt.name],
         "duration": real if real is not None else round(clock, 3),
         "complete": failure is None,
         "scenes": scenes,
@@ -592,8 +663,12 @@ def main(argv: list[str] | None = None) -> int:
     for n, scene in enumerate(scenes, 1):
         speed = f"  x{scene['speed']:g}" if scene["speed"] != 1 else ""
         label = scene["caption"] or scene["card"].splitlines()[0]
-        print(f"  {n:>2}  {stamp(scene['start'], '.')[3:]}-{stamp(scene['end'], '.')[3:]}{speed}  {label}")
-    print(f"recorded {len(scenes)} of {len(scenario['scenes'])} scenes, {manifest['duration']:.1f}s")
+        print(
+            f"  {n:>2}  {stamp(scene['start'], '.')[3:]}-{stamp(scene['end'], '.')[3:]}{speed}  {label}"
+        )
+    print(
+        f"recorded {len(scenes)} of {len(scenario['scenes'])} scenes, {manifest['duration']:.1f}s"
+    )
     for problem in problems:
         print(f"note: the page reported {problem}")
     print(f"written to {mp4}")

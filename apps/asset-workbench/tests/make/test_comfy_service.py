@@ -7,14 +7,23 @@ from asset_workbench.services.comfy_service import ComfyService, guess_kind, rea
 from asset_workbench.services.settings_service import SettingsService
 
 IMAGE_GRAPH = {
-    "3": {"class_type": "KSampler", "inputs": {"seed": 0, "positive": ["6", 0], "latent_image": ["5", 0]}},
+    "3": {
+        "class_type": "KSampler",
+        "inputs": {"seed": 0, "positive": ["6", 0], "latent_image": ["5", 0]},
+    },
     "5": {"class_type": "EmptyLatentImage", "inputs": {"width": 512, "height": 512}},
     "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "x"}},
     "9": {"class_type": "SaveImage", "inputs": {"images": ["3", 0]}},
 }
-VIDEO_GRAPH = {**IMAGE_GRAPH, "10": {"class_type": "VHS_VideoCombine", "inputs": {"images": ["3", 0]}}}
+VIDEO_GRAPH = {
+    **IMAGE_GRAPH,
+    "10": {"class_type": "VHS_VideoCombine", "inputs": {"images": ["3", 0]}},
+}
 AUDIO_GRAPH = {
-    "1": {"class_type": "KSampler", "inputs": {"seed": 0, "positive": ["2", 0], "latent_image": ["3", 0]}},
+    "1": {
+        "class_type": "KSampler",
+        "inputs": {"seed": 0, "positive": ["2", 0], "latent_image": ["3", 0]},
+    },
     "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "x"}},
     "3": {"class_type": "EmptyLatentAudio", "inputs": {"seconds": 10}},
     "9": {"class_type": "SaveAudio", "inputs": {"audio": ["1", 0]}},
@@ -30,7 +39,10 @@ def test_the_guess_names_the_node_that_decided_it(tmp_path):
     assert guess_kind(_write(tmp_path / "i.json", IMAGE_GRAPH)) == ("image", "SaveImage")
     assert guess_kind(_write(tmp_path / "v.json", VIDEO_GRAPH)) == ("video", "VHS_VideoCombine")
     assert guess_kind(_write(tmp_path / "m.json", AUDIO_GRAPH)) == ("audio", "SaveAudio")
-    reader = {"1": {"class_type": "LoadImage", "inputs": {}}, "2": {"class_type": "TextGenerate", "inputs": {}}}
+    reader = {
+        "1": {"class_type": "LoadImage", "inputs": {}},
+        "2": {"class_type": "TextGenerate", "inputs": {}},
+    }
     assert guess_kind(_write(tmp_path / "t.json", reader)) == ("text", "TextGenerate")
     nothing_saves = {"3": IMAGE_GRAPH["3"]}
     assert guess_kind(_write(tmp_path / "n.json", nothing_saves)) == ("image", None)
@@ -190,7 +202,12 @@ def test_a_kind_set_by_hand_wins_over_the_guess_and_can_be_cleared(tmp_path):
     service = _service(tmp_path / "settings.json", workflows)
 
     entry = service.set_kind("global:odd.json", "video")
-    assert (entry["type"], entry["guessed"], entry["because"], entry["set_by_hand"]) == ("video", "image", "SaveImage", True)
+    assert (entry["type"], entry["guessed"], entry["because"], entry["set_by_hand"]) == (
+        "video",
+        "image",
+        "SaveImage",
+        True,
+    )
     assert (workflows / "odd.json.kind").read_text(encoding="utf-8").strip() == "video"
     # The marker is not a preset of its own.
     assert [w["name"] for w in service.workflows() if w["scope"] == "global"] == ["odd.json"]
@@ -230,13 +247,23 @@ def test_removing_a_preset_takes_its_kind_with_it(tmp_path):
 
 def test_the_shape_of_a_render_is_read_off_the_graph_naming_each_node(tmp_path):
     video = {
-        "5": {"class_type": "EmptyHunyuanLatentVideo", "inputs": {"width": 832, "height": 480, "length": 81}},
-        "12": {"class_type": "VHS_VideoCombine", "inputs": {"frame_rate": 16, "format": "video/h264-mp4"}},
+        "5": {
+            "class_type": "EmptyHunyuanLatentVideo",
+            "inputs": {"width": 832, "height": 480, "length": 81},
+        },
+        "12": {
+            "class_type": "VHS_VideoCombine",
+            "inputs": {"frame_rate": 16, "format": "video/h264-mp4"},
+        },
     }
     shape = read_shape(_write(tmp_path / "v.json", video), "video")
     assert shape == [
         {"label": "size", "value": "832×480", "source": "EmptyHunyuanLatentVideo"},
-        {"label": "length", "value": "81 frames at 16 fps ≈ 5.1 s", "source": "EmptyHunyuanLatentVideo, VHS_VideoCombine"},
+        {
+            "label": "length",
+            "value": "81 frames at 16 fps ≈ 5.1 s",
+            "source": "EmptyHunyuanLatentVideo, VHS_VideoCombine",
+        },
         {"label": "saves as", "value": "mp4 (h264)", "source": "VHS_VideoCombine"},
     ]
     assert read_shape(_write(tmp_path / "m.json", AUDIO_GRAPH), "audio") == [
@@ -246,17 +273,24 @@ def test_the_shape_of_a_render_is_read_off_the_graph_naming_each_node(tmp_path):
 
 
 def test_a_wired_value_is_left_out_of_the_shape_rather_than_guessed(tmp_path):
-    wired = {**IMAGE_GRAPH, "5": {"class_type": "EmptyLatentImage", "inputs": {"width": ["20", 0], "height": 512}}}
+    wired = {
+        **IMAGE_GRAPH,
+        "5": {"class_type": "EmptyLatentImage", "inputs": {"width": ["20", 0], "height": 512}},
+    }
     assert read_shape(_write(tmp_path / "w.json", wired), "image") == [
-        {"label": "saves as", "value": "png", "source": "SaveImage"}]
+        {"label": "saves as", "value": "png", "source": "SaveImage"}
+    ]
 
 
-@pytest.mark.parametrize(("export", "title"), [
-    ("image_qwen_image_2_1_edit.json", "qwen image 2.1 · image to image"),
-    ("video_minimax_h3_image_to_video.json", "minimax h3 fl2va · image to video"),
-    ("audio_minimax_music_3_text_to_song.json", "minimax music3 · text to song"),
-    ("text_qwen3vl_4b_describe_image.json", "qwen3vl 4b · describe image"),
-])
+@pytest.mark.parametrize(
+    ("export", "title"),
+    [
+        ("image_qwen_image_2_1_edit.json", "qwen image 2.1 · image to image"),
+        ("video_minimax_h3_image_to_video.json", "minimax h3 fl2va · image to video"),
+        ("audio_minimax_music_3_text_to_song.json", "minimax music3 · text to song"),
+        ("text_qwen3vl_4b_describe_image.json", "qwen3vl 4b · describe image"),
+    ],
+)
 def test_a_preset_is_titled_by_the_model_its_loader_names_and_its_task(export, title):
     assert ComfyService._entry(SAMPLES / "workflows" / export, "global")["title"] == title
 
@@ -264,6 +298,12 @@ def test_a_preset_is_titled_by_the_model_its_loader_names_and_its_task(export, t
 def test_a_preset_whose_loader_names_no_model_is_titled_by_its_file(tmp_path):
     entry = ComfyService._entry(_write(tmp_path / "my-flux.json", IMAGE_GRAPH), "global")
     assert (entry["model"], entry["title"]) == (None, "my-flux")
-    checkpoint = {**IMAGE_GRAPH, "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sdxl/sd_xl_base_1.0.safetensors"}}}
+    checkpoint = {
+        **IMAGE_GRAPH,
+        "4": {
+            "class_type": "CheckpointLoaderSimple",
+            "inputs": {"ckpt_name": "sdxl/sd_xl_base_1.0.safetensors"},
+        },
+    }
     entry = ComfyService._entry(_write(tmp_path / "x.json", checkpoint), "global")
     assert (entry["model"], entry["title"]) == ("sd xl base 1.0", "sd xl base 1.0 · text to image")

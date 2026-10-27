@@ -11,7 +11,9 @@ def test_the_registry_lists_the_providers_in_order_with_openai_among_them():
     assert listed[0]["id"] == "local"  # the default stays first
     ids = [p["id"] for p in listed]
     assert "openai" in ids and "deepseek" in ids and "custom" in ids
-    assert all({"id", "label", "base_url", "default_model", "needs_key"} <= p.keys() for p in listed)
+    assert all(
+        {"id", "label", "base_url", "default_model", "needs_key"} <= p.keys() for p in listed
+    )
 
 
 def test_a_legacy_plaintext_key_is_moved_into_the_keyring_and_stripped(tmp_path):
@@ -54,7 +56,8 @@ def test_a_connection_test_posts_values_win_over_the_saved_ones(tmp_path):
     settings.save({**settings.DEFAULTS, "llm_model": "saved"}, path)
     seen = {}
     service = LlmService(
-        SettingsService(path), InMemoryKeyStore(),
+        SettingsService(path),
+        InMemoryKeyStore(),
         factory=lambda s: seen.update(s) or _OkCompleter(s),
     )
 
@@ -98,7 +101,8 @@ def test_a_connection_test_prefers_a_typed_key_but_falls_back_to_the_stored_one(
     key_store.set("openai", "sk-stored")
     seen = {}
     service = LlmService(
-        SettingsService(path), key_store,
+        SettingsService(path),
+        key_store,
         factory=lambda s: seen.update(s) or _OkCompleter(s),
     )
 
@@ -269,7 +273,8 @@ def test_a_connection_test_asks_for_a_short_timeout_and_no_retries(tmp_path):
     settings.save({**settings.DEFAULTS, "llm_model": "stub"}, path)
     seen = {}
     service = LlmService(
-        SettingsService(path), InMemoryKeyStore(),
+        SettingsService(path),
+        InMemoryKeyStore(),
         factory=lambda s: seen.update(s) or _OkCompleter(s),
     )
 

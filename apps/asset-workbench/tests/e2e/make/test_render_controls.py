@@ -39,7 +39,9 @@ def test_a_render_that_has_to_wait_is_kept_in_the_servers_line_until_it_starts(w
     waiting = page.locator(".waiting-list")
     expect(waiting.locator(".wrow")).to_have_count(1)
     expect(waiting).to_contain_text("Render every prompt × 1")
-    eventually(lambda: [e["state"] for e in _line(workbench)["entries"]][-2:] == ["running", "waiting"])
+    eventually(
+        lambda: [e["state"] for e in _line(workbench)["entries"]][-2:] == ["running", "waiting"]
+    )
 
     release.set()
     eventually(lambda: all(e["state"] == "done" for e in _line(workbench)["entries"]), seconds=20)
@@ -76,7 +78,9 @@ def test_a_render_keeps_going_through_a_reload_and_the_page_finds_it_again(workb
     expect(page.locator(".job-title")).to_contain_text("Rendering 8 images")
 
     release.set()
-    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts", timeout=15000)
+    expect(page.locator(".job-title")).to_contain_text(
+        "Rendered 8 images from 8 prompts", timeout=15000
+    )
 
 
 # ---- pause and resume -----------------------------------------------------------
@@ -99,7 +103,9 @@ def test_pause_holds_the_render_after_its_image_and_resume_finishes_it(workbench
     assert _images(workbench) == 2  # nothing more was rendered while paused
 
     page.locator(".job").get_by_role("button", name="resume").click()
-    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts", timeout=15000)
+    expect(page.locator(".job-title")).to_contain_text(
+        "Rendered 8 images from 8 prompts", timeout=15000
+    )
 
 
 def test_the_title_bar_pill_on_another_stage_shows_a_paused_render_and_resumes_it(workbench, page):
@@ -200,7 +206,9 @@ def test_a_prompt_can_be_paused_while_the_others_go_on_and_then_resumed(workbenc
     assert _images(workbench) == 7
 
     page.get_by_role("button", name="resume prompt 2").click()
-    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts", timeout=15000)
+    expect(page.locator(".job-title")).to_contain_text(
+        "Rendered 8 images from 8 prompts", timeout=15000
+    )
 
 
 def test_a_stopped_prompt_renders_nothing_more_and_the_rest_go_on(workbench, page):
@@ -226,23 +234,60 @@ def _left_by_a_restart(project, workflow="flux.json"):
     """What a server stopped mid-render leaves in the line: the render it was on, with one of its
     two images made, and one more waiting behind it."""
     cut_off = {
-        "id": "rq-cut", "kind": "queue", "body": {"workflow": workflow}, "label": "rendering",
-        "state": "running", "asked_at": None, "started_at": "2026-10-19T10:00:00+00:00", "ended_at": None,
-        "result": None, "error": None, "resumed": False,
-        "plan": {"workflow": workflow, "size": None, "node_map": None, "overrides": None, "sources": None},
+        "id": "rq-cut",
+        "kind": "queue",
+        "body": {"workflow": workflow},
+        "label": "rendering",
+        "state": "running",
+        "asked_at": None,
+        "started_at": "2026-10-19T10:00:00+00:00",
+        "ended_at": None,
+        "result": None,
+        "error": None,
+        "resumed": False,
+        "plan": {
+            "workflow": workflow,
+            "size": None,
+            "node_map": None,
+            "overrides": None,
+            "sources": None,
+        },
         "items": [
-            {"prompt_index": 0, "image_index": 0, "seed": 1, "prompt": "a deer", "status": "done", "image_id": "x"},
-            {"prompt_index": 1, "image_index": 0, "seed": 2, "prompt": "a hare", "status": "running", "image_id": None},
+            {
+                "prompt_index": 0,
+                "image_index": 0,
+                "seed": 1,
+                "prompt": "a deer",
+                "status": "done",
+                "image_id": "x",
+            },
+            {
+                "prompt_index": 1,
+                "image_index": 0,
+                "seed": 2,
+                "prompt": "a hare",
+                "status": "running",
+                "image_id": None,
+            },
         ],
     }
-    waiting = {**cut_off, "id": "rq-next", "state": "waiting", "started_at": None, "plan": None, "items": []}
+    waiting = {
+        **cut_off,
+        "id": "rq-next",
+        "state": "waiting",
+        "started_at": None,
+        "plan": None,
+        "items": [],
+    }
     folder = project / ".asset-workbench"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "render_queue.json").write_text(json.dumps([cut_off, waiting]), encoding="utf-8")
 
 
 def _open(bare_workbench):
-    entry = post_json(bare_workbench.base, "/projects/add", {"path": str(bare_workbench.project)})[1]
+    entry = post_json(bare_workbench.base, "/projects/add", {"path": str(bare_workbench.project)})[
+        1
+    ]
     post_json(bare_workbench.base, "/projects/open", {"id": entry["id"]})
     seed_prompts(bare_workbench)
     choose_pipeline(bare_workbench)

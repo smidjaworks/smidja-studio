@@ -14,8 +14,15 @@ from e2e.conftest import choose_pipeline, eventually, hold_comfy, open_stage, re
 
 def _second_tab(workbench, *prompts: str) -> None:
     """A second tab on flux with these prompts; the first stays the active one."""
-    post_json(workbench.base, "/generate/tabs", {"start": "blank", "pipeline": "global:flux.json",
-                                                 "prompts": [{"prompt": p} for p in prompts]})
+    post_json(
+        workbench.base,
+        "/generate/tabs",
+        {
+            "start": "blank",
+            "pipeline": "global:flux.json",
+            "prompts": [{"prompt": p} for p in prompts],
+        },
+    )
     put_json(workbench.base, "/generate/tabs/active", {"id": "1"})
 
 
@@ -65,15 +72,20 @@ def test_prompts_are_copied_to_another_tab_after_its_own(workbench, page):
 def test_the_gallery_narrows_to_one_tabs_renders_and_marks_each_tile(workbench, page):
     rendered(workbench)
     choose_pipeline(workbench)
-    post_json(workbench.base, "/generate/tabs", {"start": "blank", "pipeline": "global:flux.json",
-                                                 "prompts": [{"prompt": "a hare"}]})
+    post_json(
+        workbench.base,
+        "/generate/tabs",
+        {"start": "blank", "pipeline": "global:flux.json", "prompts": [{"prompt": "a hare"}]},
+    )
     post_json(workbench.base, "/generate/queue", {"workflow": "global:flux.json"})
     open_stage(page, workbench, "gallery")
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(9)
     expect(page.locator(".tab-badge")).to_have_count(9)
 
-    page.get_by_role("group", name="generate tab").get_by_role("button", name=re.compile(r" 2 1$")).click()
+    page.get_by_role("group", name="generate tab").get_by_role(
+        "button", name=re.compile(r" 2 1$")
+    ).click()
 
     expect(tiles).to_have_count(1)
     expect(tiles.first).to_contain_text("seed")
@@ -82,10 +94,19 @@ def test_the_gallery_narrows_to_one_tabs_renders_and_marks_each_tile(workbench, 
 def test_another_tabs_render_is_named_on_the_render_step(workbench, page):
     rendered(workbench)
     choose_pipeline(workbench)
-    post_json(workbench.base, "/generate/tabs", {"start": "blank", "pipeline": "global:flux.json",
-                                                 "prompts": [{"prompt": "a hare"}, {"prompt": "a fox"}]})
+    post_json(
+        workbench.base,
+        "/generate/tabs",
+        {
+            "start": "blank",
+            "pipeline": "global:flux.json",
+            "prompts": [{"prompt": "a hare"}, {"prompt": "a fox"}],
+        },
+    )
     reached, release = hold_comfy(workbench, at=1)
-    post_json(workbench.base, "/renders", {"kind": "queue", "body": {"workflow": "global:flux.json"}})
+    post_json(
+        workbench.base, "/renders", {"kind": "queue", "body": {"workflow": "global:flux.json"}}
+    )
     assert reached.wait(10)
     put_json(workbench.base, "/generate/tabs/active", {"id": "1"})
 
@@ -97,4 +118,9 @@ def test_another_tabs_render_is_named_on_the_render_step(workbench, page):
     also.locator(".also-entry").click()
     expect(_tab(page, 1)).to_have_class(re.compile(r"\bon\b"))
     release.set()
-    eventually(lambda: all(e["state"] != "running" for e in get_json(workbench.base, "/renders")["entries"]), seconds=20)
+    eventually(
+        lambda: all(
+            e["state"] != "running" for e in get_json(workbench.base, "/renders")["entries"]
+        ),
+        seconds=20,
+    )

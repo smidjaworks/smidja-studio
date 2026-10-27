@@ -74,7 +74,9 @@ class AuditMiddleware:
     never recorded (a quit, a heartbeat).
     """
 
-    def __init__(self, app, *, project: Callable[[], str | None] | None = None, skip: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self, app, *, project: Callable[[], str | None] | None = None, skip: tuple[str, ...] = ()
+    ) -> None:
         self.app = app
         self.project = project
         self.skip = frozenset(skip)
@@ -92,7 +94,9 @@ class AuditMiddleware:
             await self.app(scope, receive, send)
             return
 
-        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
+        headers = {
+            k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])
+        }
         asked = bytearray()
         seen = {"total": 0, "status": 0}
         answered = bytearray()
@@ -109,7 +113,11 @@ class AuditMiddleware:
         async def sending(message):
             if message["type"] == "http.response.start":
                 seen["status"] = message["status"]
-            elif message["type"] == "http.response.body" and seen["status"] >= 400 and len(answered) < BODY_LIMIT:
+            elif (
+                message["type"] == "http.response.body"
+                and seen["status"] >= 400
+                and len(answered) < BODY_LIMIT
+            ):
                 answered.extend(message.get("body", b"")[: BODY_LIMIT - len(answered)])
             await send(message)
 
@@ -119,20 +127,37 @@ class AuditMiddleware:
 
             def entry(**fields) -> None:
                 body = summarise(bytes(asked), headers.get("content-type", ""), seen["total"])
-                detail = {"path": scope["path"], **({"body": body} if body else {}), **fields.pop("detail", {})}
-                record("request", f"{scope['method']} {template(scope)}",
-                       duration_ms=round((time.perf_counter() - started) * 1000), detail=detail, **fields)
+                detail = {
+                    "path": scope["path"],
+                    **({"body": body} if body else {}),
+                    **fields.pop("detail", {}),
+                }
+                record(
+                    "request",
+                    f"{scope['method']} {template(scope)}",
+                    duration_ms=round((time.perf_counter() - started) * 1000),
+                    detail=detail,
+                    **fields,
+                )
 
             try:
                 await self.app(scope, receiving, sending)
             except Exception as exc:
-                entry(level="error", status="500", target=f"{type(exc).__name__}: {exc}"[:300],
-                      detail={"traceback": traceback.format_exc()[-6000:]})
+                entry(
+                    level="error",
+                    status="500",
+                    target=f"{type(exc).__name__}: {exc}"[:300],
+                    detail={"traceback": traceback.format_exc()[-6000:]},
+                )
                 raise
             status = seen["status"]
             if status >= 400:
                 error, code = _error_of(bytes(answered))
-                entry(level="error" if status >= 500 else "warn", status=str(status), target=error and error[:300],
-                      detail={"error": error, **({"code": code} if code else {})} if error else {})
+                entry(
+                    level="error" if status >= 500 else "warn",
+                    status=str(status),
+                    target=error and error[:300],
+                    detail={"error": error, **({"code": code} if code else {})} if error else {},
+                )
             else:
                 entry(status=str(status))

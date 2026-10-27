@@ -12,14 +12,18 @@ DATA = base64.b64encode(PNG_1x1).decode()
 
 
 def _keep(workbench, name="fox-run.png", data=DATA):
-    return post_json(workbench.base, "/generate/sources/keep", {"upload": {"name": name, "data": data}})
+    return post_json(
+        workbench.base, "/generate/sources/keep", {"upload": {"name": name, "data": data}}
+    )
 
 
 def test_a_file_from_disk_is_kept_in_the_project_once_and_answers_its_source_id(workbench):
     status, kept = _keep(workbench)
 
     assert status == 200, kept
-    assert kept["id"].startswith("ref:") and kept["label"] == "fox-run.png" and kept["from"] == "disk"
+    assert (
+        kept["id"].startswith("ref:") and kept["label"] == "fox-run.png" and kept["from"] == "disk"
+    )
     assert (workbench.project / kept["file"]).read_bytes() == PNG_1x1
     assert _keep(workbench, name="again.png")[1]["id"] == kept["id"]
 
@@ -29,7 +33,10 @@ def test_what_is_not_one_picture_is_refused(workbench):
         ({}, "choose one picture"),
         ({"upload": {"name": "a.png", "data": DATA}, "library_id": "x"}, "choose one picture"),
         ({"upload": {"name": "a.png", "data": "not base64!"}}, "could not be read"),
-        ({"upload": {"name": "notes.png", "data": base64.b64encode(b"hello").decode()}}, "notes.png is not a picture"),
+        (
+            {"upload": {"name": "notes.png", "data": base64.b64encode(b"hello").decode()}},
+            "notes.png is not a picture",
+        ),
     ]
     for body, said in cases:
         status, data = post_json(workbench.base, "/generate/sources/keep", body)
@@ -55,7 +62,9 @@ def test_a_kept_picture_is_uploaded_as_the_start_frame_of_every_prompt(workbench
     kept = _keep(workbench)[1]
     clients = capture_comfy(workbench)
 
-    status, data = post_json(workbench.base, "/generate/queue", {"workflow": ref, "sources": {"10": kept["id"]}})
+    status, data = post_json(
+        workbench.base, "/generate/queue", {"workflow": ref, "sources": {"10": kept["id"]}}
+    )
 
     assert status == 200 and not data["failed"], data
     client = clients[-1]
@@ -66,14 +75,25 @@ def test_a_kept_picture_is_uploaded_as_the_start_frame_of_every_prompt(workbench
 def test_a_kept_picture_added_to_the_gallery_is_held_once_by_its_name(workbench):
     kept = _keep(workbench)[1]
 
-    status, answer = post_json(workbench.base, "/generate/sources/to-gallery", {"id": kept["id"], "label": "fox-run.png"})
-    again = post_json(workbench.base, "/generate/sources/to-gallery", {"id": kept["id"], "label": "fox-run.png"})[1]
+    status, answer = post_json(
+        workbench.base, "/generate/sources/to-gallery", {"id": kept["id"], "label": "fox-run.png"}
+    )
+    again = post_json(
+        workbench.base, "/generate/sources/to-gallery", {"id": kept["id"], "label": "fox-run.png"}
+    )[1]
 
     assert status == 200, answer
     image = answer["image"]
-    assert image["imported"] and image["label"] == "fox-run.png" and image["seed"] is None and image["media"] == "image"
+    assert (
+        image["imported"]
+        and image["label"] == "fox-run.png"
+        and image["seed"] is None
+        and image["media"] == "image"
+    )
     assert again["image"]["id"] == image["id"]
     held = get_json(workbench.base, "/generate/images.json")["images"]
     assert [i["id"] for i in held] == [image["id"]]
     assert post_json(workbench.base, "/generate/sources/to-gallery", {"id": "abc"})[0] == 400
-    assert post_json(workbench.base, "/generate/sources/to-gallery", {"id": "ref:gone.png"})[0] == 404
+    assert (
+        post_json(workbench.base, "/generate/sources/to-gallery", {"id": "ref:gone.png"})[0] == 404
+    )

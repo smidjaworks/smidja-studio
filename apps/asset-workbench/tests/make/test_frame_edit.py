@@ -10,7 +10,9 @@ from make.test_source_images import _img2img
 
 def _set(workbench, count=3):
     ids = [image["id"] for image in render(workbench)[:count]]
-    status, built = post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    status, built = post_json(
+        workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"}
+    )
     assert status == 200, built
     return built
 
@@ -27,8 +29,15 @@ def test_each_frame_is_sent_with_the_same_seeds_and_held_as_an_edit_of_the_set(w
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
     clients = capture_comfy(workbench)
 
-    done = _edit(workbench, workflow=ref, set="deer-walk", frames=[2, 0], instruction=" seen from behind ",
-                 seeds=2, seed=40)
+    done = _edit(
+        workbench,
+        workflow=ref,
+        set="deer-walk",
+        frames=[2, 0],
+        instruction=" seen from behind ",
+        seeds=2,
+        seed=40,
+    )
 
     assert done["state"] == "done", done
     made = done["result"]["run_image_ids"]
@@ -46,18 +55,22 @@ def test_each_frame_is_sent_with_the_same_seeds_and_held_as_an_edit_of_the_set(w
     assert len(client.uploads) == 1 and client.uploads[0][0].startswith("asset-workbench-ref-")
     assert [g["10"]["inputs"]["image"] for g in client.graphs] == [client.uploads[0][0]] * 4
     # Kept out of the last run, which is still the one the set was built from.
-    assert not set(made) & set(get_json(workbench.base, "/generate/images.json").get("run_image_ids") or [])
+    assert not set(made) & set(
+        get_json(workbench.base, "/generate/images.json").get("run_image_ids") or []
+    )
 
 
 def test_an_edit_is_recorded_as_edited_from_its_frame_set(workbench, tmp_path):
     _set(workbench, count=2)
     ref = _img2img(workbench, tmp_path)
 
-    made = _edit(workbench, workflow=ref, set="deer-walk", frames=[0], instruction="recolour it red")
+    made = _edit(
+        workbench, workflow=ref, set="deer-walk", frames=[0], instruction="recolour it red"
+    )
     image_id = made["result"]["run_image_ids"][0]
 
     item = get_json(workbench.base, f"/lineage.json?kind=render&id={image_id}")["item"]
-    parent, = item["parents"]
+    (parent,) = item["parents"]
     assert parent["role"] == "edited from"
     assert parent["node"]["kind"] == "frameset" and parent["node"]["id"] == "deer-walk"
 
@@ -66,12 +79,21 @@ def test_an_edit_that_cannot_run_is_refused_when_asked(workbench, tmp_path):
     _set(workbench, count=2)
     ref = _img2img(workbench, tmp_path)
     cases = [
-        ({"workflow": "flux.json", "set": "deer-walk", "frames": [0], "instruction": "x"}, "takes no picture"),
+        (
+            {"workflow": "flux.json", "set": "deer-walk", "frames": [0], "instruction": "x"},
+            "takes no picture",
+        ),
         ({"workflow": ref, "set": "nope", "frames": [0], "instruction": "x"}, "no frame set nope"),
-        ({"workflow": ref, "set": "deer-walk", "frames": [5], "instruction": "x"}, "there is no frame 6"),
+        (
+            {"workflow": ref, "set": "deer-walk", "frames": [5], "instruction": "x"},
+            "there is no frame 6",
+        ),
         ({"workflow": ref, "set": "deer-walk", "frames": [], "instruction": "x"}, "frames"),
         ({"workflow": ref, "set": "deer-walk", "frames": [0], "instruction": ""}, "instruction"),
-        ({"workflow": ref, "set": "deer-walk", "frames": [0], "instruction": "x", "seeds": 9}, "seeds"),
+        (
+            {"workflow": ref, "set": "deer-walk", "frames": [0], "instruction": "x", "seeds": 9},
+            "seeds",
+        ),
     ]
     for body, said in cases:
         status, data = post_json(workbench.base, "/renders", {"kind": "edit", "body": body})
@@ -88,20 +110,29 @@ def test_snap_moves_every_edit_to_the_colours_of_the_first_frame(workbench, tmp_
     assert done["state"] == "done" and len(done["result"]["run_image_ids"]) == 1
 
 
-
 # ---- pictures instead of frames: a picked view as the start frame of a clip -----------------
 
 
-def test_held_pictures_go_through_the_workflow_and_each_result_names_its_start_frame(workbench, tmp_path):
+def test_held_pictures_go_through_the_workflow_and_each_result_names_its_start_frame(
+    workbench, tmp_path
+):
     view = render(workbench)[0]["id"]
     ref = _img2img(workbench, tmp_path)
 
-    done = _edit(workbench, workflow=ref, images=[view], instruction="she walks away from the camera",
-                 label="Fox Girl · walk · up", tags=["Fox Girl", "walk", "up"])
+    done = _edit(
+        workbench,
+        workflow=ref,
+        images=[view],
+        instruction="she walks away from the camera",
+        label="Fox Girl · walk · up",
+        tags=["Fox Girl", "walk", "up"],
+    )
 
     assert done["state"] == "done", done
-    clip_id, = done["result"]["run_image_ids"]
-    clip = next(i for i in get_json(workbench.base, "/generate/images.json")["images"] if i["id"] == clip_id)
+    (clip_id,) = done["result"]["run_image_ids"]
+    clip = next(
+        i for i in get_json(workbench.base, "/generate/images.json")["images"] if i["id"] == clip_id
+    )
     assert clip["label"] == "Fox Girl · walk · up" and clip["tags"] == ["Fox Girl", "walk", "up"]
     assert clip["edit"] == {"image": view, "instruction": "she walks away from the camera"}
     item = get_json(workbench.base, f"/lineage.json?kind=render&id={clip_id}")["item"]
@@ -112,8 +143,20 @@ def test_a_set_and_pictures_are_not_both_sent(workbench, tmp_path):
     _set(workbench, count=1)
     ref = _img2img(workbench, tmp_path)
     cases = [
-        ({"workflow": ref, "set": "deer-walk", "frames": [0], "images": ["x"], "instruction": "x"}, "a set and its frames, or images"),
-        ({"workflow": ref, "set": "deer-walk", "instruction": "x"}, "a set and its frames, or images"),
+        (
+            {
+                "workflow": ref,
+                "set": "deer-walk",
+                "frames": [0],
+                "images": ["x"],
+                "instruction": "x",
+            },
+            "a set and its frames, or images",
+        ),
+        (
+            {"workflow": ref, "set": "deer-walk", "instruction": "x"},
+            "a set and its frames, or images",
+        ),
         ({"workflow": ref, "images": ["nope"], "instruction": "x"}, "nope is not a picture"),
     ]
     for body, said in cases:
@@ -125,8 +168,11 @@ def test_the_writer_drafts_one_motion_prompt_without_touching_the_batch(workbenc
     render(workbench)
     before = get_json(workbench.base, "/prompts.json")["prompts"]
 
-    status, made = post_json(workbench.base, "/prompts/motion", {"still": "a fox girl seen from behind",
-                                                                 "note": "walking away from the camera, in place"})
+    status, made = post_json(
+        workbench.base,
+        "/prompts/motion",
+        {"still": "a fox girl seen from behind", "note": "walking away from the camera, in place"},
+    )
 
     assert status == 200, made
     assert made["prompt"] and set(made) == {"label", "prompt"}

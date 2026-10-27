@@ -31,8 +31,13 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
         # Only a slot's frame set has stages; the others are pictures.
         found = stages(link) if stages is not None and marked["ok"] else None
         return {**marked, "stages": found} if found is not None else marked
+
     for key, field in (
-        ("characters", "portrait"), ("animations", "source"), ("scenes", "source"), ("backgrounds", "source"), ("assets", "source"),
+        ("characters", "portrait"),
+        ("animations", "source"),
+        ("scenes", "source"),
+        ("backgrounds", "source"),
+        ("assets", "source"),
     ):
         for item in data[key]:
             item[field] = mark(item.get(field))
@@ -42,7 +47,10 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
         # A slot's own files say whether its sheet and animation stages are done, before any guess
         # from the library's provenance; one whose entry is gone is not done, and shows broken.
         stages = (slot.get("source") or {}).get("stages")
-        for field, ok_key, stage in (("sheet_ref", "sheet_ok", "sheet"), ("anim_ref", "anim_ok", "animation")):
+        for field, ok_key, stage in (
+            ("sheet_ref", "sheet_ok", "sheet"),
+            ("anim_ref", "anim_ok", "animation"),
+        ):
             if slot.get(field):
                 slot[ok_key] = bool(check({"kind": "library", "ref": slot[field]}))
                 if stages is not None:
@@ -90,7 +98,9 @@ class CatalogService:
     def coverage(self) -> dict:
         return coverage.coverage(self.snapshot())
 
-    def gaps(self, scope: str = "project", priority: str | None = None, statuses: list[str] | None = None) -> dict:
+    def gaps(
+        self, scope: str = "project", priority: str | None = None, statuses: list[str] | None = None
+    ) -> dict:
         return coverage.listing(self.snapshot(), scope, priority, statuses)
 
     def summary(self) -> dict:
@@ -115,7 +125,10 @@ class CatalogService:
         return handoff.to_markdown(title, listing, directions, group), "md"
 
     def dump(self) -> dict:
-        return self._read(lambda repo: repo.dump(), lambda: {"format": "asset-workbench-catalog", "version": 1, "tables": {}})
+        return self._read(
+            lambda repo: repo.dump(),
+            lambda: {"format": "asset-workbench-catalog", "version": 1, "tables": {}},
+        )
 
     def has_content(self) -> bool:
         return self._read(lambda repo: not repo.is_empty(), lambda: False)
@@ -125,7 +138,10 @@ class CatalogService:
     def restore(self, document: dict, *, overwrite: bool = False) -> None:
         """Replace the catalog with a dump. Refused while there is anything to lose, unless told to."""
         if not overwrite and self.has_content():
-            raise Exists("catalog.has_content", "the catalog already has content; replace it only when asked to")
+            raise Exists(
+                "catalog.has_content",
+                "the catalog already has content; replace it only when asked to",
+            )
         self._writer.restore(document)
 
     # ---- writes: what the page saves and removes ------------------------------------------
@@ -153,7 +169,9 @@ class CatalogService:
     def remove_character(self, character_id: str) -> None:
         self._writer.remove_character(character_id)
 
-    def apply_template(self, character_id: str, template_id: str | None, clear_overrides: bool) -> None:
+    def apply_template(
+        self, character_id: str, template_id: str | None, clear_overrides: bool
+    ) -> None:
         self._writer.apply_template(character_id, template_id, clear_overrides)
 
     def set_requirement(self, character_id: str, anim_type_id: str, mode: str) -> None:
@@ -166,9 +184,28 @@ class CatalogService:
         """The same change for each direction (a whole cell)."""
         return self._writer.save_animations(data, directions)
 
-    def assign(self, owner: dict, anim_type_id: str, directions: list[str], field: str, entry_id: str,
-               found: dict, *, replace: bool = False, anim_name: str | None = None) -> list[dict]:
-        return self._writer.assign(owner, anim_type_id, directions, field, entry_id, found, replace=replace, anim_name=anim_name)
+    def assign(
+        self,
+        owner: dict,
+        anim_type_id: str,
+        directions: list[str],
+        field: str,
+        entry_id: str,
+        found: dict,
+        *,
+        replace: bool = False,
+        anim_name: str | None = None,
+    ) -> list[dict]:
+        return self._writer.assign(
+            owner,
+            anim_type_id,
+            directions,
+            field,
+            entry_id,
+            found,
+            replace=replace,
+            anim_name=anim_name,
+        )
 
     def remove_animation(self, animation_id: str) -> None:
         self._writer.remove_animation(animation_id)
@@ -212,6 +249,7 @@ class CatalogService:
     def level(self, area_id: str) -> dict:
         def missing():
             raise Missing("catalog.area_missing", "no such area")
+
         return self._read(lambda repo: repo.level(area_id), missing)
 
     def save_level(self, data: dict) -> dict:

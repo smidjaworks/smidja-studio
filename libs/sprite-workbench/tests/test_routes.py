@@ -88,7 +88,8 @@ def test_regrouping_over_http_changes_the_runs(site):
     base, _, _ = site
 
     status, payload = post(
-        base, "/pick/group",
+        base,
+        "/pick/group",
         {
             "unique": True,
             "threshold": 64,
@@ -185,9 +186,7 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
     status, payload = post(base, "/edit/save", {"frames": {"0": {"paint": "nope"}}})
     assert status == 400
     assert "paint for frame 0 must be a PNG data URL" in payload["message"]
-    status, payload = post(
-        base, "/edit/save", {"frames": {"0": {"mask": layer_png((8, 8), {})}}}
-    )
+    status, payload = post(base, "/edit/save", {"frames": {"0": {"mask": layer_png((8, 8), {})}}})
     assert status == 400
     assert "mask for frame 0 is 8x8" in payload["message"]
     status, payload = post(base, "/edit/save", {"frames": [1]})
@@ -197,7 +196,8 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
     with Image.open(next(iter(sorted(workbench.folder.glob("*.png"))))) as opened:
         size = opened.size
     status, payload = post(
-        base, "/edit/save",
+        base,
+        "/edit/save",
         {
             "frames": {
                 "0": {"key": {"soft": 4}},
@@ -271,7 +271,8 @@ def test_the_animate_endpoints_plan_play_and_save(site):
     assert plan["durations"] == [100] * (RUNS * PER_RUN)
 
     status, plan = post(
-        base, "/animate/plan",
+        base,
+        "/animate/plan",
         {"format": "gif", "duration": 100, "repeats": ["0=2"]},
     )
     assert status == 200
@@ -300,13 +301,23 @@ def test_the_animate_endpoints_plan_play_and_save(site):
     assert status == 200
     assert payload["name"] == "idle"
     atlas = json.loads((root / "sheets" / (workbench.folder.name + ".json")).read_text())
-    assert atlas["animations"] == [{
-        "name": "idle", "frames": [0, 1, 2], "durations": [100, 100, 400], "loop": 0, "knobs": knobs
-    }]
-    status, payload = post(base, "/animate/save", {"name": "idle", "previous": "idle", "knobs": {"frames": [3]}})
+    assert atlas["animations"] == [
+        {
+            "name": "idle",
+            "frames": [0, 1, 2],
+            "durations": [100, 100, 400],
+            "loop": 0,
+            "knobs": knobs,
+        }
+    ]
+    status, payload = post(
+        base, "/animate/save", {"name": "idle", "previous": "idle", "knobs": {"frames": [3]}}
+    )
     assert status == 200, payload
     assert payload["animations"][0]["frames"] == [3]
-    status, payload = post(base, "/animate/save", {"name": "walk", "previous": "idle", "knobs": {"frames": [3, 4]}})
+    status, payload = post(
+        base, "/animate/save", {"name": "walk", "previous": "idle", "knobs": {"frames": [3, 4]}}
+    )
     assert [a["name"] for a in payload["animations"]] == ["walk"]
     post(base, "/animate/save", {"name": "hurt", "knobs": {"frames": [5]}})
     status, payload = post(base, "/animate/save", {"name": "hurt", "previous": "walk", "knobs": {}})
@@ -428,7 +439,9 @@ def test_the_resize_preview_answers_the_frame_and_the_save_writes_it(site):
     with Image.open(BytesIO(base64.b64decode(payload["image"].split(",", 1)[1]))) as preview:
         assert preview.size == (16, 16)
 
-    status, payload = post(base, "/edit/resize", {"index": 0, "size": {"width": 16, "fit": "squash"}})
+    status, payload = post(
+        base, "/edit/resize", {"index": 0, "size": {"width": 16, "fit": "squash"}}
+    )
     assert status == 400 and "fit must be one of" in payload["message"]
     status, payload = post(base, "/edit/resize", {"index": 0})
     assert status == 400 and "needs a size" in payload["message"]
@@ -477,7 +490,10 @@ def test_an_edit_write_made_on_other_frames_than_the_page_opened_with_is_refused
     opened_with = workbench.state()["stages"]["edit"]["revision"]
 
     # The same page, before anything changed upstream: fine, and a page that names none is not checked.
-    assert post(base, "/edit/resize", {"index": 0, "size": {"width": 8}, "revision": opened_with})[0] == 200
+    assert (
+        post(base, "/edit/resize", {"index": 0, "size": {"width": 8}, "revision": opened_with})[0]
+        == 200
+    )
     assert post(base, "/edit/resize", {"index": 0, "size": {"width": 8}})[0] == 200
 
     # Picks saved again upstream put other frames under the same folder.
@@ -497,7 +513,9 @@ def test_an_edit_write_made_on_other_frames_than_the_page_opened_with_is_refused
     assert post(base, "/edit/save", {"frames": {}, "revision": current})[0] == 200
 
 
-@pytest.mark.parametrize("path", ["/edit/source/-1", "/edit/frame/-1", "/pick/thumb/-1", "/pick/frame/-1"])
+@pytest.mark.parametrize(
+    "path", ["/edit/source/-1", "/edit/frame/-1", "/pick/thumb/-1", "/pick/frame/-1"]
+)
 def test_a_negative_frame_index_is_no_such_frame_not_the_last_one(site, path):
     base, _, _ = site
 
@@ -513,16 +531,22 @@ def test_the_edit_work_is_kept_and_read_back(site):
     size = Image.open(workbench.edit.paths[0]).size
     mask = layer_png(size, {(0, 0): (255, 255, 255, 255)})
 
-    status, payload = post(base, "/edit/work", {"frames": {"0": {"mask": mask}, "1": None}, "revision": revision})
+    status, payload = post(
+        base, "/edit/work", {"frames": {"0": {"mask": mask}, "1": None}, "revision": revision}
+    )
     assert status == 200 and payload["kept"] == 2 and payload["at"]
 
     _, kind, body = get(base, "/edit/work.json")
     found = json.loads(body)
     assert kind.startswith("application/json")
-    assert found["frames"] == {"0": {"source": None, "layers": [{"id": "mask", "kind": "mask", "png": mask}]}}
+    assert found["frames"] == {
+        "0": {"source": None, "layers": [{"id": "mask", "kind": "mask", "png": mask}]}
+    }
     assert found["behind"] is True and found["cutouts"] is False
 
-    status, payload = post(base, "/edit/work", {"frames": {"0": {"mask": "nope"}}, "revision": revision})
+    status, payload = post(
+        base, "/edit/work", {"frames": {"0": {"mask": "nope"}}, "revision": revision}
+    )
     assert status == 400 and "mask for frame 0" in payload["message"]
 
 

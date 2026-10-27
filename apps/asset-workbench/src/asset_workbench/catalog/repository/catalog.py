@@ -46,19 +46,79 @@ from .mapper import link_fields, link_of, row
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
-    AnimType, Template, TemplateAnim, Character, CharacterRef, CharacterReq, Area, LayerPreset, LayerPresetLayer,
-    Background, Level, AssetType, Asset, Animation, Scene, SceneLayer, SceneCue, Tag, StatusLog, TagRule,
+    AnimType,
+    Template,
+    TemplateAnim,
+    Character,
+    CharacterRef,
+    CharacterReq,
+    Area,
+    LayerPreset,
+    LayerPresetLayer,
+    Background,
+    Level,
+    AssetType,
+    Asset,
+    Animation,
+    Scene,
+    SceneLayer,
+    SceneCue,
+    Tag,
+    StatusLog,
+    TagRule,
 )
 
 CHARACTER_FIELDS = (
-    "name", "description", "role", "directions", "template_id", "variant_of", "standing_height", "artist", "license", "notes",
+    "name",
+    "description",
+    "role",
+    "directions",
+    "template_id",
+    "variant_of",
+    "standing_height",
+    "artist",
+    "license",
+    "notes",
 )
-BACKGROUND_FIELDS = ("area_id", "name", "type", "depth", "w", "h", "tileable", "scroll", "variant", "status", "priority", "artist", "license", "notes")
+BACKGROUND_FIELDS = (
+    "area_id",
+    "name",
+    "type",
+    "depth",
+    "w",
+    "h",
+    "tileable",
+    "scroll",
+    "variant",
+    "status",
+    "priority",
+    "artist",
+    "license",
+    "notes",
+)
 ASSET_FIELDS = ("name", "type_id", "status", "priority", "w", "h", "artist", "license", "notes")
-ANIMATION_FIELDS = ("status", "priority", "frames", "fps", "frame_w", "frame_h", "sheet_ref", "anim_name", "anim_ref", "notes")
+ANIMATION_FIELDS = (
+    "status",
+    "priority",
+    "frames",
+    "fps",
+    "frame_w",
+    "frame_h",
+    "sheet_ref",
+    "anim_name",
+    "anim_ref",
+    "notes",
+)
 SCENE_FIELDS = ("name", "status", "priority", "length_ms", "notes")
 # A level's numbers: (smallest, largest) each may be.
-LEVEL_LIMITS = {"w": (16, 65536), "h": (16, 65536), "view_w": (16, 8192), "view_h": (16, 8192), "tile": (4, 256), "actor_h": (4, 2048)}
+LEVEL_LIMITS = {
+    "w": (16, 65536),
+    "h": (16, 65536),
+    "view_w": (16, 8192),
+    "view_h": (16, 8192),
+    "tile": (4, 256),
+    "actor_h": (4, 2048),
+}
 LEVEL_MAX_ITEMS = 2000
 LEVEL_MAX_TILE_LAYERS = 16
 # The memory a level may load, in MB, until the user sets another.
@@ -85,7 +145,12 @@ def _named(self_get, model, data: dict) -> dict:
 
 def _one_of(value, allowed, what: str):
     if value not in allowed:
-        raise Invalid("catalog.not_one_of", "{field} must be one of {allowed}", field=what, allowed=", ".join(map(str, allowed)))
+        raise Invalid(
+            "catalog.not_one_of",
+            "{field} must be one of {allowed}",
+            field=what,
+            allowed=", ".join(map(str, allowed)),
+        )
     return value
 
 
@@ -101,7 +166,11 @@ def _anim_name(value) -> str | None:
     """An animation's name on a sheet, or None when blank."""
     name = str(value or "").strip()
     if len(name) > 64:
-        raise Invalid("catalog.animation_name_too_long", "an animation's name is at most {max} characters", max=64)
+        raise Invalid(
+            "catalog.animation_name_too_long",
+            "an animation's name is at most {max} characters",
+            max=64,
+        )
     return name or None
 
 
@@ -138,9 +207,19 @@ class CatalogRepository:
             self._s.rollback()
             if "UNIQUE" in str(error.orig):
                 if name:
-                    raise Invalid("catalog.name_taken", "there is already a {what} named {name!r}", what=what, name=name) from None
+                    raise Invalid(
+                        "catalog.name_taken",
+                        "there is already a {what} named {name!r}",
+                        what=what,
+                        name=name,
+                    ) from None
                 raise Invalid("catalog.duplicate", "there is already a {what}", what=what) from None
-            raise Invalid("catalog.unsaveable", "that {what} cannot be saved: {reason}", what=what, reason=str(error.orig)) from None
+            raise Invalid(
+                "catalog.unsaveable",
+                "that {what} cannot be saved: {reason}",
+                what=what,
+                reason=str(error.orig),
+            ) from None
 
     def _apply(self, item: SQLModel, data: dict, fields) -> None:
         for field in fields:
@@ -158,7 +237,15 @@ class CatalogRepository:
 
     def _log(self, kind: str, owner_id: str, label: str, before: str, after: str) -> None:
         if before != after:
-            self._s.add(StatusLog(owner_kind=kind, owner_id=owner_id, label=label[:160], from_status=before, to_status=after))
+            self._s.add(
+                StatusLog(
+                    owner_kind=kind,
+                    owner_id=owner_id,
+                    label=label[:160],
+                    from_status=before,
+                    to_status=after,
+                )
+            )
 
     # ---- reading everything --------------------------------------------------------
 
@@ -182,37 +269,62 @@ class CatalogRepository:
         for link in s.exec(select(TemplateAnim)).all():
             template_ids[link.template_id].append(link.anim_type_id)
         layers: dict[str, list[dict]] = defaultdict(list)
-        for layer in s.exec(select(LayerPresetLayer).order_by(col(LayerPresetLayer.position))).all():
+        for layer in s.exec(
+            select(LayerPresetLayer).order_by(col(LayerPresetLayer.position))
+        ).all():
             layers[layer.preset_id].append(row(layer))
         characters = s.exec(select(Character).order_by(col(Character.name))).all()
         own = {c.id: c.standing_height for c in characters}
         # A variant without a height of its own stands as tall as its original.
         heights = {c.id: c.standing_height or own.get(c.variant_of) for c in characters}
         return {
-            "anim_types": [row(a) for a in s.exec(select(AnimType).order_by(col(AnimType.position), col(AnimType.name))).all()],
+            "anim_types": [
+                row(a)
+                for a in s.exec(
+                    select(AnimType).order_by(col(AnimType.position), col(AnimType.name))
+                ).all()
+            ],
             "templates": [
-                row(t, anim_type_ids=template_ids[t.id]) for t in s.exec(select(Template).order_by(col(Template.name))).all()
+                row(t, anim_type_ids=template_ids[t.id])
+                for t in s.exec(select(Template).order_by(col(Template.name))).all()
             ],
             "characters": [
                 row(
-                    c, "portrait", tags=tags[("character", c.id)], extras=dict(extras[c.id]), references=references[c.id],
+                    c,
+                    "portrait",
+                    tags=tags[("character", c.id)],
+                    extras=dict(extras[c.id]),
+                    references=references[c.id],
                     effective_height=heights.get(c.id),
                 )
                 for c in characters
             ],
             "animations": [row(a, "source") for a in s.exec(select(Animation)).all()],
             "scenes": self._scenes(),
-            "areas": [row(a) for a in s.exec(select(Area).order_by(col(Area.position), col(Area.name))).all()],
+            "areas": [
+                row(a)
+                for a in s.exec(select(Area).order_by(col(Area.position), col(Area.name))).all()
+            ],
             "backgrounds": [
                 row(b, "source", tags=tags[("background", b.id)])
-                for b in s.exec(select(Background).order_by(col(Background.depth), col(Background.name))).all()
+                for b in s.exec(
+                    select(Background).order_by(col(Background.depth), col(Background.name))
+                ).all()
             ],
             "layer_presets": [
-                row(p, layers=layers[p.id]) for p in s.exec(select(LayerPreset).order_by(col(LayerPreset.name))).all()
+                row(p, layers=layers[p.id])
+                for p in s.exec(select(LayerPreset).order_by(col(LayerPreset.name))).all()
             ],
             "levels": [self._level_row(level) for level in s.exec(select(Level)).all()],
-            "asset_types": [row(t) for t in s.exec(select(AssetType).order_by(col(AssetType.position), col(AssetType.name))).all()],
-            "tag_rules": [row(r) for r in s.exec(select(TagRule).order_by(col(TagRule.position))).all()],
+            "asset_types": [
+                row(t)
+                for t in s.exec(
+                    select(AssetType).order_by(col(AssetType.position), col(AssetType.name))
+                ).all()
+            ],
+            "tag_rules": [
+                row(r) for r in s.exec(select(TagRule).order_by(col(TagRule.position))).all()
+            ],
             "assets": [
                 row(a, "source", tags=tags[("asset", a.id)])
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
@@ -231,12 +343,18 @@ class CatalogRepository:
     def save_anim_type(self, data: dict) -> dict:
         data = _named(self._get, AnimType, data)
         name = _name(data, "animation type")
-        item = self._get(AnimType, data["id"], "animation type") if data.get("id") else AnimType(name=name, category="movement")
+        item = (
+            self._get(AnimType, data["id"], "animation type")
+            if data.get("id")
+            else AnimType(name=name, category="movement")
+        )
         if not data.get("id"):
             item.position = len(self._s.exec(select(AnimType)).all())
         item.name = name
         if "category" in data or not data.get("id"):
-            item.category = _one_of(data.get("category", item.category), vocab.ANIM_CATEGORIES, "category")
+            item.category = _one_of(
+                data.get("category", item.category), vocab.ANIM_CATEGORIES, "category"
+            )
         if "loops" in data:
             item.loops = bool(data["loops"])
         for key in ("frames", "fps"):
@@ -253,14 +371,18 @@ class CatalogRepository:
     def reorder_anim_types(self, ids: list[str]) -> None:
         known = {a.id: a for a in self._s.exec(select(AnimType)).all()}
         if set(ids) != set(known):
-            raise Invalid("catalog.order_incomplete", "the order must name every animation type once")
+            raise Invalid(
+                "catalog.order_incomplete", "the order must name every animation type once"
+            )
         for position, anim_id in enumerate(ids):
             known[anim_id].position = position
 
     def save_template(self, data: dict) -> dict:
         data = _named(self._get, Template, data)
         name = _name(data, "template")
-        item = self._get(Template, data["id"], "template") if data.get("id") else Template(name=name)
+        item = (
+            self._get(Template, data["id"], "template") if data.get("id") else Template(name=name)
+        )
         item.name = name
         if "notes" in data:
             item.notes = str(data["notes"] or "")
@@ -292,24 +414,41 @@ class CatalogRepository:
             # Blank clears it; the game's pixels are whole numbers, and 4096 is as tall as edit goes.
             height = _count(data, "standing_height")
             if height is not None and height > 4096:
-                raise Invalid("catalog.standing_height_too_large", "standing_height must be at most {max}", max=4096)
+                raise Invalid(
+                    "catalog.standing_height_too_large",
+                    "standing_height must be at most {max}",
+                    max=4096,
+                )
             data["standing_height"] = height
         if data.get("template_id"):
             self._get(Template, data["template_id"], "template")
         if data.get("variant_of"):
             parent = self._get(Character, data["variant_of"], "character")
             if parent.id == item.id:
-                raise Invalid("catalog.variant_of_itself", "a character cannot be a variant of itself")
+                raise Invalid(
+                    "catalog.variant_of_itself", "a character cannot be a variant of itself"
+                )
             if parent.variant_of:
-                raise Invalid("catalog.variant_of_variant", "a variant of a variant is not kept: point at the original")
+                raise Invalid(
+                    "catalog.variant_of_variant",
+                    "a variant of a variant is not kept: point at the original",
+                )
 
     def save_character(self, data: dict) -> dict:
         creating = not data.get("id")
         data = _named(self._get, Character, data)
-        item = Character(name=_name(data, "character")) if creating else self._get(Character, data["id"], "character")
+        item = (
+            Character(name=_name(data, "character"))
+            if creating
+            else self._get(Character, data["id"], "character")
+        )
         data["name"] = _name(data, "character")
         # A variant starts as its original: same template, directions and role, until it says otherwise.
-        parent = self._s.get(Character, data["variant_of"]) if creating and data.get("variant_of") else None
+        parent = (
+            self._s.get(Character, data["variant_of"])
+            if creating and data.get("variant_of")
+            else None
+        )
         if parent is not None:
             data.setdefault("template_id", parent.template_id)
             data.setdefault("directions", parent.directions)
@@ -335,18 +474,27 @@ class CatalogRepository:
             fields = link_fields(link, "ref")
             if fields["ref_kind"] is None:
                 raise Invalid("catalog.reference_empty", "a reference is a link, not empty")
-            self._s.add(CharacterRef(
-                character_id=character_id, position=position,
-                kind=fields["ref_kind"], ref=fields["ref_ref"], project=fields["ref_project"],
-            ))
+            self._s.add(
+                CharacterRef(
+                    character_id=character_id,
+                    position=position,
+                    kind=fields["ref_kind"],
+                    ref=fields["ref_ref"],
+                    project=fields["ref_project"],
+                )
+            )
         self._s.flush()
 
     def remove_character(self, character_id: str) -> None:
         self._s.delete(self._get(Character, character_id, "character"))
-        self._s.exec(delete(Tag).where(col(Tag.owner_kind) == "character", col(Tag.owner_id) == character_id))
+        self._s.exec(
+            delete(Tag).where(col(Tag.owner_kind) == "character", col(Tag.owner_id) == character_id)
+        )
         self._flush("character")
 
-    def apply_template(self, character_id: str, template_id: str | None, clear_overrides: bool) -> None:
+    def apply_template(
+        self, character_id: str, template_id: str | None, clear_overrides: bool
+    ) -> None:
         character = self._get(Character, character_id, "character")
         if template_id:
             self._get(Template, template_id, "template")
@@ -367,14 +515,17 @@ class CatalogRepository:
         elif existing is not None:
             existing.mode = mode
         else:
-            self._s.add(CharacterReq(character_id=character_id, anim_type_id=anim_type_id, mode=mode))
+            self._s.add(
+                CharacterReq(character_id=character_id, anim_type_id=anim_type_id, mode=mode)
+            )
 
     # ---- animations (the slots) ------------------------------------------------------
 
     def _owner_label(self, animation: Animation) -> str:
         anim = self._s.get(AnimType, animation.anim_type_id)
         owner = (
-            self._s.get(Character, animation.character_id) if animation.character_id
+            self._s.get(Character, animation.character_id)
+            if animation.character_id
             else self._s.get(Asset, animation.asset_id)
         )
         parts = [owner.name if owner else "?", anim.name if anim else "?"]
@@ -403,7 +554,9 @@ class CatalogRepository:
         else:
             character_id, asset_id = data.get("character_id"), data.get("asset_id")
             if bool(character_id) == bool(asset_id):
-                raise Invalid("catalog.animation_owner", "an animation belongs to a character or an asset")
+                raise Invalid(
+                    "catalog.animation_owner", "an animation belongs to a character or an asset"
+                )
             self._get(AnimType, data.get("anim_type_id") or "", "animation type")
             direction = data.get("direction") or ""
             if direction and direction not in vocab.ALL_DIRECTIONS:
@@ -411,19 +564,31 @@ class CatalogRepository:
             if character_id:
                 character = self._get(Character, character_id, "character")
                 if direction not in vocab.directions_of(character.directions) and direction:
-                    raise Invalid("catalog.not_a_direction", "{name} has {count} directions; {direction!r} is not one",
-                              name=character.name, count=character.directions, direction=direction)
+                    raise Invalid(
+                        "catalog.not_a_direction",
+                        "{name} has {count} directions; {direction!r} is not one",
+                        name=character.name,
+                        count=character.directions,
+                        direction=direction,
+                    )
                 owner = Animation.character_id == character_id
             else:
                 self._get(Asset, asset_id, "asset")
                 owner = Animation.asset_id == asset_id
             item = self._s.exec(
-                select(Animation).where(owner, Animation.anim_type_id == data["anim_type_id"], Animation.direction == direction)
+                select(Animation).where(
+                    owner,
+                    Animation.anim_type_id == data["anim_type_id"],
+                    Animation.direction == direction,
+                )
             ).first()
             if item is None:
                 item = Animation(
-                    character_id=character_id or None, asset_id=asset_id or None,
-                    anim_type_id=data["anim_type_id"], direction=direction, status="planned",
+                    character_id=character_id or None,
+                    asset_id=asset_id or None,
+                    anim_type_id=data["anim_type_id"],
+                    direction=direction,
+                    status="planned",
                 )
         before = item.status if item in self._s else "missing"
         self._apply(item, data, ANIMATION_FIELDS)
@@ -442,11 +607,15 @@ class CatalogRepository:
     def _built_from(self, same_project, set_name: str) -> list[Animation]:
         """The slots whose source is the frame set ``set_name`` of the project ``same_project`` names."""
         slots = self._s.exec(
-            select(Animation).where(Animation.source_kind == "frameset", Animation.source_ref == set_name)
+            select(Animation).where(
+                Animation.source_kind == "frameset", Animation.source_ref == set_name
+            )
         ).all()
         return [slot for slot in slots if slot.source_project and same_project(slot.source_project)]
 
-    def fill_files(self, same_project, set_name: str, field: str, entry_id: str, anim_name: str | None = None) -> list[str]:
+    def fill_files(
+        self, same_project, set_name: str, field: str, entry_id: str, anim_name: str | None = None
+    ) -> list[str]:
         """A pack save or an animation's preview of a frame set: every slot whose source is that
         set, and whose ``field`` (``sheet_ref`` or ``anim_ref``) is still empty, now points at the
         new entry. A preview of the sheet animation ``anim_name`` only fills the slots that are
@@ -464,8 +633,14 @@ class CatalogRepository:
         self._s.flush()
         return filled
 
-    def name_animation(self, same_project, set_name: str, sheet_id: str | None, name: str,
-                       previous: str | None = None) -> list[str]:
+    def name_animation(
+        self,
+        same_project,
+        set_name: str,
+        sheet_id: str | None,
+        name: str,
+        previous: str | None = None,
+    ) -> list[str]:
         """An animation stored on a frame set's sheet as ``name`` (renamed from ``previous``).
 
         The set's slots that name ``previous`` follow the rename. Its slots that name no animation
@@ -481,7 +656,9 @@ class CatalogRepository:
                 continue
             if previous and previous != name and slot.anim_name == previous:
                 slot.anim_name = name
-            elif not slot.anim_name and (one_type or kinds.get(slot.anim_type_id) == name.strip().lower()):
+            elif not slot.anim_name and (
+                one_type or kinds.get(slot.anim_type_id) == name.strip().lower()
+            ):
                 slot.anim_name = name
                 slot.sheet_ref = slot.sheet_ref or sheet_id
             else:
@@ -491,8 +668,18 @@ class CatalogRepository:
         self._s.flush()
         return named
 
-    def assign(self, owner: dict, anim_type_id: str, directions: list[str], field: str, entry_id: str,
-               found: dict, *, replace: bool = False, anim_name: str | None = None) -> list[dict]:
+    def assign(
+        self,
+        owner: dict,
+        anim_type_id: str,
+        directions: list[str],
+        field: str,
+        entry_id: str,
+        found: dict,
+        *,
+        replace: bool = False,
+        anim_name: str | None = None,
+    ) -> list[dict]:
         """A real file as an anim type's sheet or animation, for each direction named. A sheet
         comes with ``anim_name``, which of its animations the slot is: the two are its one link.
 
@@ -516,18 +703,32 @@ class CatalogRepository:
             self._get(Asset, owner.get("asset_id") or "", "asset")
             where = Animation.asset_id == owner["asset_id"]
         existing = {
-            a.direction: a for a in self._s.exec(select(Animation).where(where, Animation.anim_type_id == anim_type_id)).all()
+            a.direction: a
+            for a in self._s.exec(
+                select(Animation).where(where, Animation.anim_type_id == anim_type_id)
+            ).all()
         }
+
         def elsewhere(slot) -> bool:
             if getattr(slot, field, None) not in (None, entry_id):
                 return True
-            return bool(anim_name and getattr(slot, field, None) == entry_id and slot.anim_name not in (None, anim_name))
+            return bool(
+                anim_name
+                and getattr(slot, field, None) == entry_id
+                and slot.anim_name not in (None, anim_name)
+            )
 
         taken = [d or "the slot" for d in directions if elsewhere(existing.get(d))]
         if taken and not replace:
             what = "sheet" if field == "sheet_ref" else "animation"
-            said = "{slots} already points at another {what}" if len(taken) == 1 else "{slots} already point at another {what}"
-            raise Exists("catalog.slot_taken", said, slots=", ".join(taken), count=len(taken), what=what)
+            said = (
+                "{slots} already points at another {what}"
+                if len(taken) == 1
+                else "{slots} already point at another {what}"
+            )
+            raise Exists(
+                "catalog.slot_taken", said, slots=", ".join(taken), count=len(taken), what=what
+            )
         saved = []
         for direction in directions:
             slot = existing.get(direction)
@@ -547,13 +748,20 @@ class CatalogRepository:
     def _require(self, character: Character, anim_type_id: str) -> None:
         """Make sure the character requires the anim type, adding it against its template if not."""
         req = self._s.get(CharacterReq, (character.id, anim_type_id))
-        in_template = character.template_id is not None and self._s.get(TemplateAnim, (character.template_id, anim_type_id)) is not None
+        in_template = (
+            character.template_id is not None
+            and self._s.get(TemplateAnim, (character.template_id, anim_type_id)) is not None
+        )
         if req is not None and req.mode == "remove":
             self._s.delete(req)
             if not in_template:
-                self._s.add(CharacterReq(character_id=character.id, anim_type_id=anim_type_id, mode="add"))
+                self._s.add(
+                    CharacterReq(character_id=character.id, anim_type_id=anim_type_id, mode="add")
+                )
         elif req is None and not in_template:
-            self._s.add(CharacterReq(character_id=character.id, anim_type_id=anim_type_id, mode="add"))
+            self._s.add(
+                CharacterReq(character_id=character.id, anim_type_id=anim_type_id, mode="add")
+            )
         self._s.flush()
 
     def remove_animation(self, animation_id: str) -> None:
@@ -568,7 +776,9 @@ class CatalogRepository:
         for layer in self._s.exec(select(SceneLayer).order_by(col(SceneLayer.position))).all():
             layers[layer.scene_id].append(row(layer))
         cues: dict[str, list[dict]] = defaultdict(list)
-        for cue in self._s.exec(select(SceneCue).order_by(col(SceneCue.at_ms), col(SceneCue.position))).all():
+        for cue in self._s.exec(
+            select(SceneCue).order_by(col(SceneCue.at_ms), col(SceneCue.position))
+        ).all():
             cues[cue.scene_id].append(row(cue))
         return [
             row(s, "source", layers=layers[s.id], cues=cues[s.id])
@@ -591,7 +801,9 @@ class CatalogRepository:
                 self._get(Character, character_id, "character")
             else:
                 self._get(Asset, asset_id, "asset")
-            item = Scene(character_id=character_id or None, asset_id=asset_id or None, name=data["name"])
+            item = Scene(
+                character_id=character_id or None, asset_id=asset_id or None, name=data["name"]
+            )
         else:
             item = self._get(Scene, data["id"], "scene")
         for field, allowed in (("status", vocab.STATUSES), ("priority", vocab.PRIORITIES)):
@@ -622,7 +834,11 @@ class CatalogRepository:
                 self._get(Animation, animation_id, "animation")
             elif not label:
                 raise Invalid("catalog.scene_layer_empty", "a scene layer is a slot or has a label")
-            self._s.add(SceneLayer(scene_id=scene_id, position=position, animation_id=animation_id, label=label))
+            self._s.add(
+                SceneLayer(
+                    scene_id=scene_id, position=position, animation_id=animation_id, label=label
+                )
+            )
         self._s.flush()
 
     def _set_cues(self, scene_id: str, cues: list) -> None:
@@ -637,15 +853,30 @@ class CatalogRepository:
                 gain_db = float(cue.get("gain_db") or 0)
                 frame = None if cue.get("frame") in (None, "") else int(cue["frame"])
             except (TypeError, ValueError):
-                raise Invalid("catalog.cue_not_number", "a cue's at_ms and frame are whole numbers, its gain_db a number") from None
+                raise Invalid(
+                    "catalog.cue_not_number",
+                    "a cue's at_ms and frame are whole numbers, its gain_db a number",
+                ) from None
             if at_ms < 0 or (frame is not None and frame < 0):
                 raise Invalid("catalog.cue_before_start", "a cue starts at 0 ms or later")
             if not -60 <= gain_db <= 24:
-                raise Invalid("catalog.cue_gain_range", "a cue's gain_db is between {low} and {high}", low=-60, high=24)
-            self._s.add(SceneCue(
-                scene_id=scene_id, position=position, track_ref=track_ref, label=label,
-                at_ms=at_ms, frame=frame, gain_db=gain_db,
-            ))
+                raise Invalid(
+                    "catalog.cue_gain_range",
+                    "a cue's gain_db is between {low} and {high}",
+                    low=-60,
+                    high=24,
+                )
+            self._s.add(
+                SceneCue(
+                    scene_id=scene_id,
+                    position=position,
+                    track_ref=track_ref,
+                    label=label,
+                    at_ms=at_ms,
+                    frame=frame,
+                    gain_db=gain_db,
+                )
+            )
         self._s.flush()
 
     def remove_scene(self, scene_id: str) -> None:
@@ -659,7 +890,11 @@ class CatalogRepository:
     def save_area(self, data: dict) -> dict:
         data = _named(self._get, Area, data)
         name = _name(data, "area")
-        item = self._get(Area, data["id"], "area") if data.get("id") else Area(name=name, position=len(self._s.exec(select(Area)).all()))
+        item = (
+            self._get(Area, data["id"], "area")
+            if data.get("id")
+            else Area(name=name, position=len(self._s.exec(select(Area)).all()))
+        )
         item.name = name
         if "kind" in data:
             item.kind = _one_of(data["kind"], vocab.AREA_KINDS, "kind")
@@ -676,17 +911,27 @@ class CatalogRepository:
     def save_layer_preset(self, data: dict) -> dict:
         data = _named(self._get, LayerPreset, data)
         name = _name(data, "layer preset")
-        item = self._get(LayerPreset, data["id"], "layer preset") if data.get("id") else LayerPreset(name=name)
+        item = (
+            self._get(LayerPreset, data["id"], "layer preset")
+            if data.get("id")
+            else LayerPreset(name=name)
+        )
         item.name = name
         self._s.add(item)
         self._flush("layer preset", name)
         if "layers" in data:
             self._s.exec(delete(LayerPresetLayer).where(col(LayerPresetLayer.preset_id) == item.id))
             for position, layer in enumerate(data["layers"] or []):
-                self._s.add(LayerPresetLayer(
-                    preset_id=item.id, name=_name(layer, "layer"),
-                    type=_one_of(layer.get("type", "parallax"), vocab.BACKGROUND_TYPES, "layer type"), position=position,
-                ))
+                self._s.add(
+                    LayerPresetLayer(
+                        preset_id=item.id,
+                        name=_name(layer, "layer"),
+                        type=_one_of(
+                            layer.get("type", "parallax"), vocab.BACKGROUND_TYPES, "layer type"
+                        ),
+                        position=position,
+                    )
+                )
             self._flush("layer preset")
         return {"id": item.id}
 
@@ -698,15 +943,22 @@ class CatalogRepository:
         """One background per layer, status missing; layers the area already has are left alone."""
         self._get(Area, area_id, "area")
         self._get(LayerPreset, preset_id, "layer preset")
-        have = {b.name for b in self._s.exec(select(Background).where(Background.area_id == area_id)).all()}
+        have = {
+            b.name
+            for b in self._s.exec(select(Background).where(Background.area_id == area_id)).all()
+        }
         made = []
         layers = self._s.exec(
-            select(LayerPresetLayer).where(LayerPresetLayer.preset_id == preset_id).order_by(col(LayerPresetLayer.position))
+            select(LayerPresetLayer)
+            .where(LayerPresetLayer.preset_id == preset_id)
+            .order_by(col(LayerPresetLayer.position))
         ).all()
         for layer in layers:
             if layer.name in have:
                 continue
-            item = Background(area_id=area_id, name=layer.name, type=layer.type, depth=layer.position)
+            item = Background(
+                area_id=area_id, name=layer.name, type=layer.type, depth=layer.position
+            )
             self._s.add(item)
             made.append(item)
         self._flush("background")
@@ -716,7 +968,11 @@ class CatalogRepository:
     def save_background(self, data: dict) -> dict:
         creating = not data.get("id")
         data = _named(self._get, Background, data)
-        item = Background(area_id=data.get("area_id") or "", name=_name(data, "background")) if creating else self._get(Background, data["id"], "background")
+        item = (
+            Background(area_id=data.get("area_id") or "", name=_name(data, "background"))
+            if creating
+            else self._get(Background, data["id"], "background")
+        )
         data["name"] = _name(data, "background")
         if "area_id" in data:
             self._get(Area, data["area_id"], "area")
@@ -741,7 +997,9 @@ class CatalogRepository:
             except (TypeError, ValueError):
                 raise Invalid("catalog.scroll_not_number", "scroll is a number") from None
             if not 0 <= data["scroll"] <= 4:
-                raise Invalid("catalog.scroll_range", "scroll is between {low} and {high}", low=0, high=4)
+                raise Invalid(
+                    "catalog.scroll_range", "scroll is between {low} and {high}", low=0, high=4
+                )
         before = item.status if not creating else "missing"
         self._apply(item, data, BACKGROUND_FIELDS)
         if "source" in data:
@@ -755,7 +1013,11 @@ class CatalogRepository:
 
     def remove_background(self, background_id: str) -> None:
         self._s.delete(self._get(Background, background_id, "background"))
-        self._s.exec(delete(Tag).where(col(Tag.owner_kind) == "background", col(Tag.owner_id) == background_id))
+        self._s.exec(
+            delete(Tag).where(
+                col(Tag.owner_kind) == "background", col(Tag.owner_id) == background_id
+            )
+        )
 
     # ---- levels -----------------------------------------------------------------------
 
@@ -783,16 +1045,26 @@ class CatalogRepository:
         """Make or change an area's level: its numbers, and the lists sent (each replaced whole)."""
         area_id = str(data.get("area_id") or "")
         self._get(Area, area_id, "area")
-        item = self._s.exec(select(Level).where(Level.area_id == area_id)).first() or Level(area_id=area_id)
+        item = self._s.exec(select(Level).where(Level.area_id == area_id)).first() or Level(
+            area_id=area_id
+        )
         for key, (low, high) in LEVEL_LIMITS.items():
             if data.get(key) is None:
                 continue
             try:
                 value = int(data[key])
             except (TypeError, ValueError):
-                raise Invalid("catalog.not_whole", "{field} must be a whole number", field=key) from None
+                raise Invalid(
+                    "catalog.not_whole", "{field} must be a whole number", field=key
+                ) from None
             if not low <= value <= high:
-                raise Invalid("catalog.out_of_range", "{field} is between {low} and {high}", field=key, low=low, high=high)
+                raise Invalid(
+                    "catalog.out_of_range",
+                    "{field} is between {low} and {high}",
+                    field=key,
+                    low=low,
+                    high=high,
+                )
             setattr(item, key, value)
         try:
             doc = json.loads(item.doc or "{}")
@@ -810,15 +1082,28 @@ class CatalogRepository:
             try:
                 mb = int(data["budget_mb"])
             except (TypeError, ValueError):
-                raise Invalid("catalog.not_whole", "{field} must be a whole number", field="budget_mb") from None
+                raise Invalid(
+                    "catalog.not_whole", "{field} must be a whole number", field="budget_mb"
+                ) from None
             if not 1 <= mb <= 65536:
-                raise Invalid("catalog.out_of_range", "{field} is between {low} and {high}", field="budget_mb", low=1, high=65536)
+                raise Invalid(
+                    "catalog.out_of_range",
+                    "{field} is between {low} and {high}",
+                    field="budget_mb",
+                    low=1,
+                    high=65536,
+                )
             doc["budget_mb"] = mb
         if data.get("export") is not None:
             folder = str(data["export"].get("folder") or "").strip()
             if len(folder) > 1024:
-                raise Invalid("level.folder_too_long", "the game folder is at most {max} characters", max=1024)
-            doc["export"] = {"folder": folder, "live": bool(data["export"].get("live")) and bool(folder)}
+                raise Invalid(
+                    "level.folder_too_long", "the game folder is at most {max} characters", max=1024
+                )
+            doc["export"] = {
+                "folder": folder,
+                "live": bool(data["export"].get("live")) and bool(folder),
+            }
         item.doc = json.dumps(doc, separators=(",", ":"))
         item.updated = now()
         self._s.add(item)
@@ -827,7 +1112,12 @@ class CatalogRepository:
 
     def _level_sprites(self, sprites) -> list[dict]:
         if len(sprites) > LEVEL_MAX_ITEMS:
-            raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_ITEMS, things="sprites")
+            raise Invalid(
+                "level.too_many",
+                "a level holds at most {max} {things}",
+                max=LEVEL_MAX_ITEMS,
+                things="sprites",
+            )
         out = []
         for sprite in sprites:
             # A slot removed since the page read it leaves its sprite in place, pointing at nothing.
@@ -838,20 +1128,39 @@ class CatalogRepository:
                 scale = float(1 if sprite.get("scale") is None else sprite["scale"])
                 x, y = int(sprite.get("x") or 0), int(sprite.get("y") or 0)
             except (TypeError, ValueError):
-                raise Invalid("level.sprite_not_number", "a sprite's x and y are whole numbers, its scale a number") from None
+                raise Invalid(
+                    "level.sprite_not_number",
+                    "a sprite's x and y are whole numbers, its scale a number",
+                ) from None
             if not 0.05 <= scale <= 20:
-                raise Invalid("level.sprite_scale_range", "a sprite's scale is between {low} and {high}", low=0.05, high=20)
-            out.append({
-                "animation_id": slot, "name": " ".join(str(sprite.get("name") or "").split())[:64],
-                "x": x, "y": y, "scale": scale, "flip": bool(sprite.get("flip")),
-            })
+                raise Invalid(
+                    "level.sprite_scale_range",
+                    "a sprite's scale is between {low} and {high}",
+                    low=0.05,
+                    high=20,
+                )
+            out.append(
+                {
+                    "animation_id": slot,
+                    "name": " ".join(str(sprite.get("name") or "").split())[:64],
+                    "x": x,
+                    "y": y,
+                    "scale": scale,
+                    "flip": bool(sprite.get("flip")),
+                }
+            )
         return out
 
     def _level_props(self, props) -> list[dict]:
         """Props as kept: a library entry's id (not checked here: the library is not the catalog's), where,
         how big, and whether they stand in front of the characters and are stood on."""
         if len(props) > LEVEL_MAX_ITEMS:
-            raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_ITEMS, things="props")
+            raise Invalid(
+                "level.too_many",
+                "a level holds at most {max} {things}",
+                max=LEVEL_MAX_ITEMS,
+                things="props",
+            )
         out = []
         for prop in props:
             picture = str(prop.get("picture") or "").strip() or None
@@ -861,31 +1170,58 @@ class CatalogRepository:
                 scale = float(1 if prop.get("scale") is None else prop["scale"])
                 x, y = int(prop.get("x") or 0), int(prop.get("y") or 0)
             except (TypeError, ValueError):
-                raise Invalid("level.prop_not_number", "a prop's x and y are whole numbers, its scale a number") from None
+                raise Invalid(
+                    "level.prop_not_number",
+                    "a prop's x and y are whole numbers, its scale a number",
+                ) from None
             if not 0.01 <= scale <= 20:
-                raise Invalid("level.prop_scale_range", "a prop's scale is between {low} and {high}", low=0.01, high=20)
-            out.append({
-                "picture": picture, "name": " ".join(str(prop.get("name") or "").split())[:64],
-                "x": x, "y": y, "scale": scale, "flip": bool(prop.get("flip")),
-                "front": bool(prop.get("front")), "solid": bool(prop.get("solid")),
-            })
+                raise Invalid(
+                    "level.prop_scale_range",
+                    "a prop's scale is between {low} and {high}",
+                    low=0.01,
+                    high=20,
+                )
+            out.append(
+                {
+                    "picture": picture,
+                    "name": " ".join(str(prop.get("name") or "").split())[:64],
+                    "x": x,
+                    "y": y,
+                    "scale": scale,
+                    "flip": bool(prop.get("flip")),
+                    "front": bool(prop.get("front")),
+                    "solid": bool(prop.get("solid")),
+                }
+            )
         return out
 
     def _level_markers(self, markers) -> list[dict]:
         if len(markers) > LEVEL_MAX_ITEMS:
-            raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_ITEMS, things="markers")
+            raise Invalid(
+                "level.too_many",
+                "a level holds at most {max} {things}",
+                max=LEVEL_MAX_ITEMS,
+                things="markers",
+            )
         out = []
         for marker in markers:
             try:
                 x, y = int(marker.get("x") or 0), int(marker.get("y") or 0)
             except (TypeError, ValueError):
-                raise Invalid("level.marker_not_number", "a marker's x and y are whole numbers") from None
+                raise Invalid(
+                    "level.marker_not_number", "a marker's x and y are whole numbers"
+                ) from None
             out.append({"name": _name(marker, "marker")[:64], "x": x, "y": y})
         return out
 
     def _level_tiles(self, area_id: str, layers, tile: int) -> list[dict]:
         if len(layers) > LEVEL_MAX_TILE_LAYERS:
-            raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_TILE_LAYERS, things="tile layers")
+            raise Invalid(
+                "level.too_many",
+                "a level holds at most {max} {things}",
+                max=LEVEL_MAX_TILE_LAYERS,
+                things="tile layers",
+            )
         out, total = [], 0
         for layer in layers:
             # A tileset is one of the area's tileset backgrounds; one removed since leaves the cells, drawn as nothing.
@@ -895,28 +1231,63 @@ class CatalogRepository:
                 if found is None:
                     tileset = None
                 elif found.area_id != area_id or found.type != "tileset":
-                    raise Invalid("level.tileset_elsewhere", "a tile layer's tileset is a tileset background of the same area")
+                    raise Invalid(
+                        "level.tileset_elsewhere",
+                        "a tile layer's tileset is a tileset background of the same area",
+                    )
             collision = layer.get("collision") or "none"
             if collision not in TILE_COLLISIONS:
-                raise Invalid("level.collision_unknown", "a tile layer's collision is one of {allowed}", allowed=", ".join(TILE_COLLISIONS))
+                raise Invalid(
+                    "level.collision_unknown",
+                    "a tile layer's collision is one of {allowed}",
+                    allowed=", ".join(TILE_COLLISIONS),
+                )
             try:
                 src = int(tile if layer.get("src") is None else layer["src"])
-                cells = {(int(c[0]), int(c[1])): (int(c[2]), int(c[3])) for c in layer.get("cells") or []}
+                cells = {
+                    (int(c[0]), int(c[1])): (int(c[2]), int(c[3])) for c in layer.get("cells") or []
+                }
                 solid = sorted({(int(t[0]), int(t[1])) for t in layer.get("solid") or []})
             except (TypeError, ValueError, IndexError):
-                raise Invalid("level.cells_malformed", "a tile layer's cells are [x, y, tile x, tile y] and its solid tiles [tile x, tile y], whole numbers") from None
+                raise Invalid(
+                    "level.cells_malformed",
+                    "a tile layer's cells are [x, y, tile x, tile y] and its solid tiles [tile x, tile y], whole numbers",
+                ) from None
             if not 1 <= src <= 1024:
-                raise Invalid("level.tile_size_range", "a tileset's tile is between {low} and {high} px", low=1, high=1024)
+                raise Invalid(
+                    "level.tile_size_range",
+                    "a tileset's tile is between {low} and {high} px",
+                    low=1,
+                    high=1024,
+                )
             if any(min(*at, *t) < 0 or max(at) > 16383 or max(t) > 1023 for at, t in cells.items()):
-                raise Invalid("level.cell_range", "a cell is at 0 to {max_at} and names a tile at 0 to {max_tile}", max_at=16383, max_tile=1023)
+                raise Invalid(
+                    "level.cell_range",
+                    "a cell is at 0 to {max_at} and names a tile at 0 to {max_tile}",
+                    max_at=16383,
+                    max_tile=1023,
+                )
             total += len(cells)
             if total > LEVEL_MAX_CELLS:
-                raise Invalid("level.too_many", "a level holds at most {max} {things}", max=LEVEL_MAX_CELLS, things="painted cells")
-            out.append({
-                "name": _name(layer, "tile layer")[:64], "tileset_id": tileset, "src": src, "collision": collision,
-                "cells": [[x, y, *cells[(x, y)]] for x, y in sorted(cells, key=lambda at: (at[1], at[0]))],
-                "solid": [list(t) for t in solid if min(t) >= 0],
-            })
+                raise Invalid(
+                    "level.too_many",
+                    "a level holds at most {max} {things}",
+                    max=LEVEL_MAX_CELLS,
+                    things="painted cells",
+                )
+            out.append(
+                {
+                    "name": _name(layer, "tile layer")[:64],
+                    "tileset_id": tileset,
+                    "src": src,
+                    "collision": collision,
+                    "cells": [
+                        [x, y, *cells[(x, y)]]
+                        for x, y in sorted(cells, key=lambda at: (at[1], at[0]))
+                    ],
+                    "solid": [list(t) for t in solid if min(t) >= 0],
+                }
+            )
         return out
 
     # ---- asset types and assets -----------------------------------------------------
@@ -925,7 +1296,11 @@ class CatalogRepository:
         data = _named(self._get, AssetType, data)
         name = _name(data, "asset type")
         creating = not data.get("id")
-        item = AssetType(name=name, position=len(self._s.exec(select(AssetType)).all())) if creating else self._get(AssetType, data["id"], "asset type")
+        item = (
+            AssetType(name=name, position=len(self._s.exec(select(AssetType)).all()))
+            if creating
+            else self._get(AssetType, data["id"], "asset type")
+        )
         item.name = name
         if "parent_id" in data:
             parent_id = data["parent_id"] or None
@@ -934,7 +1309,9 @@ class CatalogRepository:
                 seen, cursor = {item.id}, parent_id
                 while cursor:
                     if cursor in seen:
-                        raise Invalid("catalog.type_under_itself", "an asset type cannot sit under itself")
+                        raise Invalid(
+                            "catalog.type_under_itself", "an asset type cannot sit under itself"
+                        )
                     seen.add(cursor)
                     parent = self._s.get(AssetType, cursor)
                     cursor = parent.parent_id if parent else None
@@ -978,7 +1355,9 @@ class CatalogRepository:
 
     def remove_asset(self, asset_id: str) -> None:
         self._s.delete(self._get(Asset, asset_id, "asset"))
-        self._s.exec(delete(Tag).where(col(Tag.owner_kind) == "asset", col(Tag.owner_id) == asset_id))
+        self._s.exec(
+            delete(Tag).where(col(Tag.owner_kind) == "asset", col(Tag.owner_id) == asset_id)
+        )
 
     # ---- history ------------------------------------------------------------------
 
@@ -1020,7 +1399,9 @@ class CatalogRepository:
             "format": "asset-workbench-catalog",
             "version": 1,
             "tables": {
-                model.__tablename__: [item.model_dump() for item in self._s.exec(select(model)).all()]
+                model.__tablename__: [
+                    item.model_dump() for item in self._s.exec(select(model)).all()
+                ]
                 for model in TABLES
             },
         }
@@ -1039,7 +1420,12 @@ class CatalogRepository:
                 try:
                     rows.append(model(**entry))
                 except Exception as error:  # a refusal of one row
-                    raise Invalid("catalog.dump.bad_row", "a {table} row in the dump is wrong: {reason}", table=model.__tablename__, reason=str(error)) from None
+                    raise Invalid(
+                        "catalog.dump.bad_row",
+                        "a {table} row in the dump is wrong: {reason}",
+                        table=model.__tablename__,
+                        reason=str(error),
+                    ) from None
             built.append((model, rows))
         for model in reversed(TABLES):
             self._s.exec(delete(model))

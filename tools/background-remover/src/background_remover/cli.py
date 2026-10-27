@@ -206,12 +206,8 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="report what would be removed without writing anything",
     )
-    parser.add_argument(
-        "--force", action="store_true", help="overwrite an existing output"
-    )
-    parser.add_argument(
-        "-q", "--quiet", action="store_true", help="suppress per-image output"
-    )
+    parser.add_argument("--force", action="store_true", help="overwrite an existing output")
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress per-image output")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -303,7 +299,9 @@ def _validate_method(args: argparse.Namespace) -> None:
         }
         for flag, value in smooth_only.items():
             if value:
-                raise UsageError(f"{flag} is the smooth method's; --method {method} never fades a pixel")
+                raise UsageError(
+                    f"{flag} is the smooth method's; --method {method} never fades a pixel"
+                )
     for name, owner in _METHOD_ONLY.items():
         if getattr(args, name) is not None and method != owner:
             raise UsageError(f"--{name.replace('_', '-')} needs --method {owner}")

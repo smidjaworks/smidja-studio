@@ -31,17 +31,48 @@ _HEX = re.compile(r"^#[0-9a-f]{6}$")
 
 # Names a model knows a colour by; a palette colour is told as the nearest of these plus its hex.
 _NAMES = {
-    "black": (0, 0, 0), "white": (255, 255, 255), "grey": (128, 128, 128), "silver": (192, 192, 192),
-    "charcoal": (54, 57, 63), "cream": (245, 233, 214), "ivory": (250, 246, 232), "beige": (222, 203, 176),
-    "tan": (194, 158, 112), "brown": (110, 70, 40), "chestnut": (142, 70, 45), "maroon": (110, 25, 40),
-    "crimson": (179, 38, 46), "red": (220, 40, 40), "scarlet": (236, 70, 50), "coral": (240, 128, 110),
-    "salmon": (245, 160, 140), "pink": (245, 170, 195), "magenta": (200, 40, 150), "plum": (110, 50, 100),
-    "purple": (130, 70, 170), "violet": (150, 110, 210), "lavender": (190, 170, 230), "indigo": (60, 50, 130),
-    "navy": (25, 35, 90), "blue": (50, 90, 200), "sky blue": (120, 180, 235), "teal": (50, 125, 135),
-    "turquoise": (60, 200, 190), "cyan": (60, 210, 230), "mint": (170, 235, 200), "green": (60, 160, 70),
-    "olive": (110, 120, 50), "forest green": (35, 85, 50), "lime": (170, 220, 60), "yellow": (240, 220, 70),
-    "gold": (240, 194, 122), "amber": (240, 170, 40), "orange": (240, 130, 40), "rust": (170, 80, 40),
-    "peach": (250, 200, 160), "ink": (46, 42, 59),
+    "black": (0, 0, 0),
+    "white": (255, 255, 255),
+    "grey": (128, 128, 128),
+    "silver": (192, 192, 192),
+    "charcoal": (54, 57, 63),
+    "cream": (245, 233, 214),
+    "ivory": (250, 246, 232),
+    "beige": (222, 203, 176),
+    "tan": (194, 158, 112),
+    "brown": (110, 70, 40),
+    "chestnut": (142, 70, 45),
+    "maroon": (110, 25, 40),
+    "crimson": (179, 38, 46),
+    "red": (220, 40, 40),
+    "scarlet": (236, 70, 50),
+    "coral": (240, 128, 110),
+    "salmon": (245, 160, 140),
+    "pink": (245, 170, 195),
+    "magenta": (200, 40, 150),
+    "plum": (110, 50, 100),
+    "purple": (130, 70, 170),
+    "violet": (150, 110, 210),
+    "lavender": (190, 170, 230),
+    "indigo": (60, 50, 130),
+    "navy": (25, 35, 90),
+    "blue": (50, 90, 200),
+    "sky blue": (120, 180, 235),
+    "teal": (50, 125, 135),
+    "turquoise": (60, 200, 190),
+    "cyan": (60, 210, 230),
+    "mint": (170, 235, 200),
+    "green": (60, 160, 70),
+    "olive": (110, 120, 50),
+    "forest green": (35, 85, 50),
+    "lime": (170, 220, 60),
+    "yellow": (240, 220, 70),
+    "gold": (240, 194, 122),
+    "amber": (240, 170, 40),
+    "orange": (240, 130, 40),
+    "rust": (170, 80, 40),
+    "peach": (250, 200, 160),
+    "ink": (46, 42, 59),
 }
 
 
@@ -61,7 +92,9 @@ class PaletteUse(BaseModel):
         for colour in colors:
             colour = colour.strip().lower()
             if not _HEX.match(colour):
-                raise Invalid("palette.not_a_colour", "{colour!r} is not a colour like #b3262e", colour=colour)
+                raise Invalid(
+                    "palette.not_a_colour", "{colour!r} is not a colour like #b3262e", colour=colour
+                )
             if colour not in out:
                 out.append(colour)
         return out
@@ -75,7 +108,12 @@ def colour_name(colour: str) -> str:
     """The nearest everyday name for ``#rrggbb``."""
     r, g, b = to_rgb(colour)
     # Weighted so greens and reds count for more than blues, as the eye does.
-    return min(_NAMES, key=lambda n: 2 * (r - _NAMES[n][0]) ** 2 + 4 * (g - _NAMES[n][1]) ** 2 + 3 * (b - _NAMES[n][2]) ** 2)
+    return min(
+        _NAMES,
+        key=lambda n: (
+            2 * (r - _NAMES[n][0]) ** 2 + 4 * (g - _NAMES[n][1]) ** 2 + 3 * (b - _NAMES[n][2]) ** 2
+        ),
+    )
 
 
 def palette_clause(colors: list[str]) -> str:
@@ -112,7 +150,9 @@ def snap_file(file: Path, colors: list[str]) -> None:
     snapped.save(file)
 
 
-def apply_palette_use(use: PaletteUse, *, project: Path, wanted: list[dict], chosen: dict | None) -> dict:
+def apply_palette_use(
+    use: PaletteUse, *, project: Path, wanted: list[dict], chosen: dict | None
+) -> dict:
     """What ``use`` changes in a queue body: ``prompt_suffix``, ``sources``, ``snap`` and ``palette``.
 
     ``wanted`` is the pipeline's source-image nodes (``{node, label}``); the ones titled "palette"
@@ -121,12 +161,20 @@ def apply_palette_use(use: PaletteUse, *, project: Path, wanted: list[dict], cho
     slots = [w["node"] for w in wanted if SLOT.search(w.get("label") or "")]
     sources = dict(chosen or {})
     if slots and not use.picture:
-        raise Invalid("palette.slot_unused", "this pipeline has a palette picture slot; turn on 'send it as a picture' "
-                                             "or choose a pipeline without one")
+        raise Invalid(
+            "palette.slot_unused",
+            "this pipeline has a palette picture slot; turn on 'send it as a picture' "
+            "or choose a pipeline without one",
+        )
     if use.picture:
         if not slots:
-            raise Invalid("palette.no_slot", "this pipeline has no source picture titled 'palette' to put the colours in")
-        strip = REF_PREFIX + store_reference(project, swatch_strip(use.colors), ".png").split("/", 1)[1]
+            raise Invalid(
+                "palette.no_slot",
+                "this pipeline has no source picture titled 'palette' to put the colours in",
+            )
+        strip = (
+            REF_PREFIX + store_reference(project, swatch_strip(use.colors), ".png").split("/", 1)[1]
+        )
         for node in slots:
             sources[node] = strip
     return {
@@ -145,7 +193,13 @@ def resolved_palette(body: dict, *, studio, comfy) -> dict:
     wanted = studio.generate.sources(comfy.resolve_workflow(plain["workflow"], studio.folder))
     if not use:
         if any(SLOT.search(w.get("label") or "") for w in wanted):
-            raise Invalid("palette.slot_off", "this pipeline has a palette picture slot; turn the palette on and send it as a picture")
+            raise Invalid(
+                "palette.slot_off",
+                "this pipeline has a palette picture slot; turn the palette on and send it as a picture",
+            )
         return plain
     use = PaletteUse.model_validate(use)
-    return {**plain, **apply_palette_use(use, project=studio.folder, wanted=wanted, chosen=plain.get("sources"))}
+    return {
+        **plain,
+        **apply_palette_use(use, project=studio.folder, wanted=wanted, chosen=plain.get("sources")),
+    }

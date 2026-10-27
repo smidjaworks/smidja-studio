@@ -27,7 +27,10 @@ def test_the_sheet_lays_out_every_image_with_its_prompt(renders, tmp_path):
 
     with Image.open(out) as sheet:
         assert sheet.width == GAP + 3 * (128 + GAP)
-        assert (sheet.width, sheet.height) == (manifest["sheet"]["width"], manifest["sheet"]["height"])
+        assert (sheet.width, sheet.height) == (
+            manifest["sheet"]["width"],
+            manifest["sheet"]["height"],
+        )
     assert [e["seed"] for e in manifest["images"]] == [100, 101, 102, 103, 104]
     assert manifest["settings"]["caption"] == "prompt"
     assert json.loads(out.with_suffix(".json").read_text()) == manifest
@@ -35,10 +38,16 @@ def test_the_sheet_lays_out_every_image_with_its_prompt(renders, tmp_path):
 
 def test_each_caption_takes_its_own_room(renders):
     tiles = [Tile(p) for p in sorted(renders.glob("*.png"))[:2]]
-    heights = {c: sheet_size(2, columns=2, tile=128, caption=c)[1] for c in ("none", "seed", "name", "prompt")}
+    heights = {
+        c: sheet_size(2, columns=2, tile=128, caption=c)[1]
+        for c in ("none", "seed", "name", "prompt")
+    }
     assert heights["none"] == GAP + 128 + GAP
     assert heights["none"] < heights["seed"] == heights["name"] < heights["prompt"]
-    assert compose(tiles, columns=2, tile=128, caption="none").size == (GAP + 2 * (128 + GAP), heights["none"])
+    assert compose(tiles, columns=2, tile=128, caption="none").size == (
+        GAP + 2 * (128 + GAP),
+        heights["none"],
+    )
 
 
 def test_without_a_manifest_auto_captions_with_file_names(renders, tmp_path):
@@ -60,8 +69,15 @@ def test_a_dry_run_sizes_the_sheet_and_writes_nothing(renders, tmp_path):
     assert not (tmp_path / "out").exists()
 
 
-@pytest.mark.parametrize("bad, message", [
-    ({"columns": 0}, "columns"), ({"columns": 13}, "columns"), ({"tile": 10}, "tile"), ({"caption": "all"}, "caption")])
+@pytest.mark.parametrize(
+    "bad, message",
+    [
+        ({"columns": 0}, "columns"),
+        ({"columns": 13}, "columns"),
+        ({"tile": 10}, "tile"),
+        ({"caption": "all"}, "caption"),
+    ],
+)
 def test_bad_settings_are_refused(renders, tmp_path, bad, message):
     with pytest.raises(ValueError, match=message):
         write_contact_sheet(renders, tmp_path / "s.png", **bad)
@@ -123,8 +139,11 @@ def test_a_png_with_a_bad_checksum_that_still_loads_is_laid_out(renders, tmp_pat
 
     # A real 1x1 PNG whose IDAT checksum is off: browsers and Pillow's loader show it,
     # only a strict verify refuses it.
-    (renders / "006_lax.png").write_bytes(base64.b64decode(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))
+    (renders / "006_lax.png").write_bytes(
+        base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        )
+    )
     (renders / "007_cut.png").write_bytes((renders / "001_deer.png").read_bytes()[:80])
     manifest = write_contact_sheet(renders, tmp_path / "s.png")
     assert manifest["count"] == 6 and manifest["skipped"] == ["007_cut.png"]

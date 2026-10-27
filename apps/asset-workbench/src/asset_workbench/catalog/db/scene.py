@@ -26,7 +26,9 @@ class Scene(SQLModel, table=True):
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     character_id: str | None = Field(
         default=None,
-        sa_column=Column(VARCHAR(8), ForeignKey("characters.id", ondelete="CASCADE"), nullable=True),
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="CASCADE"), nullable=True
+        ),
     )
     asset_id: str | None = Field(
         default=None,
@@ -58,7 +60,9 @@ class SceneLayer(SQLModel, table=True):
     position: int = Field(default=0, sa_column=Column(Integer, nullable=False))
     animation_id: str | None = Field(
         default=None,
-        sa_column=Column(VARCHAR(8), ForeignKey("animations.id", ondelete="SET NULL"), nullable=True),
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("animations.id", ondelete="SET NULL"), nullable=True
+        ),
     )
     label: str = Field(default="", sa_column=Column(VARCHAR(64), nullable=False))
 

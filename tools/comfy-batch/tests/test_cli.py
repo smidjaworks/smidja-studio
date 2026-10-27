@@ -22,9 +22,7 @@ def test_cli_runs_a_batch_against_a_stub_comfyui(comfy_server, tmp_path):
     workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
     out = tmp_path / "renders"
 
-    result = run_cli(
-        prompts, "--workflow", workflow, "--host", comfy_server(), "-o", out, "-q"
-    )
+    result = run_cli(prompts, "--workflow", workflow, "--host", comfy_server(), "-o", out, "-q")
 
     assert result.returncode == 0, result.stderr
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
@@ -78,8 +76,16 @@ def test_cli_overrides_render_knobs_and_reports_them(tmp_path):
     workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
 
     result = run_cli(
-        prompts, "--workflow", workflow, "--dry-run",
-        "--steps", "35", "--cfg", "6.0", "--negative", "blurry, low quality",
+        prompts,
+        "--workflow",
+        workflow,
+        "--dry-run",
+        "--steps",
+        "35",
+        "--cfg",
+        "6.0",
+        "--negative",
+        "blurry, low quality",
     )
 
     assert result.returncode == 0, result.stderr
@@ -115,7 +121,9 @@ def test_cli_counts_clips_and_tracks_in_its_summary(comfy_server, tmp_path):
         "14": {"audio": [{"filename": "ComfyUI_00001_.flac", "subfolder": "", "type": "output"}]},
     }
 
-    result = run_cli(prompts, "--workflow", workflow, "--host", comfy_server(outputs=outputs), "-o", out)
+    result = run_cli(
+        prompts, "--workflow", workflow, "--host", comfy_server(outputs=outputs), "-o", out
+    )
 
     assert result.returncode == 0, result.stderr
     assert "2 videos, 2 audio tracks from 2 prompts" in result.stderr
@@ -138,8 +146,14 @@ def test_cli_sends_each_prompt_s_lyrics_and_fills_the_rest_from_the_flag(tmp_pat
     from test_workflow import music_graph
 
     workflow, prompts = write_inputs(
-        tmp_path, music_graph(),
-        {"prompts": [{"prompt": "a ballad", "lyrics": "[verse]\nmoss on the stairs"}, {"prompt": "a fanfare"}]},
+        tmp_path,
+        music_graph(),
+        {
+            "prompts": [
+                {"prompt": "a ballad", "lyrics": "[verse]\nmoss on the stairs"},
+                {"prompt": "a fanfare"},
+            ]
+        },
         workflow_name="music3.json",
     )
     out = tmp_path / "renders"

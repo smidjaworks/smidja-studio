@@ -44,7 +44,12 @@ def cells(body: dict, axes: list[SweepAxis]) -> list[tuple[dict, str]]:
     for axis in axes:
         total *= len(set(axis.values))
     if total > MAX_CELLS:
-        raise Invalid("sweep.too_big", "a sweep makes at most {max} renders, this one would make {count}", max=MAX_CELLS, count=total)
+        raise Invalid(
+            "sweep.too_big",
+            "a sweep makes at most {max} renders, this one would make {count}",
+            max=MAX_CELLS,
+            count=total,
+        )
     sweep_id = uuid.uuid4().hex[:8]
     meta = [{"node": a.node, "widget": a.widget, "label": a.label or a.widget} for a in axes]
     combos = list(itertools.product(*[list(dict.fromkeys(a.values)) for a in axes]))
@@ -57,8 +62,15 @@ def cells(body: dict, axes: list[SweepAxis]) -> list[tuple[dict, str]]:
         for axis, value in zip(axes, combo):
             overrides.setdefault(axis.node, {})[axis.widget] = value
         one["overrides"] = overrides
-        one["sweep"] = {"id": sweep_id, "axes": meta, "values": list(combo), "index": at, "of": len(combos)}
+        one["sweep"] = {
+            "id": sweep_id,
+            "axes": meta,
+            "values": list(combo),
+            "index": at,
+            "of": len(combos),
+        }
         label = f"sweep {at + 1}/{len(combos)} · " + " · ".join(
-            f"{m['label']} {_show(v)}" for m, v in zip(meta, combo))
+            f"{m['label']} {_show(v)}" for m, v in zip(meta, combo)
+        )
         made.append((one, label[:80]))
     return made

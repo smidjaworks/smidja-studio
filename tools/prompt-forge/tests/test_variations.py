@@ -179,7 +179,10 @@ def test_stopping_keeps_the_prompts_already_written():
 
 def test_a_dropped_connection_keeps_what_arrived_and_says_why():
     manifest = generate_variations(
-        anchor="a deer", count=2, client=StreamingClient(REPLY, fail_after=8), on_phase=lambda p: None
+        anchor="a deer",
+        count=2,
+        client=StreamingClient(REPLY, fail_after=8),
+        on_phase=lambda p: None,
     )
 
     assert manifest["incomplete"]["reason"] == "error"
@@ -190,5 +193,8 @@ def test_a_dropped_connection_keeps_what_arrived_and_says_why():
 def test_a_dropped_connection_before_any_prompt_is_an_error():
     with pytest.raises(ConnectionError):
         generate_variations(
-            anchor="a deer", count=2, client=StreamingClient(REPLY, fail_after=1), on_phase=lambda p: None
+            anchor="a deer",
+            count=2,
+            client=StreamingClient(REPLY, fail_after=1),
+            on_phase=lambda p: None,
         )

@@ -13,6 +13,7 @@ edit workspace adds in sprite-workbench's stylesheet. A theme that leaves a toke
 out inherits dark's value (dark is the base :root), and the file says so by
 repeating it, so each theme is a whole set.
 """
+
 import json
 import re
 import sys
@@ -61,7 +62,10 @@ def main() -> int:
     text = json.dumps(build(), indent=2) + "\n"
     if "--check" in sys.argv[1:]:
         if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
-            print(f"{OUT.relative_to(ROOT)} is out of date: python scripts/design-tokens.py", file=sys.stderr)
+            print(
+                f"{OUT.relative_to(ROOT)} is out of date: python scripts/design-tokens.py",
+                file=sys.stderr,
+            )
             return 1
         return 0
     OUT.write_text(text, encoding="utf-8", newline="\n")

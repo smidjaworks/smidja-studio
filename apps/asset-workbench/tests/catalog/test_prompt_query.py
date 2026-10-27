@@ -18,7 +18,11 @@ def test_key_value_terms_are_read_with_their_negation():
     q = parse('tag:Idle -tag:old project:"Fox Girl" -project:x label:Lantern')
 
     assert q == Query(
-        tags=["idle"], not_tags=["old"], projects=["fox girl"], not_projects=["x"], labels=["lantern"]
+        tags=["idle"],
+        not_tags=["old"],
+        projects=["fox girl"],
+        not_projects=["x"],
+        labels=["lantern"],
     )
 
 

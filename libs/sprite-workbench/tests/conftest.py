@@ -12,9 +12,7 @@ from PIL import Image
 def scene(seed: int, size: int = 64) -> Image.Image:
     """A distinct shot: random blocks, so hashes and histograms differ."""
     blocks = np.random.default_rng(seed).integers(0, 256, size=(8, 8, 3))
-    return Image.fromarray(blocks.astype(np.uint8)).resize(
-        (size, size), Image.NEAREST
-    )
+    return Image.fromarray(blocks.astype(np.uint8)).resize((size, size), Image.NEAREST)
 
 
 def runs_of_frames(folder: Path, seeds: list[int], per_run: int = 3) -> list[Path]:

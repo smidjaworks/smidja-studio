@@ -65,7 +65,11 @@ def resolve_caption(caption: str, tiles: list[Tile]) -> str:
 
 def _fonts(tile: int):
     size = max(11, tile // 20)
-    return ImageFont.load_default(size=size), ImageFont.load_default(size=max(10, size - 2)), size + 4
+    return (
+        ImageFont.load_default(size=size),
+        ImageFont.load_default(size=max(10, size - 2)),
+        size + 4,
+    )
 
 
 def _text_rows(caption: str) -> int:
@@ -156,7 +160,9 @@ def compose(
         picture.thumbnail((tile, tile))
         # Transparency is drawn on the paper, so a cutout reads as the shape it is.
         backing = Image.new("RGBA", (tile, tile), (*PAPER, 255))
-        backing.alpha_composite(picture, ((tile - picture.width) // 2, (tile - picture.height) // 2))
+        backing.alpha_composite(
+            picture, ((tile - picture.width) // 2, (tile - picture.height) // 2)
+        )
         sheet.paste(backing.convert("RGB"), (x, y))
         draw.rectangle((x - 1, y - 1, x + tile, y + tile), outline=FRAME)
         ty = y + tile + 8
@@ -165,7 +171,12 @@ def compose(
                 draw.text((x, ty), text, font=font, fill=INK)
                 ty += line
         if caption in ("prompt", "seed"):
-            draw.text((x, ty), f"seed {item.seed}" if item.seed is not None else "no seed", font=small, fill=FAINT)
+            draw.text(
+                (x, ty),
+                f"seed {item.seed}" if item.seed is not None else "no seed",
+                font=small,
+                fill=FAINT,
+            )
         if caption == "name":
             draw.text((x, ty), wrapped(item.name, small, tile, 1)[0], font=small, fill=FAINT)
         if on_progress is not None:
@@ -191,7 +202,8 @@ def build_manifest(
         "count": len(tiles),
         "skipped": skipped,
         "images": [
-            {"tile": i + 1, "file": t.name, "prompt": t.prompt, "seed": t.seed} for i, t in enumerate(tiles)
+            {"tile": i + 1, "file": t.name, "prompt": t.prompt, "seed": t.seed}
+            for i, t in enumerate(tiles)
         ],
     }
 
@@ -240,11 +252,20 @@ def write_contact_sheet(
     output = Path(output)
     size = sheet_size(len(tiles), columns=columns, tile=tile, caption=shown)
     result = build_manifest(
-        tiles, skipped, sheet_file=output.name, size=size,
+        tiles,
+        skipped,
+        sheet_file=output.name,
+        size=size,
         source=str(Path(folder).resolve()),
-        settings={"columns": columns, "tile": tile, "caption": shown,
-                  "captions_from": str(source) if source else None, "sort": sort,
-                  "recursive": recursive, "dry_run": dry_run},
+        settings={
+            "columns": columns,
+            "tile": tile,
+            "caption": shown,
+            "captions_from": str(source) if source else None,
+            "sort": sort,
+            "recursive": recursive,
+            "dry_run": dry_run,
+        },
     )
     if dry_run:
         return result

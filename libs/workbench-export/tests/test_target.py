@@ -12,7 +12,9 @@ from workbench_export import FileSet, GameFolder, Held
 def _files(**overrides):
     files = {"levels/cave/cave.tscn": b"scene", "levels/cave/tiles/rock.png": b"rock"}
     files.update(overrides)
-    return FileSet(files=files, held=[Held("ghost", "its slot is gone")], primary="levels/cave/cave.tscn")
+    return FileSet(
+        files=files, held=[Held("ghost", "its slot is gone")], primary="levels/cave/cave.tscn"
+    )
 
 
 def _states(plan):
@@ -22,12 +24,21 @@ def _states(plan):
 def test_a_first_write_is_all_new_then_all_unchanged(tmp_path):
     target = GameFolder(tmp_path, ledger="levels/cave/.workbench.json")
     plan = target.plan(_files())
-    assert [r["path"] for r in plan["rows"]] == ["levels/cave/cave.tscn", "levels/cave/tiles/rock.png"]
+    assert [r["path"] for r in plan["rows"]] == [
+        "levels/cave/cave.tscn",
+        "levels/cave/tiles/rock.png",
+    ]
     assert plan["counts"] == {"new": 2, "update": 0, "unchanged": 0, "changed": 0}
-    assert plan["held"] == [{"name": "ghost", "why": "its slot is gone"}] and not (tmp_path / "levels").exists()
+    assert (
+        plan["held"] == [{"name": "ghost", "why": "its slot is gone"}]
+        and not (tmp_path / "levels").exists()
+    )
 
     done = target.write(_files())
-    assert done["stopped"] is False and sorted(done["written"]) == ["levels/cave/cave.tscn", "levels/cave/tiles/rock.png"]
+    assert done["stopped"] is False and sorted(done["written"]) == [
+        "levels/cave/cave.tscn",
+        "levels/cave/tiles/rock.png",
+    ]
     assert (tmp_path / "levels/cave/cave.tscn").read_bytes() == b"scene"
     ledger = json.loads((tmp_path / "levels/cave/.workbench.json").read_text(encoding="utf-8"))
     assert set(ledger["files"]) == set(done["written"])
@@ -41,7 +52,10 @@ def test_what_was_written_last_is_an_update_and_what_was_edited_is_changed(tmp_p
     target.write(_files())
     (tmp_path / "levels/cave/cave.tscn").write_bytes(b"scene + a node added in Godot")
     plan = target.plan(_files(**{"levels/cave/tiles/rock.png": b"rock 2"}))
-    assert _states(plan) == {"levels/cave/cave.tscn": "changed", "levels/cave/tiles/rock.png": "update"}
+    assert _states(plan) == {
+        "levels/cave/cave.tscn": "changed",
+        "levels/cave/tiles/rock.png": "update",
+    }
     assert all(r["recorded"] for r in plan["rows"])
 
 
@@ -97,7 +111,10 @@ def test_a_path_that_climbs_out_is_held_back_never_written(tmp_path):
     game = tmp_path / "game"
     game.mkdir()
     done = GameFolder(game).write(FileSet(files={"../escape.png": b"x", "ok.png": b"y"}))
-    assert done["written"] == ["ok.png"] and {"name": "../escape.png", "why": "outside the folder"} in done["held"]
+    assert (
+        done["written"] == ["ok.png"]
+        and {"name": "../escape.png", "why": "outside the folder"} in done["held"]
+    )
     assert not (tmp_path / "escape.png").exists()
 
 
@@ -105,7 +122,12 @@ def test_a_ledger_from_before_is_read_and_an_unreadable_one_is_empty(tmp_path):
     (tmp_path / "a.png").write_bytes(b"a")
     ledger = tmp_path / ".workbench.json"
     # The level export's ledger as it has been written into games since it was built.
-    ledger.write_text(json.dumps({"files": {"a.png": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"}}), encoding="utf-8")
+    ledger.write_text(
+        json.dumps(
+            {"files": {"a.png": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"}}
+        ),
+        encoding="utf-8",
+    )
     assert GameFolder(tmp_path).plan(FileSet(files={"a.png": b"b"}))["rows"][0]["state"] == "update"
     ledger.write_text("{not json", encoding="utf-8")
     assert GameFolder(tmp_path).recorded() == {}

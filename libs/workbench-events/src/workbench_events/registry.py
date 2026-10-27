@@ -83,5 +83,8 @@ def dump(event: Event) -> object:
     if isinstance(event, UnknownEvent):
         return event.raw
     given = event.model_fields_set | set(event.model_extra or {})
-    return {key: value for key, value in event.model_dump(mode="json").items()
-            if value is not None or key in given}
+    return {
+        key: value
+        for key, value in event.model_dump(mode="json").items()
+        if value is not None or key in given
+    }

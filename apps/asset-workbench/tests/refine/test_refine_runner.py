@@ -47,21 +47,45 @@ class Steps:
 
     def describe(self, job_id, **kw):
         self._step("describe", **kw)
-        return {"items": [{"label": "subject", "text": f"seen {kw['picture']['id']}"}], "reference": None}
+        return {
+            "items": [{"label": "subject", "text": f"seen {kw['picture']['id']}"}],
+            "reference": None,
+        }
 
     def improve(self, job_id, **kw):
         self._step("improve", **kw)
         proposal = self.proposals.pop(0) if self.proposals else kw["prompt"]
-        return {"prompt": proposal, "reason": "the cloak was blue", "unchanged": proposal == kw["prompt"],
-                "lines": [{"label": "subject", "verdict": "differs"}], "note": ""}
+        return {
+            "prompt": proposal,
+            "reason": "the cloak was blue",
+            "unchanged": proposal == kw["prompt"],
+            "lines": [{"label": "subject", "verdict": "differs"}],
+            "note": "",
+        }
 
 
-FORM = {"target": "a red cloak", "keep": [], "per": 2, "same_seed": True, "seed": 7, "workflow": "", "picture": None}
+FORM = {
+    "target": "a red cloak",
+    "keep": [],
+    "per": 2,
+    "same_seed": True,
+    "seed": 7,
+    "workflow": "",
+    "picture": None,
+}
 
 
 def _settings(prompt="a fox"):
-    return {"prompt": prompt, "target": "a red cloak", "keep": [], "per": 2, "seed": 7, "workflow": None,
-            "rules": "", "picture": None}
+    return {
+        "prompt": prompt,
+        "target": "a red cloak",
+        "keep": [],
+        "per": 2,
+        "seed": 7,
+        "workflow": None,
+        "rules": "",
+        "picture": None,
+    }
 
 
 def _until(test, timeout=5.0):
@@ -73,11 +97,22 @@ def _until(test, timeout=5.0):
 
 
 def _run(loops, steps, rounds=1, prompt="a fox"):
-    s = loops.run(steps, None, label="V1", slot=0, record=None, form=FORM, settings=_settings(prompt), rounds=rounds)
+    s = loops.run(
+        steps,
+        None,
+        label="V1",
+        slot=0,
+        record=None,
+        form=FORM,
+        settings=_settings(prompt),
+        rounds=rounds,
+    )
     return s["id"]
 
 
-def test_a_round_renders_describes_each_render_and_ends_awaiting_with_the_writer_s_proposal(tmp_path):
+def test_a_round_renders_describes_each_render_and_ends_awaiting_with_the_writer_s_proposal(
+    tmp_path,
+):
     loops, steps = RefineLoops(tmp_path), Steps()
 
     sid = _run(loops, steps)
@@ -158,7 +193,9 @@ def test_a_render_waits_for_the_render_lock_and_then_runs(tmp_path, monkeypatch)
     assert loops.get(sid)["step"] == "awaiting"
 
 
-def test_a_round_cut_off_by_a_stopped_server_opens_interrupted_and_resumes_without_rendering_again(tmp_path):
+def test_a_round_cut_off_by_a_stopped_server_opens_interrupted_and_resumes_without_rendering_again(
+    tmp_path,
+):
     release = threading.Event()
     first, steps = RefineLoops(tmp_path), Steps(hold={"describe": release})
     sid = _run(first, steps)
@@ -205,16 +242,33 @@ def test_asking_again_replaces_that_round_s_proposal(tmp_path):
     sid = _run(loops, Steps())
     loops.join()
 
-    loops.improve_again(Steps(proposals=("a scarlet fox",)), sid, n=1, target="scarlet", keep=["fox"], rules="")
+    loops.improve_again(
+        Steps(proposals=("a scarlet fox",)), sid, n=1, target="scarlet", keep=["fox"], rules=""
+    )
     loops.join()
 
     assert loops.get(sid)["rounds"][0]["proposal"] == "a scarlet fox"
 
 
 def test_a_loop_starts_from_the_rounds_its_row_kept(tmp_path):
-    record = {"target": "red", "keep": [], "per": 2, "seed": 3, "rounds": [
-        {"prompt": "a fox", "ids": ["x"], "seen": [[{"label": "subject", "text": "fox"}]], "proposal": "a red fox",
-         "reason": "", "lines": [], "unchanged": False, "note": ""}]}
+    record = {
+        "target": "red",
+        "keep": [],
+        "per": 2,
+        "seed": 3,
+        "rounds": [
+            {
+                "prompt": "a fox",
+                "ids": ["x"],
+                "seen": [[{"label": "subject", "text": "fox"}]],
+                "proposal": "a red fox",
+                "reason": "",
+                "lines": [],
+                "unchanged": False,
+                "note": "",
+            }
+        ],
+    }
 
     s = RefineLoops(tmp_path).ensure("V1", 0, record)
 

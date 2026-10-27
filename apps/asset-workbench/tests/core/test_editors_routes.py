@@ -70,7 +70,9 @@ def test_opening_a_kept_render_from_the_library_starts_the_editor(workbench):
     assert post_json(workbench.base, "/gallery/save", {})[0] == 200
     (entry,) = get_json(workbench.base, "/library.json")["entries"]
     status, answer = post_json(
-        workbench.base, "/editors/open", {"editor": "photoshop", "kind": "library", "id": entry["id"]}
+        workbench.base,
+        "/editors/open",
+        {"editor": "photoshop", "kind": "library", "id": entry["id"]},
     )
     assert status == 200, answer
     assert answer["editor"] == "Photoshop" and len(workbench.editors.launched) == 1
@@ -79,10 +81,14 @@ def test_opening_a_kept_render_from_the_library_starts_the_editor(workbench):
 def test_opening_a_pick_frame_starts_the_editor_on_that_frame(workbench, tmp_path):
     make_folder(tmp_path / "pics", ["a.png", "b.png", "c.png"])
     status, _ = post_json(
-        workbench.base, "/build/frames/import", {"source": "folder", "path": str(tmp_path / "pics"), "name": "pics"}
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(tmp_path / "pics"), "name": "pics"},
     )
     assert status == 200
-    status, answer = post_json(workbench.base, "/editors/open", {"editor": "aseprite", "kind": "pick", "index": 1})
+    status, answer = post_json(
+        workbench.base, "/editors/open", {"editor": "aseprite", "kind": "pick", "index": 1}
+    )
     assert status == 200, answer
     (argv,) = workbench.editors.launched
     assert Path(argv[1]).name.startswith("frame_001-")
@@ -90,8 +96,14 @@ def test_opening_a_pick_frame_starts_the_editor_on_that_frame(workbench, tmp_pat
 
 def test_a_pick_frame_beyond_the_last_is_a_404(workbench, tmp_path):
     make_folder(tmp_path / "pics", ["a.png"])
-    post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(tmp_path / "pics"), "name": "pics"})
-    status, _ = post_json(workbench.base, "/editors/open", {"editor": "aseprite", "kind": "pick", "index": 5})
+    post_json(
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(tmp_path / "pics"), "name": "pics"},
+    )
+    status, _ = post_json(
+        workbench.base, "/editors/open", {"editor": "aseprite", "kind": "pick", "index": 5}
+    )
     assert status == 404
     assert workbench.editors.launched == []
 
@@ -114,7 +126,9 @@ def test_a_request_that_does_not_say_which_image_is_refused(workbench, body):
 def test_an_editor_that_was_not_found_is_a_400_that_says_where_to_set_it(workbench):
     image = _render(workbench)
     status, answer = post_json(
-        workbench.base, "/editors/open", {"editor": "clip-studio-paint", "kind": "render", "id": image}
+        workbench.base,
+        "/editors/open",
+        {"editor": "clip-studio-paint", "kind": "render", "id": image},
     )
     assert status == 400
     assert "Clip Studio Paint was not found; set its path in settings" in answer["message"]
@@ -123,7 +137,9 @@ def test_an_editor_that_was_not_found_is_a_400_that_says_where_to_set_it(workben
 
 def test_an_editor_that_is_not_one_of_the_three_is_a_400(workbench):
     image = _render(workbench)
-    status, answer = post_json(workbench.base, "/editors/open", {"editor": "notepad", "kind": "render", "id": image})
+    status, answer = post_json(
+        workbench.base, "/editors/open", {"editor": "notepad", "kind": "render", "id": image}
+    )
     assert status == 400 and "no such editor" in answer["message"]
 
 
@@ -131,17 +147,25 @@ def test_a_path_set_for_an_editor_is_listed_and_used(workbench):
     chosen = workbench.editors.programs / "csp" / "CLIPStudioPaint.exe"
     chosen.parent.mkdir()
     chosen.write_bytes(b"")
-    status, answer = post_json(workbench.base, "/editors/clip-studio-paint/path", {"path": str(chosen)})
+    status, answer = post_json(
+        workbench.base, "/editors/clip-studio-paint/path", {"path": str(chosen)}
+    )
     assert status == 200, answer
     row = next(r for r in answer["editors"] if r["id"] == "clip-studio-paint")
     assert row["found"] and row["source"] == "set" and row["path"] == str(chosen)
     image = _render(workbench)
-    status, _ = post_json(workbench.base, "/editors/open", {"editor": "clip-studio-paint", "kind": "render", "id": image})
+    status, _ = post_json(
+        workbench.base,
+        "/editors/open",
+        {"editor": "clip-studio-paint", "kind": "render", "id": image},
+    )
     assert status == 200 and workbench.editors.launched[0][0] == str(chosen)
 
 
 def test_a_path_that_is_not_a_file_is_refused_with_what_was_tried(workbench):
-    status, answer = post_json(workbench.base, "/editors/photoshop/path", {"path": str(workbench.home / "nope.exe")})
+    status, answer = post_json(
+        workbench.base, "/editors/photoshop/path", {"path": str(workbench.home / "nope.exe")}
+    )
     assert status == 400 and "nope.exe is not a file" in answer["message"]
 
 
@@ -162,7 +186,9 @@ def test_scanning_one_again_reports_what_the_finder_sees_now(workbench):
 def test_a_page_from_another_origin_cannot_start_an_editor(workbench):
     image = _render(workbench)
     status, _ = post_json(
-        workbench.base, "/editors/open", {"editor": "aseprite", "kind": "render", "id": image},
+        workbench.base,
+        "/editors/open",
+        {"editor": "aseprite", "kind": "render", "id": image},
         headers={"Origin": "http://evil.example"},
     )
     assert status == 403

@@ -35,7 +35,11 @@ def library_of_three(workbench, starred=(0,)):
     post_json(workbench.base, "/gallery/keep-all", {"ids": [i["id"] for i in made["images"]]})
     post_json(workbench.base, "/gallery/save", {})
     entries = get_json(workbench.base, "/library.json")["entries"]
-    post_json(workbench.base, "/library/mark", {"ids": [entries[i]["id"] for i in starred], "starred": True})
+    post_json(
+        workbench.base,
+        "/library/mark",
+        {"ids": [entries[i]["id"] for i in starred], "starred": True},
+    )
     return entries
 
 
@@ -52,7 +56,9 @@ def open_characters(workbench, page):
     page.get_by_role("tab", name=re.compile("^Characters")).click()
 
 
-def test_a_linked_portrait_shows_as_a_picture_with_its_star_and_the_list_shows_the_face(workbench, page):
+def test_a_linked_portrait_shows_as_a_picture_with_its_star_and_the_list_shows_the_face(
+    workbench, page
+):
     entries = library_of_three(workbench, starred=(0,))
     fox_girl(workbench, entries[0])
     open_characters(workbench, page)
@@ -116,17 +122,23 @@ def test_the_picker_lists_the_starred_first_and_links_only_when_use_is_pressed(w
     # Choosing sets the form's field; save writes it, like every other field.
     page.get_by_role("button", name="save").click()
     expect(page.get_by_text("saved Fox Girl")).to_be_visible()
-    assert get_json(workbench.base, "/catalog.json")["characters"][0]["portrait"]["kind"] == "library"
+    assert (
+        get_json(workbench.base, "/catalog.json")["characters"][0]["portrait"]["kind"] == "library"
+    )
 
 
-def test_starred_only_narrows_the_picker_and_the_viewer_inside_it_can_use_a_picture(workbench, page):
+def test_starred_only_narrows_the_picker_and_the_viewer_inside_it_can_use_a_picture(
+    workbench, page
+):
     library_of_three(workbench, starred=(0, 1))
     fox_girl(workbench)
     open_characters(workbench, page)
     page.get_by_role("button", name="choose a portrait").click()
     dialog = page.get_by_role("dialog", name="choose a file to link")
 
-    dialog.get_by_role("group", name="show").get_by_role("button", name=re.compile("starred")).click()
+    dialog.get_by_role("group", name="show").get_by_role(
+        "button", name=re.compile("starred")
+    ).click()
     expect(dialog.locator(".ptile")).to_have_count(2)
 
     dialog.locator(".ptile").first.hover()
@@ -160,7 +172,11 @@ def test_escape_in_the_viewer_closes_only_the_viewer_not_the_picker(workbench, p
 def test_a_portrait_whose_file_is_gone_is_shown_as_such(workbench, page):
     fox_girl(workbench)
     character = get_json(workbench.base, "/catalog.json")["characters"][0]
-    post_json(workbench.base, "/catalog/characters/save", {"id": character["id"], "portrait": {"kind": "library", "ref": "deadbeef"}})
+    post_json(
+        workbench.base,
+        "/catalog/characters/save",
+        {"id": character["id"], "portrait": {"kind": "library", "ref": "deadbeef"}},
+    )
     open_characters(workbench, page)
 
     expect(page.locator(".pt.broken")).to_contain_text("the file is gone")

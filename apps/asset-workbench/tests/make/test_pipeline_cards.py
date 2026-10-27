@@ -15,8 +15,11 @@ class Installed(FakeComfyClient):
     lacking: set[str] = set()
 
     def object_info(self):
-        return {node["class_type"]: {} for node in WORKFLOW.values()
-                if node["class_type"] not in self.lacking} | {"LoadImage": {}, "VAEEncode": {}}
+        return {
+            node["class_type"]: {}
+            for node in WORKFLOW.values()
+            if node["class_type"] not in self.lacking
+        } | {"LoadImage": {}, "VAEEncode": {}}
 
 
 def test_a_card_lists_the_pictures_a_preset_needs_and_the_nodes_it_uses(workbench, tmp_path):
@@ -47,31 +50,51 @@ def test_when_comfyui_cannot_be_asked_nothing_is_claimed_missing(workbench):
 
     workbench.fakes.comfy = lambda: Down()
 
-    assert get_json(workbench.base, "/generate/compat") == {"live": False, "missing": {}, "values": {}}
+    assert get_json(workbench.base, "/generate/compat") == {
+        "live": False,
+        "missing": {},
+        "values": {},
+    }
 
 
 def test_a_presets_kind_can_be_set_by_hand_and_the_list_says_so(workbench):
-    status, body = post_json(workbench.base, "/generate/workflows/kind",
-                             {"ref": "global:flux.json", "kind": "video"}, method="PUT")
+    status, body = post_json(
+        workbench.base,
+        "/generate/workflows/kind",
+        {"ref": "global:flux.json", "kind": "video"},
+        method="PUT",
+    )
     assert status == 200
     assert (body["workflow"]["type"], body["workflow"]["guessed"]) == ("video", "image")
     by_ref = {w["ref"]: w for w in get_json(workbench.base, "/generate/workflows")["workflows"]}
     assert by_ref["global:flux.json"]["set_by_hand"] is True
 
-    status, body = post_json(workbench.base, "/generate/workflows/kind",
-                             {"ref": "starter:sdxl-txt2img.json", "kind": "video"}, method="PUT")
+    status, body = post_json(
+        workbench.base,
+        "/generate/workflows/kind",
+        {"ref": "starter:sdxl-txt2img.json", "kind": "video"},
+        method="PUT",
+    )
     assert status == 400 and "starter" in body["message"]
 
 
 # ---- what a preset names that ComfyUI does not offer ------------------------
+
 
 def _info(ckpts, combo_form=False):
     """Node info for the test workflow, its checkpoint list `ckpts`, in either spelling."""
     ckpt = ["COMBO", {"options": ckpts}] if combo_form else [ckpts, {}]
     info = {node["class_type"]: {} for node in WORKFLOW.values()}
     info["CheckpointLoaderSimple"] = {"input": {"required": {"ckpt_name": ckpt}}}
-    info["KSampler"] = {"input": {"required": {
-        "seed": ["INT", {}], "sampler_name": [["euler"], {}], "scheduler": [["normal"], {}]}}}
+    info["KSampler"] = {
+        "input": {
+            "required": {
+                "seed": ["INT", {}],
+                "sampler_name": [["euler"], {}],
+                "scheduler": [["normal"], {}],
+            }
+        }
+    }
     return info
 
 
@@ -83,13 +106,25 @@ def test_a_graph_check_names_a_missing_node_and_a_file_not_in_its_list():
     found = check_graph(graph, info)
 
     assert found["missing"] == ["UpscaleX"]
-    assert found["values"] == [{"node": "4", "class_type": "CheckpointLoaderSimple",
-                                "input": "ckpt_name", "value": "x.safetensors"}]
+    assert found["values"] == [
+        {
+            "node": "4",
+            "class_type": "CheckpointLoaderSimple",
+            "input": "ckpt_name",
+            "value": "x.safetensors",
+        }
+    ]
 
 
 def test_a_graph_check_reads_the_newer_combo_spelling_and_passes_what_is_there():
-    assert check_graph(WORKFLOW, _info(["x.safetensors"], combo_form=True)) == {"missing": [], "values": []}
-    assert check_graph(WORKFLOW, _info(["y.safetensors"], combo_form=True))["values"][0]["value"] == "x.safetensors"
+    assert check_graph(WORKFLOW, _info(["x.safetensors"], combo_form=True)) == {
+        "missing": [],
+        "values": [],
+    }
+    assert (
+        check_graph(WORKFLOW, _info(["y.safetensors"], combo_form=True))["values"][0]["value"]
+        == "x.safetensors"
+    )
 
 
 def test_a_graph_check_leaves_links_numbers_and_free_inputs_alone():
@@ -118,7 +153,9 @@ def test_an_import_says_what_comfyui_lacks_and_keeps_the_file(workbench, tmp_pat
     path = tmp_path / "needs-x.json"
     path.write_text(json.dumps(WORKFLOW), encoding="utf-8")
 
-    status, data = post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
+    status, data = post_json(
+        workbench.base, "/generate/import", {"path": str(path), "scope": "project"}
+    )
 
     assert status == 200
     assert data["check"]["live"] is True and data["check"]["missing"] == []
@@ -134,7 +171,9 @@ def test_an_import_while_comfyui_is_down_is_kept_and_not_checked(workbench, tmp_
     path = tmp_path / "offline.json"
     path.write_text(json.dumps(WORKFLOW), encoding="utf-8")
 
-    status, data = post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
+    status, data = post_json(
+        workbench.base, "/generate/import", {"path": str(path), "scope": "project"}
+    )
 
     assert status == 200
     assert data["check"] == {"live": False, "missing": [], "values": []}

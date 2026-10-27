@@ -32,8 +32,8 @@ Read `docs/api.html` in a browser (after `generate-docs.sh`), or use the bundled
 ```python
 from workbench_api import get_schema_content, get_schema_path
 
-path = get_schema_path()          # .../workbench_api/openapi.yaml
-text = get_schema_content()       # the same file, as text
+path = get_schema_path()  # .../workbench_api/openapi.yaml
+text = get_schema_content()  # the same file, as text
 ```
 
 ## How it was made, and how it stays right

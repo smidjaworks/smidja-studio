@@ -348,7 +348,9 @@ def test_cli_keys_a_render_hard_on_its_grid(tmp_path, capsys):
 def test_cli_dry_run_writes_nothing_for_a_hard_method(tmp_path):
     blocky_sprite().save(tmp_path / "a.png")
 
-    assert main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o"), "-m", "halo", "--dry-run"]) == 0
+    assert (
+        main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o"), "-m", "halo", "--dry-run"]) == 0
+    )
 
     assert not (tmp_path / "o").exists()
 

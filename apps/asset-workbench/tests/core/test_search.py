@@ -41,13 +41,19 @@ def test_games_and_the_open_games_sets_come_in_that_order(bare_workbench, tmp_pa
     two_projects(bare_workbench, tmp_path)
 
     assert [(h["kind"], h["label"]) for h in search(bare_workbench.base, "forest")] == [
-        ("project", "forest"), ("frameset", "forest-walk")]
+        ("project", "forest"),
+        ("frameset", "forest-walk"),
+    ]
     # Another game is found by its name, to switch to; its sets wait until it is open.
-    assert [(h["kind"], h["label"]) for h in search(bare_workbench.base, "meadow")] == [("project", "meadow")]
+    assert [(h["kind"], h["label"]) for h in search(bare_workbench.base, "meadow")] == [
+        ("project", "meadow")
+    ]
 
 
 def test_catalog_characters_are_found_by_name(workbench):
-    _, made = post_json(workbench.base, "/catalog/characters/save", {"name": "Fox Girl", "role": "player"})
+    _, made = post_json(
+        workbench.base, "/catalog/characters/save", {"name": "Fox Girl", "role": "player"}
+    )
 
     hits = search(workbench.base, "fox")
 
@@ -57,7 +63,11 @@ def test_catalog_characters_are_found_by_name(workbench):
 
 
 def test_saved_prompts_and_library_entries_are_asked_in_their_own_query(workbench):
-    post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a red fox in the snow", "label": "snow fox"}]})
+    post_json(
+        workbench.base,
+        "/prompt-library/add",
+        {"prompts": [{"prompt": "a red fox in the snow", "label": "snow fox"}]},
+    )
     images = render(workbench, count=2)  # the fake writer answers "a sprite variation N"
     post_json(workbench.base, "/gallery/keep-all", {"ids": [i["id"] for i in images]})
     post_json(workbench.base, "/gallery/save", {})

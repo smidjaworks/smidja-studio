@@ -194,8 +194,7 @@ def _resolve_seed(graph: dict, sampler_id: str, inputs: dict) -> tuple[str, str]
     if _is_link(noise):
         return _seed_on(graph, str(noise[0]))
     raise ValueError(
-        f"could not find a seed input on sampler {sampler_id!r}; "
-        "pass --node-map seed=<id>"
+        f"could not find a seed input on sampler {sampler_id!r}; pass --node-map seed=<id>"
     )
 
 
@@ -250,8 +249,14 @@ def find_source_images(graph: dict) -> list[dict]:
         if node.get("class_type") != "LoadImage" or not isinstance(value, str):
             continue
         title = (node.get("_meta") or {}).get("title")
-        found.append({"node": node_id, "widget": "image",
-                      "label": title or f"source image {node_id}", "value": value})
+        found.append(
+            {
+                "node": node_id,
+                "widget": "image",
+                "label": title or f"source image {node_id}",
+                "value": value,
+            }
+        )
     return found
 
 
@@ -262,9 +267,7 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
     ``latent`` to a node id, which wins over detection.
     """
     overrides = overrides or {}
-    samplers = [
-        nid for nid, node in graph.items() if node.get("class_type") in SAMPLER_CLASSES
-    ]
+    samplers = [nid for nid, node in graph.items() if node.get("class_type") in SAMPLER_CLASSES]
     if not samplers:
         raise ValueError("no sampler node (KSampler and friends) found in the workflow")
 
@@ -288,7 +291,9 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
                 "pass --node-map positive=<id>"
             )
         positive, positive_widget = found
-    negative = overrides.get("negative") or _trace_text(graph, _conditioning(graph, inputs, "negative"))
+    negative = overrides.get("negative") or _trace_text(
+        graph, _conditioning(graph, inputs, "negative")
+    )
     if negative == positive:
         # A negative made by zeroing the positive (ConditioningZeroOut) has no text of its own.
         negative = None
@@ -342,8 +347,14 @@ def _sampler_field(name: str, value, spec) -> dict | None:
             kind = _KIND_BY_TYPE.get(type_decl, _scalar_kind(value))
     else:
         kind = _scalar_kind(value)
-    return {"node": None, "widget": name, "label": name, "kind": kind,
-            "options": options, "value": value}
+    return {
+        "node": None,
+        "widget": name,
+        "label": name,
+        "kind": kind,
+        "options": options,
+        "value": value,
+    }
 
 
 def knob_nodes(graph: dict, node_map: NodeMap) -> list[str]:
@@ -363,9 +374,7 @@ def knob_node(graph: dict, node_map: NodeMap, widget: str) -> str:
     return node_map.sampler
 
 
-def param_fields(
-    graph: dict, node_map: NodeMap, object_info: dict | None = None
-) -> list[dict]:
+def param_fields(graph: dict, node_map: NodeMap, object_info: dict | None = None) -> list[dict]:
     """The overridable fields of a workflow: the sampler's knobs and the negative.
 
     Each field is ``{node, widget, label, kind, options, value}``, where ``kind``
@@ -393,9 +402,16 @@ def param_fields(
     if node_map.negative is not None:
         text = graph.get(node_map.negative, {}).get("inputs", {}).get("text")
         if isinstance(text, str):
-            fields.append({"node": node_map.negative, "widget": "text",
-                           "label": "negative", "kind": "text",
-                           "options": None, "value": text})
+            fields.append(
+                {
+                    "node": node_map.negative,
+                    "widget": "text",
+                    "label": "negative",
+                    "kind": "text",
+                    "options": None,
+                    "value": text,
+                }
+            )
     return fields
 
 

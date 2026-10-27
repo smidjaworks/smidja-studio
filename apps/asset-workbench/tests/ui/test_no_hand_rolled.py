@@ -18,75 +18,126 @@ PATTERNS = {
     "a segmented control (Segmented)": (r'class="fseg', set()),
     "a dialog scrim (Dialog)": (r'class="(dialog|cmp)-scrim', {"app:ui/dialog.js"}),
     "a native select (SelectBox)": (r"<select\b", set()),
-    "a range input (Slider)": (r'type="range"', {
-        "sprite:components.js",  # Slider itself
-        "app:stages/gallery_compare.js",  # the compare split, not a value
-    }),
-    "a keydown listener (useKeys)": (r'addEventListener\("keydown"', {"app:lib/keys.js", "sprite:keys.js"}),
-    "an inline svg (ui/icons.js)": (r"<svg\b", {
-        "app:ui/icons.js",
-        "sprite:icons.js",
-        "sprite:components.js",  # HeightBars, a chart
-        "app:shared/track_player.js",  # a track's waveform, a chart
-        "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
-        "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
-        "app:panels/board_canvas.js",  # the relations drawn between the board's things
-    }),
+    "a range input (Slider)": (
+        r'type="range"',
+        {
+            "sprite:components.js",  # Slider itself
+            "app:stages/gallery_compare.js",  # the compare split, not a value
+        },
+    ),
+    "a keydown listener (useKeys)": (
+        r'addEventListener\("keydown"',
+        {"app:lib/keys.js", "sprite:keys.js"},
+    ),
+    "an inline svg (ui/icons.js)": (
+        r"<svg\b",
+        {
+            "app:ui/icons.js",
+            "sprite:icons.js",
+            "sprite:components.js",  # HeightBars, a chart
+            "app:shared/track_player.js",  # a track's waveform, a chart
+            "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
+            "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
+            "app:panels/board_canvas.js",  # the relations drawn between the board's things
+        },
+    ),
     # a fold's ▾ ▴ ▸, a menu's ⋯, a drag handle's ⋮, a close's ✕, a mark's ⌖ ◆ outside a comment;
     # ×, …, → and › stay text (sizes, counts, waiting, a path through menus)
     "a text glyph for an icon (ui/icons.js)": (r"(?m)^(?!\s*(//|\*)).*[▾▴▸⋯⋮✕✖⌖◆▭⬚]", set()),
     "an icon at a size off the scale (ICON: xs sm md lg xl)": (
-        r"<\$\{(Icon\w*|PipelineIcon|StarButton|action\.icon|tool\.Icon|t\.Icon)\}[^>]*size=\$\{(9|1\d)\}", set()),
-    "a catalog field (fields.js Field)": (r'class="knob cat-field"', {
-        "app:stages/catalog/fields.js",
-        "app:shared/assign_dialog.js",  # shared/ sits below stages/catalog/ in the layers
-    }),
-    "a set tag with its clear (TagChip)": (r'class="tag-chip live"', {
-        "app:ui/chip.js",
-        "app:ui/components.js",  # QueryInput's chips, copied to sprite-workbench with it
-        "sprite:controls.js",
-    }),
+        r"<\$\{(Icon\w*|PipelineIcon|StarButton|action\.icon|tool\.Icon|t\.Icon)\}[^>]*size=\$\{(9|1\d)\}",
+        set(),
+    ),
+    "a catalog field (fields.js Field)": (
+        r'class="knob cat-field"',
+        {
+            "app:stages/catalog/fields.js",
+            "app:shared/assign_dialog.js",  # shared/ sits below stages/catalog/ in the layers
+        },
+    ),
+    "a set tag with its clear (TagChip)": (
+        r'class="tag-chip live"',
+        {
+            "app:ui/chip.js",
+            "app:ui/components.js",  # QueryInput's chips, copied to sprite-workbench with it
+            "sprite:controls.js",
+        },
+    ),
     "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/marks.js"}),
-    "a viewer scrim (ViewerShell)": (r'class="lbx-scrim', {
-        "app:shared/viewer_shell.js",
-        "app:shared/lightbox.js",  # "these images are no longer in memory", no viewer to frame
-    }),
+    "a viewer scrim (ViewerShell)": (
+        r'class="lbx-scrim',
+        {
+            "app:shared/viewer_shell.js",
+            "app:shared/lightbox.js",  # "these images are no longer in memory", no viewer to frame
+        },
+    ),
     # board 3 of the UI consistency canvas (2026-10-26): every empty and loading look is ui/empty.js's
     "an empty state, slot or no-match of its own (ui/empty.js)": (
         r'class="[^"]*(empty|empty-state|empty-inline|empty-slot|empty-glyph|no-match|placeholder|cat-empty|rail-empty|log-empty'
-        r'|bd-empty|lv-empty|hist-empty|anim-empty|pick-detail-empty)', {
+        r"|bd-empty|lv-empty|hist-empty|anim-empty|pick-detail-empty)",
+        {
             "app:ui/empty.js",
             "sprite:empty.js",
             "app:shared/pickdetail.js",  # the pane's own `empty` state around an EmptySlot
             "sprite:stages/pick_tray.js",  # the loop's box before any pick sits inside a button: a span, not a div
-        }),
+        },
+    ),
     "an empty sentence as a hint line (EmptyState inline)": (
-        r'<(p|div|span) class="[^"]*hint[^"]*">\s*(No |Nothing |nothing |None |no \w+ yet)', {
+        r'<(p|div|span) class="[^"]*hint[^"]*">\s*(No |Nothing |nothing |None |no \w+ yet)',
+        {
             "app:panels/board_kinds.js",  # a colours thing with none: its value, not a section
-        }),
+        },
+    ),
     "an empty sentence of its own (EmptyState: a title, then the line)": (
-        r'["`>](No|Nothing) [a-z ]{0,30}yet[:.]', set()),
-    "a loading line (Loading)": (r'<(div|p|span)[^>]*>\s*(loading|reading|measuring|looking)[^<]*…\s*</', set()),
+        r'["`>](No|Nothing) [a-z ]{0,30}yet[:.]',
+        set(),
+    ),
+    "a loading line (Loading)": (
+        r"<(div|p|span)[^>]*>\s*(loading|reading|measuring|looking)[^<]*…\s*</",
+        set(),
+    ),
     "a page head (PageHead)": (r'class="(cat-toolbar|plib-head|pdetail-head)', set()),
     "a side drawer (Drawer)": (r'class="(lib-drawer|plib)"', set()),
-    "a facts list (Facts)": (r'<dl', {"app:ui/facts.js", "app:stages/pipeline.js"}),  # pipeline: its shape card
-    "a pick tile (ImageTile pick, pick mini)": (r'class=\$?\{?"(ptile-pick|ptile-mini|copy-tile|mc-thumb|char-ref)', {"app:shared/imagetile.js"}),
-    "a thumbnail drawn as a bare <img> (Thumb)": (r'<img\b[^>]*src=\$\{api\.(generate|library|games|projects)\.(thumbUrl|libraryThumb|previewUrl)\(', set()),
-    "a remove asked with ConfirmDialog (RemoveDialog)": (r'<\$\{ConfirmDialog\}\s+title=\$?\{?[`"]remove', set()),
-    "a format helper of its own (lib/format.js)": (r"\bfunction (pad|plural|folderName|clamp|playText)\b|\bconst (pad|plural|folderName|clamp|playText) = ", {
-        "app:lib/format.js",
-        "sprite:format.js",
-        # the controls keep their own clamp: they are copied to sprite-workbench, whose format.js has none
-        "app:ui/components.js",
-        "sprite:controls.js",
-    }),
+    "a facts list (Facts)": (
+        r"<dl",
+        {"app:ui/facts.js", "app:stages/pipeline.js"},
+    ),  # pipeline: its shape card
+    "a pick tile (ImageTile pick, pick mini)": (
+        r'class=\$?\{?"(ptile-pick|ptile-mini|copy-tile|mc-thumb|char-ref)',
+        {"app:shared/imagetile.js"},
+    ),
+    "a thumbnail drawn as a bare <img> (Thumb)": (
+        r"<img\b[^>]*src=\$\{api\.(generate|library|games|projects)\.(thumbUrl|libraryThumb|previewUrl)\(",
+        set(),
+    ),
+    "a remove asked with ConfirmDialog (RemoveDialog)": (
+        r'<\$\{ConfirmDialog\}\s+title=\$?\{?[`"]remove',
+        set(),
+    ),
+    "a format helper of its own (lib/format.js)": (
+        r"\bfunction (pad|plural|folderName|clamp|playText)\b|\bconst (pad|plural|folderName|clamp|playText) = ",
+        {
+            "app:lib/format.js",
+            "sprite:format.js",
+            # the controls keep their own clamp: they are copied to sprite-workbench, whose format.js has none
+            "app:ui/components.js",
+            "sprite:controls.js",
+        },
+    ),
     "a plural of its own (plural)": (
-        r'\$\{([^{}`]+?)\} \$\{\1 === 1 \? "(\w+)" : "\2s"\}|\$\{([^{}`]+?)\} \w+\$\{\3 === 1 \? "" : "s"\}', set()),
-    "a path's last part split by hand (folderName)": (r"\.split\(/\[\\\\/\]/\)", {"app:lib/format.js", "sprite:format.js"}),
+        r'\$\{([^{}`]+?)\} \$\{\1 === 1 \? "(\w+)" : "\2s"\}|\$\{([^{}`]+?)\} \w+\$\{\3 === 1 \? "" : "s"\}',
+        set(),
+    ),
+    "a path's last part split by hand (folderName)": (
+        r"\.split\(/\[\\\\/\]/\)",
+        {"app:lib/format.js", "sprite:format.js"},
+    ),
     "a remove asked with ConfirmDialog, its action named (RemoveDialog)": (
-        r'<\$\{ConfirmDialog\}[^>]*action=\$\{[^}]*"remove', {
+        r'<\$\{ConfirmDialog\}[^>]*action=\$\{[^}]*"remove',
+        {
             "app:stages/build/build.js",  # animate's "remove … from the sheet?": left for the UI pass
-        }),
+        },
+    ),
 }
 
 
@@ -103,13 +154,19 @@ def test_no_control_is_hand_rolled_where_a_shared_one_exists():
     files = list(sources())
     for what, (pattern, allowed) in PATTERNS.items():
         matcher = re.compile(pattern)
-        found += [f"{name}: {what}" for name, text in files if name not in allowed and matcher.search(text)]
+        found += [
+            f"{name}: {what}"
+            for name, text in files
+            if name not in allowed and matcher.search(text)
+        ]
     assert not found, "hand-rolled, use the shared piece instead:\n" + "\n".join(found)
 
 
 def test_every_allowed_file_still_exists():
     names = {name for name, _ in sources()}
-    stale = sorted(name for _, allowed in PATTERNS.values() for name in allowed if name not in names)
+    stale = sorted(
+        name for _, allowed in PATTERNS.values() for name in allowed if name not in names
+    )
     assert not stale, f"allowlist names files that are gone: {stale}"
 
 
@@ -119,8 +176,13 @@ EXPORTS = re.compile(r"^export function ([A-Z]\w*)", re.M)
 
 def test_sprite_components_re_exports_every_general_control():
     controls = set(EXPORTS.findall((SPRITE / "controls.js").read_text(encoding="utf-8")))
-    block = re.search(r'export \{([^}]*)\} from "\./controls\.js"', (SPRITE / "components.js").read_text(encoding="utf-8"))
+    block = re.search(
+        r'export \{([^}]*)\} from "\./controls\.js"',
+        (SPRITE / "components.js").read_text(encoding="utf-8"),
+    )
     assert block, "components.js no longer re-exports controls.js"
     shared = {name.strip() for name in block.group(1).split(",") if name.strip()}
     missing = sorted(controls - shared)
-    assert not missing, f"sprite-workbench's components.js does not re-export {missing} from controls.js"
+    assert not missing, (
+        f"sprite-workbench's components.js does not re-export {missing} from controls.js"
+    )

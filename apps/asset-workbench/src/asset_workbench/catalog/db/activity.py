@@ -21,7 +21,9 @@ class ActivityEvent(SQLModel, table=True):
     )
 
     # Newest is highest: two events stamped in the same second keep their order.
-    id: int | None = Field(default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True))
+    id: int | None = Field(
+        default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True)
+    )
     project: str = Field(sa_column=Column(VARCHAR(1000), nullable=False))
     at: str = Field(sa_column=Column(VARCHAR(40), nullable=False))
     kind: str = Field(sa_column=Column(VARCHAR(40), nullable=False))

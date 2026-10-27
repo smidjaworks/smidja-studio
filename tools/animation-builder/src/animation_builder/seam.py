@@ -46,9 +46,7 @@ def difference(a: Image.Image, b: Image.Image) -> float:
     return sum(stat.mean) / (3 * 255)
 
 
-def loop_seam(
-    frames: Sequence[Image.Image], sources: Sequence[int] | None = None
-) -> dict | None:
+def loop_seam(frames: Sequence[Image.Image], sources: Sequence[int] | None = None) -> dict | None:
     """The seam between the last played frame and the first, measured.
 
     ``frames`` are the frames in played order (repeats and all); ``sources``

@@ -38,7 +38,10 @@ def test_a_project_from_before_tabs_opens_on_one_tab_holding_its_files(workbench
     assert tabs["active"] == "1"
     assert tabs["tabs"] == [{"id": "1", "pipeline": "flux.json", "prompts": 1}]
     # The first tab's files are where they always were.
-    assert json.loads((state_dir(workbench.project) / "pipeline.json").read_text())["pipeline"] == "flux.json"
+    assert (
+        json.loads((state_dir(workbench.project) / "pipeline.json").read_text())["pipeline"]
+        == "flux.json"
+    )
 
 
 def test_a_new_blank_tab_has_its_own_pipeline_and_prompts(workbench):
@@ -74,8 +77,11 @@ def test_prompts_copied_to_another_tab_go_after_its_own(workbench):
     _new(workbench, start="blank", prompts=[{"prompt": "a hare"}])
     put_json(workbench.base, "/generate/tabs/active", {"id": "1"})
 
-    status, tabs = post_json(workbench.base, "/generate/tabs/2/prompts",
-                             {"prompts": [{"prompt": "a deer"}, {"prompt": "a fox"}]})
+    status, tabs = post_json(
+        workbench.base,
+        "/generate/tabs/2/prompts",
+        {"prompts": [{"prompt": "a deer"}, {"prompt": "a fox"}]},
+    )
 
     assert status == 200
     assert tabs["active"] == "1"

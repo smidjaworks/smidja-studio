@@ -16,9 +16,15 @@ def _ready(workbench):
 
 def _body(**change):
     return {
-        "label": "V1", "slot": 0,
+        "label": "V1",
+        "slot": 0,
         "form": {"target": "a red cloak", "per": 1},
-        "settings": {"prompt": "a fox girl in a blue cloak", "target": "a red cloak", "per": 1, "seed": 5},
+        "settings": {
+            "prompt": "a fox girl in a blue cloak",
+            "target": "a red cloak",
+            "per": 1,
+            "seed": 5,
+        },
         **change,
     }
 

@@ -65,7 +65,11 @@ def test_held_images_carry_the_workflows_own_values_when_nothing_is_overridden(t
 
 def test_held_images_carry_the_overrides_the_batch_was_rendered_with(tmp_path):
     stage = GenerateStage(tmp_path / "project")
-    _queue(stage, tmp_path, overrides={"3": {"steps": 33, "sampler_name": "dpmpp_2m"}, "7": {"text": "blurry"}})
+    _queue(
+        stage,
+        tmp_path,
+        overrides={"3": {"steps": 33, "sampler_name": "dpmpp_2m"}, "7": {"text": "blurry"}},
+    )
 
     params = stage.images[0]["params"]
     assert params["steps"] == 33
@@ -78,7 +82,9 @@ def test_held_images_are_written_to_an_index_with_project_relative_paths(tmp_pat
     stage = GenerateStage(tmp_path / "project")
     _queue(stage, tmp_path)
 
-    indexed = json.loads((tmp_path / "project" / ".asset-workbench" / "images.json").read_text(encoding="utf-8"))
+    indexed = json.loads(
+        (tmp_path / "project" / ".asset-workbench" / "images.json").read_text(encoding="utf-8")
+    )
     assert len(indexed) == 1
     assert indexed[0]["id"] == stage.images[0]["id"]
     assert indexed[0]["params"]["steps"] == 20
@@ -227,8 +233,12 @@ def test_a_render_that_fails_outright_forgets_the_previous_runs_failures(tmp_pat
             FakeComfyClient(),
             workflow_path=tmp_path / "missing.json",
             prompts=["a fox"],
-            size=None, seed=0, seed_strategy="increment", seed_scope="image",
-            images_per_prompt=1, node_map_overrides=None,
+            size=None,
+            seed=0,
+            seed_strategy="increment",
+            seed_scope="image",
+            images_per_prompt=1,
+            node_map_overrides=None,
         )
 
     assert stage.payload()["last_run"] is None

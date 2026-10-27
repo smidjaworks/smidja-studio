@@ -69,9 +69,7 @@ def pack(
             margin=margin,
         )
     else:
-        layout = shelf_layout(
-            sprites, max_width=max_width, padding=padding, margin=margin
-        )
+        layout = shelf_layout(sprites, max_width=max_width, padding=padding, margin=margin)
 
     if pot or square:
         layout = expand(layout, pot=pot, square=square)
@@ -113,7 +111,9 @@ def snap_sources(
             return [_trimmed(s) for s in sources], None
         return sources, None
     size = None if pixel_size == "auto" else (int(pixel_size) if pixel_size else 1)
-    frames, info = snap_frames([s.image for s in sources], size=size, colors=colors, keep_size=keep_size)
+    frames, info = snap_frames(
+        [s.image for s in sources], size=size, colors=colors, keep_size=keep_size
+    )
     snapped = [
         Source(path=s.path, image=frame, source_size=frame.size, offset=(0, 0))
         for s, frame in zip(sources, frames)

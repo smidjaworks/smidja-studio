@@ -50,7 +50,10 @@ class _Overwriting:
         return self._flow.pick(workbench, indices, overwrite=True)
 
     def edit(
-        self, workbench: Workbench, frames: dict | None, size: dict | None = None,
+        self,
+        workbench: Workbench,
+        frames: dict | None,
+        size: dict | None = None,
         anchors: dict | None = None,
     ) -> dict:
         return self._flow.edit(workbench, frames, size, anchors, overwrite=True)
@@ -59,7 +62,9 @@ class _Overwriting:
         return self._flow.pack(workbench, knobs, overwrite=True)
 
     # Storing or removing an animation edits the sheet's atlas, which is always allowed.
-    def animate(self, workbench: Workbench, name: str, knobs: dict, *, previous: str | None = None) -> dict:
+    def animate(
+        self, workbench: Workbench, name: str, knobs: dict, *, previous: str | None = None
+    ) -> dict:
         return self._flow.animate(workbench, name, knobs, previous=previous)
 
     def remove_animation(self, workbench: Workbench, name: str) -> dict:
@@ -172,16 +177,26 @@ class BuildFlow(SaveFlow):
         yet. A home with no catalog file yet has no slots to point."""
         field = "sheet_ref" if entry["kind"] == "sheet" else "anim_ref"
         folder = str(self._registry.active().folder)
-        self._in_catalog(lambda repo: repo.fill_files(lambda path: same_path(path, folder), set_name, field, entry["id"], anim_name))
+        self._in_catalog(
+            lambda repo: repo.fill_files(
+                lambda path: same_path(path, folder), set_name, field, entry["id"], anim_name
+            )
+        )
 
     def _record_animation(self, workbench: Workbench, name: str, previous: str | None) -> None:
         """An animation stored on the sheet: the set's slots of the anim type it is named after
         (or that named it before a rename) now name it, beside the sheet's library entry."""
         sheet = self._library_sheet(workbench)
-        sheet_id = self._gallery.id_of(sheet.resolve()) if sheet is not None and sheet.is_file() else None
+        sheet_id = (
+            self._gallery.id_of(sheet.resolve()) if sheet is not None and sheet.is_file() else None
+        )
         folder = str(self._registry.active().folder)
         set_name = self._provenance(workbench, "animate")["set"]
-        self._in_catalog(lambda repo: repo.name_animation(lambda path: same_path(path, folder), set_name, sheet_id, name, previous))
+        self._in_catalog(
+            lambda repo: repo.name_animation(
+                lambda path: same_path(path, folder), set_name, sheet_id, name, previous
+            )
+        )
 
     def _in_catalog(self, change) -> None:
         """``change(repository)`` in a catalog write, when there is a catalog to write."""
@@ -200,12 +215,16 @@ class BuildFlow(SaveFlow):
         done = [STEP_WORDS[s] for s in provenance["steps"] if s in STEP_WORDS]
         child = lineage.node(
             lineage.ref("library", None, entry["id"]),
-            file=entry["file"], label=entry.get("label"), prompt=entry.get("prompt"), media=entry["kind"],
+            file=entry["file"],
+            label=entry.get("label"),
+            prompt=entry.get("prompt"),
+            media=entry["kind"],
         )
         role = "packed from" if entry["kind"] == "sheet" else "animated from"
         try:
             return lineage.default(studio.folder).record(
-                child, [{**studio.set_node(provenance["set"]), "role": role, "count": entry.get("count")}],
+                child,
+                [{**studio.set_node(provenance["set"]), "role": role, "count": entry.get("count")}],
                 op="pack" if entry["kind"] == "sheet" else "animate",
                 detail=", ".join(done) or None,
             )
@@ -216,9 +235,7 @@ class BuildFlow(SaveFlow):
     def _provenance(workbench: Workbench, stage: str) -> dict:
         """How this output was made: its set, the renders behind it, the steps."""
         try:
-            held = json.loads(
-                (workbench.folder / frameset.MANIFEST).read_text(encoding="utf-8")
-            )
+            held = json.loads((workbench.folder / frameset.MANIFEST).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             held = {}
         steps = ["render", "build"]
@@ -229,10 +246,7 @@ class BuildFlow(SaveFlow):
         return {
             "set": held.get("name", workbench.folder.name),
             "frames": [
-                {
-                    key: frame.get(key)
-                    for key in ("render_id", "seed", "prompt", "tags")
-                }
+                {key: frame.get(key) for key in ("render_id", "seed", "prompt", "tags")}
                 for frame in held.get("frames", [])
             ],
             "steps": steps,

@@ -76,12 +76,23 @@ def test_a_level_is_made_opened_and_given_a_sprite_and_a_marker(workbench, page)
 
 def test_a_tile_layer_is_painted_from_the_areas_tileset_filled_and_undone(workbench, page):
     built(workbench)
-    sheet = next(e for e in get_json(workbench.base, "/library.json")["entries"] if e["kind"] == "sheet")
-    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32})
+    sheet = next(
+        e for e in get_json(workbench.base, "/library.json")["entries"] if e["kind"] == "sheet"
+    )
+    _, made = post_json(
+        workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32}
+    )
     area_id = made["area_id"]
-    post_json(workbench.base, "/catalog/backgrounds/save", {
-        "area_id": area_id, "name": "cave tiles", "type": "tileset", "source": {"kind": "library", "ref": sheet["id"]},
-    })
+    post_json(
+        workbench.base,
+        "/catalog/backgrounds/save",
+        {
+            "area_id": area_id,
+            "name": "cave tiles",
+            "type": "tileset",
+            "source": {"kind": "library", "ref": sheet["id"]},
+        },
+    )
     page.goto(workbench.base + f"/#/levels?level={area_id}")
 
     add(page, "tile layer")
@@ -115,14 +126,20 @@ def test_a_tile_layer_is_painted_from_the_areas_tileset_filled_and_undone(workbe
     assert len(saved_level(workbench, area_id)["tiles"][0]["cells"]) == len(painted["cells"])
 
 
-def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(workbench, page, tmp_path):
+def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(
+    workbench, page, tmp_path
+):
     built(workbench)
     game = tmp_path / "fox-quest"
     game.mkdir()
     (game / "project.godot").write_text("config_version=5\n", encoding="utf-8")
     _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave"})
     area_id = made["area_id"]
-    post_json(workbench.base, "/levels/save", {"area_id": area_id, "markers": [{"name": "spawn", "x": 32, "y": 288}]})
+    post_json(
+        workbench.base,
+        "/levels/save",
+        {"area_id": area_id, "markers": [{"name": "spawn", "x": 32, "y": 288}]},
+    )
     page.goto(workbench.base + f"/#/levels?level={area_id}")
 
     page.get_by_role("button", name="export to Godot").click()
@@ -134,7 +151,9 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(workb
     expect(rows.first).to_contain_text("new")
     dialog.get_by_role("button", name="export 1 file").click()
     expect(dialog).to_be_hidden()
-    assert 'name="Spawn" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(encoding="utf-8")
+    assert 'name="Spawn" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(
+        encoding="utf-8"
+    )
 
     # The live link writes each save straight into the game.
     page.get_by_role("button", name="export to Godot").click()
@@ -144,17 +163,35 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(workb
     add(page, "marker")
     expect(page.locator(".lv-saved")).to_have_text("saved")
     page.wait_for_timeout(800)
-    assert 'name="Exit" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(encoding="utf-8")
+    assert 'name="Exit" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(
+        encoding="utf-8"
+    )
 
 
-def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_found(workbench, page):
+def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_found(
+    workbench, page
+):
     built(workbench)
-    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave", "w": 960, "h": 320, "tile": 32})
+    _, made = post_json(
+        workbench.base, "/levels/new", {"name": "Moss Cave", "w": 960, "h": 320, "tile": 32}
+    )
     area_id = made["area_id"]
-    post_json(workbench.base, "/levels/save", {
-        "area_id": area_id, "markers": [{"name": "spawn", "x": 100, "y": 64}],
-        "tiles": [{"name": "ground", "collision": "solid", "cells": [[x, 8, 0, 0] for x in range(30)], "solid": [[0, 0]]}],
-    })
+    post_json(
+        workbench.base,
+        "/levels/save",
+        {
+            "area_id": area_id,
+            "markers": [{"name": "spawn", "x": 100, "y": 64}],
+            "tiles": [
+                {
+                    "name": "ground",
+                    "collision": "solid",
+                    "cells": [[x, 8, 0, 0] for x in range(30)],
+                    "solid": [[0, 0]],
+                }
+            ],
+        },
+    )
     page.goto(workbench.base + f"/#/levels?level={area_id}")
     page.get_by_role("group", name="mode").get_by_role("button", name="▶ play").click()
     status = page.locator(".lv-inspect [role=status]")
@@ -173,17 +210,30 @@ def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_f
     assert x > 140
 
     page.keyboard.press("Escape")
-    expect(page.get_by_role("group", name="mode").get_by_role("button", name="edit")).to_have_attribute("aria-pressed", "true")
+    expect(
+        page.get_by_role("group", name="mode").get_by_role("button", name="edit")
+    ).to_have_attribute("aria-pressed", "true")
     # Playing changed nothing.
-    assert get_json(workbench.base, f"/levels/level.json?area={area_id}")["level"]["markers"][0]["x"] == 100
+    assert (
+        get_json(workbench.base, f"/levels/level.json?area={area_id}")["level"]["markers"][0]["x"]
+        == 100
+    )
 
 
 def test_budget_mode_weighs_what_the_level_loads_and_keeps_its_budget(workbench, page):
     goblin, _ = built(workbench)
-    slot = next(a for a in get_json(workbench.base, "/catalog.json")["animations"] if a["character_id"] == goblin and a["sheet_ref"])
+    slot = next(
+        a
+        for a in get_json(workbench.base, "/catalog.json")["animations"]
+        if a["character_id"] == goblin and a["sheet_ref"]
+    )
     _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave"})
     area_id = made["area_id"]
-    post_json(workbench.base, "/levels/save", {"area_id": area_id, "sprites": [{"animation_id": slot["id"], "x": 100, "y": 300}]})
+    post_json(
+        workbench.base,
+        "/levels/save",
+        {"area_id": area_id, "sprites": [{"animation_id": slot["id"], "x": 100, "y": 300}]},
+    )
     page.goto(workbench.base + f"/#/levels?level={area_id}")
     page.get_by_role("group", name="mode").get_by_role("button", name="budget").click()
 
@@ -219,11 +269,17 @@ def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(wo
             return out.getvalue()
 
     workbench.fakes.comfy = Gradient
-    (workbench.home.parent / "workflows" / "qwen-layered.json").write_text(json.dumps(LAYERED), encoding="utf-8")
+    (workbench.home.parent / "workflows" / "qwen-layered.json").write_text(
+        json.dumps(LAYERED), encoding="utf-8"
+    )
     render(workbench, count=1)
     _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave"})
     area_id = made["area_id"]
-    post_json(workbench.base, "/catalog/backgrounds/save", {"area_id": area_id, "name": "far hills", "type": "parallax"})
+    post_json(
+        workbench.base,
+        "/catalog/backgrounds/save",
+        {"area_id": area_id, "name": "far hills", "type": "parallax"},
+    )
     page.goto(workbench.base + f"/#/levels?level={area_id}")
 
     page.locator(".lv-list-foot").get_by_role("button", name="more for the layers").click()
@@ -237,7 +293,11 @@ def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(wo
     expect(dialog.get_by_role("list", name="split layers").locator("li")).to_have_count(3)
     dialog.get_by_role("button", name="place 2 layers").click()
     expect(dialog).to_be_hidden()
-    backgrounds = {b["name"]: b for b in get_json(workbench.base, "/catalog.json")["backgrounds"] if b["area_id"] == area_id}
+    backgrounds = {
+        b["name"]: b
+        for b in get_json(workbench.base, "/catalog.json")["backgrounds"]
+        if b["area_id"] == area_id
+    }
     assert set(backgrounds) == {"far hills", "split layer 2"}
     assert all(b["source"]["kind"] == "library" for b in backgrounds.values())
     expect(page.locator(".lv-side .lv-row", has_text="split layer 2")).to_be_visible()
@@ -249,15 +309,23 @@ def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(wo
     seam.get_by_role("button", name="mend the seam").click()
     expect(seam).to_contain_text("The edges meet")
     expect(page.locator(".lv-inspect").get_by_label("repeat across")).to_be_checked()
-    after = next(b for b in get_json(workbench.base, "/catalog.json")["backgrounds"] if b["name"] == "far hills")
+    after = next(
+        b
+        for b in get_json(workbench.base, "/catalog.json")["backgrounds"]
+        if b["name"] == "far hills"
+    )
     assert after["source"]["ref"] != backgrounds["far hills"]["source"]["ref"]
 
 
-def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on_the_prop(workbench, page):
+def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on_the_prop(
+    workbench, page
+):
     from conftest import render
 
     render(workbench, count=1)
-    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32})
+    _, made = post_json(
+        workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32}
+    )
     area_id = made["area_id"]
     page.goto(workbench.base + f"/#/levels?level={area_id}")
     expect(page.locator(".lv-empty")).to_be_visible()
@@ -269,7 +337,9 @@ def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on
     expect(menu).to_contain_text("add here · 200, 100")
     menu.get_by_role("menuitem", name="marker").click()
     expect(page.locator(".lv-marker")).to_have_text("spawn")
-    expect(page.get_by_role("group", name="show").get_by_role("button", name="markers 1")).to_have_attribute("aria-pressed", "true")
+    expect(
+        page.get_by_role("group", name="show").get_by_role("button", name="markers 1")
+    ).to_have_attribute("aria-pressed", "true")
 
     # A prop: a render chosen in the picker, kept in the library and stood where the menu opened.
     page.mouse.click(stage["x"] + 300, stage["y"] + 280, button="right")
@@ -286,7 +356,9 @@ def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on
     assert [m["x"] for m in level["markers"]] == [200] and level["markers"][0]["y"] == 100
     prop = level["props"][0]
     assert (prop["x"], prop["y"]) == (300, 280) and prop["front"] is False
-    assert prop["picture"] in {e["id"] for e in get_json(workbench.base, "/library.json")["entries"]}
+    assert prop["picture"] in {
+        e["id"] for e in get_json(workbench.base, "/library.json")["entries"]
+    }
 
     # Its own menu: in front of the characters, then a copy with ctrl+d.
     box = page.locator(".lv-prop").bounding_box()

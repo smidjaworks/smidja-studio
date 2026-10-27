@@ -99,10 +99,7 @@ def sharpness(image: Image.Image) -> float:
 def histogram(image: Image.Image) -> np.ndarray:
     """A 3 x HIST_BINS colour histogram, each channel summing to 1."""
     pixels = np.asarray(image.convert("RGB"), dtype=np.uint8)
-    channels = [
-        np.histogram(pixels[:, :, c], bins=HIST_BINS, range=(0, 256))[0]
-        for c in range(3)
-    ]
+    channels = [np.histogram(pixels[:, :, c], bins=HIST_BINS, range=(0, 256))[0] for c in range(3)]
     counts = np.asarray(channels, dtype=np.float64)
     total = max(1, pixels.shape[0] * pixels.shape[1])
     return counts / total

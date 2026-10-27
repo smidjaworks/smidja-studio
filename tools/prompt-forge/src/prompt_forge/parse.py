@@ -122,7 +122,10 @@ def _partial_fields(fragment: str) -> dict:
             found[key] = json.loads(f'"{value}"')
         except ValueError:
             found[key] = value  # cut inside an escape; show it raw until it completes
-    partial = {"label": found.get("label", ""), "prompt": found.get("prompt") or found.get("caption", "")}
+    partial = {
+        "label": found.get("label", ""),
+        "prompt": found.get("prompt") or found.get("caption", ""),
+    }
     if "lyrics" in found:
         partial["lyrics"] = found["lyrics"]
     return partial
@@ -229,7 +232,9 @@ def _from_blocks(text: str) -> list[Variation]:
             # A pair's own label ("Variant A — acoustic take") is the line above "Caption".
             label = _line_above(text, text.rfind(label, 0, match.start()))
         index = len(variations)
-        variations.append(Variation(index=index, label=label or f"Variation {index + 1}", prompt=body))
+        variations.append(
+            Variation(index=index, label=label or f"Variation {index + 1}", prompt=body)
+        )
     return variations
 
 

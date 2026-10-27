@@ -58,24 +58,45 @@ def build_parser() -> argparse.ArgumentParser:
         "-o", "--output", type=Path, help="output sheet (default: sheets/<folder>-contact.png)"
     )
     parser.add_argument(
-        "-c", "--columns", type=int, default=DEFAULT_COLUMNS,
+        "-c",
+        "--columns",
+        type=int,
+        default=DEFAULT_COLUMNS,
         help=f"images per row (default: {DEFAULT_COLUMNS})",
     )
     parser.add_argument(
-        "--tile", type=int, default=DEFAULT_TILE, help=f"tile size in pixels (default: {DEFAULT_TILE})"
+        "--tile",
+        type=int,
+        default=DEFAULT_TILE,
+        help=f"tile size in pixels (default: {DEFAULT_TILE})",
     )
     parser.add_argument(
-        "--caption", choices=CAPTIONS, default="auto", help="what to write under each image (default: auto)"
+        "--caption",
+        choices=CAPTIONS,
+        default="auto",
+        help="what to write under each image (default: auto)",
     )
-    parser.add_argument("--manifest", type=Path, help="where the prompts and seeds are, if not beside the images")
     parser.add_argument(
-        "--sort", choices=SORTS, default="natural",
+        "--manifest", type=Path, help="where the prompts and seeds are, if not beside the images"
+    )
+    parser.add_argument(
+        "--sort",
+        choices=SORTS,
+        default="natural",
         help="image order: natural (img_9 before img_10), name, mtime, none",
     )
-    parser.add_argument("--recursive", action="store_true", help="also lay out images in subfolders")
-    parser.add_argument("--dry-run", action="store_true", help="report the sheet it would make without writing anything")
+    parser.add_argument(
+        "--recursive", action="store_true", help="also lay out images in subfolders"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report the sheet it would make without writing anything",
+    )
     parser.add_argument("--force", action="store_true", help="overwrite an existing sheet")
-    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress and the summary")
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress and the summary"
+    )
     return parser
 
 
@@ -109,9 +130,15 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         manifest = write_contact_sheet(
-            args.input, output,
-            columns=args.columns, tile=args.tile, caption=args.caption, manifest=args.manifest,
-            recursive=args.recursive, sort=args.sort, dry_run=args.dry_run,
+            args.input,
+            output,
+            columns=args.columns,
+            tile=args.tile,
+            caption=args.caption,
+            manifest=args.manifest,
+            recursive=args.recursive,
+            sort=args.sort,
+            dry_run=args.dry_run,
             on_progress=_make_progress(args.quiet),
         )
     except Exception as exc:  # noqa: BLE001 - surface any failure plainly
@@ -150,9 +177,13 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool, asked: str) -> No
         print(f"written to {output} and {output.with_suffix('.json')}", file=sys.stderr)
 
     if manifest["skipped"]:
-        names = ", ".join(manifest["skipped"][:3]) + (" ..." if len(manifest["skipped"]) > 3 else "")
-        print(f"\nnote: {len(manifest['skipped'])} could not be read as images and were left out: {names}",
-              file=sys.stderr)
+        names = ", ".join(manifest["skipped"][:3]) + (
+            " ..." if len(manifest["skipped"]) > 3 else ""
+        )
+        print(
+            f"\nnote: {len(manifest['skipped'])} could not be read as images and were left out: {names}",
+            file=sys.stderr,
+        )
     if asked == "auto" and not settings["captions_from"]:
         print(
             "\nnote: there is no manifest beside the images, so each is captioned with its file\n"

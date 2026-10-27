@@ -34,9 +34,7 @@ examples
     )
     parser.add_argument("--start", type=float, help="skip to this time, in seconds")
     parser.add_argument("--end", type=float, help="stop at this time, in seconds")
-    parser.add_argument(
-        "--max-frames", type=int, help="stop after extracting this many frames"
-    )
+    parser.add_argument("--max-frames", type=int, help="stop after extracting this many frames")
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -47,9 +45,7 @@ examples
         action="store_true",
         help="write into the output directory even if it is not empty",
     )
-    parser.add_argument(
-        "-q", "--quiet", action="store_true", help="suppress progress output"
-    )
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
     return parser
 
 

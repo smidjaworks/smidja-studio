@@ -53,9 +53,7 @@ class SaveFlow:
         self._label = label or (lambda workbench: workbench.folder.name)
         self._events = events
 
-    def pick(
-        self, workbench: Workbench, indices: list[int], *, overwrite: bool = False
-    ) -> dict:
+    def pick(self, workbench: Workbench, indices: list[int], *, overwrite: bool = False) -> dict:
         manifest = workbench.pick.save(indices, force=True if overwrite else None)
         # New picks mean new inputs for everything downstream.
         workbench.note_saved_picks()
@@ -90,9 +88,7 @@ class SaveFlow:
             "anchors": summary["anchors"],
         }
 
-    def pack(
-        self, workbench: Workbench, knobs: dict, *, overwrite: bool = False
-    ) -> dict:
+    def pack(self, workbench: Workbench, knobs: dict, *, overwrite: bool = False) -> dict:
         output = workbench.sheet_output()
         manifest = workbench.pack.save(knobs, output, force=True if overwrite else None)
         # The sheet is new, so its animations play new frames.
@@ -156,7 +152,11 @@ class SaveFlow:
         named after the sheet animation it is made on: ``anims/<set>.<animation>-compose.gif``."""
         on = stage.base_name() if stage.sheet is not None else None
         stem = f"{stage.folder.name}.{on}" if on else stage.folder.name
-        output = workbench.output_root / "anims" / f"{stem}-compose{SUFFIX[animation_args(knobs)['fmt']]}"
+        output = (
+            workbench.output_root
+            / "anims"
+            / f"{stem}-compose{SUFFIX[animation_args(knobs)['fmt']]}"
+        )
         manifest = stage.save(knobs, output, force=True if overwrite else None)
         self._log(workbench, Composed(name=output.name))
         return {
@@ -171,7 +171,9 @@ class SaveFlow:
         if root is None:
             return None
         output = workbench.sheet_output()
-        return root / "sheets" / f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
+        return (
+            root / "sheets" / f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
+        )
 
     def _refresh_library_sheet(self, workbench: Workbench, animations: list[dict]) -> None:
         """Carry the sheet's animations into its library copy, and that copy's exports."""

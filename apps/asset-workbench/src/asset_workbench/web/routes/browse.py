@@ -27,5 +27,7 @@ def browse(
     pick: str = Query(default="folder"),
 ) -> dict:
     if pick not in _FILES:
-        raise Invalid("browse.pick_unknown", "pick must be 'folder', 'workflow', 'video' or 'program'")
+        raise Invalid(
+            "browse.pick_unknown", "pick must be 'folder', 'workflow', 'video' or 'program'"
+        )
     return fsbrowse.browse(path, files=_FILES[pick])

@@ -82,7 +82,9 @@ def logo(size: int = 64) -> Image.Image:
     )
     for x, y, w, h, colour in squares:
         x, y, w, h = int(x), int(y), int(w), int(h)
-        picture.paste(tuple(int(colour[i:i + 2], 16) for i in (0, 2, 4)) + (255,), (x, y, x + w, y + h))
+        picture.paste(
+            tuple(int(colour[i : i + 2], 16) for i in (0, 2, 4)) + (255,), (x, y, x + w, y + h)
+        )
     return picture.resize((size, size), Image.Resampling.NEAREST)
 
 
@@ -117,7 +119,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Start the workbench with a tray icon and open it in the browser.",
     )
     parser.add_argument(
-        "input", type=Path, nargs="?",
+        "input",
+        type=Path,
+        nargs="?",
         help="a workspace folder to open as a project (ignored when the workbench already runs)",
     )
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser at start")

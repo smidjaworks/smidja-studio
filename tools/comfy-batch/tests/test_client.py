@@ -59,7 +59,9 @@ def test_system_stats_turns_an_unreachable_host_into_a_comfy_error(monkeypatch):
         raise urllib.error.URLError("connection refused")
 
     monkeypatch.setattr(client._opener, "open", refuse)
-    with pytest.raises(ComfyError, match="could not reach ComfyUI at http://127.0.0.1:1: connection refused"):
+    with pytest.raises(
+        ComfyError, match="could not reach ComfyUI at http://127.0.0.1:1: connection refused"
+    ):
         client.system_stats(timeout=2)
     assert seen["timeout"] == 2  # the short check, not the client's 300 s
 
@@ -137,17 +139,37 @@ def test_the_socket_reports_steps_and_nodes_for_this_job_only(monkeypatch):
 
 
 def test_collect_outputs_finds_clips_and_tracks_under_the_keys_comfyui_uses():
-    entry = {"outputs": {
-        "9": {"images": [{"filename": "still.png", "subfolder": "", "type": "output"}]},
-        # Video Helper Suite reports its clip under "gifs", whatever the format.
-        "12": {"gifs": [{"filename": "wan_00001.mp4", "subfolder": "video", "type": "output", "format": "video/h264-mp4"}]},
-        # ComfyUI's own SaveVideo reports under "images", with the animated flag beside it.
-        "13": {"images": [{"filename": "core_00001.webm", "subfolder": "", "type": "output"}], "animated": [True]},
-        "14": {"audio": [{"filename": "ComfyUI_00001_.flac", "subfolder": "audio", "type": "output"}]},
-        # A preview node that names the same file twice is listed once.
-        "15": {"images": [{"filename": "still.png", "subfolder": "", "type": "output"}],
-               "gifs": [{"filename": "still.png", "subfolder": "", "type": "output"}]},
-    }}
+    entry = {
+        "outputs": {
+            "9": {"images": [{"filename": "still.png", "subfolder": "", "type": "output"}]},
+            # Video Helper Suite reports its clip under "gifs", whatever the format.
+            "12": {
+                "gifs": [
+                    {
+                        "filename": "wan_00001.mp4",
+                        "subfolder": "video",
+                        "type": "output",
+                        "format": "video/h264-mp4",
+                    }
+                ]
+            },
+            # ComfyUI's own SaveVideo reports under "images", with the animated flag beside it.
+            "13": {
+                "images": [{"filename": "core_00001.webm", "subfolder": "", "type": "output"}],
+                "animated": [True],
+            },
+            "14": {
+                "audio": [
+                    {"filename": "ComfyUI_00001_.flac", "subfolder": "audio", "type": "output"}
+                ]
+            },
+            # A preview node that names the same file twice is listed once.
+            "15": {
+                "images": [{"filename": "still.png", "subfolder": "", "type": "output"}],
+                "gifs": [{"filename": "still.png", "subfolder": "", "type": "output"}],
+            },
+        }
+    }
 
     found = [(o["node_id"], o["filename"], o["media"]) for o in collect_outputs(entry)]
 

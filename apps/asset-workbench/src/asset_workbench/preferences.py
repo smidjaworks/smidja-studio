@@ -50,7 +50,9 @@ class Preferences:
                 else:
                     held[key] = value
             if len(held) > MAX_KEYS:
-                raise Invalid("preferences.too_many", "at most {max} preferences are kept", max=MAX_KEYS)
+                raise Invalid(
+                    "preferences.too_many", "at most {max} preferences are kept", max=MAX_KEYS
+                )
             return held
 
         return self.file.update(fold)

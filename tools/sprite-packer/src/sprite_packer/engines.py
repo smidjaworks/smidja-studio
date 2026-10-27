@@ -288,7 +288,11 @@ def write_exports(
     if animation is None and not atlas.get("animations"):
         animation = sheet.stem
     rendered = [
-        (engine, export_path(sheet, engine), render_export(atlas, engine, animation=animation, fps=fps, loop=loop))
+        (
+            engine,
+            export_path(sheet, engine),
+            render_export(atlas, engine, animation=animation, fps=fps, loop=loop),
+        )
         for engine in dict.fromkeys(engines)
     ]
     written = []

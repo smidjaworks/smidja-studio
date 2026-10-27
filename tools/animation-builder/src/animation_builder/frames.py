@@ -99,9 +99,7 @@ def resize_frames(
     ]
 
 
-def flatten(
-    frames: Sequence[Frame], background: tuple[int, int, int, int]
-) -> list[Frame]:
+def flatten(frames: Sequence[Frame], background: tuple[int, int, int, int]) -> list[Frame]:
     """Composite every frame onto a solid colour."""
     flattened = []
     for frame in frames:
@@ -129,16 +127,8 @@ def repeat_frames(
     """
     counts = repeat_counts(len(frames), repeats)
     return (
-        [
-            frame
-            for frame, times in zip(frames, counts)
-            for _ in range(times)
-        ],
-        [
-            span
-            for span, times in zip(durations, counts)
-            for _ in range(times)
-        ],
+        [frame for frame, times in zip(frames, counts) for _ in range(times)],
+        [span for span, times in zip(durations, counts) for _ in range(times)],
     )
 
 

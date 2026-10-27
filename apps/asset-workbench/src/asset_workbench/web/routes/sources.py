@@ -34,10 +34,18 @@ def listing(studio: Studio) -> dict:
     footage folder with the sets it brings (a folder of frames is one set)."""
     sets = studio.sets()
     return {
-        "main": {"label": studio.folder.name or str(studio.folder), "path": str(studio.folder),
-                 "sets": sum(1 for s in sets if not s.get("source"))},
+        "main": {
+            "label": studio.folder.name or str(studio.folder),
+            "path": str(studio.folder),
+            "sets": sum(1 for s in sets if not s.get("source")),
+        },
         "sources": [
-            {**s, "sets": sum(1 for held in sets if held.get("source_id") == s["id"] and held.get("source"))}
+            {
+                **s,
+                "sets": sum(
+                    1 for held in sets if held.get("source_id") == s["id"] and held.get("source")
+                ),
+            }
             for s in studio.sources()
         ],
     }
@@ -51,8 +59,12 @@ def list_sources(studio: Studio = Depends(get_studio)) -> dict:
 @router.post("/add")
 def add(body: SourceBody, studio: Studio = Depends(get_studio)) -> dict:
     """Read frames from a folder too; it opens as a set named after it. Nothing is copied."""
-    row = sources.add(studio.folder, Path(body.path), label=body.label,
-                      output_root=Path(body.output_root) if body.output_root else None)
+    row = sources.add(
+        studio.folder,
+        Path(body.path),
+        label=body.label,
+        output_root=Path(body.output_root) if body.output_root else None,
+    )
     return {"source": row, **listing(studio)}
 
 
@@ -61,7 +73,9 @@ def remove(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
     """Stop reading a footage folder; its frames and what was built from them stay on disk."""
     gone = sources.remove(studio.folder, body.id)
     studio.forget_stages(Path(gone["path"]).name)
-    if studio.active_set == Path(gone["path"]).name and not any(s["name"] == studio.active_set for s in studio.sets()):
+    if studio.active_set == Path(gone["path"]).name and not any(
+        s["name"] == studio.active_set for s in studio.sets()
+    ):
         left = studio.sets()
         studio.active_set = left[0]["name"] if left else None
     return {"removed": gone, **listing(studio)}

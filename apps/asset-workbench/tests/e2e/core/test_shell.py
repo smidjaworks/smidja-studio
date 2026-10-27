@@ -23,14 +23,18 @@ def add_project(workbench, folder, *, prompts: bool = False) -> str:
 
 
 def tab(page, label):
-    return page.locator(".tabs .tab").filter(has=page.locator(".label", has_text=re.compile(rf"^{label}$")))
+    return page.locator(".tabs .tab").filter(
+        has=page.locator(".label", has_text=re.compile(rf"^{label}$"))
+    )
 
 
 # ---- projects ----------------------------------------------------------------
 
 
 @pytest.mark.allow_problems
-def test_closing_the_open_projects_tab_lands_on_a_card_for_the_other_which_opens_it(bare_workbench, page, tmp_path):
+def test_closing_the_open_projects_tab_lands_on_a_card_for_the_other_which_opens_it(
+    bare_workbench, page, tmp_path
+):
     wb = bare_workbench
     add_project(wb, tmp_path / "forest", prompts=True)
     meadow = add_project(wb, tmp_path / "meadow")
@@ -39,7 +43,9 @@ def test_closing_the_open_projects_tab_lands_on_a_card_for_the_other_which_opens
     expect(tab(page, "meadow")).to_have_class(re.compile(r"\bon\b"))
     expect(tab(page, "forest")).to_be_visible()
     # A project with no pipeline opens with the chooser up; put it aside to reach the tabs.
-    page.locator(".dialog[aria-label='choose a pipeline']").get_by_role("button", name="cancel").click()
+    page.locator(".dialog[aria-label='choose a pipeline']").get_by_role(
+        "button", name="cancel"
+    ).click()
 
     # Closing a tab takes the project off the list; with none open, the landing page shows the rest.
     tab(page, "meadow").get_by_title("close").click()
@@ -79,7 +85,9 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
     assert problems_beyond_no_project(page) == []
 
 
-def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_project_as_it_was(workbench, page):
+def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_project_as_it_was(
+    workbench, page
+):
     open_stage(page, workbench, "prompts")
     # The chain starts at the pipeline; opening a project is not a step of it.
     expect(page.locator(".step .step-name").first).to_have_text("pipeline")
@@ -100,7 +108,9 @@ def test_a_project_closed_from_its_tab_comes_back_from_the_open_menu(workbench, 
     meadow = add_project(workbench, tmp_path / "meadow")
     post_json(workbench.base, "/projects/open", {"id": forest})
     page.goto(f"{workbench.base}/")
-    page.locator(".dialog[aria-label='choose a pipeline']").get_by_role("button", name="cancel").click()
+    page.locator(".dialog[aria-label='choose a pipeline']").get_by_role(
+        "button", name="cancel"
+    ).click()
     expect(tab(page, "meadow")).to_be_visible()
     tab(page, "meadow").get_by_title("close").click()
     expect(tab(page, "meadow")).to_have_count(0)
@@ -132,7 +142,19 @@ def test_the_rail_names_its_runs(workbench, page):
     page.goto(workbench.base + "/#/prompts")
     expect(page.locator(".places .place-head")).to_have_text(["make", "kept", "plan"])
     labels = page.locator(".places .place-label")
-    expect(labels).to_have_text(["board", "generate", "compose", "prompts", "library", "frame sets", "catalog", "levels", "game"])
+    expect(labels).to_have_text(
+        [
+            "board",
+            "generate",
+            "compose",
+            "prompts",
+            "library",
+            "frame sets",
+            "catalog",
+            "levels",
+            "game",
+        ]
+    )
 
 
 @pytest.mark.allow_problems
@@ -147,7 +169,9 @@ def test_with_no_game_open_a_library_link_lands_on_the_games_with_no_rail(bare_w
 
 
 @pytest.mark.allow_problems
-def test_the_landing_page_lists_the_games_and_opening_one_brings_the_rail(bare_workbench, page, tmp_path):
+def test_the_landing_page_lists_the_games_and_opening_one_brings_the_rail(
+    bare_workbench, page, tmp_path
+):
     add_project(bare_workbench, tmp_path / "forest")
     page.goto(f"{bare_workbench.base}/")
     expect(page.get_by_text("your games")).to_be_visible()
@@ -180,7 +204,11 @@ def test_the_tabs_stay_lit_in_every_place_and_going_back_finds_the_step_as_left(
 
 def test_choosing_a_tab_keeps_the_place_shown(workbench, page, tmp_path):
     other = add_project(workbench, tmp_path / "meadow")
-    post_json(workbench.base, "/projects/open", {"id": get_json(workbench.base, "/projects.json")["entries"][0]["id"]})
+    post_json(
+        workbench.base,
+        "/projects/open",
+        {"id": get_json(workbench.base, "/projects.json")["entries"][0]["id"]},
+    )
     open_stage(page, workbench, "prompts")
     page.locator(".place-library").click()
     expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
@@ -188,14 +216,20 @@ def test_choosing_a_tab_keeps_the_place_shown(workbench, page, tmp_path):
     tab(page, "meadow").click()
     expect(tab(page, "meadow")).to_have_class(re.compile(r"\bon\b"))
     expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
-    assert next(e for e in get_json(workbench.base, "/projects.json")["entries"] if e["id"] == other)["is_active"]
+    assert next(
+        e for e in get_json(workbench.base, "/projects.json")["entries"] if e["id"] == other
+    )["is_active"]
 
 
-def test_generate_and_compose_each_show_their_half_of_the_steps_and_come_back_to_the_step_left(workbench, page):
+def test_generate_and_compose_each_show_their_half_of_the_steps_and_come_back_to_the_step_left(
+    workbench, page
+):
     open_stage(page, workbench, "prompts")
     stages = page.get_by_role("navigation", name="stages")
     expect(stages.locator(".step-group")).to_have_text("generate")
-    expect(stages.locator(".step .step-name")).to_have_text(["pipeline", "prompts", "render", "gallery"])
+    expect(stages.locator(".step .step-name")).to_have_text(
+        ["pipeline", "prompts", "render", "gallery"]
+    )
     expect(page).to_have_url(re.compile(r"#/projects/(?:[^/]+/)?generate/prompts$"))
 
     page.locator(".place-compose").click()
@@ -211,6 +245,7 @@ def test_generate_and_compose_each_show_their_half_of_the_steps_and_come_back_to
 
 def test_generate_ends_on_a_hand_off_to_compose_that_counts_the_sets_waiting(workbench, page):
     from e2e.conftest import rendered
+
     ids = rendered(workbench)
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:3], "name": "deer-walk"})
     open_stage(page, workbench, "gallery")
@@ -235,7 +270,9 @@ def test_old_workflow_links_and_the_old_step_names_still_open_their_step(workben
 def test_the_tabs_span_the_window_between_the_title_bar_and_the_rail(workbench, page):
     open_stage(page, workbench, "prompts")
     expect(page.locator(".tabs .tab.on")).to_be_visible()  # measured once the tabs are in
-    title, tabs, places = (page.locator(s).bounding_box() for s in (".title-bar", ".tabs-bar", ".places"))
+    title, tabs, places = (
+        page.locator(s).bounding_box() for s in (".title-bar", ".tabs-bar", ".places")
+    )
     width = page.evaluate("document.documentElement.clientWidth")
 
     assert tabs["x"] == 0 and tabs["width"] == width
@@ -244,10 +281,16 @@ def test_the_tabs_span_the_window_between_the_title_bar_and_the_rail(workbench, 
 
 
 def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(workbench, page):
-    post_json(workbench.base, "/prompt-library/add", {"prompts": [
-        {"prompt": "a deer in a misty forest", "label": "deer", "tags": ["animals"]},
-        {"prompt": "a stone bridge at dawn", "label": "bridge", "tags": []},
-    ]})
+    post_json(
+        workbench.base,
+        "/prompt-library/add",
+        {
+            "prompts": [
+                {"prompt": "a deer in a misty forest", "label": "deer", "tags": ["animals"]},
+                {"prompt": "a stone bridge at dawn", "label": "bridge", "tags": []},
+            ]
+        },
+    )
     open_stage(page, workbench, "prompts")
     page.locator(".place-prompts").click()
 
@@ -268,7 +311,11 @@ def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(wo
 
 
 def test_the_prompts_place_edits_a_prompt_and_compares_its_versions(workbench, page):
-    post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer in a misty forest", "label": "deer", "tags": []}]})
+    post_json(
+        workbench.base,
+        "/prompt-library/add",
+        {"prompts": [{"prompt": "a deer in a misty forest", "label": "deer", "tags": []}]},
+    )
     open_stage(page, workbench, "prompts")
     page.locator(".place-prompts").click()
     detail = page.locator(".pdetail")
@@ -290,7 +337,11 @@ def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page
     wb = bare_workbench
     meadow = add_project(wb, tmp_path / "meadow")
     post_json(wb.base, "/projects/open", {"id": meadow})
-    post_json(wb.base, "/prompt-library/add", {"prompts": [{"prompt": "a meadow at noon", "label": "noon", "tags": []}]})
+    post_json(
+        wb.base,
+        "/prompt-library/add",
+        {"prompts": [{"prompt": "a meadow at noon", "label": "noon", "tags": []}]},
+    )
     forest = add_project(wb, tmp_path / "forest")
     post_json(wb.base, "/projects/open", {"id": forest})
     page.goto(f"{wb.base}/#/prompts")
@@ -396,7 +447,9 @@ def test_a_search_gathers_the_settings_it_matches_from_every_section(workbench, 
     expect(dialog.get_by_label("ComfyUI host")).to_be_visible()
 
 
-def test_a_folder_is_chosen_as_every_folder_is_and_kept_with_use_this_folder(workbench, page, tmp_path):
+def test_a_folder_is_chosen_as_every_folder_is_and_kept_with_use_this_folder(
+    workbench, page, tmp_path
+):
     (tmp_path / "kept-images").mkdir()
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
@@ -438,7 +491,9 @@ def test_the_settings_card_keeps_one_size_in_every_section(workbench, page):
         # The LLM section is the tallest, so it sets the height and fits without scrolling.
         body = dialog.locator(".settings-page")
         if name == "LLM":
-            assert body.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "the LLM section should fit without scrolling"
+            assert body.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), (
+                "the LLM section should fit without scrolling"
+            )
     assert len(set(sizes)) == 1, sizes
 
 
@@ -457,7 +512,9 @@ def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbe
     expect(dialog.locator(".set-problem")).to_contain_text("no LLM model set")
 
 
-def test_the_comfyui_test_keeps_a_typed_host_and_says_at_its_end_whether_it_answered(workbench, page):
+def test_the_comfyui_test_keeps_a_typed_host_and_says_at_its_end_whether_it_answered(
+    workbench, page
+):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_label("ComfyUI host").fill("http://render-box:8188")
@@ -485,7 +542,9 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     dialog.get_by_role("radio", name=re.compile("^OpenAI")).click()
     expect(dialog.get_by_role("radio", name=re.compile("^OpenAI"))).to_contain_text("needs a key")
     dialog.get_by_role("button", name="test connection").click()
-    expect(dialog.locator(".set-problem")).to_contain_text("needs an API key, and none is typed or stored")
+    expect(dialog.locator(".set-problem")).to_contain_text(
+        "needs an API key, and none is typed or stored"
+    )
 
     dialog.get_by_label("LLM API key", exact=True).fill("sk-test-123")
     dialog.get_by_label("LLM API key", exact=True).press("Tab")
@@ -505,7 +564,9 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     expect(dialog.locator(".set-stored")).to_have_text("stored")
     expect(dialog.get_by_role("radio", name=re.compile("^OpenAI"))).to_contain_text("key stored")
     dialog.get_by_role("button", name="remove…").click()
-    page.get_by_role("alertdialog", name="remove the stored openai key?").get_by_role("button", name="remove").click()
+    page.get_by_role("alertdialog", name="remove the stored openai key?").get_by_role(
+        "button", name="remove"
+    ).click()
     expect(page.locator(".toast", has_text="key removed")).to_be_visible()
     assert workbench.key_store.get("openai") in (None, "")
     expect(dialog.get_by_label("LLM API key", exact=True)).to_have_value("")
@@ -539,13 +600,17 @@ def test_the_page_starts_on_plum_dusk_and_the_moon_turns_dark_mode_on_and_off(wo
     assert page.evaluate("getComputedStyle(document.body).backgroundColor") == dusk
 
 
-def test_light_is_picked_in_settings_and_the_moon_then_flips_between_light_and_dark(workbench, page):
+def test_light_is_picked_in_settings_and_the_moon_then_flips_between_light_and_dark(
+    workbench, page
+):
     open_stage(page, workbench, "prompts")
     moon = page.locator(".title-bar").get_by_role("button", name="dark mode")
     moon.click()
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="appearance").click()
-    expect(dialog.get_by_role("button", name="save")).to_have_count(0)  # it takes effect as it is picked
+    expect(dialog.get_by_role("button", name="save")).to_have_count(
+        0
+    )  # it takes effect as it is picked
     themes = dialog.get_by_role("radiogroup", name="theme")
     expect(themes.get_by_role("radio", name="plum dusk")).to_have_attribute("aria-checked", "true")
     expect(dialog.get_by_role("checkbox", name="dark mode")).to_be_checked()
@@ -579,6 +644,9 @@ def test_the_title_bar_groups_activity_then_comfyui_then_theme_and_settings(work
     open_stage(page, workbench, "prompts")
     bar = page.locator(".title-bar")
     names = ["activity", "ComfyUI: running", "dark mode", "settings"]
-    xs = [bar.get_by_role("button", name=re.compile("^" + re.escape(n))).bounding_box()["x"] for n in names]
+    xs = [
+        bar.get_by_role("button", name=re.compile("^" + re.escape(n))).bounding_box()["x"]
+        for n in names
+    ]
     assert xs == sorted(xs)
     expect(bar.locator(".bar-rule")).to_have_count(2)

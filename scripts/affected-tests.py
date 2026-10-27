@@ -15,6 +15,7 @@ when it is documentation or tooling, and reported otherwise. The tables below co
 from the "Tests:" and code-map lines of docs/spec/sections/ and the dependency
 graph in CLAUDE.md; keep them in step with both.
 """
+
 import argparse
 import os
 import re
@@ -108,8 +109,10 @@ LIB_DEPENDENTS = {
     "workbench-core": (set(), {"core"}),
     "sprite-workbench": (set(), {"frames"}),
     # Every area that records an event, and the API schema generated from it.
-    "workbench-events": ({"libs/sprite-workbench", "schemas/workbench-api"},
-                         {"core", "make", "refine", "gallery", "frames"}),
+    "workbench-events": (
+        {"libs/sprite-workbench", "schemas/workbench-api"},
+        {"core", "make", "refine", "gallery", "frames"},
+    ),
     # The marks sit on the renders, the LLM and ComfyUI clients and every changing request.
     "workbench-audit": (set(), {"core", "make", "refine", "llm"}),
     "workbench-export": (set(), {"export"}),
@@ -198,7 +201,7 @@ def plan(paths):
                 else:
                     whole(project)  # tests/e2e/conftest.py and loose files
             elif rest.startswith("src/asset_workbench/"):
-                inner = rest[len("src/asset_workbench/"):]
+                inner = rest[len("src/asset_workbench/") :]
                 for pattern, wanted in SOURCE_AREAS:
                     if re.match(pattern, inner):
                         areas(project, wanted)
@@ -234,9 +237,11 @@ def main():
     args = parser.parse_args()
 
     if args.all:
-        runs = {p.parent.as_posix(): None for p in
-                (q.relative_to(ROOT) for q in ROOT.glob("*/*/pyproject.toml"))
-                if p.parts[0] in ("apps", "tools", "libs", "schemas")}
+        runs = {
+            p.parent.as_posix(): None
+            for p in (q.relative_to(ROOT) for q in ROOT.glob("*/*/pyproject.toml"))
+            if p.parts[0] in ("apps", "tools", "libs", "schemas")
+        }
         notes = []
     else:
         runs, notes = plan(changed_files(args.base))

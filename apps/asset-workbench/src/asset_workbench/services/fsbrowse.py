@@ -28,7 +28,9 @@ def _list_dir(target: Path, files: tuple[str, ...]) -> dict:
             if child.is_dir():
                 # A folder the workbench has worked in, so the open dialog can tell it apart.
                 project = (child / DIRNAME).is_dir()
-                entries.append({"name": child.name, "path": str(child), "kind": "dir", "project": project})
+                entries.append(
+                    {"name": child.name, "path": str(child), "kind": "dir", "project": project}
+                )
             elif files and child.suffix.lower() in files and child.is_file():
                 entries.append({"name": child.name, "path": str(child), "kind": "file"})
         except OSError:

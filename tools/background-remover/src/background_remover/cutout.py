@@ -43,9 +43,7 @@ Key = RGB | tuple[RGB, RGB] | None
 
 # What counts as an image. Deliberately narrow: a stray .txt or .psd in the
 # folder should be skipped rather than blow up half way through a batch.
-SUFFIXES = frozenset(
-    {".png", ".webp", ".gif", ".bmp", ".tga", ".jpg", ".jpeg", ".tif", ".tiff"}
-)
+SUFFIXES = frozenset({".png", ".webp", ".gif", ".bmp", ".tga", ".jpg", ".jpeg", ".tif", ".tiff"})
 
 DEFAULT_DIR = Path("cutouts")
 
@@ -174,8 +172,13 @@ def remove_background(
     rgba = np.array(image.convert("RGBA"), dtype=np.uint8)
     if method == "smooth":
         return _smooth(
-            rgba, color, tolerance=tolerance, soft=soft, despill=despill,
-            edges=edges, defringe=defringe,
+            rgba,
+            color,
+            tolerance=tolerance,
+            soft=soft,
+            despill=despill,
+            edges=edges,
+            defringe=defringe,
         )
 
     snapped = resolve_grid(rgba, grid)
@@ -222,9 +225,7 @@ def _smooth(
     defringe: int,
 ) -> Cutout:
     """The original key: fades where a pixel is part background, and clears the tint."""
-    keep = background_mask(
-        rgba, color, tolerance=tolerance, soft=soft, edges=edges
-    )
+    keep = background_mask(rgba, color, tolerance=tolerance, soft=soft, edges=edges)
 
     was = rgba[..., 3].astype(np.float32)
     now = was * keep
@@ -332,9 +333,7 @@ def cut_out(
     if not (dry_run or force):
         for _, target in pairs:
             if target.exists():
-                raise FileExistsError(
-                    f"{target} already exists; pass --force to overwrite it"
-                )
+                raise FileExistsError(f"{target} already exists; pass --force to overwrite it")
 
     results = []
     for path, target in pairs:

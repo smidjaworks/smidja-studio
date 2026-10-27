@@ -25,13 +25,21 @@ def steady(n: int) -> Image.Image:
 
 
 def link(workbench, character, kind, ref, status="approved"):
-    post_json(workbench.base, "/catalog/animations/save", {
-        "character_id": character, "anim_type_id": kind, "status": status,
-        "source": {"kind": "frameset", "ref": ref, "project": str(workbench.project)},
-    })
+    post_json(
+        workbench.base,
+        "/catalog/animations/save",
+        {
+            "character_id": character,
+            "anim_type_id": kind,
+            "status": status,
+            "source": {"kind": "frameset", "ref": ref, "project": str(workbench.project)},
+        },
+    )
 
 
-def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes_the_rest(workbench, page, tmp_path):
+def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes_the_rest(
+    workbench, page, tmp_path
+):
     import_set(workbench, tmp_path, steady, count=4, name="idle-set")
     import_set(workbench, tmp_path, walker, count=6, name="attack-set")
     character, kinds = enemy(workbench, directions=1)
@@ -74,14 +82,20 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
     assert answer.value.status == 200, answer.value.text()
     expect(dialog).to_have_count(0)
     expect(page.locator(".toast", has_text="wrote 1 sheet and assets.json")).to_be_visible()
-    assert sorted(p.name for p in (game / "moss_imp").iterdir()) == ["idle.json", "idle.png", "idle.tres"]
+    assert sorted(p.name for p in (game / "moss_imp").iterdir()) == [
+        "idle.json",
+        "idle.png",
+        "idle.tres",
+    ]
     manifest = json.loads((game / "assets.json").read_text(encoding="utf-8"))
     assert manifest["moss_imp"]["idle"]["default"]["sheet"] == "moss_imp/idle.png"
     assert manifest["moss_imp"]["idle"]["default"]["frames"] == 4
     assert (game / "moss_imp" / "idle.png").stat().st_size > 0
 
 
-def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chosen(workbench, page, tmp_path):
+def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chosen(
+    workbench, page, tmp_path
+):
     import_set(workbench, tmp_path, steady, count=4, name="idle-set")
     character, kinds = enemy(workbench, directions=1)
     post_json(workbench.base, "/catalog/characters/save", {"id": character, "standing_height": 64})
@@ -100,20 +114,32 @@ def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chose
 
     row = dialog.locator(".game-table tbody tr").first
     expect(row.locator(".badge")).to_have_text("changed in game")
-    expect(dialog.get_by_text("1 file in the game's folder changed since the workbench wrote it")).to_be_visible()
-    expect(dialog.get_by_text(re.compile(r"0 new · 2 to update · 1 changed in the game"))).to_be_visible()
+    expect(
+        dialog.get_by_text("1 file in the game's folder changed since the workbench wrote it")
+    ).to_be_visible()
+    expect(
+        dialog.get_by_text(re.compile(r"0 new · 2 to update · 1 changed in the game"))
+    ).to_be_visible()
     choice = dialog.get_by_role("group", name="files changed in the game")
-    expect(choice.get_by_role("button", name="keep the game's")).to_have_attribute("aria-pressed", "true")
+    expect(choice.get_by_role("button", name="keep the game's")).to_have_attribute(
+        "aria-pressed", "true"
+    )
 
     with page.expect_response("**/catalog/export/game") as answer:
         dialog.get_by_role("button", name="export 1 sheet").click()
-    assert answer.value.json()["skipped"] == [{"id": "moss_imp/idle", "why": "kept the game's copy"}]
+    assert answer.value.json()["skipped"] == [
+        {"id": "moss_imp/idle", "why": "kept the game's copy"}
+    ]
     assert "tuned in Godot" in tres.read_text(encoding="utf-8")
 
     page.get_by_role("button", name="export").click()
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
-    dialog.get_by_role("group", name="files changed in the game").get_by_role("button", name="replace").click()
+    dialog.get_by_role("group", name="files changed in the game").get_by_role(
+        "button", name="replace"
+    ).click()
     with page.expect_response("**/catalog/export/game") as answer:
         dialog.get_by_role("button", name="export 1 sheet").click()
-    assert answer.value.json()["written"] == [{"id": "moss_imp/idle", "files": ["moss_imp/idle.tres"]}]
+    assert answer.value.json()["written"] == [
+        {"id": "moss_imp/idle", "files": ["moss_imp/idle.tres"]}
+    ]
     assert "tuned in Godot" not in tres.read_text(encoding="utf-8")

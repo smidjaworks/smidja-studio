@@ -15,7 +15,11 @@ from asset_workbench.audit.schema import metadata
 
 config = context.config
 target_metadata = metadata
-OPTIONS = {"target_metadata": target_metadata, "render_as_batch": True, "version_table": "audit_version"}
+OPTIONS = {
+    "target_metadata": target_metadata,
+    "render_as_batch": True,
+    "version_table": "audit_version",
+}
 
 
 def _url() -> str:

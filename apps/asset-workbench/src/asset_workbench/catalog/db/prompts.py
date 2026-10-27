@@ -14,7 +14,10 @@ from .base import new_id
 
 class SavedPrompt(SQLModel, table=True):
     __tablename__ = "saved_prompts"
-    __table_args__ = (Index("ix_saved_prompts_project", "project"), Index("ix_saved_prompts_parent_id", "parent_id"))
+    __table_args__ = (
+        Index("ix_saved_prompts_project", "project"),
+        Index("ix_saved_prompts_parent_id", "parent_id"),
+    )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     # Newest first is highest first: a clock that ticks coarsely stamps a batch alike.
@@ -27,7 +30,10 @@ class SavedPrompt(SQLModel, table=True):
     created: str = Field(sa_column=Column(VARCHAR(40), nullable=False))
     # The prompt this one is a variation of; removing that prompt makes this one a root again.
     parent_id: str | None = Field(
-        default=None, sa_column=Column(VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="SET NULL"), nullable=True)
+        default=None,
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="SET NULL"), nullable=True
+        ),
     )
     # A song's words, for a music pipeline (the prompt is then its caption); kept as written.
     lyrics: str | None = Field(default=None, sa_column=Column(VARCHAR(8000), nullable=True))
@@ -38,7 +44,9 @@ class PromptTag(SQLModel, table=True):
     __table_args__ = (Index("ix_prompt_tags_tag", "tag"),)
 
     prompt_id: str = Field(
-        sa_column=Column(VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="CASCADE"), primary_key=True)
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="CASCADE"), primary_key=True
+        )
     )
     tag: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
 
@@ -50,7 +58,11 @@ class PromptVersion(SQLModel, table=True):
     __table_args__ = (Index("ix_prompt_versions_prompt_id", "prompt_id", "created"),)
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
-    prompt_id: str = Field(sa_column=Column(VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="CASCADE"), nullable=False))
+    prompt_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="CASCADE"), nullable=False
+        )
+    )
     prompt: str = Field(sa_column=Column(VARCHAR(4000), nullable=False))
     label: str = Field(default="", sa_column=Column(VARCHAR(200), nullable=False))
     # When this text was replaced.

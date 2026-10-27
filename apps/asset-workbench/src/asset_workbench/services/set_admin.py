@@ -20,14 +20,18 @@ def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
         "picks": [root / "picked" / name],
         "cutouts": [root / "cutouts" / name],
         "sheets": [root / "sheets" / f"{name}.png", root / "sheets" / f"{name}.json"],
-        "animations": sorted((root / "anims").glob(f"{glob_escape(name)}.*")) if (root / "anims").is_dir() else [],
+        "animations": sorted((root / "anims").glob(f"{glob_escape(name)}.*"))
+        if (root / "anims").is_dir()
+        else [],
     }
     return {kind: [p for p in paths if p.exists()] for kind, paths in found.items()}
 
 
 def _files(paths: list[Path]) -> int:
     return sum(
-        len([f for f in p.iterdir() if f.is_file() and f.suffix.lower() in frameset.IMAGE_SUFFIXES]) if p.is_dir() else 1
+        len([f for f in p.iterdir() if f.is_file() and f.suffix.lower() in frameset.IMAGE_SUFFIXES])
+        if p.is_dir()
+        else 1
         for p in paths
     )
 
@@ -47,8 +51,10 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
         raise KeyError(name) from None
     found = outputs(output_root, name)
     return {
-        "name": name, "frames": frames,
-        "picks": _files(found["picks"]), "cutouts": _files(found["cutouts"]),
+        "name": name,
+        "frames": frames,
+        "picks": _files(found["picks"]),
+        "cutouts": _files(found["cutouts"]),
         # Counted without the .json each writer leaves beside its file.
         "sheets": sum(p.suffix != ".json" for p in found["sheets"]),
         "animations": sum(p.suffix != ".json" for p in found["animations"]),
@@ -59,7 +65,10 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
 
 def disk_bytes(folder: Path, output_root: Path, name: str) -> int:
     """What the set and everything the stages built from it take on disk."""
-    held = [frameset.set_path(folder, name), *(p for paths in outputs(output_root, name).values() for p in paths)]
+    held = [
+        frameset.set_path(folder, name),
+        *(p for paths in outputs(output_root, name).values() for p in paths),
+    ]
     return sum(path_bytes(p) for p in held if p.exists())
 
 
@@ -67,7 +76,9 @@ def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
     """Bytes a set takes, by what holds them: its own frames and each stage's output."""
     found = outputs(output_root, name)
     return {
-        "frames": path_bytes(frameset.set_path(folder, name)) if frameset.set_path(folder, name).exists() else 0,
+        "frames": path_bytes(frameset.set_path(folder, name))
+        if frameset.set_path(folder, name).exists()
+        else 0,
         "picks": sum(path_bytes(p) for p in found["picks"]),
         "cutouts": sum(path_bytes(p) for p in found["cutouts"]),
         "sheets": sum(path_bytes(p) for p in found["sheets"]),
@@ -82,5 +93,7 @@ def remove(folder: Path, output_root: Path, name: str) -> dict:
     frameset.remove_set(folder, name)
     for paths in found.values():
         for path in paths:
-            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(
+                missing_ok=True
+            )
     return gone

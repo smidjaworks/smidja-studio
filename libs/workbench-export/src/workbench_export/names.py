@@ -35,10 +35,14 @@ def make_id(pattern: str, character: str, animation: str, direction: str) -> str
     used = re.findall(r"\{(\w*)\}", pattern)
     unknown = [t for t in used if t not in TOKENS]
     if unknown:
-        raise ValueError(f"id pattern has no {{{unknown[0]}}}; use {', '.join('{' + t + '}' for t in TOKENS)}")
+        raise ValueError(
+            f"id pattern has no {{{unknown[0]}}}; use {', '.join('{' + t + '}' for t in TOKENS)}"
+        )
     if not used:
         raise ValueError("id pattern needs at least one of {character}, {animation}, {direction}")
-    filled = pattern.format(character=slug(character, ""), animation=slug(animation, ""), direction=slug(direction, ""))
+    filled = pattern.format(
+        character=slug(character, ""), animation=slug(animation, ""), direction=slug(direction, "")
+    )
     parts = []
     for part in filled.replace("\\", "/").split("/"):
         part = re.sub(r"[^a-z0-9_-]+", "", part.lower()).strip("_-")

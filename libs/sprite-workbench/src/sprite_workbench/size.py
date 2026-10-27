@@ -146,19 +146,38 @@ def _percent(raw: object, name: str, low: int, high: int) -> int:
     try:
         value = int(raw)
     except ValueError:
-        raise Invalid("size.not_whole_value", "{field} must be a whole number, not {value!r}", field=name, value=raw) from None
+        raise Invalid(
+            "size.not_whole_value",
+            "{field} must be a whole number, not {value!r}",
+            field=name,
+            value=raw,
+        ) from None
     if not low <= value <= high:
-        raise Invalid("size.out_of_range", "{field} must be between {low} and {high}, not {value}", field=name, low=low, high=high, value=value)
+        raise Invalid(
+            "size.out_of_range",
+            "{field} must be between {low} and {high}, not {value}",
+            field=name,
+            low=low,
+            high=high,
+            value=value,
+        )
     return value
 
 
-def survey(measures: list[Measure], *, target: int | None = None, flag: int = DEFAULT_FLAG) -> Survey:
+def survey(
+    measures: list[Measure], *, target: int | None = None, flag: int = DEFAULT_FLAG
+) -> Survey:
     """Which frames of ``measures`` sit more than ``flag`` percent off ``target`` (the median by default)."""
     flag = _percent(flag, "flag", 1, 100)
     if target is None:
         target = median_height(measures)
     elif not 1 <= target <= MAX_HEIGHT:
-        raise Invalid("size.target_range", "target must be between 1 and {max}, not {value}", max=MAX_HEIGHT, value=target)
+        raise Invalid(
+            "size.target_range",
+            "target must be between 1 and {max}, not {value}",
+            max=MAX_HEIGHT,
+            value=target,
+        )
     out = [
         i
         for i, m in enumerate(measures)
@@ -198,7 +217,9 @@ def _frames_list(raw: object, name: str) -> tuple[int, ...]:
     try:
         return tuple(sorted({int(i) for i in raw}))
     except (TypeError, ValueError):
-        raise Invalid("size.frames_not_list", "{field} must be a list of frame numbers", field=name) from None
+        raise Invalid(
+            "size.frames_not_list", "{field} must be a list of frame numbers", field=name
+        ) from None
 
 
 def normalise_settings(knobs: dict | None) -> NormaliseSettings | None:
@@ -216,9 +237,19 @@ def normalise_settings(knobs: dict | None) -> NormaliseSettings | None:
     anchor = knobs.get("anchor") or "feet"
     resample = knobs.get("resample") or "nearest"
     if anchor not in ANCHORS:
-        raise Invalid("size.anchor_unknown", "anchor must be one of {allowed}, not {value!r}", allowed=", ".join(ANCHORS), value=anchor)
+        raise Invalid(
+            "size.anchor_unknown",
+            "anchor must be one of {allowed}, not {value!r}",
+            allowed=", ".join(ANCHORS),
+            value=anchor,
+        )
     if resample not in RESAMPLES:
-        raise Invalid("size.resample_unknown", "resample must be one of {allowed}, not {value!r}", allowed=", ".join(RESAMPLES), value=resample)
+        raise Invalid(
+            "size.resample_unknown",
+            "resample must be one of {allowed}, not {value!r}",
+            allowed=", ".join(RESAMPLES),
+            value=resample,
+        )
     target = knobs.get("target")
     if target in (None, "", "median"):
         target = None

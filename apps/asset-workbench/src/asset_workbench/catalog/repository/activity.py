@@ -29,18 +29,26 @@ class ActivityRepository:
             if not isinstance(row, dict):
                 continue  # what parse cannot read as an event, the old file kept; this does not
             version = row.get("v", 1)
-            self.session.add(ActivityEvent(
-                project=project, at=str(row.get("at", "")), kind=str(row.get("kind", "")),
-                v=version if isinstance(version, int) else 1, data=json.dumps(row), counted=counted,
-            ))
+            self.session.add(
+                ActivityEvent(
+                    project=project,
+                    at=str(row.get("at", "")),
+                    kind=str(row.get("kind", "")),
+                    v=version if isinstance(version, int) else 1,
+                    data=json.dumps(row),
+                    counted=counted,
+                )
+            )
             added += 1
         return added
 
     def recent(self, project: str, limit: int) -> list[dict]:
         """The project's latest rows, newest first."""
         rows = self.session.exec(
-            select(ActivityEvent.data).where(ActivityEvent.project == project)
-            .order_by(col(ActivityEvent.id).desc()).limit(limit)
+            select(ActivityEvent.data)
+            .where(ActivityEvent.project == project)
+            .order_by(col(ActivityEvent.id).desc())
+            .limit(limit)
         ).all()
         return [json.loads(data) for data in rows]
 
@@ -48,19 +56,27 @@ class ActivityRepository:
         """``(project, at, kind)`` of each counted event from ``at`` (a UTC stamp) on."""
         if not projects:
             return []
-        return list(self.session.exec(
-            select(ActivityEvent.project, ActivityEvent.at, ActivityEvent.kind)
-            .where(col(ActivityEvent.project).in_(projects), ActivityEvent.counted, ActivityEvent.at >= at)
-        ).all())
+        return list(
+            self.session.exec(
+                select(ActivityEvent.project, ActivityEvent.at, ActivityEvent.kind).where(
+                    col(ActivityEvent.project).in_(projects),
+                    ActivityEvent.counted,
+                    ActivityEvent.at >= at,
+                )
+            ).all()
+        )
 
     def counts_since(self, projects: list[str], day: str) -> list[tuple[str, str, str, int]]:
         """``(day, project, kind, n)`` of the counts brought in, from ``day`` on."""
         if not projects:
             return []
-        return list(self.session.exec(
-            select(ActivityCount.day, ActivityCount.project, ActivityCount.kind, ActivityCount.n)
-            .where(col(ActivityCount.project).in_(projects), ActivityCount.day >= day)
-        ).all())
+        return list(
+            self.session.exec(
+                select(
+                    ActivityCount.day, ActivityCount.project, ActivityCount.kind, ActivityCount.n
+                ).where(col(ActivityCount.project).in_(projects), ActivityCount.day >= day)
+            ).all()
+        )
 
     def count(self, project: str | None = None) -> int:
         query = select(func.count()).select_from(ActivityEvent)

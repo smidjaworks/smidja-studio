@@ -39,8 +39,13 @@ class PromptLibrary:
     # ---- prompts -----------------------------------------------------------------------
 
     def search(
-        self, query: str = "", *, limit: int | None = None, offset: int = 0,
-        parent: str | None = None, roots: bool = False,
+        self,
+        query: str = "",
+        *,
+        limit: int | None = None,
+        offset: int = 0,
+        parent: str | None = None,
+        roots: bool = False,
     ) -> dict:
         """``{"entries", "total"}``: newest first, the ones that fit ``query`` (see ``catalog.prompt_query``).
 
@@ -76,7 +81,9 @@ class PromptLibrary:
         """Save prompts; returns the entries added and how many were already there."""
         return self._writer.add(prompts, project=project)
 
-    def tag(self, entry_id: str, *, add: list[str] | None = None, remove: list[str] | None = None) -> dict:
+    def tag(
+        self, entry_id: str, *, add: list[str] | None = None, remove: list[str] | None = None
+    ) -> dict:
         return self._writer.tag(entry_id, add=add, remove=remove)
 
     def remove(self, entry_id: str) -> None:

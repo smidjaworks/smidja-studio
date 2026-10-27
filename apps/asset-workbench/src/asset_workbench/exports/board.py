@@ -55,7 +55,9 @@ def name_of(item: dict | None) -> str:
     return item.get("name") or item["kind"]
 
 
-def _pictures(doc: dict, picture_of: Callable[[dict], Path | None]) -> tuple[dict[str, str], dict[str, Path], list[Held]]:
+def _pictures(
+    doc: dict, picture_of: Callable[[dict], Path | None]
+) -> tuple[dict[str, str], dict[str, Path], list[Held]]:
     """{item id: path in the zip}, {path in the zip: file}, and what is held back."""
     paths, files, held, taken = {}, {}, [], set()
     for item in doc["items"]:
@@ -71,13 +73,17 @@ def _pictures(doc: dict, picture_of: Callable[[dict], Path | None]) -> tuple[dic
     return paths, files, held
 
 
-def board_files(doc: dict, name: str, picture_of: Callable[[dict], Path | None], fmt: str = "board") -> FileSet:
+def board_files(
+    doc: dict, name: str, picture_of: Callable[[dict], Path | None], fmt: str = "board"
+) -> FileSet:
     """The board ``doc`` (as ``Board.read`` gives it) named ``name``, as files in ``fmt``.
 
     ``picture_of(source)`` is a picture's file on disk, or None when it is gone.
     """
     if fmt not in FORMATS:
-        raise Invalid("board.export.format", "a board is exported as {allowed}", allowed=" or ".join(FORMATS))
+        raise Invalid(
+            "board.export.format", "a board is exported as {allowed}", allowed=" or ".join(FORMATS)
+        )
     paths, files, held = _pictures(doc, picture_of)
     if fmt == "markdown":
         files["board.md"] = to_markdown(doc, name, paths).encode("utf-8")
@@ -91,8 +97,16 @@ def board_files(doc: dict, name: str, picture_of: Callable[[dict], Path | None],
         items.append(item)
     kept = {it["id"] for it in items}
     edges = [e for e in doc["edges"] if e["from"] in kept and e["to"] in kept]
-    files["board.json"] = json.dumps({"format": FORMAT_NAME, "version": FORMAT_VERSION, "name": name,
-                                      "items": items, "edges": edges}, indent=2).encode("utf-8")
+    files["board.json"] = json.dumps(
+        {
+            "format": FORMAT_NAME,
+            "version": FORMAT_VERSION,
+            "name": name,
+            "items": items,
+            "edges": edges,
+        },
+        indent=2,
+    ).encode("utf-8")
     return FileSet(files=files, held=held, primary="board.json")
 
 
@@ -100,9 +114,17 @@ def _block(item: dict, paths: dict[str, str]) -> str | None:
     if item["kind"] == "note":
         return item.get("text", "").strip() or None
     if item["kind"] == "picture":
-        return f"![{item.get('name') or 'picture'}]({paths[item['id']]})" if item["id"] in paths else None
+        return (
+            f"![{item.get('name') or 'picture'}]({paths[item['id']]})"
+            if item["id"] in paths
+            else None
+        )
     if item["kind"] == "swatch":
-        return "Colours: " + " ".join(f"`{c}`" for c in item.get("colours", [])) if item.get("colours") else None
+        return (
+            "Colours: " + " ".join(f"`{c}`" for c in item.get("colours", []))
+            if item.get("colours")
+            else None
+        )
     return None
 
 
@@ -110,7 +132,9 @@ def to_markdown(doc: dict, name: str, paths: dict[str, str]) -> str:
     """The board as one Markdown page; ``paths`` are its pictures' places beside it."""
     items = doc["items"]
     groups = _reading_order([it for it in items if it["kind"] in boards.CONTAINERS])
-    loose = _reading_order([it for it in items if it["kind"] not in boards.CONTAINERS and not it.get("group")])
+    loose = _reading_order(
+        [it for it in items if it["kind"] not in boards.CONTAINERS and not it.get("group")]
+    )
     parts = [f"# {name}"]
     parts += [b for b in (_block(it, paths) for it in loose) if b]
     for group in groups:
@@ -123,7 +147,10 @@ def to_markdown(doc: dict, name: str, paths: dict[str, str]) -> str:
         for edge in doc["edges"]:
             arrow = f"- {name_of(by_id.get(edge['from']))} — {edge.get('label') or 'related to'} → {name_of(by_id.get(edge['to']))}"
             lines.append(arrow + (" (loose)" if edge.get("loose") else ""))
-            lines += [f"  > {line}" if line.strip() else "  >" for line in edge.get("note", "").strip().splitlines()]
+            lines += [
+                f"  > {line}" if line.strip() else "  >"
+                for line in edge.get("note", "").strip().splitlines()
+            ]
         parts.append("## Relations\n\n" + "\n".join(lines))
     return "\n\n".join(parts) + "\n"
 
@@ -137,18 +164,28 @@ def read_board_zip(data: bytes, keep_picture: Callable[[bytes], dict]) -> tuple[
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
-        raise Invalid("board.import.not_zip", "that is no zip; a board is brought back from its board zip") from None
+        raise Invalid(
+            "board.import.not_zip", "that is no zip; a board is brought back from its board zip"
+        ) from None
     with archive:
         if len(archive.infolist()) > MAX_ZIP_ENTRIES:
             raise Invalid("board.import.too_many", "that zip holds more than a board can")
         try:
             raw = json.loads(archive.read("board.json"))
         except KeyError:
-            raise Invalid("board.import.no_board", "that zip holds no board.json; export a board as a board zip first") from None
+            raise Invalid(
+                "board.import.no_board",
+                "that zip holds no board.json; export a board as a board zip first",
+            ) from None
         except ValueError:
-            raise Invalid("board.import.unreadable", "the zip's board.json could not be read") from None
+            raise Invalid(
+                "board.import.unreadable", "the zip's board.json could not be read"
+            ) from None
         if not isinstance(raw, dict) or raw.get("format") != FORMAT_NAME:
-            raise Invalid("board.import.no_board", "that zip holds no board.json; export a board as a board zip first")
+            raise Invalid(
+                "board.import.no_board",
+                "that zip holds no board.json; export a board as a board zip first",
+            )
         if not isinstance(raw.get("version"), int) or raw["version"] > FORMAT_VERSION:
             raise Invalid("board.import.newer", "that board was exported by a newer workbench")
         names = set(archive.namelist())
@@ -157,8 +194,12 @@ def read_board_zip(data: bytes, keep_picture: Callable[[bytes], dict]) -> tuple[
             if isinstance(item, dict) and item.get("kind") == "picture":
                 ref = (item.get("source") or {}).get("ref")
                 path = PurePosixPath(ref) if isinstance(ref, str) else None
-                if (path is None or path.parent != PurePosixPath(PICTURES) or path.suffix.lower() not in PICTURE_SUFFIXES
-                        or str(path) not in names):
+                if (
+                    path is None
+                    or path.parent != PurePosixPath(PICTURES)
+                    or path.suffix.lower() not in PICTURE_SUFFIXES
+                    or str(path) not in names
+                ):
                     continue
                 try:
                     item = {**item, "source": keep_picture(archive.read(str(path)))["source"]}

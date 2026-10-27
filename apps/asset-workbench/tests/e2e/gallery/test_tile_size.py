@@ -40,9 +40,9 @@ def test_the_gallery_switch_changes_the_tile_size_and_is_remembered(workbench, p
     assert _width(tiles.first) > medium
 
     page.reload()
-    expect(page.get_by_role("group", name="tile size").get_by_role("button", name="L")).to_have_attribute(
-        "aria-pressed", "true"
-    )
+    expect(
+        page.get_by_role("group", name="tile size").get_by_role("button", name="L")
+    ).to_have_attribute("aria-pressed", "true")
 
 
 def test_minus_and_equals_step_the_size(workbench, page):
@@ -72,7 +72,9 @@ def test_library_tiles_fit_their_column_and_offer_remove_once(workbench, page):
 
     assert _overflowing(tiles) == 0
     # The caption says what the image is, not the project every tile shares.
-    expect(tiles.first.locator(".cap .name")).to_have_text(re.compile(r"^(seed \d+|\d+×\d+|still)$"))
+    expect(tiles.first.locator(".cap .name")).to_have_text(
+        re.compile(r"^(seed \d+|\d+×\d+|still)$")
+    )
     tiles.first.locator(".item-menu button").click()
     expect(page.get_by_role("menuitem", name="remove…")).to_be_visible()
 

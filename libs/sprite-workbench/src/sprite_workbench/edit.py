@@ -106,9 +106,19 @@ class EditSettings:
     def key(self) -> tuple:
         """What a cached preview was made under."""
         return (
-            self.color, self.tolerance, self.soft, self.despill, self.defringe, self.edges,
-            self.border, self.method, self.grid, self.halo_width, self.halo_tolerance,
-            self.outline_dark, self.outline_gap,
+            self.color,
+            self.tolerance,
+            self.soft,
+            self.despill,
+            self.defringe,
+            self.edges,
+            self.border,
+            self.method,
+            self.grid,
+            self.halo_width,
+            self.halo_tolerance,
+            self.outline_dark,
+            self.outline_gap,
         )
 
     def as_knobs(self) -> dict:
@@ -140,7 +150,11 @@ def _grid_knob(raw: object) -> int | str | None:
         try:
             raw = int(raw)
         except ValueError:
-            raise Invalid("edit.grid_unknown", "grid must be off, auto or a cell size, not {value!r}", value=raw) from None
+            raise Invalid(
+                "edit.grid_unknown",
+                "grid must be off, auto or a cell size, not {value!r}",
+                value=raw,
+            ) from None
     cell = _whole(raw, "grid", minimum=1)
     return None if cell == 1 else cell
 
@@ -155,7 +169,12 @@ def edit_settings(knobs: dict) -> EditSettings:
     """
     method = knobs.get("method") or DEFAULT_METHOD
     if method not in METHODS:
-        raise Invalid("edit.method_unknown", "method must be one of {allowed}, not {value!r}", allowed=", ".join(METHODS), value=method)
+        raise Invalid(
+            "edit.method_unknown",
+            "method must be one of {allowed}, not {value!r}",
+            allowed=", ".join(METHODS),
+            value=method,
+        )
     color = knobs.get("color")
     named = parse_color(str(color)) if color not in (None, "") else None
     settings = dict(
@@ -220,7 +239,9 @@ def _frame_index(raw: object) -> int:
     try:
         return int(raw)
     except ValueError:
-        raise Invalid("edit.index_not_whole", "frame indices must be whole numbers, not {value!r}", value=raw) from None
+        raise Invalid(
+            "edit.index_not_whole", "frame indices must be whole numbers, not {value!r}", value=raw
+        ) from None
 
 
 def _decode_layer(index: int, name: str, text: object, size: tuple[int, int]) -> Image.Image:
@@ -231,24 +252,53 @@ def _decode_layer(index: int, name: str, text: object, size: tuple[int, int]) ->
     disk's complaint.
     """
     if not isinstance(text, str) or not text.startswith(LAYER_PREFIX):
-        raise Invalid("edit.layer.not_data_url", "{layer} for frame {frame} must be a PNG data URL", layer=name, frame=index)
+        raise Invalid(
+            "edit.layer.not_data_url",
+            "{layer} for frame {frame} must be a PNG data URL",
+            layer=name,
+            frame=index,
+        )
     if len(text) > MAX_LAYER:
-        raise Invalid("edit.layer.too_large", "{layer} for frame {frame} is too large", layer=name, frame=index)
+        raise Invalid(
+            "edit.layer.too_large",
+            "{layer} for frame {frame} is too large",
+            layer=name,
+            frame=index,
+        )
     try:
-        raw = base64.b64decode(text[len(LAYER_PREFIX):], validate=True)
+        raw = base64.b64decode(text[len(LAYER_PREFIX) :], validate=True)
     except (binascii.Error, ValueError):
-        raise Invalid("edit.layer.not_base64", "{layer} for frame {frame} is not valid base64", layer=name, frame=index) from None
+        raise Invalid(
+            "edit.layer.not_base64",
+            "{layer} for frame {frame} is not valid base64",
+            layer=name,
+            frame=index,
+        ) from None
     if raw[:8] != PNG_SIGNATURE:
-        raise Invalid("edit.layer.not_png", "{layer} for frame {frame} is not a PNG", layer=name, frame=index)
+        raise Invalid(
+            "edit.layer.not_png", "{layer} for frame {frame} is not a PNG", layer=name, frame=index
+        )
     try:
         with Image.open(BytesIO(raw)) as opened:
             image = opened.convert("RGBA")
     except (OSError, SyntaxError, ValueError):
-        raise Invalid("edit.layer.unreadable", "{layer} for frame {frame} could not be read", layer=name, frame=index) from None
+        raise Invalid(
+            "edit.layer.unreadable",
+            "{layer} for frame {frame} could not be read",
+            layer=name,
+            frame=index,
+        ) from None
     if image.size != size:
-        raise Invalid("edit.layer.wrong_size", "{layer} for frame {frame} is {width}x{height}; the frame is {frame_width}x{frame_height}",
-                      layer=name, frame=index, width=image.width, height=image.height,
-                      frame_width=size[0], frame_height=size[1])
+        raise Invalid(
+            "edit.layer.wrong_size",
+            "{layer} for frame {frame} is {width}x{height}; the frame is {frame_width}x{frame_height}",
+            layer=name,
+            frame=index,
+            width=image.width,
+            height=image.height,
+            frame_width=size[0],
+            frame_height=size[1],
+        )
     return image
 
 
@@ -265,24 +315,47 @@ def decode_layout(raw: object) -> tuple[Slot, ...] | None:
     slots, seen = [], set()
     for entry in entries:
         if not isinstance(entry, dict):
-            raise Invalid("edit.layout.layer_not_object", "each layer of the layout must be an object")
+            raise Invalid(
+                "edit.layout.layer_not_object", "each layer of the layout must be an object"
+            )
         layer_id = entry.get("id")
         if not isinstance(layer_id, str) or not LAYER_ID.fullmatch(layer_id):
-            raise Invalid("edit.layout.bad_id", "a layer of the layout has no usable id ({id!r})", id=layer_id)
+            raise Invalid(
+                "edit.layout.bad_id", "a layer of the layout has no usable id ({id!r})", id=layer_id
+            )
         if layer_id in seen:
-            raise Invalid("edit.layout.duplicate_id", "the layout has two layers called {id}", id=layer_id)
+            raise Invalid(
+                "edit.layout.duplicate_id", "the layout has two layers called {id}", id=layer_id
+            )
         seen.add(layer_id)
         kind = layer_kinds.kind(entry.get("kind"))
         name = entry.get("name", layer_id)
         if not isinstance(name, str) or not name.strip() or len(name) > MAX_NAME:
-            raise Invalid("edit.layout.name_length", "the name of {id} must be 1 to {max} characters", id=layer_id, max=MAX_NAME)
+            raise Invalid(
+                "edit.layout.name_length",
+                "the name of {id} must be 1 to {max} characters",
+                id=layer_id,
+                max=MAX_NAME,
+            )
         opacity = entry.get("opacity", 1)
-        if isinstance(opacity, bool) or not isinstance(opacity, (int, float)) or not 0 <= opacity <= 1:
-            raise Invalid("edit.layout.opacity_range", "the opacity of {id} must be 0 to 1", id=layer_id)
-        slots.append(Slot(layer_id, kind.name, name.strip(), bool(entry.get("visible", True)), float(opacity)))
+        if (
+            isinstance(opacity, bool)
+            or not isinstance(opacity, (int, float))
+            or not 0 <= opacity <= 1
+        ):
+            raise Invalid(
+                "edit.layout.opacity_range", "the opacity of {id} must be 0 to 1", id=layer_id
+            )
+        slots.append(
+            Slot(
+                layer_id, kind.name, name.strip(), bool(entry.get("visible", True)), float(opacity)
+            )
+        )
     active = raw.get("active")
     if active is not None and active not in seen:
-        raise Invalid("edit.layout.active_missing", "the active layer {id!r} is not in the layout", id=active)
+        raise Invalid(
+            "edit.layout.active_missing", "the active layer {id!r} is not in the layout", id=active
+        )
     return tuple(slots)
 
 
@@ -353,7 +426,9 @@ class EditStage:
         by_stem = {}
         for key, entry in (raw.get("frames") or {}).items():
             if str(key) not in stems:
-                raise Invalid("edit.anchors_no_frame", "no frame {frame} to put anchors on", frame=key)
+                raise Invalid(
+                    "edit.anchors_no_frame", "no frame {frame} to put anchors on", frame=key
+                )
             by_stem[stems[str(key)]] = entry
         sizes = {path.stem: _frame_size(path) for path in self.paths}
         return anchor_marks.clean({"points": raw.get("points"), "frames": by_stem}, sizes)
@@ -437,15 +512,23 @@ class EditStage:
                 if not 0 <= index < len(self.paths):
                     raise Invalid("edit.key_no_frame", "no frame {frame} to key", frame=index)
                 held = edits.get(index)
-                edits[index] = FrameEdits(key=settings, layers=layer_kinds.under_new_source(held.layers) if held else ())
+                edits[index] = FrameEdits(
+                    key=settings, layers=layer_kinds.under_new_source(held.layers) if held else ()
+                )
         resize = resize_settings(size)
         again = normalise_settings(normalise)
         if resize is not None and again is not None:
-            raise Invalid("edit.resize_and_normalise", "resize the set or normalise it, not both at once")
+            raise Invalid(
+                "edit.resize_and_normalise", "resize the set or normalise it, not both at once"
+            )
         images = [self._composed(index, edits.get(index)) for index in range(len(self.paths))]
         if again is not None:
             # A key given here is not in the hand work the cache is keyed on, so measure afresh.
-            measures = [measure(i) for i in images] if key is not None else self._measured(frames, edits, images)
+            measures = (
+                [measure(i) for i in images]
+                if key is not None
+                else self._measured(frames, edits, images)
+            )
             return normalise_set(images, again, measures)
         if resize is None:
             return images, None
@@ -458,7 +541,10 @@ class EditStage:
         return hashlib.sha1(text.encode()).hexdigest()[:16]
 
     def _measured(
-        self, frames: dict | None, edits: dict[int, FrameEdits], images: list[Image.Image] | None = None
+        self,
+        frames: dict | None,
+        edits: dict[int, FrameEdits],
+        images: list[Image.Image] | None = None,
     ) -> list[Measure]:
         """The character box of each frame as a save would write it, kept per frame and its hand work.
 
@@ -472,7 +558,9 @@ class EditStage:
             with self._lock:
                 held = self._measures.get((index, sig))
             if held is None:
-                image = images[index] if images is not None else self._composed(index, edits.get(index))
+                image = (
+                    images[index] if images is not None else self._composed(index, edits.get(index))
+                )
                 held = measure(image)
                 with self._lock:
                     self._measures[(index, sig)] = held
@@ -502,7 +590,9 @@ class EditStage:
             "cell": cell,
         }
 
-    def resized_preview(self, index: int, frames: dict | None, size: dict | None) -> tuple[bytes, dict]:
+    def resized_preview(
+        self, index: int, frames: dict | None, size: dict | None
+    ) -> tuple[bytes, dict]:
         """Frame ``index`` as a save under ``size`` would write it, and the resize's info.
 
         The whole set is composed, since the trim box and the pixel grid are
@@ -576,7 +666,8 @@ class EditStage:
             **found,
             "layout": kept_work.layout(self.output),
             "at": changed,
-            "behind": bool(found["frames"]) and (saved is None or (changed is not None and changed > saved)),
+            "behind": bool(found["frames"])
+            and (saved is None or (changed is not None and changed > saved)),
             "cutouts": bool(images_in(self.output)),
         }
 
@@ -591,7 +682,9 @@ class EditStage:
         for raw_index, spec in (frames or {}).items():
             index = _frame_index(raw_index)
             if not 0 <= index < len(self.paths):
-                raise Invalid("edit.keep_no_frame", "no frame {frame} to keep work for", frame=index)
+                raise Invalid(
+                    "edit.keep_no_frame", "no frame {frame} to keep work for", frame=index
+                )
             specs[index] = spec or None
         self.decode_edits({index: spec for index, spec in specs.items() if spec})
         at = kept_work.keep(self.output, self.paths, specs)
@@ -602,7 +695,10 @@ class EditStage:
     def _with_work(self, frames: dict | None) -> dict:
         """The kept work with the page's frames over it: what a save or a new set is made of, so
         a frame the page has not loaded since a reload still carries its work."""
-        merged = {str(index): spec for index, spec in kept_work.read(self.output, self.paths)["frames"].items()}
+        merged = {
+            str(index): spec
+            for index, spec in kept_work.read(self.output, self.paths)["frames"].items()
+        }
         for raw_index, spec in (frames or {}).items():
             merged[str(_frame_index(raw_index))] = spec
         return merged
@@ -624,7 +720,9 @@ class EditStage:
                 raise Invalid("edit.no_frame", "no frame {frame} to edit", frame=index)
             spec = spec or {}
             if not isinstance(spec, dict):
-                raise Invalid("edit.spec_not_object", "edits for frame {frame} must be an object", frame=index)
+                raise Invalid(
+                    "edit.spec_not_object", "edits for frame {frame} must be an object", frame=index
+                )
             spec = layer_kinds.upgrade(spec)
             key = self._decode_source(index, spec.get("source"))
             stack = self._decode_layers(index, spec.get("layers") or [])
@@ -638,36 +736,77 @@ class EditStage:
         if source is None:
             return None
         if not isinstance(source, dict):
-            raise Invalid("edit.source_not_object", "the source of frame {frame} must be an object", frame=index)
+            raise Invalid(
+                "edit.source_not_object",
+                "the source of frame {frame} must be an object",
+                frame=index,
+            )
         if source.get("op") not in SOURCE_OPS:
-            raise Invalid("edit.source_unknown", "the source of frame {frame} must be one of {allowed}", frame=index, allowed=", ".join(SOURCE_OPS))
+            raise Invalid(
+                "edit.source_unknown",
+                "the source of frame {frame} must be one of {allowed}",
+                frame=index,
+                allowed=", ".join(SOURCE_OPS),
+            )
         return edit_settings(source.get("knobs") or {})
 
     def _decode_layers(self, index: int, raw: object) -> tuple[Layer, ...]:
         """A frame's layer stack off the wire, bottom first, each checked against the frame."""
         if not isinstance(raw, list):
-            raise Invalid("edit.layers_not_list", "the layers of frame {frame} must be a list", frame=index)
+            raise Invalid(
+                "edit.layers_not_list", "the layers of frame {frame} must be a list", frame=index
+            )
         if len(raw) > MAX_LAYERS:
-            raise Invalid("edit.too_many_layers", "frame {frame} has more than {max} layers", frame=index, max=MAX_LAYERS)
+            raise Invalid(
+                "edit.too_many_layers",
+                "frame {frame} has more than {max} layers",
+                frame=index,
+                max=MAX_LAYERS,
+            )
         size = _frame_size(at(self.paths, index))
         stack, seen = [], set()
         for entry in raw:
             if not isinstance(entry, dict):
-                raise Invalid("edit.layer_not_object", "each layer of frame {frame} must be an object", frame=index)
+                raise Invalid(
+                    "edit.layer_not_object",
+                    "each layer of frame {frame} must be an object",
+                    frame=index,
+                )
             layer_id = entry.get("id")
             if not isinstance(layer_id, str) or not LAYER_ID.fullmatch(layer_id):
-                raise Invalid("edit.layer_bad_id", "a layer of frame {frame} has no usable id ({id!r})", frame=index, id=layer_id)
+                raise Invalid(
+                    "edit.layer_bad_id",
+                    "a layer of frame {frame} has no usable id ({id!r})",
+                    frame=index,
+                    id=layer_id,
+                )
             if layer_id in seen:
-                raise Invalid("edit.layer_duplicate_id", "frame {frame} has two layers called {id}", frame=index, id=layer_id)
+                raise Invalid(
+                    "edit.layer_duplicate_id",
+                    "frame {frame} has two layers called {id}",
+                    frame=index,
+                    id=layer_id,
+                )
             seen.add(layer_id)
             kind = layer_kinds.kind(entry.get("kind"))
             opacity = entry.get("opacity", 1)
-            if isinstance(opacity, bool) or not isinstance(opacity, (int, float)) or not 0 <= opacity <= 1:
-                raise Invalid("edit.layer_opacity_range", "the opacity of {id} on frame {frame} must be 0 to 1", id=layer_id, frame=index)
+            if (
+                isinstance(opacity, bool)
+                or not isinstance(opacity, (int, float))
+                or not 0 <= opacity <= 1
+            ):
+                raise Invalid(
+                    "edit.layer_opacity_range",
+                    "the opacity of {id} on frame {frame} must be 0 to 1",
+                    id=layer_id,
+                    frame=index,
+                )
             image = _decode_layer(index, layer_id, entry.get("png"), size)
             if kind.mode == "L":
                 image = image.getchannel("A")
-            stack.append(Layer(layer_id, kind.name, image, bool(entry.get("visible", True)), float(opacity)))
+            stack.append(
+                Layer(layer_id, kind.name, image, bool(entry.get("visible", True)), float(opacity))
+            )
         return tuple(stack)
 
     def save(
@@ -694,14 +833,21 @@ class EditStage:
         earlier = images_in(output)
         # The kept work and the last cutouts' copy live in here too; only what a save writes counts.
         if not force and (earlier or (output / anchor_marks.FILE).is_file()):
-            raise Exists("save.not_empty", "{path} is not empty; save with overwrite on to replace it", path=output)
+            raise Exists(
+                "save.not_empty",
+                "{path} is not empty; save with overwrite on to replace it",
+                path=output,
+            )
         sent = frames or {}
         frames = self._with_work(sent)
         edits = self.decode_edits(frames)
         resize = resize_settings(size)
         marks = self.decode_anchors(anchors)
         if resize is not None and marks["frames"]:
-            raise Invalid("edit.anchors_before_resize", "anchors are placed on the frames as they are; save the resize first, then place them")
+            raise Invalid(
+                "edit.anchors_before_resize",
+                "anchors are placed on the frames as they are; save the resize first, then place them",
+            )
 
         images = [self._composed(index, edits.get(index)) for index in range(len(self.paths))]
         info = None
@@ -714,7 +860,11 @@ class EditStage:
         if len({name.casefold() for name in names}) < len(names):
             seen: set[str] = set()
             twin = next(n for n in names if n.casefold() in seen or seen.add(n.casefold()))
-            raise Invalid("edit.name_clash", "two frames would both be written as {name}; rename one of them", name=twin)
+            raise Invalid(
+                "edit.name_clash",
+                "two frames would both be written as {name}; rename one of them",
+                name=twin,
+            )
         output.mkdir(parents=True, exist_ok=True)
         if earlier:
             # The cutouts this save replaces, one save back, in case it was not what was meant.
@@ -743,7 +893,9 @@ class EditStage:
             )
         # Cutouts saved again from fewer frames must not leave the old ones behind.
         drop_stale(earlier, names)
-        kept_work.keep(output, self.paths, {_frame_index(i): spec for i, spec in sent.items() if spec})
+        kept_work.keep(
+            output, self.paths, {_frame_index(i): spec for i, spec in sent.items() if spec}
+        )
         kept_work.saved(output)
         # No anchors sent leaves the file as it was; an empty set of them takes it away.
         if anchors is not None:

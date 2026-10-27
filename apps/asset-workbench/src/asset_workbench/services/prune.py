@@ -97,13 +97,22 @@ def _stage_folder(target: Target, kind: str) -> list[Candidate]:
         if not _built(target, name):
             continue
         # Cutouts holding edit's kept hand work (sprite_workbench.work) are not a rerun away.
-        paths = tuple(p for p in set_admin.outputs(target.output_root, name)[kind] if not (p / ".edit").is_dir())
+        paths = tuple(
+            p
+            for p in set_admin.outputs(target.output_root, name)[kind]
+            if not (p / ".edit").is_dir()
+        )
         if paths:
             found.append(Candidate(name, name, paths, sum(set_admin.path_bytes(p) for p in paths)))
     return found
 
 
-@rule("compose-cache", "Redrawn compose frames", "Drawn again the next time compose needs them.", "safe")
+@rule(
+    "compose-cache",
+    "Redrawn compose frames",
+    "Drawn again the next time compose needs them.",
+    "safe",
+)
 def compose_cache(target: Target) -> list[Candidate]:
     root = target.output_root / "compose"
     if not root.is_dir():
@@ -112,7 +121,14 @@ def compose_cache(target: Target) -> list[Candidate]:
     for folder in sorted(root.glob("*-drawn")):
         if folder.is_dir():
             name = folder.name[: -len("-drawn")]
-            found.append(Candidate(name, name if name in _owned(target) else None, (folder,), set_admin.path_bytes(folder)))
+            found.append(
+                Candidate(
+                    name,
+                    name if name in _owned(target) else None,
+                    (folder,),
+                    set_admin.path_bytes(folder),
+                )
+            )
     return [c for c in found if c.bytes]
 
 
@@ -121,13 +137,22 @@ def built_picks(target: Target) -> list[Candidate]:
     return _stage_folder(target, "picks")
 
 
-@rule("built-cutouts", "Cutouts of sets that were built", "Costs a background-removal run to redo.", "costly")
+@rule(
+    "built-cutouts",
+    "Cutouts of sets that were built",
+    "Costs a background-removal run to redo.",
+    "costly",
+)
 def built_cutouts(target: Target) -> list[Candidate]:
     return _stage_folder(target, "cutouts")
 
 
-@rule("source-sets", "Sets other sets were made from",
-      "The way back to the original frames: nothing else holds them.", "way-back")
+@rule(
+    "source-sets",
+    "Sets other sets were made from",
+    "The way back to the original frames: nothing else holds them.",
+    "way-back",
+)
 def source_sets(target: Target) -> list[Candidate]:
     """A set that others were made from, that no catalog entry uses, nothing was built from
     and that is not open. The rest of the project can still be rebuilt from its children."""
@@ -138,15 +163,29 @@ def source_sets(target: Target) -> list[Candidate]:
             continue
         if any(set_admin.outputs(target.output_root, name).values()):
             continue
-        found.append(Candidate(name, name, (frameset.set_path(target.folder, name),),
-                               set_admin.disk_bytes(target.folder, target.output_root, name), whole=True))
+        found.append(
+            Candidate(
+                name,
+                name,
+                (frameset.set_path(target.folder, name),),
+                set_admin.disk_bytes(target.folder, target.output_root, name),
+                whole=True,
+            )
+        )
     return found
 
 
-@rule("board-pictures", "Pictures taken off the board",
-      "Dropped or pasted on a board, then removed from it: no board, removed or not, holds them.", "way-back")
+@rule(
+    "board-pictures",
+    "Pictures taken off the board",
+    "Dropped or pasted on a board, then removed from it: no board, removed or not, holds them.",
+    "way-back",
+)
 def board_pictures(target: Target) -> list[Candidate]:
-    return [Candidate(p.name, None, (p,), p.stat().st_size) for p in Boards(target.folder).unused_pictures()]
+    return [
+        Candidate(p.name, None, (p,), p.stat().st_size)
+        for p in Boards(target.folder).unused_pictures()
+    ]
 
 
 def scan(target: Target) -> dict[str, list[Candidate]]:
@@ -172,7 +211,9 @@ def _inside(target: Target, path: Path) -> bool:
     return resolved not in roots and any(resolved.is_relative_to(root) for root in roots)
 
 
-def prune(target: Target, rule_id: str, keys: list[str], remove_set: Callable[[str], object]) -> list[dict]:
+def prune(
+    target: Target, rule_id: str, keys: list[str], remove_set: Callable[[str], object]
+) -> list[dict]:
     """Delete the candidates of one rule that carry these keys; a key the rule no longer finds
     is left alone. ``remove_set`` is the host's remove, for a candidate that is a whole set.
     Answers what went, one row per candidate."""
@@ -191,6 +232,8 @@ def prune(target: Target, rule_id: str, keys: list[str], remove_set: Callable[[s
                 if not _inside(target, path):
                     raise ValueError(f"{rule_id} reached outside the project: {path}")
             for path in c.paths:
-                shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+                shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(
+                    missing_ok=True
+                )
         gone.append({"rule": rule_id, "key": c.key, "set": c.set, "bytes": c.bytes})
     return gone

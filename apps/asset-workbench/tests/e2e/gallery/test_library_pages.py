@@ -19,12 +19,20 @@ def _library(workbench, tmp_path):
     pictures = [tmp_path / f"kept-{i:03d}.png" for i in range(COUNT)]
     for picture in pictures:
         Image.new("RGB", (8, 8), "orange").save(picture)
-    GalleryService(for_project(workbench.project)).append([
-        {"id": f"e{i:03d}", "file": str(pictures[i]), "prompt": f"fox number {i}", "project": "Foxes",
-         "created": f"2026-10-01T00:{i // 60:02d}:{i % 60:02d}", "starred": i % 10 == 0,
-         "tags": ["fox"] + (["odd"] if i % 2 else [])}
-        for i in range(COUNT)
-    ])
+    GalleryService(for_project(workbench.project)).append(
+        [
+            {
+                "id": f"e{i:03d}",
+                "file": str(pictures[i]),
+                "prompt": f"fox number {i}",
+                "project": "Foxes",
+                "created": f"2026-10-01T00:{i // 60:02d}:{i % 60:02d}",
+                "starred": i % 10 == 0,
+                "tags": ["fox"] + (["odd"] if i % 2 else []),
+            }
+            for i in range(COUNT)
+        ]
+    )
 
 
 def test_the_library_comes_a_page_at_a_time_and_counts_on_the_server(workbench, page, tmp_path):
@@ -44,7 +52,9 @@ def test_the_library_comes_a_page_at_a_time_and_counts_on_the_server(workbench, 
     expect(tiles).to_have_count(COUNT // 10)
     page.locator(".fbar .fchip", has_text="odd").click()  # starred ones are all even
     expect(tiles).to_have_count(0)
-    expect(page.get_by_role("button", name=re.compile(r"clear filters, show all"))).to_contain_text(str(COUNT))
+    expect(page.get_by_role("button", name=re.compile(r"clear filters, show all"))).to_contain_text(
+        str(COUNT)
+    )
 
     page.get_by_role("button", name=re.compile(r"clear filters, show all")).click()
     box = page.get_by_label("search prompts and tags")

@@ -96,8 +96,13 @@ def describe_image(
 
     def ask(thinking: bool | None) -> list[str]:
         patched = patch_describe(
-            graph, image=name, instruction=instruction, seed=seed,
-            temperature=temperature, max_length=max_length, thinking=thinking,
+            graph,
+            image=name,
+            instruction=instruction,
+            seed=seed,
+            temperature=temperature,
+            max_length=max_length,
+            thinking=thinking,
         )
         prompt_id = client.queue(patched)
         return collect_text(client.await_prompt(prompt_id, on_node=on_node))
@@ -111,6 +116,10 @@ def describe_image(
     if not texts:
         raise ComfyError(
             "ComfyUI finished but the workflow produced no text"
-            + ("" if has_thinking(graph) else "; if the Generate Text node has a thinking option, turn it on (some vision models answer nothing without it)")
+            + (
+                ""
+                if has_thinking(graph)
+                else "; if the Generate Text node has a thinking option, turn it on (some vision models answer nothing without it)"
+            )
         )
     return "\n".join(texts).strip()

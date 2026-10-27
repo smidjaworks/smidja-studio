@@ -102,7 +102,9 @@ def activate_board(body: ActiveBoardBody, studio: Studio = Depends(get_studio)) 
 
 
 @router.patch("/boards/{board_id}")
-def rename_board(board_id: str, body: RenameBoardBody, studio: Studio = Depends(get_studio)) -> dict:
+def rename_board(
+    board_id: str, body: RenameBoardBody, studio: Studio = Depends(get_studio)
+) -> dict:
     return studio.boards.rename(board_id, body.name)
 
 
@@ -118,11 +120,17 @@ def bring_back_board(board_id: str, studio: Studio = Depends(get_studio)) -> dic
 
 
 @router.get("/boards/{board_id}/export")
-def export_board(board_id: str, fmt: str = Query("board", alias="format"), studio: Studio = Depends(get_studio),
-                 gallery: GalleryService = Depends(get_gallery)) -> Response:
+def export_board(
+    board_id: str,
+    fmt: str = Query("board", alias="format"),
+    studio: Studio = Depends(get_studio),
+    gallery: GalleryService = Depends(get_gallery),
+) -> Response:
     """A board as one zip: ``board`` (board.json and its pictures, to bring back) or ``markdown``."""
     doc = studio.boards.board(board_id).read()
-    name = next((b["name"] for b in studio.boards.payload()["boards"] if b["id"] == board_id), "board")
+    name = next(
+        (b["name"] for b in studio.boards.payload()["boards"] if b["id"] == board_id), "board"
+    )
 
     def picture_of(source: dict) -> Path | None:
         if source["kind"] == "library":
@@ -144,7 +152,9 @@ def import_board(body: BoardZipBody, studio: Studio = Depends(get_studio)) -> di
     try:
         data = base64.b64decode(body.data, validate=True)
     except (binascii.Error, ValueError):
-        raise Invalid("board.import.not_zip", "that is no zip; a board is brought back from its board zip") from None
+        raise Invalid(
+            "board.import.not_zip", "that is no zip; a board is brought back from its board zip"
+        ) from None
     if len(data) > MAX_BOARD_ZIP_BYTES:
         raise Invalid("board.import.too_large", "that zip is too large to bring back")
     name, doc = read_board_zip(data, studio.boards.keep_picture)
@@ -181,8 +191,11 @@ def _size(path: Path) -> tuple[int, int]:
 
 
 @router.post("/picture")
-def picture(body: BoardPictureBody, studio: Studio = Depends(get_studio),
-            gallery: GalleryService = Depends(get_gallery)) -> dict:
+def picture(
+    body: BoardPictureBody,
+    studio: Studio = Depends(get_studio),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
     """{source, w, h, name} for a picture item. Places nothing: the page saves the board."""
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
         raise Invalid("board.picture.choose_one", "choose one picture")
@@ -190,7 +203,9 @@ def picture(body: BoardPictureBody, studio: Studio = Depends(get_studio),
         try:
             data = base64.b64decode(body.upload.data, validate=True)
         except (binascii.Error, ValueError):
-            raise Invalid("board.picture.unreadable", "the dropped file could not be read") from None
+            raise Invalid(
+                "board.picture.unreadable", "the dropped file could not be read"
+            ) from None
         if len(data) > MAX_UPLOAD_BYTES:
             raise Invalid("board.picture.too_large", "that file is too large for the board")
         return {**studio.boards.keep_picture(data), "name": Path(body.upload.name).stem[:120]}
@@ -206,7 +221,12 @@ def picture(body: BoardPictureBody, studio: Studio = Depends(get_studio),
     if media_of(file.name) != "image" or not file.is_file():
         raise Invalid("board.picture.library_not_image", "that library entry is no picture")
     w, h = _size(file)
-    return {"source": {"kind": "library", "ref": entry["id"]}, "w": w, "h": h, "name": file.stem[:120]}
+    return {
+        "source": {"kind": "library", "ref": entry["id"]},
+        "w": w,
+        "h": h,
+        "name": file.stem[:120],
+    }
 
 
 @router.get("/picture/{name}")

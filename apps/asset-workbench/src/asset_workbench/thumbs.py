@@ -69,7 +69,13 @@ def clip_info(path: Path) -> dict:
     except (av.error.FFmpegError, IndexError, OSError) as exc:
         raise UnidentifiedImageError(f"cannot read the video {Path(path).name}") from exc
     seconds = frames / fps if fps else 0.0
-    return {"frames": frames, "fps": round(fps, 3), "seconds": round(seconds, 3), "width": width, "height": height}
+    return {
+        "frames": frames,
+        "fps": round(fps, 3),
+        "seconds": round(seconds, 3),
+        "width": width,
+        "height": height,
+    }
 
 
 def clip_frame(path: Path, index: int) -> Image.Image:
@@ -83,7 +89,12 @@ def clip_frame(path: Path, index: int) -> Image.Image:
             fps = float(stream.average_rate or stream.guessed_rate or 0)
             if fps and stream.time_base and index > 0:
                 # From the keyframe before it, then forward to the frame wanted.
-                container.seek(int(index / fps / stream.time_base), stream=stream, backward=True, any_frame=False)
+                container.seek(
+                    int(index / fps / stream.time_base),
+                    stream=stream,
+                    backward=True,
+                    any_frame=False,
+                )
             for frame in container.decode(stream):
                 last = frame
                 if frame.time is None or not fps or round(frame.time * fps) >= index:
@@ -133,7 +144,10 @@ def peaks(path: Path, bars: int) -> dict:
         return {"seconds": 0.0, "peaks": [0.0] * bars}
     step = len(samples) / bars
     found = [
-        max((abs(v) for v in samples[int(i * step):max(int(i * step) + 1, int((i + 1) * step))]), default=0)
+        max(
+            (abs(v) for v in samples[int(i * step) : max(int(i * step) + 1, int((i + 1) * step))]),
+            default=0,
+        )
         for i in range(bars)
     ]
     loudest = max(found) or 1
@@ -151,12 +165,22 @@ def waveform(path: Path) -> Image.Image:
         draw.line([(0, middle), (width, middle)], fill=WAVE_COLOUR, width=2)
         return picture
     step = max(1, len(samples) // WAVE_BARS)
-    peaks = [max((abs(v) for v in samples[i:i + step]), default=0) for i in range(0, len(samples), step)][:WAVE_BARS]
+    peaks = [
+        max((abs(v) for v in samples[i : i + step]), default=0)
+        for i in range(0, len(samples), step)
+    ][:WAVE_BARS]
     loudest = max(peaks) or 1
     pitch = width / len(peaks)
     for k, peak in enumerate(peaks):
         half = max(1, round(peak / loudest * (height * 0.42)))
         left = round(k * pitch + pitch * 0.2)
-        draw.rectangle([left, middle - half, max(left + 1, round((k + 1) * pitch - pitch * 0.2)), middle + half],
-                       fill=WAVE_COLOUR)
+        draw.rectangle(
+            [
+                left,
+                middle - half,
+                max(left + 1, round((k + 1) * pitch - pitch * 0.2)),
+                middle + half,
+            ],
+            fill=WAVE_COLOUR,
+        )
     return picture

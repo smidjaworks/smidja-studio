@@ -15,16 +15,29 @@ def _reply(notes, colours=()):
 
 
 def test_the_sentence_becomes_notes_and_a_palette():
-    answers = Answers("Here you go:\n```json\n" + _reply(
-        [{"title": "The hero", "text": "A shy fox who carries a lantern."}, {"title": "", "text": "  Dusk forests. "},
-         {"title": "no text"}, "nope"],
-        ["#C84B2C", "#c84b2c", "#f0bb5a", "red", "#12345"]) + "\n```")
+    answers = Answers(
+        "Here you go:\n```json\n"
+        + _reply(
+            [
+                {"title": "The hero", "text": "A shy fox who carries a lantern."},
+                {"title": "", "text": "  Dusk forests. "},
+                {"title": "no text"},
+                "nope",
+            ],
+            ["#C84B2C", "#c84b2c", "#f0bb5a", "red", "#12345"],
+        )
+        + "\n```"
+    )
 
     started = start_from_sentence(answers, "  a cozy   platformer about a fox ")
 
-    assert started == {"notes": [{"title": "The hero", "text": "A shy fox who carries a lantern."},
-                                 {"title": "", "text": "Dusk forests."}],
-                       "colours": ["#c84b2c", "#f0bb5a"]}
+    assert started == {
+        "notes": [
+            {"title": "The hero", "text": "A shy fox who carries a lantern."},
+            {"title": "", "text": "Dusk forests."},
+        ],
+        "colours": ["#c84b2c", "#f0bb5a"],
+    }
     assert answers.messages[1] == {"role": "user", "content": "a cozy platformer about a fox"}
 
 
@@ -33,7 +46,9 @@ def test_at_most_a_few_notes_are_kept():
     assert len(start_from_sentence(Answers(_reply(many)), "a game")["notes"]) == MAX_NOTES
 
 
-@pytest.mark.parametrize("reply", ["not json at all", _reply([]), json.dumps({"colours": ["#000000"]})])
+@pytest.mark.parametrize(
+    "reply", ["not json at all", _reply([]), json.dumps({"colours": ["#000000"]})]
+)
 def test_a_reply_with_no_notes_is_refused(reply):
     with pytest.raises(ValueError, match="writer"):
         start_from_sentence(Answers(reply), "a game")
@@ -47,8 +62,15 @@ def test_an_empty_sentence_is_refused_before_the_writer_is_asked():
 
 
 def test_the_route_hands_back_what_the_writer_made(workbench):
-    workbench.fakes.llm = lambda: Answers(_reply([{"title": "World", "text": "Mossy ruins."}], ["#2e5c46"]))
-    status, started = post_json(workbench.base, "/board/from-sentence", {"sentence": "ruins at dusk"})
+    workbench.fakes.llm = lambda: Answers(
+        _reply([{"title": "World", "text": "Mossy ruins."}], ["#2e5c46"])
+    )
+    status, started = post_json(
+        workbench.base, "/board/from-sentence", {"sentence": "ruins at dusk"}
+    )
     assert status == 200, started
-    assert started == {"notes": [{"title": "World", "text": "Mossy ruins."}], "colours": ["#2e5c46"]}
+    assert started == {
+        "notes": [{"title": "World", "text": "Mossy ruins."}],
+        "colours": ["#2e5c46"],
+    }
     assert post_json(workbench.base, "/board/from-sentence", {"sentence": ""})[0] == 400

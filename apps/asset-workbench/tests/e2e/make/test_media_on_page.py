@@ -31,7 +31,9 @@ def test_a_clip_is_badged_in_the_gallery_and_plays_in_the_viewer(workbench, page
 
     tile.get_by_role("button", name="enlarge and show details").click()
     viewer = page.get_by_role("dialog", name="image details")
-    expect(viewer.locator("video.clip-video")).to_have_attribute("src", re.compile(r"/generate/image/"))
+    expect(viewer.locator("video.clip-video")).to_have_attribute(
+        "src", re.compile(r"/generate/image/")
+    )
     expect(viewer.locator(".lbx-title")).to_contain_text("clip 1 of")
 
 
@@ -43,7 +45,9 @@ def test_a_track_plays_in_the_viewer_with_its_waveform_as_the_thumbnail(workbenc
     expect(tile.locator(".media-badge.k-audio")).to_have_count(1)
     tile.get_by_role("button", name="enlarge and show details").click()
     viewer = page.get_by_role("dialog", name="image details")
-    expect(viewer.locator(".lbx-audio audio")).to_have_attribute("src", re.compile(r"/generate/image/"))
+    expect(viewer.locator(".lbx-audio audio")).to_have_attribute(
+        "src", re.compile(r"/generate/image/")
+    )
     expect(viewer.locator(".lbx-title")).to_contain_text("track 1 of")
     # The player is the track's waveform as a seek bar, a play button and the time.
     expect(viewer.get_by_role("slider", name="position in the track")).to_be_visible()
@@ -85,7 +89,9 @@ def test_build_sprites_on_a_clip_extracts_its_frames_and_lands_on_pick(workbench
     sheet.locator(".dialog-footer .btn.filled").click()
 
     expect(page.locator(".build-scope .stage-title")).to_be_visible()
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "a-sprite-variation")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "a-sprite-variation"
+    )
 
 
 def test_clips_chosen_together_are_left_out_with_a_word_on_why(workbench, page):
@@ -96,7 +102,9 @@ def test_clips_chosen_together_are_left_out_with_a_word_on_why(workbench, page):
     page.locator(".gallery-tile").nth(1).locator(".thumb img").click(modifiers=["Control"])
     page.get_by_role("button", name=re.compile("build sprites")).click()
 
-    expect(page.locator(".toast", has_text="choose a clip on its own to extract its frames")).to_be_visible()
+    expect(
+        page.locator(".toast", has_text="choose a clip on its own to extract its frames")
+    ).to_be_visible()
     expect(page.get_by_role("dialog", name=re.compile("build|import"))).to_have_count(0)
 
 
@@ -145,4 +153,6 @@ def test_p_plays_the_track_under_the_cursor(workbench, page):
 
     page.keyboard.press("p")
 
-    expect(page.locator(".gallery-tile").first.get_by_role("button", name=re.compile("^pause "))).to_be_visible()
+    expect(
+        page.locator(".gallery-tile").first.get_by_role("button", name=re.compile("^pause "))
+    ).to_be_visible()

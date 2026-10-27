@@ -77,7 +77,11 @@ MISSING = ("hold", "interpolate", "hide")
 ORDERS = ("front", "behind")
 BEFORE = ("first", "hidden")
 AFTER = ("last", "first", "hidden")
-TURNS = {"nearest": Image.Resampling.NEAREST, "bilinear": Image.Resampling.BILINEAR, "bicubic": Image.Resampling.BICUBIC}
+TURNS = {
+    "nearest": Image.Resampling.NEAREST,
+    "bilinear": Image.Resampling.BILINEAR,
+    "bicubic": Image.Resampling.BICUBIC,
+}
 
 _ID = re.compile(r"^[a-z][a-z0-9_-]{0,23}$")
 
@@ -120,7 +124,9 @@ class WithImages:
     def _own(self) -> list[str]:
         if not self.folder_of.is_dir():
             return []
-        return sorted(IMAGE + d.name for d in self.folder_of.iterdir() if d.is_dir() and any(d.iterdir()))
+        return sorted(
+            IMAGE + d.name for d in self.folder_of.iterdir() if d.is_dir() and any(d.iterdir())
+        )
 
     def names(self) -> list[str]:
         return [*self.host.names(), *self._own()]
@@ -131,7 +137,7 @@ class WithImages:
     def folder(self, name: str) -> Path:
         if not name.startswith(IMAGE):
             return self.host.folder(name)
-        held = self.folder_of / name[len(IMAGE):]
+        held = self.folder_of / name[len(IMAGE) :]
         if not _ID.match(held.name) or not held.is_dir():
             raise KeyError(name)
         return held
@@ -141,16 +147,25 @@ class WithImages:
         import io
 
         if not _ID.match(name):
-            raise Invalid("compose.picture_bad_name", "name the pictures with lowercase letters, digits, - or _, starting with a letter")
+            raise Invalid(
+                "compose.picture_bad_name",
+                "name the pictures with lowercase letters, digits, - or _, starting with a letter",
+            )
         if len(data) > MAX_IMAGE_BYTES:
             raise Invalid("compose.picture_too_large", "that picture is too large")
         try:
             with Image.open(io.BytesIO(data)) as opened:
                 picture = opened.convert("RGBA")
         except Exception as error:  # PIL raises many kinds for a file that is not a picture
-            raise Invalid("compose.picture_unusable", "that is not a picture the page can use") from error
+            raise Invalid(
+                "compose.picture_unusable", "that is not a picture the page can use"
+            ) from error
         if max(picture.size) > MAX_IMAGE_SIDE:
-            raise Invalid("compose.picture_too_wide", "pictures are at most {max} px on a side", max=MAX_IMAGE_SIDE)
+            raise Invalid(
+                "compose.picture_too_wide",
+                "pictures are at most {max} px on a side",
+                max=MAX_IMAGE_SIDE,
+            )
         held = self.folder_of / name
         held.mkdir(parents=True, exist_ok=True)
         count = sum(1 for f in held.iterdir() if f.suffix == ".png")
@@ -177,17 +192,28 @@ def sheet_animations(sheet: Path | None) -> list[dict]:
         return []
 
 
-def played(folder: Path, sheet: Path, animation: dict | None) -> tuple[list[Path], list[int] | None, int]:
+def played(
+    folder: Path, sheet: Path, animation: dict | None
+) -> tuple[list[Path], list[int] | None, int]:
     """What an animation of ``sheet`` plays: the frames it was packed from (in ``folder``) in its
     order, its milliseconds and its loop. ``None`` is every frame of the sheet, untimed."""
     from animation_builder.sheet import read_atlas
 
     files = [folder / (frame.get("file") or frame["name"]) for frame in read_atlas(sheet)["frames"]]
     if any(not path.is_file() for path in files):
-        raise Invalid("compose.sheet_frames_gone", "the frames {sheet} was packed from are not in {folder} any more; save the sheet again", sheet=sheet.name, folder=folder)
+        raise Invalid(
+            "compose.sheet_frames_gone",
+            "the frames {sheet} was packed from are not in {folder} any more; save the sheet again",
+            sheet=sheet.name,
+            folder=folder,
+        )
     if animation is None:
         return files, None, 0
-    return [files[i] for i in animation["frames"]], [int(ms) for ms in animation["durations"]], int(animation.get("loop", 0))
+    return (
+        [files[i] for i in animation["frames"]],
+        [int(ms) for ms in animation["durations"]],
+        int(animation.get("loop", 0)),
+    )
 
 
 class Sheet:
@@ -197,7 +223,13 @@ class Sheet:
     more than once), None for plain frames that have no timing of their own.
     """
 
-    def __init__(self, folder: str | Path, paths: Sequence[Path], durations: Sequence[int] | None = None, loop: int = 0) -> None:
+    def __init__(
+        self,
+        folder: str | Path,
+        paths: Sequence[Path],
+        durations: Sequence[int] | None = None,
+        loop: int = 0,
+    ) -> None:
         self.folder = Path(folder)
         self.paths = list(paths)
         self.stems = [p.stem for p in self.paths]
@@ -222,8 +254,12 @@ class Sheet:
         first, last = use
         kept = object.__new__(Sheet)
         kept.folder, kept.anchors, kept.loop = self.folder, self.anchors, self.loop
-        kept.paths, kept.stems, kept.sizes = self.paths[first:last + 1], self.stems[first:last + 1], self.sizes[first:last + 1]
-        kept.durations = self.durations[first:last + 1] if self.durations is not None else None
+        kept.paths, kept.stems, kept.sizes = (
+            self.paths[first : last + 1],
+            self.stems[first : last + 1],
+            self.sizes[first : last + 1],
+        )
+        kept.durations = self.durations[first : last + 1] if self.durations is not None else None
         return kept
 
     def point(self, index: int, name: str) -> tuple[float, float] | None:
@@ -267,7 +303,10 @@ def read(path: str | Path) -> dict:
         return empty()
     if not isinstance(raw, dict) or not isinstance(raw.get("layers"), list):
         return empty()
-    document = {"version": VERSION, "layers": [layer for layer in raw["layers"] if isinstance(layer, dict)]}
+    document = {
+        "version": VERSION,
+        "layers": [layer for layer in raw["layers"] if isinstance(layer, dict)],
+    }
     if isinstance(raw.get("base"), str):
         document["base"] = raw["base"]
     try:
@@ -293,13 +332,24 @@ def _number(value: object, what: str, low: float, high: float, whole: bool = Fal
     if whole and value != int(value):
         raise Invalid("compose.not_whole", "{field} must be a whole number", field=what)
     if not low <= value <= high:
-        raise Invalid("compose.out_of_range", "{field} must be between {low:g} and {high:g}", field=what, low=low, high=high)
+        raise Invalid(
+            "compose.out_of_range",
+            "{field} must be between {low:g} and {high:g}",
+            field=what,
+            low=low,
+            high=high,
+        )
     return int(value) if whole or value == int(value) else float(value)
 
 
 def _choice(value: object, what: str, options: tuple[str, ...]) -> str:
     if value not in options:
-        raise Invalid("compose.not_one_of", "{field} must be one of {allowed}", field=what, allowed=", ".join(options))
+        raise Invalid(
+            "compose.not_one_of",
+            "{field} must be one of {allowed}",
+            field=what,
+            allowed=", ".join(options),
+        )
     return value
 
 
@@ -314,8 +364,14 @@ def _holds(value: object) -> dict[str, int]:
     kept = {}
     for position, ms in value.items():
         if not str(position).isdigit() or int(position) >= MAX_LENGTH:
-            raise Invalid("compose.hold_bad_position", "holds: {position!r} is not a position", position=position)
-        kept[str(int(position))] = int(_number(ms, f"hold on position {int(position) + 1}", MIN_DURATION_MS, MAX_HOLD_MS, True))
+            raise Invalid(
+                "compose.hold_bad_position",
+                "holds: {position!r} is not a position",
+                position=position,
+            )
+        kept[str(int(position))] = int(
+            _number(ms, f"hold on position {int(position) + 1}", MIN_DURATION_MS, MAX_HOLD_MS, True)
+        )
     return dict(sorted(kept.items(), key=lambda item: int(item[0])))
 
 
@@ -331,7 +387,12 @@ def _window(value: object, what: str, count: int) -> list[int] | None:
 
 
 def clean(
-    raw: object, base: Sheet, sets: dict[str, int], animations: Sequence[str] = (), *, stems: Sequence[str] | None = None
+    raw: object,
+    base: Sheet,
+    sets: dict[str, int],
+    animations: Sequence[str] = (),
+    *,
+    stems: Sequence[str] | None = None,
 ) -> dict:
     """The page's document checked against the base frames and the sets a layer can use.
 
@@ -346,20 +407,33 @@ def clean(
         raise Invalid("compose.malformed", "compose must be an object with a list of layers")
     chosen = raw.get("base") or None
     if chosen is not None and chosen not in animations:
-        raise Invalid("compose.no_base_animation", "the sheet has no animation called {animation!r} to compose on", animation=chosen)
+        raise Invalid(
+            "compose.no_base_animation",
+            "the sheet has no animation called {animation!r} to compose on",
+            animation=chosen,
+        )
     layers = []
     for entry in raw.get("layers", []):
         if not isinstance(entry, dict):
             raise Invalid("compose.layer_not_object", "a layer must be an object")
         name = str(entry.get("id", "")).strip().lower()
         if not _ID.match(name):
-            raise Invalid("compose.layer_bad_id", "layer id {id!r} must be lowercase letters, digits, - or _, starting with a letter", id=name)
+            raise Invalid(
+                "compose.layer_bad_id",
+                "layer id {id!r} must be lowercase letters, digits, - or _, starting with a letter",
+                id=name,
+            )
         if any(layer["id"] == name for layer in layers):
             raise Invalid("compose.layer_duplicate", "two layers are called {id}", id=name)
         who = f"layer {name}"
         source = entry.get("set")
         if source not in sets:
-            raise Invalid("compose.layer_no_set", "layer {id}: there is no frame set {set!r} to attach", id=name, set=source)
+            raise Invalid(
+                "compose.layer_no_set",
+                "layer {id}: there is no frame set {set!r} to attach",
+                id=name,
+                set=source,
+            )
         use = _window(entry.get("use"), f"layer {name} use", sets[source])
         count = use[1] - use[0] + 1 if use else sets[source]
         layer: dict = {
@@ -371,7 +445,9 @@ def clean(
             "speed": _number(entry.get("speed", 1), f"{who} speed", 0.1, 16),
             "start": _number(entry.get("start", 0), f"{who} start", 0, max(count - 1, 0), True),
             # A shorter base (another animation chosen) moves a late start back onto its last frame.
-            "at": min(_number(entry.get("at", 0), f"{who} at", 0, MAX_LENGTH, True), max(len(base) - 1, 0)),
+            "at": min(
+                _number(entry.get("at", 0), f"{who} at", 0, MAX_LENGTH, True), max(len(base) - 1, 0)
+            ),
             "before": _choice(entry.get("before", "first"), f"{who} before", BEFORE),
             "after": _choice(entry.get("after", "first"), f"{who} after", AFTER),
             "between": _choice(entry.get("between", "linear"), f"{who} between", BETWEEN),
@@ -388,22 +464,41 @@ def clean(
         if use:
             layer["use"] = use
         if not layer["to"] or not anchor_marks._POINT.match(layer["to"]):
-            raise Invalid("compose.layer_no_point", "layer {id}: name the point of the base it rides", id=name)
+            raise Invalid(
+                "compose.layer_no_point", "layer {id}: name the point of the base it rides", id=name
+            )
         pin = entry.get("pin") or {}
         if not isinstance(pin, dict):
             raise Invalid("compose.pin_not_object", "layer {id} pin must be an object", id=name)
         for position, shown in pin.items():
             if not str(position).isdigit():
-                raise Invalid("compose.pin_bad_position", "layer {id} pin: {position!r} is not a position", id=name, position=position)
+                raise Invalid(
+                    "compose.pin_bad_position",
+                    "layer {id} pin: {position!r} is not a position",
+                    id=name,
+                    position=position,
+                )
             layer["pin"][str(int(position))] = (
-                None if shown is None else _number(shown, f"{who} pin {position}", 0, max(count - 1, 0), True)
+                None
+                if shown is None
+                else _number(shown, f"{who} pin {position}", 0, max(count - 1, 0), True)
             )
         known = set(stems) if stems is not None else set(base.stems)
         for stem, key in (entry.get("frames") or {}).items():
             if stem not in known:
-                raise Invalid("compose.key_no_frame", "layer {id}: no base frame {frame} to key", id=name, frame=stem)
+                raise Invalid(
+                    "compose.key_no_frame",
+                    "layer {id}: no base frame {frame} to key",
+                    id=name,
+                    frame=stem,
+                )
             if not isinstance(key, dict):
-                raise Invalid("compose.key_not_object", "layer {id}: the key on {frame} must be an object", id=name, frame=stem)
+                raise Invalid(
+                    "compose.key_not_object",
+                    "layer {id}: the key on {frame} must be an object",
+                    id=name,
+                    frame=stem,
+                )
             kept: dict = {}
             for field, low, high in (("dx", -512, 512), ("dy", -512, 512), ("rot", -360, 360)):
                 if key.get(field) is not None:
@@ -454,7 +549,11 @@ def _timed(layer: dict, base_ms: Sequence[int], own_ms: Sequence[int]) -> tuple[
 
 
 def schedule(
-    layer: dict, positions: int, count: int, base_ms: Sequence[int] | None = None, own_ms: Sequence[int] | None = None
+    layer: dict,
+    positions: int,
+    count: int,
+    base_ms: Sequence[int] | None = None,
+    own_ms: Sequence[int] | None = None,
 ) -> tuple[list[int | None], int]:
     """The layer's frame at each of the composed positions, and how many positions there are.
 
@@ -495,7 +594,9 @@ def schedule(
                 shown.append({"last": count - 1, "first": 0, "hidden": None}[layer["after"]])
         return shown, positions
     pin = layer["pin"]
-    return [pin[str(i)] if str(i) in pin else min(i, count - 1) for i in range(positions)], positions
+    return [
+        pin[str(i)] if str(i) in pin else min(i, count - 1) for i in range(positions)
+    ], positions
 
 
 # ---- where it stands -----------------------------------------------------------------------
@@ -570,14 +671,21 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
         child = children[layer["set"]].window(layer.get("use"))
         held = hands(base, layer)
         if not any(base.point(i, layer["to"]) for i in range(n)):
-            notes.append(f"{layer['id']}: the base has no {layer['to']} point; it is held at the middle of each frame")
+            notes.append(
+                f"{layer['id']}: the base has no {layer['to']} point; it is held at the middle of each frame"
+            )
         else:
             gaps = [f"#{i}" for i in range(n) if base.point(i, layer["to"]) is None]
             if gaps:
-                notes.append(f"{layer['id']}: {', '.join(gaps)} have no {layer['to']} point ({layer['missing']})")
+                notes.append(
+                    f"{layer['id']}: {', '.join(gaps)} have no {layer['to']} point ({layer['missing']})"
+                )
         keys = {
-            field: {i: layer["frames"][base.stems[i]][field] for i in range(n)
-                    if field in layer["frames"].get(base.stems[i], {})}
+            field: {
+                i: layer["frames"][base.stems[i]][field]
+                for i in range(n)
+                if field in layer["frames"].get(base.stems[i], {})
+            }
             for field in ("dx", "dy", "rot")
         }
         rows: list[dict | None] = []
@@ -588,7 +696,12 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
                 rows.append(None)
                 continue
             hand = held[b]
-            if hand is None and layer["missing"] == "hide" and base.point(b, layer["to"]) is None and any(held):
+            if (
+                hand is None
+                and layer["missing"] == "hide"
+                and base.point(b, layer["to"]) is None
+                and any(held)
+            ):
                 rows.append(None)
                 continue
             if hand is None:
@@ -605,20 +718,32 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
             x = hand[0] + values["dx"] - grip[0]
             y = hand[1] + values["dy"] - grip[1]
             key = layer["frames"].get(base.stems[b], {})
-            rows.append({
-                "child": shown_at,
-                "file": shown_at + (layer["use"][0] if layer.get("use") else 0),
-                "x": x, "y": y,
-                "rot": values["rot"],
-                "grip": [grip[0], grip[1]],
-                "size": [width, height],
-                "flip": layer["flip"],
-                "z": key.get("z", layer["order"]),
-                "hand": [hand[0], hand[1]],
-                "keyed": any(f in key for f in ("dx", "dy", "rot")),
-                "missing": base.point(b, layer["to"]) is None,
-            })
-            box = _turned_box(x, y, width, height, grip, values["rot"], hand[0] + values["dx"], hand[1] + values["dy"])
+            rows.append(
+                {
+                    "child": shown_at,
+                    "file": shown_at + (layer["use"][0] if layer.get("use") else 0),
+                    "x": x,
+                    "y": y,
+                    "rot": values["rot"],
+                    "grip": [grip[0], grip[1]],
+                    "size": [width, height],
+                    "flip": layer["flip"],
+                    "z": key.get("z", layer["order"]),
+                    "hand": [hand[0], hand[1]],
+                    "keyed": any(f in key for f in ("dx", "dy", "rot")),
+                    "missing": base.point(b, layer["to"]) is None,
+                }
+            )
+            box = _turned_box(
+                x,
+                y,
+                width,
+                height,
+                grip,
+                values["rot"],
+                hand[0] + values["dx"],
+                hand[1] + values["dy"],
+            )
             lo_x, lo_y = min(lo_x, box[0]), min(lo_y, box[1])
             hi_x, hi_y = max(hi_x, box[2]), max(hi_y, box[3])
         result_layers[layer["id"]] = rows
@@ -670,7 +795,12 @@ def _layer_image(path: Path, entry: dict, resample: str) -> tuple[Image.Image, t
 
 
 def render(
-    document: dict, plan: dict, base: Sheet, children: dict[str, Sheet], folder: Path, resample: str = "nearest"
+    document: dict,
+    plan: dict,
+    base: Sheet,
+    children: dict[str, Sheet],
+    folder: Path,
+    resample: str = "nearest",
 ) -> list[Path]:
     """Draw every composed position into ``folder`` as numbered PNGs, behind-layers first."""
     shutil.rmtree(folder, ignore_errors=True)
@@ -796,7 +926,7 @@ class ComposeStage:
     def _source(self, name: str) -> tuple[Path, Path, dict]:
         """``anim:<name>`` (the open sheet's) or ``anim:<set>:<name>``: its frames' folder, its
         sheet and the animation. KeyError when any of them is not there."""
-        rest = name[len(ANIM):]
+        rest = name[len(ANIM) :]
         if ":" in rest:
             owner, rest = rest.rsplit(":", 1)
             folder, sheet = self.layers.folder(owner), _host_sheet(self.layers, owner)
@@ -847,7 +977,9 @@ class ComposeStage:
         counts = {}
         for name in self.layers.names():
             try:
-                counts[name] = len(find_images(self.layers.folder(name), recursive=self.recursive, sort=self.sort))
+                counts[name] = len(
+                    find_images(self.layers.folder(name), recursive=self.recursive, sort=self.sort)
+                )
             except (KeyError, OSError):
                 continue
         for name, _, animation in self._sources():
@@ -862,7 +994,10 @@ class ComposeStage:
     def _points(self, name: str) -> list[str]:
         """The named points a set's anchors list, for a layer to be held by."""
         marks = anchor_marks.read(self.folder_of(name))
-        return sorted({n for entry in marks["frames"].values() for n in entry.get("points", {})} | set(marks["points"]))
+        return sorted(
+            {n for entry in marks["frames"].values() for n in entry.get("points", {})}
+            | set(marks["points"])
+        )
 
     def document(self) -> dict:
         return read(self.store)
@@ -872,7 +1007,10 @@ class ComposeStage:
 
     def _usable(self, document: dict, sets: dict[str, int]) -> dict:
         """The layers whose sets still exist; the others stay in the document, shown as gone."""
-        return {**document, "layers": [layer for layer in document["layers"] if layer["set"] in sets]}
+        return {
+            **document,
+            "layers": [layer for layer in document["layers"] if layer["set"] in sets],
+        }
 
     def _listed(self, sets: dict[str, int]) -> list[dict]:
         """Every source a layer may name, as the page lists them: the sheet animations first."""
@@ -882,8 +1020,13 @@ class ComposeStage:
             item = {"name": name, "count": count, "points": self._points(name)}
             if name in animations:
                 owner, animation = animations[name]
-                item.update(kind="animation", sheet=owner, animation=animation["name"],
-                            ms=sum(animation["durations"]), loop=animation.get("loop", 0))
+                item.update(
+                    kind="animation",
+                    sheet=owner,
+                    animation=animation["name"],
+                    ms=sum(animation["durations"]),
+                    loop=animation.get("loop", 0),
+                )
             else:
                 item["kind"] = "pictures" if name.startswith(IMAGE) else "set"
             listed.append(item)
@@ -904,7 +1047,12 @@ class ComposeStage:
             "base": {
                 "animation": self.base_name(document),
                 "animations": [
-                    {"name": a["name"], "count": len(a["frames"]), "ms": sum(a["durations"]), "loop": a.get("loop", 0)}
+                    {
+                        "name": a["name"],
+                        "count": len(a["frames"]),
+                        "ms": sum(a["durations"]),
+                        "loop": a.get("loop", 0),
+                    }
                     for a in self.animations()
                 ],
                 "count": len(base),
@@ -921,7 +1069,9 @@ class ComposeStage:
         """Check and keep the page's layers and base; the state as it is afterwards."""
         chosen = raw.get("base") if isinstance(raw, dict) else None
         names = [a["name"] for a in self.animations()]
-        document = clean(raw, self.base({"base": chosen}), self.sets(), names, stems=self._every().stems)
+        document = clean(
+            raw, self.base({"base": chosen}), self.sets(), names, stems=self._every().stems
+        )
         write(self.store, document)
         return self.state()
 
@@ -939,7 +1089,9 @@ class ComposeStage:
         The document's holds go over either, as animate's holds on the composed positions."""
         from .animate import TIMING_KNOBS
 
-        held = [f"{position}={ms}" for position, ms in holds.items() if int(position) < layout["length"]]
+        held = [
+            f"{position}={ms}" for position, ms in holds.items() if int(position) < layout["length"]
+        ]
         if base.durations is None:
             return {**knobs, "holds": held} if held else knobs
         kept = {key: value for key, value in knobs.items() if key not in TIMING_KNOBS}
@@ -957,7 +1109,12 @@ class ComposeStage:
         resample = str(knobs.get("resample", "nearest"))
         files = [p for sheet in (base, *children.values()) for p in sheet.paths]
         stamp = json.dumps(
-            [document, resample, base.stems, [[str(p), p.stat().st_size, p.stat().st_mtime_ns] for p in files]],
+            [
+                document,
+                resample,
+                base.stems,
+                [[str(p), p.stat().st_size, p.stat().st_mtime_ns] for p in files],
+            ],
             sort_keys=True,
         )
         if stamp != self._drawn or not self.cache.is_dir():
@@ -969,7 +1126,10 @@ class ComposeStage:
         """What Save would write: where the layers stand, and the animation's timing."""
         document, base, layout = self._ready()
         stage = self._frames(knobs, document, base, layout)
-        return {"layout": layout, "animate": stage.plan(self._timed(knobs, base, layout, document.get("holds", {})))}
+        return {
+            "layout": layout,
+            "animate": stage.plan(self._timed(knobs, base, layout, document.get("holds", {}))),
+        }
 
     def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
         """Encode the composed frames and write the layers file beside the result."""
@@ -978,12 +1138,18 @@ class ComposeStage:
         output = Path(output)
         sidecar = output.with_name(output.stem + ".layers.json")
         if not (self.force if force is None else force) and sidecar.exists():
-            raise Exists("save.exists", "{path} already exists; save with overwrite on to replace it", path=sidecar)
+            raise Exists(
+                "save.exists",
+                "{path} already exists; save with overwrite on to replace it",
+                path=sidecar,
+            )
         timed = self._timed(knobs, base, layout, document.get("holds", {}))
         planned = stage.plan(timed)
         manifest = stage.save(timed, output, force=force)
         # Reversed or boomeranged, the file plays other positions than the layout's.
-        durations = planned["durations"] if planned["order"] == list(range(layout["length"])) else None
+        durations = (
+            planned["durations"] if planned["order"] == list(range(layout["length"])) else None
+        )
         kept = layers_file(document, base, layout, durations)
         if self.sheet is not None:
             kept.update(sheet=self.sheet.name, animation=self.base_name(document))
@@ -991,7 +1157,9 @@ class ComposeStage:
         return {**manifest, "layers_file": str(sidecar)}
 
 
-def layers_file(document: dict, base: Sheet, layout: dict, durations: Sequence[int] | None = None) -> dict:
+def layers_file(
+    document: dict, base: Sheet, layout: dict, durations: Sequence[int] | None = None
+) -> dict:
     """The sockets for an engine that puts the layers together itself, and how long each
     composed position plays (``durations``, holds included) when it is known."""
     layers = []
@@ -999,7 +1167,13 @@ def layers_file(document: dict, base: Sheet, layout: dict, durations: Sequence[i
         kept = {k: v for k, v in layer.items() if k != "frames"}
         kept["frames"] = [{"frame": stem, **key} for stem, key in layer["frames"].items()]
         layers.append(kept)
-    kept = {"version": VERSION, "base": base.folder.name, "frames": base.stems, "length": layout["length"], "layers": layers}
+    kept = {
+        "version": VERSION,
+        "base": base.folder.name,
+        "frames": base.stems,
+        "length": layout["length"],
+        "layers": layers,
+    }
     if durations is not None:
         kept["durations"] = list(durations)
     return kept

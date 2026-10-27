@@ -37,7 +37,9 @@ def extract_frames(
         raise Invalid("extract.no_video", "no such file: {path}", path=video_str)
     output = Path(output_str) if output_str else video.parent / "frames" / video.stem
     if not force and output.is_dir() and any(output.iterdir()):
-        raise Exists("extract.not_empty", "{path} is not empty; pass force to overwrite", path=output)
+        raise Exists(
+            "extract.not_empty", "{path} is not empty; pass force to overwrite", path=output
+        )
     try:
         manifest = write_frames(
             video,

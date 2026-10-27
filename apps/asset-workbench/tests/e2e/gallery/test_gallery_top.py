@@ -51,7 +51,9 @@ def test_a_filter_in_force_is_a_chip_that_clears_and_all_filters_goes_back_up(wo
     page.set_viewport_size({"width": 1100, "height": 560})
     open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-tile")).to_have_count(16)
-    page.get_by_role("group", name="kept").get_by_role("button", name=re.compile("^not kept")).click()
+    page.get_by_role("group", name="kept").get_by_role(
+        "button", name=re.compile("^not kept")
+    ).click()
     _scroll(page, 100000)
     slim = page.get_by_role("group", name="filters, folded")
 
@@ -59,7 +61,9 @@ def test_a_filter_in_force_is_a_chip_that_clears_and_all_filters_goes_back_up(wo
     expect(chip).to_have_text("kept: not kept")
     slim.get_by_role("button", name="clear kept: not kept").click()
     expect(slim).to_contain_text("no filters")
-    expect(page.get_by_role("group", name="kept").get_by_role("button", name=re.compile("^all"))).to_have_attribute("aria-pressed", "true")
+    expect(
+        page.get_by_role("group", name="kept").get_by_role("button", name=re.compile("^all"))
+    ).to_have_attribute("aria-pressed", "true")
 
     slim.get_by_role("button", name="all filters").click()
     expect(slim).to_have_count(0)

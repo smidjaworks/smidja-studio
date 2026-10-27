@@ -68,15 +68,21 @@ def _entry(studio: Studio, id: str) -> dict:
 
 
 @router.get("/renders")
-def renders(studio: Studio = Depends(get_studio), board: ProgressBoard = Depends(get_progress_board)) -> dict:
+def renders(
+    studio: Studio = Depends(get_studio), board: ProgressBoard = Depends(get_progress_board)
+) -> dict:
     """Every render running, waiting, interrupted or lately ended, oldest first."""
     return _line(studio, board)
 
 
 @router.post("/renders")
-def submit(body: RenderBody, studio: Studio = Depends(get_studio),
-           comfy: ComfyService = Depends(get_comfy), catalog: CatalogService = Depends(get_catalog),
-           gallery: GalleryService = Depends(get_gallery)) -> dict:
+def submit(
+    body: RenderBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+    catalog: CatalogService = Depends(get_catalog),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
     """Put a render at the end of the line; refused now if it could not run (ComfyUI not answering
     among those reasons). A queue render for a catalog character (``use_character``) is turned into
     the plain words and pictures it keeps, here, so what waits in line does not depend on the catalog."""
@@ -88,9 +94,13 @@ def submit(body: RenderBody, studio: Studio = Depends(get_studio),
 
 
 @router.post("/renders/sweep")
-def submit_sweep(body: SweepBody, studio: Studio = Depends(get_studio),
-                 comfy: ComfyService = Depends(get_comfy), catalog: CatalogService = Depends(get_catalog),
-                 gallery: GalleryService = Depends(get_gallery)) -> dict:
+def submit_sweep(
+    body: SweepBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+    catalog: CatalogService = Depends(get_catalog),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
     """Put one render per combination of the axes' values in line (see services/sweep.py); answers
     at once with the entries, which the page follows as it follows any render."""
     comfy.require_reachable()
@@ -98,7 +108,12 @@ def submit_sweep(body: SweepBody, studio: Studio = Depends(get_studio),
     made = cells(queue, body.axes)
     waiting = sum(e["state"] == "waiting" for e in studio.renders.state()["entries"])
     if waiting + len(made) > MAX_WAITING:
-        raise Invalid("line.sweep_too_big", "at most {max} renders can wait; this sweep would make {count}", max=MAX_WAITING, count=len(made))
+        raise Invalid(
+            "line.sweep_too_big",
+            "at most {max} renders can wait; this sweep would make {count}",
+            max=MAX_WAITING,
+            count=len(made),
+        )
     # The first one that cannot run is refused before any is in line, since they differ only in values.
     entries = [studio.renders.submit("queue", one, label) for one, label in made]
     return {"renders": entries, "sweep": made[0][0]["sweep"]["id"]}
@@ -110,7 +125,11 @@ def render(id: str, studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.delete("/renders/{id}")
-def remove(id: str, studio: Studio = Depends(get_studio), board: ProgressBoard = Depends(get_progress_board)) -> dict:
+def remove(
+    id: str,
+    studio: Studio = Depends(get_studio),
+    board: ProgressBoard = Depends(get_progress_board),
+) -> dict:
     """Take a waiting render off the line, or forget an ended one."""
     _entry(studio, id)
     studio.renders.remove(id)
@@ -118,22 +137,29 @@ def remove(id: str, studio: Studio = Depends(get_studio), board: ProgressBoard =
 
 
 @router.post("/renders/pause")
-def pause(studio: Studio = Depends(get_studio), board: ProgressBoard = Depends(get_progress_board)) -> dict:
+def pause(
+    studio: Studio = Depends(get_studio), board: ProgressBoard = Depends(get_progress_board)
+) -> dict:
     """Hold the line: nothing new starts, and the running render holds after its image."""
     studio.renders.pause()
     return _line(studio, board)
 
 
 @router.post("/renders/resume")
-def resume(studio: Studio = Depends(get_studio), board: ProgressBoard = Depends(get_progress_board)) -> dict:
+def resume(
+    studio: Studio = Depends(get_studio), board: ProgressBoard = Depends(get_progress_board)
+) -> dict:
     """Let the line go on; a render a restart interrupted goes first, with what it had left."""
     studio.renders.resume()
     return _line(studio, board)
 
 
 @router.post("/renders/stop")
-def stop(body: StopBody, studio: Studio = Depends(get_studio),
-         board: ProgressBoard = Depends(get_progress_board)) -> dict:
+def stop(
+    body: StopBody,
+    studio: Studio = Depends(get_studio),
+    board: ProgressBoard = Depends(get_progress_board),
+) -> dict:
     """Stop the running render and, with ``clear``, everything waiting behind it."""
     studio.renders.stop(now=body.now, clear=body.clear)
     return _line(studio, board)
@@ -156,6 +182,8 @@ def prompt_control(
     """Hold one prompt of the running render (the others go on), let it go again, or stop it."""
     _entry(studio, id)
     studio.renders.running_entry(id)
-    act = {"hold": board.hold_prompt, "release": board.release_prompt, "stop": board.stop_prompt}[action]
+    act = {"hold": board.hold_prompt, "release": board.release_prompt, "stop": board.stop_prompt}[
+        action
+    ]
     act(id, prompt_index)
     return board.get(id)

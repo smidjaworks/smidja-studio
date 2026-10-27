@@ -126,13 +126,9 @@ def write_frames(
             }
         )
 
-    manifest = _build_manifest(
-        path, records, decoded=decoded, dry_run=dry_run, **kwargs
-    )
+    manifest = _build_manifest(path, records, decoded=decoded, dry_run=dry_run, **kwargs)
     if not dry_run:
-        (output_dir / "manifest.json").write_text(
-            json.dumps(manifest, indent=2), encoding="utf-8"
-        )
+        (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
 
 
@@ -142,9 +138,7 @@ def _build_manifest(
     with av.open(str(path)) as container:
         stream = container.streams.video[0]
         rate = stream.average_rate or stream.guessed_rate
-        duration = (
-            float(container.duration / av.time_base) if container.duration else None
-        )
+        duration = float(container.duration / av.time_base) if container.duration else None
         source = {
             "path": str(path.resolve()),
             "duration_s": round(duration, 4) if duration else None,

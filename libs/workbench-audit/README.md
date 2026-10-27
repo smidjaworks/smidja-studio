@@ -27,9 +27,14 @@ dependencies outside the standard library.
 ```python
 from workbench_audit import audited
 
+
 class RenderJobs:
-    @audited("job", target=lambda self, entry_id, kind, *_: kind,
-             scope=lambda self, entry_id, *_: {"job_id": entry_id}, announce=True)
+    @audited(
+        "job",
+        target=lambda self, entry_id, kind, *_: kind,
+        scope=lambda self, entry_id, *_: {"job_id": entry_id},
+        announce=True,
+    )
     def run(self, entry_id, kind, body, keep): ...
 ```
 

@@ -50,8 +50,15 @@ def test_the_prompts_stay_on_screen_while_more_are_written(workbench, page):
 
 def test_a_write_in_one_tab_holds_nothing_in_another(workbench, page):
     seed_prompts(workbench)
-    post_json(workbench.base, "/generate/tabs", {"start": "blank", "pipeline": "global:flux.json",
-                                                 "prompts": [{"prompt": "a fox"}, {"prompt": "a hare"}]})
+    post_json(
+        workbench.base,
+        "/generate/tabs",
+        {
+            "start": "blank",
+            "pipeline": "global:flux.json",
+            "prompts": [{"prompt": "a fox"}, {"prompt": "a hare"}],
+        },
+    )
     put_json(workbench.base, "/generate/tabs/active", {"id": "1"})
     open_stage(page, workbench, "prompts")
     expect(page.locator(".plist .prow")).to_have_count(8)

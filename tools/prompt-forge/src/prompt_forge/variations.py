@@ -65,8 +65,13 @@ def generate_variations(
     axes = tuple(axes)
     rules = (rules or "").strip() or None
     messages = build_messages(
-        anchor=anchor, idea=idea, count=count, target_model=target_model, axes=axes,
-        rules=rules, existing=tuple(existing),
+        anchor=anchor,
+        idea=idea,
+        count=count,
+        target_model=target_model,
+        axes=axes,
+        rules=rules,
+        existing=tuple(existing),
     )
     source = {"anchor": anchor, "idea": idea}
     settings = {
@@ -108,9 +113,7 @@ def generate_variations(
             on_phase("parsing")
         return _manifest(source, settings, parse_variations(reply, expected=count))
 
-    return _stream(
-        client, messages, source, settings, count, on_partial, on_phase, should_stop
-    )
+    return _stream(client, messages, source, settings, count, on_partial, on_phase, should_stop)
 
 
 def _stream(client, messages, source, settings, count, on_partial, on_phase, should_stop):

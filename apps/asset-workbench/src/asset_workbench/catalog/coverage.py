@@ -52,7 +52,9 @@ def coverage(data: dict) -> dict:
     slots: dict[tuple[str, str, str], dict] = {}
     for animation in data["animations"]:
         if animation["character_id"]:
-            slots[(animation["character_id"], animation["anim_type_id"], animation["direction"])] = animation
+            slots[
+                (animation["character_id"], animation["anim_type_id"], animation["direction"])
+            ] = animation
 
     used: set[str] = set()
     rows = []
@@ -66,21 +68,31 @@ def coverage(data: dict) -> dict:
             found = []
             for direction in directions:
                 animation = slots.get((character["id"], type_id, direction))
-                found.append({
-                    "direction": direction,
-                    "status": animation["status"] if animation else "missing",
-                    "animation_id": animation["id"] if animation else None,
-                    "priority": animation["priority"] if animation else "must",
-                })
+                found.append(
+                    {
+                        "direction": direction,
+                        "status": animation["status"] if animation else "missing",
+                        "animation_id": animation["id"] if animation else None,
+                        "priority": animation["priority"] if animation else "must",
+                    }
+                )
             # A row for a direction the character no longer has still counts as work done.
             stray = [
-                {"direction": d, "status": a["status"], "animation_id": a["id"], "priority": a["priority"], "extra": True}
+                {
+                    "direction": d,
+                    "status": a["status"],
+                    "animation_id": a["id"],
+                    "priority": a["priority"],
+                    "extra": True,
+                }
                 for (c, t, d), a in slots.items()
                 if c == character["id"] and t == type_id and d not in directions
             ]
             is_required = type_id in required
             # An animation nobody requires shows only what exists, so an unneeded one is not "missing".
-            relevant = found + stray if is_required else [s for s in found + stray if s["animation_id"]]
+            relevant = (
+                found + stray if is_required else [s for s in found + stray if s["animation_id"]]
+            )
             approved = sum(1 for slot in found if slot["status"] == vocab.DONE)
             cells[type_id] = {
                 "required": is_required,
@@ -94,13 +106,15 @@ def coverage(data: dict) -> dict:
             if is_required:
                 done += approved
                 total += len(found)
-        rows.append({
-            "character_id": character["id"],
-            "cells": cells,
-            "done": done,
-            "total": total,
-            "percent": round(100 * done / total) if total else 0,
-        })
+        rows.append(
+            {
+                "character_id": character["id"],
+                "cells": cells,
+                "done": done,
+                "total": total,
+                "percent": round(100 * done / total) if total else 0,
+            }
+        )
     columns = [a for a in data["anim_types"] if a["id"] in used]
     return {"statuses": list(vocab.STATUSES), "anim_types": columns, "rows": rows}
 
@@ -115,81 +129,95 @@ def work_items(data: dict) -> list[dict]:
     slots: dict[tuple[str, str, str], dict] = {}
     for animation in data["animations"]:
         if animation["character_id"]:
-            slots[(animation["character_id"], animation["anim_type_id"], animation["direction"])] = animation
+            slots[
+                (animation["character_id"], animation["anim_type_id"], animation["direction"])
+            ] = animation
     for character in _ordered_characters(data["characters"]):
         required = required_types(character, templates)
         for type_id in required & set(types):
             for direction in vocab.directions_of(character["directions"]):
                 animation = slots.get((character["id"], type_id, direction))
-                items.append({
-                    "kind": "slot",
-                    "owner_id": character["id"],
-                    "owner": character["name"],
-                    "detail": character["role"],
-                    "what": types[type_id]["name"],
-                    "direction": direction,
-                    "status": animation["status"] if animation else "missing",
-                    "priority": animation["priority"] if animation else "must",
-                    "notes": animation["notes"] if animation else "",
-                    "animation_id": animation["id"] if animation else None,
-                    "anim_type_id": type_id,
-                    "order": position.get(type_id, 0),
-                })
+                items.append(
+                    {
+                        "kind": "slot",
+                        "owner_id": character["id"],
+                        "owner": character["name"],
+                        "detail": character["role"],
+                        "what": types[type_id]["name"],
+                        "direction": direction,
+                        "status": animation["status"] if animation else "missing",
+                        "priority": animation["priority"] if animation else "must",
+                        "notes": animation["notes"] if animation else "",
+                        "animation_id": animation["id"] if animation else None,
+                        "anim_type_id": type_id,
+                        "order": position.get(type_id, 0),
+                    }
+                )
 
     areas = {a["id"]: a for a in data["areas"]}
     for background in data["backgrounds"]:
         area = areas.get(background["area_id"])
-        label = background["name"] + (f" ({background['variant']})" if background["variant"] else "")
-        items.append({
-            "kind": "background",
-            "owner_id": background["area_id"],
-            "owner": area["name"] if area else "?",
-            "detail": area["kind"] if area else "",
-            "what": label,
-            "direction": "",
-            "status": background["status"],
-            "priority": background["priority"],
-            "notes": background["notes"],
-            "background_id": background["id"],
-            "order": background["depth"],
-        })
+        label = background["name"] + (
+            f" ({background['variant']})" if background["variant"] else ""
+        )
+        items.append(
+            {
+                "kind": "background",
+                "owner_id": background["area_id"],
+                "owner": area["name"] if area else "?",
+                "detail": area["kind"] if area else "",
+                "what": label,
+                "direction": "",
+                "status": background["status"],
+                "priority": background["priority"],
+                "notes": background["notes"],
+                "background_id": background["id"],
+                "order": background["depth"],
+            }
+        )
 
     asset_types = {t["id"]: t for t in data["asset_types"]}
     assets = {a["id"]: a for a in data["assets"]}
     for asset in data["assets"]:
         kind = asset_types.get(asset["type_id"] or "")
-        items.append({
-            "kind": "asset",
-            "owner_id": asset["id"],
-            "owner": asset["name"],
-            "detail": kind["name"] if kind else "",
-            "what": "sprite",
-            "direction": "",
-            "status": asset["status"],
-            "priority": asset["priority"],
-            "notes": asset["notes"],
-            "asset_id": asset["id"],
-            "order": -1,
-        })
+        items.append(
+            {
+                "kind": "asset",
+                "owner_id": asset["id"],
+                "owner": asset["name"],
+                "detail": kind["name"] if kind else "",
+                "what": "sprite",
+                "direction": "",
+                "status": asset["status"],
+                "priority": asset["priority"],
+                "notes": asset["notes"],
+                "asset_id": asset["id"],
+                "order": -1,
+            }
+        )
     for animation in data["animations"]:
         if not animation["asset_id"] or animation["asset_id"] not in assets:
             continue
         asset = assets[animation["asset_id"]]
-        items.append({
-            "kind": "asset_animation",
-            "owner_id": asset["id"],
-            "owner": asset["name"],
-            "detail": (asset_types.get(asset["type_id"] or "") or {}).get("name", ""),
-            "what": types[animation["anim_type_id"]]["name"] if animation["anim_type_id"] in types else "?",
-            "direction": animation["direction"],
-            "status": animation["status"],
-            "priority": animation["priority"],
-            "notes": animation["notes"],
-            "animation_id": animation["id"],
-            "anim_type_id": animation["anim_type_id"],
-            "asset_id": asset["id"],
-            "order": position.get(animation["anim_type_id"], 0),
-        })
+        items.append(
+            {
+                "kind": "asset_animation",
+                "owner_id": asset["id"],
+                "owner": asset["name"],
+                "detail": (asset_types.get(asset["type_id"] or "") or {}).get("name", ""),
+                "what": types[animation["anim_type_id"]]["name"]
+                if animation["anim_type_id"] in types
+                else "?",
+                "direction": animation["direction"],
+                "status": animation["status"],
+                "priority": animation["priority"],
+                "notes": animation["notes"],
+                "animation_id": animation["id"],
+                "anim_type_id": animation["anim_type_id"],
+                "asset_id": asset["id"],
+                "order": position.get(animation["anim_type_id"], 0),
+            }
+        )
     return items
 
 
@@ -207,26 +235,43 @@ def _in_scope(item: dict, scope: str) -> bool:
 
 
 def listing(
-    data: dict, scope: str = "project", priority: str | None = None,
-    statuses: list[str] | None = None, include_done: bool = False,
+    data: dict,
+    scope: str = "project",
+    priority: str | None = None,
+    statuses: list[str] | None = None,
+    include_done: bool = False,
 ) -> dict:
     """Work items in scope, the ones that block you first: must before nice, then missing before planned."""
     if priority is not None and priority not in vocab.PRIORITIES:
-        raise Invalid("coverage.priority_unknown", "priority must be one of {allowed}", allowed=", ".join(vocab.PRIORITIES))
+        raise Invalid(
+            "coverage.priority_unknown",
+            "priority must be one of {allowed}",
+            allowed=", ".join(vocab.PRIORITIES),
+        )
     for status in statuses or ():
         if status not in vocab.STATUSES:
-            raise Invalid("coverage.status_unknown", "status must be one of {allowed}", allowed=", ".join(vocab.STATUSES))
+            raise Invalid(
+                "coverage.status_unknown",
+                "status must be one of {allowed}",
+                allowed=", ".join(vocab.STATUSES),
+            )
     kept = [
-        item for item in work_items(data)
+        item
+        for item in work_items(data)
         if _in_scope(item, scope)
         and (include_done or item["status"] != vocab.DONE)
         and (priority is None or item["priority"] == priority)
         and (not statuses or item["status"] in statuses)
     ]
-    kept.sort(key=lambda i: (
-        vocab.PRIORITIES.index(i["priority"]), vocab.status_rank(i["status"]),
-        i["owner"].lower(), i["order"], vocab.compass_rank(i["direction"]),
-    ))
+    kept.sort(
+        key=lambda i: (
+            vocab.PRIORITIES.index(i["priority"]),
+            vocab.status_rank(i["status"]),
+            i["owner"].lower(),
+            i["order"],
+            vocab.compass_rank(i["direction"]),
+        )
+    )
     return {
         "items": kept,
         "total": len(kept),

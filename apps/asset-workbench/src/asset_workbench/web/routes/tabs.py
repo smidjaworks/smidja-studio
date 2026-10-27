@@ -41,8 +41,9 @@ def list_tabs(studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/generate/tabs")
-def new_tab(body: NewTabBody, studio: Studio = Depends(get_studio),
-            comfy: ComfyService = Depends(get_comfy)) -> dict:
+def new_tab(
+    body: NewTabBody, studio: Studio = Depends(get_studio), comfy: ComfyService = Depends(get_comfy)
+) -> dict:
     if body.pipeline is not None:
         comfy.resolve_workflow(body.pipeline, studio.folder)  # refuse a ref that is not there
     if body.start == "this":
@@ -57,7 +58,10 @@ def activate_tab(body: ActiveBody, studio: Studio = Depends(get_studio)) -> dict
 
 @router.delete("/generate/tabs/{tab_id}")
 def close_tab(tab_id: str, studio: Studio = Depends(get_studio)) -> dict:
-    busy = any(e.get("tab", "1") == tab_id and e["state"] in LIVE for e in studio.renders.state()["entries"])
+    busy = any(
+        e.get("tab", "1") == tab_id and e["state"] in LIVE
+        for e in studio.renders.state()["entries"]
+    )
     return studio.tabs.close(tab_id, busy=busy)
 
 

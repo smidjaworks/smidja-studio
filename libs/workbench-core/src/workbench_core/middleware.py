@@ -46,8 +46,10 @@ class LocalOnly:
         if scope["type"] == "http":
             refused = self.refusal(scope)
             if refused is not None:
-                await JSONResponse({"code": "forbidden", "message": refused, "params": {}, "errors": []},
-                                   status_code=403)(scope, receive, send)
+                await JSONResponse(
+                    {"code": "forbidden", "message": refused, "params": {}, "errors": []},
+                    status_code=403,
+                )(scope, receive, send)
                 return
         await self.app(scope, receive, send)
 

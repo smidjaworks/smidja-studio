@@ -46,7 +46,9 @@ class LibraryTag(SQLModel, table=True):
     __table_args__ = (Index("ix_library_tags_tag", "tag"),)
 
     entry_id: str = Field(
-        sa_column=Column(VARCHAR(40), ForeignKey("library_entries.id", ondelete="CASCADE"), primary_key=True)
+        sa_column=Column(
+            VARCHAR(40), ForeignKey("library_entries.id", ondelete="CASCADE"), primary_key=True
+        )
     )
     tag: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
     # Tags keep the order they were given in, as the JSON list did.

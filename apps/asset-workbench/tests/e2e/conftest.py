@@ -60,7 +60,9 @@ def choose_pipeline(workbench, pipeline: str = "global:flux.json"):
 def built(workbench):
     """Eight renders, three of them built into the frame set "deer-walk"."""
     ids = rendered(workbench)[:3]
-    status, _ = post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    status, _ = post_json(
+        workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"}
+    )
     assert status == 200
     return workbench
 
@@ -72,7 +74,9 @@ def built_and_saved(workbench) -> None:
     assert save_animation(workbench.base)[0] == 200
 
 
-def painted_art(n: int, block: int = 8, blur: float = 1.0, background=(255, 255, 255, 255)) -> Image.Image:
+def painted_art(
+    n: int, block: int = 8, blur: float = 1.0, background=(255, 255, 255, 255)
+) -> Image.Image:
     """Pixel art as an image model paints it: blocks, soft at the edges, `n` varies the shades."""
     shades = [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)]
     art = Image.new("RGBA", (24, 24), background)
@@ -83,7 +87,9 @@ def painted_art(n: int, block: int = 8, blur: float = 1.0, background=(255, 255,
     return big.filter(ImageFilter.GaussianBlur(blur))
 
 
-def import_set(workbench, tmp_path: Path, make, count: int = 3, name: str = "deer", prefix: str = "walk") -> Path:
+def import_set(
+    workbench, tmp_path: Path, make, count: int = 3, name: str = "deer", prefix: str = "walk"
+) -> Path:
     """Write `count` images, `make(n)` each, to a folder and import it as the frame set `name`.
     Returns the frame set's folder."""
     folder = tmp_path / f"{name}-source"
@@ -91,7 +97,9 @@ def import_set(workbench, tmp_path: Path, make, count: int = 3, name: str = "dee
     for n in range(count):
         make(n).save(folder / f"{prefix}_{n}.png")
     status, built_set = post_json(
-        workbench.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": name}
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(folder), "name": name},
     )
     assert status == 200, built_set
     return Path(built_set["path"]).parent
@@ -106,7 +114,9 @@ def open_stage(page, workbench, stage: str) -> None:
 
 def step(page, name):
     """One step in the stage rail, by its name."""
-    return page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(rf"^{name}$")))
+    return page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile(rf"^{name}$"))
+    )
 
 
 def pick_on_filmstrip(page, n: int) -> None:
@@ -119,7 +129,9 @@ def pick_on_filmstrip(page, n: int) -> None:
 
 def settle(page):
     """Wait out the drawer's slide-in, which moves its box while it runs."""
-    page.wait_for_function("document.getAnimations().filter(a => a.animationName === 'rail-in').length === 0")
+    page.wait_for_function(
+        "document.getAnimations().filter(a => a.animationName === 'rail-in').length === 0"
+    )
 
 
 def open_activity(page):
@@ -155,8 +167,16 @@ class Proposes:
     """A writer that answers the improve step with a fixed proposal."""
 
     def complete(self, messages):
-        return json.dumps({"prompt": "a sprite variation 1, forest-green cloak", "reason": "the cloak was teal",
-                           "lines": [{"label": "palette", "verdict": "differs"}, {"label": "style", "verdict": "matches"}]})
+        return json.dumps(
+            {
+                "prompt": "a sprite variation 1, forest-green cloak",
+                "reason": "the cloak was teal",
+                "lines": [
+                    {"label": "palette", "verdict": "differs"},
+                    {"label": "style", "verdict": "matches"},
+                ],
+            }
+        )
 
 
 def open_refine(workbench, page):

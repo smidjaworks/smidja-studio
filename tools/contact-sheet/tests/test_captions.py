@@ -6,14 +6,20 @@ from contact_sheet.captions import find_manifest, read_captions
 
 
 def test_an_export_manifest_and_a_frame_set_both_give_captions(tmp_path):
-    (tmp_path / "manifest.json").write_text(json.dumps(
-        {"images": [{"file": "001_deer.png", "prompt": "a deer", "seed": 7, "tags": ["x"]}]}))
-    assert read_captions(find_manifest(tmp_path)) == {"001_deer.png": {"prompt": "a deer", "seed": 7}}
+    (tmp_path / "manifest.json").write_text(
+        json.dumps(
+            {"images": [{"file": "001_deer.png", "prompt": "a deer", "seed": 7, "tags": ["x"]}]}
+        )
+    )
+    assert read_captions(find_manifest(tmp_path)) == {
+        "001_deer.png": {"prompt": "a deer", "seed": 7}
+    }
 
     frames = tmp_path / "set"
     frames.mkdir()
-    (frames / "frameset.json").write_text(json.dumps(
-        {"frames": [{"file": "frame_000.png", "prompt": "", "seed": None}]}))
+    (frames / "frameset.json").write_text(
+        json.dumps({"frames": [{"file": "frame_000.png", "prompt": "", "seed": None}]})
+    )
     assert read_captions(find_manifest(frames)) == {"frame_000.png": {"prompt": None, "seed": None}}
 
 

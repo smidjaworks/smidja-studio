@@ -37,7 +37,10 @@ def _frames_of(folder: Path) -> list[Path]:
 def _measures(folder: Path) -> list[Measure]:
     """Every frame of the folder measured, kept until a file in it changes."""
     files = _frames_of(folder)
-    signature = (str(folder), tuple((f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in files))
+    signature = (
+        str(folder),
+        tuple((f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in files),
+    )
     with _lock:
         held = _measured.get(signature)
     if held is not None:
@@ -59,7 +62,12 @@ def set_size(folder: Path) -> dict | None:
     heights = [m.height for m in _measures(folder) if m.height]
     if not heights:
         return None
-    return {"frames": len(heights), "median": median_height(_measures(folder)), "min": min(heights), "max": max(heights)}
+    return {
+        "frames": len(heights),
+        "median": median_height(_measures(folder)),
+        "min": min(heights),
+        "max": max(heights),
+    }
 
 
 def character_sizes(snapshot: dict, character_id: str, registry: Registry) -> dict:
@@ -74,7 +82,12 @@ def character_sizes(snapshot: dict, character_id: str, registry: Registry) -> di
     links: dict[tuple[str, str], None] = {}
     for animation in snapshot["animations"]:
         source = animation.get("source")
-        if animation["character_id"] == character_id and source and source["kind"] == "frameset" and source.get("project"):
+        if (
+            animation["character_id"] == character_id
+            and source
+            and source["kind"] == "frameset"
+            and source.get("project")
+        ):
             links[(source["project"], source["ref"])] = None
     sets = []
     for project_path, name in links:
@@ -109,13 +122,20 @@ def standing_for(snapshot: dict, project_path: str, set_name: str | None) -> dic
     for animation in snapshot["animations"]:
         source = animation.get("source")
         if (
-            source and source["kind"] == "frameset" and source["ref"] == set_name
-            and source.get("project") and same_path(source["project"], project_path)
-            and animation["character_id"] and animation["character_id"] not in ids
+            source
+            and source["kind"] == "frameset"
+            and source["ref"] == set_name
+            and source.get("project")
+            and same_path(source["project"], project_path)
+            and animation["character_id"]
+            and animation["character_id"] not in ids
         ):
             ids.append(animation["character_id"])
     for character_id in ids:
         character = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
         if character and character.get("effective_height"):
-            return {"character": {"id": character["id"], "name": character["name"]}, "height": character["effective_height"]}
+            return {
+                "character": {"id": character["id"], "name": character["name"]},
+                "height": character["effective_height"],
+            }
     return none

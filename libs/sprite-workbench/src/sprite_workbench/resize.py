@@ -72,9 +72,20 @@ def _side(raw: object, name: str) -> int:
     try:
         value = int(raw)
     except ValueError:
-        raise Invalid("resize.not_whole_value", "{field} must be a whole number of pixels, not {value!r}", field=name, value=raw) from None
+        raise Invalid(
+            "resize.not_whole_value",
+            "{field} must be a whole number of pixels, not {value!r}",
+            field=name,
+            value=raw,
+        ) from None
     if not 1 <= value <= MAX_SIZE:
-        raise Invalid("resize.out_of_range", "{field} must be between 1 and {max}, not {value}", field=name, max=MAX_SIZE, value=value)
+        raise Invalid(
+            "resize.out_of_range",
+            "{field} must be between 1 and {max}, not {value}",
+            field=name,
+            max=MAX_SIZE,
+            value=value,
+        )
     return value
 
 
@@ -92,11 +103,26 @@ def resize_settings(knobs: dict | None) -> ResizeSettings | None:
     anchor = knobs.get("anchor") or "centre"
     resample = knobs.get("resample") or "snap"
     if fit not in FITS:
-        raise Invalid("resize.fit_unknown", "fit must be one of {allowed}, not {value!r}", allowed=", ".join(FITS), value=fit)
+        raise Invalid(
+            "resize.fit_unknown",
+            "fit must be one of {allowed}, not {value!r}",
+            allowed=", ".join(FITS),
+            value=fit,
+        )
     if anchor not in ANCHORS:
-        raise Invalid("resize.anchor_unknown", "anchor must be one of {allowed}, not {value!r}", allowed=", ".join(ANCHORS), value=anchor)
+        raise Invalid(
+            "resize.anchor_unknown",
+            "anchor must be one of {allowed}, not {value!r}",
+            allowed=", ".join(ANCHORS),
+            value=anchor,
+        )
     if resample not in RESAMPLES:
-        raise Invalid("resize.resample_unknown", "resample must be one of {allowed}, not {value!r}", allowed=", ".join(RESAMPLES), value=resample)
+        raise Invalid(
+            "resize.resample_unknown",
+            "resample must be one of {allowed}, not {value!r}",
+            allowed=", ".join(RESAMPLES),
+            value=resample,
+        )
     trim = bool(knobs.get("trim", True))
     if knobs.get("art"):
         # The art's own size is reached by snapping; nothing else gets there.
@@ -143,7 +169,9 @@ def _even_size(content: tuple[int, int], target: tuple[int, int]) -> tuple[int, 
     return cw * k, ch * k
 
 
-def _place(image: Image.Image, size: tuple[int, int], settings: ResizeSettings, filt) -> Image.Image:
+def _place(
+    image: Image.Image, size: tuple[int, int], settings: ResizeSettings, filt
+) -> Image.Image:
     """One cropped frame scaled to ``size`` under the fit and the anchor."""
     width, height = size
     if settings.fit == "stretch":
@@ -169,7 +197,9 @@ def _scaled_size(content: tuple[int, int], settings: ResizeSettings) -> tuple[in
     return max(1, round(cw * scale)), max(1, round(ch * scale))
 
 
-def resize_set(images: list[Image.Image], settings: ResizeSettings) -> tuple[list[Image.Image], dict]:
+def resize_set(
+    images: list[Image.Image], settings: ResizeSettings
+) -> tuple[list[Image.Image], dict]:
     """Every frame at the one size, and what happened on the way.
 
     The info: ``from`` (the first frame's size), ``art_pixel`` (the block size
@@ -219,13 +249,17 @@ def resize_set(images: list[Image.Image], settings: ResizeSettings) -> tuple[lis
     info["to"] = list(target)
 
     scaled = _scaled_size(content, settings)
-    if resample != "smooth" and info["note"] is None and not (
-        _whole_step(content[0], scaled[0]) and _whole_step(content[1], scaled[1])
+    if (
+        resample != "smooth"
+        and info["note"] is None
+        and not (_whole_step(content[0], scaled[0]) and _whole_step(content[1], scaled[1]))
     ):
         even = _even_size(content, target)
         has_art = info["art_pixel"] > 1
         if even is not None:
-            fix = f"{even[0]}×{even[1]} keeps them even" + (", or art for the art's own size" if has_art else "")
+            fix = f"{even[0]}×{even[1]} keeps them even" + (
+                ", or art for the art's own size" if has_art else ""
+            )
         else:
             # Nothing smaller divides the sprite: only its own size or a blend avoids it.
             fix = "art keeps every pixel even" if has_art else "smooth blends them instead"

@@ -20,8 +20,11 @@ def test_a_key_is_stored_per_provider_and_never_hits_disk(workbench):
     status, data = post_json(
         workbench.base,
         "/settings",
-        {"llm_provider": "openai", "llm_base_url": "https://api.openai.com/v1",
-         "llm_api_key": "sk-secret"},
+        {
+            "llm_provider": "openai",
+            "llm_base_url": "https://api.openai.com/v1",
+            "llm_api_key": "sk-secret",
+        },
     )
     assert status == 200, data
     assert data["keys_set"]["openai"] is True
@@ -60,10 +63,13 @@ def test_a_stored_key_can_be_cleared(workbench):
     assert workbench.key_store.get("openai") is None
 
 
-@pytest.mark.parametrize("path, body, field", [
-    ("/settings/clear-key", {"provider": "dalle"}, "provider"),
-    ("/settings", {"llm_provider": "dalle"}, "llm_provider"),
-])
+@pytest.mark.parametrize(
+    "path, body, field",
+    [
+        ("/settings/clear-key", {"provider": "dalle"}, "provider"),
+        ("/settings", {"llm_provider": "dalle"}, "llm_provider"),
+    ],
+)
 def test_an_unknown_provider_is_refused(workbench, path, body, field):
     status, data = post_json(workbench.base, path, body)
     assert status == 400
@@ -201,7 +207,11 @@ def test_a_watched_save_counts_each_image(workbench, monkeypatch):
     post_json(workbench.base, "/gallery/keep-all", {"ids": [image["id"] for image in images[:3]]})
     seen = []
     counts = Job.counts
-    monkeypatch.setattr(Job, "counts", lambda job, done, total=None: (seen.append((done, total)), counts(job, done, total)))
+    monkeypatch.setattr(
+        Job,
+        "counts",
+        lambda job, done, total=None: (seen.append((done, total)), counts(job, done, total)),
+    )
 
     status, _ = post_json(workbench.base, "/gallery/save", {}, headers={"X-Progress-Id": "save-1"})
 
@@ -280,7 +290,9 @@ def test_a_workflow_name_that_climbs_out_of_the_folder_is_refused(workbench, nam
     assert "no such workflow" in json.loads(caught.value.read())["message"]
 
 
-@pytest.mark.parametrize("path", ["/../../pyproject.toml", "/%2e%2e/%2e%2e/pyproject.toml", "/ui/../../cli.py"])
+@pytest.mark.parametrize(
+    "path", ["/../../pyproject.toml", "/%2e%2e/%2e%2e/pyproject.toml", "/ui/../../cli.py"]
+)
 def test_the_static_route_cannot_be_walked_out_of(workbench, path):
     assert raw_status(workbench.base, path) == 404
 
@@ -319,7 +331,8 @@ def test_marking_renders_stars_and_tags_them_and_the_marks_reach_the_library(wor
     first, second = held[0]["id"], held[1]["id"]
 
     status, marked = post_json(
-        workbench.base, "/generate/mark",
+        workbench.base,
+        "/generate/mark",
         {"ids": [first, second], "starred": True, "add_tags": ["Frost"]},
     )
     assert status == 200
@@ -371,7 +384,9 @@ def test_deleting_a_render_leaves_its_file_when_a_library_entry_is_that_file(wor
     assert post_json(workbench.base, "/settings", {"library_path": ""})[0] == 200
     assert post_json(workbench.base, "/gallery/save", {})[0] == 200
 
-    status, body = post_json(workbench.base, "/generate/delete", {"ids": [saved["id"], plain["id"]]})
+    status, body = post_json(
+        workbench.base, "/generate/delete", {"ids": [saved["id"], plain["id"]]}
+    )
 
     assert status == 200 and body["deleted"] == 2 and body["in_library"] == 1
     listed = {i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"]}
@@ -403,32 +418,56 @@ def test_the_chosen_pipeline_is_saved_with_the_project(workbench):
     assert status == 400 and "no such workflow" in data["message"]
 
 
-def test_removing_the_chosen_preset_clears_the_projects_choice_but_removing_another_keeps_it(workbench, tmp_path):
-    flux = next(Path(w["path"]) for w in get_json(workbench.base, "/generate/workflows")["workflows"]
-                if w["name"] == "flux.json")
+def test_removing_the_chosen_preset_clears_the_projects_choice_but_removing_another_keeps_it(
+    workbench, tmp_path
+):
+    flux = next(
+        Path(w["path"])
+        for w in get_json(workbench.base, "/generate/workflows")["workflows"]
+        if w["name"] == "flux.json"
+    )
     for name in ("chosen.json", "other.json"):
         (tmp_path / name).write_text(flux.read_text(encoding="utf-8"), encoding="utf-8")
-        post_json(workbench.base, "/generate/import", {"path": str(tmp_path / name), "scope": "project"})
+        post_json(
+            workbench.base, "/generate/import", {"path": str(tmp_path / name), "scope": "project"}
+        )
     put_json(workbench.base, "/generate/pipeline", {"pipeline": "project:chosen.json"})
 
-    status, data = post_json(workbench.base, "/generate/workflows?ref=project:other.json", {}, method="DELETE")
+    status, data = post_json(
+        workbench.base, "/generate/workflows?ref=project:other.json", {}, method="DELETE"
+    )
     assert status == 200 and data["pipeline"] == "project:chosen.json"
 
-    status, data = post_json(workbench.base, "/generate/workflows?ref=project:chosen.json", {}, method="DELETE")
+    status, data = post_json(
+        workbench.base, "/generate/workflows?ref=project:chosen.json", {}, method="DELETE"
+    )
     assert status == 200 and data["pipeline"] is None
     assert get_json(workbench.base, "/generate/pipeline") == {"pipeline": None}
 
 
 def test_a_preset_can_be_imported_into_the_project_and_removed(workbench, tmp_path):
     src = tmp_path / "mine.json"
-    src.write_text(next(iter(Path(w["path"] ) for w in get_json(workbench.base, "/generate/workflows")["workflows"] if w["name"] == "flux.json")).read_text(encoding="utf-8"), encoding="utf-8")
+    src.write_text(
+        next(
+            iter(
+                Path(w["path"])
+                for w in get_json(workbench.base, "/generate/workflows")["workflows"]
+                if w["name"] == "flux.json"
+            )
+        ).read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
 
-    status, data = post_json(workbench.base, "/generate/import", {"path": str(src), "scope": "project"})
+    status, data = post_json(
+        workbench.base, "/generate/import", {"path": str(src), "scope": "project"}
+    )
     assert status == 200, data
     assert data["imported"]["ref"] == "project:mine.json"
     assert (workbench.project / "pipelines" / "mine.json").is_file()
 
-    status, data = post_json(workbench.base, "/generate/import", {"path": str(src), "scope": "nowhere"})
+    status, data = post_json(
+        workbench.base, "/generate/import", {"path": str(src), "scope": "nowhere"}
+    )
     assert status == 400
 
 
@@ -442,11 +481,12 @@ def test_the_logo_is_served_as_an_svg_and_the_page_uses_it_as_its_icon_and_title
     assert b'class="app-mark" src="./logo.svg"' in app
 
 
-
 def _post_for_zip(base, path, payload):
     request = urllib.request.Request(
-        base + path, data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"}, method="POST",
+        base + path,
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
     )
     with urllib.request.urlopen(request) as response:
         return response.read(), response.headers
@@ -458,7 +498,9 @@ def test_exporting_chosen_renders_downloads_a_zip_with_a_manifest(workbench):
 
     images = render(workbench, 3)
     ids = [images[0]["id"], images[1]["id"]]
-    post_json(workbench.base, "/generate/mark", {"ids": ids[:1], "starred": True, "add_tags": ["frost"]})
+    post_json(
+        workbench.base, "/generate/mark", {"ids": ids[:1], "starred": True, "add_tags": ["frost"]}
+    )
 
     body, headers = _post_for_zip(workbench.base, "/generate/export", {"ids": ids})
 
@@ -516,13 +558,20 @@ def test_exporting_renders_to_a_folder_writes_them_there(workbench, tmp_path):
     ids = [images[0]["id"], images[1]["id"]]
     target = tmp_path / "exported"
 
-    status, result = post_json(workbench.base, "/generate/export-folder", {"ids": ids, "folder": str(target)})
+    status, result = post_json(
+        workbench.base, "/generate/export-folder", {"ids": ids, "folder": str(target)}
+    )
 
     assert status == 200 and result["written"] == 2
     assert (target / "manifest.json").is_file()
     status, error = post_json(workbench.base, "/generate/export-folder", {"ids": ids, "folder": ""})
     assert status == 400 and "choose a folder" in error["message"]
-    assert post_json(workbench.base, "/generate/export-folder", {"ids": ["nope"], "folder": str(target)})[0] == 404
+    assert (
+        post_json(
+            workbench.base, "/generate/export-folder", {"ids": ["nope"], "folder": str(target)}
+        )[0]
+        == 404
+    )
 
 
 def test_exporting_library_entries_to_a_folder_writes_them_there(workbench, tmp_path):
@@ -532,7 +581,9 @@ def test_exporting_library_entries_to_a_folder_writes_them_there(workbench, tmp_
     entry = get_json(workbench.base, "/library.json")["entries"][0]
 
     status, result = post_json(
-        workbench.base, "/library/export-folder", {"ids": [entry["id"]], "folder": str(tmp_path / "lib-out")}
+        workbench.base,
+        "/library/export-folder",
+        {"ids": [entry["id"]], "folder": str(tmp_path / "lib-out")},
     )
 
     assert status == 200 and result["written"] == 1
@@ -546,19 +597,33 @@ def test_a_saved_prompts_tags_can_be_added_and_removed_over_http(workbench):
     assert entry["tags"] == ["enemy"]
 
     status, tagged = post_json(
-        workbench.base, "/prompt-library/tag", {"id": entry["id"], "add_tags": ["prop"], "remove_tags": ["enemy"]}
+        workbench.base,
+        "/prompt-library/tag",
+        {"id": entry["id"], "add_tags": ["prop"], "remove_tags": ["enemy"]},
     )
     assert status == 200 and tagged["tags"] == ["prop"]
-    assert post_json(workbench.base, "/prompt-library/tag", {"id": "nope", "add_tags": ["x"]})[0] == 404
-    assert post_json(workbench.base, "/prompt-library/tag", {"id": entry["id"], "add_tags": ["x" * 40]})[0] == 400
+    assert (
+        post_json(workbench.base, "/prompt-library/tag", {"id": "nope", "add_tags": ["x"]})[0]
+        == 404
+    )
+    assert (
+        post_json(
+            workbench.base, "/prompt-library/tag", {"id": entry["id"], "add_tags": ["x" * 40]}
+        )[0]
+        == 400
+    )
 
 
 def test_styles_are_saved_listed_replaced_and_removed_over_http(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
 
-    status, saved = post_json(workbench.base, "/prompt-styles/save", {"name": "Pixel", "line": "pixel art"})
+    status, saved = post_json(
+        workbench.base, "/prompt-styles/save", {"name": "Pixel", "line": "pixel art"}
+    )
     assert status == 200 and saved["replaced"] is False
-    again = post_json(workbench.base, "/prompt-styles/save", {"name": "pixel", "line": "pixel art, front"})[1]
+    again = post_json(
+        workbench.base, "/prompt-styles/save", {"name": "pixel", "line": "pixel art, front"}
+    )[1]
     assert again["replaced"] is True
 
     listed = get_json(workbench.base, "/prompt-styles.json")["styles"]
@@ -572,9 +637,17 @@ def test_styles_are_saved_listed_replaced_and_removed_over_http(workbench):
 def test_the_library_is_searched_paged_and_summed_up_over_http(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
     batch = get_json(workbench.base, "/prompts.json")["prompts"]
-    post_json(workbench.base, "/prompt-library/add", {"prompts": [
-        {**batch[0], "tags": ["Enemy"]}, {**batch[1], "tags": ["prop"]}, {**batch[2]},
-    ]})
+    post_json(
+        workbench.base,
+        "/prompt-library/add",
+        {
+            "prompts": [
+                {**batch[0], "tags": ["Enemy"]},
+                {**batch[1], "tags": ["prop"]},
+                {**batch[2]},
+            ]
+        },
+    )
 
     found = get_json(workbench.base, "/prompt-library.json?q=tag%3Aenemy")
     assert found["total"] == 1 and found["entries"][0]["tags"] == ["enemy"]
@@ -582,13 +655,19 @@ def test_the_library_is_searched_paged_and_summed_up_over_http(workbench):
     assert page["total"] == 3 and len(page["entries"]) == 2
     assert get_json(workbench.base, "/prompt-library.json?q=zzzzzz") == {"entries": [], "total": 0}
     facets = get_json(workbench.base, "/prompt-library/facets")
-    assert sorted(t for t, _ in facets["tags"]) == ["enemy", "prop"] and facets["projects"][0][1] == 3
+    assert (
+        sorted(t for t, _ in facets["tags"]) == ["enemy", "prop"] and facets["projects"][0][1] == 3
+    )
 
 
 def test_searches_are_saved_listed_replaced_and_removed_over_http(workbench):
-    status, saved = post_json(workbench.base, "/prompt-searches/save", {"name": "Idle", "query": "tag:idle"})
+    status, saved = post_json(
+        workbench.base, "/prompt-searches/save", {"name": "Idle", "query": "tag:idle"}
+    )
     assert status == 200 and saved["replaced"] is False
-    again = post_json(workbench.base, "/prompt-searches/save", {"name": "idle", "query": "tag:idle fox"})[1]
+    again = post_json(
+        workbench.base, "/prompt-searches/save", {"name": "idle", "query": "tag:idle fox"}
+    )[1]
     assert again["replaced"] is True
 
     listed = get_json(workbench.base, "/prompt-searches.json")["searches"]
@@ -601,19 +680,32 @@ def test_searches_are_saved_listed_replaced_and_removed_over_http(workbench):
 
 
 def test_library_collections_are_saved_listed_replaced_and_removed_over_http(workbench):
-    status, saved = post_json(workbench.base, "/library-collections/save", {"name": "Foxes", "query": "tag:fox"})
+    status, saved = post_json(
+        workbench.base, "/library-collections/save", {"name": "Foxes", "query": "tag:fox"}
+    )
     assert status == 200 and saved["replaced"] is False
-    again = post_json(workbench.base, "/library-collections/save", {"name": "foxes", "query": "tag:fox starred:yes"})[1]
+    again = post_json(
+        workbench.base,
+        "/library-collections/save",
+        {"name": "foxes", "query": "tag:fox starred:yes"},
+    )[1]
     assert again["replaced"] is True
 
     listed = get_json(workbench.base, "/library-collections.json")["collections"]
     assert [c["query"] for c in listed] == ["tag:fox starred:yes"]
     # a collection is not a prompt search: each list keeps to its own
     assert get_json(workbench.base, "/prompt-searches.json")["searches"] == []
-    assert post_json(workbench.base, "/library-collections/save", {"name": "", "query": "x"})[0] == 400
-    assert post_json(workbench.base, "/library-collections/save", {"name": "x", "query": " "})[0] == 400
+    assert (
+        post_json(workbench.base, "/library-collections/save", {"name": "", "query": "x"})[0] == 400
+    )
+    assert (
+        post_json(workbench.base, "/library-collections/save", {"name": "x", "query": " "})[0]
+        == 400
+    )
 
-    assert post_json(workbench.base, "/library-collections/remove", {"id": listed[0]["id"]})[0] == 200
+    assert (
+        post_json(workbench.base, "/library-collections/remove", {"id": listed[0]["id"]})[0] == 200
+    )
     assert get_json(workbench.base, "/library-collections.json")["collections"] == []
 
 
@@ -622,9 +714,16 @@ def test_variations_are_filed_under_their_parent_and_moved_over_http(workbench):
     batch = get_json(workbench.base, "/prompts.json")["prompts"]
     root = post_json(workbench.base, "/prompt-library/add", {"prompts": [batch[0]]})[1]["added"][0]
 
-    status, saved = post_json(workbench.base, "/prompt-library/add", {"prompts": [
-        {**batch[1], "parent_id": root["id"]}, {**batch[2], "parent_id": root["id"]},
-    ]})
+    status, saved = post_json(
+        workbench.base,
+        "/prompt-library/add",
+        {
+            "prompts": [
+                {**batch[1], "parent_id": root["id"]},
+                {**batch[2], "parent_id": root["id"]},
+            ]
+        },
+    )
     assert status == 200 and len(saved["ids"]) == 2 and saved["added"][0]["parent_id"] == root["id"]
 
     roots = get_json(workbench.base, "/prompt-library.json?roots=true")
@@ -634,27 +733,58 @@ def test_variations_are_filed_under_their_parent_and_moved_over_http(workbench):
     assert get_json(workbench.base, "/prompt-library.json?q=has%3Avariations")["total"] == 1
 
     child = kids["entries"][0]["id"]
-    status, moved = post_json(workbench.base, "/prompt-library/parent", {"id": child, "parent_id": None})
+    status, moved = post_json(
+        workbench.base, "/prompt-library/parent", {"id": child, "parent_id": None}
+    )
     assert status == 200 and moved["parent_id"] is None
-    assert post_json(workbench.base, "/prompt-library/parent", {"id": root["id"], "parent_id": root["id"]})[0] == 400
-    assert post_json(workbench.base, "/prompt-library/parent", {"id": "nope0000", "parent_id": None})[0] == 404
+    assert (
+        post_json(
+            workbench.base, "/prompt-library/parent", {"id": root["id"], "parent_id": root["id"]}
+        )[0]
+        == 400
+    )
+    assert (
+        post_json(workbench.base, "/prompt-library/parent", {"id": "nope0000", "parent_id": None})[
+            0
+        ]
+        == 404
+    )
 
 
 def test_a_saved_prompt_is_edited_listed_by_version_and_restored_over_http(workbench):
-    saved = post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer"}]})[1]["added"][0]
+    saved = post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer"}]})[
+        1
+    ]["added"][0]
 
-    status, edited = post_json(workbench.base, "/prompt-library/edit", {"id": saved["id"], "prompt": "a stag"})
+    status, edited = post_json(
+        workbench.base, "/prompt-library/edit", {"id": saved["id"], "prompt": "a stag"}
+    )
     assert status == 200 and edited["prompt"] == "a stag" and edited["versions"] == 1
 
     listed = get_json(workbench.base, f"/prompt-library/versions?id={saved['id']}")["versions"]
     assert [v["prompt"] for v in listed] == ["a stag", "a deer"] and listed[0]["current"]
 
-    status, back = post_json(workbench.base, "/prompt-library/restore", {"id": saved["id"], "version_id": listed[1]["id"]})
+    status, back = post_json(
+        workbench.base,
+        "/prompt-library/restore",
+        {"id": saved["id"], "version_id": listed[1]["id"]},
+    )
     assert status == 200 and back["prompt"] == "a deer" and back["versions"] == 2
 
-    assert post_json(workbench.base, "/prompt-library/edit", {"id": saved["id"], "prompt": " "})[0] == 400
-    assert post_json(workbench.base, "/prompt-library/edit", {"id": "nope0000", "prompt": "a boar"})[0] == 404
-    assert post_json(workbench.base, "/prompt-library/restore", {"id": saved["id"], "version_id": "nope0000"})[0] == 404
+    assert (
+        post_json(workbench.base, "/prompt-library/edit", {"id": saved["id"], "prompt": " "})[0]
+        == 400
+    )
+    assert (
+        post_json(workbench.base, "/prompt-library/edit", {"id": "nope0000", "prompt": "a boar"})[0]
+        == 404
+    )
+    assert (
+        post_json(
+            workbench.base, "/prompt-library/restore", {"id": saved["id"], "version_id": "nope0000"}
+        )[0]
+        == 404
+    )
     with pytest.raises(urllib.error.HTTPError) as gone:
         get_json(workbench.base, "/prompt-library/versions?id=nope0000")
     assert gone.value.code == 404
@@ -664,9 +794,13 @@ def test_what_is_written_from_a_library_prompt_is_marked_a_variation_of_it(workb
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
     first = get_json(workbench.base, "/prompts.json")["prompts"]
 
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2, "existing": first, "parent": "ab12cd34"})
+    post_json(
+        workbench.base,
+        "/prompts/generate",
+        {"anchor": "a deer", "count": 2, "existing": first, "parent": "ab12cd34"},
+    )
 
     rows = get_json(workbench.base, "/prompts.json")["prompts"]
     assert len(rows) > len(first)
     assert [r.get("from_library") for r in rows[: len(first)]] == [None] * len(first)
-    assert {r.get("from_library") for r in rows[len(first):]} == {"ab12cd34"}
+    assert {r.get("from_library") for r in rows[len(first) :]} == {"ab12cd34"}

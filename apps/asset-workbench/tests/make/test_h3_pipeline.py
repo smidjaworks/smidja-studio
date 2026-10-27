@@ -15,18 +15,25 @@ def _h3(workbench, tmp_path):
     copy = tmp_path / "MiniMax_H3.json"
     shutil.copyfile(H3, copy)
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:MiniMax_H3.json"}, method="PUT")
+    post_json(
+        workbench.base, "/generate/pipeline", {"pipeline": "project:MiniMax_H3.json"}, method="PUT"
+    )
 
 
-def test_an_h3_render_puts_the_prompt_on_the_video_node_and_the_seed_on_the_seed_node(workbench, tmp_path):
+def test_an_h3_render_puts_the_prompt_on_the_video_node_and_the_seed_on_the_seed_node(
+    workbench, tmp_path
+):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a fox girl", "count": 2})
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     start = made["images"][0]["id"]
     _h3(workbench, tmp_path)
     clients = capture_comfy(workbench, MediaComfyClient)
 
-    status, data = post_json(workbench.base, "/generate/queue",
-                             {"workflow": "project:MiniMax_H3.json", "seed": 42, "sources": {"114": start}})
+    status, data = post_json(
+        workbench.base,
+        "/generate/queue",
+        {"workflow": "project:MiniMax_H3.json", "seed": 42, "sources": {"114": start}},
+    )
 
     assert status == 200, data
     graph = clients[-1].graphs[0]
@@ -45,7 +52,11 @@ def test_the_h3_knobs_are_its_scheduler_and_sampler(workbench, tmp_path):
     fields = get_json(workbench.base, "/generate/params?workflow=project:MiniMax_H3.json")["fields"]
 
     assert [(f["node"], f["widget"]) for f in fields] == [
-        ("105:17", "sampler_name"), ("105:9", "scheduler"), ("105:9", "steps"), ("105:9", "denoise")]
+        ("105:17", "sampler_name"),
+        ("105:9", "scheduler"),
+        ("105:9", "steps"),
+        ("105:9", "denoise"),
+    ]
 
 
 def test_the_h3_knobs_route_names_each_node_and_says_comfyui_was_not_asked(workbench, tmp_path):
@@ -67,9 +78,15 @@ def test_a_render_s_knob_overrides_come_back_with_its_recipe(workbench, tmp_path
     _h3(workbench, tmp_path)
     workbench.fakes.comfy = MediaComfyClient
 
-    post_json(workbench.base, "/generate/queue", {
-        "workflow": "project:MiniMax_H3.json", "sources": {"114": made["images"][0]["id"]},
-        "overrides": {"105:111": {"value": 10}, "115": {"megapixels": 0.75}}})
+    post_json(
+        workbench.base,
+        "/generate/queue",
+        {
+            "workflow": "project:MiniMax_H3.json",
+            "sources": {"114": made["images"][0]["id"]},
+            "overrides": {"105:111": {"value": 10}, "115": {"megapixels": 0.75}},
+        },
+    )
 
     recipe = get_json(workbench.base, "/generate/coverage.json")["recipe"]
     assert recipe["overrides"] == {"105:111": {"value": 10}, "115": {"megapixels": 0.75}}

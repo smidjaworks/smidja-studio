@@ -90,13 +90,26 @@ def audited(
                     record(source, name, target=aim, status="stopped", duration_ms=_ms(started))
                     raise
                 except Exception as exc:
-                    record(source, name, level="error", target=aim, status="failed",
-                           duration_ms=_ms(started), detail=_error(exc))
+                    record(
+                        source,
+                        name,
+                        level="error",
+                        target=aim,
+                        status="failed",
+                        duration_ms=_ms(started),
+                        detail=_error(exc),
+                    )
                     raise
                 if streams and isinstance(result, Iterator):
                     return _followed(result, source, name, aim, started, context.current(), after)
-                record(source, name, target=aim, status=_text(_safely(outcome, result)) or "ok",
-                       duration_ms=_ms(started), detail=_extra(after))
+                record(
+                    source,
+                    name,
+                    target=aim,
+                    status=_text(_safely(outcome, result)) or "ok",
+                    duration_ms=_ms(started),
+                    detail=_extra(after),
+                )
                 return result
 
         around.__audited__ = (source, name)
@@ -110,8 +123,15 @@ def _extra(after: Fn | None) -> dict:
     return found if isinstance(found, dict) else {}
 
 
-def _followed(chunks: Iterator, source: str, name: str, aim: str | None, started: float, fields: dict,
-              after: Fn | None = None) -> Iterator:
+def _followed(
+    chunks: Iterator,
+    source: str,
+    name: str,
+    aim: str | None,
+    started: float,
+    fields: dict,
+    after: Fn | None = None,
+) -> Iterator:
     """Hand on a stream's chunks, and record the call when the stream ends."""
     count = 0
     try:
@@ -120,11 +140,25 @@ def _followed(chunks: Iterator, source: str, name: str, aim: str | None, started
             yield chunk
     except Exception as exc:
         with context.scope(**fields):
-            record(source, name, level="error", target=aim, status="failed", duration_ms=_ms(started),
-                   detail={**_error(exc), "chunks": count})
+            record(
+                source,
+                name,
+                level="error",
+                target=aim,
+                status="failed",
+                duration_ms=_ms(started),
+                detail={**_error(exc), "chunks": count},
+            )
         raise
     with context.scope(**fields):
-        record(source, name, target=aim, status=f"{count} chunks", duration_ms=_ms(started), detail=_extra(after))
+        record(
+            source,
+            name,
+            target=aim,
+            status=f"{count} chunks",
+            duration_ms=_ms(started),
+            detail=_extra(after),
+        )
 
 
 def audited_class(source: str, *, exclude: Iterable[str] = (), **options) -> Callable[[type], type]:

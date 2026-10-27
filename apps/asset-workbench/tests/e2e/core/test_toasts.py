@@ -38,7 +38,9 @@ def test_each_kind_has_its_own_method_and_look(workbench, page):
     show(page, 't.error(new Error("could not save"))')
     expect(stack.locator(".toast.done", has_text="removed the deer")).to_be_visible()
     expect(stack.locator(".toast.warn", has_text="ComfyUI is slow")).to_be_visible()
-    expect(stack.locator(".toast.error", has_text="could not save")).to_have_attribute("role", "alert")
+    expect(stack.locator(".toast.error", has_text="could not save")).to_have_attribute(
+        "role", "alert"
+    )
     expect(stack).to_have_attribute("aria-live", "polite")
 
 
@@ -93,7 +95,10 @@ def test_news_leaves_by_itself_and_an_error_waits_for_its_x(workbench, page):
 
 def test_an_action_runs_and_closes_its_toast(workbench, page):
     stack = mounted(workbench, page)
-    show(page, 't.done("replaced 3 prompts", { action: { label: "undo", onClick: () => { window.undone = true; } } })')
+    show(
+        page,
+        't.done("replaced 3 prompts", { action: { label: "undo", onClick: () => { window.undone = true; } } })',
+    )
     toast = stack.locator(".toast", has_text="replaced 3 prompts")
     toast.get_by_role("button", name="undo").click()
     expect(toast).to_have_count(0)

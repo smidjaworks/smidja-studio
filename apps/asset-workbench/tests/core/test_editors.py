@@ -22,25 +22,38 @@ def _nowhere(_exe_name: str):
 
 def test_an_editor_is_found_in_the_folder_its_installer_uses(tmp_path):
     exe = _exe(tmp_path / "Adobe" / "Adobe Photoshop 2026" / "Photoshop.exe")
-    found = find(BY_ID["photoshop"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere)
+    found = find(
+        BY_ID["photoshop"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere
+    )
     assert found == exe
 
 
 @pytest.mark.parametrize("name", ["ProgramFiles", "PROGRAMFILES", "PROGRAMW6432"])
 def test_clip_studio_paint_is_found_under_a_versioned_celsys_folder(tmp_path, name):
-    exe = _exe(tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO PAINT" / "CLIPStudioPaint.exe")
-    found = find(BY_ID["clip-studio-paint"], {name: str(tmp_path)}, which=_nowhere, app_path=_nowhere)
+    exe = _exe(
+        tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO PAINT" / "CLIPStudioPaint.exe"
+    )
+    found = find(
+        BY_ID["clip-studio-paint"], {name: str(tmp_path)}, which=_nowhere, app_path=_nowhere
+    )
     assert found == exe
 
 
 def test_clip_studio_alone_is_found_when_the_paint_program_is_missing(tmp_path):
     exe = _exe(tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO" / "CLIPStudio.exe")
-    found = find(BY_ID["clip-studio-paint"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere)
+    found = find(
+        BY_ID["clip-studio-paint"],
+        {"ProgramFiles": str(tmp_path)},
+        which=_nowhere,
+        app_path=_nowhere,
+    )
     assert found == exe
 
 
 def test_the_real_environment_is_searched_whatever_case_its_names_come_in(tmp_path, monkeypatch):
-    exe = _exe(tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO PAINT" / "CLIPStudioPaint.exe")
+    exe = _exe(
+        tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO PAINT" / "CLIPStudioPaint.exe"
+    )
     monkeypatch.setenv("ProgramFiles", str(tmp_path))
     assert find(BY_ID["clip-studio-paint"], which=_nowhere, app_path=_nowhere) == exe
 
@@ -48,7 +61,9 @@ def test_the_real_environment_is_searched_whatever_case_its_names_come_in(tmp_pa
 def test_the_newest_of_several_installed_versions_is_the_one_found(tmp_path):
     _exe(tmp_path / "Adobe" / "Adobe Photoshop 2024" / "Photoshop.exe")
     newest = _exe(tmp_path / "Adobe" / "Adobe Photoshop 2026" / "Photoshop.exe")
-    found = find(BY_ID["photoshop"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere)
+    found = find(
+        BY_ID["photoshop"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere
+    )
     assert found == newest
 
 
@@ -58,9 +73,12 @@ def test_aseprite_is_found_in_a_steam_library_the_default_install_does_not_hold(
     library = tmp_path / "games"
     exe = _exe(library / "steamapps" / "common" / "Aseprite" / "Aseprite.exe")
     (steam / "libraryfolders.vdf").write_text(
-        '"libraryfolders" { "0" { "path" "' + str(library).replace("\\", "\\\\") + '" } }', encoding="utf-8"
+        '"libraryfolders" { "0" { "path" "' + str(library).replace("\\", "\\\\") + '" } }',
+        encoding="utf-8",
     )
-    found = find(BY_ID["aseprite"], {"ProgramFiles": str(tmp_path / "pf")}, which=_nowhere, app_path=_nowhere)
+    found = find(
+        BY_ID["aseprite"], {"ProgramFiles": str(tmp_path / "pf")}, which=_nowhere, app_path=_nowhere
+    )
     assert found == exe
 
 
@@ -71,13 +89,23 @@ def test_an_editor_on_path_is_found_when_no_folder_holds_it(tmp_path):
 
 
 def test_an_editor_that_is_not_installed_is_not_found(tmp_path):
-    assert find(BY_ID["clip-studio-paint"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere) is None
+    assert (
+        find(
+            BY_ID["clip-studio-paint"],
+            {"ProgramFiles": str(tmp_path)},
+            which=_nowhere,
+            app_path=_nowhere,
+        )
+        is None
+    )
 
 
 def _service(tmp_path, found=None, launched=None):
     launched = [] if launched is None else launched
     return EditorService(
-        tmp_path / "home" / "editors.json", finder=lambda: dict(found or {}), launcher=launched.append
+        tmp_path / "home" / "editors.json",
+        finder=lambda: dict(found or {}),
+        launcher=launched.append,
     ), launched
 
 
@@ -194,7 +222,8 @@ def test_an_editor_that_will_not_start_leaves_no_copy_behind(tmp_path):
 
     service = EditorService(
         tmp_path / "home" / "editors.json",
-        finder=lambda: {"aseprite": _exe(tmp_path / "Aseprite.exe")}, launcher=broken,
+        finder=lambda: {"aseprite": _exe(tmp_path / "Aseprite.exe")},
+        launcher=broken,
     )
     image = tmp_path / "render.png"
     image.write_bytes(b"pixels")

@@ -18,7 +18,9 @@ _KEPT_FIELDS = ("prompt", "label", "seed", "starred", "tags", "project", "kind",
 
 
 def _kept(items: list[dict]) -> list[dict]:
-    return [{"file": item["file"], **{k: item[k] for k in _KEPT_FIELDS if k in item}} for item in items]
+    return [
+        {"file": item["file"], **{k: item[k] for k in _KEPT_FIELDS if k in item}} for item in items
+    ]
 
 
 def export_zip(items: list[dict], *, source: str) -> bytes:
@@ -50,15 +52,24 @@ def contact_sheet(
     pictures = [item for item in items if (item.get("media") or "image") == "image"]
     skipped = [Path(item["file"]).name for item in items if item not in pictures]
     if not pictures:
-        raise Invalid("export.sheet_no_pictures", "a contact sheet is made of pictures; none of those are")
+        raise Invalid(
+            "export.sheet_no_pictures", "a contact sheet is made of pictures; none of those are"
+        )
     tiles, unreadable = readable(
-        [Tile(Path(item["file"]), prompt=item.get("prompt") or None, seed=item.get("seed")) for item in pictures]
+        [
+            Tile(Path(item["file"]), prompt=item.get("prompt") or None, seed=item.get("seed"))
+            for item in pictures
+        ]
     )
     if not tiles:
         raise Invalid("export.images_gone", "none of those images are on disk any more")
     sheet = compose(tiles, columns=columns, tile=tile, caption=caption)
     manifest = build_manifest(
-        tiles, skipped + unreadable, sheet_file="contact-sheet.png", size=sheet.size, source=source,
+        tiles,
+        skipped + unreadable,
+        sheet_file="contact-sheet.png",
+        size=sheet.size,
+        source=source,
         settings={"columns": columns, "tile": tile, "caption": caption},
     )
     info = PngInfo()

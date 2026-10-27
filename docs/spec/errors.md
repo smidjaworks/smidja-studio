@@ -76,7 +76,9 @@ status stays what that builtin always answered:
 | `Refusal`  | (the base)         | 400, or `status=` |
 
 ```python
-raise Invalid("board.limit_reached", "a game holds at most {max} boards; remove one first", max=MAX_BOARDS)
+raise Invalid(
+    "board.limit_reached", "a game holds at most {max} boards; remove one first", max=MAX_BOARDS
+)
 ```
 
 The message is formatted from the params, so the English and the values the

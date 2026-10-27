@@ -59,7 +59,9 @@ def parse_cell(value: str) -> tuple[int, int]:
     """
     match = _CELL.match(value.strip())
     if not match:
-        raise Invalid("pack.cell_malformed", "cell must look like 64x64, not {value!r}", value=value)
+        raise Invalid(
+            "pack.cell_malformed", "cell must look like 64x64, not {value!r}", value=value
+        )
     width, height = int(match.group(1)), int(match.group(2))
     if width < 1 or height < 1:
         raise Invalid("pack.cell_too_small", "cell must be at least 1x1")
@@ -141,7 +143,12 @@ def _exports(knobs: dict) -> tuple[str, ...]:
         raise TypeError("exports must be a list of engine names")
     for engine in chosen:
         if engine not in ENGINES:
-            raise Invalid("pack.engine_unknown", "exports must be among {allowed}, not {value!r}", allowed=", ".join(ENGINES), value=engine)
+            raise Invalid(
+                "pack.engine_unknown",
+                "exports must be among {allowed}, not {value!r}",
+                allowed=", ".join(ENGINES),
+                value=engine,
+            )
     return tuple(dict.fromkeys(chosen))
 
 
@@ -167,7 +174,9 @@ def pack_settings(knobs: dict) -> PackSettings:
     """Turn the page's knobs into packer arguments, or raise why not."""
     mode = str(knobs.get("mode") or "grid")
     if mode not in MODES:
-        raise Invalid("pack.mode_unknown", "mode must be one of {allowed}", allowed=", ".join(MODES))
+        raise Invalid(
+            "pack.mode_unknown", "mode must be one of {allowed}", allowed=", ".join(MODES)
+        )
 
     cell = parse_cell(str(knobs["cell"])) if knobs.get("cell") else None
     return PackSettings(
@@ -178,9 +187,7 @@ def pack_settings(knobs: dict) -> PackSettings:
             "cell": cell,
             "padding": _whole(knobs.get("padding", 0), "padding", minimum=0),
             "margin": _whole(knobs.get("margin", 0), "margin", minimum=0),
-            "max_width": _whole(
-                knobs.get("max_width", DEFAULT_MAX_WIDTH), "max_width", minimum=1
-            ),
+            "max_width": _whole(knobs.get("max_width", DEFAULT_MAX_WIDTH), "max_width", minimum=1),
             "pot": bool(knobs.get("pot")),
             "square": bool(knobs.get("square")),
         },
@@ -259,7 +266,10 @@ class PackStage:
         if not settings.frame_data:
             return None
         if settings.pixel_size is not None or settings.colors:
-            raise Invalid("pack.data_with_snap", "frame data sits on the frames as they are; turn pixel snap off to write it")
+            raise Invalid(
+                "pack.data_with_snap",
+                "frame data sits on the frames as they are; turn pixel snap off to write it",
+            )
         frames = [(source.path.stem, source.source_size) for source in self.sources(trim=False)]
         return anchor_marks.frame_data(anchor_marks.read(self.folder), frames)
 
@@ -267,13 +277,17 @@ class PackStage:
         """The frames whose character is more than ``flag`` percent off the set's median height."""
         key = tuple(str(path) for path in self.paths)
         if key not in self._measured:
-            self._measured = {key: [measure(s.image, max_side=320) for s in self.sources(trim=False)]}
+            self._measured = {
+                key: [measure(s.image, max_side=320) for s in self.sources(trim=False)]
+            }
         found = self._measured[key]
         median = median_height(found)
         off = []
         for index, (path, item) in enumerate(zip(self.paths, found)):
             if item.height and median and abs(item.height - median) * 100 > flag * median:
-                off.append({"index": index, "name": path.stem, "height": item.height, "median": median})
+                off.append(
+                    {"index": index, "name": path.stem, "height": item.height, "median": median}
+                )
         return {"median": median, "flag": flag, "off": off}
 
     def layout(self, knobs: dict) -> dict:
@@ -349,7 +363,11 @@ class PackStage:
         if not force:
             for path in [output, *(export_path(output, e) for e in settings.exports)]:
                 if path.exists():
-                    raise Exists("save.exists", "{path} already exists; save with overwrite on to replace it", path=path)
+                    raise Exists(
+                        "save.exists",
+                        "{path} already exists; save with overwrite on to replace it",
+                        path=path,
+                    )
         if animations is None:
             kept, changed = kept_animations(output.with_suffix(".json"), len(self.paths))
         else:

@@ -34,7 +34,11 @@ def test_a_document_is_checked_against_the_frames_and_empty_frames_go():
         {
             "points": ["Hand", "head"],
             "frames": {
-                "walk_0": {"pivot": [16, 44], "hurtbox": [8, 10, 16, 34], "points": {"hand": [20, 20]}},
+                "walk_0": {
+                    "pivot": [16, 44],
+                    "hurtbox": [8, 10, 16, 34],
+                    "points": {"hand": [20, 20]},
+                },
                 "walk_1": {"pivot": None, "points": {}},
             },
         },
@@ -108,7 +112,13 @@ def marks(**frames):
 def test_edit_saves_anchors_beside_the_cutouts_and_shows_them_again(frames, tmp_path):
     stage = EditStage(frames, output=tmp_path / "cutouts")
     summary = stage.save(
-        {}, anchors=marks(**{"0": {"pivot": [16, 44], "points": {"hand": [22, 20]}}, "2": {"hurtbox": [8, 10, 16, 34]}})
+        {},
+        anchors=marks(
+            **{
+                "0": {"pivot": [16, 44], "points": {"hand": [22, 20]}},
+                "2": {"hurtbox": [8, 10, 16, 34]},
+            }
+        ),
     )
 
     assert summary["anchors"] == 2
@@ -147,7 +157,12 @@ def test_a_resize_and_anchors_cannot_share_a_save(frames, tmp_path):
 
 
 def test_pack_carries_the_anchors_into_the_atlas_with_a_pivot_for_every_frame(frames, tmp_path):
-    anchors.write(frames, anchors.clean({"frames": {"walk_0": {"pivot": [16, 44], "hurtbox": [8, 10, 16, 34]}}}, SIZES))
+    anchors.write(
+        frames,
+        anchors.clean(
+            {"frames": {"walk_0": {"pivot": [16, 44], "hurtbox": [8, 10, 16, 34]}}}, SIZES
+        ),
+    )
     stage = PackStage(frames)
 
     layout = stage.layout({"frame_data": True})
@@ -186,9 +201,15 @@ def test_a_box_can_be_an_ellipse_a_capsule_or_a_polygon_and_a_rectangle_still_re
             "frames": {
                 "walk_0": {
                     "hurtbox": {"shape": "capsule", "box": [8, 10, 16, 34]},
-                    "hitbox": {"shape": "polygon", "points": [[10, 10], [30, 12], [28, 30], [12, 28]]},
+                    "hitbox": {
+                        "shape": "polygon",
+                        "points": [[10, 10], [30, 12], [28, 30], [12, 28]],
+                    },
                 },
-                "walk_1": {"hurtbox": {"shape": "ellipse", "box": [8, 10, 16, 34]}, "hitbox": [4, 4, 8, 8]},
+                "walk_1": {
+                    "hurtbox": {"shape": "ellipse", "box": [8, 10, 16, 34]},
+                    "hitbox": [4, 4, 8, 8],
+                },
             }
         },
         SIZES,
@@ -203,7 +224,10 @@ def test_a_box_can_be_an_ellipse_a_capsule_or_a_polygon_and_a_rectangle_still_re
     [
         ({"shape": "polygon", "points": [[0, 0], [10, 10], [10, 0], [0, 10]]}, "crosses itself"),
         ({"shape": "polygon", "points": [[0, 0], [10, 0]]}, "3 to 64 corners"),
-        ({"shape": "polygon", "points": [[i % 30, i // 30 + (i % 2)] for i in range(65)]}, "3 to 64 corners"),
+        (
+            {"shape": "polygon", "points": [[i % 30, i // 30 + (i % 2)] for i in range(65)]},
+            "3 to 64 corners",
+        ),
         ({"shape": "polygon", "points": [[0, 0], [5, 5], [10, 10]]}, "no area"),
         ({"shape": "polygon", "points": [[0, 0], [0, 0], [10, 10], [0, 10]]}, "same place"),
         ({"shape": "polygon", "points": [[0, 0], [40, 0], [40, 10]]}, "outside"),
@@ -219,7 +243,9 @@ def test_a_shape_that_cannot_be_a_collider_is_refused(hitbox, complaint):
 
 def test_an_outline_may_be_concave_as_drawn():
     notch = [[0, 0], [20, 0], [20, 20], [10, 8], [0, 20]]
-    document = anchors.clean({"frames": {"walk_0": {"hitbox": {"shape": "polygon", "points": notch}}}}, SIZES)
+    document = anchors.clean(
+        {"frames": {"walk_0": {"hitbox": {"shape": "polygon", "points": notch}}}}, SIZES
+    )
     assert document["frames"]["walk_0"]["hitbox"]["points"] == notch
 
 

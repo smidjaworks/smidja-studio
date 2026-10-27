@@ -15,7 +15,9 @@ def dot_at(x: float, y: float, size: int = 96) -> Image.Image:
 def circling(count: int = 8) -> list[Image.Image]:
     """A dot going round: the last frame is one step from the first."""
     return [
-        dot_at(48 + 28 * math.cos(2 * math.pi * i / count), 48 + 28 * math.sin(2 * math.pi * i / count))
+        dot_at(
+            48 + 28 * math.cos(2 * math.pi * i / count), 48 + 28 * math.sin(2 * math.pi * i / count)
+        )
         for i in range(count)
     ]
 
@@ -81,6 +83,9 @@ def test_the_cli_notes_a_loop_that_jumps_and_names_the_fix(tmp_path):
 
 
 def test_the_cli_is_quiet_about_a_loop_that_closes_and_a_boomerang(tmp_path):
-    assert "loop jumps" not in run_cli(_folder(tmp_path, circling(), "round"), "-o", tmp_path / "r.gif").stderr
+    assert (
+        "loop jumps"
+        not in run_cli(_folder(tmp_path, circling(), "round"), "-o", tmp_path / "r.gif").stderr
+    )
     result = run_cli(_folder(tmp_path, sliding(), "slide"), "-o", tmp_path / "s.gif", "--boomerang")
     assert "loop jumps" not in result.stderr

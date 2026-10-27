@@ -105,7 +105,9 @@ def test_without_a_log_saves_still_work(workbench, tmp_path):
     assert flow.pick(workbench, [0])["written"] == 1
 
 
-def test_a_pack_save_reports_its_exports_and_writes_them_again_beside_the_library_copy(workbench, tmp_path):
+def test_a_pack_save_reports_its_exports_and_writes_them_again_beside_the_library_copy(
+    workbench, tmp_path
+):
     library = tmp_path / "library"
     flow = make_flow(tmp_path, library=library)
 
@@ -134,7 +136,7 @@ def test_a_host_names_the_library_copy_and_keeps_the_record(workbench, tmp_path)
             recorded.append(("animation", name, previous))
 
     library = tmp_path / "library"
-    flow = Host(library_root=lambda: library, label=lambda _workbench: 'deer: walk/1')
+    flow = Host(library_root=lambda: library, label=lambda _workbench: "deer: walk/1")
 
     sheet = flow.pack(workbench, {})
     flow.animate(workbench, "walk", {})

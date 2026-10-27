@@ -30,9 +30,17 @@ def test_a_ref_names_a_render_by_its_project_folder_and_a_library_entry_by_no_pr
 
 
 def test_recording_a_link_keeps_both_items_the_edge_and_the_childs_origin(tmp_path, store):
-    still = lineage.node(lineage.ref("render", tmp_path, "s1"), file=_picture(tmp_path / "s.png"),
-                         prompt="a fox girl", seed=3, workflow="flux.json", media="image")
-    clip = lineage.node(lineage.ref("render", tmp_path, "c1"), prompt="a fox girl turns", media="video")
+    still = lineage.node(
+        lineage.ref("render", tmp_path, "s1"),
+        file=_picture(tmp_path / "s.png"),
+        prompt="a fox girl",
+        seed=3,
+        workflow="flux.json",
+        media="image",
+    )
+    clip = lineage.node(
+        lineage.ref("render", tmp_path, "c1"), prompt="a fox girl turns", media="video"
+    )
 
     origin = store.record(clip, [{**still, "role": "start frame"}], op="render")
 
@@ -41,15 +49,23 @@ def test_recording_a_link_keeps_both_items_the_edge_and_the_childs_origin(tmp_pa
     assert origin["inputs"][0]["ref"]["id"] == "s1"
     assert origin["inputs"][0]["snapshot"]["prompt"] == "a fox girl"
     data = store.walk(clip, "up", 1)
-    edge, = data["edges"]
-    assert (edge["child"], edge["parent"], edge["role"]) == (lineage.key_of(clip), lineage.key_of(still), "start frame")
+    (edge,) = data["edges"]
+    assert (edge["child"], edge["parent"], edge["role"]) == (
+        lineage.key_of(clip),
+        lineage.key_of(still),
+        "start frame",
+    )
     assert store.node(still)["prompt"] == "a fox girl"
 
 
 def test_the_parents_snapshot_is_a_thumbnail_that_stays_when_the_file_goes(tmp_path, store):
     file = _picture(tmp_path / "s.png")
     still = lineage.node(lineage.ref("render", tmp_path, "s1"), file=file)
-    store.record(lineage.node(lineage.ref("library", None, "k1")), [{**still, "role": "kept from"}], op="keep")
+    store.record(
+        lineage.node(lineage.ref("library", None, "k1")),
+        [{**still, "role": "kept from"}],
+        op="keep",
+    )
     file.unlink()
 
     thumb = store.node(still)["thumb"]
@@ -73,7 +89,9 @@ def test_no_catalog_yet_reads_as_no_history_and_makes_no_file(tmp_path, store):
     assert not store.db.exists()
 
 
-def test_a_catalog_that_cannot_be_written_reads_to_the_callers_as_a_file_that_cannot(tmp_path, store, monkeypatch):
+def test_a_catalog_that_cannot_be_written_reads_to_the_callers_as_a_file_that_cannot(
+    tmp_path, store, monkeypatch
+):
     from sqlalchemy.exc import OperationalError
 
     def locked():
@@ -81,5 +99,8 @@ def test_a_catalog_that_cannot_be_written_reads_to_the_callers_as_a_file_that_ca
 
     monkeypatch.setattr(store.db, "writing", locked)
     with pytest.raises(OSError):
-        store.record(lineage.node(lineage.ref("library", None, "k1")),
-                     [{**lineage.ref("render", tmp_path, "r1"), "role": "kept from"}], op="keep")
+        store.record(
+            lineage.node(lineage.ref("library", None, "k1")),
+            [{**lineage.ref("render", tmp_path, "r1"), "role": "kept from"}],
+            op="keep",
+        )

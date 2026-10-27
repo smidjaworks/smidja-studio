@@ -28,7 +28,9 @@ def test_a_row_is_edited_over_two_asks_and_keep_old_puts_it_back(workbench, page
     seed_prompts(workbench)
     open_stage(page, workbench, "prompts")
     expect(page.locator(".prow")).to_have_count(8)
-    workbench.fakes.llm = writer = _edits("a sprite variation 3 with antlers", "a sprite variation 3 with antlers and three tails")
+    workbench.fakes.llm = writer = _edits(
+        "a sprite variation 3 with antlers", "a sprite variation 3 with antlers and three tails"
+    )
     row = page.locator(".prow").nth(2)
 
     row.get_by_title("rewrite this prompt").click()
@@ -40,7 +42,10 @@ def test_a_row_is_edited_over_two_asks_and_keep_old_puts_it_back(workbench, page
     row.get_by_label("what else should change?").press("Enter")
     expect(row.locator(".pdiff ins")).to_have_text("with antlers and three tails")
     # The second ask carried the first, and the writer built on its prompt.
-    assert "CHANGE 1 ASKED:\nadd antlers" in writer.asked[-1] and "CHANGE ASKED NOW:\nthree tails" in writer.asked[-1]
+    assert (
+        "CHANGE 1 ASKED:\nadd antlers" in writer.asked[-1]
+        and "CHANGE ASKED NOW:\nthree tails" in writer.asked[-1]
+    )
 
     row.get_by_role("button", name="use this").click()
     expect(row.locator(".ptext")).to_have_text("a sprite variation 3 with antlers and three tails")
@@ -50,7 +55,11 @@ def test_a_row_is_edited_over_two_asks_and_keep_old_puts_it_back(workbench, page
 
 
 def test_a_saved_prompt_is_edited_by_the_writer_and_saved_as_a_new_version(workbench, page):
-    post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer with a crown", "label": "deer", "tags": []}]})
+    post_json(
+        workbench.base,
+        "/prompt-library/add",
+        {"prompts": [{"prompt": "a deer with a crown", "label": "deer", "tags": []}]},
+    )
     workbench.fakes.llm = _edits("a deer with antlers")
     open_stage(page, workbench, "prompts")
     page.locator(".place-prompts").click()

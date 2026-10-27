@@ -35,7 +35,9 @@ def test_build_messages_puts_the_anchor_and_count_in_the_user_turn():
 
 
 def test_build_messages_carries_a_rough_idea_and_axis_hints():
-    messages = build_messages(idea="some kind of forest guardian", axes=("element", "spirit and myth"))
+    messages = build_messages(
+        idea="some kind of forest guardian", axes=("element", "spirit and myth")
+    )
 
     user = messages[1]["content"]
     assert "forest guardian" in user
