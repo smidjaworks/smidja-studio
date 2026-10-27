@@ -96,6 +96,10 @@ site/                     the public project page: static HTML + CSS, no build
   `uv run pytest -n 2 -m frames` (areas: `catalog core export frames gallery llm make refine ui`;
   `-m "make or refine"` combines; `-m "not e2e"` skips the browser). Run the whole
   suite (`--all`) once, before fast-forwarding `main`. See `apps/asset-workbench/tests/README.md`.
+- Python is `uvx ruff@0.17.3 format` and `check` clean, by the root `ruff.toml`
+  (`tests/test_style.py` in every project fails otherwise). Run both before committing; turn
+  a rule off in `ruff.toml` with a reason, or `# noqa: CODE -- reason` for one line. A branch
+  from before the reformat runs `ruff format` on its own changes before it rebases onto `main`.
 - A change to a section's behaviour updates its `docs/spec/sections/` file in the same commit.
 - Shared CLI flags keep their spelling: `-o/--output`, `--dry-run`, `--force`,
   `-q/--quiet`, `--recursive`, `--sort`.

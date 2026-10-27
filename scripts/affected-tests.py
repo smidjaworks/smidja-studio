@@ -120,7 +120,8 @@ LIB_DEPENDENTS = {
 
 # Never worth a test run.
 IGNORED = re.compile(
-    r"^(docs/|samples/|scripts/|\.claude/|\.gitignore|\.gitattributes|"
+    r"^(docs/|samples/|scripts/|\.claude/|\.gitignore|\.gitattributes|ruff\.toml|"
+    r"\.git-blame-ignore-revs|"
     r"[^/]+\.(md|png|jpg|txt)$)|\.(md|png|jpg)$|/(README|CHANGELOG)|/examples/"
 )
 
@@ -220,6 +221,25 @@ def plan(paths):
     return runs, notes
 
 
+def ruff_commands(paths):
+    """ruff over the changed Python (everything when ruff.toml changed), or nothing."""
+    config = ROOT / "ruff.toml"
+    if not config.is_file():
+        return []
+    if paths is None or "ruff.toml" in paths:
+        targets = ["."]
+    else:
+        targets = [p for p in paths if p.endswith(".py") and (ROOT / p).is_file()]
+    if not targets:
+        return []
+    pin = re.search(r'^required-version = "==(.+)"', config.read_text(encoding="utf-8"), re.M)
+    ruff = ["uvx", "--native-tls", f"ruff@{pin.group(1)}"]
+    return [
+        (["check"], [*ruff, "check", *targets]),
+        (["format", "--check"], [*ruff, "format", "--check", *targets]),
+    ]
+
+
 def command(project, wanted):
     cmd = ["uv", "run", "pytest", "-q"]
     if project == WB:
@@ -243,16 +263,27 @@ def main():
             if p.parts[0] in ("apps", "tools", "libs", "schemas")
         }
         notes = []
+        style = ruff_commands(None)
     else:
-        runs, notes = plan(changed_files(args.base))
+        paths = changed_files(args.base)
+        runs, notes = plan(paths)
+        style = ruff_commands(paths)
 
     for note in notes:
         print(note)
-    if not runs:
+    if not runs and not style:
         print("nothing to test")
         return 0
 
     failed = []
+    # The style comes first: it takes a second and says the most about a careless change.
+    for what, cmd in style:
+        targets = cmd[3 + len(what) :]
+        what = " ".join(what)
+        shown = " ".join(targets) if len(targets) < 4 else f"<{len(targets)} changed files>"
+        print(f"\n[ruff] {' '.join(cmd[:3])} {what} {shown}")
+        if args.run and subprocess.run(cmd, cwd=ROOT).returncode != 0:
+            failed.append(f"ruff {what}")
     for project in sorted(runs):
         cmd = command(project, runs[project])
         print(f"\n[{project}] {' '.join(repr(c) if ' ' in c else c for c in cmd)}")

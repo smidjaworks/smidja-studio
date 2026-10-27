@@ -1,0 +1,29 @@
+#!/bin/sh
+# Formats and lints the staged Python with the ruff that ruff.toml pins. If ruff
+# changed a file, the commit stops so the change can be looked at and staged.
+# Opt in once per clone (every worktree shares it):
+#   git config core.hooksPath scripts/git-hooks
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+[ -f ruff.toml ] || exit 0
+
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.py')
+[ -n "$files" ] || exit 0
+
+pin=$(sed -n 's/^required-version = "==\(.*\)"/\1/p' ruff.toml)
+ruff="uvx --native-tls ruff@$pin"
+
+before=$(git diff -- $files | git hash-object --stdin)
+# shellcheck disable=SC2086 # one word per file
+$ruff format --quiet $files || exit 1
+$ruff check --fix --quiet $files
+lint=$?
+after=$(git diff -- $files | git hash-object --stdin)
+
+if [ "$before" != "$after" ]; then
+    echo "pre-commit: ruff changed staged files; look at them, stage them and commit again:"
+    git diff --name-only -- $files | sed 's/^/  /'
+    exit 1
+fi
+[ $lint -eq 0 ] || { echo "pre-commit: ruff check found what it cannot fix (above)"; exit 1; }
