@@ -4,7 +4,8 @@ post:
   summary: Start a board from a sentence
   description: >-
     The writer's model turns one sentence about the game into a few notes (a title and a few
-    sentences each) and a palette. Places nothing: the page puts them on the board and saves it.
+    sentences each) and a palette. With `context`, what the person chose of the board, it builds on
+    that and offers no colour it names. Places nothing: the page puts them on the board and saves it.
   operationId: startBoardFromSentence
   requestBody:
     required: true

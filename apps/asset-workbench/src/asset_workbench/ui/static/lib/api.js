@@ -566,8 +566,9 @@ export const board = {
   /** @returns {Promise<Answer<"chooseBoardPicture">>} */
   picture: (body) => postJson("/board/picture", body),
   pictureUrl: (ref) => "/board/picture/" + encodeURIComponent(ref),
+  // `context`: what the writer reads of the board, as ideaOf writes it ("" for nothing).
   /** @returns {Promise<Answer<"startBoardFromSentence">>} */
-  fromSentence: (sentence) => postJson("/board/from-sentence", { sentence }),
+  fromSentence: (sentence, context = "") => postJson("/board/from-sentence", context ? { sentence, context } : { sentence }),
   // A board as one zip: "board" (board.json and its pictures, to bring back) or "markdown".
   exportZip: (id, format = "board") => getBlob(`/board/boards/${encodeURIComponent(id)}/export?format=${format}`),
   /** @returns {Promise<Answer<"importBoard">>} */
