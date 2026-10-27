@@ -440,15 +440,20 @@ def test_an_empty_board_starts_from_a_sentence(workbench, page):
     page.goto(workbench.base + "/#/board")
     page.get_by_role("button", name="start from a sentence…").click()
     page.get_by_label("the game in a sentence").fill("a cozy platformer about a fox")
-    page.get_by_role("button", name="start", exact=True).click()
-    expect(page.locator(".bd-note")).to_have_count(2)
+    dialog = page.locator(".dialog[aria-label='start from a sentence']")
+    dialog.get_by_role("button", name="write notes").click()
+    # What the writer wrote is listed first: one note and one colour are left out.
+    expect(dialog.locator(".bd-start-row")).to_have_count(3)
+    dialog.get_by_label("The world").uncheck()
+    dialog.get_by_role("button", name="#2e5c46").click()
+    expect(dialog).to_contain_text("1 of 2 colours")
+    expect(page.locator(".bd-note")).to_have_count(0)
+    dialog.get_by_role("button", name="add 1 note and the palette").click()
+    expect(page.locator(".bd-note")).to_have_count(1)
     expect(page.locator(".bd-note h4, .bd-note h3").first).to_contain_text("The hero")
-    board = _saved(workbench.base, lambda b: len(b["items"]) == 3)
-    assert sorted(i["kind"] for i in board["items"]) == ["note", "note", "swatch"]
-    assert next(i for i in board["items"] if i["kind"] == "swatch")["colours"] == [
-        "#c84b2c",
-        "#2e5c46",
-    ]
+    board = _saved(workbench.base, lambda b: len(b["items"]) == 2)
+    assert sorted(i["kind"] for i in board["items"]) == ["note", "swatch"]
+    assert next(i for i in board["items"] if i["kind"] == "swatch")["colours"] == ["#c84b2c"]
 
 
 # ---- several boards (multiple boards canvas 2026-10-26, A + D-F) -----------------------------
@@ -589,7 +594,8 @@ def test_a_new_board_starts_from_a_sentence(workbench, page):
     page.goto(workbench.base + "/#/board")
     _new(page, re.compile("^from a sentence…"))
     page.get_by_label("the game in a sentence").fill("the music mood")
-    page.get_by_role("button", name="start", exact=True).click()
+    page.get_by_role("button", name="write notes").click()
+    page.get_by_role("button", name="add 1 note", exact=True).click()
     expect(page.locator(".bd-note")).to_have_count(1)
     assert get_json(workbench.base, "/board/boards")["active"] == "2"
     _saved(workbench.base, lambda b: len(b["items"]) == 1)

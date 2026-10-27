@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Start from a sentence lists what the writer wrote before it lands** (sentence dialog canvas
+  2026-10-27, B): the notes are ticked rows under the line, the palette last with each colour
+  pressed to stay; *write again* asks once more with the line kept, and the yes counts what lands
+  (*add 3 notes and the palette*). The line is a textarea with its count.
+
 - **A board page is a document card and opens in a wide drawer** (board page canvas
   2026-10-27, P1 + E1): on the board a page shows its title, the rendered text fading out
   and its counts (to-dos, links, words); double-click, Enter, the bar's *open* or the dock's
@@ -47,6 +52,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   *character in the catalog…* asked their body for 520px inside the 480px small dialog, so
   the sentence field ran out of the right edge. The three take a width of their own, 560px
   (`.bd-make-dialog`), and the body sets none.
+- **A board swatch wrapped its last colour out of its box**: the item and the drawing inside it
+  were both `.bd-swatch`, so the padding and the border counted twice.
 - **A double-click on a board thing opened nothing and added a note instead**: the canvas
   captures the pointer at a press, so the browser aimed the double-click at the plane. The
   canvas now looks up what is under the pointer and writes, opens or names it.

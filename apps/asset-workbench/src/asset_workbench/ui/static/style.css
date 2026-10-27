@@ -3624,7 +3624,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-page-preview .md h4.md-h { font-size: 14px; }
 .bd-page-preview .md p, .bd-page-preview .md ul, .bd-page-preview .md ol, .bd-page-preview .md blockquote { margin-bottom: 10px; }
 .bd-page-edit.preview .bd-page-preview > .md { max-width: 620px; margin: 0 auto; }
-.bd-swatch { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; height: 100%; padding: 8px; box-sizing: border-box;
+/* The drawing inside the item, which is .bd-swatch too: only the inner one pads and frames (both did, and the last colour wrapped out). */
+.bd-item > .bd-swatch { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; height: 100%; padding: 8px; box-sizing: border-box;
   background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 3px; }
 .bd-colour { width: 26px; height: 26px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
 .bd-made { position: absolute; left: 0; top: calc(100% + 22px); display: flex; gap: 6px; flex-wrap: wrap; width: max-content; max-width: 480px; }
@@ -3636,6 +3637,28 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
    their own, between small and medium; the body never sets one (it overflowed the small dialog). */
 .dialog.bd-make-dialog { width: min(560px, 92vw); }
 .bd-make { display: flex; flex-direction: column; gap: 14px; }
+/* Start from a sentence (sentence dialog canvas 2026-10-27, B): the line, its count, then what the writer wrote as one
+   list, a note per row and the palette last; a note left out is struck, a colour left out faded and crossed. */
+.bd-sentence { min-height: 64px; }
+.bd-count { align-self: flex-end; font-size: 11px; color: var(--text-tertiary); }
+.bd-start-list { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; background: var(--bg-panel);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.bd-start-row { display: flex; flex-direction: column; gap: 6px; padding: 9px 12px; border-top: 1px solid var(--border-subtle); }
+.bd-start-row:first-child { border-top: 0; }
+.bd-start-row:hover { background: var(--bg-panel-raised); }
+.bd-start-row .check-row { align-items: flex-start; }
+.bd-start-row .check-row input { margin-top: 3px; flex: none; }
+.bd-start-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bd-start-text b { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.bd-start-text .hint { line-height: 1.45; }
+.bd-start-row.off .bd-start-text b { color: var(--text-tertiary); text-decoration: line-through; text-decoration-color: var(--text-faint); }
+.bd-start-row.off .bd-start-text .hint { color: var(--text-faint); }
+.bd-start-colours { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 24px; }
+.bd-start-colours .bd-colour { position: relative; padding: 0; border: 0; cursor: pointer; outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.bd-start-colours .bd-colour.off { outline: 0; opacity: .35; }
+.bd-start-colours .bd-colour.off::after { content: ""; position: absolute; left: 3px; right: 3px; top: 50%; height: 2px;
+  background: var(--text-primary); transform: rotate(-45deg); }
+.bd-start-colours .bd-colour:disabled { cursor: default; outline: 0; opacity: .35; }
 .bd-make-row { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
 .bd-make-row .grow { flex: 1; min-width: 180px; }
 .bd-make-pictures { display: flex; flex-wrap: wrap; gap: 8px; }

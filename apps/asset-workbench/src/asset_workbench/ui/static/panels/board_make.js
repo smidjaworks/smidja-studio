@@ -260,25 +260,71 @@ export function handPalette(tabs, colours) {
 // The palette of a scope: its swatches' colours.
 export const paletteOf = (doc, scope) => partsOf(doc, scope).colours;
 
-// "start from a sentence…": one line in, notes and a palette out, for the page to place.
+// "start from a sentence…" (sentence dialog canvas 2026-10-27, B): one line in, notes and a palette
+// out, listed under the line first. Each note is ticked to land, each colour pressed to stay in the
+// swatch; the page places what is kept. The line stays, so "write again" asks once more.
+const MAX_SENTENCE = 600;
+
 export function SentenceDialog({ onStarted, onClose }) {
   const [sentence, setSentence] = useState("");
+  const [wrote, setWrote] = useState(/** @type {{ notes: {title: string, text: string}[], colours: string[] } | null} */ (null));
+  const [offNotes, setOffNotes] = useState(new Set());
+  const [offColours, setOffColours] = useState(new Set());
+  const [paletteOn, setPaletteOn] = useState(true);
   const { busy, problem, run } = useAction({ inline: true });
-  const start = () => run(() => api.board.fromSentence(sentence.trim()), { onDone: onStarted });
+  const clean = sentence.trim();
+
+  const write = () => run(() => api.board.fromSentence(clean), {
+    onDone: (data) => { setWrote(data); setOffNotes(new Set()); setOffColours(new Set()); setPaletteOn(true); },
+  });
+  const flip = (set, setSet, key) => setSet(set.has(key) ? new Set([...set].filter((k) => k !== key)) : new Set([...set, key]));
+
+  const notes = wrote ? wrote.notes.filter((_, i) => !offNotes.has(i)) : [];
+  const colours = wrote && paletteOn ? wrote.colours.filter((c) => !offColours.has(c)) : [];
+  const yes = !wrote ? t("write notes")
+    : notes.length && colours.length ? tn(notes.length, "add {n} note and the palette", "add {n} notes and the palette")
+    : notes.length ? tn(notes.length, "add {n} note", "add {n} notes")
+    : colours.length ? t("add the palette") : t("add to the board");
+  const add = () => onStarted({ notes, colours });
+
   return html`<${Dialog} label=${t("start from a sentence")} className="bd-make-dialog" locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${t("start from a sentence")} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body bd-make">
       <label class="handoff-field"><span class="cap">${t("what is the game about?")}</span>
-        <${TextField} bare label=${t("the game in a sentence")} value=${sentence} maxLength=${600} autoFocus disabled=${busy}
+        <textarea class="cat-notes bd-sentence" rows="3" aria-label=${t("the game in a sentence")} value=${sentence}
+          maxLength=${MAX_SENTENCE} autoFocus disabled=${busy}
           placeholder=${t("a cozy platformer about a fox who carries lanterns through a forest at dusk")}
-          onInput=${(e) => setSentence(e.currentTarget.value)} onEnter=${() => sentence.trim() && start()} /></label>
-      <span class="hint">${t("The writer turns it into a few notes and a palette to begin with. Change or remove any of them after.")}</span>
+          onInput=${(e) => setSentence(e.currentTarget.value)}
+          onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey && clean) { e.preventDefault(); write(); } }}></textarea>
+        <span class="bd-count mono">${sentence.length} / ${MAX_SENTENCE}</span></label>
+      ${wrote ? html`
+        <div class="handoff-field"><span class="cap">${t("what lands on the board")}</span>
+          <ul class="bd-start-list" aria-label=${t("what the writer wrote")}>
+            ${wrote.notes.map((n, i) => html`<li key=${i} class=${`bd-start-row${offNotes.has(i) ? " off" : ""}`}>
+              <${Check} checked=${!offNotes.has(i)} disabled=${busy} ariaLabel=${n.title || t("a note")}
+                onChange=${() => flip(offNotes, setOffNotes, i)}
+                label=${html`<span class="bd-start-text"><b>${n.title || t("a note")}</b><span class="hint">${n.text}</span></span>`} /></li>`)}
+            ${wrote.colours.length > 0 && html`<li class=${`bd-start-row${paletteOn ? "" : " off"}`}>
+              <${Check} checked=${paletteOn} disabled=${busy} ariaLabel=${t("the palette")} onChange=${() => setPaletteOn(!paletteOn)}
+                label=${html`<span class="bd-start-text"><b>${t("the palette")}</b>
+                  <span class="hint">${t("{kept} of {all} colours · press a colour to leave it out", { kept: wrote.colours.length - offColours.size, all: wrote.colours.length })}</span></span>`} />
+              <div class="bd-start-colours" role="group" aria-label=${t("the colours")}>
+                ${wrote.colours.map((c) => html`<button type="button" key=${c} class=${`bd-colour${offColours.has(c) ? " off" : ""}`}
+                  style=${{ background: c }} disabled=${busy || !paletteOn} aria-pressed=${!offColours.has(c)} title=${c}
+                  aria-label=${c} onClick=${() => flip(offColours, setOffColours, c)}></button>`)}
+              </div></li>`}
+          </ul>
+        </div>
+        <span class="hint">${t("What is ticked lands in the middle of the board, selected. Change or remove any of it there.")}</span>`
+        : html`<span class="hint">${t("The writer turns it into a few notes and a palette, listed here first: tick what should land on the board.")}</span>`}
       ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
     </div>
     <div class="dialog-footer">
-      <span class="hint grow">${busy ? t("writing…") : ""}</span>
+      <span class="hint grow">${busy ? t("writing…") : wrote ? tn(wrote.notes.length, "the writer wrote {n} note", "the writer wrote {n} notes") : ""}</span>
       <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
-      <button type="button" class="btn filled" disabled=${busy || !sentence.trim()} onClick=${start}>${t("start")}</button>
+      ${wrote && html`<button type="button" class="btn tonal" disabled=${busy || !clean} onClick=${write}>${t("write again")}</button>`}
+      <button type="button" class="btn filled" disabled=${busy || !clean || (wrote && !notes.length && !colours.length)}
+        onClick=${wrote ? add : write}>${yes}</button>
     </div>
   <//>`;
 }
