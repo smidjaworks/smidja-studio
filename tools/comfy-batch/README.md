@@ -245,6 +245,12 @@ gave it; passing `overrides={node: {"image": name}}` to `run_batch` points the n
 for the whole batch, and `prompt_overrides=[...]` (one map per prompt) gives each prompt its own.
 The command line renders such a workflow with the file it was saved with.
 
+Some workflows rewrite the prompt with an LLM before the sampler sees it (ComfyUI's Qwen-Image
+2.1 edit template: `TextGenerate` behind an if/else switch whose other branch is a literal
+text). The prompt is then mapped into the enhancer. `find_prompt_enhancer(graph, node_map)`
+finds that switch and answers `{node, widget, bypass, text}`; to skip the enhancer, pass
+`overrides={node: {"switch": bypass, text: prompt}}`, which sends the prompt straight on.
+
 A workflow can also *read* a picture instead of drawing one: `LoadImage -> TextGenerate
 (a vision-language model such as Qwen3-VL) -> PreviewAny`. It has no sampler or image
 output, so `run_batch` does not apply; `describe_image(client, graph, image_bytes,

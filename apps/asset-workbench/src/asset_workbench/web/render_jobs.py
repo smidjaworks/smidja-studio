@@ -26,6 +26,7 @@ from workbench_events import Rendered
 
 from .. import lineage
 from ..generate_stage import source_ids
+from ..services.comfy_service import prompt_enhancer
 from ..services.palette_use import extract, snap_file
 from ..services.references import store_reference
 
@@ -139,6 +140,9 @@ class EditBody(BaseModel):
     # What every result is labelled and tagged with in the gallery, instead of `<set> · frame N · edited`.
     label: str | None = Field(None, min_length=1, max_length=120)
     tags: list[str] | None = Field(None, max_length=8)
+    # Send the instruction straight to the model when the pipeline would have an LLM rewrite it
+    # first (a prompt enhancer); a pipeline without one ignores it.
+    skip_enhancer: bool = False
 
 
 BODIES = {
@@ -739,6 +743,15 @@ class RenderJobs:
         prompt_overrides = studio.generate.use_sources(
             client, workflow_path, plan["sources"], prepared["frames"]
         )
+        overrides = None
+        enhancer = prompt_enhancer(workflow_path) if prepared["body"].skip_enhancer else None
+        if enhancer:
+            overrides = {
+                enhancer["node"]: {
+                    enhancer["widget"]: enhancer["bypass"],
+                    enhancer["text"]: prepared["body"].instruction.strip(),
+                }
+            }
         job = board.job(entry_id, "editing", total=len(items))
         try:
             job.phase("editing")
@@ -773,6 +786,7 @@ class RenderJobs:
                 items=items,
                 size=parse_size(plan.get("size")),
                 node_map_overrides=None,
+                overrides=overrides,
                 prompt_overrides=prompt_overrides,
                 source_renders=prepared.get("source_renders"),
                 on_progress=lambda done, total: job.counts(done, total),

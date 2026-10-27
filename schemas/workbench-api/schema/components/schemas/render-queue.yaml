@@ -234,6 +234,13 @@ FrameEditBody:
     size:
       type: [string, 'null']
       description: Like `768x768`; the workflow's own when left out.
+    skip_enhancer:
+      type: boolean
+      default: false
+      description: >
+        Send the instruction to the model as written, past the workflow's prompt enhancer (its
+        switch set to the written text, which becomes the instruction); ignored by a workflow
+        with none (see the workflow's `enhancer`).
     snap:
       type: [integer, 'null']
       minimum: 2

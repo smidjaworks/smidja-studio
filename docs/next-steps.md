@@ -85,6 +85,8 @@ BG removal B, animation viewer C.
 - Turnaround caveat for 4A: Qwen-Image-Edit invents the unseen side; turns of 20–30° hold far
   better than 180°, so the view is checked by a person before the H3 clip. Rotate's back and
   three-quarter-back views are the same bet, picked from seeds.
+- Skipping the prompt enhancer (rotate, edit with Qwen; on by default): how much faster a Qwen-Image
+  2.1 edit is without it, and whether the views hold as well with the instruction as written.
 - With 640 px frames the catalog reel's walk row looked taller than the others; not looked into.
 
 ## 4 · Tests

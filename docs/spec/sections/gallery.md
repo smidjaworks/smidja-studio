@@ -88,7 +88,12 @@ the work leaves for the build half (build sprites) or the catalog (make characte
     pipeline that takes one (pref `rotate.workflow`), its instruction ("the same character seen from
     behind, same pose, same outfit, colours and proportions, plain white background") editable for
     the side chosen last; *other direction* adds one written by hand. Seeds each 1 / 2 / 4 / 8
-    (`rotate.seeds`), snap to the picture's 16 colours (`rotate.snap`). The views are held as
+    (`rotate.seeds`); *start from this picture's seed* (`rotate.same_seed`, on; shown when the
+    picture has a seed, the others following it, off when seed + seeds would pass 2³¹), since the
+    seed it was made with is the likeliest to keep it; *skip the prompt enhancer* (`rotate.skip_enhancer`,
+    on; shown for a pipeline whose `enhancer` is true), which sends `skip_enhancer` so the
+    instruction goes to the model as written, past the LLM that rewrites it before every picture
+    (the slow part of a Qwen-Image 2.1 edit); snap to the picture's 16 colours (`rotate.snap`). The views are held as
     `<name> · <side>`, tagged `rotate` and the side. Then one view per side is picked (beside the
     turnaround as it fills) and *make frame set →* builds `<name>-turnaround` from the picks in
     turnaround order (front, front-right, right, … front-left, then the hand-written one), with the

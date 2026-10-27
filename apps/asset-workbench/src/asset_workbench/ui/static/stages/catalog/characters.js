@@ -185,6 +185,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onV
           onClick=${() => setRotating(true)}>rotate…</button>`} />
       ${rotating && html`<${RotateDialog} character=${{ id: live.id, name: live.name }} onClose=${() => setRotating(false)}
         source=${{ key: "library:" + live.portrait.ref, name: live.name, library: live.portrait.ref, step: "portrait",
+          seed: byId.get(live.portrait.ref)?.seed ?? null,
           thumb: linkThumb(live.portrait, byId, 320) }}
         onAdded=${() => act(Promise.resolve(), null)} />`}
       <div class="cat-portrait-fields">

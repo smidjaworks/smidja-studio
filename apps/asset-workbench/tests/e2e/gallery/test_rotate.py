@@ -46,6 +46,9 @@ def test_a_render_rotated_from_its_menu_makes_a_turnaround_set_with_it_at_the_fr
         re.compile("seen from behind")
     )
     expect(dialog).to_contain_text("2 directions × 2 seeds = 4 renders")
+    same = dialog.get_by_role("checkbox", name=re.compile("start from this picture's seed"))
+    expect(same).to_be_checked()
+    seed = int(re.search(r"\((\d+)\)", same.locator("xpath=..").inner_text()).group(1))
     dialog.get_by_role("button", name="render 2 directions").click()
 
     _pick_first(dialog, ["back", "left"], 2)
@@ -61,6 +64,9 @@ def test_a_render_rotated_from_its_menu_makes_a_turnaround_set_with_it_at_the_fr
     assert len(views) == 4
     assert {i["tags"][1] for i in views} == {"back", "left"}
     assert all(re.search(r" · (back|left)$", i["label"]) for i in views)
+    # Each side starts from the picture's own seed, the next one after it.
+    for side in ("back", "left"):
+        assert sorted(i["seed"] for i in views if i["tags"][1] == side) == [seed, seed + 1]
 
 
 def test_closed_while_the_views_render_it_opens_again_where_it_was(workbench, page, tmp_path):

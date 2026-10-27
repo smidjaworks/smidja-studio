@@ -520,7 +520,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
       ${characterFor && html`<${MakeCharacter} images=${characterFor} onClose=${() => setCharacterFor(null)}
         onMade=${(made) => { setCharacterFor(null); onCharacter(made); }} />`}
       ${rotating && html`<${RotateDialog} onClose=${() => setRotating(null)}
-        source=${{ key: rotating.id, name: rotating.label || `seed ${rotating.seed ?? ""}`.trim(), render: rotating.id,
+        source=${{ key: rotating.id, name: rotating.label || `seed ${rotating.seed ?? ""}`.trim(), render: rotating.id, seed: rotating.seed ?? null,
           thumb: api.generate.thumbUrl(rotating.id, 320), step: rotating.label ? `seed ${rotating.seed ?? ""}`.trim() : "" }}
         onBuilt=${onBuilt ? (result) => { setRotating(null); setOpen(null); onBuilt(result, "edit"); } : null} />`}
       ${extracting && html`<${ImportSheet} render=${extracting} onClose=${() => setExtracting(null)}

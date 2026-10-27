@@ -38,7 +38,7 @@ const sideLabel = (id) => (id === OTHER ? t("other") : SIDES.find((s) => s.id ==
 // What the dialog had reached, by picture: it outlives the dialog, not a reload.
 const sessions = new Map();
 
-// `source`: {key, name, thumb, render?, library?} — a held render's id, or a library entry's (copied
+// `source`: {key, name, thumb, seed, render?, library?} — `seed` the picture's own (or null); a held render's id, or a library entry's (copied
 // into the project's references when the views are asked). `character` ({id, name}) offers the
 // picks as its references; `onBuilt(result)` hears a frame set made from them.
 export function RotateDialog({ source, character = null, onClose, onBuilt = null, onAdded = null }) {
@@ -59,6 +59,11 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
   const [workflow, setWorkflow] = usePref("rotate.workflow", "");
   const [seeds, setSeeds] = usePref("rotate.seeds", 4, { valid: (n) => SEEDS.includes(n) });
   const [snap, setSnap] = usePref("rotate.snap", false);
+  // The picture's own seed first, the others after it: the closest a view is likely to come.
+  const [sameSeed, setSameSeed] = usePref("rotate.same_seed", true);
+  // A prompt enhancer (an LLM rewriting the instruction before every picture) is the slow part
+  // of a Qwen edit; skipped, the instruction goes to the model as written.
+  const [skipEnhancer, setSkipEnhancer] = usePref("rotate.skip_enhancer", true);
   useEffect(() => {
     if (session.phase !== "ask") return;
     api.generate.workflows()
@@ -92,6 +97,10 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
       ...(other ? [{ id: OTHER, instruction: viewText(other) }] : []),
     ];
     const total = asked.length * seeds;
+    const hasSeed = source.seed != null;
+    const seedFits = hasSeed && source.seed + seeds <= 2 ** 31;
+    const fromSeed = sameSeed && seedFits;
+    const enhanced = !!(workflows || []).find((w) => w.ref === workflow)?.enhancer;
     const ready = workflow && asked.length > 0 && asked.every((side) => side.instruction)
       && (workflows || []).some((w) => w.ref === workflow);
     const toggle = (id) => update((now) => {
@@ -104,12 +113,14 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
       for (const side of asked) {
         startEdit(track, runKey(side.id), {
           workflow, images: [image], instruction: side.instruction, seeds,
+          ...(fromSeed ? { seed: source.seed } : {}),
+          ...(enhanced && skipEnhancer ? { skip_enhancer: true } : {}),
           ...(snap ? { snap: SNAP_COLOURS } : {}),
           label: `${source.name} · ${sideLabel(side.id)}`,
           tags: ["rotate", sideLabel(side.id), ...(character ? [character.name] : [])],
         }, t("{name} · {side} view", { name: source.name, side: sideLabel(side.id) }), seeds);
       }
-      update({ phase: "pick", asked, picks: {}, seeds });
+      update({ phase: "pick", asked, picks: {}, seeds, fromSeed });
     });
     const focus = session.focus && session.chosen.includes(session.focus) ? session.focus : null;
 
@@ -154,6 +165,15 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
             <div class="rot-knob"><span class="rot-cap">${t("seeds each")}</span>
               <${Segmented} label=${t("seeds each")} value=${seeds} onChange=${setSeeds}
                 options=${SEEDS.map((n) => [n, String(n)])} /></div>
+            ${hasSeed && html`<div class="rot-seed">
+              <${Check} label=${t("start from this picture's seed ({seed})", { seed: source.seed })} checked=${fromSeed}
+                disabled=${!seedFits} title=${seedFits ? "" : t("too high to count on from")}
+                onChange=${(e) => setSameSeed(e.currentTarget.checked)} />
+              ${fromSeed && seeds > 1 && html`<span class="hint">${t("the other seeds follow it")}</span>`}</div>`}
+            ${enhanced && html`<div class="rot-seed">
+              <${Check} label=${t("skip the prompt enhancer (faster)")} checked=${skipEnhancer}
+                onChange=${(e) => setSkipEnhancer(e.currentTarget.checked)} />
+              ${skipEnhancer && html`<span class="hint">${t("the instruction goes to the model as written")}</span>`}</div>`}
             <${Check} label=${t("snap to this picture's colours ({n})", { n: SNAP_COLOURS })} checked=${snap}
               onChange=${(e) => setSnap(e.currentTarget.checked)} />
           </div>

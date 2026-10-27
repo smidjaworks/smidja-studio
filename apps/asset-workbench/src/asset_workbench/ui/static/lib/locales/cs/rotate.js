@@ -30,6 +30,11 @@ export default {
   "{n} seeds": { one: "{n} seed", few: "{n} seedy", other: "{n} seedů" },
   "{n} renders": { one: "{n} render", few: "{n} rendery", other: "{n} renderů" },
   "render {n} directions": { one: "vykreslit {n} směr", few: "vykreslit {n} směry", other: "vykreslit {n} směrů" },
+  "start from this picture's seed ({seed})": "začít od seedu tohoto obrázku ({seed})",
+  "the other seeds follow it": "další seedy jdou po něm",
+  "too high to count on from": "příliš vysoký na to, aby se od něj dalo počítat dál",
+  "skip the prompt enhancer (faster)": "přeskočit vylepšovač promptu (rychlejší)",
+  "the instruction goes to the model as written": "pokyn jde modelu tak, jak je napsaný",
   "starting…": "spouštím…",
   "{name} · {side} view": "{name} · pohled {side}",
   // ---- picking ---------------------------------------------------------------------

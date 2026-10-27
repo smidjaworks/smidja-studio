@@ -70,6 +70,11 @@ Workflow:
       description: The source pictures it asks for, by label.
       items:
         type: string
+    enhancer:
+      type: boolean
+      description: >
+        Whether its prompt goes through a prompt enhancer (a switch between an LLM's rewrite and
+        a written text) that an edit can skip with `skip_enhancer`.
     class_types:
       type: array
       description: The node classes it uses.
@@ -88,6 +93,7 @@ Workflow:
     - title
     - shape
     - needs
+    - enhancer
     - class_types
 
 Workflows:

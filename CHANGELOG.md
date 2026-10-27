@@ -21,7 +21,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   picture at its side) and opens it in edit, and from the catalog *add N to <name>'s references*
   keeps them as the character's references (`POST /catalog/characters/add-references`, API 8.3.0).
   The eight sides' words are `shared/views.js`, which make the missing directions now asks with too.
-  Czech words in `lib/locales/cs/rotate.js`.
+  Czech words in `lib/locales/cs/rotate.js`. Each side starts from the picture's own seed
+  (*start from this picture's seed*, on), the others after it. *Skip the prompt enhancer (faster)*,
+  on by default in rotate and in edit with Qwen for a pipeline that has one, sends the instruction
+  to the model as written: the Qwen-Image 2.1 edit template rewrites it with a 9B LLM, thinking,
+  before every picture. An edit takes `skip_enhancer` and a workflow says `enhancer` (API 8.4.0);
+  comfy-batch's `find_prompt_enhancer` finds the switch.
 
 - **Start from a sentence lists what the writer wrote before it lands** (sentence dialog canvas
   2026-10-27, B): the notes are ticked rows under the line, the palette last with each colour

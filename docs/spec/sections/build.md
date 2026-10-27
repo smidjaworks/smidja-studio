@@ -43,7 +43,9 @@ and mounts the step pages on whichever is open.
   instruction with preset chips (seen from behind / from the front / 3/4 view / recolour… /
   remove… / fix hands), each also suggesting the new set's name (`<set>-back`, …); this frame
   (with 1-8 seeds) or every frame (one seed for all, so they stay alike); snap to the set's
-  colours (16, from the first frame sent, pref `frame_edit.snap`). `render N` puts one `edit`
+  colours (16, from the first frame sent, pref `frame_edit.snap`); for a pipeline with a prompt
+  enhancer, *skip the prompt enhancer (faster)* (pref `frame_edit.skip_enhancer`, on), which
+  sends `skip_enhancer`. `render N` puts one `edit`
   render on the project's render line (so it pauses, stops and shows in the jobs pill), and the
   sheet turns into its results as they land. One frame: click the result to keep. Every frame:
   all of them, in order. `make <name>` builds a new set from them (`frames/build` with
