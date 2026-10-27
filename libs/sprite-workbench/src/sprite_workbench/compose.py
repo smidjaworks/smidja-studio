@@ -815,7 +815,7 @@ def render(
             if entry is not None:
                 drawn[entry["z"]].append((layer, entry))
 
-        def put(layer: dict, entry: dict) -> None:
+        def put(layer: dict, entry: dict, canvas: Image.Image = canvas) -> None:
             image, grip = _layer_image(children[layer["set"]].paths[entry["file"]], entry, resample)
             # The grip stands at hand + offset, wherever the turned picture puts it.
             left = round(entry["x"] + entry["grip"][0]) - grip[0] + ox

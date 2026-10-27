@@ -119,7 +119,7 @@ def to_palette(
     for image in images:
         frame = image.convert("RGB").quantize(palette=master, dither=mode)
         if transparent:
-            frame.putpalette(table + [0, 0, 0])
+            frame.putpalette([*table, 0, 0, 0])
             stencil = image.getchannel("A").point(lambda alpha: 255 if alpha < ALPHA_CUTOFF else 0)
             frame.paste(slots, mask=stencil.convert("1"))
         converted.append(frame)

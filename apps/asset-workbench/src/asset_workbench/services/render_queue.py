@@ -421,7 +421,7 @@ class RenderQueue:
                         return  # a sampler step: nothing a resume needs
                     last[0] = shape
                     entry["items"] = [
-                        {k: i.get(k) for k in ITEM_KEYS + ("status", "image_id")} for i in items
+                        {k: i.get(k) for k in (*ITEM_KEYS, "status", "image_id")} for i in items
                     ]
                 self._save()
 

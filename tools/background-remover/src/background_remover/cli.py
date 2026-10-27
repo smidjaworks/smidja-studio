@@ -313,7 +313,7 @@ def _validate_method(args: argparse.Namespace) -> None:
 
 
 def _hex(color: tuple[int, int, int]) -> str:
-    return "#%02x%02x%02x" % color
+    return "#{:02x}{:02x}{:02x}".format(*color)
 
 
 def _describe(cutout: Cutout) -> str:

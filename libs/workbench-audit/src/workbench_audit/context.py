@@ -13,7 +13,7 @@ from contextvars import ContextVar
 
 FIELDS = ("project", "request_id", "job_id")
 
-_current: ContextVar[dict] = ContextVar("workbench_audit_scope", default={})
+_current: ContextVar[dict] = ContextVar("workbench_audit_scope", default={})  # noqa: B039 -- only ever replaced, never changed
 
 
 def current() -> dict:

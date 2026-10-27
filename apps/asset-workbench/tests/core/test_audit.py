@@ -268,8 +268,10 @@ def test_the_catalog_and_the_trail_can_be_made_at_the_same_moment(tmp_path):
         catalog = CatalogDatabase(tmp_path / f"catalog-{n}.sqlite3")
         logs: list[AuditLog] = []
         both = [
-            threading.Thread(target=lambda: catalog.writing().__enter__().close()),
-            threading.Thread(target=lambda: logs.append(AuditLog(tmp_path / f"audit-{n}.sqlite3"))),
+            threading.Thread(target=lambda c=catalog: c.writing().__enter__().close()),
+            threading.Thread(
+                target=lambda n=n, logs=logs: logs.append(AuditLog(tmp_path / f"audit-{n}.sqlite3"))
+            ),
         ]
         for thread in both:
             thread.start()

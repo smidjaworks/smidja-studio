@@ -68,7 +68,7 @@ def log_to_file(folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     log = folder / LOG_FILENAME
     mode = "w" if log.exists() and log.stat().st_size > LOG_LIMIT else "a"
-    stream = open(log, mode, encoding="utf-8", buffering=1)
+    stream = open(log, mode, encoding="utf-8", buffering=1)  # noqa: SIM115 -- open for the process
     sys.stdout = sys.stdout or stream
     sys.stderr = sys.stderr or stream
 
@@ -83,7 +83,7 @@ def logo(size: int = 64) -> Image.Image:
     for x, y, w, h, colour in squares:
         x, y, w, h = int(x), int(y), int(w), int(h)
         picture.paste(
-            tuple(int(colour[i : i + 2], 16) for i in (0, 2, 4)) + (255,), (x, y, x + w, y + h)
+            (*tuple(int(colour[i : i + 2], 16) for i in (0, 2, 4)), 255), (x, y, x + w, y + h)
         )
     return picture.resize((size, size), Image.Resampling.NEAREST)
 

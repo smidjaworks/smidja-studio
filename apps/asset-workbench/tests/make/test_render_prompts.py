@@ -37,7 +37,7 @@ def test_an_edited_prompt_is_reported_as_changed_and_keeps_its_earlier_images(wo
 def test_a_prompt_added_after_rendering_has_never_been_rendered(workbench):
     _rendered(workbench, count=2)
     rows = get_json(workbench.base, "/prompts.json")["prompts"]
-    post_json(workbench.base, "/prompts/edit", {"prompts": rows + [{"prompt": "a brand new deer"}]})
+    post_json(workbench.base, "/prompts/edit", {"prompts": [*rows, {"prompt": "a brand new deer"}]})
 
     data = get_json(workbench.base, "/generate/coverage.json")
 

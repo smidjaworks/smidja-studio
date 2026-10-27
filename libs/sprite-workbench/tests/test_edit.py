@@ -427,7 +427,7 @@ def test_two_frames_with_one_stem_are_refused_before_anything_is_written(tmp_pat
     drawn(1).save(folder / "walk.jpg")
     stage = EditStage(folder, output=tmp_path / "cutouts")
 
-    with pytest.raises(ValueError, match="both be written as walk.png"):
+    with pytest.raises(ValueError, match=r"both be written as walk\.png"):
         stage.save()
 
     assert not stage.output.exists()

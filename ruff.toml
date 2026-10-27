@@ -21,10 +21,16 @@ ignore = [
     "B905",   # zip(strict=) would change behaviour; not a style question
     "SIM105", # try/except/pass reads plainer than contextlib.suppress here
     "SIM108", # an if/else block is not always clearer as a ternary
+    "C408",   # dict(key=value) is a house style, as good as a literal
+    "RUF046", # int(round(x)) stays: a numpy scalar does not round to an int
 ]
 
 [lint.per-file-ignores]
-"**/tests/**" = ["B011", "B017"]
+# Tests unpack whole fixtures, call a loop's level l, keep small lambdas and fakes' class state,
+# and import fixtures by the name the test then takes (F811).
+"**/tests/**" = ["B011", "B017", "RUF059", "E731", "E741", "RUF012", "F811"]
+# The thread limits must be set before numpy is first imported.
+"apps/asset-workbench/tests/conftest.py" = ["E402"]
 
 [lint.isort]
 known-first-party = [

@@ -98,7 +98,7 @@ def test_pausing_holds_the_render_after_the_image_it_is_on_and_resuming_finishes
     )
     id = _ask(workbench)
 
-    line = _until(
+    _until(
         lambda: (
             (l := get_json(workbench.base, "/renders"))["progress"]
             and l["progress"]["paused"]

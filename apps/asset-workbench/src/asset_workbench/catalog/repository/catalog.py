@@ -1419,7 +1419,7 @@ class CatalogRepository:
             for entry in tables.get(model.__tablename__, []):
                 try:
                     rows.append(model(**entry))
-                except Exception as error:  # a refusal of one row
+                except Exception as error:  # noqa: BLE001 -- a refusal of one row
                     raise Invalid(
                         "catalog.dump.bad_row",
                         "a {table} row in the dump is wrong: {reason}",

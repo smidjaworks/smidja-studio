@@ -168,7 +168,7 @@ def test_an_export_already_on_disk_refuses_the_save_before_anything_is_written(s
     output = tmp_path / "sheet.png"
     (tmp_path / "sheet.tres").write_text("mine", encoding="utf-8")
 
-    with pytest.raises(FileExistsError, match="sheet.tres"):
+    with pytest.raises(FileExistsError, match=r"sheet\.tres"):
         PackStage(sprites).save({"exports": ["godot"]}, output)
     assert not output.exists()
     PackStage(sprites, force=True).save({"exports": ["godot"]}, output)

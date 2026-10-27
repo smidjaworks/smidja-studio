@@ -224,7 +224,7 @@ class FrameEdits:
 
 
 def _hex(color: RGB) -> str:
-    return "#%02x%02x%02x" % color
+    return "#{:02x}{:02x}{:02x}".format(*color)
 
 
 def _frame_size(path: Path) -> tuple[int, int]:

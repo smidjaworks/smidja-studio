@@ -342,9 +342,7 @@ class RefineLoops:
                         self._update(s, rounds=rounds, step="awaiting", phase=None, job_id=None)
                 except Stopped:
                     self._update(s, step="awaiting", phase=None, job_id=None)
-                except (
-                    Exception
-                ) as e:  # what the writer said goes to the person, as the page showed it
+                except Exception as e:  # noqa: BLE001 -- what the writer said goes to the person, as the page showed it
                     self._update(
                         s,
                         step="failed",
@@ -534,7 +532,7 @@ class RefineLoops:
                 s, step="awaiting" if s["rounds"] else "idle", pending=None, job_id=None, phase=None
             )
             return None
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- any failure ends the round as failed
             self._update(
                 s,
                 step="failed",

@@ -568,7 +568,7 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
         try:
             get_json(base, "/settings.json")
             break
-        except Exception:
+        except Exception:  # noqa: BLE001 -- not up yet, in any of its ways
             time.sleep(0.02)
 
     yield SimpleNamespace(
