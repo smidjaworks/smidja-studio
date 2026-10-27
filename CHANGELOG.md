@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   render with one pipeline. A tab is `tab <n>` until renamed (double-click it, or right-click ›
   *rename…*; a duplicate is `<name> copy`), and its pipeline's model and task is its second word.
   *+ new tab* offers the pipelines the open tabs use first, where it used to hide them. The gallery's
-  tab filter and badges, *copy to tab* and *also in the line* show the name. API 8.4.0:
+  tab filter and badges, *copy to tab* and *also in the line* show the name. API 8.5.0:
   `PUT /generate/tabs/{tab_id}/name`, `name` on a tab and on a new tab's body, refusal
   `tab.name_empty`. Czech words in `lib/locales/cs/generate.js`.
 
