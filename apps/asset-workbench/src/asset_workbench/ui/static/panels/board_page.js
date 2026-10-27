@@ -293,7 +293,8 @@ export function PageEditor({ item, mdOpts, names = [], colours = [], where = "",
   const colourAt = useRef(null);
   // The # being typed: {from, query, at (where its list goes), hi}, or null.
   const [hash, setHash] = useState(null);
-  useEffect(() => { area.current?.focus(); }, []);
+  // Without scrolling: the board would scroll to the text while the sheet is still rising under it.
+  useEffect(() => { area.current?.focus({ preventScroll: true }); }, []);
   const found = hash ? answering(colours, hash.query) : [];
   const lookHash = () => {
     const el = area.current;

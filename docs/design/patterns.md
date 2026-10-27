@@ -92,11 +92,15 @@ picks, save the sheet). Everything else is tonal or text.
 title, meta lines, then its `actions` and close), a scrolling body of `Facts` and
 fields (padded 18 by 20, head 16 by 20, foot 14 by 20), a foot of actions:
 `.btn.text.remove` on the left, save on the right. Escape closes it; a `scrim` dims
-the page lightly and still lets it be clicked.
+the page lightly and still lets it be clicked, and a scrimmed drawer slides out
+(.18s) when Escape or × close it. What it focuses on opening takes the focus with
+`preventScroll`, or the page scrolls to it mid-slide; and nothing on it is
+transformed or `will-change: transform` once still, since a `ColorBox` or menu list
+inside would be placed from it.
 
 - An editor that wants the page's width is a sheet: `side="bottom"`, over the lower
   68% of the page (at most 760px), rounded at the top, rising from below. The board
-  page is one.
+  page is one; a swatch's colours are a shorter one (min(46%, 420px)).
 - An editor that saves as it is typed has no foot and no second close: its views
   are icon `actions` beside close (a `Segmented` of icons named by their titles),
   its title is the head itself.

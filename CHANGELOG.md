@@ -51,6 +51,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A board page's sheet slides up smoothly**: its text took the focus as it opened and the
+  board scrolled 312px to reach it, so the sheet jumped into place and the board under it
+  moved; it now takes the focus without scrolling. A drawer with a scrim (a page, a swatch's
+  colours, the library's and frame sets' drawers, the prompt library) also slides away when
+  closed with Escape or ×, as it came (a fade under reduced motion).
+
 - **The colour picker's hex row in a drawer** (a board page's colour): the drawer's field rules
   stacked *hex* over a 36px field and pushed HSV | RGB out of line; the picker now sets its own.
 

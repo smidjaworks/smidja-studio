@@ -129,7 +129,7 @@ export function SwatchSheet({ item, pictures = [], coloursOf, saving = "", onPat
   // The picker of a colour just added opens on it.
   const openAt = (i) => requestAnimationFrame(() => {
     const box = rows.current?.querySelector(`[data-at="${i}"] .color-box`);
-    if (box) { box.focus(); box.click(); }
+    if (box) { box.focus({ preventScroll: true }); box.click(); }
   });
   const add = (id) => addTo(id, item, { pictures, coloursOf, patch: onPatch, chosen }).then((at) => {
     if (at >= 0) { setChosen(at); openAt(at); }

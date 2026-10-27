@@ -288,7 +288,11 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   written. Rows are not rewritten in the dialog (R2): a note is editable on the board the moment it
   lands. Each colour toggles (P2), since the palette is usually a colour or two off.
 - 2026-10-27, the user: the page drawer should rise from the bottom, as more natural for a
-  document, and open to be written rather than on the remembered view (it opened side by side).
+  document, and open to be written rather than on the remembered view (it opened side by side). Later the
+  same day: it did not slide smoothly. The textarea's focus on opening scrolled the board's
+  holder to it (312px) mid-rise; it is focused with `preventScroll`, and a scrimmed `Drawer`
+  slides out when it closes itself. No `will-change: transform` on the sheet: like the bar's
+  transform, it would place the `ColorBox` list from the sheet.
   The bar's transform that misplaced a swatch's picker was removed at the same time.
 - 2026-10-27, board palette canvas (https://claude.ai/artifact/UhfkYd4r13ewAUimLTiTCX): changing a
   swatch was one `ColorBox` per colour on the bar, + copying the last and *take the last off*. C (a

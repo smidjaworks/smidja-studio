@@ -337,6 +337,8 @@ def test_a_pages_lists_go_on_and_its_colours_undo(workbench, page):
     ).click()
     text = page.get_by_label("the page, in markdown")
     expect(text).to_be_focused()
+    # Its focus did not scroll the board to the text while the sheet rose (it jumped 312px).
+    assert page.evaluate("document.querySelector('.bd-holder').scrollTop") == 0
     text.press_sequentially("- [x] name the villages")
     text.press("Enter")
     expect(text).to_have_value("- [x] name the villages\n- [ ] ")
