@@ -65,7 +65,8 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 ## Code map
 - `static/panels/frame_sets.js`, `static/shared/frameviewer.js`, `static/shared/removeset.js`,
   `static/lib/api.js` (`framesets`)
-- `services/set_admin.py` (footprint, size, remove for any folder), `services/catalog_links.py`
+- `services/set_admin.py` (footprint, size, remove for any folder; `project_root`, `remove_in` for a
+  known project, which the disk place shares), `services/catalog_links.py`
   (`used_by`), `services/registry.py` (`studio_at`)
 - Tests: `tests/frames/test_framesets_place.py`, `tests/e2e/frames/test_frame_sets_place.py`.
 

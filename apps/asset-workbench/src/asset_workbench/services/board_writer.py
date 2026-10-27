@@ -12,7 +12,7 @@ import re
 
 from sprite_workbench.web.errors import Invalid
 
-from .refine_service import _object
+from .llm_reply import reply_object
 
 MAX_SENTENCE = 600
 MAX_NOTES = 6
@@ -51,7 +51,7 @@ def start_from_sentence(completer, sentence: str) -> dict:
             "the sentence is longer than {max} characters",
             max=MAX_SENTENCE,
         )
-    loaded = _object(completer.complete(build_messages(sentence)))
+    loaded = reply_object(completer.complete(build_messages(sentence)))
     if loaded is None:
         raise Invalid(
             "board.writer.no_answer",

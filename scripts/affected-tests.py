@@ -37,7 +37,8 @@ AREAS = ("catalog", "core", "export", "frames", "gallery", "llm", "make", "refin
 WORKERS = os.environ.get("AW_TEST_WORKERS", "2")
 
 # Paths under asset-workbench/src/asset_workbench/ -> the areas they can break.
-# First match wins, so a narrow rule goes above the folder it sits in.
+# First match wins, so a narrow rule goes above the folder it sits in. Which one area owns
+# each file (for the import rules) is AREAS in tests/core/test_boundaries.py.
 SOURCE_AREAS = [
     # What is written out of the workbench, and what it reads from the catalog to do so.
     (
@@ -117,6 +118,10 @@ LIB_DEPENDENTS = {
     "workbench-audit": (set(), {"core", "make", "refine", "llm"}),
     "workbench-export": (set(), {"export"}),
 }
+
+# Which part of asset-workbench may import which: any Python change under src/ can break
+# it, whatever area it is in, and it takes a second.
+BOUNDARIES = "tests/core/test_boundaries.py"
 
 # Never worth a test run.
 IGNORED = re.compile(
@@ -240,6 +245,16 @@ def ruff_commands(paths):
     ]
 
 
+def boundary_check(paths, runs):
+    """The import rules, when asset-workbench's Python changed and its core area is not run."""
+    wanted = runs.get(WB, set())
+    if wanted is None or "core" in wanted:
+        return []
+    if not any(p.startswith(f"{WB}/src/") and p.endswith(".py") for p in paths):
+        return []
+    return [(WB, ["uv", "run", "pytest", "-q", BOUNDARIES])]
+
+
 def command(project, wanted):
     cmd = ["uv", "run", "pytest", "-q"]
     if project == WB:
@@ -264,14 +279,16 @@ def main():
         }
         notes = []
         style = ruff_commands(None)
+        extra = []
     else:
         paths = changed_files(args.base)
         runs, notes = plan(paths)
         style = ruff_commands(paths)
+        extra = boundary_check(paths, runs)
 
     for note in notes:
         print(note)
-    if not runs and not style:
+    if not runs and not style and not extra:
         print("nothing to test")
         return 0
 
@@ -284,8 +301,7 @@ def main():
         print(f"\n[ruff] {' '.join(cmd[:3])} {what} {shown}")
         if args.run and subprocess.run(cmd, cwd=ROOT).returncode != 0:
             failed.append(f"ruff {what}")
-    for project in sorted(runs):
-        cmd = command(project, runs[project])
+    for project, cmd in [(p, command(p, runs[p])) for p in sorted(runs)] + extra:
         print(f"\n[{project}] {' '.join(repr(c) if ' ' in c else c for c in cmd)}")
         if not args.run:
             continue

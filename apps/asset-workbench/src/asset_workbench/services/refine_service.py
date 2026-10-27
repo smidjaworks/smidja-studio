@@ -9,10 +9,9 @@ usable result: its whole reply becomes the proposal, flagged with a note, never 
 
 from __future__ import annotations
 
-import json
-import re
-
 from sprite_workbench.web.errors import Invalid
+
+from .llm_reply import reply_object, same_words
 
 MAX_TARGET = 2000
 MAX_PROMPT = 4000
@@ -40,27 +39,6 @@ SYSTEM = (
     '{"prompt": "<the new prompt>", "reason": "<one sentence: what differed and what you changed>", '
     '"lines": [{"label": "<a label from what was seen>", "verdict": "matches" or "differs"}]}'
 )
-
-_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
-
-
-def _same(a: str, b: str) -> bool:
-    return " ".join(a.lower().split()) == " ".join(b.lower().split())
-
-
-def _object(text: str) -> dict | None:
-    """The JSON object in a reply, if there is one, allowing a code fence or a lead-in."""
-    text = _FENCE.sub("", text.strip())
-    for candidate in (text, text[text.find("{") : text.rfind("}") + 1] if "{" in text else ""):
-        if not candidate:
-            continue
-        try:
-            loaded = json.loads(candidate)
-        except ValueError:
-            continue
-        if isinstance(loaded, dict):
-            return loaded
-    return None
 
 
 def _check_lines(lines, name: str) -> None:
@@ -183,7 +161,7 @@ def improve(
             reference=reference,
         )
     )
-    loaded = _object(reply)
+    loaded = reply_object(reply)
     note = ""
     if loaded and isinstance(loaded.get("prompt"), str) and loaded["prompt"].strip():
         proposed = " ".join(loaded["prompt"].split())
@@ -209,6 +187,6 @@ def improve(
         "prompt": proposed,
         "reason": reason,
         "lines": lines,
-        "unchanged": _same(proposed, prompt),
+        "unchanged": same_words(proposed, prompt),
         "note": note,
     }

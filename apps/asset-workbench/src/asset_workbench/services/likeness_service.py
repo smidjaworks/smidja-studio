@@ -17,7 +17,8 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-from .refine_service import MAX_LINE_TEXT, MAX_LINES, _object
+from .llm_reply import reply_object
+from .refine_service import MAX_LINE_TEXT, MAX_LINES
 
 MIN_FRAMES = 3
 MAX_FRAMES = 32
@@ -160,7 +161,7 @@ def compare(completer, frames: list[list[dict]]) -> dict:
     _check_described(frames)
 
     reply = completer.complete(build_messages(frames))
-    loaded = _object(reply)
+    loaded = reply_object(reply)
     if not loaded or not isinstance(loaded.get("odd"), list):
         raise Invalid(
             "writer.bad_format",
@@ -206,7 +207,7 @@ def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
     the model", so nothing silently disappears from the view.
     """
     _check_described(pictures)
-    loaded = _object(completer.complete(build_group_messages(pictures)))
+    loaded = reply_object(completer.complete(build_group_messages(pictures)))
     if not loaded or not isinstance(loaded.get("groups"), list):
         raise Invalid(
             "writer.bad_format",
@@ -278,7 +279,7 @@ def add_to_looks(completer, known: list[dict], pictures: list[list[dict]]) -> di
     _check_described(pictures, minimum=1)
     if not known:
         raise Invalid("looks.none_yet", "there are no looks to add to; group the renders first")
-    loaded = _object(completer.complete(build_add_messages(known, pictures)))
+    loaded = reply_object(completer.complete(build_add_messages(known, pictures)))
     if not loaded or not isinstance(loaded.get("groups"), list):
         raise Invalid(
             "writer.bad_format",

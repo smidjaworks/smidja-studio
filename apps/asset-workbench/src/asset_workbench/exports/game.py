@@ -44,7 +44,7 @@ from workbench_export import CONFLICTS, DEFAULT_PATTERN, FileSet, GameFolder, ma
 from .. import frameset
 from ..services.catalog_assign import fps_of
 from ..services.catalog_links import known_project, set_named
-from ..services.character_sizes import _measures
+from ..services.character_sizes import measures
 from ..services.registry import Registry
 
 ENGINES = {"godot": (".tres",), "unity": (".png.meta",), "plain": ()}
@@ -123,7 +123,7 @@ def _drift(folder: Path, reference: int | None) -> tuple[int, int]:
     """How far the character's height strays inside a set: (percent of the reference, the reference px).
 
     The reference is the character's standing height, or the set's own median when it has none."""
-    heights = [m.height for m in _measures(folder) if m.height]
+    heights = [m.height for m in measures(folder) if m.height]
     if not heights:
         return 0, reference or 0
     ordered = sorted(heights)

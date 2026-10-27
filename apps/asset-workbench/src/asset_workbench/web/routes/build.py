@@ -16,7 +16,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_events import Likeness
 
 from ...services.comfy_service import ComfyService
-from ...services.describe_service import DescribeService
+from ...services.describe_service import DescribeService, describe_pipeline
 from ...services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
 from ...services.llm_service import LlmService
 from ...services.progress import ProgressBoard
@@ -31,7 +31,6 @@ from ..deps import (
     get_studio,
     progress_id,
 )
-from .describe import describe_pipeline
 
 router = APIRouter(prefix="/build")
 

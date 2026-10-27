@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 KEYS = ("project", "tag", "label")
 FLAGS = {"is": ("root", "variation"), "has": ("variations",)}  # key -> the values it takes
 
-_TERM = re.compile(r'(-?)(?:([A-Za-z]+):)?(?:"([^"]*)"|(\S+))')
+TERM = re.compile(r'(-?)(?:([A-Za-z]+):)?(?:"([^"]*)"|(\S+))')
 
 
 @dataclass
@@ -50,7 +50,7 @@ class Query:
 def parse(text: str) -> Query:
     """Read a search string; a malformed one still means something rather than raising."""
     query = Query()
-    for match in _TERM.finditer(text or ""):
+    for match in TERM.finditer(text or ""):
         minus, key, quoted, bare = match.groups()
         value = (quoted if quoted is not None else bare or "").strip()
         key = (key or "").lower()

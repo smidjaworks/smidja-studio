@@ -31,6 +31,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
 
 from . import lineage
+from .busy import Busy
 from .marks import apply_marks, marks_of
 from .projectdir import project_file
 from .services.references import resolve_reference
@@ -46,10 +47,6 @@ MEDIA_WORDS = {"video": "a video clip", "audio": "an audio track"}
 
 def _is_entry(entry) -> bool:
     return isinstance(entry, dict) and bool(entry.get("id")) and bool(entry.get("file"))
-
-
-class Busy(RuntimeError):
-    """A render is already running for this project."""
 
 
 # The sampler widgets worth showing beside an image, by the key the page reads.

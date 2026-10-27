@@ -25,7 +25,7 @@ from workbench_events import Grouped, Likeness
 
 from ...services import looks
 from ...services.comfy_service import ComfyService
-from ...services.describe_service import DescribeService
+from ...services.describe_service import DescribeService, describe_pipeline
 from ...services.likeness_service import (
     MAX_FRAMES,
     MIN_FRAMES,
@@ -48,7 +48,6 @@ from ..deps import (
     get_studio,
     progress_id,
 )
-from .describe import describe_pipeline
 
 router = APIRouter()
 

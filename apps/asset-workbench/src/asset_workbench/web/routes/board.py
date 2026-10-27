@@ -31,8 +31,7 @@ from ...services.gallery_service import GalleryService
 from ...services.llm_service import LlmService
 from ...studio import Studio
 from ..deps import get_gallery, get_llm, get_studio
-from ..wire import zip_response
-from .describe import MAX_UPLOAD_BYTES
+from ..wire import MAX_UPLOAD_BYTES, zip_response
 
 # A board zip carries its pictures, so it may be far larger than one dropped picture.
 MAX_BOARD_ZIP_BYTES = 200 * 1024 * 1024

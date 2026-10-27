@@ -14,9 +14,16 @@ import re
 import threading
 import uuid
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from comfy_batch import describe_workflow_ok, load_workflow
 from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
+
+if TYPE_CHECKING:
+    from ..studio import Studio
+    from .comfy_service import ComfyService
+    from .settings_service import SettingsService
 
 MAX_INSTRUCTION = 4000
 MAX_NAME = 60
@@ -280,3 +287,51 @@ class DescribeService:
             on_node=on_node,
         )
         return {"raw": raw, "instruction": instruction, **parse_characteristics(raw)}
+
+
+# Which pipeline answers: asked by describe, build, looks, prompts and the refine loop.
+
+
+def text_workflows(comfy: ComfyService, studio: Studio) -> list[dict]:
+    return [w for w in comfy.workflows(studio.folder) if w["type"] == "text"]
+
+
+def chosen_pipeline(
+    comfy: ComfyService, settings: SettingsService, studio: Studio, override: str | None
+) -> dict | None:
+    """The describe pipeline: the one asked for, else the saved one, else the first found."""
+    found = text_workflows(comfy, studio)
+    wanted = override or settings.get().get("describe_workflow")
+    if wanted:
+        return next((w for w in found if w["ref"] == wanted or w["name"] == wanted), None)
+    return found[0] if found else None
+
+
+def describe_pipeline(
+    comfy: ComfyService, settings: SettingsService, studio: Studio, override: str | None
+) -> tuple[dict, dict]:
+    """The describe pipeline to run and its graph, or a ValueError saying why there is none."""
+    chosen = chosen_pipeline(comfy, settings, studio, override)
+    if chosen is None:
+        wanted = override or settings.get().get("describe_workflow")
+        if wanted:
+            raise Invalid(
+                "describe.pipeline_gone",
+                "no describe pipeline named {name} is set up any more; choose another",
+                name=wanted,
+            )
+        raise Invalid(
+            "describe.no_pipeline",
+            "no describe pipeline is set up; import a workflow with a Generate Text node"
+            " from the pipeline step, or use the bundled starter",
+        )
+    graph = load_workflow(chosen["path"])
+    problem = describe_workflow_ok(graph)
+    if problem:
+        raise Invalid(
+            "describe.pipeline_unfit",
+            "{name} cannot describe a picture: {problem}",
+            name=chosen["name"],
+            problem=problem,
+        )
+    return chosen, graph

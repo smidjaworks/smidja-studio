@@ -22,8 +22,7 @@ import sprite_workbench
 from sprite_workbench.web.errors import answer
 
 from ..scopecss import scope
-from ..wire import CONTENT_TYPES
-from .static import file_inside, serve_file
+from ..wire import CONTENT_TYPES, file_inside, serve_file
 
 router = APIRouter(prefix="/build-ui")
 
