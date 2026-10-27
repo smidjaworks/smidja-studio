@@ -51,6 +51,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The colour picker's hex row in a drawer** (a board page's colour): the drawer's field rules
+  stacked *hex* over a 36px field and pushed HSV | RGB out of line; the picker now sets its own.
+
 - **A swatch's colour picker opens under its colour**: the board's bar was centred by a
   transform, which placed the picker from the bar instead of the window, so it opened far off,
   cut by the screen's edge, and a press on its hidden part closed it.

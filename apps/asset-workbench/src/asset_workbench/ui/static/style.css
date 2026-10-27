@@ -1657,8 +1657,9 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 }
 .color-square:focus-visible, .color-track:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 .color-hex { display: flex; align-items: center; gap: 8px; }
-.dd-list.color-pop .color-hex .knob { display: inline-flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.color-hex input { padding: 5px 8px; font-family: var(--font-mono); }
+/* Set in full, since a host's field rules (a drawer's .knob column, its 36px inputs) reach in here. */
+.dd-list.color-pop .color-hex .knob { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.dd-list.color-pop .color-hex input { width: 100%; height: auto; padding: 5px 8px; font-family: var(--font-mono); }
 /* The pipette (onSample): lit while the next click on the page's pixels is the colour. */
 .color-sample { flex: none; width: 28px; height: 28px; }
 .color-hex .icon-btn.color-sample.on, .color-hex .icon-btn.color-sample.on:hover { background: var(--accent-brand); color: var(--accent-brand-text); }
