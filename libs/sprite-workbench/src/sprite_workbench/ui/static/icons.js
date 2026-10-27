@@ -632,3 +632,50 @@ export function IconKeyboard(props) {
     <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10" />
   <//>`;
 }
+
+// Lucide's text marks, for a page's format row: bold, italic, heading, list, to-do, quote, link.
+export function IconBold(props) {
+  return html`<${Icon} ...${props}><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" /><//>`;
+}
+
+export function IconItalic(props) {
+  return html`<${Icon} ...${props}><path d="M19 4h-9" /><path d="M14 20H5" /><path d="M15 4 9 20" /><//>`;
+}
+
+export function IconHeading(props) {
+  return html`<${Icon} ...${props}><path d="M6 12h12" /><path d="M6 20V4" /><path d="M18 20V4" /><//>`;
+}
+
+export function IconList(props) {
+  return html`<${Icon} ...${props}>
+    <path d="M3 12h.01" /><path d="M3 18h.01" /><path d="M3 6h.01" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M8 6h13" />
+  <//>`;
+}
+
+export function IconTodo(props) {
+  return html`<${Icon} ...${props}><rect width="18" height="18" x="3" y="3" rx="2" /><path d="m9 12 2 2 4-4" /><//>`;
+}
+
+export function IconQuote(props) {
+  return html`<${Icon} ...${props}>
+    <path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
+    <path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
+  <//>`;
+}
+
+export function IconLink(props) {
+  return html`<${Icon} ...${props}>
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  <//>`;
+}
+
+// Lucide "circle-help": what a field takes.
+export function IconHelp(props) {
+  return html`<${Icon} ...${props}><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /><//>`;
+}
+
+// Lucide "columns-2": two panes side by side.
+export function IconColumns(props) {
+  return html`<${Icon} ...${props}><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M12 3v18" /><//>`;
+}

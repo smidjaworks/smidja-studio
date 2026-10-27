@@ -3,22 +3,34 @@
 // A page on the board (board page canvas 2026-10-27, P1 + E1): a long note that reads as a
 // document. On the board it is a card (`PageCard`): a head with its title (its first heading), the
 // rendered text fading out, a foot of counts; below 45% zoom only its title. It is written in a
-// wide drawer over the board's right (`PageEditor`): a title field that rewrites the first heading,
-// the text as write, preview or both (remembered), the markdown it takes as hints at the foot. The
-// board stays beside the drawer and takes clicks, so a [[link]] in the preview shows the thing it
-// names. Escape closes it; the text is written into the board as typed.
+// wide drawer over the board's right (`PageEditor`, page editor canvas 2026-10-27: A): the title is
+// the drawer's head and the first heading, the facts under it; write, side by side or preview
+// (remembered) as icons beside close; a row that puts the markdown in (heading, bold, italic, list,
+// to-do, quote, a link to a thing, a colour, and what the page takes); the text under the title in
+// a dark well, its marks toned down. The board stays beside the drawer and takes clicks, so a
+// [[link]] in the preview shows the thing it names. Escape closes it; the text is written into the
+// board as typed.
 
-import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { defineKeys, handle, keyOf, useKeymapVersion } from "../lib/keymap.js";
 import { Markdown, countsOf, titleOf, withTitle } from "../lib/markdown.js";
 import { usePref } from "../lib/prefs.js";
-import { Segmented, TextField } from "../ui/components.js";
+import { ColorBox, MenuButton, Segmented, TextField } from "../ui/components.js";
 import { Drawer } from "../ui/drawer.js";
 import { EmptySlot } from "../ui/empty.js";
-import { IconPage } from "../ui/icons.js";
-import { t, tn } from "../lib/i18n.js";
+import {
+  IconBold, IconColumns, IconEye, IconHeading, IconHelp, IconItalic, IconLink, IconList, IconPage, IconPencil, IconQuote, IconTodo,
+} from "../ui/icons.js";
+import { t, tn, w } from "../lib/i18n.js";
 
 const VIEWS = ["write", "preview", "split"];
+
+// The page's keys while its text is written (settings › keys, board page).
+defineKeys("board.page", {
+  bold: { keys: ["ctrl+b"], label: w("bold") },
+  italic: { keys: ["ctrl+i"], label: w("italic") },
+});
 
 // What is drawn in a page's frame on the board. `mdOpts` ticks to-dos and follows [[links]].
 export function PageCard({ item, zoom, mdOpts }) {
@@ -42,34 +54,232 @@ export function PageCard({ item, zoom, mdOpts }) {
   </div>`;
 }
 
+// ---- the title and the text under it ----
+
+const HEAD = /^(#{1,3})\s+(.*)$/;
+
+// The page's lines, the first with words and, when that is a heading, its words (else null).
+function leadOf(text) {
+  const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+  const at = lines.findIndex((l) => l.trim());
+  const m = at >= 0 ? HEAD.exec(lines[at]) : null;
+  return { lines, at, head: m ? m[2] : null };
+}
+
+// The text under the title: what follows the leading heading, its blank lines left out.
+function bodyOf(text) {
+  const { lines, at, head } = leadOf(text);
+  return head === null ? lines.join("\n") : lines.slice(at + 1).join("\n").replace(/^\n+/, "");
+}
+
+// The page with `body` under its leading heading (none: the body is the page).
+function withBody(text, body) {
+  const { lines, at, head } = leadOf(text);
+  if (head === null) return body;
+  const top = lines.slice(0, at + 1).join("\n");
+  return body ? `${top}\n\n${body}` : `${top}\n`;
+}
+
+// ---- the text's marks, toned down ----
+// A layer under the textarea draws the same text line for line, the marks of markdown in a
+// quieter colour. Only colours change, never the weight or the slant, so it wraps as the
+// textarea does.
+
+const INLINE = /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|`[^`\n]+`|\[\[[^\]\n]+\]\]|\[[^\]\n]+\]\([^)\n]*\)|\*[^*\s][^*\n]*\*|(?<!\w)_[^_\n]+_(?!\w))/g;
+const mark = (s) => html`<span class="t-mark">${s}</span>`;
+
+function inline(s) {
+  const out = [];
+  let last = 0;
+  for (const m of s.matchAll(INLINE)) {
+    const x = m[0];
+    if (m.index > last) out.push(s.slice(last, m.index));
+    if (x.startsWith("**")) out.push(mark("**"), html`<span class="t-strong">${x.slice(2, -2)}</span>`, mark("**"));
+    else if (x.startsWith("~~")) out.push(mark("~~"), html`<span class="t-struck">${x.slice(2, -2)}</span>`, mark("~~"));
+    else if (x.startsWith("`")) out.push(html`<span class="t-code">${x}</span>`);
+    else if (x.startsWith("[[")) out.push(mark("[["), html`<span class="t-link">${x.slice(2, -2)}</span>`, mark("]]"));
+    else if (x.startsWith("[")) {
+      const at = x.indexOf("](");
+      out.push(mark("["), html`<span class="t-link">${x.slice(1, at)}</span>`, mark(x.slice(at)));
+    } else out.push(mark(x[0]), html`<span class="t-em">${x.slice(1, -1)}</span>`, mark(x.slice(-1)));
+    last = m.index + x.length;
+  }
+  if (last < s.length) out.push(s.slice(last));
+  return out;
+}
+
+function toneOf(text) {
+  let fence = false;
+  return text.split("\n").map((line, i) => {
+    let body;
+    let m;
+    if (/^\s*```/.test(line)) { fence = !fence; body = mark(line); }
+    else if (fence) body = html`<span class="t-code">${line}</span>`;
+    else if ((m = /^(#{1,6}\s+)(.*)$/.exec(line))) body = [mark(m[1]), html`<span class="t-head">${inline(m[2])}</span>`];
+    else if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) body = mark(line);
+    else if ((m = /^(\s*(?:[-*+]|\d+\.)\s+)(\[[ xX]\]\s+)?(.*)$/.exec(line))) {
+      body = [mark(m[1] + (m[2] || "")), m[2] && /x/i.test(m[2]) ? html`<span class="t-done">${m[3]}</span>` : inline(m[3])];
+    } else if ((m = /^(\s*>\s?)(.*)$/.exec(line))) body = [mark(m[1]), inline(m[2])];
+    else body = inline(line);
+    return html`<div key=${i}>${body}${line ? "" : "​"}</div>`;
+  });
+}
+
+// ---- putting markdown in ----
+
+// What starts a line of a kind, and the start of any marked line (taken off before another goes on).
+const LINE_KINDS = {
+  heading: { start: "## ", is: /^\s*#{1,6}\s/ },
+  list: { start: "- ", is: /^\s*[-*+]\s+(?!\[[ xX]\]\s)/ },
+  todo: { start: "- [ ] ", is: /^\s*[-*+]\s+\[[ xX]\]\s/ },
+  quote: { start: "> ", is: /^\s*>/ },
+};
+const LINE_START = /^(\s*)(#{1,6}\s+|>\s?|(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?)?/;
+
+// `text` in place of from…to in the textarea, then selFrom…selTo selected. Typed through the
+// browser where it can be, so its own undo takes it back; `quiet` (a colour while its picker is
+// open) leaves the focus where it is.
+function put(el, from, to, text, selFrom, selTo, quiet = false) {
+  if (!quiet) {
+    el.focus();
+    el.setSelectionRange(from, to);
+    if (document.execCommand("insertText", false, text)) { el.setSelectionRange(selFrom, selTo); return; }
+  }
+  el.setRangeText(text, from, to);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  if (!quiet) el.setSelectionRange(selFrom, selTo);
+}
+
+// The selection wrapped in `m` (bold, italic), or unwrapped when it already is.
+function wrapIn(el, m) {
+  const { value: v, selectionStart: a, selectionEnd: b } = el;
+  if (v.slice(a - m.length, a) === m && v.slice(b, b + m.length) === m) {
+    put(el, a - m.length, b + m.length, v.slice(a, b), a - m.length, b - m.length);
+  } else put(el, a, b, m + v.slice(a, b) + m, a + m.length, b + m.length);
+}
+
+// The selected lines made one kind (a heading, a list, to-dos, a quote), or plain when all are.
+function lineKind(el, kind) {
+  const { start, is } = LINE_KINDS[kind];
+  const { value: v, selectionStart: a, selectionEnd: b } = el;
+  const from = v.lastIndexOf("\n", a - 1) + 1;
+  let to = v.indexOf("\n", b > a && v[b - 1] === "\n" ? b - 1 : b);
+  if (to < 0) to = v.length;
+  const lines = v.slice(from, to).split("\n");
+  const filled = lines.filter((l) => l.trim());
+  const off = filled.length > 0 && filled.every((l) => is.test(l));
+  const next = lines.map((l) => {
+    if (!l.trim() && lines.length > 1) return l;
+    return off ? l.replace(LINE_START, "$1") : l.replace(LINE_START, (_, indent) => indent + start);
+  }).join("\n");
+  if (a === b && lines.length === 1) put(el, from, to, next, from + next.length, from + next.length);
+  else put(el, from, to, next, from, from + next.length);
+}
+
+function insert(el, text, caret = text.length) {
+  const { selectionStart: a, selectionEnd: b } = el;
+  put(el, a, b, text, a + caret, a + caret);
+}
+
 // The drawer a page is written in. `onText(text)` hears every keystroke; `onClose()` Escape and close.
-export function PageEditor({ item, mdOpts, onText, onClose }) {
+// `names` are the things on the board a [[link]] can name; `where` the board's name; `saving` what
+// the board's save says (saved, saving…, not saved).
+export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", onText, onClose }) {
+  useKeymapVersion();
   const [view, setView] = usePref("board.page.view", "split", { valid: (v) => VIEWS.includes(v), scope: "global" });
+  // Whether the text under the title is written apart from it: so while the page leads with a
+  // heading, and again once a title is typed; a heading typed at the top of a page without one
+  // stays in the text until then, so the text never jumps under the caret.
+  const [apart, setApart] = useState(() => leadOf(item.text).head !== null);
+  const [colour, setColour] = useState("#f08a4b");
   const area = useRef(null);
+  const colourAt = useRef(null);
   useEffect(() => { area.current?.focus(); }, []);
-  const title = titleOf(item.text);
+  const shown = apart ? bodyOf(item.text) : item.text;
+  const setShown = (value) => onText(apart ? withBody(item.text, value) : value);
+  const title = leadOf(item.text).head ?? "";
   const n = countsOf(item.text);
+  const run = (fn) => () => { if (area.current) fn(area.current); };
+  const keys = handle("board.page", {
+    bold: run((el) => wrapIn(el, "**")),
+    italic: run((el) => wrapIn(el, "*")),
+  });
+  const tip = (label, id) => {
+    const k = id && keyOf("board.page", id);
+    return k ? `${label} (${k})` : label;
+  };
+  // A colour from the picker goes in as `#hex`; while it is being picked it replaces the one it put.
+  const pickColour = (e) => {
+    const hex = e.currentTarget.value;
+    setColour(hex);
+    const el = area.current;
+    if (!el) return;
+    const code = "`" + hex + "`";
+    const was = colourAt.current;
+    const [from, to] = was && el.value.slice(was[0], was[1]) === was[2] ? was : [el.selectionStart, el.selectionEnd];
+    put(el, from, to, code, from + code.length, from + code.length, true);
+    colourAt.current = [from, from + code.length, code];
+  };
+  const tool = (label, icon, act, id = null) => html`<button type="button" class="icon-btn" aria-label=${label} title=${tip(label, id)}
+    onMouseDown=${(e) => e.preventDefault()} onClick=${run(act)}><${icon} size="md" /></button>`;
+  const help = [
+    { id: "heading", label: html`<kbd>## </kbd>`, desc: t("a heading; the first one names the page") },
+    { id: "bold", label: html`<kbd>**bold**</kbd>`, desc: t("bold; *italic*") },
+    { id: "todo", label: html`<kbd>- [ ] </kbd>`, desc: t("a to-do, ticked in the preview") },
+    { id: "link", label: html`<kbd>[[thing]]</kbd>`, desc: t("a thing on the board, shown from the preview") },
+    { id: "colour", label: html`<kbd>\`#f08a4b\`</kbd>`, desc: t("a colour, shown with its swatch") },
+  ];
+  const pickHelp = (id) => {
+    const el = area.current;
+    if (!el) return;
+    if (id === "heading" || id === "todo") lineKind(el, id);
+    else if (id === "bold") wrapIn(el, "**");
+    else if (id === "link") insert(el, "[[]]", 2);
+    else if (id === "colour") insert(el, "`" + colour + "`");
+  };
   const titleField = html`<${TextField} bare className="bd-page-name" ariaLabel=${t("the page's title")} value=${title}
-    placeholder=${t("untitled page")} maxLength=${80} onInput=${(e) => onText(withTitle(item.text, e.currentTarget.value))}
+    placeholder=${t("untitled page")} maxLength=${80}
+    onInput=${(e) => { const v = e.currentTarget.value; onText(withTitle(item.text, v)); setApart(!!v.trim()); }}
     onEnter=${() => area.current?.focus()} />`;
-  const foot = html`<span class="bd-page-keys hint">
-      <kbd>**bold**</kbd><kbd># title</kbd><kbd>- [ ] to-do</kbd><span><kbd>[[thing]]</kbd> ${t("a thing on the board")}</span>
-      <span><kbd>\`#f08a4b\`</kbd> ${t("a colour")}</span></span>
-    <span class="grow"></span>
-    <button type="button" class="btn text" onClick=${onClose}>${t("close")}</button>`;
+  const facts = [where, tn(n.words, "{n} word", "{n} words"), n.todos > 0 && t("{done} / {all} to-dos", { done: n.done, all: n.todos }), saving]
+    .filter(Boolean).join(" · ");
+  const views = html`<${Segmented} className="bd-page-views" label=${t("how the page is shown")} value=${view} onChange=${setView}
+    options=${[
+      { value: "write", label: html`<${IconPencil} size="md" />`, title: t("write") },
+      { value: "split", label: html`<${IconColumns} size="md" />`, title: t("side by side") },
+      { value: "preview", label: html`<${IconEye} size="md" />`, title: t("preview") },
+    ]} />`;
   return html`<${Drawer} size="wide" scrim className="bd-page-drawer" label=${title || t("untitled page")}
-    lead=${html`<${IconPage} size="lg" />`} title=${titleField}
-    hint=${`${t("page")} · ${tn(n.words, "{n} word", "{n} words")}`} onClose=${onClose} foot=${foot}>
-    <div class="bd-page-views">
-      <${Segmented} label=${t("how the page is shown")} value=${view}
-        options=${[["write", t("write")], ["preview", t("preview")], ["split", t("side by side")]]} onChange=${setView} />
+    lead=${html`<span class="bd-page-icon"><${IconPage} size="lg" /></span>`} title=${titleField} hint=${facts} actions=${views} onClose=${onClose}>
+    ${view !== "preview" && html`<div class="bd-page-tools" role="toolbar" aria-label=${t("put markdown in")}>
+      ${tool(t("heading"), IconHeading, (el) => lineKind(el, "heading"))}
+      ${tool(t("bold"), IconBold, (el) => wrapIn(el, "**"), "bold")}
+      ${tool(t("italic"), IconItalic, (el) => wrapIn(el, "*"), "italic")}
+      <span class="bd-page-sep"></span>
+      ${tool(t("list"), IconList, (el) => lineKind(el, "list"))}
+      ${tool(t("to-do"), IconTodo, (el) => lineKind(el, "todo"))}
+      ${tool(t("quote"), IconQuote, (el) => lineKind(el, "quote"))}
+      <span class="bd-page-sep"></span>
+      <${MenuButton} className="bd-page-tool" label=${html`<${IconLink} size="md" />${t("link a thing…")}`} title=${t("a [[link]] to a thing on the board")}
+        items=${names.length ? names.map((name) => ({ id: name, label: name })) : [{ id: "", label: t("nothing on the board has a name yet"), disabled: true }]}
+        onPick=${(name) => area.current && insert(area.current, `[[${name}]]`)} />
+      <span class="bd-page-colour" title=${t("a colour, put in as its #hex")}>
+        <${ColorBox} label=${t("a colour")} value=${colour} onInput=${pickColour} />
+      </span>
       <span class="grow"></span>
-      <span class="hint"><kbd>esc</kbd> ${t("closes; written as you type")}</span>
-    </div>
+      <${MenuButton} label=${t("what the page takes")} title=${t("what the page takes")} icon=${html`<${IconHelp} size="md" />`}
+        items=${help} onPick=${pickHelp} />
+    </div>`}
     <div class=${"bd-page-edit " + view}>
-      ${view !== "preview" && html`<textarea ref=${area} class="bd-page-text" value=${item.text} spellcheck="false"
-        aria-label=${t("the page, in markdown")} placeholder=${t("Write the page in markdown. The first # heading names it.")}
-        onInput=${(e) => onText(e.currentTarget.value)}></textarea>`}
+      ${view !== "preview" && html`<div class="bd-page-write">
+        <div class="bd-page-sheet">
+          <div class="bd-page-tone" aria-hidden="true">${toneOf(shown)}</div>
+          <textarea ref=${area} class="bd-page-text" value=${shown} spellcheck="false"
+            aria-label=${t("the page, in markdown")} placeholder=${t("Write the page in markdown.")}
+            onKeyDown=${(e) => { if (keys(e)) e.preventDefault(); }}
+            onInput=${(e) => { if (e.isTrusted) colourAt.current = null; setShown(e.currentTarget.value); }}></textarea>
+        </div>
+      </div>`}
       ${view !== "write" && html`<div class="bd-page-preview">
         ${item.text.trim() ? html`<${Markdown} text=${item.text} opts=${mdOpts} />` : html`<span class="hint">${t("nothing written yet")}</span>`}
       </div>`}

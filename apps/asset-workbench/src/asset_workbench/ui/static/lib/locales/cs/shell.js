@@ -264,6 +264,7 @@ export default {
   "level": "level",
   "level play": "hraní levelu",
   "edit tools": "nástroje úpravy",
+  "board page": "stránka nástěnky",
   "animate": "animace",
   "open the palette": "otevřít paletu",
   "close the activity rail": "zavřít lištu aktivity",

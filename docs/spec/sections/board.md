@@ -51,13 +51,23 @@ it into characters, prompts and palettes).
     page*; its words), the rendered text fading out at the foot, a foot of counts (*1 / 3 to-dos*,
     *2 links*, *double-click to open*); empty, an `EmptySlot` says *nothing written yet*; below 45%
     zoom only its title. A page is written in its **drawer** (`PageEditor`, the shared `Drawer` at
-    `size="wide"`, 760px, with a scrim the board still takes clicks through): a title field that
-    rewrites the first heading (`withTitle`), *write | preview | side by side* (`Segmented`, kept as
-    the global pref `board.page.view`), a textarea in the page's face, the preview with its to-dos
-    and `[[links]]` live (a link shows the thing on the board beside the drawer), and the markdown
-    it takes as `kbd` hints at the foot. The text is written into the board as typed (one undo step
-    at opening). Double-click, Enter, the bar's *open ⏎*, the menu's *open* and the dock's *page*
-    open it; Escape and *close* close it; while it is open the board's keys and paste are off.
+    `size="wide"`, 760px, with a scrim the board still takes clicks through). Its head is the
+    title, a bare field that rewrites the first heading (`withTitle`), with *board · words · to-dos
+    · saved* under it and *write | side by side | preview* as icons beside × (`Segmented` in the
+    drawer's `actions`, kept as the global pref `board.page.view`). Under it a row puts markdown
+    in at the caret or around the selection: heading (`## `), bold, italic, list, to-do and quote
+    (on the selected lines, off again when all have it), *link a thing…* (a `MenuButton` of the
+    board's named things, `[[name]]`), a `ColorBox` (`` `#hex` ``, replaced while the picker is
+    open) and *what the page takes* (the marks, each put in when picked); ctrl+B and ctrl+I are the
+    `board.page` scope. The text is written in a darker well (`--bg-log`) without its leading
+    heading, which is the title: a layer behind a transparent textarea draws the same lines with
+    the marks toned down (colour only, so it wraps alike). A heading typed at the top of a page
+    without a title stays in the text until a title is typed. The preview has its to-dos and
+    `[[links]]` live (a link shows the thing on the board beside the drawer). The text is written
+    into the board as typed (one undo step at opening; the browser's own undo inside the text,
+    which takes the row's marks back too). Double-click, Enter, the bar's *open ⏎*, the menu's
+    *open* and the dock's *page* open it; Escape and × close it; while it is open the board's keys
+    and paste are off.
     "make it a note" closes it;
   - **swatches**: a row of colours;
   - **groups**: a named frame; a thing belongs to the smallest group holding its centre;
@@ -238,3 +248,9 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   every double-click at the stage and a double-click on a thing added a note instead of opening it;
   the stage now looks up what is under the pointer (`elementFromPoint`) and dispatches from one
   place.
+- 2026-10-27, page editor canvas (https://claude.ai/artifact/2BKdNkRvQ7ZVWji5Mz68L5): E1 as built
+  read cheap (a dashed title field and the title typed again as `# …`, a band for the views, a
+  clipped blue box round the textarea, a mono foot of syntax and a second close, raw marks as heavy
+  as the words). A (the same drawer cleaned: title as head, icon views, a row of marks, a toned
+  well) picked over B (one live page, rendered but for the caret's line; a new editor) and C (write
+  or read with a margin of outline, to-dos and the things it names).

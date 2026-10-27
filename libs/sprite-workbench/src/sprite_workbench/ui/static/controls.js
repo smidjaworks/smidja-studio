@@ -73,6 +73,7 @@ export function Segmented({ label, value, options, onChange, wide = false, class
       const on = option.value === value;
       return html`<button type="button" key=${String(option.value)} class=${(on ? "on " : "") + (option.className || "")}
         aria-pressed=${on} disabled=${disabled || option.disabled} title=${option.title}
+        aria-label=${typeof option.label === "string" ? undefined : option.title}
         onClick=${() => onChange(option.value)}>${option.label}</button>`;
     })}
   </div>`;

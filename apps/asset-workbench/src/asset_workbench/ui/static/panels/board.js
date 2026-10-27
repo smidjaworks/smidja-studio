@@ -772,7 +772,9 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       <${BoardDock} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })}
         zoom=${view.zoom} onZoom=${zoomBy} onFit=${fit} canFit=${doc.items.length > 0} />
       <${Minimap} doc=${doc} view=${view} size=${size} onView=${setView} />
-      ${openPage && html`<${PageEditor} item=${openPage} mdOpts=${mdFor(openPage)}
+      ${openPage && html`<${PageEditor} item=${openPage} mdOpts=${mdFor(openPage)} where=${boardRow(boardId)?.name || ""}
+        names=${[...named.values()].filter((it) => it.id !== openPage.id).map((it) => nameOf(it).trim())}
+        saving=${saving === "saving" ? t("saving…") : saving === "failed" ? t("not saved") : t("saved")}
         onText=${(text) => patchItem(openPage.id, { text: text.slice(0, 20000) }, { history: false })} onClose=${() => setPageOpen(null)} />`}
       ${onGenerate && html`<button type="button" class="bd-handoff" onClick=${onGenerate} title=${t("go on to generate")}>
         <span class="bd-handoff-title">${t("on to generate →")}</span><span class="hint">${handoff}</span>
