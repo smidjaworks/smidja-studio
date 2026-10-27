@@ -36,7 +36,9 @@ def upgrade() -> None:
         sa.Column("doc", sa.Text(), nullable=False),
         sa.Column("created", sa.VARCHAR(length=20), nullable=False),
         sa.Column("updated", sa.VARCHAR(length=20), nullable=False),
-        sa.ForeignKeyConstraint(["area_id"], ["areas.id"], name=op.f("fk_levels_area_id_areas"), ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["area_id"], ["areas.id"], name=op.f("fk_levels_area_id_areas"), ondelete="CASCADE"
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_levels")),
         sa.UniqueConstraint("area_id", name="uq_levels_area_id"),
     )

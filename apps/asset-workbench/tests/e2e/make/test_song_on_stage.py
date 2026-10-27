@@ -18,9 +18,23 @@ def test_a_sung_track_is_marked_and_its_lyrics_are_on_the_stage(workbench, page,
     copy = tmp_path / "music3.json"
     shutil.copyfile(MUSIC, copy)
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:music3.json"}, method="PUT")
-    post_json(workbench.base, "/prompts/edit", {"prompts": [
-        {"label": "V1", "prompt": "a slow temple ballad, female alto", "lyrics": BALLAD, "axes": []}]})
+    post_json(
+        workbench.base, "/generate/pipeline", {"pipeline": "project:music3.json"}, method="PUT"
+    )
+    post_json(
+        workbench.base,
+        "/prompts/edit",
+        {
+            "prompts": [
+                {
+                    "label": "V1",
+                    "prompt": "a slow temple ballad, female alto",
+                    "lyrics": BALLAD,
+                    "axes": [],
+                }
+            ]
+        },
+    )
     workbench.fakes.comfy = TrackComfyClient
     post_json(workbench.base, "/generate/queue", {"workflow": "project:music3.json"})
     open_stage(page, workbench, "gallery")

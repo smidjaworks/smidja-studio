@@ -17,9 +17,7 @@ SHARP_AT = 1  # which frame of each run is the one in focus
 
 
 def shot(seed: int) -> Image.Image:
-    blocks = np.random.default_rng(seed).integers(
-        0, 256, size=(16, 16, 3), dtype=np.uint8
-    )
+    blocks = np.random.default_rng(seed).integers(0, 256, size=(16, 16, 3), dtype=np.uint8)
     return Image.fromarray(blocks).resize((SIZE, SIZE), Image.NEAREST)
 
 
@@ -161,7 +159,9 @@ def test_saving_refuses_an_index_that_is_not_a_whole_frame(frames, tmp_path):
         stage.save([1.5])
 
 
-def test_a_second_save_is_refused_until_the_stage_is_forced_and_then_replaces_the_picks(frames, tmp_path):
+def test_a_second_save_is_refused_until_the_stage_is_forced_and_then_replaces_the_picks(
+    frames, tmp_path
+):
     stage = PickStage(frames, output=tmp_path / "picked")
     stage.save([0])
 

@@ -88,9 +88,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: could not open {args.input}: {exc}", file=sys.stderr)
             return 1
 
-    open_browser = (
-        not args.no_browser if args.no_browser is not None else saved["open_browser"]
-    )
+    open_browser = not args.no_browser if args.no_browser is not None else saved["open_browser"]
     try:
         serve_studio(
             studio,

@@ -43,7 +43,9 @@ def test_adding_the_offered_renders_leaves_nothing_newer(workbench):
     offered = get_json(workbench.base, "/build/frames/newer")["ids"]
 
     status, built = post_json(
-        workbench.base, "/build/frames/build", {"render_ids": offered, "name": "deer", "mode": "add"}
+        workbench.base,
+        "/build/frames/build",
+        {"render_ids": offered, "name": "deer", "mode": "add"},
     )
 
     assert status == 200, built

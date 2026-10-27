@@ -36,13 +36,17 @@ def _payload(shared: Preferences, registry: Registry) -> dict:
 
 
 @router.get("/preferences.json")
-def read(shared: Preferences = Depends(get_preferences), registry: Registry = Depends(get_registry)) -> dict:
+def read(
+    shared: Preferences = Depends(get_preferences), registry: Registry = Depends(get_registry)
+) -> dict:
     return _payload(shared, registry)
 
 
 @router.post("/preferences")
 def change(
-    body: PreferencesBody, shared: Preferences = Depends(get_preferences), registry: Registry = Depends(get_registry)
+    body: PreferencesBody,
+    shared: Preferences = Depends(get_preferences),
+    registry: Registry = Depends(get_registry),
 ) -> dict:
     check(body.values)
     shared.update(body.values)

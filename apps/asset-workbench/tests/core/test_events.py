@@ -12,7 +12,15 @@ from workbench_events import Prompts, Rendered, json_schema, kinds
 
 APP = Path(__file__).resolve().parents[2]
 RAIL = APP / "src" / "asset_workbench" / "ui" / "static" / "panels" / "activity.js"
-API_EVENTS = APP.parents[1] / "schemas" / "workbench-api" / "schema" / "components" / "schemas" / "events.yaml"
+API_EVENTS = (
+    APP.parents[1]
+    / "schemas"
+    / "workbench-api"
+    / "schema"
+    / "components"
+    / "schemas"
+    / "events.yaml"
+)
 
 
 def test_recording_an_event_appends_it_to_the_log(tmp_path):
@@ -60,8 +68,20 @@ def test_rows_from_before_the_schema_are_read_in_their_current_shape(tmp_path):
     # Rows as they were written before events had versions, and one from a kind this
     # code does not know (written by a newer workbench, say).
     legacy = [
-        {"kind": "prompts", "at": "2026-10-20T09:00:00+00:00", "count": 8, "target": None, "snippet": "a deer"},
-        {"kind": "rendered", "at": "2026-10-20T09:05:00+00:00", "count": 8, "seed": 5, "workflow": "flux.json"},
+        {
+            "kind": "prompts",
+            "at": "2026-10-20T09:00:00+00:00",
+            "count": 8,
+            "target": None,
+            "snippet": "a deer",
+        },
+        {
+            "kind": "rendered",
+            "at": "2026-10-20T09:05:00+00:00",
+            "count": 8,
+            "seed": 5,
+            "workflow": "flux.json",
+        },
         {"kind": "picked", "at": "2026-10-20T09:30:00+00:00", "set": "idle", "count": 3},
         {"kind": "teleported", "at": "2026-10-20T09:40:00+00:00", "where": "moon"},
     ]
@@ -74,13 +94,19 @@ def test_rows_from_before_the_schema_are_read_in_their_current_shape(tmp_path):
 
     log.record(Rendered(count=1))
 
-    assert [e["kind"] for e in log.recent()] == ["rendered", "teleported", "picked", "rendered", "prompts"]
+    assert [e["kind"] for e in log.recent()] == [
+        "rendered",
+        "teleported",
+        "picked",
+        "rendered",
+        "prompts",
+    ]
 
 
 def test_every_kind_has_a_shape_on_the_activity_rail():
     source = RAIL.read_text(encoding="utf-8")
     start = source.index("const SHAPES = {")
-    block = source[start:source.index("\n};", start)]
+    block = source[start : source.index("\n};", start)]
     drawn = set(re.findall(r"^  (\w+): \(e\) =>", block, re.MULTILINE))
 
     assert set(kinds()) == drawn

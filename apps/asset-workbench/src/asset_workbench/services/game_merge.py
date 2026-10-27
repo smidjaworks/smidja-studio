@@ -67,7 +67,9 @@ def _read(home_file: Path, sql: str) -> list[tuple]:
 
 
 def _tables(con: sqlite3.Connection, schema: str) -> list[str]:
-    return [r[0] for r in con.execute(f"SELECT name FROM {schema}.sqlite_master WHERE type='table'")]
+    return [
+        r[0] for r in con.execute(f"SELECT name FROM {schema}.sqlite_master WHERE type='table'")
+    ]
 
 
 def _columns(con: sqlite3.Connection, schema: str, table: str) -> list[str]:
@@ -88,8 +90,12 @@ class GameMerge:
         would be footage of (``becomes``: that project's id, or None for a game of its own); the
         labels of saved rows whose project is not listed (``rest``); and the counts that move."""
         entries = self._registry.entries()
-        library = dict(_read(self._file, "SELECT project, count(*) FROM library_entries GROUP BY project"))
-        prompts = dict(_read(self._file, "SELECT project, count(*) FROM saved_prompts GROUP BY project"))
+        library = dict(
+            _read(self._file, "SELECT project, count(*) FROM library_entries GROUP BY project")
+        )
+        prompts = dict(
+            _read(self._file, "SELECT project, count(*) FROM saved_prompts GROUP BY project")
+        )
         catalog = {
             name: (_read(self._file, f"SELECT count(*) FROM {name}") or [(0,)])[0][0]
             for name in ("characters", "areas", "backgrounds", "assets", "levels", "scenes")
@@ -97,23 +103,49 @@ class GameMerge:
         history = (_read(self._file, "SELECT count(*) FROM lineage_items") or [(0,)])[0][0]
         rows = []
         for entry in entries:
-            containers = [e for e in entries if e["id"] != entry["id"] and _inside(entry["path"], e["path"])]
+            containers = [
+                e for e in entries if e["id"] != entry["id"] and _inside(entry["path"], e["path"])
+            ]
             # The outermost folder: footage of footage is still the game's.
-            container = min(containers, key=lambda e: len(Path(e["path"]).resolve().parts), default=None)
-            sets = project_sets(entry["path"], entry.get("frames")) if Path(entry["path"]).is_dir() else []
-            rows.append({
-                "id": entry["id"], "label": entry["label"], "path": entry["path"],
-                "library": library.get(entry["label"], 0), "prompts": prompts.get(entry["label"], 0),
-                "sets": len(sets), "becomes": container["id"] if container else None,
-            })
+            container = min(
+                containers, key=lambda e: len(Path(e["path"]).resolve().parts), default=None
+            )
+            sets = (
+                project_sets(entry["path"], entry.get("frames"))
+                if Path(entry["path"]).is_dir()
+                else []
+            )
+            rows.append(
+                {
+                    "id": entry["id"],
+                    "label": entry["label"],
+                    "path": entry["path"],
+                    "library": library.get(entry["label"], 0),
+                    "prompts": prompts.get(entry["label"], 0),
+                    "sets": len(sets),
+                    "becomes": container["id"] if container else None,
+                }
+            )
         labels = {e["label"] for e in entries}
         rest = sorted({*library, *prompts} - labels - {None, ""})
-        rest_rows = [{"label": label, "library": library.get(label, 0), "prompts": prompts.get(label, 0)} for label in rest]
-        moves = {"library": sum(library.values()), "prompts": sum(prompts.values()), "catalog": catalog, "history": history}
+        rest_rows = [
+            {"label": label, "library": library.get(label, 0), "prompts": prompts.get(label, 0)}
+            for label in rest
+        ]
+        moves = {
+            "library": sum(library.values()),
+            "prompts": sum(prompts.values()),
+            "catalog": catalog,
+            "history": history,
+        }
         has_data = moves["library"] or moves["prompts"] or any(catalog.values()) or history
         nested = any(r["becomes"] for r in rows)
-        return {"needed": not self.done() and bool(entries) and bool(has_data or nested),
-                "rows": rows, "rest": rest_rows, "moves": moves}
+        return {
+            "needed": not self.done() and bool(entries) and bool(has_data or nested),
+            "rows": rows,
+            "rest": rest_rows,
+            "moves": moves,
+        }
 
     def apply(self, becomes: dict[str, str | None], rest_to: str | None) -> dict:
         """Make the games: ``becomes`` maps a project id to the id of the game it joins as footage,
@@ -127,7 +159,11 @@ class GameMerge:
             if game_id not in entries:
                 raise Missing("project.missing", "no project {id}", id=game_id)
             if choice.get(game_id) is not None or game_id == entry_id:
-                raise Invalid("game.merge_into_merged", "{name} can only join a game that stays one", name=entries[entry_id]["label"])
+                raise Invalid(
+                    "game.merge_into_merged",
+                    "{name} can only join a game that stays one",
+                    name=entries[entry_id]["label"],
+                )
         games = [entries[i] for i, g in choice.items() if g is None]
         if not games:
             raise Invalid("game.merge_none_left", "at least one project stays a game")
@@ -136,11 +172,16 @@ class GameMerge:
             studio = self._registry.studio_at(entries[entry_id]["path"]) if game_id else None
             reason = studio.busy() if studio is not None else None
             if reason:
-                raise Busy(f"{reason} in {entries[entry_id]['label']}; wait for it before making games")
+                raise Busy(
+                    f"{reason} in {entries[entry_id]['label']}; wait for it before making games"
+                )
 
         backup = self._backup()
         game_of_label = {e["label"]: entries[choice[i] or i]["path"] for i, e in entries.items()}
-        folders_of = {g["path"]: [g["path"], *(entries[i]["path"] for i, c in choice.items() if c == g["id"])] for g in games}
+        folders_of = {
+            g["path"]: [g["path"], *(entries[i]["path"] for i, c in choice.items() if c == g["id"])]
+            for g in games
+        }
         if self._file.is_file():
             self._split(games, rest["path"], game_of_label, folders_of)
 
@@ -151,13 +192,24 @@ class GameMerge:
             entry, game = entries[entry_id], entries[game_id]
             frames = entry.get("frames") or entry["path"]
             if Path(frames).is_dir():
-                sources.add(game["path"], frames, label=entry["label"], output_root=entry.get("output_root"))
+                sources.add(
+                    game["path"], frames, label=entry["label"], output_root=entry.get("output_root")
+                )
             footage.append(entry_id)
         if footage:
             self._registry.forget(footage)
-        _marker(self._home).write({"merged": clock.now(),
-                                   "games": [g["path"] for g in games], "backup": str(backup) if backup else None})
-        return {"games": [g["id"] for g in games], "footage": footage, "backup": str(backup) if backup else None}
+        _marker(self._home).write(
+            {
+                "merged": clock.now(),
+                "games": [g["path"] for g in games],
+                "backup": str(backup) if backup else None,
+            }
+        )
+        return {
+            "games": [g["id"] for g in games],
+            "footage": footage,
+            "backup": str(backup) if backup else None,
+        }
 
     def _backup(self) -> Path | None:
         """A copy of the home's catalog beside it, taken with SQLite's backup (safe while open)."""
@@ -165,7 +217,10 @@ class GameMerge:
             return None
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         target = self._file.with_name(f"catalog.before-games-{stamp}.sqlite3")
-        with closing(sqlite3.connect(self._file)) as source, closing(sqlite3.connect(target)) as copy:
+        with (
+            closing(sqlite3.connect(self._file)) as source,
+            closing(sqlite3.connect(target)) as copy,
+        ):
             source.backup(copy)
         return target
 
@@ -191,8 +246,11 @@ class GameMerge:
             prompt_ids = [i for i, label in prompts if game_of(label) == path]
             style_ids = [i for i, label in styles if (game_of(label) if label else rest) == path]
             held = set(library_ids)
-            mine = {i for i, kind, project, item in items
-                    if (item in held if kind == "library" else game_at(project) == path)}
+            mine = {
+                i
+                for i, kind, project, item in items
+                if (item in held if kind == "library" else game_at(project) == path)
+            }
             # The links into what is kept here, and what they came from, however far back.
             chosen_links = set()
             grew = True
@@ -207,10 +265,17 @@ class GameMerge:
             db = for_project(path)
             with db.writing():
                 pass  # made and brought up to date here, so the copy lands in the current schema
-            self._copy(db, {
-                "library_entries": library_ids, "saved_prompts": prompt_ids, "prompt_styles": style_ids,
-                "lineage_items": sorted(mine), "lineage_links": sorted(chosen_links),
-            }, everything_else=path == rest)
+            self._copy(
+                db,
+                {
+                    "library_entries": library_ids,
+                    "saved_prompts": prompt_ids,
+                    "prompt_styles": style_ids,
+                    "lineage_items": sorted(mine),
+                    "lineage_links": sorted(chosen_links),
+                },
+                everything_else=path == rest,
+            )
 
     def _copy(self, db: CatalogDatabase, ids: dict[str, list], *, everything_else: bool) -> None:
         with db._write_lock, closing(sqlite3.connect(db.path)) as con:
@@ -221,22 +286,38 @@ class GameMerge:
                 for table in _tables(con, "main"):
                     if table in STAYS or table not in home_tables or table.startswith("sqlite_"):
                         continue
-                    cols = [c for c in _columns(con, "main", table) if c in set(_columns(con, "home", table))]
+                    cols = [
+                        c
+                        for c in _columns(con, "main", table)
+                        if c in set(_columns(con, "home", table))
+                    ]
                     names = ", ".join(f'"{c}"' for c in cols)
                     verb = "INSERT OR REPLACE" if table in SEEDED else "INSERT OR IGNORE"
                     if table in ids:
-                        where, params = "id IN (SELECT value FROM json_each(?))", (json.dumps(ids[table]),)
+                        where, params = (
+                            "id IN (SELECT value FROM json_each(?))",
+                            (json.dumps(ids[table]),),
+                        )
                     elif any(table == child for child, _ in BY_PROJECT.values()):
                         parent = next(p for p, (child, _) in BY_PROJECT.items() if child == table)
                         key = BY_PROJECT[parent][1]
-                        where, params = f"{key} IN (SELECT value FROM json_each(?))", (json.dumps(ids[parent]),)
+                        where, params = (
+                            f"{key} IN (SELECT value FROM json_each(?))",
+                            (json.dumps(ids[parent]),),
+                        )
                     elif table in ("prompt_versions",):
-                        where, params = "prompt_id IN (SELECT value FROM json_each(?))", (json.dumps(ids["saved_prompts"]),)
+                        where, params = (
+                            "prompt_id IN (SELECT value FROM json_each(?))",
+                            (json.dumps(ids["saved_prompts"]),),
+                        )
                     elif everything_else:
                         where, params = "1", ()
                     else:
                         continue
-                    con.execute(f'{verb} INTO main."{table}" ({names}) SELECT {names} FROM home."{table}" WHERE {where}', params)
+                    con.execute(
+                        f'{verb} INTO main."{table}" ({names}) SELECT {names} FROM home."{table}" WHERE {where}',
+                        params,
+                    )
                 con.commit()
             except BaseException:
                 con.rollback()

@@ -47,10 +47,14 @@ class Tab:
         self.id = tab_id
         self.dir = state_dir(folder) if tab_id == MAIN else state_dir(folder) / "tabs" / tab_id
         self.prompts = PromptsStage(folder, self.dir / "prompts.json")
-        self.recipe_file = (project_file(folder, "recipe") if tab_id == MAIN
-                            else JsonFile(self.dir / "recipe.json"))
-        self._pipeline = (project_file(folder, "pipeline") if tab_id == MAIN
-                          else JsonFile(self.dir / "pipeline.json"))
+        self.recipe_file = (
+            project_file(folder, "recipe") if tab_id == MAIN else JsonFile(self.dir / "recipe.json")
+        )
+        self._pipeline = (
+            project_file(folder, "pipeline")
+            if tab_id == MAIN
+            else JsonFile(self.dir / "pipeline.json")
+        )
 
     @property
     def pipeline(self) -> str | None:
@@ -69,14 +73,21 @@ def _clean(data: dict) -> dict:
     def rows(value) -> list[dict]:
         kept, seen = [], set()
         for row in value if isinstance(value, list) else []:
-            if isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"].isdigit() and row["id"] not in seen:
+            if (
+                isinstance(row, dict)
+                and isinstance(row.get("id"), str)
+                and row["id"].isdigit()
+                and row["id"] not in seen
+            ):
                 seen.add(row["id"])
                 kept.append({k: row[k] for k in ("id", "closed_at") if isinstance(row.get(k), str)})
         return kept
 
     tabs = rows(data.get("tabs")) or [{"id": MAIN}]
     closed = [row for row in rows(data.get("closed")) if row["id"] not in {t["id"] for t in tabs}]
-    active = data.get("active") if any(t["id"] == data.get("active") for t in tabs) else tabs[0]["id"]
+    active = (
+        data.get("active") if any(t["id"] == data.get("active") for t in tabs) else tabs[0]["id"]
+    )
     return {"active": active, "tabs": tabs, "closed": closed}
 
 
@@ -131,8 +142,10 @@ class GenerateTabs:
             return {
                 "active": self.active_id,
                 "tabs": [self.tab(t["id"]).summary() for t in self._state["tabs"]],
-                "closed": [{**self.tab(t["id"]).summary(), "closed_at": t.get("closed_at")}
-                           for t in self._state["closed"]],
+                "closed": [
+                    {**self.tab(t["id"]).summary(), "closed_at": t.get("closed_at")}
+                    for t in self._state["closed"]
+                ],
             }
 
     def _tab_ids(self, *, closed: bool = False) -> list[str]:
@@ -149,8 +162,13 @@ class GenerateTabs:
             self._save()
             return self.payload()
 
-    def create(self, *, copy_of: str | None = None, pipeline: str | None = None,
-               prompts: list[dict] | None = None) -> dict:
+    def create(
+        self,
+        *,
+        copy_of: str | None = None,
+        pipeline: str | None = None,
+        prompts: list[dict] | None = None,
+    ) -> dict:
         """Open a new tab and make it the active one.
 
         ``copy_of`` duplicates that tab: its pipeline, prompts, last recipe and remembered knobs.
@@ -158,12 +176,18 @@ class GenerateTabs:
         """
         with self._lock:
             if len(self._state["tabs"]) >= MAX_OPEN:
-                raise Invalid("tab.limit_reached", "at most {max} tabs can be open; close one first", max=MAX_OPEN)
+                raise Invalid(
+                    "tab.limit_reached",
+                    "at most {max} tabs can be open; close one first",
+                    max=MAX_OPEN,
+                )
             if copy_of is not None and copy_of not in self._tab_ids(closed=True):
                 raise KeyError(copy_of)
             ids = [int(i) for i in self._tab_ids(closed=True)]
             # Ids are never handed out twice, so a closed tab's folder is never reused by another.
-            used = [int(p.name) for p in (state_dir(self.folder) / "tabs").glob("*") if p.name.isdigit()]
+            used = [
+                int(p.name) for p in (state_dir(self.folder) / "tabs").glob("*") if p.name.isdigit()
+            ]
             new_id = str(max([*ids, *used, 1]) + 1)
             target = state_dir(self.folder) / "tabs" / new_id
             target.mkdir(parents=True, exist_ok=True)
@@ -193,7 +217,9 @@ class GenerateTabs:
             if len(self._state["tabs"]) == 1:
                 raise Invalid("tab.last", "the last tab cannot be closed")
             if busy:
-                raise Invalid("tab.rendering", "this tab's renders are still in the line; stop them first")
+                raise Invalid(
+                    "tab.rendering", "this tab's renders are still in the line; stop them first"
+                )
             at = self._tab_ids().index(tab_id)
             self._state["tabs"] = [t for t in self._state["tabs"] if t["id"] != tab_id]
             self._state["closed"].insert(0, {"id": tab_id, "closed_at": clock.now()})
@@ -203,7 +229,9 @@ class GenerateTabs:
                 self._tabs.pop(gone["id"], None)
             del self._state["closed"][MAX_CLOSED:]
             if self._state["active"] == tab_id:
-                self._state["active"] = self._state["tabs"][min(at, len(self._state["tabs"]) - 1)]["id"]
+                self._state["active"] = self._state["tabs"][min(at, len(self._state["tabs"]) - 1)][
+                    "id"
+                ]
             self._save()
             return self.payload()
 
@@ -212,7 +240,11 @@ class GenerateTabs:
             if tab_id not in [t["id"] for t in self._state["closed"]]:
                 raise KeyError(tab_id)
             if len(self._state["tabs"]) >= MAX_OPEN:
-                raise Invalid("tab.limit_reached", "at most {max} tabs can be open; close one first", max=MAX_OPEN)
+                raise Invalid(
+                    "tab.limit_reached",
+                    "at most {max} tabs can be open; close one first",
+                    max=MAX_OPEN,
+                )
             self._state["closed"] = [t for t in self._state["closed"] if t["id"] != tab_id]
             self._state["tabs"].append({"id": tab_id})
             self._state["active"] = tab_id

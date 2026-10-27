@@ -22,9 +22,7 @@ class StatusLog(SQLModel, table=True):
     __tablename__ = "status_log"
     __table_args__ = (Index("ix_status_log_owner", "owner_kind", "owner_id"),)
 
-    id: str = Field(
-        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
-    )
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     owner_kind: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     owner_id: str = Field(sa_column=Column(VARCHAR(8), nullable=False))
     label: str = Field(default="", sa_column=Column(VARCHAR(160), nullable=False))
@@ -38,9 +36,7 @@ class TagRule(SQLModel, table=True):
 
     __tablename__ = "tag_rules"
 
-    id: str = Field(
-        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
-    )
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     position: int = Field(sa_column=Column(Integer, nullable=False))
     field: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     op: str = Field(sa_column=Column(VARCHAR(16), nullable=False))

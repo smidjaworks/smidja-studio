@@ -8,7 +8,9 @@ from playwright.sync_api import expect
 from e2e.conftest import choose_pipeline, eventually, open_stage, seed_prompts
 
 
-def test_a_sweep_is_started_from_the_generate_step_and_laid_out_by_sweep_in_the_gallery(workbench, page):
+def test_a_sweep_is_started_from_the_generate_step_and_laid_out_by_sweep_in_the_gallery(
+    workbench, page
+):
     choose_pipeline(workbench)
     seed_prompts(workbench, 2)
     open_stage(page, workbench, "generate")
@@ -21,8 +23,18 @@ def test_a_sweep_is_started_from_the_generate_step_and_laid_out_by_sweep_in_the_
     expect(bar).to_contain_text("3 combinations")
     bar.get_by_role("button", name="sweep 3").click()
 
-    eventually(lambda: len([i for i in get_json(workbench.base, "/generate/images.json")["images"]
-                            if i["params"].get("sweep")]) >= 3)
+    eventually(
+        lambda: (
+            len(
+                [
+                    i
+                    for i in get_json(workbench.base, "/generate/images.json")["images"]
+                    if i["params"].get("sweep")
+                ]
+            )
+            >= 3
+        )
+    )
     open_stage(page, workbench, "gallery")
     page.get_by_role("button", name="by sweep").click()
     expect(page.get_by_role("region", name="sweep").first).to_contain_text("cfg")

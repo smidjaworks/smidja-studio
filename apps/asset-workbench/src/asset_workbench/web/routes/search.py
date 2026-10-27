@@ -41,7 +41,9 @@ def rank(text: str, needle: str) -> int | None:
 
 
 def _best(rows: list[tuple[int, dict]], limit: int) -> list[dict]:
-    return [row for _, row in sorted(rows, key=lambda pair: (pair[0], pair[1]["label"].lower()))][:limit]
+    return [row for _, row in sorted(rows, key=lambda pair: (pair[0], pair[1]["label"].lower()))][
+        :limit
+    ]
 
 
 def _projects(registry: Registry, needle: str, limit: int) -> list[dict]:
@@ -50,8 +52,18 @@ def _projects(registry: Registry, needle: str, limit: int) -> list[dict]:
     for p in registry.entries():
         score = rank(p.get("label") or "", needle)
         if score is not None:
-            rows.append((score, {"kind": "project", "id": p["id"], "label": p.get("label") or p["path"],
-                                 "detail": "project", "path": p["path"]}))
+            rows.append(
+                (
+                    score,
+                    {
+                        "kind": "project",
+                        "id": p["id"],
+                        "label": p.get("label") or p["path"],
+                        "detail": "project",
+                        "path": p["path"],
+                    },
+                )
+            )
     return _best(rows, limit)
 
 
@@ -61,13 +73,31 @@ def _catalog(catalog: CatalogService, needle: str, limit: int) -> list[dict]:
     for c in snapshot.get("characters", []):
         score = rank(c.get("name") or "", needle)
         if score is not None:
-            rows.append((score, {"kind": "character", "id": c["id"], "label": c.get("name") or c["id"],
-                                 "detail": " · ".join(filter(None, ["character", c.get("role")]))}))
+            rows.append(
+                (
+                    score,
+                    {
+                        "kind": "character",
+                        "id": c["id"],
+                        "label": c.get("name") or c["id"],
+                        "detail": " · ".join(filter(None, ["character", c.get("role")])),
+                    },
+                )
+            )
     for a in snapshot.get("assets", []):
         score = rank(a.get("name") or "", needle)
         if score is not None:
-            rows.append((score, {"kind": "asset", "id": a["id"], "label": a.get("name") or a["id"],
-                                 "detail": "asset"}))
+            rows.append(
+                (
+                    score,
+                    {
+                        "kind": "asset",
+                        "id": a["id"],
+                        "label": a.get("name") or a["id"],
+                        "detail": "asset",
+                    },
+                )
+            )
     return _best(rows, limit)
 
 
@@ -81,24 +111,46 @@ def _framesets(registry: Registry, needle: str, limit: int) -> list[dict]:
         for s in held:
             score = rank(s["name"], needle)
             if score is not None:
-                rows.append((score, {"kind": "frameset", "id": s["name"], "label": s["name"],
-                                     "detail": f"frame set · {p.get('label') or p['path']} · {s.get('count', 0)} frames",
-                                     "project": p["path"]}))
+                rows.append(
+                    (
+                        score,
+                        {
+                            "kind": "frameset",
+                            "id": s["name"],
+                            "label": s["name"],
+                            "detail": f"frame set · {p.get('label') or p['path']} · {s.get('count', 0)} frames",
+                            "project": p["path"],
+                        },
+                    )
+                )
     return _best(rows, limit)
 
 
 def _library(gallery: GalleryService, q: str, limit: int) -> list[dict]:
     found = gallery.search(q, sort="newest", limit=limit)
-    return [{"kind": "library", "id": e["id"],
-             "label": e.get("label") or e.get("prompt") or e["id"],
-             "detail": " · ".join(filter(None, [e.get("kind"), "library"]))} for e in found["entries"]]
+    return [
+        {
+            "kind": "library",
+            "id": e["id"],
+            "label": e.get("label") or e.get("prompt") or e["id"],
+            "detail": " · ".join(filter(None, [e.get("kind"), "library"])),
+        }
+        for e in found["entries"]
+    ]
 
 
 def _prompts(library: PromptLibrary, q: str, limit: int) -> list[dict]:
     found = library.search(q, limit=limit)
-    return [{"kind": "prompt", "id": e["id"], "label": e.get("label") or e["prompt"],
-             "detail": "prompt" + (f" · v{e['versions'] + 1}" if e.get("versions") else ""),
-             "text": e["prompt"]} for e in found["entries"]]
+    return [
+        {
+            "kind": "prompt",
+            "id": e["id"],
+            "label": e.get("label") or e["prompt"],
+            "detail": "prompt" + (f" · v{e['versions'] + 1}" if e.get("versions") else ""),
+            "text": e["prompt"],
+        }
+        for e in found["entries"]
+    ]
 
 
 @router.get("/search.json")

@@ -15,7 +15,9 @@ def get_schema_path() -> Path:
     """
     path = Path(str(importlib.resources.files("workbench_api") / "openapi.yaml"))
     if not path.is_file():
-        raise FileNotFoundError(f"{path} is not bundled yet: run `sh bundle-schema.sh` in schemas/workbench-api")
+        raise FileNotFoundError(
+            f"{path} is not bundled yet: run `sh bundle-schema.sh` in schemas/workbench-api"
+        )
     return path
 
 

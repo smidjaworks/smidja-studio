@@ -86,8 +86,11 @@ def compass_rank(direction: str) -> int:
 
 def directions_of(count: int) -> list[str]:
     if count not in DIRECTIONS:
-        raise Invalid("catalog.directions_unknown", "directions must be one of {allowed}",
-                      allowed=", ".join(map(str, DIRECTION_COUNTS)))
+        raise Invalid(
+            "catalog.directions_unknown",
+            "directions must be one of {allowed}",
+            allowed=", ".join(map(str, DIRECTION_COUNTS)),
+        )
     return list(DIRECTIONS[count])
 
 

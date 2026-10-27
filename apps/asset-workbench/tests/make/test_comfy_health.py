@@ -49,7 +49,9 @@ def test_a_render_is_refused_at_once_and_nothing_is_put_in_line_while_comfyui_is
     _prompts(workbench)
     workbench.fakes.comfy = Down
 
-    status, data = post_json(workbench.base, "/renders", {"kind": "queue", "body": {"workflow": "flux.json"}})
+    status, data = post_json(
+        workbench.base, "/renders", {"kind": "queue", "body": {"workflow": "flux.json"}}
+    )
     assert status == 502 and "could not reach ComfyUI" in data["message"]
 
     status, data = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
@@ -65,5 +67,9 @@ def test_offline_the_panels_still_open_without_asking_for_node_info(workbench):
 
     workbench.fakes.comfy = DownHangs
 
-    assert get_json(workbench.base, "/generate/compat") == {"live": False, "missing": {}, "values": {}}
+    assert get_json(workbench.base, "/generate/compat") == {
+        "live": False,
+        "missing": {},
+        "values": {},
+    }
     assert get_json(workbench.base, "/generate/params?workflow=flux.json")["live"] is False

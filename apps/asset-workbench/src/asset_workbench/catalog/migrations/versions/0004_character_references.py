@@ -38,9 +38,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_character_refs")),
     )
     with op.batch_alter_table("character_refs", schema=None) as batch_op:
-        batch_op.create_index(
-            "ix_character_refs_character_id", ["character_id"], unique=False
-        )
+        batch_op.create_index("ix_character_refs_character_id", ["character_id"], unique=False)
 
     # ### end Alembic commands ###
 

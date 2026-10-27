@@ -62,16 +62,13 @@ def resolve_format(output: Path, fmt: str | None = None) -> str:
     from_suffix = SUFFIX_FORMATS.get(output.suffix.lower())
     if fmt is None:
         if from_suffix is None:
-            raise ValueError(
-                f"cannot tell the format from {output.name}; pass --format"
-            )
+            raise ValueError(f"cannot tell the format from {output.name}; pass --format")
         return from_suffix
     if fmt not in FORMATS:
         raise ValueError(f"format must be one of {', '.join(FORMATS)}")
     if from_suffix is not None and from_suffix != fmt:
         raise ValueError(
-            f"--format {fmt} and the {output.suffix} suffix disagree; "
-            f"one of them is a typo"
+            f"--format {fmt} and the {output.suffix} suffix disagree; one of them is a typo"
         )
     return fmt
 
@@ -123,9 +120,7 @@ def to_palette(
         frame = image.convert("RGB").quantize(palette=master, dither=mode)
         if transparent:
             frame.putpalette(table + [0, 0, 0])
-            stencil = image.getchannel("A").point(
-                lambda alpha: 255 if alpha < ALPHA_CUTOFF else 0
-            )
+            stencil = image.getchannel("A").point(lambda alpha: 255 if alpha < ALPHA_CUTOFF else 0)
             frame.paste(slots, mask=stencil.convert("1"))
         converted.append(frame)
 
@@ -337,8 +332,7 @@ def write_animation(
     if len(sizes) > 1 and resize is None:
         shapes = ", ".join(f"{width}x{height}" for width, height in sorted(sizes))
         raise ValueError(
-            f"the frames are not all the same size ({shapes}); "
-            f"pass --resize WxH to settle it"
+            f"the frames are not all the same size ({shapes}); pass --resize WxH to settle it"
         )
 
     size = target_size(loaded[0].size, scale=scale, resize=resize)

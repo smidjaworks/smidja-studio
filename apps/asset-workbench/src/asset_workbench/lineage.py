@@ -82,8 +82,6 @@ def default(project: str | Path | None = None) -> Lineage:
     return Lineage(for_project(folder), state_dir(folder) / "lineage-thumbs")
 
 
-
-
 def ref(kind: str, project: str | Path | None, item_id: str) -> dict:
     """How a link names an item: what it is, the project folder holding it, its id.
 
@@ -91,7 +89,9 @@ def ref(kind: str, project: str | Path | None, item_id: str) -> dict:
     the command line has no id; a library entry belongs to no project.
     """
     if kind not in KINDS:
-        raise Invalid("lineage.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(KINDS))
+        raise Invalid(
+            "lineage.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(KINDS)
+        )
     folder = str(Path(project).resolve()) if project and kind != "library" else None
     return {"kind": kind, "project": folder, "id": str(item_id)}
 
@@ -158,7 +158,9 @@ class Lineage:
             write_atomic_bytes(target, body)
         return name
 
-    def record(self, child: dict, parents: list[dict], *, op: str, detail: str | None = None) -> dict:
+    def record(
+        self, child: dict, parents: list[dict], *, op: str, detail: str | None = None
+    ) -> dict:
         """Link ``child`` to each of ``parents`` and return the origin it should carry.
 
         ``child`` and each parent are :func:`node` dicts; a parent also has ``role``
@@ -174,7 +176,9 @@ class Lineage:
                 item["thumb"] = self.snapshot(item.get("file"))
         try:
             with self.db.writing() as session:
-                return LineageRepository(session).record(child, parents, op=op, at=clock.now(), detail=detail)
+                return LineageRepository(session).record(
+                    child, parents, op=op, at=clock.now(), detail=detail
+                )
         except SQLAlchemyError as exc:
             raise OSError(f"could not record the history: {exc}") from exc
 
@@ -187,5 +191,3 @@ class Lineage:
     @staticmethod
     def children(data: dict, key: str) -> list[dict]:
         return [e for e in data["edges"] if e["parent"] == key]
-
-

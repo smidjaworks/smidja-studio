@@ -17,9 +17,16 @@ from e2e.conftest import choose_pipeline, open_refine, open_stage, seed_prompts
 def _video_graph(start_frame: bool = True) -> dict:
     graph = json.loads(json.dumps(WORKFLOW))
     del graph["9"]
-    graph["12"] = {"class_type": "VHS_VideoCombine", "inputs": {"images": ["8", 0], "frame_rate": 16}}
+    graph["12"] = {
+        "class_type": "VHS_VideoCombine",
+        "inputs": {"images": ["8", 0], "frame_rate": 16},
+    }
     if start_frame:
-        graph["10"] = {"class_type": "LoadImage", "inputs": {"image": "start.png"}, "_meta": {"title": "start frame"}}
+        graph["10"] = {
+            "class_type": "LoadImage",
+            "inputs": {"image": "start.png"},
+            "_meta": {"title": "start frame"},
+        }
     return graph
 
 
@@ -39,7 +46,11 @@ def test_a_row_sits_under_its_kind_and_says_what_it_needs(workbench, page, tmp_p
     row = video.get_by_role("button", name=re.compile("wan-i2v.json"))
     expect(row).to_contain_text("needs 1 source image")
     expect(row.locator(".where")).to_have_text("this game")
-    expect(dialog.get_by_role("region", name="image").get_by_role("button", name=re.compile("flux.json"))).to_be_visible()
+    expect(
+        dialog.get_by_role("region", name="image").get_by_role(
+            "button", name=re.compile("flux.json")
+        )
+    ).to_be_visible()
     # A text pipeline describes pictures; it is chosen in the describe dialogs, not here.
     expect(dialog.get_by_role("button", name=re.compile("describe-qwen3vl.json"))).to_have_count(0)
 
@@ -64,7 +75,9 @@ def test_the_pipelines_tab_says_whose_each_is_and_takes_a_kind_by_hand(workbench
 
     row = table.get_by_role("row", name=re.compile("wan-i2v.json"))
     expect(row.locator(".whose")).to_have_text("this game")
-    expect(table.get_by_role("row", name=re.compile("flux.json")).locator(".whose")).to_have_text("everywhere")
+    expect(table.get_by_role("row", name=re.compile("flux.json")).locator(".whose")).to_have_text(
+        "everywhere"
+    )
     starter = table.get_by_role("row", name=re.compile("sdxl-txt2img.json"))
     expect(starter.locator(".whose")).to_have_text("starter")
     # A starter is the app's own file: it is added first, not corrected in place.
@@ -84,7 +97,9 @@ def test_the_pipelines_tab_says_whose_each_is_and_takes_a_kind_by_hand(workbench
     # Copied everywhere, it is a row of its own there; removing this game's copy asks first.
     row.get_by_role("button", name="copy everywhere").click()
     expect(table.get_by_role("row", name=re.compile("wan-i2v.json"))).to_have_count(2)
-    mine = table.get_by_role("row", name=re.compile("wan-i2v.json")).filter(has=page.locator(".whose-project"))
+    mine = table.get_by_role("row", name=re.compile("wan-i2v.json")).filter(
+        has=page.locator(".whose-project")
+    )
     mine.get_by_role("button", name="remove…").click()
     ask = page.get_by_role("alertdialog", name="remove wan-i2v.json?")
     expect(ask).to_contain_text("It cannot be undone.")
@@ -111,15 +126,20 @@ def test_importing_a_workflow_says_what_kind_it_is_and_why(workbench, page, tmp_
     browse.locator(".browse-list").get_by_role("button", name=re.compile("wan-i2v.json")).click()
 
     expect(page.locator(".toast").last).to_contain_text(
-        "imported wan-i2v.json into this game: a video pipeline, since it saves with VHS_VideoCombine")
+        "imported wan-i2v.json into this game: a video pipeline, since it saves with VHS_VideoCombine"
+    )
     # The fake ComfyUI knows KSampler alone, so the import warns what it lacks, and keeps the file.
     expect(page.locator(".toast").last).to_contain_text("; this ComfyUI lacks")
     expect(page.locator(".toast").last).to_contain_text("VHS_VideoCombine")
-    row = page.get_by_role("table", name="pipelines").get_by_role("row", name=re.compile("wan-i2v.json"))
+    row = page.get_by_role("table", name="pipelines").get_by_role(
+        "row", name=re.compile("wan-i2v.json")
+    )
     expect(row.locator(".badge.warn")).to_contain_text("missing")
 
 
-def test_a_chosen_video_pipeline_says_its_clips_come_back_and_build_extracts_a_clip_s_frames_and_the_stepper_shows_its_kind(workbench, page, tmp_path):
+def test_a_chosen_video_pipeline_says_its_clips_come_back_and_build_extracts_a_clip_s_frames_and_the_stepper_shows_its_kind(
+    workbench, page, tmp_path
+):
     path = _write(tmp_path, "wan.json", _video_graph(start_frame=False))
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
     post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:wan.json"}, method="PUT")
@@ -129,9 +149,15 @@ def test_a_chosen_video_pipeline_says_its_clips_come_back_and_build_extracts_a_c
     outcome = page.get_by_role("region", name="what happens to what it makes")
     expect(outcome.locator(".outcome-step.ok")).to_have_count(4)
     expect(outcome.locator(".outcome-step.ok").nth(2)).to_contain_text("plays in the viewer")
-    expect(outcome.locator(".outcome-step.ok").nth(3)).to_contain_text("build sprites on a clip extracts its frames")
+    expect(outcome.locator(".outcome-step.ok").nth(3)).to_contain_text(
+        "build sprites on a clip extracts its frames"
+    )
 
-    note = page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^pipeline$"))).locator(".step-note")
+    note = (
+        page.locator(".step")
+        .filter(has=page.locator(".step-name", has_text=re.compile("^pipeline$")))
+        .locator(".step-note")
+    )
     expect(note).to_have_text("wan")
     expect(note.locator(".k-icon.k-video")).to_have_count(1)
 
@@ -145,22 +171,34 @@ def test_an_image_pipeline_says_everything_it_makes_comes_back(workbench, page):
     expect(outcome.locator(".outcome-step.warn")).to_have_count(0)
 
 
-def test_generate_wears_the_kind_and_its_source_image_hint_reads_as_words(workbench, page, tmp_path):
+def test_generate_wears_the_kind_and_its_source_image_hint_reads_as_words(
+    workbench, page, tmp_path
+):
     path = _write(tmp_path, "wan-i2v.json", _video_graph())
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:wan-i2v.json"}, method="PUT")
+    post_json(
+        workbench.base, "/generate/pipeline", {"pipeline": "project:wan-i2v.json"}, method="PUT"
+    )
     seed_prompts(workbench, 3)
     open_stage(page, workbench, "generate")
 
     expect(page.locator(".preset.on.static .kind-tag")).to_have_text("video")
-    expect(page.get_by_text("this workflow starts from a picture; choose one: from the gallery, the library, or drop or paste a picture")).to_be_visible()
+    expect(
+        page.get_by_text(
+            "this workflow starts from a picture; choose one: from the gallery, the library, or drop or paste a picture"
+        )
+    ).to_be_visible()
     # Counted in the pipeline's own word.
     expect(page.get_by_label("clips per prompt")).to_be_visible()
-    expect(page.get_by_role("region", name="render", exact=True)).to_contain_text("8 prompts × 1 clip = 8 renders")
+    expect(page.get_by_role("region", name="render", exact=True)).to_contain_text(
+        "8 prompts × 1 clip = 8 renders"
+    )
     expect(page.get_by_role("button", name="render 8 clips")).to_be_visible()
 
 
-def test_a_describe_pipeline_option_says_what_it_does_and_where_it_is_kept(workbench, page, tmp_path):
+def test_a_describe_pipeline_option_says_what_it_does_and_where_it_is_kept(
+    workbench, page, tmp_path
+):
     starter = SRC / "starters/describe-qwen3vl.json"
     copy = _write(tmp_path, "describe-copy.json", json.loads(starter.read_text(encoding="utf-8")))
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})
@@ -168,18 +206,25 @@ def test_a_describe_pipeline_option_says_what_it_does_and_where_it_is_kept(workb
 
     panel.get_by_role("combobox", name="describe pipeline").click()
     expect(page.get_by_role("option", name=re.compile("describe-copy.json"))).to_contain_text(
-        "text · reads a picture, answers in words · this project")
-    expect(page.get_by_role("option", name=re.compile("describe-qwen3vl.json"))).to_contain_text("bundled starter")
+        "text · reads a picture, answers in words · this project"
+    )
+    expect(page.get_by_role("option", name=re.compile("describe-qwen3vl.json"))).to_contain_text(
+        "bundled starter"
+    )
 
 
 def test_the_pipeline_step_says_what_one_render_is_read_from_the_graph(workbench, page, tmp_path):
     path = _write(tmp_path, "wan-i2v.json", _video_graph())
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:wan-i2v.json"}, method="PUT")
+    post_json(
+        workbench.base, "/generate/pipeline", {"pipeline": "project:wan-i2v.json"}, method="PUT"
+    )
     open_stage(page, workbench, "pipeline")
 
     shape = page.get_by_role("region", name="what one render is")
-    expect(shape.locator(".shape-title")).to_have_text("a video pipeline: a clip from a source image")
+    expect(shape.locator(".shape-title")).to_have_text(
+        "a video pipeline: a clip from a source image"
+    )
     takes = shape.locator(".shape-fact").filter(has_text="takes")
     expect(takes).to_contain_text("a prompt + 1 picture")
     expect(takes).to_contain_text("start frame")

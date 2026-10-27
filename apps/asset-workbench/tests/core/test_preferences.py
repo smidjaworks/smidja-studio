@@ -23,11 +23,18 @@ def test_an_unreadable_file_reads_as_nothing_chosen(tmp_path):
 
 
 def test_a_choice_is_written_to_the_home_and_to_the_open_project(workbench):
-    status, data = post_json(workbench.base, "/preferences", {"values": {"generate.size.image": "768x768"}})
+    status, data = post_json(
+        workbench.base, "/preferences", {"values": {"generate.size.image": "768x768"}}
+    )
     assert status == 200, data
-    assert data == {"global": {"generate.size.image": "768x768"}, "project": {"generate.size.image": "768x768"}}
+    assert data == {
+        "global": {"generate.size.image": "768x768"},
+        "project": {"generate.size.image": "768x768"},
+    }
     home = json.loads((workbench.home / "preferences.json").read_text(encoding="utf-8"))
-    own = json.loads((workbench.project / ".asset-workbench" / "preferences.json").read_text(encoding="utf-8"))
+    own = json.loads(
+        (workbench.project / ".asset-workbench" / "preferences.json").read_text(encoding="utf-8")
+    )
     assert home == own == {"generate.size.image": "768x768"}
 
 
@@ -37,7 +44,9 @@ def test_a_global_choice_leaves_the_project_alone(workbench):
     assert data == {"global": {"theme": "dark"}, "project": {}}
 
 
-def test_a_project_keeps_its_own_choice_after_another_changes_the_shared_one(bare_workbench, tmp_path):
+def test_a_project_keeps_its_own_choice_after_another_changes_the_shared_one(
+    bare_workbench, tmp_path
+):
     base = bare_workbench.base
     ids = []
     for name in ("a", "b"):
@@ -48,7 +57,10 @@ def test_a_project_keeps_its_own_choice_after_another_changes_the_shared_one(bar
     post_json(base, "/preferences", {"values": {"generate.size.image": "512x512"}})
     post_json(base, "/projects/open", {"id": ids[1]})
     # b chose nothing, so the page falls back to the shared value a left behind.
-    assert get_json(base, "/preferences.json") == {"global": {"generate.size.image": "512x512"}, "project": {}}
+    assert get_json(base, "/preferences.json") == {
+        "global": {"generate.size.image": "512x512"},
+        "project": {},
+    }
     post_json(base, "/preferences", {"values": {"generate.size.image": "1024x1024"}})
     post_json(base, "/projects/open", {"id": ids[0]})
     data = get_json(base, "/preferences.json")
@@ -57,7 +69,9 @@ def test_a_project_keeps_its_own_choice_after_another_changes_the_shared_one(bar
 
 
 def test_with_no_project_open_only_the_shared_file_is_written(bare_workbench):
-    status, data = post_json(bare_workbench.base, "/preferences", {"values": {"gallery.sort": "seed"}})
+    status, data = post_json(
+        bare_workbench.base, "/preferences", {"values": {"gallery.sort": "seed"}}
+    )
     assert status == 200, data
     assert data == {"global": {"gallery.sort": "seed"}, "project": None}
 

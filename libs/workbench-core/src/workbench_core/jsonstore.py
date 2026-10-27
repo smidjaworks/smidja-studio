@@ -88,7 +88,9 @@ class JsonFile:
     ``update`` is the read-change-write that holds the file's lock for all three.
     """
 
-    def __init__(self, path: Path, kind: type = dict, *, indent: int = 2, sort_keys: bool = False) -> None:
+    def __init__(
+        self, path: Path, kind: type = dict, *, indent: int = 2, sort_keys: bool = False
+    ) -> None:
         if kind not in (dict, list):
             raise ValueError("a JSON file holds a dict or a list")
         self.path = Path(path)

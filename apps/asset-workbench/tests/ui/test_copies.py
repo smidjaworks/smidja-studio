@@ -52,9 +52,13 @@ def _function(path: Path, name: str) -> str:
 
 def test_the_helpers_both_format_files_have_are_the_same():
     for name in SHARED_HELPERS:
-        assert _function(STATIC / "lib/format.js", name) == _function(SPRITE / "format.js", name), name
+        assert _function(STATIC / "lib/format.js", name) == _function(SPRITE / "format.js", name), (
+            name
+        )
 
 
 def test_the_hooks_both_hooks_files_have_are_the_same():
     for name in SHARED_HOOKS:
-        assert _function(STATIC / "lib/hooks.js", name) == _function(SPRITE / "hooks.js", name), name
+        assert _function(STATIC / "lib/hooks.js", name) == _function(SPRITE / "hooks.js", name), (
+            name
+        )

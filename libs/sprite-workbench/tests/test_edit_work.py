@@ -45,7 +45,10 @@ def test_kept_work_comes_back_by_frame(stage):
     found = stage.work()
 
     assert list(found["frames"]) == [1]
-    assert found["frames"][1] == {"source": None, "layers": [{"id": "mask", "kind": "mask", "png": erased()}]}
+    assert found["frames"][1] == {
+        "source": None,
+        "layers": [{"id": "mask", "kind": "mask", "png": erased()}],
+    }
     assert found["set_aside"] == []
     assert found["behind"] is True and found["cutouts"] is False
 
@@ -145,9 +148,16 @@ def test_a_file_kept_before_the_stack_reads_back_as_one(stage):
 
     folder(stage.output).mkdir(parents=True)
     file = folder(stage.output) / f"{stage.paths[0].stem}.json"
-    file.write_text(json.dumps({"v": 1, "source": stamp(stage.paths[0]), "key": None, "mask": erased(), "paint": None}))
+    file.write_text(
+        json.dumps(
+            {"v": 1, "source": stamp(stage.paths[0]), "key": None, "mask": erased(), "paint": None}
+        )
+    )
 
-    assert stage.work()["frames"][0] == {"source": None, "layers": [{"id": "mask", "kind": "mask", "png": erased()}]}
+    assert stage.work()["frames"][0] == {
+        "source": None,
+        "layers": [{"id": "mask", "kind": "mask", "png": erased()}],
+    }
     stage.save({})
     assert cutout(stage, 0).getpixel((0, 0))[3] == 0
 
@@ -160,11 +170,19 @@ def painted(colour=(0, 0, 255, 255)) -> str:
 
 
 def layout(*slots, active=None) -> dict:
-    return {"layers": [dict(zip(("id", "kind", "name", "visible", "opacity"), s)) for s in slots], "active": active}
+    return {
+        "layers": [dict(zip(("id", "kind", "name", "visible", "opacity"), s)) for s in slots],
+        "active": active,
+    }
 
 
 def test_the_layout_is_kept_and_given_back(stage):
-    sent = layout(("mask", "mask", "cut", True, 1), ("paint", "pixels", "paint", True, 1), ("shine", "pixels", "shine", False, 0.5), active="shine")
+    sent = layout(
+        ("mask", "mask", "cut", True, 1),
+        ("paint", "pixels", "paint", True, 1),
+        ("shine", "pixels", "shine", False, 0.5),
+        active="shine",
+    )
     stage.keep_work({}, sent)
 
     assert stage.work()["layout"] == sent
@@ -174,10 +192,29 @@ def test_the_layout_is_kept_and_given_back(stage):
 def test_a_save_lays_every_frame_out_by_the_layout(stage):
     """A hidden layer is not drawn, a deleted one is left out, and the order is the layout's."""
     blue, green = painted((0, 0, 255, 255)), painted((0, 255, 0, 255))
-    stage.keep_work({
-        0: {"source": None, "layers": [{"id": "paint", "kind": "pixels", "png": blue}, {"id": "shine", "kind": "pixels", "png": green}]},
-        1: {"source": None, "layers": [{"id": "paint", "kind": "pixels", "png": blue}, {"id": "gone", "kind": "pixels", "png": green}]},
-    }, layout(("mask", "mask", "cut", True, 1), ("shine", "pixels", "shine", True, 1), ("paint", "pixels", "paint", True, 1)))
+    stage.keep_work(
+        {
+            0: {
+                "source": None,
+                "layers": [
+                    {"id": "paint", "kind": "pixels", "png": blue},
+                    {"id": "shine", "kind": "pixels", "png": green},
+                ],
+            },
+            1: {
+                "source": None,
+                "layers": [
+                    {"id": "paint", "kind": "pixels", "png": blue},
+                    {"id": "gone", "kind": "pixels", "png": green},
+                ],
+            },
+        },
+        layout(
+            ("mask", "mask", "cut", True, 1),
+            ("shine", "pixels", "shine", True, 1),
+            ("paint", "pixels", "paint", True, 1),
+        ),
+    )
 
     stage.save({})
     # shine moved under paint: blue is on top.
@@ -185,15 +222,24 @@ def test_a_save_lays_every_frame_out_by_the_layout(stage):
     # "gone" is not in the layout: frame 1 is blue too.
     assert cutout(stage, 1).getpixel((0, 0)) == (0, 0, 255, 255)
 
-    stage.keep_work({}, layout(("mask", "mask", "cut", True, 1), ("shine", "pixels", "shine", True, 1), ("paint", "pixels", "paint", False, 1)))
+    stage.keep_work(
+        {},
+        layout(
+            ("mask", "mask", "cut", True, 1),
+            ("shine", "pixels", "shine", True, 1),
+            ("paint", "pixels", "paint", False, 1),
+        ),
+    )
     stage.save({})
     assert cutout(stage, 0).getpixel((0, 0)) == (0, 255, 0, 255)
 
 
 def test_a_mask_over_paint_cuts_it_to_the_silhouette(stage):
     """A mask a frame has no pixels for is its source's alpha, as the page starts one."""
-    stage.keep_work({0: {"source": None, "layers": [{"id": "paint", "kind": "pixels", "png": painted()}]}},
-                    layout(("paint", "pixels", "paint", True, 1), ("mask", "mask", "cut", True, 1)))
+    stage.keep_work(
+        {0: {"source": None, "layers": [{"id": "paint", "kind": "pixels", "png": painted()}]}},
+        layout(("paint", "pixels", "paint", True, 1), ("mask", "mask", "cut", True, 1)),
+    )
     stage.save({})
     # The original is opaque everywhere, so its alpha keeps the paint.
     assert cutout(stage, 0).getpixel((0, 0)) == (0, 0, 255, 255)
@@ -201,7 +247,9 @@ def test_a_mask_over_paint_cuts_it_to_the_silhouette(stage):
 
 def test_a_bad_layout_is_refused_before_anything_is_kept(stage):
     with pytest.raises(ValueError, match="two layers called paint"):
-        stage.keep_work({}, layout(("paint", "pixels", "a", True, 1), ("paint", "pixels", "b", True, 1)))
+        stage.keep_work(
+            {}, layout(("paint", "pixels", "a", True, 1), ("paint", "pixels", "b", True, 1))
+        )
     with pytest.raises(ValueError, match="name of paint"):
         stage.keep_work({}, layout(("paint", "pixels", "", True, 1)))
     with pytest.raises(ValueError, match="active layer"):

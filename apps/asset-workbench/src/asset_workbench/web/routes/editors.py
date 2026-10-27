@@ -68,9 +68,7 @@ def scan_one(editor_id: str, editors: EditorService = Depends(get_editors)) -> d
 
 
 @router.post("/editors/{editor_id}/path")
-def set_path(
-    editor_id: str, body: PathBody, editors: EditorService = Depends(get_editors)
-) -> dict:
+def set_path(editor_id: str, body: PathBody, editors: EditorService = Depends(get_editors)) -> dict:
     editors.set_path(editor_id, body.path)
     return _payload(editors)
 

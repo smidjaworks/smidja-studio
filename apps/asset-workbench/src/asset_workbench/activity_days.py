@@ -62,5 +62,7 @@ def window(folders: list[Path], days: int, db: CatalogDatabase | None = None) ->
             projects.append(project)
             for kind, n in counts.items():
                 kinds[kind] = kinds.get(kind, 0) + n
-        out.append({"date": day, "total": sum(kinds.values()), "kinds": kinds, "projects": projects})
+        out.append(
+            {"date": day, "total": sum(kinds.values()), "kinds": kinds, "projects": projects}
+        )
     return out

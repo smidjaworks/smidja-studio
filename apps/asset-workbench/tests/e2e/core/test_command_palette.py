@@ -101,10 +101,16 @@ def test_a_character_hit_opens_its_page_in_the_catalog(workbench, page):
 
 
 def test_a_prompt_hit_opens_the_prompts_place_on_that_prompt(workbench, page):
-    post_json(workbench.base, "/prompt-library/add", {"prompts": [
-        {"prompt": "a red fox in the snow", "label": "snow fox"},
-        {"prompt": "a grey wolf at night", "label": "night wolf"},
-    ]})
+    post_json(
+        workbench.base,
+        "/prompt-library/add",
+        {
+            "prompts": [
+                {"prompt": "a red fox in the snow", "label": "snow fox"},
+                {"prompt": "a grey wolf at night", "label": "night wolf"},
+            ]
+        },
+    )
     page.goto(f"{workbench.base}/#/library")
     expect(page.locator(".place-library.on")).to_be_visible()
     page.keyboard.press("Control+k")
@@ -114,4 +120,6 @@ def test_a_prompt_hit_opens_the_prompts_place_on_that_prompt(workbench, page):
     page.keyboard.press("Enter")
 
     expect(page.locator(".place-prompts.on")).to_be_visible()
-    expect(page.locator(".pitem[aria-selected='true'], .pitem.selected")).to_contain_text("night wolf")
+    expect(page.locator(".pitem[aria-selected='true'], .pitem.selected")).to_contain_text(
+        "night wolf"
+    )

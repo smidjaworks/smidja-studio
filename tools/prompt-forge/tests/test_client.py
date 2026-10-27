@@ -42,13 +42,22 @@ def test_stream_yields_the_reply_in_pieces_as_the_server_sends_it():
             self.end_headers()
             for text in pieces:
                 chunk = {
-                    "id": "s", "object": "chat.completion.chunk", "created": 0, "model": "stub",
+                    "id": "s",
+                    "object": "chat.completion.chunk",
+                    "created": 0,
+                    "model": "stub",
                     "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": None}],
                 }
                 self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
             # A trailing usage chunk has no choices; the client must skip it but keep its counts.
-            usage = {"id": "s", "object": "chat.completion.chunk", "created": 0, "model": "stub", "choices": [],
-                     "usage": {"prompt_tokens": 5, "completion_tokens": 3, "total_tokens": 8}}
+            usage = {
+                "id": "s",
+                "object": "chat.completion.chunk",
+                "created": 0,
+                "model": "stub",
+                "choices": [],
+                "usage": {"prompt_tokens": 5, "completion_tokens": 3, "total_tokens": 8},
+            }
             self.wfile.write(f"data: {json.dumps(usage)}\n\ndata: [DONE]\n\n".encode())
 
         def log_message(self, *args):

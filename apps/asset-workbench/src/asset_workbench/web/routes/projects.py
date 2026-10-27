@@ -49,8 +49,10 @@ def summaries(registry: Registry = Depends(get_registry)) -> dict:
     """What each game holds, by id, for the landing page's cards: its own folder's counts and
     how many footage folders it reads."""
     return {
-        entry["id"]: {**summarize(Path(entry["path"]), entry.get("output_root"), entry.get("frames")),
-                      "sources": len(sources.load(entry["path"]))}
+        entry["id"]: {
+            **summarize(Path(entry["path"]), entry.get("output_root"), entry.get("frames")),
+            "sources": len(sources.load(entry["path"])),
+        }
         for entry in registry.entries()
     }
 

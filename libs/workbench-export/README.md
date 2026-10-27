@@ -29,8 +29,8 @@ files = FileSet(
     primary="levels/cave/cave.tscn",
 )
 target = GameFolder(game_dir, ledger="levels/cave/.workbench.json")
-target.plan(files)               # rows: path, size, state, recorded; counts; held
-target.write(files, "ask")       # stops on a changed file; "keep" leaves it, "replace" writes it
+target.plan(files)  # rows: path, size, state, recorded; counts; held
+target.write(files, "ask")  # stops on a changed file; "keep" leaves it, "replace" writes it
 ```
 
 Each file is *new* (nothing there), *unchanged* (the same bytes), an *update* (what is there is

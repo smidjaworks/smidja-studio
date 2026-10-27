@@ -43,7 +43,9 @@ class EventLog:
     def recent(self, limit: int = 50) -> list[dict]:
         """The most recent events, newest first, in their current shape."""
         with self.db.reading() as session:
-            rows = [] if session is None else ActivityRepository(session).recent(self.project, limit)
+            rows = (
+                [] if session is None else ActivityRepository(session).recent(self.project, limit)
+            )
         return [dump(parse(row)) for row in rows]
 
     def payload(self) -> dict:

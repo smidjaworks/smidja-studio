@@ -24,7 +24,9 @@ from .refusals import Invalid
 if TYPE_CHECKING:  # the stage imports this module
     from .edit import EditStage
 
-Run = Callable[["EditStage", dict | None, dict, list[int] | None], tuple[list[Image.Image], dict | None]]
+Run = Callable[
+    ["EditStage", dict | None, dict, list[int] | None], tuple[list[Image.Image], dict | None]
+]
 
 
 @dataclass(frozen=True)
@@ -62,11 +64,18 @@ def get(name: str) -> Operation:
     try:
         return REGISTRY[name]
     except KeyError:
-        raise Invalid("edit.op_unknown", "op must be one of {allowed}", allowed=", ".join(REGISTRY)) from None
+        raise Invalid(
+            "edit.op_unknown", "op must be one of {allowed}", allowed=", ".join(REGISTRY)
+        ) from None
 
 
-def run(stage: EditStage, name: str, frames: dict | None, knobs: dict | None,
-        indices: list[int] | None = None) -> tuple[list[Image.Image], dict | None]:
+def run(
+    stage: EditStage,
+    name: str,
+    frames: dict | None,
+    knobs: dict | None,
+    indices: list[int] | None = None,
+) -> tuple[list[Image.Image], dict | None]:
     """Operation ``name`` on the stage's frames with the hand work; writes nothing."""
     operation = get(name)
     if knobs is None:
@@ -85,37 +94,45 @@ def _normalised_height(knobs: dict, info: dict | None):
     return info["median"] if knobs.get("target") in (None, "", "median") else knobs["target"]
 
 
-register(Operation(
-    name="remove-background",
-    scope="frame",
-    run=lambda stage, frames, knobs, indices: stage.composed_set(frames, key=knobs, indices=indices),
-    suffix=lambda knobs, info: "nobg",
-    detail=lambda knobs, info: {"method": knobs.get("method") or "smooth"},
-    role="background removed from",
-    needs="removing the background needs the key's knobs",
-    field="key",
-))
+register(
+    Operation(
+        name="remove-background",
+        scope="frame",
+        run=lambda stage, frames, knobs, indices: stage.composed_set(
+            frames, key=knobs, indices=indices
+        ),
+        suffix=lambda knobs, info: "nobg",
+        detail=lambda knobs, info: {"method": knobs.get("method") or "smooth"},
+        role="background removed from",
+        needs="removing the background needs the key's knobs",
+        field="key",
+    )
+)
 
-register(Operation(
-    name="resize",
-    scope="set",
-    run=lambda stage, frames, knobs, indices: stage.composed_set(frames, size=knobs),
-    suffix=_resize_suffix,
-    detail=lambda knobs, info: {"size": "%dx%d" % tuple(info["to"])},
-    role="resized from",
-    needs="a resize needs a size",
-    field="size",
-    answers_info=True,
-))
+register(
+    Operation(
+        name="resize",
+        scope="set",
+        run=lambda stage, frames, knobs, indices: stage.composed_set(frames, size=knobs),
+        suffix=_resize_suffix,
+        detail=lambda knobs, info: {"size": "%dx%d" % tuple(info["to"])},
+        role="resized from",
+        needs="a resize needs a size",
+        field="size",
+        answers_info=True,
+    )
+)
 
-register(Operation(
-    name="normalise",
-    scope="set",
-    run=lambda stage, frames, knobs, indices: stage.composed_set(frames, normalise=knobs),
-    suffix=lambda knobs, info: f"h{_normalised_height(knobs, info)}",
-    detail=lambda knobs, info: {"height": f"{_normalised_height(knobs, info)} px"},
-    role="normalised from",
-    needs="normalising needs the character height to bring frames to",
-    field="normalise",
-    answers_info=True,
-))
+register(
+    Operation(
+        name="normalise",
+        scope="set",
+        run=lambda stage, frames, knobs, indices: stage.composed_set(frames, normalise=knobs),
+        suffix=lambda knobs, info: f"h{_normalised_height(knobs, info)}",
+        detail=lambda knobs, info: {"height": f"{_normalised_height(knobs, info)} px"},
+        role="normalised from",
+        needs="normalising needs the character height to bring frames to",
+        field="normalise",
+        answers_info=True,
+    )
+)

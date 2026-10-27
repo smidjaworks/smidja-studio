@@ -113,7 +113,9 @@ def _seconds_between(start: str | None, end: str | None) -> float | None:
     if not start or not end:
         return None
     try:
-        return round((datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds(), 1)
+        return round(
+            (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds(), 1
+        )
     except ValueError:
         return None
 
@@ -235,8 +237,9 @@ class GenerateStage:
         """The ``LoadImage`` nodes of a workflow: each wants a source image."""
         return find_source_images(load_workflow(workflow_path))
 
-    def use_sources(self, client, workflow_path: Path, chosen: dict | None, count: int,
-                    *, exact: bool = True) -> list[dict] | None:
+    def use_sources(
+        self, client, workflow_path: Path, chosen: dict | None, count: int, *, exact: bool = True
+    ) -> list[dict] | None:
         """Upload the chosen gallery images and say which node each prompt feeds.
 
         ``chosen`` maps a ``LoadImage`` node id to a held image id (the same image
@@ -252,10 +255,18 @@ class GenerateStage:
         chosen = chosen or {}
         unknown = sorted(set(chosen) - {w["node"] for w in wanted})
         if unknown:
-            raise Invalid("generate.unknown_source_node", "the workflow has no source image node {nodes}", nodes=", ".join(unknown))
+            raise Invalid(
+                "generate.unknown_source_node",
+                "the workflow has no source image node {nodes}",
+                nodes=", ".join(unknown),
+            )
         missing = [w["label"] for w in wanted if w["node"] not in chosen]
         if missing:
-            raise Invalid("generate.source_missing", "choose a source image for {labels}", labels=", ".join(missing))
+            raise Invalid(
+                "generate.source_missing",
+                "choose a source image for {labels}",
+                labels=", ".join(missing),
+            )
         if not wanted:
             return None
         uploaded: dict[str, str] = {}
@@ -273,8 +284,14 @@ class GenerateStage:
             ids = [pick] * count if isinstance(pick, str) else list(pick)
             label = next(w["label"] for w in wanted if w["node"] == node)
             if len(ids) < count or (exact and len(ids) != count):
-                raise Invalid("generate.sources_short", "choose a source image for each prompt of {label} "
-                                                        "({chosen} chosen, {count} prompts)", label=label, chosen=len(ids), count=count)
+                raise Invalid(
+                    "generate.sources_short",
+                    "choose a source image for each prompt of {label} "
+                    "({chosen} chosen, {count} prompts)",
+                    label=label,
+                    chosen=len(ids),
+                    count=count,
+                )
             for index in range(count):
                 per_prompt[index][node] = {"image": upload(ids[index])}
         return per_prompt
@@ -323,17 +340,48 @@ class GenerateStage:
             if recipe is not None:
                 self.save_recipe(recipe)
             return self._queue(
-                client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
-                images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-                source_renders, on_progress, on_event, should_stop, gate, sweep, lyrics,
+                client,
+                workflow_path,
+                prompts,
+                size,
+                seed,
+                seed_strategy,
+                seed_scope,
+                images_per_prompt,
+                node_map_overrides,
+                overrides,
+                prompt_overrides,
+                source_renders,
+                on_progress,
+                on_event,
+                should_stop,
+                gate,
+                sweep,
+                lyrics,
             )
         finally:
             self._rendering.release()
 
     def _queue(
-        self, client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
-        images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-        source_renders, on_progress, on_event, should_stop, gate, sweep, lyrics=None,
+        self,
+        client,
+        workflow_path,
+        prompts,
+        size,
+        seed,
+        seed_strategy,
+        seed_scope,
+        images_per_prompt,
+        node_map_overrides,
+        overrides,
+        prompt_overrides,
+        source_renders,
+        on_progress,
+        on_event,
+        should_stop,
+        gate,
+        sweep,
+        lyrics=None,
     ) -> dict:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
@@ -354,11 +402,16 @@ class GenerateStage:
             at = image.get("prompt_index")
             if not source_renders or at is None or not 0 <= at < len(source_renders):
                 return []
-            return [(render_id, roles.get(node, "source image")) for node, render_id in source_renders[at].items()]
+            return [
+                (render_id, roles.get(node, "source image"))
+                for node, render_id in source_renders[at].items()
+            ]
 
         def hold(event: dict) -> None:
             if event["event"] == "done":
-                ids = [self._hold(image, batch_params, made_from(image)) for image in event["images"]]
+                ids = [
+                    self._hold(image, batch_params, made_from(image)) for image in event["images"]
+                ]
                 run_ids.extend(ids)
                 event = {**event, "image_ids": ids}
             if on_event is not None:
@@ -389,8 +442,15 @@ class GenerateStage:
         # The text goes with each failure: the prompt list can be edited before a
         # retry, and the retry must render what actually failed.
         failures = [
-            {**f, "prompt": prompts[f["prompt_index"]],
-             **({"lyrics": lyrics[f["prompt_index"]]} if lyrics and lyrics[f["prompt_index"]] is not None else {})}
+            {
+                **f,
+                "prompt": prompts[f["prompt_index"]],
+                **(
+                    {"lyrics": lyrics[f["prompt_index"]]}
+                    if lyrics and lyrics[f["prompt_index"]] is not None
+                    else {}
+                ),
+            }
             for f in manifest.get("failures", [])
         ]
         self._last_run = {
@@ -454,15 +514,40 @@ class GenerateStage:
             if recipe is not None:
                 self.save_recipe({**(self.recipe or {}), **recipe})
             return self._retry(
-                client, workflow_path, items, size, node_map_overrides, overrides,
-                prompt_overrides, source_renders, on_progress, on_event, should_stop, gate, sweep, merge,
+                client,
+                workflow_path,
+                items,
+                size,
+                node_map_overrides,
+                overrides,
+                prompt_overrides,
+                source_renders,
+                on_progress,
+                on_event,
+                should_stop,
+                gate,
+                sweep,
+                merge,
             )
         finally:
             self._rendering.release()
 
     def _retry(
-        self, client, workflow_path, items, size, node_map_overrides, overrides,
-        prompt_overrides, source_renders, on_progress, on_event, should_stop, gate, sweep, merge=True,
+        self,
+        client,
+        workflow_path,
+        items,
+        size,
+        node_map_overrides,
+        overrides,
+        prompt_overrides,
+        source_renders,
+        on_progress,
+        on_event,
+        should_stop,
+        gate,
+        sweep,
+        merge=True,
     ) -> dict:
         graph = load_workflow(workflow_path)
         batch_params = _batch_params(
@@ -477,11 +562,14 @@ class GenerateStage:
             links = []
             at = item.get("slot", item["prompt_index"])
             if source_renders and 0 <= at < len(source_renders):
-                links = [(render_id, roles.get(node, "source image"))
-                         for node, render_id in source_renders[at].items()]
+                links = [
+                    (render_id, roles.get(node, "source image"))
+                    for node, render_id in source_renders[at].items()
+                ]
             if item.get("from_id"):
                 links.append((item["from_id"], "more like"))
             return links
+
         run_ids: list[str] = []
         outcomes: list[dict] = []
         stopped = False
@@ -510,8 +598,15 @@ class GenerateStage:
                 at, item = todo.pop(pick)
                 if verdict == "skip":
                     passed_over += 1
-                    emit({"event": "skipped", "seed": item["seed"], "prompt_index": item["prompt_index"],
-                          "image_index": item["image_index"]}, at)
+                    emit(
+                        {
+                            "event": "skipped",
+                            "seed": item["seed"],
+                            "prompt_index": item["prompt_index"],
+                            "image_index": item["image_index"],
+                        },
+                        at,
+                    )
                     continue
             else:
                 at, item = todo.pop(0)
@@ -521,8 +616,12 @@ class GenerateStage:
             def hold(event: dict, at=at, item=item, ids=ids, interrupted=interrupted) -> None:
                 if event["event"] == "done":
                     made = [
-                        self._hold({**image, "prompt_index": item["prompt_index"]}, batch_params, made_from(item),
-                                   extra=item.get("hold"))
+                        self._hold(
+                            {**image, "prompt_index": item["prompt_index"]},
+                            batch_params,
+                            made_from(item),
+                            extra=item.get("hold"),
+                        )
                         for image in event["images"]
                     ]
                     ids.extend(made)
@@ -530,7 +629,14 @@ class GenerateStage:
                 elif event["event"] == "aborted":
                     interrupted.append(True)
                 # The one-prompt batch numbers its prompt 0; the listener wants the item's own.
-                emit({**event, "prompt_index": item["prompt_index"], "image_index": item["image_index"]}, at)
+                emit(
+                    {
+                        **event,
+                        "prompt_index": item["prompt_index"],
+                        "image_index": item["image_index"],
+                    },
+                    at,
+                )
 
             error = None
             try:
@@ -542,7 +648,9 @@ class GenerateStage:
                     overrides=overrides,
                     # This prompt's own entry: the item is a one-prompt batch.
                     prompt_overrides=(
-                        [prompt_overrides[item.get("slot", item["prompt_index"])]] if prompt_overrides else None
+                        [prompt_overrides[item.get("slot", item["prompt_index"])]]
+                        if prompt_overrides
+                        else None
                     ),
                     client=client,
                     base_seed=item["seed"],
@@ -564,12 +672,14 @@ class GenerateStage:
                     raise
             run_ids.extend(ids)
             aborted += len(interrupted)
-            outcomes.append({
-                "prompt_index": item["prompt_index"],
-                "image_index": item["image_index"],
-                "image_id": ids[0] if ids else None,
-                "error": error,
-            })
+            outcomes.append(
+                {
+                    "prompt_index": item["prompt_index"],
+                    "image_index": item["image_index"],
+                    "image_id": ids[0] if ids else None,
+                    "error": error,
+                }
+            )
             finished += 1
             if on_progress is not None:
                 on_progress(finished, len(items))
@@ -593,37 +703,62 @@ class GenerateStage:
                 return {"prompt": f.get("prompt"), "lyrics": f.get("lyrics")}
         return None
 
-    def _merge_retry(self, run_ids: list[str], outcomes: list[dict], stopped_now: bool = False) -> None:
+    def _merge_retry(
+        self, run_ids: list[str], outcomes: list[dict], stopped_now: bool = False
+    ) -> None:
         """Fold a retry into the last run: successes join it and leave the failed
         list, a second failure keeps its tile with the newer error."""
         last = self._last_run or {"image_ids": [], "failed": [], "stopped": False}
         failed = []
         for f in last["failed"]:
-            hit = next((o for o in outcomes
-                        if o["prompt_index"] == f["prompt_index"]
-                        and o["image_index"] == f["image_index"]), None)
+            hit = next(
+                (
+                    o
+                    for o in outcomes
+                    if o["prompt_index"] == f["prompt_index"]
+                    and o["image_index"] == f["image_index"]
+                ),
+                None,
+            )
             if hit is None:
                 failed.append(f)
             elif not hit["image_id"]:
                 failed.append({**f, "error": hit["error"] or f["error"]})
         # An image a stop left unmade is made now, or stays on the list to make.
         made = {(o["prompt_index"], o["image_index"]) for o in outcomes if o["image_id"]}
-        unfinished = [u for u in last.get("unfinished", []) if (u["prompt_index"], u["image_index"]) not in made]
+        unfinished = [
+            u
+            for u in last.get("unfinished", [])
+            if (u["prompt_index"], u["image_index"]) not in made
+        ]
         # A stopped run whose unmade images have all been made since is a whole run again.
         stopped = last.get("stopped", False) and (bool(unfinished) or stopped_now)
-        self._last_run = {**last, "image_ids": [*last["image_ids"], *run_ids], "failed": failed,
-                          "unfinished": unfinished, "stopped": stopped}
+        self._last_run = {
+            **last,
+            "image_ids": [*last["image_ids"], *run_ids],
+            "failed": failed,
+            "unfinished": unfinished,
+            "stopped": stopped,
+        }
 
     def note_unfinished(self, items: list[dict]) -> None:
         """The images the last run was stopped before making (interrupted, or never sent),
         each with its seed, so they can be rendered as they would have been."""
         if self._last_run is None:
             return
-        self._last_run = {**self._last_run, "unfinished": [
-            {"prompt_index": i["prompt_index"], "image_index": i["image_index"], "seed": i.get("seed"),
-             "aborted": i.get("status") == "aborted"}
-            for i in items if i.get("status") in ("queued", "aborted", "skipped") and i.get("seed") is not None
-        ]}
+        self._last_run = {
+            **self._last_run,
+            "unfinished": [
+                {
+                    "prompt_index": i["prompt_index"],
+                    "image_index": i["image_index"],
+                    "seed": i.get("seed"),
+                    "aborted": i.get("status") == "aborted",
+                }
+                for i in items
+                if i.get("status") in ("queued", "aborted", "skipped") and i.get("seed") is not None
+            ],
+        }
 
     def _new_run_dir(self) -> Path:
         """A fresh ``renders/run-<time>/`` folder, since comfy-batch reuses file names
@@ -635,8 +770,13 @@ class GenerateStage:
             path = base.with_name(f"{base.name}-{n}")
         return path
 
-    def _hold(self, image: dict, batch_params: dict | None = None,
-              made_from: list[tuple[str, str]] | None = None, extra: dict | None = None) -> str:
+    def _hold(
+        self,
+        image: dict,
+        batch_params: dict | None = None,
+        made_from: list[tuple[str, str]] | None = None,
+        extra: dict | None = None,
+    ) -> str:
         """Hold one saved image and give it its id.
 
         ``made_from`` is ``[(render id, role)]``: the held renders this one was made from
@@ -691,9 +831,17 @@ class GenerateStage:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(Path(file).read_bytes())
         entry = {
-            "id": uuid.uuid4().hex[:8], "prompt_index": None, "prompt": "", "seed": None,
-            "file": str(target), "media": "image", "params": {}, "starred": False, "tags": [],
-            "label": label, "imported": True,
+            "id": uuid.uuid4().hex[:8],
+            "prompt_index": None,
+            "prompt": "",
+            "seed": None,
+            "file": str(target),
+            "media": "image",
+            "params": {},
+            "starred": False,
+            "tags": [],
+            "label": label,
+            "imported": True,
         }
         with self._lock:
             self.images.append(entry)
@@ -748,8 +896,14 @@ class GenerateStage:
             if path.is_file():
                 # Entries from before marks existed read as unmarked, and ones from
                 # before clips and tracks were collected say what they are by their name.
-                restored.append({**entry, **marks_of(entry), "file": str(path),
-                                 "media": entry.get("media") or media_of(path.name)})
+                restored.append(
+                    {
+                        **entry,
+                        **marks_of(entry),
+                        "file": str(path),
+                        "media": entry.get("media") or media_of(path.name),
+                    }
+                )
         return restored[-MAX_IMAGES:]
 
     def image(self, image_id: str) -> dict:
@@ -771,7 +925,12 @@ class GenerateStage:
         image = self.image(image_id)
         media = image.get("media") or media_of(image["file"])
         if media != "image":
-            raise Invalid("render.not_a_picture", "that render is {media}, not a picture; {why}", media=MEDIA_WORDS.get(media, media), why=why)
+            raise Invalid(
+                "render.not_a_picture",
+                "that render is {media}, not a picture; {why}",
+                media=MEDIA_WORDS.get(media, media),
+                why=why,
+            )
         return image
 
     def clip(self, image_id: str, why: str) -> dict:
@@ -780,7 +939,12 @@ class GenerateStage:
         image = self.image(image_id)
         media = image.get("media") or media_of(image["file"])
         if media != "video":
-            raise Invalid("render.not_a_clip", "that render is {media}, not a video clip; {why}", media=MEDIA_WORDS.get(media, "a picture"), why=why)
+            raise Invalid(
+                "render.not_a_clip",
+                "that render is {media}, not a video clip; {why}",
+                media=MEDIA_WORDS.get(media, "a picture"),
+                why=why,
+            )
         return image
 
     def mark(self, image_ids: list[str], **change) -> list[dict]:
@@ -803,7 +967,9 @@ class GenerateStage:
             self.index_file.write(self._index)
             return [dict(held[i]) for i in image_ids]
 
-    def delete(self, image_ids: list[str], *, keep_files: frozenset[str] = frozenset()) -> list[str]:
+    def delete(
+        self, image_ids: list[str], *, keep_files: frozenset[str] = frozenset()
+    ) -> list[str]:
         """Drop images from the index and delete their files from disk.
 
         Every id is checked first, so a bad one deletes nothing. Returns the files

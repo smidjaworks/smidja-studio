@@ -26,17 +26,14 @@ SONG_TARGETS = frozenset({"music"})
 
 
 def _resource(name: str) -> str:
-    return resources.files("prompt_forge.resources").joinpath(name).read_text(
-        encoding="utf-8"
-    )
+    return resources.files("prompt_forge.resources").joinpath(name).read_text(encoding="utf-8")
 
 
 def system_prompt(target_model: str = "qwen", *, count: int = 8) -> str:
     """The full system prompt for one batch aimed at ``target_model``."""
     if target_model not in TARGET_MODELS:
         raise ValueError(
-            f"target_model must be one of {', '.join(sorted(TARGET_MODELS))}, "
-            f"not {target_model!r}"
+            f"target_model must be one of {', '.join(sorted(TARGET_MODELS))}, not {target_model!r}"
         )
     contract_file, model_name = TARGET_MODELS[target_model]
     if target_model in SONG_TARGETS:
@@ -69,14 +66,14 @@ def _output_contract(count: int) -> str:
     return (
         "# How to reply\n\n"
         "Return ONLY a single JSON object and nothing else — no prose before or "
-        "after it, no code fence. The object has one key, \"variations\", whose "
+        'after it, no code fence. The object has one key, "variations", whose '
         f"value is an array of exactly {count} items. Each item is an object with:\n"
         '- "label": a short "Name — what changed" line.\n'
         '- "prompt": the complete, standalone variation prompt, ready to paste, '
         "reusing the anchor's locked clauses verbatim and obeying every formatting "
         "rule above.\n"
         '- "axes": an array of the axis names this variation used.\n\n'
-        "Every \"prompt\" must be complete on its own, never a diff or a "
+        'Every "prompt" must be complete on its own, never a diff or a '
         '"same as above but…". Do not ask questions; pick the axes and generate.'
     )
 
@@ -85,7 +82,7 @@ def _song_contract(count: int) -> str:
     return (
         "# How to reply\n\n"
         "Return ONLY a single JSON object and nothing else — no prose before or "
-        "after it, no code fence. The object has one key, \"variations\", whose "
+        'after it, no code fence. The object has one key, "variations", whose '
         f"value is an array of exactly {count} items. Each item is an object with:\n"
         '- "label": a short "Name — what changed" line.\n'
         '- "caption": the complete caption for this song, obeying every caption rule above.\n'

@@ -36,20 +36,32 @@ def test_collect_text_skips_blank_strings_and_accepts_a_bare_string():
 
 def test_patch_describe_sets_the_picture_the_question_and_the_sampling_without_touching_the_original():
     patched = patch_describe(
-        DESCRIBE, image="fox.png", instruction="list the palette", seed=7, temperature=0.2, max_length=128
+        DESCRIBE,
+        image="fox.png",
+        instruction="list the palette",
+        seed=7,
+        temperature=0.2,
+        max_length=128,
     )
 
     assert patched["8"]["inputs"]["image"] == "fox.png"
     inputs = patched["6"]["inputs"]
     assert inputs["prompt"] == "list the palette"
-    assert (inputs["sampling_mode.seed"], inputs["sampling_mode.temperature"], inputs["max_length"]) == (7, 0.2, 128)
+    assert (
+        inputs["sampling_mode.seed"],
+        inputs["sampling_mode.temperature"],
+        inputs["max_length"],
+    ) == (7, 0.2, 128)
     assert DESCRIBE["8"]["inputs"]["image"] == "example.png"
 
 
 def test_patch_describe_leaves_a_sampling_input_the_node_does_not_have():
     graph = json.loads(json.dumps(DESCRIBE))
     del graph["6"]["inputs"]["sampling_mode.seed"]
-    assert "sampling_mode.seed" not in patch_describe(graph, image="a.png", instruction="x", seed=3)["6"]["inputs"]
+    assert (
+        "sampling_mode.seed"
+        not in patch_describe(graph, image="a.png", instruction="x", seed=3)["6"]["inputs"]
+    )
 
 
 def test_a_workflow_without_a_text_node_or_a_picture_slot_is_refused_with_the_reason():
@@ -73,13 +85,20 @@ def test_describe_image_uploads_runs_and_returns_the_text(comfy_server):
 
 
 def test_describe_image_says_so_when_the_workflow_produced_no_text(comfy_server):
-    host = comfy_server(outputs={"9": {"images": [{"filename": "a.png", "subfolder": "", "type": "output"}]}})
+    host = comfy_server(
+        outputs={"9": {"images": [{"filename": "a.png", "subfolder": "", "type": "output"}]}}
+    )
     with pytest.raises(ComfyError, match="no text"):
         describe_image(ComfyClient(host, timeout=15), DESCRIBE, PNG_1x1, "fox.png", "x")
 
 
 def test_the_sample_describe_workflow_can_describe():
-    sample = Path(__file__).resolve().parents[3] / "samples" / "workflows" / "text_qwen3vl_4b_describe_image.json"
+    sample = (
+        Path(__file__).resolve().parents[3]
+        / "samples"
+        / "workflows"
+        / "text_qwen3vl_4b_describe_image.json"
+    )
     assert describe_workflow_ok(json.loads(sample.read_text(encoding="utf-8"))) is None
 
 

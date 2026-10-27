@@ -60,10 +60,14 @@ class Client:
         return getattr(self._last, "usage", None)
 
     def _took(self, usage) -> None:
-        self._last.usage = None if usage is None else {
-            "prompt_tokens": getattr(usage, "prompt_tokens", None) or 0,
-            "completion_tokens": getattr(usage, "completion_tokens", None) or 0,
-        }
+        self._last.usage = (
+            None
+            if usage is None
+            else {
+                "prompt_tokens": getattr(usage, "prompt_tokens", None) or 0,
+                "completion_tokens": getattr(usage, "completion_tokens", None) or 0,
+            }
+        )
 
     def _kwargs(self, messages: list[dict[str, str]]) -> dict:
         kwargs: dict = {

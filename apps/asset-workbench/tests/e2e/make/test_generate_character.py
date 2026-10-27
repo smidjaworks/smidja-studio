@@ -13,12 +13,17 @@ from e2e.conftest import choose_pipeline, eventually, open_stage, seed_prompts
 
 def make_character(workbench, description="a red fox girl, green scarf"):
     ids = [image["id"] for image in render(workbench, save=False)[:2]]
-    status, answer = post_json(workbench.base, "/catalog/characters/from-images",
-                               {"name": "Mira", "render_ids": ids, "description": description})
+    status, answer = post_json(
+        workbench.base,
+        "/catalog/characters/from-images",
+        {"name": "Mira", "render_ids": ids, "description": description},
+    )
     assert status == 200, answer
 
 
-def test_the_bar_is_absent_with_no_character_and_puts_the_description_before_every_prompt(workbench, page):
+def test_the_bar_is_absent_with_no_character_and_puts_the_description_before_every_prompt(
+    workbench, page
+):
     choose_pipeline(workbench)
     seed_prompts(workbench, 2)
     open_stage(page, workbench, "generate")
@@ -31,7 +36,9 @@ def test_the_bar_is_absent_with_no_character_and_puts_the_description_before_eve
 
     page.get_by_role("combobox", name="character", exact=True).click()
     page.get_by_role("option", name="Mira").click()
-    expect(bar.get_by_role("button", name="add description")).to_have_attribute("aria-pressed", "true")
+    expect(bar.get_by_role("button", name="add description")).to_have_attribute(
+        "aria-pressed", "true"
+    )
     expect(bar.get_by_role("button", name="reference 1")).to_have_attribute("aria-pressed", "true")
     # an image pipeline starts from no picture: the bar says only the description is used
     expect(bar).to_contain_text("only the description is used")
@@ -41,4 +48,6 @@ def test_the_bar_is_absent_with_no_character_and_puts_the_description_before_eve
     eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) > before)
     made = get_json(workbench.base, "/generate/images.json")["images"][before:]
     assert made
-    assert all(i["prompt"].startswith("a red fox girl, green scarf, ") for i in made), [i["prompt"] for i in made]
+    assert all(i["prompt"].startswith("a red fox girl, green scarf, ") for i in made), [
+        i["prompt"] for i in made
+    ]

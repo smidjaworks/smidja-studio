@@ -81,13 +81,37 @@ BUILTIN_PRESETS = (
 
 # Labels that say how a thing is drawn belong with the rules every prompt follows;
 # everything else describes the subject and goes to the anchor.
-RULE_LABELS = frozenset({
-    "style", "art style", "palette", "colors", "colours", "color", "colour", "lighting", "light",
-    "line work", "linework", "lines", "shading", "rendering", "medium", "camera", "angle",
-    "perspective", "composition", "background", "resolution", "tile size", "mood",
-})
+RULE_LABELS = frozenset(
+    {
+        "style",
+        "art style",
+        "palette",
+        "colors",
+        "colours",
+        "color",
+        "colour",
+        "lighting",
+        "light",
+        "line work",
+        "linework",
+        "lines",
+        "shading",
+        "rendering",
+        "medium",
+        "camera",
+        "angle",
+        "perspective",
+        "composition",
+        "background",
+        "resolution",
+        "tile size",
+        "mood",
+    }
+)
 
-_LINE = re.compile(r"^\s*(?:[-*•]+\s*|\d+[.)]\s*|#+\s*)?\**\s*([A-Za-z][A-Za-z0-9 /&'_-]{0,40}?)\s*\**\s*:\s*\**\s*(\S.*)$")
+_LINE = re.compile(
+    r"^\s*(?:[-*•]+\s*|\d+[.)]\s*|#+\s*)?\**\s*([A-Za-z][A-Za-z0-9 /&'_-]{0,40}?)\s*\**\s*:\s*\**\s*(\S.*)$"
+)
 
 
 def parse_characteristics(text: str) -> dict:
@@ -115,8 +139,10 @@ def parse_characteristics(text: str) -> dict:
         item["target"] = "rules" if item["label"] in RULE_LABELS else "anchor"
     if not items:
         whole = " ".join(text.split())
-        return {"items": [{"label": "description", "text": whole, "target": "anchor"}] if whole else [],
-                "prose": bool(whole)}
+        return {
+            "items": [{"label": "description", "text": whole, "target": "anchor"}] if whole else [],
+            "prose": bool(whole),
+        }
     return {"items": items, "prose": False}
 
 
@@ -126,9 +152,15 @@ def build_instruction(text: str, shape: str) -> str:
     if not text:
         raise Invalid("describe.no_question", "write what the model should look for")
     if len(text) > MAX_INSTRUCTION:
-        raise Invalid("describe.question_too_long", "the question is longer than {max} characters", max=MAX_INSTRUCTION)
+        raise Invalid(
+            "describe.question_too_long",
+            "the question is longer than {max} characters",
+            max=MAX_INSTRUCTION,
+        )
     if shape not in SHAPES:
-        raise Invalid("describe.shape_unknown", "shape must be one of {allowed}", allowed=", ".join(SHAPES))
+        raise Invalid(
+            "describe.shape_unknown", "shape must be one of {allowed}", allowed=", ".join(SHAPES)
+        )
     return f"{text}\n\n{LABELLED_SUFFIX}" if shape == "labelled" else text
 
 
@@ -143,20 +175,32 @@ class DescribeService:
     def presets(self) -> list[dict]:
         """Built-ins first (with the user's edit of one applied), then the user's own."""
         stored = [
-            e for e in self._file.read()
-            if isinstance(e, dict) and isinstance(e.get("id"), str)
-            and isinstance(e.get("name"), str) and isinstance(e.get("text"), str)
+            e
+            for e in self._file.read()
+            if isinstance(e, dict)
+            and isinstance(e.get("id"), str)
+            and isinstance(e.get("name"), str)
+            and isinstance(e.get("text"), str)
         ]
         by_id = {e["id"]: e for e in stored}
         builtin_ids = {b["id"] for b in BUILTIN_PRESETS}
         listed = [
-            {**b, "builtin": True, "edited": b["id"] in by_id,
-             **({"name": by_id[b["id"]]["name"], "text": by_id[b["id"]]["text"]} if b["id"] in by_id else {})}
+            {
+                **b,
+                "builtin": True,
+                "edited": b["id"] in by_id,
+                **(
+                    {"name": by_id[b["id"]]["name"], "text": by_id[b["id"]]["text"]}
+                    if b["id"] in by_id
+                    else {}
+                ),
+            }
             for b in BUILTIN_PRESETS
         ]
         listed += [
             {"id": e["id"], "name": e["name"], "text": e["text"], "builtin": False, "edited": False}
-            for e in stored if e["id"] not in builtin_ids
+            for e in stored
+            if e["id"] not in builtin_ids
         ]
         return listed
 
@@ -166,7 +210,11 @@ class DescribeService:
         if not name:
             raise Invalid("describe.preset_no_name", "give the preset a name")
         if len(name) > MAX_NAME:
-            raise Invalid("describe.preset_name_too_long", "a preset name is at most {max} characters", max=MAX_NAME)
+            raise Invalid(
+                "describe.preset_name_too_long",
+                "a preset name is at most {max} characters",
+                max=MAX_NAME,
+            )
         build_instruction(text, "free")  # the same checks as a run
         with self._lock:
             current = self._file.read()
@@ -208,12 +256,27 @@ class DescribeService:
         from comfy_batch import describe_image
 
         if detail not in DETAIL_TOKENS:
-            raise Invalid("describe.detail_unknown", "detail must be one of {allowed}", allowed=", ".join(DETAIL_TOKENS))
+            raise Invalid(
+                "describe.detail_unknown",
+                "detail must be one of {allowed}",
+                allowed=", ".join(DETAIL_TOKENS),
+            )
         if not 0 <= temperature <= 2:
-            raise Invalid("describe.temperature_range", "temperature must be between {low} and {high}", low=0, high=2)
+            raise Invalid(
+                "describe.temperature_range",
+                "temperature must be between {low} and {high}",
+                low=0,
+                high=2,
+            )
         instruction = build_instruction(question, shape)
         raw = describe_image(
-            client, graph, data, filename, instruction,
-            temperature=temperature, max_length=DETAIL_TOKENS[detail], on_node=on_node,
+            client,
+            graph,
+            data,
+            filename,
+            instruction,
+            temperature=temperature,
+            max_length=DETAIL_TOKENS[detail],
+            on_node=on_node,
         )
         return {"raw": raw, "instruction": instruction, **parse_characteristics(raw)}

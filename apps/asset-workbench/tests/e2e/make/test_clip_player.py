@@ -16,7 +16,9 @@ from e2e.conftest import open_stage, seed_prompts
 @pytest.fixture
 def fox_clip(workbench, monkeypatch):
     """Renders that are the fox-girl clip: 124 frames at 24 fps."""
-    monkeypatch.setattr(MediaComfyClient, "_bytes", {"video": (SAMPLES / "fox-girl.mp4").read_bytes()})
+    monkeypatch.setattr(
+        MediaComfyClient, "_bytes", {"video": (SAMPLES / "fox-girl.mp4").read_bytes()}
+    )
     workbench.fakes.comfy = MediaComfyClient
     seed_prompts(workbench, 2)
     post_json(workbench.base, "/generate/queue", {"workflow": "flux.json", "images_per_prompt": 1})
@@ -24,7 +26,9 @@ def fox_clip(workbench, monkeypatch):
 
 def _open(page, workbench):
     open_stage(page, workbench, "gallery")
-    page.locator(".gallery-tile").first.get_by_role("button", name="enlarge and show details").click()
+    page.locator(".gallery-tile").first.get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
     player = page.get_by_role("region", name="clip player")
     expect(player).to_contain_text("frame 1 / 124")
     return player

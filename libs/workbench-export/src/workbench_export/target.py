@@ -73,9 +73,21 @@ class GameFolder:
                 state = "new"
             else:
                 there = _hash(target.read_bytes())
-                state = ("unchanged" if compare and there == _hash(data_of(content))
-                         else "update" if ledger.get(rel) == there else "changed")
-            rows.append({"path": rel, "size": size_of(content) if compare else None, "state": state, "recorded": rel in ledger})
+                state = (
+                    "unchanged"
+                    if compare and there == _hash(data_of(content))
+                    else "update"
+                    if ledger.get(rel) == there
+                    else "changed"
+                )
+            rows.append(
+                {
+                    "path": rel,
+                    "size": size_of(content) if compare else None,
+                    "state": state,
+                    "recorded": rel in ledger,
+                }
+            )
         counts = {s: sum(1 for r in rows if r["state"] == s) for s in STATES}
         return {"folder": str(self.root), "rows": rows, "counts": counts, "held": held}
 

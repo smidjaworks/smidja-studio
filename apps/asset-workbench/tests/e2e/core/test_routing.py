@@ -9,7 +9,9 @@ from playwright.sync_api import expect
 from e2e.conftest import open_stage
 
 
-def test_changing_the_step_writes_it_into_the_address_a_reload_keeps_it_and_back_returns_to_the_previous_step(workbench, page):
+def test_changing_the_step_writes_it_into_the_address_a_reload_keeps_it_and_back_returns_to_the_previous_step(
+    workbench, page
+):
     open_stage(page, workbench, "gallery")
     page.wait_for_url(re.compile(r"#/projects/generate/gallery$"))
 
@@ -17,13 +19,17 @@ def test_changing_the_step_writes_it_into_the_address_a_reload_keeps_it_and_back
     page.wait_for_url(re.compile(r"#/projects/generate/prompts$"))
     page.reload()
 
-    expect(page.get_by_role("navigation", name="stages").get_by_role("button", name="prompts")).to_have_attribute("aria-current", "step")
+    expect(
+        page.get_by_role("navigation", name="stages").get_by_role("button", name="prompts")
+    ).to_have_attribute("aria-current", "step")
 
     # Back returns to the previous step.
     page.go_back()
 
     page.wait_for_url(re.compile(r"#/projects/generate/gallery$"))
-    expect(page.get_by_role("navigation", name="stages").get_by_role("button", name="gallery")).to_have_attribute("aria-current", "step")
+    expect(
+        page.get_by_role("navigation", name="stages").get_by_role("button", name="gallery")
+    ).to_have_attribute("aria-current", "step")
 
 
 def test_the_catalog_and_the_library_survive_a_reload(workbench, page):

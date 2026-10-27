@@ -27,7 +27,12 @@ def clean_tags(tags, *, strict: bool = True) -> list[str]:
             continue
         if len(text) > MAX_TAG_LENGTH:
             if strict:
-                raise Invalid("tag.too_long", "a tag can be at most {max} characters: {tag!r}", max=MAX_TAG_LENGTH, tag=text[:30])
+                raise Invalid(
+                    "tag.too_long",
+                    "a tag can be at most {max} characters: {tag!r}",
+                    max=MAX_TAG_LENGTH,
+                    tag=text[:30],
+                )
             text = text[:MAX_TAG_LENGTH].rstrip()
             if text in seen:
                 continue
@@ -41,7 +46,10 @@ def clean_tags(tags, *, strict: bool = True) -> list[str]:
 
 def marks_of(item: dict) -> dict:
     """An item's marks, with the defaults for one saved before marks existed."""
-    return {"starred": bool(item.get("starred", False)), "tags": clean_tags(item.get("tags"), strict=False)}
+    return {
+        "starred": bool(item.get("starred", False)),
+        "tags": clean_tags(item.get("tags"), strict=False),
+    }
 
 
 def apply_marks(

@@ -61,7 +61,9 @@ def _dir_setting(value, name: str) -> str | None:
         return None
     path = Path(value)
     if path.exists() and not path.is_dir():
-        raise Invalid("settings.not_a_folder", "{key} is not a directory: {path}", key=name, path=value)
+        raise Invalid(
+            "settings.not_a_folder", "{key} is not a directory: {path}", key=name, path=value
+        )
     return str(path.resolve())
 
 
@@ -73,12 +75,16 @@ def _validated(key: str, value) -> object:
             raise Invalid("settings.url_empty", "{key} must be a non-empty URL", key=key)
         parts = urlsplit(value.strip())
         if parts.scheme not in ("http", "https") or not parts.netloc:
-            raise Invalid("settings.url_scheme", "{key} must be an http:// or https:// URL", key=key)
+            raise Invalid(
+                "settings.url_scheme", "{key} must be an http:// or https:// URL", key=key
+            )
         return value.strip()
     if key == "llm_provider":
         if not providers.is_known(value):
             known = ", ".join(providers.PROVIDERS)
-            raise Invalid("settings.provider_unknown", "llm_provider must be one of {allowed}", allowed=known)
+            raise Invalid(
+                "settings.provider_unknown", "llm_provider must be one of {allowed}", allowed=known
+            )
         return value
     if key == "describe_workflow":
         if value is None or value == "":
@@ -92,7 +98,11 @@ def _validated(key: str, value) -> object:
         return value
     if key == "target_model":
         if value not in TARGET_MODELS:
-            raise Invalid("settings.target_unknown", "target_model must be one of {allowed}", allowed=", ".join(sorted(TARGET_MODELS)))
+            raise Invalid(
+                "settings.target_unknown",
+                "target_model must be one of {allowed}",
+                allowed=", ".join(sorted(TARGET_MODELS)),
+            )
         return value
     if key in ("open_browser", "show_log"):
         if not isinstance(value, bool):

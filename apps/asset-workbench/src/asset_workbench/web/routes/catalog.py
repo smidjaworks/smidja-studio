@@ -78,7 +78,11 @@ def catalog(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
-    return {**service.snapshot(link_check(registry, gallery)), "exists": service.exists(), "summary": service.summary()}
+    return {
+        **service.snapshot(link_check(registry, gallery)),
+        "exists": service.exists(),
+        "summary": service.summary(),
+    }
 
 
 @router.get("/catalog/framesets.json")
@@ -86,7 +90,8 @@ def framesets(registry: Registry = Depends(get_registry)) -> dict:
     """Every project's frame sets, for the link picker: a link can point at any of them."""
     return {
         "projects": [
-            {"id": p["id"], "label": p["label"], "path": p["path"], "sets": sets_of(p)} for p in registry.known()
+            {"id": p["id"], "label": p["label"], "path": p["path"], "sets": sets_of(p)}
+            for p in registry.known()
         ]
     }
 
@@ -107,7 +112,9 @@ def frameset_thumb(
         raise KeyError(name)
     try:
         files = frameset.image_files(Path(held["path"]))
-    except OSError:  # the set is listed but its folder has gone: the same 404 as a set that is not there
+    except (
+        OSError
+    ):  # the set is listed but its folder has gone: the same 404 as a set that is not there
         raise KeyError(name) from None
     if not files:
         raise KeyError(name)
@@ -117,14 +124,18 @@ def frameset_thumb(
 
 @router.get("/catalog/characters/{character_id}/sizes.json")
 def sizes_of_character(
-    character_id: str, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry)
+    character_id: str,
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
 ) -> dict:
     """How tall the character stands in each frame set its animations link to, measured."""
     return character_sizes(service.snapshot(), character_id, registry)
 
 
 @router.get("/catalog/standing.json")
-def standing(service: CatalogService = Depends(get_catalog), studio: Studio = Depends(get_studio)) -> dict:
+def standing(
+    service: CatalogService = Depends(get_catalog), studio: Studio = Depends(get_studio)
+) -> dict:
     """The catalog character the open frame set belongs to and the height it stands at, for the
     pages that compare a set's frames with it."""
     return standing_for(service.snapshot(), str(studio.folder), studio.active_set)
@@ -195,22 +206,38 @@ def _atlas_of(gallery: GalleryService):
 
 @router.post("/catalog/export/game/plan")
 def game_export_plan(
-    body: GameExportBody, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry),
+    body: GameExportBody,
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """The sheets an export would write, one row each, and the assets.json it would keep. Writes nothing."""
-    return game_export.plan(service.snapshot(), registry, body.model_dump(exclude={"only"}), body.only, atlas_of=_atlas_of(gallery))
+    return game_export.plan(
+        service.snapshot(),
+        registry,
+        body.model_dump(exclude={"only"}),
+        body.only,
+        atlas_of=_atlas_of(gallery),
+    )
 
 
 @router.post("/catalog/export/game")
 def game_export_write(
-    body: GameExportBody, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry),
+    body: GameExportBody,
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """Pack the ticked sheets into the game's folder, each with its atlas (and the engine's file), and
     keep an assets.json of them. A file changed in the game stops the write unless conflicts says
     keep or replace."""
-    return game_export.export(service.snapshot(), registry, body.model_dump(exclude={"only"}), body.only, atlas_of=_atlas_of(gallery))
+    return game_export.export(
+        service.snapshot(),
+        registry,
+        body.model_dump(exclude={"only"}),
+        body.only,
+        atlas_of=_atlas_of(gallery),
+    )
 
 
 @router.get("/catalog/dump")
@@ -222,13 +249,17 @@ def dump(service: CatalogService = Depends(get_catalog)) -> dict:
 
 
 @router.post("/catalog/restore")
-def restore(body: DumpBody, request: Request, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def restore(
+    body: DumpBody, request: Request, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     service.restore(body.model_dump(), overwrite=request.headers.get("x-overwrite") == "1")
     return {"restored": True}
 
 
 @router.post("/catalog/anim-types/save")
-def save_anim_type(body: AnimTypeBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def save_anim_type(
+    body: AnimTypeBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     return service.save_anim_type(_sent(body))
 
 
@@ -239,13 +270,17 @@ def remove_anim_type(body: IdBody, service: CatalogService = Depends(get_catalog
 
 
 @router.post("/catalog/anim-types/reorder")
-def reorder_anim_types(body: IdsBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def reorder_anim_types(
+    body: IdsBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     service.reorder_anim_types(body.ids)
     return {"ids": body.ids}
 
 
 @router.post("/catalog/templates/save")
-def save_template(body: TemplateBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def save_template(
+    body: TemplateBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     return service.save_template(_sent(body))
 
 
@@ -256,7 +291,9 @@ def remove_template(body: IdBody, service: CatalogService = Depends(get_catalog_
 
 
 @router.post("/catalog/characters/save")
-def save_character(body: CharacterBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def save_character(
+    body: CharacterBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     return service.save_character(_sent(body))
 
 
@@ -271,14 +308,25 @@ def character_from_images(
     """Make a character out of generated images: the library keeps them, the catalog links them."""
     if not body.render_ids and not body.library_ids and not body.board_pictures:
         raise Invalid("character.no_images", "pick at least one image")
-    if not 0 <= body.portrait < len(body.render_ids) + len(body.library_ids) + len(body.board_pictures):
+    if (
+        not 0
+        <= body.portrait
+        < len(body.render_ids) + len(body.library_ids) + len(body.board_pictures)
+    ):
         raise Invalid("character.portrait_not_chosen", "the portrait is one of the images")
     for library_id in body.library_ids:
         if gallery.entry(library_id) is None:
-            raise Missing("library.image_missing", "no such image in the library: {id}", id=library_id)
-    board_files = [studio.boards.picture_file(name) for name in body.board_pictures]  # KeyError: gone
-    ids = ([entry["id"] for entry in flow.library_entries(studio, body.render_ids)] + body.library_ids
-           + [entry["id"] for entry in flow.library_files(studio, board_files)])
+            raise Missing(
+                "library.image_missing", "no such image in the library: {id}", id=library_id
+            )
+    board_files = [
+        studio.boards.picture_file(name) for name in body.board_pictures
+    ]  # KeyError: gone
+    ids = (
+        [entry["id"] for entry in flow.library_entries(studio, body.render_ids)]
+        + body.library_ids
+        + [entry["id"] for entry in flow.library_files(studio, board_files)]
+    )
     data = {
         "name": body.name,
         "portrait": {"kind": "library", "ref": ids[body.portrait]},
@@ -300,19 +348,25 @@ def remove_character(body: IdBody, service: CatalogService = Depends(get_catalog
 
 
 @router.post("/catalog/apply-template")
-def apply_template(body: ApplyTemplateBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def apply_template(
+    body: ApplyTemplateBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     service.apply_template(body.character_id, body.template_id, body.clear_overrides)
     return {"character_id": body.character_id, "template_id": body.template_id}
 
 
 @router.post("/catalog/requirements/set")
-def set_requirement(body: RequirementBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def set_requirement(
+    body: RequirementBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     service.set_requirement(body.character_id, body.anim_type_id, body.mode)
     return {"character_id": body.character_id, "anim_type_id": body.anim_type_id, "mode": body.mode}
 
 
 @router.post("/catalog/animations/save")
-def save_animation(body: AnimationBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def save_animation(
+    body: AnimationBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     data = _sent(body)
     directions = data.pop("directions", None)
     if directions:
@@ -337,7 +391,9 @@ def sheet_animations(entry_id: str, gallery: GalleryService = Depends(get_galler
 
 @router.post("/catalog/animations/assign")
 def assign_animation(
-    body: AssignBody, service: CatalogService = Depends(get_catalog_writer), gallery: GalleryService = Depends(get_gallery),
+    body: AssignBody,
+    service: CatalogService = Depends(get_catalog_writer),
+    gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """A library sheet and one of its animations (or an animation file) as an anim type's, for the
     directions named: the slots made if missing, the anim type required if it was not. 409 when a
@@ -368,7 +424,9 @@ def remove_area(body: IdBody, service: CatalogService = Depends(get_catalog_writ
 
 
 @router.post("/catalog/layer-presets/save")
-def save_layer_preset(body: LayerPresetBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def save_layer_preset(
+    body: LayerPresetBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     data = _sent(body)
     if body.layers is not None:
         data["layers"] = [layer.model_dump() for layer in body.layers]
@@ -376,13 +434,17 @@ def save_layer_preset(body: LayerPresetBody, service: CatalogService = Depends(g
 
 
 @router.post("/catalog/layer-presets/remove")
-def remove_layer_preset(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def remove_layer_preset(
+    body: IdBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     service.remove_layer_preset(body.id)
     return {"removed": body.id}
 
 
 @router.post("/catalog/layer-presets/apply")
-def apply_layer_preset(body: ApplyPresetBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def apply_layer_preset(
+    body: ApplyPresetBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     return {"backgrounds": service.apply_layer_preset(body.area_id, body.preset_id)}
 
 
@@ -406,7 +468,9 @@ def apply_tag_rules(
 
 
 @router.post("/catalog/backgrounds/save")
-def save_background(body: BackgroundBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def save_background(
+    body: BackgroundBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     return service.save_background(_sent(body))
 
 
@@ -417,7 +481,9 @@ def remove_background(body: IdBody, service: CatalogService = Depends(get_catalo
 
 
 @router.post("/catalog/asset-types/save")
-def save_asset_type(body: AssetTypeBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+def save_asset_type(
+    body: AssetTypeBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
     return service.save_asset_type(_sent(body))
 
 

@@ -68,7 +68,9 @@ def tag(body: TagBody, library: PromptLibrary = Depends(get_prompt_library_write
 
 
 @router.post("/prompt-library/parent")
-def set_parent(body: ParentBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
+def set_parent(
+    body: ParentBody, library: PromptLibrary = Depends(get_prompt_library_writer)
+) -> dict:
     """Make a saved prompt a variation of another, or a root again with no ``parent_id``."""
     return library.set_parent(body.id, body.parent_id)
 
@@ -80,7 +82,9 @@ def edit(body: EditBody, library: PromptLibrary = Depends(get_prompt_library_wri
 
 
 @router.get("/prompt-library/versions")
-def versions(id: str = Query(..., max_length=8), library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+def versions(
+    id: str = Query(..., max_length=8), library: PromptLibrary = Depends(get_prompt_library)
+) -> dict:
     """The current text first, then the earlier ones, newest first."""
     return {"versions": library.versions(id)}
 
@@ -119,12 +123,16 @@ def searches(library: PromptLibrary = Depends(get_prompt_library)) -> dict:
 
 
 @router.post("/prompt-searches/save")
-def save_search(body: SearchBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
+def save_search(
+    body: SearchBody, library: PromptLibrary = Depends(get_prompt_library_writer)
+) -> dict:
     return library.save_search(body.name, body.query)
 
 
 @router.post("/prompt-searches/remove")
-def remove_search(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
+def remove_search(
+    body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)
+) -> dict:
     library.remove_search(body.id)
     return {"removed": body.id}
 
@@ -137,18 +145,25 @@ def remove(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_wri
 
 @router.get("/library-collections.json")
 def collections(
-    library: PromptLibrary = Depends(get_prompt_library), gallery: GalleryService = Depends(get_gallery)
+    library: PromptLibrary = Depends(get_prompt_library),
+    gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """Each collection with how many library entries its query matches now."""
-    return {"collections": [{**c, "count": gallery.count(c["query"])} for c in library.collections()]}
+    return {
+        "collections": [{**c, "count": gallery.count(c["query"])} for c in library.collections()]
+    }
 
 
 @router.post("/library-collections/save")
-def save_collection(body: SearchBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
+def save_collection(
+    body: SearchBody, library: PromptLibrary = Depends(get_prompt_library_writer)
+) -> dict:
     return library.save_collection(body.name, body.query)
 
 
 @router.post("/library-collections/remove")
-def remove_collection(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
+def remove_collection(
+    body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)
+) -> dict:
     library.remove_collection(body.id)
     return {"removed": body.id}

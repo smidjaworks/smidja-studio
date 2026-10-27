@@ -18,7 +18,9 @@ def test_the_game_place_sits_at_the_rail_s_foot_and_keeps_its_tab_in_the_address
     game.click()
 
     expect(page.get_by_role("tab", name="disk")).to_have_attribute("aria-selected", "true")
-    expect(page.get_by_role("table", name="disk use by source and frame set")).to_contain_text("deer-walk")
+    expect(page.get_by_role("table", name="disk use by source and frame set")).to_contain_text(
+        "deer-walk"
+    )
     expect(page.get_by_role("button", name="prune…")).to_be_visible()
 
     page.get_by_role("tab", name="footage sources").click()

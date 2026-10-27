@@ -51,7 +51,7 @@ def _same(a: str, b: str) -> bool:
 def _object(text: str) -> dict | None:
     """The JSON object in a reply, if there is one, allowing a code fence or a lead-in."""
     text = _FENCE.sub("", text.strip())
-    for candidate in (text, text[text.find("{"): text.rfind("}") + 1] if "{" in text else ""):
+    for candidate in (text, text[text.find("{") : text.rfind("}") + 1] if "{" in text else ""):
         if not candidate:
             continue
         try:
@@ -66,10 +66,23 @@ def _object(text: str) -> dict | None:
 def _check_lines(lines, name: str) -> None:
     """Each of ``lines`` is a ``{label, text}`` of sensible size, else a ValueError naming ``name``."""
     if not isinstance(lines, list) or len(lines) > MAX_LINES:
-        raise Invalid("refine.lines_too_many", "{field} must be a list of at most {max} lines", field=name, max=MAX_LINES)
+        raise Invalid(
+            "refine.lines_too_many",
+            "{field} must be a list of at most {max} lines",
+            field=name,
+            max=MAX_LINES,
+        )
     for line in lines:
-        if not (isinstance(line, dict) and isinstance(line.get("label"), str) and isinstance(line.get("text"), str)):
-            raise Invalid("refine.line_malformed", "every line of {field} needs a label and a text", field=name)
+        if not (
+            isinstance(line, dict)
+            and isinstance(line.get("label"), str)
+            and isinstance(line.get("text"), str)
+        ):
+            raise Invalid(
+                "refine.line_malformed",
+                "every line of {field} needs a label and a text",
+                field=name,
+            )
         if len(line["label"]) > 60 or len(line["text"]) > MAX_LINE_TEXT:
             raise Invalid("refine.line_too_long", "a line of {field} is too long", field=name)
 
@@ -83,13 +96,20 @@ def _seen_block(seen: list[list[dict]]) -> str:
 
 
 def build_messages(
-    *, target: str, prompt: str, seen: list[list[dict]], keep: list[str],
-    rules: str = "", reference: list[dict] | None = None,
+    *,
+    target: str,
+    prompt: str,
+    seen: list[list[dict]],
+    keep: list[str],
+    rules: str = "",
+    reference: list[dict] | None = None,
 ) -> list[dict[str, str]]:
     parts = [f"WANTED:\n{target.strip()}"]
     if reference:
-        parts.append("WANTED, as a picture the user chose, described by the vision model:\n"
-                     + "\n".join(f"{i['label']}: {i['text']}" for i in reference))
+        parts.append(
+            "WANTED, as a picture the user chose, described by the vision model:\n"
+            + "\n".join(f"{i['label']}: {i['text']}" for i in reference)
+        )
     parts.append(f"PROMPT USED:\n{prompt.strip()}")
     parts.append(f"WHAT THE VISION MODEL SAW IN THE RENDERS:\n{_seen_block(seen)}")
     if keep:
@@ -117,33 +137,62 @@ def improve(
     if not target.strip() and not reference:
         raise Invalid("refine.no_target", "say what you want, or choose a picture to match")
     if len(target) > MAX_TARGET:
-        raise Invalid("refine.target_too_long", "the target is longer than {max} characters", max=MAX_TARGET)
+        raise Invalid(
+            "refine.target_too_long", "the target is longer than {max} characters", max=MAX_TARGET
+        )
     if not prompt.strip():
         raise Invalid("refine.no_prompt", "there is no prompt to improve")
     if len(prompt) > MAX_PROMPT:
-        raise Invalid("prompt.too_long", "the prompt is longer than {max} characters", max=MAX_PROMPT)
+        raise Invalid(
+            "prompt.too_long", "the prompt is longer than {max} characters", max=MAX_PROMPT
+        )
     if not isinstance(seen, list) or len(seen) > MAX_SEEN:
-        raise Invalid("refine.seen_too_many", "seen must be a list of at most {max} described renders", max=MAX_SEEN)
+        raise Invalid(
+            "refine.seen_too_many",
+            "seen must be a list of at most {max} described renders",
+            max=MAX_SEEN,
+        )
     for group in seen:
         _check_lines(group, "seen")
     if not any(seen):
-        raise Invalid("refine.nothing_described", "the renders were described with nothing to compare; describe them again")
+        raise Invalid(
+            "refine.nothing_described",
+            "the renders were described with nothing to compare; describe them again",
+        )
     if reference is not None:
         _check_lines(reference, "reference")
     if len(keep or []) > MAX_KEEP or any(len(k) > MAX_KEEP_TEXT for k in keep or []):
-        raise Invalid("refine.keep_too_long", "keep takes at most {max} lines of {max_text} characters", max=MAX_KEEP, max_text=MAX_KEEP_TEXT)
+        raise Invalid(
+            "refine.keep_too_long",
+            "keep takes at most {max} lines of {max_text} characters",
+            max=MAX_KEEP,
+            max_text=MAX_KEEP_TEXT,
+        )
     if len(rules) > MAX_RULES:
-        raise Invalid("prompt.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES)
+        raise Invalid(
+            "prompt.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES
+        )
 
-    reply = completer.complete(build_messages(
-        target=target, prompt=prompt, seen=seen, keep=keep or [], rules=rules, reference=reference))
+    reply = completer.complete(
+        build_messages(
+            target=target,
+            prompt=prompt,
+            seen=seen,
+            keep=keep or [],
+            rules=rules,
+            reference=reference,
+        )
+    )
     loaded = _object(reply)
     note = ""
     if loaded and isinstance(loaded.get("prompt"), str) and loaded["prompt"].strip():
         proposed = " ".join(loaded["prompt"].split())
         reason = str(loaded.get("reason") or "").strip()
         lines = [
-            {"label": str(x["label"]), "verdict": "differs" if x.get("verdict") == "differs" else "matches"}
+            {
+                "label": str(x["label"]),
+                "verdict": "differs" if x.get("verdict") == "differs" else "matches",
+            }
             for x in loaded.get("lines") or []
             if isinstance(x, dict) and x.get("label")
         ]
@@ -153,8 +202,13 @@ def improve(
         reason, lines = "", []
         note = "the model did not answer in the requested format, so its whole reply is shown as the proposal"
         if not proposed:
-            raise Invalid("writer.empty_answer", "the writer's model answered with nothing; try again")
+            raise Invalid(
+                "writer.empty_answer", "the writer's model answered with nothing; try again"
+            )
     return {
-        "prompt": proposed, "reason": reason, "lines": lines,
-        "unchanged": _same(proposed, prompt), "note": note,
+        "prompt": proposed,
+        "reason": reason,
+        "lines": lines,
+        "unchanged": _same(proposed, prompt),
+        "note": note,
     }

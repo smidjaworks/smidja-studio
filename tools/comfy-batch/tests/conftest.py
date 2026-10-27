@@ -39,8 +39,11 @@ def _make_handler(outputs: dict, node_errors: dict | None, uploads: list):
                 # Echo the name the multipart part carried, as ComfyUI does.
                 name = re.search(rb'filename="([^"]+)"', raw).group(1).decode()
                 uploads.append({"name": name, "bytes": PNG_1x1 if PNG_1x1 in raw else raw})
-                self._send(200, json.dumps({"name": name, "subfolder": "", "type": "input"}).encode(),
-                           "application/json")
+                self._send(
+                    200,
+                    json.dumps({"name": name, "subfolder": "", "type": "input"}).encode(),
+                    "application/json",
+                )
                 return
             if node_errors:
                 self._send(

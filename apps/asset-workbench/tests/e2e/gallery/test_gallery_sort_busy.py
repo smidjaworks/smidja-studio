@@ -27,14 +27,18 @@ def test_a_render_with_scenery_to_its_edges_is_marked_and_can_be_shown_alone(wor
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(8)
     expect(page.locator(".busy-badge")).to_have_count(2)
-    expect(tiles.nth(2).locator(".busy-badge")).to_have_attribute("title", re.compile(r"^busy background: \d+% of the border"))
+    expect(tiles.nth(2).locator(".busy-badge")).to_have_attribute(
+        "title", re.compile(r"^busy background: \d+% of the border")
+    )
 
     chip = page.get_by_role("button", name=re.compile(r"^busy background"))
     expect(chip).to_contain_text("2")
     chip.click()
     expect(tiles).to_have_count(2)
     expect(chip).to_have_attribute("aria-pressed", "true")
-    page.get_by_role("group", name="filter by kept, pipeline and run").get_by_role("button", name="clear").click()
+    page.get_by_role("group", name="filter by kept, pipeline and run").get_by_role(
+        "button", name="clear"
+    ).click()
     expect(tiles).to_have_count(8)
 
 

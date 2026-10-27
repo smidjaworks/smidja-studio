@@ -20,9 +20,14 @@ class Recording(FakeCompleter):
 
 
 def test_the_writer_is_given_the_h3_contract_the_still_s_prompt_what_moves_and_the_rules():
-    system, user = build_messages(still_prompt="a fox girl in a red cloak", note="she turns", rules="under 60 words")
+    system, user = build_messages(
+        still_prompt="a fox girl in a red cloak", note="she turns", rules="under 60 words"
+    )
 
-    assert "MiniMax H3" in system["content"] and "integrated_multimodal_description" in system["content"]
+    assert (
+        "MiniMax H3" in system["content"]
+        and "integrated_multimodal_description" in system["content"]
+    )
     assert "a fox girl in a red cloak" in user["content"]
     assert "she turns" in user["content"] and "under 60 words" in user["content"]
     assert "exactly 1 variation" in user["content"]

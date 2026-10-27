@@ -84,9 +84,7 @@ def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
         type=Path,
         help="output directory (default: picked/<folder name>/)",
     )
-    parser.add_argument(
-        "-r", "--recursive", action="store_true", help="also pick from subfolders"
-    )
+    parser.add_argument("-r", "--recursive", action="store_true", help="also pick from subfolders")
     parser.add_argument(
         "--sort",
         choices=SORTS,
@@ -97,9 +95,7 @@ def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
 
 def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
     """The stages of the pipeline, in the order frames pass through them."""
-    parser.add_argument(
-        "--every", type=int, metavar="N", help="consider only every Nth frame"
-    )
+    parser.add_argument("--every", type=int, metavar="N", help="consider only every Nth frame")
     parser.add_argument(
         "--unique",
         action="store_true",
@@ -119,9 +115,7 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
         default="last",
         help="what each frame is measured against (default: last)",
     )
-    parser.add_argument(
-        "--scenes", action="store_true", help="end a run on a scene cut"
-    )
+    parser.add_argument("--scenes", action="store_true", help="end a run on a scene cut")
     parser.add_argument(
         "--scene-threshold",
         type=float,
@@ -161,9 +155,7 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="write into the output directory even if it is not empty",
     )
-    parser.add_argument(
-        "-q", "--quiet", action="store_true", help="suppress progress output"
-    )
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
 
 
 def _make_progress(quiet: bool):
@@ -233,9 +225,7 @@ def _prepare(args: argparse.Namespace) -> tuple[bool, bool, int, float]:
     scenes = args.scenes or args.scene_threshold is not None
     threshold = DEFAULT_THRESHOLD if args.threshold is None else args.threshold
     scene_threshold = (
-        DEFAULT_SCENE_THRESHOLD
-        if args.scene_threshold is None
-        else args.scene_threshold
+        DEFAULT_SCENE_THRESHOLD if args.scene_threshold is None else args.scene_threshold
     )
 
     _require_directory(args.input)
@@ -260,14 +250,10 @@ def _require_directory(path: Path, what: str = "directory") -> None:
 
 def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(
-            f"{output} is not empty; pass --force to write into it anyway"
-        )
+        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
 
 
-def _summarize(
-    manifest: dict, output: Path, *, dry_run: bool, knob: str | None
-) -> None:
+def _summarize(manifest: dict, output: Path, *, dry_run: bool, knob: str | None) -> None:
     picked = manifest["frames_picked"]
     found = manifest["source"]["frames_found"]
     of_total = f" of {found}" if found else ""
@@ -297,8 +283,7 @@ def _advise(manifest: dict, knob: str | None) -> None:
         )
     elif picked / scanned > BUSY_RATIO:
         print(
-            f"note: almost nothing was grouped away; "
-            f"raise {knob} to collapse more of it",
+            f"note: almost nothing was grouped away; raise {knob} to collapse more of it",
             file=sys.stderr,
         )
 

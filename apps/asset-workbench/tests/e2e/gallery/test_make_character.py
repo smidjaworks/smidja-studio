@@ -42,7 +42,9 @@ def test_a_tile_makes_a_character_from_its_item_menu_and_the_catalog_opens_on_it
     page.get_by_role("menuitem", name="make character…").click()
     dialog = page.get_by_role("dialog", name="make character")
     expect(dialog).to_contain_text("make a character from 1 image")
-    expect(dialog.get_by_role("button", name="make character", exact=True)).to_be_disabled()  # it needs a name
+    expect(
+        dialog.get_by_role("button", name="make character", exact=True)
+    ).to_be_disabled()  # it needs a name
     _make(page, "Mira")
 
     expect(page.get_by_text("made Mira")).to_be_visible()
@@ -54,7 +56,9 @@ def test_a_tile_makes_a_character_from_its_item_menu_and_the_catalog_opens_on_it
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 1
 
 
-def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_be_changed(workbench, page):
+def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_be_changed(
+    workbench, page
+):
     _gallery(workbench, page)
     _select(page, [0, 2, 5])
 
@@ -77,12 +81,16 @@ def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_b
 
 def test_the_viewer_offers_it_in_its_item_menu(workbench, page):
     _gallery(workbench, page)
-    page.locator(".gallery-tile").first.get_by_role("button", name="enlarge and show details").click()
+    page.locator(".gallery-tile").first.get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
 
     page.locator(".lbx-head .item-menu button").click()
     page.get_by_role("menuitem", name="make character…").click()
 
-    expect(page.get_by_role("dialog", name="make character")).to_contain_text("make a character from 1 image")
+    expect(page.get_by_role("dialog", name="make character")).to_contain_text(
+        "make a character from 1 image"
+    )
 
 
 def test_a_reference_can_be_removed_from_the_catalog_and_the_library_copy_stays(workbench, page):

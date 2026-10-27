@@ -102,8 +102,6 @@ def detect_grid(rgba: np.ndarray, *, max_cell: int = MAX_CELL) -> Grid | None:
     return Grid(cell, _phase_of(across, cell), _phase_of(down, cell))
 
 
-
-
 def _cell_index(length: int, origin: int, cell: int) -> np.ndarray:
     """Which cell each pixel along one axis falls in, counting a leading partial cell."""
     index = (np.arange(length) - origin) // cell
@@ -144,7 +142,10 @@ def to_cells(rgba: np.ndarray, grid: Grid) -> np.ndarray:
     winner[group_cell[order][last]] = order[last]
 
     sums = np.stack(
-        [np.bincount(group_of, weights=pixels[:, c] * weight, minlength=groups.size) for c in range(4)],
+        [
+            np.bincount(group_of, weights=pixels[:, c] * weight, minlength=groups.size)
+            for c in range(4)
+        ],
         axis=1,
     )
     mean = sums[winner] / count[winner][:, None]

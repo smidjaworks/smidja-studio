@@ -53,14 +53,16 @@ def project_sets(folder: str | Path, frames: str | Path | None = None) -> list[d
     every project's sets this way, since it is shared by all of them."""
     built = frameset.list_sets(Path(folder))
     external = Path(frames) if frames else None
-    if external is not None and external.is_dir() and external.name not in {s["name"] for s in built}:
+    if (
+        external is not None
+        and external.is_dir()
+        and external.name not in {s["name"] for s in built}
+    ):
         built.append(
             {
                 "name": external.name,
                 "path": str(external),
-                "count": sum(
-                    1 for f in external.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES
-                ),
+                "count": sum(1 for f in external.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES),
                 "created": None,
                 "updated": None,
                 "from": None,
@@ -160,7 +162,15 @@ class Studio:
         found = sources.load(self.folder)
         external = self._external()
         if external is not None and not any(sources.same_path(s["path"], external) for s in found):
-            found.insert(0, {"id": "", "label": external.name, "path": str(external), "output_root": str(self.output_root)})
+            found.insert(
+                0,
+                {
+                    "id": "",
+                    "label": external.name,
+                    "path": str(external),
+                    "output_root": str(self.output_root),
+                },
+            )
         return found
 
     def sets(self) -> list[dict]:
@@ -173,19 +183,33 @@ class Studio:
             if folder.name in names or not folder.is_dir():
                 continue
             names.add(folder.name)
-            built.append({
-                "name": folder.name, "path": str(folder),
-                "count": sum(1 for f in folder.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES),
-                "created": None, "updated": None, "from": None, "external": True,
-                "source": source["label"], "source_id": source["id"],
-            })
+            built.append(
+                {
+                    "name": folder.name,
+                    "path": str(folder),
+                    "count": sum(1 for f in folder.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES),
+                    "created": None,
+                    "updated": None,
+                    "from": None,
+                    "external": True,
+                    "source": source["label"],
+                    "source_id": source["id"],
+                }
+            )
         return built
 
     def _footage(self, name: str) -> dict | None:
         """The footage folder that is the set ``name``, unless a set built here has that name."""
         if (frameset.frames_root(self.folder) / name / frameset.MANIFEST).is_file():
             return None
-        return next((s for s in self.sources() if Path(s["path"]).name == name and Path(s["path"]).is_dir()), None)
+        return next(
+            (
+                s
+                for s in self.sources()
+                if Path(s["path"]).name == name and Path(s["path"]).is_dir()
+            ),
+            None,
+        )
 
     def output_root_of(self, name: str | None) -> Path:
         """Where the build half writes for the set ``name``: its footage folder's output root, else the game's."""
@@ -209,7 +233,9 @@ class Studio:
         if not have:
             return []
         kept = self.review.kept
-        return [i["id"] for i in self.generate.snapshot() if i["id"] in kept and i["id"] not in have]
+        return [
+            i["id"] for i in self.generate.snapshot() if i["id"] in kept and i["id"] not in have
+        ]
 
     def _external(self) -> Path | None:
         return self.frames if self.frames is not None and self.frames.is_dir() else None
@@ -225,7 +251,12 @@ class Studio:
         return frameset.set_path(self.folder, name)
 
     def build(
-        self, render_ids: list[str], name: str, *, order: str = "given", mode: str = "new",
+        self,
+        render_ids: list[str],
+        name: str,
+        *,
+        order: str = "given",
+        mode: str = "new",
         from_set: str | None = None,
     ) -> dict:
         """Copy the chosen renders into a frame set and open it.
@@ -237,19 +268,32 @@ class Studio:
         source (the set bar's "↩ from").
         """
         renders = [
-            self.generate.picture(render_id, "a frame set is made of pictures; choose a clip on its own "
-                                             "with build sprites to extract its frames")
+            self.generate.picture(
+                render_id,
+                "a frame set is made of pictures; choose a clip on its own "
+                "with build sprites to extract its frames",
+            )
             for render_id in render_ids
         ]
         source = {"kind": "edit", "set": from_set} if from_set else None
-        built = frameset.build_set(self.folder, renders, name, order=order, mode=mode, source=source)
+        built = frameset.build_set(
+            self.folder, renders, name, order=order, mode=mode, source=source
+        )
         counts: dict[str, int] = {}
         for render in renders:
             counts[render["id"]] = counts.get(render["id"], 0) + 1
-        self._link_set(built, [
-            {**self.generate.history_node(render), "role": "frames of", "count": counts[render["id"]]}
-            for render in {r["id"]: r for r in renders}.values()
-        ], op="build")
+        self._link_set(
+            built,
+            [
+                {
+                    **self.generate.history_node(render),
+                    "role": "frames of",
+                    "count": counts[render["id"]],
+                }
+                for render in {r["id"]: r for r in renders}.values()
+            ],
+            op="build",
+        )
         self._reset_set(built["name"], mode)
         self.active_set = built["name"]
         self.events.record(Built(set=built["name"], count=len(built["frames"]), mode=mode))
@@ -298,10 +342,13 @@ class Studio:
 
         name = frameset.clean_name(name)
         if mode == "new" and frameset.set_path(self.folder, name).exists():
-            raise Exists("frameset.exists", "a set called {name} already exists in this project", name=name)
+            raise Exists(
+                "frameset.exists", "a set called {name} already exists in this project", name=name
+            )
         scratch = frameset.frames_root(self.folder) / (name + ".extracting")
         shutil.rmtree(scratch, ignore_errors=True)
         try:
+
             def heard(_decoded: int, kept: int) -> None:
                 if should_stop is not None and should_stop():
                     raise Stopped()
@@ -310,8 +357,13 @@ class Studio:
 
             try:
                 extract_frames(
-                    path, str(scratch), force=True, start=start, end=end,
-                    max_frames=max_frames, on_progress=heard,
+                    path,
+                    str(scratch),
+                    force=True,
+                    start=start,
+                    end=end,
+                    max_frames=max_frames,
+                    on_progress=heard,
                 )
             except ValueError:
                 # The decoder reports any failure, ours included, as a ValueError.
@@ -337,8 +389,18 @@ class Studio:
             except KeyError:
                 clip = None
             if clip is not None:
-                self._link_set(built, [{**self.generate.history_node(clip), "role": "frames of",
-                                        "count": len(files)}], op="extract", detail=_span(start, end))
+                self._link_set(
+                    built,
+                    [
+                        {
+                            **self.generate.history_node(clip),
+                            "role": "frames of",
+                            "count": len(files),
+                        }
+                    ],
+                    op="extract",
+                    detail=_span(start, end),
+                )
         return self._opened(built, mode, "video")
 
     def import_render(self, render_id: str, name: str, **decode) -> dict:
@@ -357,13 +419,19 @@ class Studio:
             frames = frameset.folder_frames(folder)
         return [folder / frame["file"] for frame in frames]
 
-    def mirror(self, name: str, *, flip: str = "horizontal", mode: str = "new", source: str | None = None) -> dict:
+    def mirror(
+        self, name: str, *, flip: str = "horizontal", mode: str = "new", source: str | None = None
+    ) -> dict:
         """A flipped copy of a set (the open one by default), opened."""
         source = source or self.active_set
         if source is None:
             raise Invalid("frameset.none_to_mirror", "open a frame set to mirror first")
-        built = frameset.mirror_set(self.folder, source, name, flip=flip, mode=mode, folder=self._folder_of(source))
-        self._link_set(built, [{**self.set_node(source), "role": "mirrored from"}], op="mirror", detail=flip)
+        built = frameset.mirror_set(
+            self.folder, source, name, flip=flip, mode=mode, folder=self._folder_of(source)
+        )
+        self._link_set(
+            built, [{**self.set_node(source), "role": "mirrored from"}], op="mirror", detail=flip
+        )
         return self._opened(built, mode, "mirror")
 
     def derive(
@@ -393,7 +461,9 @@ class Studio:
         bench.require_revision("edit", revision)
         stage = bench.edit
         if not stage.paths:
-            raise Invalid("frameset.source_empty", "{name} has no frames to make a set from", name=source)
+            raise Invalid(
+                "frameset.source_empty", "{name} has no frames to make a set from", name=source
+            )
         operation = operations.get(op)
         knobs = {"key": key, "size": size, "normalise": normalise}[operation.field]
         images, info = operations.run(stage, op, frames, knobs, indices)
@@ -403,11 +473,21 @@ class Studio:
         named = list(zip((path.name for path in stage.paths), images))
         built = frameset.derive_set(self.folder, source, name, named, op=op, detail=detail)
         # Edit reads the picks once there are any, so the new set holds those, not the whole set.
-        whole = len(frameset.read_set(self.folder, source)["frames"]) if self._has_manifest(source) else None
+        whole = (
+            len(frameset.read_set(self.folder, source)["frames"])
+            if self._has_manifest(source)
+            else None
+        )
         if whole is not None and len(named) < whole:
-            built["notes"].append(f"made from the {len(named)} picked frames of {source}, not all {whole}")
-        self._link_set(built, [{**self.set_node(source), "role": operation.role}],
-                       op=op, detail=next(iter(detail.values())))
+            built["notes"].append(
+                f"made from the {len(named)} picked frames of {source}, not all {whole}"
+            )
+        self._link_set(
+            built,
+            [{**self.set_node(source), "role": operation.role}],
+            op=op,
+            detail=next(iter(detail.values())),
+        )
         answer = {other: None for other, each in operations.REGISTRY.items() if each.answers_info}
         if operation.answers_info:
             answer[op] = info
@@ -420,7 +500,11 @@ class Studio:
             raise Invalid("frameset.none_to_copy", "open a frame set to duplicate first")
         self._folder_of(source)  # KeyError for a set there is not
         if not self._has_manifest(source):
-            raise Invalid("frameset.folder_not_set", "{name} is a folder of frames opened as it is; import it to get a set to copy", name=source)
+            raise Invalid(
+                "frameset.folder_not_set",
+                "{name} is a folder of frames opened as it is; import it to get a set to copy",
+                name=source,
+            )
         built = frameset.duplicate_set(self.folder, source, name)
         self._link_set(built, [{**self.set_node(source), "role": "copied from"}], op="copy")
         return self._opened(built, "new", "copy")
@@ -467,13 +551,21 @@ class Studio:
         except (KeyError, ValueError, OSError):
             frames = []
         first = frameset.set_path(self.folder, name) / frames[0]["file"] if frames else None
-        return lineage.node(lineage.ref("frameset", self.folder, name), file=first, label=name,
-                            prompt=frames[0].get("prompt") if frames else None)
+        return lineage.node(
+            lineage.ref("frameset", self.folder, name),
+            file=first,
+            label=name,
+            prompt=frames[0].get("prompt") if frames else None,
+        )
 
-    def _link_set(self, built: dict, parents: list[dict], *, op: str, detail: str | None = None) -> None:
+    def _link_set(
+        self, built: dict, parents: list[dict], *, op: str, detail: str | None = None
+    ) -> None:
         """Record what a set was made from. The set stands whether or not the home can be written."""
         try:
-            lineage.default(self.folder).record(self.set_node(built["name"]), parents, op=op, detail=detail)
+            lineage.default(self.folder).record(
+                self.set_node(built["name"]), parents, op=op, detail=detail
+            )
         except OSError:
             pass
 

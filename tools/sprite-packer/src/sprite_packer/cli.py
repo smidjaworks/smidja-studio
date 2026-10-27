@@ -171,15 +171,11 @@ def _add_reading_arguments(parser: argparse.ArgumentParser) -> None:
         default="natural",
         help="frame order: natural (frame_9 before frame_10), name, mtime, none",
     )
-    parser.add_argument(
-        "--recursive", action="store_true", help="also pack images in subfolders"
-    )
+    parser.add_argument("--recursive", action="store_true", help="also pack images in subfolders")
 
 
 def _add_atlas_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--atlas", type=Path, help="atlas path (default: the sheet path, as .json)"
-    )
+    parser.add_argument("--atlas", type=Path, help="atlas path (default: the sheet path, as .json)")
     parser.add_argument(
         "--no-atlas",
         dest="write_atlas",
@@ -224,12 +220,8 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="report the sheet it would produce without writing anything",
     )
-    parser.add_argument(
-        "--force", action="store_true", help="overwrite an existing sheet"
-    )
-    parser.add_argument(
-        "-q", "--quiet", action="store_true", help="suppress progress output"
-    )
+    parser.add_argument("--force", action="store_true", help="overwrite an existing sheet")
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
 
 
 _CELL = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
@@ -359,13 +351,17 @@ def _validate(args: argparse.Namespace) -> None:
         raise UsageError("--fps must be above 0")
     if args.pixel_snap not in (None, "auto"):
         if not args.pixel_snap.isdigit() or int(args.pixel_snap) < 1:
-            raise UsageError(f"--pixel-snap takes a block size of 1 or more, not {args.pixel_snap!r}")
+            raise UsageError(
+                f"--pixel-snap takes a block size of 1 or more, not {args.pixel_snap!r}"
+            )
     if args.colors is not None and not 1 <= args.colors <= 256:
         raise UsageError("--colors must be between 1 and 256")
     if args.keep_size and args.pixel_snap is None:
         raise UsageError("--keep-size only means something with --pixel-snap")
     if args.animations is not None and args.animation is not None:
-        raise UsageError("--animation names a whole-sheet animation; --animations already names them")
+        raise UsageError(
+            "--animation names a whole-sheet animation; --animations already names them"
+        )
     if args.animations is not None and not args.animations.is_file():
         raise UsageError(f"no such file: {args.animations}")
 
@@ -404,15 +400,13 @@ def _summarize(
     if sheet["layout"] == "grid":
         cell = sheet["cell"]
         shape = (
-            f"grid, {sheet['columns']}x{sheet['rows']} of "
-            f"{cell['width']}x{cell['height']} cells"
+            f"grid, {sheet['columns']}x{sheet['rows']} of {cell['width']}x{cell['height']} cells"
         )
     else:
         shape = "packed"
 
     print(
-        f"\r{count} sprites packed into {sheet['width']}x{sheet['height']} "
-        f"({shape}, {used})",
+        f"\r{count} sprites packed into {sheet['width']}x{sheet['height']} ({shape}, {used})",
         file=sys.stderr,
     )
 

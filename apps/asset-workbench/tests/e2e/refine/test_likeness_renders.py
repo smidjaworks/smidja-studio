@@ -14,15 +14,24 @@ from e2e.conftest import open_stage, seed_prompts
 
 class _SaysTheSecondIsOdd(FakeCompleter):
     def complete(self, messages):
-        return json.dumps({"odd": [{"frame": 2, "reason": "eyes closed, no ornament"}], "agree": "face and outfit"})
+        return json.dumps(
+            {
+                "odd": [{"frame": 2, "reason": "eyes closed, no ornament"}],
+                "agree": "face and outfit",
+            }
+        )
 
 
 class _TwoLooks(FakeCompleter):
     def complete(self, messages):
-        return json.dumps({"groups": [
-            {"pictures": [1, 3, 4], "summary": "red dress, eyes open"},
-            {"pictures": [2], "summary": "eyes closed, no ornament"},
-        ]})
+        return json.dumps(
+            {
+                "groups": [
+                    {"pictures": [1, 3, 4], "summary": "red dress, eyes open"},
+                    {"pictures": [2], "summary": "eyes closed, no ornament"},
+                ]
+            }
+        )
 
 
 def _rendered(workbench):
@@ -47,7 +56,8 @@ def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(wo
     expect(sheet.locator(".lk-differs")).to_have_count(1)
     expect(sheet.locator(".lk-reason")).to_have_text("eyes closed, no ornament")
     expect(check.locator(".lk-summary")).to_contain_text(
-        "3 of 4 look like the same character · they agree on face and outfit · checked with describe-qwen3vl.json")
+        "3 of 4 look like the same character · they agree on face and outfit · checked with describe-qwen3vl.json"
+    )
 
     sheet.get_by_role("button", name="leave out").click()
     expect(sheet.locator(".dialog-header")).to_contain_text("build sprites from 3 images")
@@ -66,7 +76,9 @@ def test_fewer_than_three_renders_cannot_be_checked_and_say_why(workbench, page)
     for k in range(2):
         page.locator(".gallery-tile").nth(k).locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
-    check = page.get_by_role("dialog", name="build sprites").get_by_role("region", name="do they match")
+    check = page.get_by_role("dialog", name="build sprites").get_by_role(
+        "region", name="do they match"
+    )
 
     expect(check.get_by_role("button", name="check they match")).to_be_disabled()
     expect(check).to_contain_text("there must be at least 3 images to compare")
@@ -96,7 +108,9 @@ def test_the_gallery_groups_renders_by_look_keeps_a_group_merges_and_remembers(w
     page.reload()
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     expect(page.get_by_role("region", name="look A").locator(".gallery-tile")).to_have_count(4)
-    expect(page.get_by_role("region", name="by look")).to_contain_text("grouped with describe-qwen3vl.json")
+    expect(page.get_by_role("region", name="by look")).to_contain_text(
+        "grouped with describe-qwen3vl.json"
+    )
 
 
 def test_each_look_tags_its_renders_which_can_be_filtered_renamed_and_merged(workbench, page):
@@ -139,7 +153,9 @@ def _asked_ids(request):
     return json.loads(request.post_data)["ids"]
 
 
-def test_the_renders_are_shown_before_grouping_and_the_ticked_ones_are_what_is_grouped(workbench, page):
+def test_the_renders_are_shown_before_grouping_and_the_ticked_ones_are_what_is_grouped(
+    workbench, page
+):
     _rendered_many(workbench, 1)
     workbench.fakes.llm = _TwoLooks
     open_stage(page, workbench, "gallery")
@@ -155,7 +171,9 @@ def test_the_renders_are_shown_before_grouping_and_the_ticked_ones_are_what_is_g
     assert ticked == ["0", "1", "2", "3"]
     expect(looks).to_contain_text("8 shown, 4 ticked")
 
-    with page.expect_request(lambda r: r.url.endswith("/gallery/looks") and r.method == "POST") as asked:
+    with page.expect_request(
+        lambda r: r.url.endswith("/gallery/looks") and r.method == "POST"
+    ) as asked:
         looks.get_by_role("button", name="group the 4 selected by look").click()
     assert len(_asked_ids(asked.value)) == 4
     expect(page.get_by_role("region", name="look A")).to_be_visible()
@@ -184,7 +202,9 @@ def test_more_than_32_shown_groups_the_first_32_instead_of_being_disabled(workbe
     expect(looks).to_contain_text("40 shown")
     expect(looks).to_contain_text("8 are left for the next run")
 
-    with page.expect_request(lambda r: r.url.endswith("/gallery/looks") and r.method == "POST") as asked:
+    with page.expect_request(
+        lambda r: r.url.endswith("/gallery/looks") and r.method == "POST"
+    ) as asked:
         looks.get_by_role("button", name="group the first 32 by look").click()
     assert len(_asked_ids(asked.value)) == 32
     expect(page.get_by_role("region", name="not grouped yet")).to_contain_text("8 images")
@@ -210,7 +230,9 @@ def test_renders_not_grouped_yet_are_added_to_the_looks_that_exist(workbench, pa
     later = page.get_by_role("region", name="not grouped yet")
     expect(later).to_contain_text("4 images")
 
-    with page.expect_request(lambda r: r.url.endswith("/gallery/looks") and r.method == "POST") as asked:
+    with page.expect_request(
+        lambda r: r.url.endswith("/gallery/looks") and r.method == "POST"
+    ) as asked:
         later.get_by_role("button", name="add these 4 to the looks").click()
     assert json.loads(asked.value.post_data)["add"] is True
     # Two of the four went under look 2 (which had one); the two the model placed nowhere are

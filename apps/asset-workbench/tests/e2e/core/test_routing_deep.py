@@ -22,7 +22,9 @@ def two_projects(workbench, tmp_path):
     return ids
 
 
-def test_the_address_names_the_active_project_and_opening_it_from_a_link_switches(workbench, page, tmp_path):
+def test_the_address_names_the_active_project_and_opening_it_from_a_link_switches(
+    workbench, page, tmp_path
+):
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
     open_stage(page, workbench, "prompts")
@@ -31,7 +33,9 @@ def test_the_address_names_the_active_project_and_opening_it_from_a_link_switche
     page.goto(f"{workbench.base}/#/projects/{second}/generate/pipeline")
 
     def active():
-        return next(e["id"] for e in get_json(workbench.base, "/projects.json")["entries"] if e["is_active"])
+        return next(
+            e["id"] for e in get_json(workbench.base, "/projects.json")["entries"] if e["is_active"]
+        )
 
     # The hash is already what was typed; the project has switched once the server says so.
     for _ in range(50):
@@ -51,7 +55,9 @@ def test_the_address_names_the_active_project_and_opening_it_from_a_link_switche
         ("projects/nosuchid/workflow/prompts", "prompts"),
     ],
 )
-def test_an_address_without_a_known_project_opens_the_step_it_names_or_where_the_project_resumes(workbench, page, fragment, step):
+def test_an_address_without_a_known_project_opens_the_step_it_names_or_where_the_project_resumes(
+    workbench, page, fragment, step
+):
     page.goto(f"{workbench.base}/#/{fragment}")
 
     stages = page.get_by_role("navigation", name="stages")
@@ -67,7 +73,9 @@ def test_the_catalog_tab_comes_back_after_a_reload(workbench, page):
 
     page.reload()
 
-    expect(page.get_by_role("tab", name=re.compile(r"^Gaps"))).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name=re.compile(r"^Gaps"))).to_have_attribute(
+        "aria-selected", "true"
+    )
 
 
 def test_the_library_filters_are_written_to_the_address_and_kept_over_a_reload(workbench, page):
@@ -98,7 +106,9 @@ def current_step(page):
     return page.get_by_role("navigation", name="stages").locator("[aria-current=step] .step-name")
 
 
-def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was_last_on(workbench, page, tmp_path):
+def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was_last_on(
+    workbench, page, tmp_path
+):
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
     open_stage(page, workbench, "gallery")
@@ -114,7 +124,9 @@ def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was
     assert page.url.endswith(f"#/projects/{first}/generate/prompts")
 
 
-def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next_one_opened(workbench, page, tmp_path):
+def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next_one_opened(
+    workbench, page, tmp_path
+):
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
     page.goto(f"{workbench.base}/#/projects/{first}/generate/render")
@@ -130,7 +142,9 @@ def test_an_old_link_to_a_projects_catalog_opens_the_catalog_place_on_its_tab(wo
     page.goto(f"{workbench.base}/#/projects/deadbeef/catalog/gaps")
 
     expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
-    expect(page.get_by_role("tab", name=re.compile(r"^Gaps"))).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name=re.compile(r"^Gaps"))).to_have_attribute(
+        "aria-selected", "true"
+    )
     page.wait_for_url(re.compile(r"#/catalog/gaps$"))
 
 

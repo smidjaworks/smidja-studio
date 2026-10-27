@@ -44,7 +44,6 @@ def frame_count(path):
         return opened.n_frames
 
 
-
 # --- what comes out -------------------------------------------------------
 
 
@@ -59,9 +58,7 @@ def test_the_frames_come_out_in_natural_order(tmp_path):
     source = tmp_path / "run"
     source.mkdir()
     for index in (1, 2, 10):
-        Image.new("RGBA", (4, 4), (index, 0, 0, 255)).save(
-            source / f"frame_{index}.png"
-        )
+        Image.new("RGBA", (4, 4), (index, 0, 0, 255)).save(source / f"frame_{index}.png")
 
     manifest = write_animation(source, tmp_path / "out.png", duration=100)
     assert [f["name"] for f in manifest["frames"]] == ["frame_1", "frame_2", "frame_10"]
@@ -98,9 +95,7 @@ def test_frames_of_different_sizes_need_a_resize_to_settle_them(tmp_path):
 # --- timing on disk -------------------------------------------------------
 
 
-def test_gif_delays_are_written_in_hundredths_and_the_manifest_says_so(
-    folder, tmp_path
-):
+def test_gif_delays_are_written_in_hundredths_and_the_manifest_says_so(folder, tmp_path):
     output = tmp_path / "out.gif"
     manifest = write_animation(folder, output, fps=12)
 
@@ -135,9 +130,7 @@ def test_start_times_add_up_to_the_reported_total(folder, tmp_path):
     manifest = write_animation(folder, tmp_path / "out.png", duration=100)
     last = manifest["frames"][-1]
 
-    assert (
-        last["start_ms"] + last["duration_ms"] == manifest["animation"]["duration_ms"]
-    )
+    assert last["start_ms"] + last["duration_ms"] == manifest["animation"]["duration_ms"]
 
 
 # --- formats --------------------------------------------------------------
@@ -233,22 +226,24 @@ def test_a_boomerang_writes_more_frames_than_there_are_images(folder, tmp_path):
 
 def test_a_repeated_frame_lands_in_the_file_where_it_stood(folder, tmp_path):
     output = tmp_path / "out.png"
-    manifest = write_animation(
-        folder, output, duration=100, repeats=[parse_repeat("2=2")]
-    )
+    manifest = write_animation(folder, output, duration=100, repeats=[parse_repeat("2=2")])
 
     assert frame_count(output) == 7
     assert [f["source_index"] for f in manifest["frames"]] == [
-        0, 1, 2, 2, 3, 4, 5,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4,
+        5,
     ]
     assert [f["name"] for f in manifest["frames"]][2:4] == ["frame_2", "frame_2"]
 
 
 def test_each_copy_of_a_repeated_frame_lasts_as_long_as_the_frame(folder, tmp_path):
     output = tmp_path / "out.png"
-    write_animation(
-        folder, output, duration=100, repeats=[parse_repeat("last=3")]
-    )
+    write_animation(folder, output, duration=100, repeats=[parse_repeat("last=3")])
 
     assert delays(output) == [100] * 8
 
@@ -406,9 +401,7 @@ def test_cli_says_when_the_whole_thing_is_a_flicker(tmp_path):
     source = tmp_path / "blink"
     source.mkdir()
     for index in range(3):
-        Image.new("RGBA", (4, 4), (index * 80, 0, 0, 255)).save(
-            source / f"frame_{index}.png"
-        )
+        Image.new("RGBA", (4, 4), (index * 80, 0, 0, 255)).save(source / f"frame_{index}.png")
 
     result = run_cli(source, "-o", tmp_path / "out.png", "-d", "40")
     assert "reads as a flicker" in result.stderr

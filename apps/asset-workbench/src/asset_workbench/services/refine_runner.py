@@ -84,9 +84,12 @@ def _session_from(record: dict | None, label: str, slot: int) -> dict:
         "label": label,
         "slot": slot,
         "form": {
-            "target": kept["target"] if kept else "", "keep": kept["keep"] if kept else [],
-            "per": kept["per"] if kept else 2, "same_seed": kept["same_seed"] if kept else True,
-            "seed": kept["seed"] if kept else None, "workflow": workflow or "",
+            "target": kept["target"] if kept else "",
+            "keep": kept["keep"] if kept else [],
+            "per": kept["per"] if kept else 2,
+            "same_seed": kept["same_seed"] if kept else True,
+            "seed": kept["seed"] if kept else None,
+            "workflow": workflow or "",
             "picture": picture,
         },
         "rounds": rounds,
@@ -96,8 +99,12 @@ def _session_from(record: dict | None, label: str, slot: int) -> dict:
         "job_id": None,
         "phase": None,
         "reference": (
-            {"key": f"reference:{picture['file'].split('/')[-1]}|{workflow or ''}", "items": kept["picture_items"]}
-            if picture else None
+            {
+                "key": f"reference:{picture['file'].split('/')[-1]}|{workflow or ''}",
+                "items": kept["picture_items"],
+            }
+            if picture
+            else None
         ),
         "stored": picture,
         "question": None,
@@ -211,17 +218,36 @@ class RefineLoops:
 
     # ---- running ---------------------------------------------------------------
 
-    def run(self, steps, studio, *, label: str, slot: int, record: dict | None, form: dict,
-            settings: dict, rounds: int = 1) -> dict:
+    def run(
+        self,
+        steps,
+        studio,
+        *,
+        label: str,
+        slot: int,
+        record: dict | None,
+        form: dict,
+        settings: dict,
+        rounds: int = 1,
+    ) -> dict:
         """Start ``rounds`` rounds (more than one is auto-run) with ``settings``; answers at once."""
         if not 1 <= rounds <= MAX_AUTO:
             raise Invalid("refine.rounds_range", "rounds must be between 1 and {max}", max=MAX_AUTO)
         with self._lock:
             s = self.ensure(label, slot, record)
             if self.busy(s["id"]):
-                raise Invalid("refine.prompt_busy", "this prompt is already being refined; stop it first")
+                raise Invalid(
+                    "refine.prompt_busy", "this prompt is already being refined; stop it first"
+                )
             s["slot"] = slot
-            self._update(s, form=form, failure=None, step="render", pending=None, auto=rounds if rounds > 1 else None)
+            self._update(
+                s,
+                form=form,
+                failure=None,
+                step="render",
+                pending=None,
+                auto=rounds if rounds > 1 else None,
+            )
             self._start(steps, studio, s, settings, rounds, resume=False)
             return self._public(s)
 
@@ -234,7 +260,14 @@ class RefineLoops:
             if s["step"] != "interrupted" or not s.get("pending"):
                 raise Invalid("refine.nothing_to_resume", "there is no interrupted round to resume")
             self._update(s, step=s["pending"].get("at") or "render", failure=None)
-            self._start(steps, studio, s, s["pending"]["settings"], max(1, s.get("auto_left") or 1), resume=True)
+            self._start(
+                steps,
+                studio,
+                s,
+                s["pending"]["settings"],
+                max(1, s.get("auto_left") or 1),
+                resume=True,
+            )
             return self._public(s)
 
     def discard(self, session_id: str) -> dict:
@@ -256,12 +289,16 @@ class RefineLoops:
                 board.cancel(s["job_id"])
             return self._public(s)
 
-    def improve_again(self, steps, session_id: str, *, n: int, target: str, keep: list[str], rules: str) -> dict:
+    def improve_again(
+        self, steps, session_id: str, *, n: int, target: str, keep: list[str], rules: str
+    ) -> dict:
         """Ask the writer again for round ``n``, with the keep list as it is now."""
         with self._lock:
             s = self._find(session_id)
             if self.busy(session_id):
-                raise Invalid("refine.loop_running_wait", "this loop is running; wait for it or stop it")
+                raise Invalid(
+                    "refine.loop_running_wait", "this loop is running; wait for it or stop it"
+                )
             round_ = next((r for r in s["rounds"] if r.get("n") == n), None)
             if round_ is None:
                 raise Invalid("refine.no_round", "there is no round {n}", n=n)
@@ -275,20 +312,46 @@ class RefineLoops:
             def improve() -> None:
                 self._update(s, step="improve", failure=None, phase="asking the writer")
                 try:
-                    improved = self._step(steps, steps.improve, s, event, "improving the prompt",
-                                          target=target, prompt=round_["prompt"], seen=round_["seen"], keep=keep,
-                                          rules=rules, reference=(s.get("reference") or {}).get("items"))
+                    improved = self._step(
+                        steps,
+                        steps.improve,
+                        s,
+                        event,
+                        "improving the prompt",
+                        target=target,
+                        prompt=round_["prompt"],
+                        seen=round_["seen"],
+                        keep=keep,
+                        rules=rules,
+                        reference=(s.get("reference") or {}).get("items"),
+                    )
                     with self._lock:
                         rounds = [
-                            {**r, "proposal": improved["prompt"], "reason": improved["reason"], "lines": improved["lines"],
-                             "unchanged": improved["unchanged"], "note": improved["note"]} if r.get("n") == n else r
+                            {
+                                **r,
+                                "proposal": improved["prompt"],
+                                "reason": improved["reason"],
+                                "lines": improved["lines"],
+                                "unchanged": improved["unchanged"],
+                                "note": improved["note"],
+                            }
+                            if r.get("n") == n
+                            else r
                             for r in s["rounds"]
                         ]
                         self._update(s, rounds=rounds, step="awaiting", phase=None, job_id=None)
                 except Stopped:
                     self._update(s, step="awaiting", phase=None, job_id=None)
-                except Exception as e:  # what the writer said goes to the person, as the page showed it
-                    self._update(s, step="failed", failure={"step": "improve", "message": str(e)}, phase=None, job_id=None)
+                except (
+                    Exception
+                ) as e:  # what the writer said goes to the person, as the page showed it
+                    self._update(
+                        s,
+                        step="failed",
+                        failure={"step": "improve", "message": str(e)},
+                        phase=None,
+                        job_id=None,
+                    )
 
             thread = threading.Thread(target=work, name=f"refine-{s['id']}", daemon=True)
             self._threads[s["id"]] = thread
@@ -310,6 +373,7 @@ class RefineLoops:
     def _start(self, steps, studio, s: dict, settings: dict, rounds: int, *, resume: bool) -> None:
         event = threading.Event()
         self._stop[s["id"]] = event
+
         def loop() -> None:
             # The loop reads and renders its own tab's prompts, whatever tab the page moves to.
             with self.scope(s.get("tab", "1")):
@@ -321,10 +385,16 @@ class RefineLoops:
 
     # A step's board job is opened under an id the page can follow, and closed when it ends.
     # Each step is audited as part of its loop's job; a stop (or a busy render line) is not an error.
-    @audited("job", "refine step", target=lambda self, steps, fn, s, event, what, **_: what,
-             scope=lambda self, steps, fn, s, *_, **kw: {
-                 "job_id": s["id"], "project": str(kw["studio"].folder) if kw.get("studio") else None},
-             stops=(Stopped, RenderBusy))
+    @audited(
+        "job",
+        "refine step",
+        target=lambda self, steps, fn, s, event, what, **_: what,
+        scope=lambda self, steps, fn, s, *_, **kw: {
+            "job_id": s["id"],
+            "project": str(kw["studio"].folder) if kw.get("studio") else None,
+        },
+        stops=(Stopped, RenderBusy),
+    )
     def _step(self, steps, fn, s: dict, event: threading.Event, what: str, **kwargs):
         if event.is_set():
             raise Stopped()
@@ -374,19 +444,45 @@ class RefineLoops:
             at = "describe"
             self._update(s, step="describe")
             # The picture to match is described once, and again only if a different one is chosen.
-            if picture and (not s.get("reference") or s["reference"]["key"] != picture_key(picture, workflow)):
-                described = self._step(steps, steps.describe, s, event, "describing the picture to match", studio=studio,
-                                       picture=picture, question=s["question"], workflow=workflow)
-                stored = {"file": described["reference"], "name": picture.get("name")} if described.get("reference") else None
-                self._update(s, reference={"key": picture_key(picture, workflow), "items": described["items"]},
-                             stored=stored)
+            if picture and (
+                not s.get("reference") or s["reference"]["key"] != picture_key(picture, workflow)
+            ):
+                described = self._step(
+                    steps,
+                    steps.describe,
+                    s,
+                    event,
+                    "describing the picture to match",
+                    studio=studio,
+                    picture=picture,
+                    question=s["question"],
+                    workflow=workflow,
+                )
+                stored = (
+                    {"file": described["reference"], "name": picture.get("name")}
+                    if described.get("reference")
+                    else None
+                )
+                self._update(
+                    s,
+                    reference={"key": picture_key(picture, workflow), "items": described["items"]},
+                    stored=stored,
+                )
             if not picture:
                 self._update(s, reference=None, stored=None)
             seen = list(pending["seen"])
-            for image_id in pending["ids"][len(seen):]:
-                described = self._step(steps, steps.describe, s, event, "describing a render", studio=studio,
-                                       picture={"kind": "render", "id": image_id}, question=s["question"],
-                                       workflow=workflow)
+            for image_id in pending["ids"][len(seen) :]:
+                described = self._step(
+                    steps,
+                    steps.describe,
+                    s,
+                    event,
+                    "describing a render",
+                    studio=studio,
+                    picture={"kind": "render", "id": image_id},
+                    question=s["question"],
+                    workflow=workflow,
+                )
                 seen.append(described["items"])
                 pending = {**pending, "seen": seen}
                 self._update(s, pending=pending)
@@ -394,36 +490,78 @@ class RefineLoops:
             at = "improve"
             pending = {**pending, "at": "improve"}
             self._update(s, step="improve", pending=pending)
-            improved = self._step(steps, steps.improve, s, event, "improving the prompt",
-                                  target=settings.get("target", ""), prompt=settings["prompt"], seen=seen,
-                                  keep=settings.get("keep") or [], rules=settings.get("rules") or "",
-                                  reference=(s.get("reference") or {}).get("items"))
+            improved = self._step(
+                steps,
+                steps.improve,
+                s,
+                event,
+                "improving the prompt",
+                target=settings.get("target", ""),
+                prompt=settings["prompt"],
+                seen=seen,
+                keep=settings.get("keep") or [],
+                rules=settings.get("rules") or "",
+                reference=(s.get("reference") or {}).get("items"),
+            )
             with self._lock:
                 round_ = {
-                    "n": s["made"] + 1, "prompt": settings["prompt"], "ids": pending["ids"], "seen": seen,
-                    "per": settings.get("per"), "seed": settings.get("seed"), "workflow": workflow,
-                    "proposal": improved["prompt"], "reason": improved["reason"], "lines": improved["lines"],
-                    "unchanged": improved["unchanged"], "note": improved["note"],
+                    "n": s["made"] + 1,
+                    "prompt": settings["prompt"],
+                    "ids": pending["ids"],
+                    "seen": seen,
+                    "per": settings.get("per"),
+                    "seed": settings.get("seed"),
+                    "workflow": workflow,
+                    "proposal": improved["prompt"],
+                    "reason": improved["reason"],
+                    "lines": improved["lines"],
+                    "unchanged": improved["unchanged"],
+                    "note": improved["note"],
                 }
-                self._update(s, rounds=[*s["rounds"], round_], made=s["made"] + 1, step="awaiting",
-                             pending=None, job_id=None, phase=None)
+                self._update(
+                    s,
+                    rounds=[*s["rounds"], round_],
+                    made=s["made"] + 1,
+                    step="awaiting",
+                    pending=None,
+                    job_id=None,
+                    phase=None,
+                )
             return round_
         except Stopped:
             # A stop during the render lets it finish what it had; nothing after it runs.
-            self._update(s, step="awaiting" if s["rounds"] else "idle", pending=None, job_id=None, phase=None)
+            self._update(
+                s, step="awaiting" if s["rounds"] else "idle", pending=None, job_id=None, phase=None
+            )
             return None
         except Exception as e:
-            self._update(s, step="failed", failure={"step": at, "message": str(e)}, pending=None,
-                         job_id=None, phase=None)
+            self._update(
+                s,
+                step="failed",
+                failure={"step": at, "message": str(e)},
+                pending=None,
+                job_id=None,
+                phase=None,
+            )
             return None
 
     def _render(self, steps, studio, s, event, settings) -> list[str]:
         """Render with the project's render lock, waiting for a render already running."""
         while True:
             try:
-                return self._step(steps, steps.render, s, event, "rendering for refine", studio=studio,
-                                  label=s["label"], slot=s["slot"], count=settings.get("per") or 2,
-                                  text=settings["prompt"], seed=settings.get("seed"))
+                return self._step(
+                    steps,
+                    steps.render,
+                    s,
+                    event,
+                    "rendering for refine",
+                    studio=studio,
+                    label=s["label"],
+                    slot=s["slot"],
+                    count=settings.get("per") or 2,
+                    text=settings["prompt"],
+                    seed=settings.get("seed"),
+                )
             except RenderBusy:
                 self._update(s, phase="waiting for the render queue")
                 if event.wait(WAIT_S):

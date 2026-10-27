@@ -21,23 +21,53 @@ def db(tmp_path):
 def library(tmp_path, db):
     """Five entries, oldest first: a still with no kind or date, two fox stills, a sheet and a
     clip whose file is gone."""
+
     def kept(name):
         path = tmp_path / name
         path.write_bytes(b"\x89PNG")
         return str(path)
 
     service = GalleryService(db)
-    service.append([
-        {"id": "old", "file": kept("old.png"), "prompt": "An owl at night", "project": "Birds"},
-        {"id": "fox1", "file": kept("fox1.png"), "prompt": "a red fox, http://x", "label": "Mira",
-         "project": "Fox Girl", "created": "2026-10-01T00:00:00", "tags": ["fox", "idle"], "starred": True},
-        {"id": "fox2", "file": kept("fox2.png"), "prompt": "a fox running", "project": "Fox Girl",
-         "created": "2026-10-03T00:00:00", "tags": ["fox", "run"]},
-        {"id": "sheet", "file": kept("sheet.png"), "kind": "sheet", "label": "walk cycle",
-         "project": "Fox Girl", "created": "2026-10-02T00:00:00", "tags": ["walk"]},
-        {"id": "gone", "file": str(tmp_path / "gone.mp4"), "kind": "clip", "prompt": "a wolf howls",
-         "created": "2026-10-04T00:00:00", "starred": True},
-    ])
+    service.append(
+        [
+            {"id": "old", "file": kept("old.png"), "prompt": "An owl at night", "project": "Birds"},
+            {
+                "id": "fox1",
+                "file": kept("fox1.png"),
+                "prompt": "a red fox, http://x",
+                "label": "Mira",
+                "project": "Fox Girl",
+                "created": "2026-10-01T00:00:00",
+                "tags": ["fox", "idle"],
+                "starred": True,
+            },
+            {
+                "id": "fox2",
+                "file": kept("fox2.png"),
+                "prompt": "a fox running",
+                "project": "Fox Girl",
+                "created": "2026-10-03T00:00:00",
+                "tags": ["fox", "run"],
+            },
+            {
+                "id": "sheet",
+                "file": kept("sheet.png"),
+                "kind": "sheet",
+                "label": "walk cycle",
+                "project": "Fox Girl",
+                "created": "2026-10-02T00:00:00",
+                "tags": ["walk"],
+            },
+            {
+                "id": "gone",
+                "file": str(tmp_path / "gone.mp4"),
+                "kind": "clip",
+                "prompt": "a wolf howls",
+                "created": "2026-10-04T00:00:00",
+                "starred": True,
+            },
+        ]
+    )
     return service
 
 
@@ -46,41 +76,58 @@ def ids(service, text="", **kw):
 
 
 def test_parsing_reads_the_terms_and_leaves_unknown_ones_as_words():
-    q = library_query.parse('tag:Fox -tag:old project:"fox girl" -project:x label:mira kind:sheet kind:bogus '
-                            'starred:yes missing:no http://x "red fox"')
+    q = library_query.parse(
+        'tag:Fox -tag:old project:"fox girl" -project:x label:mira kind:sheet kind:bogus '
+        'starred:yes missing:no http://x "red fox"'
+    )
 
-    assert (q.tags, q.not_tags, q.projects, q.not_projects, q.labels) == (["fox"], ["old"], ["fox girl"], ["x"], ["mira"])
+    assert (q.tags, q.not_tags, q.projects, q.not_projects, q.labels) == (
+        ["fox"],
+        ["old"],
+        ["fox girl"],
+        ["x"],
+        ["mira"],
+    )
     assert q.kinds == ["sheet"] and q.starred is True and q.missing is False
     assert q.words == ["kind:bogus", "http://x", "red fox"]
     assert library_query.parse("").is_empty() and not q.is_empty()
 
 
-@pytest.mark.parametrize("text, expected", [
-    ("", ["old", "fox1", "fox2", "sheet", "gone"]),
-    ("fox", ["fox1", "fox2", "sheet"]),  # in a prompt, a tag, or the project
-    ("MIRA", ["fox1"]),  # the label, any case
-    ("owl night", ["old"]),
-    ("http://x", ["fox1"]),  # a colon word is a word
-    ("tag:fox tag:run", ["fox2"]),
-    ("tag:fox -tag:run", ["fox1"]),
-    ('project:"fox girl"', ["fox1", "fox2", "sheet"]),
-    ('-project:"fox girl"', ["old", "gone"]),  # an entry with no project is not in it
-    ("project:birds project:nope", ["old"]),
-    ("label:walk", ["sheet"]),
-    ("kind:still", ["old", "fox1", "fox2"]),  # no kind reads as a still
-    ("kind:sheet kind:clip", ["sheet", "gone"]),
-    ("starred:yes", ["fox1", "gone"]),
-    ("starred:no", ["old", "fox1", "fox2", "sheet", "gone"]),
-    ("missing:yes", ["gone"]),
-    ("missing:yes kind:still", []),
-    ("nothing-like-this", []),
-])
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("", ["old", "fox1", "fox2", "sheet", "gone"]),
+        ("fox", ["fox1", "fox2", "sheet"]),  # in a prompt, a tag, or the project
+        ("MIRA", ["fox1"]),  # the label, any case
+        ("owl night", ["old"]),
+        ("http://x", ["fox1"]),  # a colon word is a word
+        ("tag:fox tag:run", ["fox2"]),
+        ("tag:fox -tag:run", ["fox1"]),
+        ('project:"fox girl"', ["fox1", "fox2", "sheet"]),
+        ('-project:"fox girl"', ["old", "gone"]),  # an entry with no project is not in it
+        ("project:birds project:nope", ["old"]),
+        ("label:walk", ["sheet"]),
+        ("kind:still", ["old", "fox1", "fox2"]),  # no kind reads as a still
+        ("kind:sheet kind:clip", ["sheet", "gone"]),
+        ("starred:yes", ["fox1", "gone"]),
+        ("starred:no", ["old", "fox1", "fox2", "sheet", "gone"]),
+        ("missing:yes", ["gone"]),
+        ("missing:yes kind:still", []),
+        ("nothing-like-this", []),
+    ],
+)
 def test_a_search_keeps_what_fits(library, text, expected):
     assert ids(library, text) == expected
 
 
 def test_the_sorts(library):
-    assert ids(library, sort="newest") == ["gone", "fox2", "sheet", "fox1", "old"]  # no date goes last
+    assert ids(library, sort="newest") == [
+        "gone",
+        "fox2",
+        "sheet",
+        "fox1",
+        "old",
+    ]  # no date goes last
     assert ids(library, sort="oldest") == ["old", "fox1", "sheet", "fox2", "gone"]
     assert ids(library, sort="starred") == ["gone", "fox1", "fox2", "sheet", "old"]
 
@@ -113,9 +160,17 @@ def test_facets_count_the_library_and_what_the_search_leaves(library):
     assert whole["tags"] == [["fox", 2], ["idle", 1], ["run", 1], ["walk", 1]]
     assert whole["matched"] == {"count": 5, "starred": 2, "tags": whole["tags"]}
     assert foxes["total"] == 5 and foxes["kinds"] == whole["kinds"]  # the whole library's stay
-    assert foxes["matched"] == {"count": 3, "starred": 1, "tags": [["fox", 2], ["idle", 1], ["run", 1], ["walk", 1]]}
+    assert foxes["matched"] == {
+        "count": 3,
+        "starred": 1,
+        "tags": [["fox", 2], ["idle", 1], ["run", 1], ["walk", 1]],
+    }
     assert library.facets("missing:yes")["matched"] == {"count": 1, "starred": 1, "tags": []}
-    assert library.facets("tag:fox fox")["matched"] == {"count": 2, "starred": 1, "tags": [["fox", 2], ["idle", 1], ["run", 1]]}
+    assert library.facets("tag:fox fox")["matched"] == {
+        "count": 2,
+        "starred": 1,
+        "tags": [["fox", 2], ["idle", 1], ["run", 1]],
+    }
 
 
 def test_count_follows_marks(library):
@@ -142,12 +197,17 @@ def test_the_routes_page_count_and_count_collections(workbench):
     post_json(workbench.base, "/library/mark", {"ids": [first], "add_tags": ["frost"]})
     post_json(workbench.base, "/library-collections/save", {"name": "Frost", "query": "tag:frost"})
 
-    page = get_json(workbench.base, "/library.json?" + urllib.parse.urlencode({"sort": "oldest", "limit": 1, "offset": 1}))
+    page = get_json(
+        workbench.base,
+        "/library.json?" + urllib.parse.urlencode({"sort": "oldest", "limit": 1, "offset": 1}),
+    )
     found = get_json(workbench.base, "/library.json?q=tag%3Afrost")
     facets = get_json(workbench.base, "/library/facets?q=tag%3Afrost")
     collections = get_json(workbench.base, "/library-collections.json")["collections"]
 
-    assert page["total"] == len(entries) and [e["id"] for e in page["entries"]] == [entries[1]["id"]]
+    assert page["total"] == len(entries) and [e["id"] for e in page["entries"]] == [
+        entries[1]["id"]
+    ]
     assert [e["id"] for e in found["entries"]] == [first] and found["total"] == 1
     assert facets["total"] == len(entries) and facets["matched"]["count"] == 1
     assert [(c["name"], c["count"]) for c in collections] == [("Frost", 1)]

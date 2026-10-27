@@ -108,7 +108,11 @@ def clear_key(
 ) -> dict:
     """Forget one provider's stored key; a blank field can only keep or replace."""
     if not providers.is_known(body.provider):
-        raise Invalid("settings.key_provider_unknown", "provider must be one of {allowed}", allowed=", ".join(providers.PROVIDERS))
+        raise Invalid(
+            "settings.key_provider_unknown",
+            "provider must be one of {allowed}",
+            allowed=", ".join(providers.PROVIDERS),
+        )
     keystore.delete(body.provider)
     return _payload(settings.get(), keystore)
 

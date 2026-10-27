@@ -28,7 +28,11 @@ PROJECT = func.lower(func.coalesce(LibraryEntry.project, ""))
 SORTS = {
     "newest": (col(LibraryEntry.created).desc(), col(LibraryEntry.position).desc()),
     "oldest": (col(LibraryEntry.created).asc(), col(LibraryEntry.position).asc()),
-    "starred": (col(LibraryEntry.starred).desc(), col(LibraryEntry.created).desc(), col(LibraryEntry.position).desc()),
+    "starred": (
+        col(LibraryEntry.starred).desc(),
+        col(LibraryEntry.created).desc(),
+        col(LibraryEntry.position).desc(),
+    ),
     "kept": (col(LibraryEntry.position).asc(),),
 }
 
@@ -92,12 +96,14 @@ class LibraryRepository:
         has_tag = lambda cond: exists().where(and_(T.entry_id == E.id, cond))  # noqa: E731
         conds = []
         for word in q.words:
-            conds.append(or_(
-                func.lower(E.prompt).contains(word, autoescape=True),
-                func.lower(E.label).contains(word, autoescape=True),
-                PROJECT.contains(word, autoescape=True),
-                has_tag(col(T.tag).contains(word, autoescape=True)),
-            ))
+            conds.append(
+                or_(
+                    func.lower(E.prompt).contains(word, autoescape=True),
+                    func.lower(E.label).contains(word, autoescape=True),
+                    PROJECT.contains(word, autoescape=True),
+                    has_tag(col(T.tag).contains(word, autoescape=True)),
+                )
+            )
         for tag in q.tags:
             conds.append(has_tag(T.tag == tag))
         for tag in q.not_tags:
@@ -115,15 +121,22 @@ class LibraryRepository:
         return conds
 
     def search(
-        self, q: library_query.LibraryQuery, *, sort: str = "kept",
-        limit: int | None = None, offset: int = 0, ids: list[str] | None = None,
+        self,
+        q: library_query.LibraryQuery,
+        *,
+        sort: str = "kept",
+        limit: int | None = None,
+        offset: int = 0,
+        ids: list[str] | None = None,
     ) -> dict:
         """The entries that fit ``q`` in ``sort`` order, a page of them, and how many fit in all.
 
         ``ids``, when given, narrows them further to those entries (the missing files).
         """
         conds = self._narrowed(q, ids)
-        total = self.session.exec(select(func.count()).select_from(LibraryEntry).where(*conds)).one()
+        total = self.session.exec(
+            select(func.count()).select_from(LibraryEntry).where(*conds)
+        ).one()
         stmt = select(LibraryEntry).where(*conds).order_by(*SORTS.get(sort, SORTS["kept"]))
         if limit is not None:
             stmt = stmt.limit(max(0, limit)).offset(max(0, offset))
@@ -140,16 +153,26 @@ class LibraryRepository:
         return conds
 
     def count(self, q: library_query.LibraryQuery, ids: list[str] | None = None) -> int:
-        return self.session.exec(select(func.count()).select_from(LibraryEntry).where(*self._narrowed(q, ids))).one()
+        return self.session.exec(
+            select(func.count()).select_from(LibraryEntry).where(*self._narrowed(q, ids))
+        ).one()
 
     def files_for(self, q: library_query.LibraryQuery) -> list[tuple[str, str]]:
         """``(id, file)`` of every entry that fits ``q``, for the checks only the disk can answer."""
-        return [tuple(r) for r in self.session.exec(select(LibraryEntry.id, LibraryEntry.file).where(*self._matches(q))).all()]
+        return [
+            tuple(r)
+            for r in self.session.exec(
+                select(LibraryEntry.id, LibraryEntry.file).where(*self._matches(q))
+            ).all()
+        ]
 
     def _tag_counts(self, conds: list) -> list[list]:
         rows = self.session.exec(
-            select(LibraryTag.tag, func.count()).join(LibraryEntry, LibraryEntry.id == LibraryTag.entry_id)
-            .where(*conds).group_by(LibraryTag.tag).order_by(func.count().desc(), LibraryTag.tag)
+            select(LibraryTag.tag, func.count())
+            .join(LibraryEntry, LibraryEntry.id == LibraryTag.entry_id)
+            .where(*conds)
+            .group_by(LibraryTag.tag)
+            .order_by(func.count().desc(), LibraryTag.tag)
         ).all()
         return [[t, n] for t, n in rows]
 
@@ -160,13 +183,19 @@ class LibraryRepository:
         total = self.session.exec(select(func.count()).select_from(LibraryEntry)).one()
         kinds = self.session.exec(select(KIND, func.count()).group_by(KIND)).all()
         projects = self.session.exec(
-            select(LibraryEntry.project, func.count()).where(func.coalesce(LibraryEntry.project, "") != "")
-            .group_by(LibraryEntry.project).order_by(LibraryEntry.project)
+            select(LibraryEntry.project, func.count())
+            .where(func.coalesce(LibraryEntry.project, "") != "")
+            .group_by(LibraryEntry.project)
+            .order_by(LibraryEntry.project)
         ).all()
         conds = self._narrowed(q, ids)
-        matched = self.session.exec(select(func.count()).select_from(LibraryEntry).where(*conds)).one()
+        matched = self.session.exec(
+            select(func.count()).select_from(LibraryEntry).where(*conds)
+        ).one()
         starred = self.session.exec(
-            select(func.count()).select_from(LibraryEntry).where(*conds, col(LibraryEntry.starred).is_(True))
+            select(func.count())
+            .select_from(LibraryEntry)
+            .where(*conds, col(LibraryEntry.starred).is_(True))
         ).one()
         return {
             "total": total,
@@ -186,7 +215,9 @@ class LibraryRepository:
         """
         position = self._next()
         for entry in entries:
-            held = self.session.exec(select(LibraryEntry).where(LibraryEntry.file == entry["file"])).first()
+            held = self.session.exec(
+                select(LibraryEntry).where(LibraryEntry.file == entry["file"])
+            ).first()
             if held is not None:
                 self._update(held, entry)
                 continue
@@ -202,19 +233,28 @@ class LibraryRepository:
     def _update(self, row: LibraryEntry, entry: dict) -> None:
         for name in COLUMNS:
             setattr(row, name, entry.get(name))
-        row.extra = {k: v for k, v in entry.items() if k not in ("id", "file", "starred", "tags", *COLUMNS)}
+        row.extra = {
+            k: v for k, v in entry.items() if k not in ("id", "file", "starred", "tags", *COLUMNS)
+        }
         row.starred = row.starred or bool(entry.get("starred", False))
         self.session.add(row)
         old = self._tags_for([row.id]).get(row.id, [])
         self._set_tags(row.id, clean_tags([*old, *(entry.get("tags") or [])], strict=False))
 
     def _insert(self, entry: dict, position: int) -> None:
-        rest = {k: v for k, v in entry.items() if k not in ("id", "file", "starred", "tags", *COLUMNS)}
-        self.session.add(LibraryEntry(
-            id=entry["id"], position=position, file=entry["file"],
-            **{name: entry.get(name) for name in COLUMNS},
-            starred=bool(entry.get("starred", False)), extra=rest,
-        ))
+        rest = {
+            k: v for k, v in entry.items() if k not in ("id", "file", "starred", "tags", *COLUMNS)
+        }
+        self.session.add(
+            LibraryEntry(
+                id=entry["id"],
+                position=position,
+                file=entry["file"],
+                **{name: entry.get(name) for name in COLUMNS},
+                starred=bool(entry.get("starred", False)),
+                extra=rest,
+            )
+        )
         self.session.flush()
         self._set_tags(entry["id"], clean_tags(entry.get("tags"), strict=False))
 

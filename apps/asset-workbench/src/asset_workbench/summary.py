@@ -60,7 +60,9 @@ def _sheet_count(output_root: Path) -> int:
         return 0
 
 
-def summarize(folder: Path, output_root: Path | None = None, frames_folder: Path | str | None = None) -> dict:
+def summarize(
+    folder: Path, output_root: Path | None = None, frames_folder: Path | str | None = None
+) -> dict:
     """Counts, previews and the stage a project is at.
 
     ``frames_folder`` is the folder of frames a project was opened on (one migrated from
@@ -100,8 +102,6 @@ def summarize(folder: Path, output_root: Path | None = None, frames_folder: Path
         "frames": frames,
         "sheets": sheets,
         "stage": stage,
-        "milestones": [
-            {"name": name, "state": state} for name, state in zip(MILESTONES, states)
-        ],
+        "milestones": [{"name": name, "state": state} for name, state in zip(MILESTONES, states)],
         "previews": len(preview_files(folder)),
     }

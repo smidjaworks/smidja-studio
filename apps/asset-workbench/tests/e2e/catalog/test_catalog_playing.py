@@ -32,10 +32,17 @@ def figure(tall, clear_below=0, width=12):
 def animated(workbench, tmp_path, character, kind_id, directions, set_name, make, fps=8, count=4):
     """`character`'s slot of `kind_id` for `directions`, given a gif saved by animate."""
     import_set(workbench, tmp_path, make, count=count, name=set_name, prefix="f")
-    post_json(workbench.base, "/catalog/animations/save", {
-        "character_id": character, "anim_type_id": kind_id, "directions": directions, "status": "in_progress",
-        "source": {"kind": "frameset", "ref": set_name, "project": str(workbench.project)},
-    })
+    post_json(
+        workbench.base,
+        "/catalog/animations/save",
+        {
+            "character_id": character,
+            "anim_type_id": kind_id,
+            "directions": directions,
+            "status": "in_progress",
+            "source": {"kind": "frameset", "ref": set_name, "project": str(workbench.project)},
+        },
+    )
     assert post_json(workbench.base, "/build/frames/open", {"name": set_name})[0] == 200
     assert post_json(workbench.base, "/build/pack/save", {"mode": "grid"})[0] == 200
     assert save_animation(workbench.base, fps)[0] == 200
@@ -43,17 +50,60 @@ def animated(workbench, tmp_path, character, kind_id, directions, set_name, make
 
 def cast(workbench, tmp_path):
     kinds = {a["name"]: a["id"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]}
-    _, template = post_json(workbench.base, "/catalog/templates/save", {"name": "Hero", "anim_type_ids": [kinds["idle"], kinds["walk"], kinds["attack"]]})
+    _, template = post_json(
+        workbench.base,
+        "/catalog/templates/save",
+        {"name": "Hero", "anim_type_ids": [kinds["idle"], kinds["walk"], kinds["attack"]]},
+    )
     made = {}
-    for name, role, directions, height in (("Fox Girl", "player", 2, 40), ("Moss Imp", "enemy", 2, None), ("Old Tinker", "npc", 2, None)):
-        _, c = post_json(workbench.base, "/catalog/characters/save", {
-            "name": name, "role": role, "directions": directions, "template_id": template["id"], "standing_height": height,
-        })
+    for name, role, directions, height in (
+        ("Fox Girl", "player", 2, 40),
+        ("Moss Imp", "enemy", 2, None),
+        ("Old Tinker", "npc", 2, None),
+    ):
+        _, c = post_json(
+            workbench.base,
+            "/catalog/characters/save",
+            {
+                "name": name,
+                "role": role,
+                "directions": directions,
+                "template_id": template["id"],
+                "standing_height": height,
+            },
+        )
         made[name] = c["id"]
-    animated(workbench, tmp_path, made["Fox Girl"], kinds["walk"], ["left"], "fox-walk", figure(20, clear_below=4))
-    animated(workbench, tmp_path, made["Fox Girl"], kinds["idle"], ["left", "right"], "fox-idle", figure(20, clear_below=4))
-    animated(workbench, tmp_path, made["Moss Imp"], kinds["walk"], ["right"], "imp-walk", figure(12), fps=14)
-    animated(workbench, tmp_path, made["Old Tinker"], kinds["walk"], ["right"], "tinker-walk", figure(18))
+    animated(
+        workbench,
+        tmp_path,
+        made["Fox Girl"],
+        kinds["walk"],
+        ["left"],
+        "fox-walk",
+        figure(20, clear_below=4),
+    )
+    animated(
+        workbench,
+        tmp_path,
+        made["Fox Girl"],
+        kinds["idle"],
+        ["left", "right"],
+        "fox-idle",
+        figure(20, clear_below=4),
+    )
+    animated(
+        workbench,
+        tmp_path,
+        made["Moss Imp"],
+        kinds["walk"],
+        ["right"],
+        "imp-walk",
+        figure(12),
+        fps=14,
+    )
+    animated(
+        workbench, tmp_path, made["Old Tinker"], kinds["walk"], ["right"], "tinker-walk", figure(18)
+    )
     return made, kinds
 
 
@@ -68,7 +118,9 @@ def drawn(locator):
     return locator.evaluate("c => c.toDataURL()")
 
 
-def test_the_reel_plays_every_animation_mirrors_a_missing_side_and_steps_together(workbench, page, tmp_path):
+def test_the_reel_plays_every_animation_mirrors_a_missing_side_and_steps_together(
+    workbench, page, tmp_path
+):
     cast(workbench, tmp_path)
     open_reel(workbench, page)
 
@@ -94,7 +146,9 @@ def test_the_reel_plays_every_animation_mirrors_a_missing_side_and_steps_togethe
     assert drawn(walk) != before[0] and drawn(idle) != before[1]
 
 
-def test_a_tile_opens_the_player_which_steps_frame_by_frame_and_goes_to_the_slot(workbench, page, tmp_path):
+def test_a_tile_opens_the_player_which_steps_frame_by_frame_and_goes_to_the_slot(
+    workbench, page, tmp_path
+):
     cast(workbench, tmp_path)
     open_reel(workbench, page)
 
@@ -114,7 +168,9 @@ def test_a_tile_opens_the_player_which_steps_frame_by_frame_and_goes_to_the_slot
     expect(frames.nth(3)).to_have_attribute("aria-selected", "true")
 
     # The character's other animations are a click away; right has no walk of its own.
-    expect(player.get_by_role("group", name="direction").get_by_role("button", name="right")).to_be_disabled()
+    expect(
+        player.get_by_role("group", name="direction").get_by_role("button", name="right")
+    ).to_be_disabled()
     player.get_by_role("radio", name="idle").click()
     expect(page.get_by_role("dialog", name="Fox Girl · idle · left: player")).to_be_visible()
 
@@ -122,7 +178,9 @@ def test_a_tile_opens_the_player_which_steps_frame_by_frame_and_goes_to_the_slot
     expect(page.get_by_role("dialog", name="Fox Girl idle")).to_be_visible()
 
 
-def test_the_line_up_stands_every_character_on_one_floor_and_says_what_is_off(workbench, page, tmp_path):
+def test_the_line_up_stands_every_character_on_one_floor_and_says_what_is_off(
+    workbench, page, tmp_path
+):
     cast(workbench, tmp_path)
     open_catalog(workbench, page, "Line-up")
 
@@ -140,7 +198,9 @@ def test_the_line_up_stands_every_character_on_one_floor_and_says_what_is_off(wo
     # Feet on one line: Fox Girl's file has four clear rows under her, drawn at 2x under the floor.
     page.get_by_role("group", name="zoom").get_by_role("button", name="2×").click()
     page.wait_for_timeout(200)
-    bottoms = actors.locator("canvas").evaluate_all("cs => cs.map(c => c.getBoundingClientRect().bottom)")
+    bottoms = actors.locator("canvas").evaluate_all(
+        "cs => cs.map(c => c.getBoundingClientRect().bottom)"
+    )
     assert round(bottoms[0] - bottoms[2]) == 8 and round(bottoms[1] - bottoms[2]) == 0
 
     page.get_by_role("group", name="size").get_by_role("button", name="same height").click()

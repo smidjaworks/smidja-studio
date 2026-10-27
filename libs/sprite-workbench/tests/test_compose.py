@@ -20,7 +20,9 @@ def sheet_of(folder: Path, count: int, size=(20, 40), colour=(200, 80, 40, 255))
 
 def anchored(folder: Path, hands: dict[int, list[int]]) -> None:
     frames = {f"f_{n}": {"points": {"hand": at}} for n, at in hands.items()}
-    (folder / "anchors.json").write_text(json.dumps({"version": 1, "points": ["hand"], "frames": frames}))
+    (folder / "anchors.json").write_text(
+        json.dumps({"version": 1, "points": ["hand"], "frames": frames})
+    )
 
 
 class Sets:
@@ -44,7 +46,9 @@ def world(tmp_path):
     base = sheet_of(tmp_path / "base", 6)
     anchored(base, {n: [18, 20 + n] for n in range(6)})
     sword = sheet_of(tmp_path / "sword", 4, size=(6, 20), colour=(180, 190, 210, 255))
-    return compose.ComposeStage(base, tmp_path / "out" / "compose.json", tmp_path / "out" / "cache", Sets(sword=sword))
+    return compose.ComposeStage(
+        base, tmp_path / "out" / "compose.json", tmp_path / "out" / "cache", Sets(sword=sword)
+    )
 
 
 def layer(**over) -> dict:
@@ -83,7 +87,12 @@ def test_time_plays_the_layer_at_its_own_milliseconds_against_the_bases():
     assert compose.schedule(layer_, 4, 3, [100] * 4, [50, 50, 100]) == ([0, 2, 0, 2], 4)
     # 300ms of base against 200ms of layer: two base cycles before both start together again.
     assert compose.schedule(layer_, 3, 2, [100] * 3, [100, 100]) == ([0, 1, 0, 1, 0, 1], 6)
-    assert compose.schedule({**layer_, "start": 1}, 4, 3, [100] * 4, [50, 50, 100])[0] == [1, 2, 1, 2]
+    assert compose.schedule({**layer_, "start": 1}, 4, 3, [100] * 4, [50, 50, 100])[0] == [
+        1,
+        2,
+        1,
+        2,
+    ]
     # Without both timings it runs a frame a position.
     assert compose.schedule(layer_, 4, 2) == compose.schedule({**layer_, "mode": "runs"}, 4, 2)
 
@@ -91,7 +100,14 @@ def test_time_plays_the_layer_at_its_own_milliseconds_against_the_bases():
 def test_once_rests_before_and_after():
     layer_ = {"mode": "once", "at": 2, "speed": 1, "before": "first", "after": "hidden"}
     assert compose.schedule(layer_, 6, 3)[0] == [0, 0, 0, 1, 2, None]
-    assert compose.schedule({**layer_, "before": "hidden", "after": "last"}, 6, 3)[0] == [None, None, 0, 1, 2, 2]
+    assert compose.schedule({**layer_, "before": "hidden", "after": "last"}, 6, 3)[0] == [
+        None,
+        None,
+        0,
+        1,
+        2,
+        2,
+    ]
 
 
 def test_pin_names_each_position():
@@ -123,11 +139,16 @@ def test_a_frame_without_the_point_holds_works_it_out_or_hides(world):
     del marks["frames"]["f_1"]
     (world.folder / "anchors.json").write_text(json.dumps(marks))
     held = world.set_document({"layers": [layer()]})["plan"]
-    assert held["layers"]["sword"][1]["hand"] == [18.0, 20.0] and held["layers"]["sword"][1]["missing"]
+    assert (
+        held["layers"]["sword"][1]["hand"] == [18.0, 20.0] and held["layers"]["sword"][1]["missing"]
+    )
     assert any("#1 have no hand point" in n for n in held["notes"])
     worked = world.set_document({"layers": [layer(missing="interpolate")]})["plan"]
     assert worked["layers"]["sword"][1]["hand"] == [18.0, 21.0]
-    assert world.set_document({"layers": [layer(missing="hide")]})["plan"]["layers"]["sword"][1] is None
+    assert (
+        world.set_document({"layers": [layer(missing="hide")]})["plan"]["layers"]["sword"][1]
+        is None
+    )
 
 
 def test_a_base_with_no_point_at_all_holds_the_layer_at_the_middle(world):
@@ -172,7 +193,9 @@ def test_a_removed_set_leaves_the_layer_in_the_document_and_out_of_the_plan(worl
 
 
 def test_a_window_keeps_some_of_a_sets_frames_and_counts_from_its_first(world):
-    document = world.set_document({"layers": [layer(use=[1, 2], mode="pin", pin={"1": 1})]})["document"]
+    document = world.set_document({"layers": [layer(use=[1, 2], mode="pin", pin={"1": 1})]})[
+        "document"
+    ]
     assert document["layers"][0]["use"] == [1, 2]
     rows = world.state()["plan"]["layers"]["sword"]
     assert [r["child"] for r in rows[:3]] == [0, 1, 1]
@@ -193,7 +216,11 @@ def test_pictures_imported_for_a_layer_become_a_set_of_their_own(world, tmp_path
         return out.getvalue()
 
     stage = compose.ComposeStage(
-        world.folder, tmp_path / "out" / "compose.json", tmp_path / "out" / "cache", world.layers, images=tmp_path / "out" / "pics"
+        world.folder,
+        tmp_path / "out" / "compose.json",
+        tmp_path / "out" / "cache",
+        world.layers,
+        images=tmp_path / "out" / "pics",
     )
     assert stage.add_image("axe", png("red")) == {"set": "image:axe", "count": 1}
     assert stage.add_image("axe", png("blue"))["count"] == 2

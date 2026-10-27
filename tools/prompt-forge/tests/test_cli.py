@@ -20,9 +20,12 @@ def test_cli_runs_end_to_end_against_a_stub_model(chat_server, tmp_path):
 
     result = run_cli(
         "a 2D pixel art sprite of a deer",
-        "-o", out,
-        "--model", "stub",
-        "--base-url", base_url,
+        "-o",
+        out,
+        "--model",
+        "stub",
+        "--base-url",
+        base_url,
     )
 
     assert result.returncode == 0, result.stderr
@@ -86,9 +89,7 @@ def test_cli_refuses_to_overwrite_without_force(chat_server, tmp_path):
     assert refused.returncode == 2
     assert "--force" in refused.stderr
 
-    forced = run_cli(
-        "a deer", "-o", out, "--model", "stub", "--base-url", chat_server(), "--force"
-    )
+    forced = run_cli("a deer", "-o", out, "--model", "stub", "--base-url", chat_server(), "--force")
     assert forced.returncode == 0, forced.stderr
 
 

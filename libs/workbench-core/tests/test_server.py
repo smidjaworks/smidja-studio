@@ -9,7 +9,9 @@ from fastapi import FastAPI
 from workbench_core.server import LocalServer, close_reset_sockets
 
 
-@pytest.mark.filterwarnings("error::ResourceWarning", "error::pytest.PytestUnraisableExceptionWarning")
+@pytest.mark.filterwarnings(
+    "error::ResourceWarning", "error::pytest.PytestUnraisableExceptionWarning"
+)
 def test_a_connection_still_open_when_the_server_stops_is_closed_not_left_to_the_collector():
     # A request still running when the grace period runs out, on a connection the client
     # keeps open: the page's long request, or a keep-alive the browser holds.
@@ -39,7 +41,6 @@ def test_a_connection_still_open_when_the_server_stops_is_closed_not_left_to_the
         gc.collect()
     finally:
         client.close()
-
 
 
 def test_a_connection_the_browser_reset_has_its_socket_closed_though_the_shutdown_failed():

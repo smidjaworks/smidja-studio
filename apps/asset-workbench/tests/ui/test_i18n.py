@@ -17,7 +17,9 @@ _STRING = r'"((?:[^"\\]|\\.)*)"'
 _ENTRY = re.compile(r"^\s*" + _STRING + r":\s*(.+?),?\s*$")
 _FORM = re.compile(r"(\w+):\s*" + _STRING)
 _NAME = re.compile(r"\{(\w+)\}")
-_IMPORTS_T = re.compile(r"import\s*\{[^}]*\b(t|tn|tx|w)\b[^}]*\}\s*from\s*\"[./]*(?:lib/)?i18n\.js\"")
+_IMPORTS_T = re.compile(
+    r"import\s*\{[^}]*\b(t|tn|tx|w)\b[^}]*\}\s*from\s*\"[./]*(?:lib/)?i18n\.js\""
+)
 # t, tx and w (a word a list keeps, drawn with tw) take their English as a literal.
 _T = re.compile(r"(?<![\w.$])(t|tx|w)\(\s*(\S)")
 _T_LITERAL = re.compile(r"(?<![\w.$])(?:t|tx|w)\(\s*" + _STRING)
@@ -74,7 +76,9 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
         for match in _T.finditer(text):
             if match.group(2) != '"':
                 line = text.count("\n", 0, match.start()) + 1
-                problems.append(f"{where}:{line}: {match.group(1)}() takes its English as a \"literal\"")
+                problems.append(
+                    f'{where}:{line}: {match.group(1)}() takes its English as a "literal"'
+                )
         for raw in _T_LITERAL.findall(text):
             asked[_text(raw)] = names(_text(raw))
         for one, other in _TN.findall(text):
@@ -93,7 +97,9 @@ def test_every_code_has_a_sentence_with_its_params():
         for code, words in errors.items():
             if words is None:
                 continue
-            assert names(words) <= set(CODES[code]) | {"message"}, f"{language} {code}: {sorted(names(words))}"
+            assert names(words) <= set(CODES[code]) | {"message"}, (
+                f"{language} {code}: {sorted(names(words))}"
+            )
 
 
 def test_t_is_given_its_english_as_a_literal():
@@ -110,7 +116,9 @@ def test_every_sentence_the_page_asks_for_is_translated_with_its_names():
         for english, wanted in asked.items():
             forms = words[english]
             for form in forms.values() if isinstance(forms, dict) else [forms]:
-                assert names(form) <= wanted, f"{language} {english!r}: {sorted(names(form) - wanted)}"
+                assert names(form) <= wanted, (
+                    f"{language} {english!r}: {sorted(names(form) - wanted)}"
+                )
 
 
 def test_a_catalog_holds_no_sentence_nothing_asks_for():

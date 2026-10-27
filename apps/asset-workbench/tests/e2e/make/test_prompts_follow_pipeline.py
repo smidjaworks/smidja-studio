@@ -34,7 +34,9 @@ def test_an_image_pipeline_keeps_the_words_and_writes_for_qwen(workbench, page):
     expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("qwen"))
 
 
-def test_a_picture_to_video_pipeline_starts_from_pictures_and_generate_starts_each_clip_from_its_own(workbench, page, tmp_path):
+def test_a_picture_to_video_pipeline_starts_from_pictures_and_generate_starts_each_clip_from_its_own(
+    workbench, page, tmp_path
+):
     _renders(workbench)
     _choose(workbench, tmp_path, "wan-i2v.json")
     open_stage(page, workbench, "prompts")
@@ -70,7 +72,9 @@ def test_a_picture_to_video_pipeline_starts_from_pictures_and_generate_starts_ea
     expect(page.get_by_text("from prompt", exact=True)).to_have_count(2)
 
 
-def test_image_prompts_on_a_video_pipeline_offer_to_become_clip_prompts_from_their_renders(workbench, page, tmp_path):
+def test_image_prompts_on_a_video_pipeline_offer_to_become_clip_prompts_from_their_renders(
+    workbench, page, tmp_path
+):
     _renders(workbench)
     _choose(workbench, tmp_path, "wan-i2v.json")
     open_stage(page, workbench, "prompts")
@@ -87,7 +91,9 @@ def test_image_prompts_on_a_video_pipeline_offer_to_become_clip_prompts_from_the
     expect(note).to_have_count(0)
 
 
-def test_a_video_pipeline_without_a_start_frame_takes_words_written_as_clips(workbench, page, tmp_path):
+def test_a_video_pipeline_without_a_start_frame_takes_words_written_as_clips(
+    workbench, page, tmp_path
+):
     _choose(workbench, tmp_path, "wan-t2v.json", start_frame=False)
     open_stage(page, workbench, "prompts")
 
@@ -96,7 +102,9 @@ def test_a_video_pipeline_without_a_start_frame_takes_words_written_as_clips(wor
     expect(page.get_by_text("anchor: the subject and what happens")).to_be_visible()
     expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("h3"))
     page.locator("textarea").first.fill("a fox girl runs through snow")
-    expect(page.get_by_role("main").get_by_role("button", name="generate", exact=True)).to_be_enabled()
+    expect(
+        page.get_by_role("main").get_by_role("button", name="generate", exact=True)
+    ).to_be_enabled()
 
 
 def test_choosing_pictures_shows_the_prompt_each_was_made_from(workbench, page, tmp_path):
@@ -104,9 +112,13 @@ def test_choosing_pictures_shows_the_prompt_each_was_made_from(workbench, page, 
     _choose(workbench, tmp_path, "wan-i2v.json")
     open_stage(page, workbench, "prompts")
 
-    page.get_by_role("region", name="source pictures").get_by_role("button", name="choose pictures").click()
+    page.get_by_role("region", name="source pictures").get_by_role(
+        "button", name="choose pictures"
+    ).click()
     dialog = page.get_by_role("dialog", name="choose source pictures")
-    expect(dialog.locator(".ptile-pick").first).to_have_attribute("title", re.compile(r"a sprite variation \d"))
+    expect(dialog.locator(".ptile-pick").first).to_have_attribute(
+        "title", re.compile(r"a sprite variation \d")
+    )
     pane = dialog.get_by_role("complementary", name="the picture's prompt")
     expect(pane).to_contain_text("point at a picture")
 
@@ -116,7 +128,9 @@ def test_choosing_pictures_shows_the_prompt_each_was_made_from(workbench, page, 
     expect(pane).to_contain_text("seed")
 
 
-def test_an_edited_base_prompt_is_what_the_clip_is_written_from_and_the_row_shows_it(workbench, page, tmp_path):
+def test_an_edited_base_prompt_is_what_the_clip_is_written_from_and_the_row_shows_it(
+    workbench, page, tmp_path
+):
     _renders(workbench)
     _choose(workbench, tmp_path, "wan-i2v.json")
     open_stage(page, workbench, "prompts")
@@ -145,12 +159,18 @@ def test_the_start_frame_picker_on_generate_shows_each_picture_s_prompt(workbenc
 
     page.get_by_role("button", name="choose from gallery").click()
     dialog = page.get_by_role("dialog", name=re.compile("^choose"))
-    expect(dialog.locator(".ptile-pick").first).to_have_attribute("title", re.compile(r"a sprite variation \d"))
+    expect(dialog.locator(".ptile-pick").first).to_have_attribute(
+        "title", re.compile(r"a sprite variation \d")
+    )
     dialog.locator(".ptile-pick").nth(1).hover()
-    expect(dialog.get_by_role("complementary", name="the picture's prompt")).to_contain_text("a sprite variation")
+    expect(dialog.get_by_role("complementary", name="the picture's prompt")).to_contain_text(
+        "a sprite variation"
+    )
 
 
-def test_generate_shows_the_prompt_each_clip_was_written_from_while_choosing_and_rendering(workbench, page, tmp_path):
+def test_generate_shows_the_prompt_each_clip_was_written_from_while_choosing_and_rendering(
+    workbench, page, tmp_path
+):
     _renders(workbench)
     _choose(workbench, tmp_path, "wan-i2v.json")
     open_stage(page, workbench, "prompts")
@@ -175,18 +195,26 @@ def test_generate_shows_the_prompt_each_clip_was_written_from_while_choosing_and
     # A picture put on the row by hand is not what the clip was written from.
     pick_on_filmstrip(page, 3)
     clip.click()
-    expect(detail.get_by_label("picture's prompt")).to_have_text(re.compile(r"a sprite variation \d"))
+    expect(detail.get_by_label("picture's prompt")).to_have_text(
+        re.compile(r"a sprite variation \d")
+    )
     expect(detail.get_by_label("written from")).to_have_count(0)
 
     page.get_by_role("radio", name="same for every prompt").click()
     page.get_by_role("button", name="choose from gallery").click()
     page.get_by_role("dialog", name=re.compile("^choose")).locator(".ptile-pick").first.click()
-    expect(page.locator(".source-field").get_by_label("picture's prompt")).to_have_text(re.compile(r"a sprite variation \d"))
+    expect(page.locator(".source-field").get_by_label("picture's prompt")).to_have_text(
+        re.compile(r"a sprite variation \d")
+    )
 
     reached, release = hold_comfy(workbench, at=1)
     page.get_by_role("region", name="render").get_by_role("button").last.click()
     assert reached.wait(10)
-    expect(page.locator(".rprompt").last.get_by_label("written from")).to_have_text("a fox girl in a red cloak, side view")
+    expect(page.locator(".rprompt").last.get_by_label("written from")).to_have_text(
+        "a fox girl in a red cloak, side view"
+    )
     release.set()
     expect(page.get_by_text("this run")).to_be_visible(timeout=15000)
-    expect(page.locator(".rprompt").last.get_by_label("written from")).to_have_text("a fox girl in a red cloak, side view")
+    expect(page.locator(".rprompt").last.get_by_label("written from")).to_have_text(
+        "a fox girl in a red cloak, side view"
+    )

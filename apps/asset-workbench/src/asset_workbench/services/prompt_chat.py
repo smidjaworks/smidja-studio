@@ -34,10 +34,14 @@ SYSTEM = (
 _KIND = {"h3": "a video", "music": "a music"}
 
 
-def build_messages(*, prompt: str, ask: str, turns: list[dict], target: str, rules: str = "") -> list[dict[str, str]]:
+def build_messages(
+    *, prompt: str, ask: str, turns: list[dict], target: str, rules: str = ""
+) -> list[dict[str, str]]:
     parts = [f"PROMPT:\n{prompt.strip()}"]
     for at, turn in enumerate(turns, start=1):
-        parts.append(f"CHANGE {at} ASKED:\n{turn['ask'].strip()}\nPROMPT AFTER CHANGE {at}:\n{turn['prompt'].strip()}")
+        parts.append(
+            f"CHANGE {at} ASKED:\n{turn['ask'].strip()}\nPROMPT AFTER CHANGE {at}:\n{turn['prompt'].strip()}"
+        )
     if rules.strip():
         parts.append(f"RULES (apply to every prompt):\n{rules.strip()}")
     parts.append(f"CHANGE ASKED NOW:\n{ask.strip()}")
@@ -51,21 +55,46 @@ def _check(*, prompt: str, ask: str, turns: list[dict], rules: str) -> None:
     if not ask.strip():
         raise Invalid("chat.no_ask", "say what should change")
     if len(ask) > MAX_ASK:
-        raise Invalid("chat.ask_too_long", "what should change is longer than {max} characters", max=MAX_ASK)
+        raise Invalid(
+            "chat.ask_too_long", "what should change is longer than {max} characters", max=MAX_ASK
+        )
     if not isinstance(turns, list) or len(turns) > MAX_TURNS:
-        raise Invalid("chat.thread_full", "the thread holds at most {max} changes; use one and start again", max=MAX_TURNS)
+        raise Invalid(
+            "chat.thread_full",
+            "the thread holds at most {max} changes; use one and start again",
+            max=MAX_TURNS,
+        )
     for turn in turns:
-        if not (isinstance(turn, dict) and isinstance(turn.get("ask"), str) and isinstance(turn.get("prompt"), str)):
-            raise Invalid("chat.turn_malformed", "every change in the thread needs what was asked and the prompt it gave")
+        if not (
+            isinstance(turn, dict)
+            and isinstance(turn.get("ask"), str)
+            and isinstance(turn.get("prompt"), str)
+        ):
+            raise Invalid(
+                "chat.turn_malformed",
+                "every change in the thread needs what was asked and the prompt it gave",
+            )
         if len(turn["ask"]) > MAX_ASK or len(turn["prompt"]) > MAX_PROMPT:
             raise Invalid("chat.turn_too_long", "a change in the thread is too long")
     if len(prompt) > MAX_PROMPT:
-        raise Invalid("prompt.too_long", "the prompt is longer than {max} characters", max=MAX_PROMPT)
+        raise Invalid(
+            "prompt.too_long", "the prompt is longer than {max} characters", max=MAX_PROMPT
+        )
     if len(rules) > MAX_RULES:
-        raise Invalid("prompt.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES)
+        raise Invalid(
+            "prompt.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES
+        )
 
 
-def edit(completer, *, prompt: str, ask: str, turns: list[dict] | None = None, target: str = "", rules: str = "") -> dict:
+def edit(
+    completer,
+    *,
+    prompt: str,
+    ask: str,
+    turns: list[dict] | None = None,
+    target: str = "",
+    rules: str = "",
+) -> dict:
     """``{prompt, note, unchanged, format_note}``: the prompt with the asked change made.
 
     ``turns`` are the earlier changes of this thread, ``{ask, prompt}`` each, oldest first; the
@@ -74,7 +103,9 @@ def edit(completer, *, prompt: str, ask: str, turns: list[dict] | None = None, t
     turns = turns or []
     _check(prompt=prompt, ask=ask, turns=turns, rules=rules)
     latest = turns[-1]["prompt"] if turns else prompt
-    reply = completer.complete(build_messages(prompt=prompt, ask=ask, turns=turns, target=target, rules=rules))
+    reply = completer.complete(
+        build_messages(prompt=prompt, ask=ask, turns=turns, target=target, rules=rules)
+    )
     loaded = _object(reply)
     format_note = ""
     if loaded and isinstance(loaded.get("prompt"), str) and loaded["prompt"].strip():
@@ -86,5 +117,12 @@ def edit(completer, *, prompt: str, ask: str, turns: list[dict] | None = None, t
         note = ""
         format_note = "the model did not answer in the requested format, so its whole reply is shown as the prompt"
         if not proposed:
-            raise Invalid("writer.empty_answer", "the writer's model answered with nothing; try again")
-    return {"prompt": proposed, "note": note, "unchanged": _same(proposed, latest), "format_note": format_note}
+            raise Invalid(
+                "writer.empty_answer", "the writer's model answered with nothing; try again"
+            )
+    return {
+        "prompt": proposed,
+        "note": note,
+        "unchanged": _same(proposed, latest),
+        "format_note": format_note,
+    }

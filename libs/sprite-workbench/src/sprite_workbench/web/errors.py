@@ -36,12 +36,29 @@ from ..refusals import (
 
 # The shape and the refusals live in ..refusals (no web, so a stage can raise them); the app
 # imports them from here, beside the handlers.
-__all__ = ["CODES", "Conflict", "Exists", "Gone", "Invalid", "Missing", "Refusal", "answer", "error_body",
-           "error_of", "install_handlers", "sub_error"]
+__all__ = [
+    "CODES",
+    "Conflict",
+    "Exists",
+    "Gone",
+    "Invalid",
+    "Missing",
+    "Refusal",
+    "answer",
+    "error_body",
+    "error_of",
+    "install_handlers",
+    "sub_error",
+]
 
 
-def answer(status: int, code: str, message: str, params: Mapping[str, Any] | None = None,
-           errors: Iterable[Mapping[str, Any]] = ()) -> JSONResponse:
+def answer(
+    status: int,
+    code: str,
+    message: str,
+    params: Mapping[str, Any] | None = None,
+    errors: Iterable[Mapping[str, Any]] = (),
+) -> JSONResponse:
     return JSONResponse(error_body(code, message, params, errors), status_code=status)
 
 
@@ -70,7 +87,9 @@ def _validation_error(error: Mapping) -> dict:
     if kind in ("model_type", "model_attributes_type"):
         return sub_error("validation.not_object", "bad request: body must be an object", field)
     if kind.startswith("json_"):
-        return sub_error("validation.json", f"bad request: {msg.removeprefix('JSON invalid: ')}", field)
+        return sub_error(
+            "validation.json", f"bad request: {msg.removeprefix('JSON invalid: ')}", field
+        )
     return sub_error("validation.invalid", f"bad request: {msg}", field, {"type": kind})
 
 

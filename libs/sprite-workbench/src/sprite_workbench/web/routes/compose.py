@@ -38,7 +38,9 @@ class LayersBody(BaseModel):
     holds: dict[str, int] | None = None
 
 
-def get_compose(workbench: Workbench = Depends(get_workbench), layers: Layers = Depends(get_layers)) -> ComposeStage:
+def get_compose(
+    workbench: Workbench = Depends(get_workbench), layers: Layers = Depends(get_layers)
+) -> ComposeStage:
     name = workbench.pack.folder.name
     root = workbench.output_root / "compose"
     return ComposeStage(
@@ -54,7 +56,9 @@ def get_compose(workbench: Workbench = Depends(get_workbench), layers: Layers = 
     )
 
 
-def get_composing(workbench: Workbench = Depends(get_workbench), stage: ComposeStage = Depends(get_compose)) -> ComposeStage:
+def get_composing(
+    workbench: Workbench = Depends(get_workbench), stage: ComposeStage = Depends(get_compose)
+) -> ComposeStage:
     """The compose stage, or refuse (409): it is made on a saved sheet."""
     workbench.sheet_stage()
     return stage
@@ -80,8 +84,12 @@ def _frame(paths: list[Path], index: int) -> Response:
     except (IndexError, OSError):
         return answer(404, "no_frame", "no such frame")
     if path.suffix.lower() not in BROWSER_TYPES:
-        raise Refusal("compose.frame_unshowable", "the page cannot show this kind of frame", status=415)
-    return Response(body, media_type=CONTENT_TYPES[path.suffix.lower()], headers={"Cache-Control": FRAME_CACHE})
+        raise Refusal(
+            "compose.frame_unshowable", "the page cannot show this kind of frame", status=415
+        )
+    return Response(
+        body, media_type=CONTENT_TYPES[path.suffix.lower()], headers={"Cache-Control": FRAME_CACHE}
+    )
 
 
 @router.get("/compose/base/{index}")
@@ -114,9 +122,16 @@ def layer_frame(name: str, index: int, stage: ComposeStage = Depends(get_compose
 
 @router.post(
     "/compose/images/{name}",
-    openapi_extra={"requestBody": {"required": True, "content": {"image/*": {"schema": {"type": "string", "format": "binary"}}}}},
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"image/*": {"schema": {"type": "string", "format": "binary"}}},
+        }
+    },
 )
-async def add_image(name: str, request: Request, stage: ComposeStage = Depends(get_compose)) -> dict:
+async def add_image(
+    name: str, request: Request, stage: ComposeStage = Depends(get_compose)
+) -> dict:
     """One picture (the request body) as the next frame of the pictures set ``image:<name>``."""
     try:
         return stage.add_image(name, await request.body())

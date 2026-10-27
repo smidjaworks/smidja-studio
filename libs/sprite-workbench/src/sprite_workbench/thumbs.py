@@ -19,9 +19,7 @@ def flatten_over_white(image: Image.Image) -> Image.Image:
     Frames from a video are opaque, but a folder of cutouts is not, and a
     black background would eat the silhouette a thumbnail exists to show.
     """
-    has_alpha = image.mode in ("RGBA", "LA") or (
-        image.mode == "P" and "transparency" in image.info
-    )
+    has_alpha = image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info)
     if not has_alpha:
         return image.convert("RGB")
     rgba = image.convert("RGBA")

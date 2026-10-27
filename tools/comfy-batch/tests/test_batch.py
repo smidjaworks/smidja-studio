@@ -20,7 +20,11 @@ class FakeComfyClient:
 
     def await_prompt(self, prompt_id, on_progress=None):
         return {
-            "outputs": {"9": {"images": [{"filename": f"{prompt_id}.png", "subfolder": "", "type": "output"}]}}
+            "outputs": {
+                "9": {
+                    "images": [{"filename": f"{prompt_id}.png", "subfolder": "", "type": "output"}]
+                }
+            }
         }
 
     def fetch_image(self, filename, subfolder, type):
@@ -150,8 +154,11 @@ def test_events_follow_each_generation_from_queued_to_done(tmp_path):
     events: list[dict] = []
 
     run_batch(
-        graph=txt2img(), prompts=["a fox"], client=ScriptedClient(),
-        output_dir=tmp_path / "renders", on_event=events.append,
+        graph=txt2img(),
+        prompts=["a fox"],
+        client=ScriptedClient(),
+        output_dir=tmp_path / "renders",
+        on_event=events.append,
     )
 
     assert _kinds(events) == ["queued", "submitted", "node", "step", "step", "done"]
@@ -168,8 +175,12 @@ def test_a_failed_generation_is_recorded_and_the_batch_carries_on(tmp_path):
     events: list[dict] = []
 
     manifest = run_batch(
-        graph=txt2img(), prompts=["a", "b", "c"], client=ScriptedClient(fail={2}),
-        output_dir=tmp_path / "renders", on_event=events.append, continue_on_error=True,
+        graph=txt2img(),
+        prompts=["a", "b", "c"],
+        client=ScriptedClient(fail={2}),
+        output_dir=tmp_path / "renders",
+        on_event=events.append,
+        continue_on_error=True,
     )
 
     assert manifest["count"] == 2
@@ -177,7 +188,8 @@ def test_a_failed_generation_is_recorded_and_the_batch_carries_on(tmp_path):
     assert "CUDA out of memory" in manifest["failures"][0]["error"]
     assert _kinds(events).count("failed") == 1
     assert [p.name for p in sorted((tmp_path / "renders").glob("*.png"))] == [
-        "prompt-000_0.png", "prompt-002_0.png"
+        "prompt-000_0.png",
+        "prompt-002_0.png",
     ]
 
 
@@ -186,8 +198,11 @@ def test_a_failure_before_anything_succeeded_is_raised_even_when_continuing(tmp_
 
     with pytest.raises(RuntimeError, match="out of memory"):
         run_batch(
-            graph=txt2img(), prompts=["a", "b"], client=ScriptedClient(fail={1}),
-            output_dir=tmp_path / "renders", continue_on_error=True,
+            graph=txt2img(),
+            prompts=["a", "b"],
+            client=ScriptedClient(fail={1}),
+            output_dir=tmp_path / "renders",
+            continue_on_error=True,
         )
 
 
@@ -196,7 +211,9 @@ def test_a_failure_is_raised_by_default(tmp_path):
 
     with pytest.raises(RuntimeError):
         run_batch(
-            graph=txt2img(), prompts=["a", "b"], client=ScriptedClient(fail={2}),
+            graph=txt2img(),
+            prompts=["a", "b"],
+            client=ScriptedClient(fail={2}),
             output_dir=tmp_path / "renders",
         )
 
@@ -209,8 +226,11 @@ def test_stopping_ends_the_batch_between_generations_and_keeps_what_was_made(tmp
         return asked["n"] > 1
 
     manifest = run_batch(
-        graph=txt2img(), prompts=["a", "b", "c"], client=ScriptedClient(),
-        output_dir=tmp_path / "renders", should_stop=stop_before_the_second,
+        graph=txt2img(),
+        prompts=["a", "b", "c"],
+        client=ScriptedClient(),
+        output_dir=tmp_path / "renders",
+        should_stop=stop_before_the_second,
     )
 
     assert manifest["count"] == 1
@@ -221,7 +241,10 @@ def test_each_prompt_can_carry_its_own_override_on_top_of_the_batch_ones(tmp_pat
     client = FakeComfyClient()
 
     run_batch(
-        graph=img2img(), prompts=["a", "b", "c"], client=client, output_dir=tmp_path / "r",
+        graph=img2img(),
+        prompts=["a", "b", "c"],
+        client=client,
+        output_dir=tmp_path / "r",
         overrides={"3": {"steps": 9}},
         prompt_overrides=[{"10": {"image": "one.png"}}, None, {"10": {"image": "three.png"}}],
     )
@@ -235,28 +258,43 @@ def test_a_per_prompt_override_list_must_match_the_prompts(tmp_path):
     import pytest
 
     with pytest.raises(ValueError, match="prompt_overrides has 1 entries for 2 prompts"):
-        run_batch(graph=img2img(), prompts=["a", "b"], client=FakeComfyClient(),
-                  output_dir=tmp_path / "r", prompt_overrides=[None])
+        run_batch(
+            graph=img2img(),
+            prompts=["a", "b"],
+            client=FakeComfyClient(),
+            output_dir=tmp_path / "r",
+            prompt_overrides=[None],
+        )
 
 
 def test_a_per_prompt_override_with_no_such_widget_is_reported_once(tmp_path):
     manifest = run_batch(
-        graph=img2img(), prompts=["a", "b"], client=FakeComfyClient(), output_dir=tmp_path / "r",
+        graph=img2img(),
+        prompts=["a", "b"],
+        client=FakeComfyClient(),
+        output_dir=tmp_path / "r",
         prompt_overrides=[{"10": {"nope": 1}}, {"10": {"nope": 2}}],
     )
 
     assert manifest["settings"]["overrides_skipped"] == ["10.nope"]
 
 
-
 class ClipAndTrackClient(FakeComfyClient):
     """A workflow that saves a clip with VHS_VideoCombine and a track with SaveAudio."""
 
     def await_prompt(self, prompt_id, on_progress=None):
-        return {"outputs": {
-            "12": {"gifs": [{"filename": f"{prompt_id}.mp4", "subfolder": "", "type": "output"}]},
-            "14": {"audio": [{"filename": f"{prompt_id}.flac", "subfolder": "audio", "type": "output"}]},
-        }}
+        return {
+            "outputs": {
+                "12": {
+                    "gifs": [{"filename": f"{prompt_id}.mp4", "subfolder": "", "type": "output"}]
+                },
+                "14": {
+                    "audio": [
+                        {"filename": f"{prompt_id}.flac", "subfolder": "audio", "type": "output"}
+                    ]
+                },
+            }
+        }
 
     def fetch_image(self, filename, subfolder, type):
         return f"bytes of {filename}".encode()
@@ -265,11 +303,20 @@ class ClipAndTrackClient(FakeComfyClient):
 def test_a_batch_saves_clips_and_tracks_and_the_manifest_says_which_is_which(tmp_path):
     out = tmp_path / "renders"
 
-    manifest = run_batch(graph=txt2img(), prompts=["a red fox"], client=ClipAndTrackClient(), output_dir=out)
+    manifest = run_batch(
+        graph=txt2img(), prompts=["a red fox"], client=ClipAndTrackClient(), output_dir=out
+    )
 
-    assert sorted(p.name for p in out.iterdir()) == ["manifest.json", "prompt-000_0.mp4", "prompt-000_1.flac"]
+    assert sorted(p.name for p in out.iterdir()) == [
+        "manifest.json",
+        "prompt-000_0.mp4",
+        "prompt-000_1.flac",
+    ]
     assert (out / "prompt-000_0.mp4").read_bytes() == b"bytes of job-1.mp4"
-    assert [(e["media"], e["node_id"]) for e in manifest["images"]] == [("video", "12"), ("audio", "14")]
+    assert [(e["media"], e["node_id"]) for e in manifest["images"]] == [
+        ("video", "12"),
+        ("audio", "14"),
+    ]
 
 
 class StoppableClient(ScriptedClient):
@@ -291,8 +338,11 @@ def test_an_interrupted_generation_is_aborted_not_failed(tmp_path):
     events: list[dict] = []
 
     manifest = run_batch(
-        graph=txt2img(), prompts=["a", "b", "c"], client=StoppableClient(interrupt={2}),
-        output_dir=tmp_path / "renders", on_event=events.append,
+        graph=txt2img(),
+        prompts=["a", "b", "c"],
+        client=StoppableClient(interrupt={2}),
+        output_dir=tmp_path / "renders",
+        on_event=events.append,
     )
 
     assert manifest["count"] == 2
@@ -309,8 +359,11 @@ def test_a_gate_that_says_stop_ends_the_batch_before_the_next_generation(tmp_pat
         return "stop" if p_index == 1 else "go"
 
     manifest = run_batch(
-        graph=txt2img(), prompts=["a", "b", "c"], client=FakeComfyClient(),
-        output_dir=tmp_path / "renders", gate=gate,
+        graph=txt2img(),
+        prompts=["a", "b", "c"],
+        client=FakeComfyClient(),
+        output_dir=tmp_path / "renders",
+        gate=gate,
     )
 
     assert manifest["count"] == 1 and manifest["stopped"] is True
@@ -320,8 +373,12 @@ def test_a_gate_that_skips_a_prompt_reports_it_and_runs_the_rest(tmp_path):
     events: list[dict] = []
 
     manifest = run_batch(
-        graph=txt2img(), prompts=["a", "b", "c"], images_per_prompt=2, client=ScriptedClient(),
-        output_dir=tmp_path / "renders", on_event=events.append,
+        graph=txt2img(),
+        prompts=["a", "b", "c"],
+        images_per_prompt=2,
+        client=ScriptedClient(),
+        output_dir=tmp_path / "renders",
+        on_event=events.append,
         gate=lambda p: "skip" if p == 1 else "go",
     )
 
@@ -344,8 +401,12 @@ def test_a_held_prompt_waits_while_the_others_run_and_then_goes_on_when_released
                 held["on"] = False
 
     manifest = run_batch(
-        graph=txt2img(), prompts=["a", "b", "c"], client=ScriptedClient(),
-        output_dir=tmp_path / "renders", on_event=on_event, gate=gate,
+        graph=txt2img(),
+        prompts=["a", "b", "c"],
+        client=ScriptedClient(),
+        output_dir=tmp_path / "renders",
+        on_event=on_event,
+        gate=gate,
     )
 
     assert order == [1, 2, 0]
@@ -355,8 +416,11 @@ def test_a_held_prompt_waits_while_the_others_run_and_then_goes_on_when_released
 
 def test_a_gate_is_ignored_by_a_dry_run(tmp_path):
     manifest = run_batch(
-        graph=txt2img(), prompts=["a", "b"], dry_run=True,
-        output_dir=tmp_path / "renders", gate=lambda p: "stop",
+        graph=txt2img(),
+        prompts=["a", "b"],
+        dry_run=True,
+        output_dir=tmp_path / "renders",
+        gate=lambda p: "stop",
     )
 
     assert manifest["count"] == 2
@@ -368,8 +432,11 @@ def test_each_prompt_s_lyrics_reach_its_graph_and_its_entries(tmp_path):
     client = FakeComfyClient()
 
     manifest = run_batch(
-        graph=music_graph(), prompts=["a ballad", "a fanfare"], lyrics=["[verse]\nmoss", None],
-        client=client, output_dir=tmp_path / "renders",
+        graph=music_graph(),
+        prompts=["a ballad", "a fanfare"],
+        lyrics=["[verse]\nmoss", None],
+        client=client,
+        output_dir=tmp_path / "renders",
     )
 
     assert [g["13"]["inputs"]["lyrics"] for g in client.queued] == ["[verse]\nmoss", ""]
@@ -383,13 +450,23 @@ def test_a_lyrics_list_must_match_the_prompts(tmp_path):
     import pytest
 
     with pytest.raises(ValueError, match="lyrics has 1 entries for 2 prompts"):
-        run_batch(graph=txt2img(), prompts=["a", "b"], lyrics=["x"], client=FakeComfyClient(),
-                  output_dir=tmp_path / "r")
+        run_batch(
+            graph=txt2img(),
+            prompts=["a", "b"],
+            lyrics=["x"],
+            client=FakeComfyClient(),
+            output_dir=tmp_path / "r",
+        )
 
 
 def test_lyrics_a_picture_workflow_cannot_take_are_not_recorded(tmp_path):
-    manifest = run_batch(graph=txt2img(), prompts=["a fox"], lyrics=["la la"], client=FakeComfyClient(),
-                         output_dir=tmp_path / "renders")
+    manifest = run_batch(
+        graph=txt2img(),
+        prompts=["a fox"],
+        lyrics=["la la"],
+        client=FakeComfyClient(),
+        output_dir=tmp_path / "renders",
+    )
 
     assert "lyrics" not in manifest["images"][0]
 
@@ -408,7 +485,10 @@ def test_a_comfyui_that_stopped_answering_ends_the_batch_even_when_continuing(tm
     client = DiesOnTheSecond()
     with pytest.raises(Unreachable):
         run_batch(
-            graph=txt2img(), prompts=["a", "b", "c"], client=client,
-            output_dir=tmp_path / "renders", continue_on_error=True,
+            graph=txt2img(),
+            prompts=["a", "b", "c"],
+            client=client,
+            output_dir=tmp_path / "renders",
+            continue_on_error=True,
         )
     assert len(client.queued) == 2

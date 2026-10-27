@@ -35,7 +35,10 @@ def packed(workbench: Workbench) -> Workbench:
 def test_layers_are_kept_and_planned(site):
     client, out = site
     state = client.get("/compose/state.json").json()
-    assert [(s["name"], s["kind"]) for s in state["sets"]] == [("anim:walk", "animation"), ("sword", "set")]
+    assert [(s["name"], s["kind"]) for s in state["sets"]] == [
+        ("anim:walk", "animation"),
+        ("sword", "set"),
+    ]
     assert state["sets"][1] == {"name": "sword", "count": 3, "points": [], "kind": "set"}
     assert state["base"]["points"] == ["hand"] and state["document"]["layers"] == []
 
@@ -51,7 +54,9 @@ def test_layers_are_kept_and_planned(site):
 
 def test_a_bad_layer_is_refused_in_words(site):
     client, _ = site
-    refused = client.put("/compose/layers", json={"layers": [{"id": "x", "set": "axe", "to": "hand"}]})
+    refused = client.put(
+        "/compose/layers", json={"layers": [{"id": "x", "set": "axe", "to": "hand"}]}
+    )
     assert refused.status_code == 400
     assert "no frame set" in refused.json()["message"]
 
@@ -81,8 +86,13 @@ def test_pictures_are_imported_one_by_one_and_served_as_a_set(site):
     client, _ = site
     out = BytesIO()
     Image.new("RGBA", (10, 14), (255, 0, 0, 255)).save(out, format="PNG")
-    assert client.post("/compose/images/axe", content=out.getvalue()).json() == {"set": "image:axe", "count": 1}
-    assert {"name": "image:axe", "count": 1, "points": [], "kind": "pictures"} in client.get("/compose/state.json").json()["sets"]
+    assert client.post("/compose/images/axe", content=out.getvalue()).json() == {
+        "set": "image:axe",
+        "count": 1,
+    }
+    assert {"name": "image:axe", "count": 1, "points": [], "kind": "pictures"} in client.get(
+        "/compose/state.json"
+    ).json()["sets"]
     got = client.get("/compose/layer/image:axe/0")
     assert got.status_code == 200 and Image.open(BytesIO(got.content)).size == (10, 14)
     bad = client.post("/compose/images/axe", content=b"nope")
@@ -91,7 +101,9 @@ def test_pictures_are_imported_one_by_one_and_served_as_a_set(site):
 
 def test_without_a_saved_sheet_compose_says_so_and_refuses_the_rest(tmp_path):
     base = sheet_of(tmp_path / "walk", 2)
-    with TestClient(create_app(Workbench(base, output_root=tmp_path / "out"), layers=Sets())) as client:
+    with TestClient(
+        create_app(Workbench(base, output_root=tmp_path / "out"), layers=Sets())
+    ) as client:
         assert client.get("/compose/state.json").json()["sheet"] is None
         assert client.post("/compose/plan", json={}).status_code == 409
         assert client.put("/compose/layers", json={"layers": []}).status_code == 409
@@ -107,24 +119,43 @@ def test_the_base_is_a_sheet_animation_played_in_its_order_at_its_own_timing(sit
 
     layer = {"id": "sword", "set": "sword", "to": "hand", "frames": {"f_2": {"dx": 4}}}
     chosen = client.put("/compose/layers", json={"layers": [layer], "base": "back"}).json()
-    assert chosen["base"]["stems"] == ["f_3", "f_2", "f_2"] and chosen["base"]["durations"] == [100, 200, 300]
+    assert chosen["base"]["stems"] == ["f_3", "f_2", "f_2"] and chosen["base"]["durations"] == [
+        100,
+        200,
+        300,
+    ]
     assert chosen["document"]["base"] == "back"
     # A layer change that leaves the base out keeps the one chosen.
-    assert client.put("/compose/layers", json={"layers": [layer]}).json()["base"]["animation"] == "back"
+    assert (
+        client.put("/compose/layers", json={"layers": [layer]}).json()["base"]["animation"]
+        == "back"
+    )
     assert client.get("/compose/base/0").content == (out.parent / "walk" / "f_3.png").read_bytes()
 
     planned = client.post("/compose/plan", json={"fps": 50, "reverse": True}).json()
     assert planned["animate"]["durations"] == [100, 200, 300]
     assert planned["animate"]["order"] == [0, 1, 2]
     # A hold is compose's own: it stretches the scene, the sheet's animation stays as it was.
-    held = client.put("/compose/layers", json={"layers": [layer], "base": "back", "holds": {"1": 600}}).json()
+    held = client.put(
+        "/compose/layers", json={"layers": [layer], "base": "back", "holds": {"1": 600}}
+    ).json()
     assert held["document"]["holds"] == {"1": 600} and held["base"]["durations"] == [100, 200, 300]
     assert client.post("/compose/plan", json={}).json()["animate"]["durations"] == [100, 600, 300]
     # Left out, the holds stay; an empty object lets them go.
-    assert client.put("/compose/layers", json={"layers": [layer]}).json()["document"]["holds"] == {"1": 600}
-    assert "holds" not in client.put("/compose/layers", json={"layers": [layer], "holds": {}}).json()["document"]
+    assert client.put("/compose/layers", json={"layers": [layer]}).json()["document"]["holds"] == {
+        "1": 600
+    }
+    assert (
+        "holds"
+        not in client.put("/compose/layers", json={"layers": [layer], "holds": {}}).json()[
+            "document"
+        ]
+    )
     # A key on a frame the new base does not play is kept, for when it is chosen again.
-    walk = client.put("/compose/layers", json={"layers": [{**layer, "frames": {"f_0": {"dy": 1}}}], "base": "walk"})
+    walk = client.put(
+        "/compose/layers",
+        json={"layers": [{**layer, "frames": {"f_0": {"dy": 1}}}], "base": "walk"},
+    )
     assert walk.status_code == 200
     refused = client.put("/compose/layers", json={"layers": [], "base": "jump"})
     assert refused.status_code == 400 and "jump" in refused.json()["message"]
@@ -143,8 +174,17 @@ def test_another_sets_sheet_animation_is_a_layer_that_keeps_its_timing(tmp_path)
     with TestClient(create_app(workbench, layers=sets)) as client:
         listed = {s["name"]: s for s in client.get("/compose/state.json").json()["sets"]}
         swing = listed["anim:sword:swing"]
-        assert (swing["kind"], swing["sheet"], swing["animation"], swing["count"], swing["ms"]) == ("animation", "sword", "swing", 2, 200)
-        assert client.get("/compose/layer/anim:sword:swing/0").content == (sword / "f_2.png").read_bytes()
+        assert (swing["kind"], swing["sheet"], swing["animation"], swing["count"], swing["ms"]) == (
+            "animation",
+            "sword",
+            "swing",
+            2,
+            200,
+        )
+        assert (
+            client.get("/compose/layer/anim:sword:swing/0").content
+            == (sword / "f_2.png").read_bytes()
+        )
 
         layer = {"id": "blade", "set": "anim:sword:swing", "to": "hand", "mode": "time"}
         plan = client.put("/compose/layers", json={"layers": [layer]}).json()["plan"]

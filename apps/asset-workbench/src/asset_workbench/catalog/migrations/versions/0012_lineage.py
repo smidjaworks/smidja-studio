@@ -51,18 +51,24 @@ def upgrade() -> None:
         sa.Column("count", sa.Integer(), nullable=True),
         sa.Column("detail", sa.Text(), nullable=True),
         sa.ForeignKeyConstraint(
-            ["child_id"], ["lineage_items.id"],
-            name=op.f("fk_lineage_links_child_id_lineage_items"), ondelete="CASCADE",
+            ["child_id"],
+            ["lineage_items.id"],
+            name=op.f("fk_lineage_links_child_id_lineage_items"),
+            ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
-            ["parent_id"], ["lineage_items.id"],
-            name=op.f("fk_lineage_links_parent_id_lineage_items"), ondelete="CASCADE",
+            ["parent_id"],
+            ["lineage_items.id"],
+            name=op.f("fk_lineage_links_parent_id_lineage_items"),
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_lineage_links")),
     )
     with op.batch_alter_table("lineage_links", schema=None) as batch_op:
         batch_op.create_index("ix_lineage_links_parent", ["parent_id"], unique=False)
-        batch_op.create_index("ux_lineage_links_child", ["child_id", "parent_id", "role"], unique=True)
+        batch_op.create_index(
+            "ux_lineage_links_child", ["child_id", "parent_id", "role"], unique=True
+        )
 
 
 def downgrade() -> None:

@@ -57,7 +57,9 @@ def test_more_like_this_wants_between_one_and_sixteen_images(workbench):
 def test_the_render_recipe_survives_a_restart(tmp_path):
     stage = GenerateStage(tmp_path)
     assert stage.recipe is None
-    stage.save_recipe({"workflow": "flux.json", "size": "768x768", "overrides": {"3": {"steps": 20}}})
+    stage.save_recipe(
+        {"workflow": "flux.json", "size": "768x768", "overrides": {"3": {"steps": 20}}}
+    )
     assert GenerateStage(tmp_path).recipe["overrides"] == {"3": {"steps": 20}}
 
 
@@ -79,12 +81,27 @@ def test_a_render_refused_as_busy_leaves_the_running_renders_recipe_alone(tmp_pa
     stage._rendering.acquire()  # a render holds the project
     try:
         with pytest.raises(Busy):
-            stage.queue(None, workflow_path=None, prompts=[], size=None, seed=0, seed_strategy="increment",
-                        seed_scope="image", images_per_prompt=1, node_map_overrides=None,
-                        recipe={"workflow": "refused.json"})
+            stage.queue(
+                None,
+                workflow_path=None,
+                prompts=[],
+                size=None,
+                seed=0,
+                seed_strategy="increment",
+                seed_scope="image",
+                images_per_prompt=1,
+                node_map_overrides=None,
+                recipe={"workflow": "refused.json"},
+            )
         with pytest.raises(Busy):
-            stage.retry(None, workflow_path=None, items=[], size=None, node_map_overrides=None,
-                        recipe={"workflow": "refused.json"})
+            stage.retry(
+                None,
+                workflow_path=None,
+                items=[],
+                size=None,
+                node_map_overrides=None,
+                recipe={"workflow": "refused.json"},
+            )
     finally:
         stage._rendering.release()
 

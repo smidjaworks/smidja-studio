@@ -10,7 +10,9 @@ from playwright.sync_api import expect
 from e2e.conftest import open_stage, rendered
 
 
-def test_the_selection_downloads_as_one_contact_sheet_with_its_manifest_inside_and_columns_out_of_range_cannot(workbench, page, tmp_path):
+def test_the_selection_downloads_as_one_contact_sheet_with_its_manifest_inside_and_columns_out_of_range_cannot(
+    workbench, page, tmp_path
+):
     rendered(workbench)
     open_stage(page, workbench, "gallery")
     tiles = page.locator(".gallery-tile")

@@ -73,20 +73,33 @@ class PromptRepository:
         if ids:
             rows = self.session.exec(
                 select(SavedPrompt.parent_id, func.count())
-                .where(col(SavedPrompt.parent_id).in_(ids)).group_by(SavedPrompt.parent_id)
+                .where(col(SavedPrompt.parent_id).in_(ids))
+                .group_by(SavedPrompt.parent_id)
             ).all()
             found.update({parent: n for parent, n in rows})
         return found
 
-    def _entry(self, row: SavedPrompt, tags: list[str], variations: int | None = None, versions: int | None = None) -> dict:
+    def _entry(
+        self,
+        row: SavedPrompt,
+        tags: list[str],
+        variations: int | None = None,
+        versions: int | None = None,
+    ) -> dict:
         if variations is None:
             variations = self._variations([row.id])[row.id]
         if versions is None:
             versions = self._version_counts([row.id])[row.id]
         return {
-            "id": row.id, "prompt": row.prompt, "label": row.label,
-            "project": row.project, "tags": tags, "created": row.created,
-            "parent_id": row.parent_id, "variations": variations, "versions": versions,
+            "id": row.id,
+            "prompt": row.prompt,
+            "label": row.label,
+            "project": row.project,
+            "tags": tags,
+            "created": row.created,
+            "parent_id": row.parent_id,
+            "variations": variations,
+            "versions": versions,
             **({"lyrics": row.lyrics} if row.lyrics else {}),
         }
 
@@ -134,12 +147,14 @@ class PromptRepository:
             elif flag == "has:variations":
                 conds.append(exists().where(child.parent_id == P.id))
         for word in q.words:
-            conds.append(or_(
-                col(P.key).contains(word, autoescape=True),
-                func.lower(P.label).contains(word, autoescape=True),
-                func.lower(P.project).contains(word, autoescape=True),
-                has_tag(col(T.tag).contains(word, autoescape=True)),
-            ))
+            conds.append(
+                or_(
+                    col(P.key).contains(word, autoescape=True),
+                    func.lower(P.label).contains(word, autoescape=True),
+                    func.lower(P.project).contains(word, autoescape=True),
+                    has_tag(col(T.tag).contains(word, autoescape=True)),
+                )
+            )
         for tag in q.tags:
             conds.append(has_tag(T.tag == tag))
         for tag in q.not_tags:
@@ -153,8 +168,13 @@ class PromptRepository:
         return conds
 
     def search(
-        self, text: str = "", *, limit: int | None = None, offset: int = 0,
-        parent: str | None = None, roots: bool = False,
+        self,
+        text: str = "",
+        *,
+        limit: int | None = None,
+        offset: int = 0,
+        parent: str | None = None,
+        roots: bool = False,
     ) -> dict:
         """Saved prompts newest first that fit ``text`` (see ``prompt_query``), and how many do in all."""
         conds = self._matches(prompt_query.parse(text), parent=parent, roots=roots)
@@ -169,7 +189,13 @@ class PromptRepository:
         tags, kids, kept = self._tags_for(ids), self._variations(ids), self._version_counts(ids)
         renders = self._renders([r.prompt for r in rows])
         return {
-            "entries": [{**self._entry(r, tags[r.id], kids[r.id], kept[r.id]), "render": renders.get(same(r.prompt))} for r in rows],
+            "entries": [
+                {
+                    **self._entry(r, tags[r.id], kids[r.id], kept[r.id]),
+                    "render": renders.get(same(r.prompt)),
+                }
+                for r in rows
+            ],
             "total": total,
         }
 
@@ -187,12 +213,15 @@ class PromptRepository:
     def facets(self) -> dict:
         """Every tag and project with how many prompts carry it, most used first: the search's suggestions."""
         tags = self.session.exec(
-            select(PromptTag.tag, func.count()).group_by(PromptTag.tag)
+            select(PromptTag.tag, func.count())
+            .group_by(PromptTag.tag)
             .order_by(func.count().desc(), PromptTag.tag)
         ).all()
         projects = self.session.exec(
-            select(SavedPrompt.project, func.count()).where(SavedPrompt.project != "")
-            .group_by(SavedPrompt.project).order_by(func.count().desc(), SavedPrompt.project)
+            select(SavedPrompt.project, func.count())
+            .where(SavedPrompt.project != "")
+            .group_by(SavedPrompt.project)
+            .order_by(func.count().desc(), SavedPrompt.project)
         ).all()
         return {"tags": [[t, n] for t, n in tags], "projects": [[p, n] for p, n in projects]}
 
@@ -217,7 +246,7 @@ class PromptRepository:
         seen: dict[str, SavedPrompt] = {}
         for start in range(0, len(keys), 500):
             for row in self.session.exec(
-                select(SavedPrompt).where(col(SavedPrompt.key).in_(keys[start:start + 500]))
+                select(SavedPrompt).where(col(SavedPrompt.key).in_(keys[start : start + 500]))
             ):
                 seen[row.key] = row
         position = None
@@ -227,15 +256,27 @@ class PromptRepository:
                 ids.append(None)
                 continue
             if len(text) > MAX_PROMPT_LENGTH:
-                raise Invalid("prompts.too_long", "a saved prompt can be at most {max} characters", max=MAX_PROMPT_LENGTH)
+                raise Invalid(
+                    "prompts.too_long",
+                    "a saved prompt can be at most {max} characters",
+                    max=MAX_PROMPT_LENGTH,
+                )
             tags = clean_tags(item.get("tags"))
             key = same(text)
             row = seen.get(key)
             wanted = item.get("parent_id")
             wanted = wanted if isinstance(wanted, str) else None
-            lyrics = item.get("lyrics") if isinstance(item.get("lyrics"), str) and item["lyrics"].strip() else None
+            lyrics = (
+                item.get("lyrics")
+                if isinstance(item.get("lyrics"), str) and item["lyrics"].strip()
+                else None
+            )
             if lyrics is not None and len(lyrics) > MAX_LYRICS_LENGTH:
-                raise Invalid("prompts.lyrics_too_long", "saved lyrics can be at most {max} characters", max=MAX_LYRICS_LENGTH)
+                raise Invalid(
+                    "prompts.lyrics_too_long",
+                    "saved lyrics can be at most {max} characters",
+                    max=MAX_LYRICS_LENGTH,
+                )
             if row is not None:
                 seen[key] = row
                 already += 1
@@ -251,9 +292,14 @@ class PromptRepository:
                 continue
             position = self._next(SavedPrompt) if position is None else position + 1
             row = SavedPrompt(
-                prompt=text, key=key, label=str(item.get("label", "")), project=project,
-                position=position, created=stamp(),
-                parent_id=self._parent_for(wanted, None), lyrics=lyrics,
+                prompt=text,
+                key=key,
+                label=str(item.get("label", "")),
+                project=project,
+                position=position,
+                created=stamp(),
+                parent_id=self._parent_for(wanted, None),
+                lyrics=lyrics,
             )
             self.session.add(row)
             self.session.flush()
@@ -273,19 +319,28 @@ class PromptRepository:
             if self.session.get(SavedPrompt, parent_id) is None:
                 raise KeyError(parent_id)
             if self._parent_for(parent_id, row.id) is None:
-                raise Invalid("prompts.variation_loop", "a prompt cannot be a variation of itself or of one of its own variations")
+                raise Invalid(
+                    "prompts.variation_loop",
+                    "a prompt cannot be a variation of itself or of one of its own variations",
+                )
         row.parent_id = parent_id
         self.session.add(row)
         self.session.flush()
         return self._entry(row, self._tags_for([row.id])[row.id])
 
-    def tag(self, entry_id: str, *, add: list[str] | None = None, remove: list[str] | None = None) -> dict:
+    def tag(
+        self, entry_id: str, *, add: list[str] | None = None, remove: list[str] | None = None
+    ) -> dict:
         """Add and remove tags on one saved prompt; an unknown id or a bad tag changes nothing."""
         row = self.session.get(SavedPrompt, entry_id)
         if row is None:
             raise KeyError(entry_id)
         gone = set(clean_tags(remove))
-        tags = [t for t in clean_tags([*self._tags_for([row.id])[row.id], *(add or [])]) if t not in gone]
+        tags = [
+            t
+            for t in clean_tags([*self._tags_for([row.id])[row.id], *(add or [])])
+            if t not in gone
+        ]
         self._set_tags(row.id, tags)
         return self._entry(row, sorted(tags))
 
@@ -295,7 +350,8 @@ class PromptRepository:
         if ids:
             rows = self.session.exec(
                 select(PromptVersion.prompt_id, func.count())
-                .where(col(PromptVersion.prompt_id).in_(ids)).group_by(PromptVersion.prompt_id)
+                .where(col(PromptVersion.prompt_id).in_(ids))
+                .group_by(PromptVersion.prompt_id)
             ).all()
             found.update({prompt_id: n for prompt_id, n in rows})
         return found
@@ -307,7 +363,11 @@ class PromptRepository:
         if not text:
             raise Invalid("prompts.empty", "a saved prompt cannot be empty")
         if len(text) > MAX_PROMPT_LENGTH:
-            raise Invalid("prompts.too_long", "a saved prompt can be at most {max} characters", max=MAX_PROMPT_LENGTH)
+            raise Invalid(
+                "prompts.too_long",
+                "a saved prompt can be at most {max} characters",
+                max=MAX_PROMPT_LENGTH,
+            )
         label = row.label if label is None else str(label)
         if text == row.prompt and label == row.label:
             return
@@ -316,7 +376,11 @@ class PromptRepository:
         if clash is not None and clash.id != row.id:
             raise Invalid("prompts.duplicate", "that text is already saved as another prompt")
         if text != row.prompt:
-            self.session.add(PromptVersion(prompt_id=row.id, prompt=row.prompt, label=row.label, created=stamp(), note=note))
+            self.session.add(
+                PromptVersion(
+                    prompt_id=row.id, prompt=row.prompt, label=row.label, created=stamp(), note=note
+                )
+            )
         row.prompt, row.key, row.label = text, key, label
         self.session.add(row)
         self.session.flush()
@@ -336,12 +400,30 @@ class PromptRepository:
         if row is None:
             raise KeyError(entry_id)
         old = self.session.exec(
-            select(PromptVersion).where(PromptVersion.prompt_id == entry_id)
+            select(PromptVersion)
+            .where(PromptVersion.prompt_id == entry_id)
             .order_by(col(PromptVersion.created).desc(), col(PromptVersion.id).desc())
         ).all()
         return [
-            {"id": "current", "prompt": row.prompt, "label": row.label, "created": row.created, "note": "", "current": True},
-            *({"id": v.id, "prompt": v.prompt, "label": v.label, "created": v.created, "note": v.note, "current": False} for v in old),
+            {
+                "id": "current",
+                "prompt": row.prompt,
+                "label": row.label,
+                "created": row.created,
+                "note": "",
+                "current": True,
+            },
+            *(
+                {
+                    "id": v.id,
+                    "prompt": v.prompt,
+                    "label": v.label,
+                    "created": v.created,
+                    "note": v.note,
+                    "current": False,
+                }
+                for v in old
+            ),
         ]
 
     def restore(self, entry_id: str, version_id: str) -> dict:
@@ -366,10 +448,18 @@ class PromptRepository:
 
     @staticmethod
     def _style(row: PromptStyle) -> dict:
-        return {"id": row.id, "name": row.name, "line": row.line, "project": row.project, "created": row.created}
+        return {
+            "id": row.id,
+            "name": row.name,
+            "line": row.line,
+            "project": row.project,
+            "created": row.created,
+        }
 
     def styles(self) -> list[dict]:
-        rows = self.session.exec(select(PromptStyle).order_by(col(PromptStyle.position).desc())).all()
+        rows = self.session.exec(
+            select(PromptStyle).order_by(col(PromptStyle.position).desc())
+        ).all()
         return [self._style(r) for r in rows]
 
     def save_style(self, name: str, line: str, *, project: str) -> dict:
@@ -382,11 +472,19 @@ class PromptRepository:
         if not name:
             raise Invalid("prompts.style.no_name", "give the style a name")
         if len(name) > MAX_NAME:
-            raise Invalid("prompts.style.name_too_long", "a style name can be at most {max} characters", max=MAX_NAME)
+            raise Invalid(
+                "prompts.style.name_too_long",
+                "a style name can be at most {max} characters",
+                max=MAX_NAME,
+            )
         if not line:
             raise Invalid("prompts.style.empty", "there is nothing to save: the rules are empty")
         if len(line) > MAX_PROMPT_LENGTH:
-            raise Invalid("prompts.style.too_long", "a style can be at most {max} characters", max=MAX_PROMPT_LENGTH)
+            raise Invalid(
+                "prompts.style.too_long",
+                "a style can be at most {max} characters",
+                max=MAX_PROMPT_LENGTH,
+            )
         key = name.casefold()
         row = self.session.exec(select(PromptStyle).where(PromptStyle.name_key == key)).first()
         if row is not None:
@@ -394,8 +492,12 @@ class PromptRepository:
             self.session.add(row)
             return {"style": self._style(row), "replaced": True}
         row = PromptStyle(
-            name=name, name_key=key, line=line, project=project,
-            position=self._next(PromptStyle), created=stamp(),
+            name=name,
+            name_key=key,
+            line=line,
+            project=project,
+            position=self._next(PromptStyle),
+            created=stamp(),
         )
         self.session.add(row)
         self.session.flush()
@@ -423,11 +525,17 @@ class PromptRepository:
         if not name:
             raise Invalid("prompts.search.no_name", "give the search a name")
         if len(name) > MAX_NAME:
-            raise Invalid("prompts.search.name_too_long", "a search name can be at most {max} characters", max=MAX_NAME)
+            raise Invalid(
+                "prompts.search.name_too_long",
+                "a search name can be at most {max} characters",
+                max=MAX_NAME,
+            )
         if not query:
             raise Invalid("prompts.search.empty", "there is nothing to save: the search is empty")
         if len(query) > MAX_QUERY:
-            raise Invalid("prompts.search.too_long", "a search can be at most {max} characters", max=MAX_QUERY)
+            raise Invalid(
+                "prompts.search.too_long", "a search can be at most {max} characters", max=MAX_QUERY
+            )
         key = name.casefold()
         row = self.session.exec(select(SavedSearch).where(SavedSearch.name_key == key)).first()
         if row is not None:
@@ -435,7 +543,11 @@ class PromptRepository:
             self.session.add(row)
             return {"search": self._search(row), "replaced": True}
         row = SavedSearch(
-            name=name, name_key=key, query=query, position=self._next(SavedSearch), created=stamp(),
+            name=name,
+            name_key=key,
+            query=query,
+            position=self._next(SavedSearch),
+            created=stamp(),
         )
         self.session.add(row)
         self.session.flush()
@@ -454,7 +566,9 @@ class PromptRepository:
 
     def collections(self) -> list[dict]:
         """A collection is a name and a query over the library's renders; the page counts what it matches."""
-        rows = self.session.exec(select(LibraryCollection).order_by(col(LibraryCollection.position))).all()
+        rows = self.session.exec(
+            select(LibraryCollection).order_by(col(LibraryCollection.position))
+        ).all()
         return [self._collection(r) for r in rows]
 
     def save_collection(self, name: str, query: str) -> dict:
@@ -463,19 +577,33 @@ class PromptRepository:
         if not name:
             raise Invalid("prompts.collection.no_name", "give the collection a name")
         if len(name) > MAX_NAME:
-            raise Invalid("prompts.collection.name_too_long", "a collection name can be at most {max} characters", max=MAX_NAME)
+            raise Invalid(
+                "prompts.collection.name_too_long",
+                "a collection name can be at most {max} characters",
+                max=MAX_NAME,
+            )
         if not query:
             raise Invalid("prompts.search.empty", "there is nothing to save: the search is empty")
         if len(query) > MAX_QUERY:
-            raise Invalid("prompts.collection.too_long", "a collection query can be at most {max} characters", max=MAX_QUERY)
+            raise Invalid(
+                "prompts.collection.too_long",
+                "a collection query can be at most {max} characters",
+                max=MAX_QUERY,
+            )
         key = name.casefold()
-        row = self.session.exec(select(LibraryCollection).where(LibraryCollection.name_key == key)).first()
+        row = self.session.exec(
+            select(LibraryCollection).where(LibraryCollection.name_key == key)
+        ).first()
         if row is not None:
             row.name, row.query = name, query
             self.session.add(row)
             return {"collection": self._collection(row), "replaced": True}
         row = LibraryCollection(
-            name=name, name_key=key, query=query, position=self._next(LibraryCollection), created=stamp(),
+            name=name,
+            name_key=key,
+            query=query,
+            position=self._next(LibraryCollection),
+            created=stamp(),
         )
         self.session.add(row)
         self.session.flush()

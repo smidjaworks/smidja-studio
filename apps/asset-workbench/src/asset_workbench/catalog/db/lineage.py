@@ -21,7 +21,9 @@ class LineageItem(SQLModel, table=True):
         Index("ix_lineage_items_project", "project"),
     )
 
-    id: int | None = Field(default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True))
+    id: int | None = Field(
+        default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True)
+    )
     # render, library or frameset (`lineage.KINDS`).
     kind: str = Field(sa_column=Column(VARCHAR(20), nullable=False))
     # The project's folder; '' for a library entry, which belongs to no project (as in its key).
@@ -49,12 +51,18 @@ class LineageLink(SQLModel, table=True):
     )
 
     # Newest is highest: two links made in the same second keep their order.
-    id: int | None = Field(default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True))
+    id: int | None = Field(
+        default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True)
+    )
     child_id: int = Field(
-        sa_column=Column(Integer, ForeignKey("lineage_items.id", ondelete="CASCADE"), nullable=False)
+        sa_column=Column(
+            Integer, ForeignKey("lineage_items.id", ondelete="CASCADE"), nullable=False
+        )
     )
     parent_id: int = Field(
-        sa_column=Column(Integer, ForeignKey("lineage_items.id", ondelete="CASCADE"), nullable=False)
+        sa_column=Column(
+            Integer, ForeignKey("lineage_items.id", ondelete="CASCADE"), nullable=False
+        )
     )
     # How the parent was used: "start frame", "kept from", "frames of".
     role: str = Field(default="", sa_column=Column(VARCHAR(60), nullable=False))

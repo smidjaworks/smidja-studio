@@ -120,9 +120,7 @@ def test_frames_a_browser_cannot_read_are_re_encoded(tmp_path):
     assert suffix == ".png" and body[:8] == b"\x89PNG\r\n\x1a\n"
 
 
-def test_save_writes_the_animation_and_manifest_build_animation_would(
-    frames, tmp_path
-):
+def test_save_writes_the_animation_and_manifest_build_animation_would(frames, tmp_path):
     stage = AnimateStage(frames)
     output = tmp_path / "run.gif"
 
@@ -142,9 +140,7 @@ def test_save_passes_repeats_through_to_the_writer(frames, tmp_path):
     stage = AnimateStage(frames)
     output = tmp_path / "run.png"
 
-    manifest = stage.save(
-        {"duration": 100, "repeats": ["2=2"], "format": "apng"}, output
-    )
+    manifest = stage.save({"duration": 100, "repeats": ["2=2"], "format": "apng"}, output)
 
     assert manifest["animation"]["frames"] == 5
     assert manifest["settings"]["repeats"] == ["2=2"]
@@ -183,4 +179,7 @@ def test_a_loop_that_closes_does_not_jump_and_reversing_moves_the_seam(tmp_path)
     xs = [48, 56, 64, 56, 48, 40, 32, 40]  # out and back: the last is one step from the first
     stage = AnimateStage(_dots(tmp_path / "sway", xs))
     assert stage.plan({})["seam"]["jumps"] is False
-    assert (stage.plan({"reverse": True})["seam"]["from"], stage.plan({"reverse": True})["seam"]["to"]) == (0, 7)
+    assert (
+        stage.plan({"reverse": True})["seam"]["from"],
+        stage.plan({"reverse": True})["seam"]["to"],
+    ) == (0, 7)

@@ -38,7 +38,9 @@ def test_days_from_before_the_catalog_are_counted_once(tmp_path):
     with activity_days.default_db().writing() as session:
         session.add(ActivityCount(day=_day(3), project=str(folder), kind="rendered", n=2))
         ActivityRepository(session).add_all(
-            str(folder), [{"kind": "rendered", "at": _stamp(3)}] * 2, counted=False,
+            str(folder),
+            [{"kind": "rendered", "at": _stamp(3)}] * 2,
+            counted=False,
         )
 
     EventLog(folder).record(Kept())

@@ -23,7 +23,9 @@ def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, 
     _select(page, [0])
     bulk = page.get_by_role("group", name="selected images")
     bulk.get_by_role("button", name="more").click()
-    expect(page.get_by_role("menuitem", name=re.compile("^compare"))).to_have_count(0)  # one is nothing to compare
+    expect(page.get_by_role("menuitem", name=re.compile("^compare"))).to_have_count(
+        0
+    )  # one is nothing to compare
     page.keyboard.press("Escape")
     _select(page, [2, 5])
     bulk.get_by_role("button", name="more").click()
@@ -38,14 +40,18 @@ def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, 
     expect(columns.nth(0).locator(".cmp-prompt")).to_contain_text("a sprite variation")
 
     page.keyboard.press("k")  # keeps the focused (first) column
-    expect(columns.nth(0).get_by_role("button", name="kept")).to_have_attribute("aria-pressed", "true")
+    expect(columns.nth(0).get_by_role("button", name="kept")).to_have_attribute(
+        "aria-pressed", "true"
+    )
     expect(page.locator(".stage-head .count")).to_have_text("1 kept")
     columns.nth(2).get_by_role("button", name="keep").click()
     expect(page.locator(".stage-head .count")).to_have_text("2 kept")
     columns.nth(2).get_by_role("button", name="kept").click()  # the same button toggles
     expect(page.locator(".stage-head .count")).to_have_text("1 kept")
     columns.nth(1).get_by_role("button", name=re.compile("^star render 2")).click()
-    expect(columns.nth(1).get_by_role("button", name=re.compile("^unstar render 2"))).to_be_visible()
+    expect(
+        columns.nth(1).get_by_role("button", name=re.compile("^unstar render 2"))
+    ).to_be_visible()
 
     # A click in a column focuses it (the star was clicked in the second); the arrows move on.
     expect(columns.nth(1)).to_have_class(re.compile(r"\bfocus\b"))

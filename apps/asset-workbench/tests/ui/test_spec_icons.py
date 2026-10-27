@@ -11,7 +11,11 @@ CATALOG = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-cat
 
 
 def test_the_catalogue_names_every_icon():
-    icons = re.findall(r"^export function Icon(\w+)\(", (STATIC / "ui/icons.js").read_text(encoding="utf-8"), re.M)
-    listed = CATALOG.read_text(encoding="utf-8").split("Icons available:", 1)[1].split("(`tests/", 1)[0]
+    icons = re.findall(
+        r"^export function Icon(\w+)\(", (STATIC / "ui/icons.js").read_text(encoding="utf-8"), re.M
+    )
+    listed = (
+        CATALOG.read_text(encoding="utf-8").split("Icons available:", 1)[1].split("(`tests/", 1)[0]
+    )
     named = set(re.findall(r"\w+", listed))
     assert icons and [icon for icon in icons if icon not in named] == []

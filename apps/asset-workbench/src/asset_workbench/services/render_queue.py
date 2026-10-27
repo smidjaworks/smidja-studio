@@ -61,8 +61,11 @@ WAIT_S = 0.25
 
 def _is_entry(e) -> bool:
     return (
-        isinstance(e, dict) and isinstance(e.get("id"), str) and e.get("kind") in KINDS
-        and isinstance(e.get("body"), dict) and e.get("state") in STATES
+        isinstance(e, dict)
+        and isinstance(e.get("id"), str)
+        and e.get("kind") in KINDS
+        and isinstance(e.get("body"), dict)
+        and e.get("state") in STATES
     )
 
 
@@ -82,8 +85,11 @@ class RenderQueue:
         # The page's waiting list from before the line was kept here, taken in once.
         legacy_file = project_file(Path(folder), "waiting")
         legacy_waiting = [
-            e for e in legacy_file.read()
-            if isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("body"), dict)
+            e
+            for e in legacy_file.read()
+            if isinstance(e, dict)
+            and isinstance(e.get("id"), str)
+            and isinstance(e.get("body"), dict)
         ]
         self._lock = threading.RLock()
         self._changed = threading.Condition(self._lock)
@@ -110,7 +116,9 @@ class RenderQueue:
         known = {e["id"] for e in self.entries}
         for old in legacy_waiting:
             if old["id"] not in known and old.get("kind") in KINDS:
-                self.entries.append(self._new(old["kind"], old["body"], old.get("label", ""), old["id"]))
+                self.entries.append(
+                    self._new(old["kind"], old["body"], old.get("label", ""), old["id"])
+                )
         # After a restart nothing starts by itself: the GPU stays quiet until the person says so.
         stale = any(e["state"] in ("waiting", "interrupted") for e in self.entries)
         self.paused = stale
@@ -127,8 +135,9 @@ class RenderQueue:
             if self._runner is not None or self._closing:
                 return
             self._runner, self._board = runner, board
-            self._thread = threading.Thread(target=self._work, name=f"renders-{self.path.parent.parent.name}",
-                                            daemon=True)
+            self._thread = threading.Thread(
+                target=self._work, name=f"renders-{self.path.parent.parent.name}", daemon=True
+            )
             self._thread.start()
 
     def close(self) -> None:
@@ -195,7 +204,9 @@ class RenderQueue:
     def submit(self, kind: str, body: dict, label: str = "", entry_id: str | None = None) -> dict:
         """Put a render at the end of the line; answers at once with its entry."""
         if kind not in KINDS:
-            raise Invalid("line.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(KINDS))
+            raise Invalid(
+                "line.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(KINDS)
+            )
         if not isinstance(body, dict):
             raise Invalid("line.body_not_object", "a render's body must be an object")
         if entry_id is not None and not (isinstance(entry_id, str) and 0 < len(entry_id) <= MAX_ID):
@@ -271,7 +282,9 @@ class RenderQueue:
                     self._requeue(e)
             # Interrupted renders were the oldest work; they lead the line again (a stable sort,
             # so everything else keeps its order).
-            self.entries.sort(key=lambda e: 0 if e["state"] == "waiting" and e.get("resumed") else 1)
+            self.entries.sort(
+                key=lambda e: 0 if e["state"] == "waiting" and e.get("resumed") else 1
+            )
             self.paused, self.reason = False, None
             running = self._running_id()
             if running is not None and self._board is not None:
@@ -320,7 +333,9 @@ class RenderQueue:
             if entry["state"] in ("waiting", "interrupted") and self._board is not None:
                 self._board.mark_stopped(entry_id)
             self.entries = [e for e in self.entries if e["id"] != entry_id]
-            if not any(e["state"] in ("waiting", "interrupted") for e in self.entries) and self.reason in ("restarted", "comfy"):
+            if not any(
+                e["state"] in ("waiting", "interrupted") for e in self.entries
+            ) and self.reason in ("restarted", "comfy"):
                 self.paused, self.reason = False, None
             self._save()
             self._changed.notify_all()
@@ -373,7 +388,9 @@ class RenderQueue:
             with self._lock:
                 self._answers[entry_id] = answer
                 stopped = bool(answer.get("stopped"))
-                self._end(self._find(entry_id), "stopped" if stopped else "done", result=_summary(answer))
+                self._end(
+                    self._find(entry_id), "stopped" if stopped else "done", result=_summary(answer)
+                )
                 if stopped:
                     self._release_if_idle()
                 self._save()
@@ -382,7 +399,9 @@ class RenderQueue:
     def _release_if_idle(self) -> None:
         """A stopped render with nothing behind it leaves nothing to hold: a pause asked for
         it would otherwise keep the next render waiting with no control on the page to free it."""
-        if self.reason == "asked" and not any(e["state"] in ("waiting", "interrupted") for e in self.entries):
+        if self.reason == "asked" and not any(
+            e["state"] in ("waiting", "interrupted") for e in self.entries
+        ):
             self.paused, self.reason = False, None
 
     def _keeper(self, entry_id: str):
@@ -402,8 +421,7 @@ class RenderQueue:
                         return  # a sampler step: nothing a resume needs
                     last[0] = shape
                     entry["items"] = [
-                        {k: i.get(k) for k in ITEM_KEYS + ("status", "image_id")}
-                        for i in items
+                        {k: i.get(k) for k in ITEM_KEYS + ("status", "image_id")} for i in items
                     ]
                 self._save()
 
@@ -411,7 +429,9 @@ class RenderQueue:
 
     # ---- keeping ------------------------------------------------------------------
 
-    def _end(self, entry: dict, state: str, *, result: dict | None = None, error: str | None = None) -> None:
+    def _end(
+        self, entry: dict, state: str, *, result: dict | None = None, error: str | None = None
+    ) -> None:
         entry.update(state=state, ended_at=clock.now())
         if result is not None:
             entry["result"] = result
@@ -427,12 +447,21 @@ class RenderQueue:
         plan = entry.get("plan")
         if plan and entry.get("items"):
             if not left:
-                self._end(entry, "done", result={"run_image_ids": [i["image_id"] for i in entry["items"] if i.get("image_id")]})
+                self._end(
+                    entry,
+                    "done",
+                    result={
+                        "run_image_ids": [
+                            i["image_id"] for i in entry["items"] if i.get("image_id")
+                        ]
+                    },
+                )
                 return
             entry["kind"] = "items"
-            entry["body"] = {**plan, "items": [
-                {k: i.get(k) for k in ITEM_KEYS if i.get(k) is not None} for i in left
-            ]}
+            entry["body"] = {
+                **plan,
+                "items": [{k: i.get(k) for k in ITEM_KEYS if i.get(k) is not None} for i in left],
+            }
             entry["items"] = []
         # With no plan written it never got as far as its first image: it runs again as asked.
         entry.update(state="waiting", started_at=None, resumed=True)
@@ -456,7 +485,8 @@ def _summary(answer: dict) -> dict:
     """What the file keeps of a render's answer: enough to say how it went."""
     return {
         "run_image_ids": list(answer.get("run_image_ids") or []),
-        "failed": len(answer.get("failed") or []) or sum(1 for o in answer.get("retried") or [] if o.get("error")),
+        "failed": len(answer.get("failed") or [])
+        or sum(1 for o in answer.get("retried") or [] if o.get("error")),
         "stopped": bool(answer.get("stopped")),
         "aborted": answer.get("aborted", 0),
         "not_rendered": answer.get("not_rendered", 0),

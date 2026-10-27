@@ -94,26 +94,53 @@ class EditorSpec:
 
 BUILTIN: tuple[EditorSpec, ...] = (
     EditorSpec(
-        "aseprite", "Aseprite", "Aseprite.exe", ("Aseprite", "Aseprite*"), steam=("Aseprite",),
-        mark="As", builtin=True,
+        "aseprite",
+        "Aseprite",
+        "Aseprite.exe",
+        ("Aseprite", "Aseprite*"),
+        steam=("Aseprite",),
+        mark="As",
+        builtin=True,
     ),
     EditorSpec(
-        "clip-studio-paint", "Clip Studio Paint", "CLIPStudioPaint.exe",
+        "clip-studio-paint",
+        "Clip Studio Paint",
+        "CLIPStudioPaint.exe",
         (
             "CELSYS/CLIP STUDIO*/CLIP STUDIO PAINT",
             "CELSYS/CLIP STUDIO PAINT",
             "CLIP STUDIO PAINT",
             "CELSYS/CLIP STUDIO*/CLIP STUDIO/CLIPStudio.exe",
         ),
-        mark="Cs", builtin=True,
+        mark="Cs",
+        builtin=True,
     ),
     EditorSpec(
-        "photoshop", "Photoshop", "Photoshop.exe",
-        ("Adobe/Adobe Photoshop*", "Adobe/Photoshop*"), mark="Ps", builtin=True,
+        "photoshop",
+        "Photoshop",
+        "Photoshop.exe",
+        ("Adobe/Adobe Photoshop*", "Adobe/Photoshop*"),
+        mark="Ps",
+        builtin=True,
     ),
     EditorSpec("gimp", "GIMP", "gimp-*.exe", ("GIMP*/bin", "GIMP*"), mark="Gi", builtin=True),
-    EditorSpec("krita", "Krita", "krita.exe", ("Krita*/bin", "Krita*"), steam=("Krita",), mark="Kr", builtin=True),
-    EditorSpec("paint-net", "Paint.NET", "paintdotnet.exe", ("paint.net", "Paint.NET*"), mark="Pn", builtin=True),
+    EditorSpec(
+        "krita",
+        "Krita",
+        "krita.exe",
+        ("Krita*/bin", "Krita*"),
+        steam=("Krita",),
+        mark="Kr",
+        builtin=True,
+    ),
+    EditorSpec(
+        "paint-net",
+        "Paint.NET",
+        "paintdotnet.exe",
+        ("paint.net", "Paint.NET*"),
+        mark="Pn",
+        builtin=True,
+    ),
 )
 BY_ID = {spec.id: spec for spec in BUILTIN}
 
@@ -178,10 +205,17 @@ def read_config(path: Path) -> tuple[list[EditorSpec], list[str], list[str]]:
             problems.append(f"{label}: search_dirs, steam and args must be lists of text")
             continue
         mark = entry.get("mark")
-        programs.append(EditorSpec(
-            _slug(label), label.strip(), exe.strip(), where, steam, args or ("{file}",),
-            mark.strip() if isinstance(mark, str) else "",
-        ))
+        programs.append(
+            EditorSpec(
+                _slug(label),
+                label.strip(),
+                exe.strip(),
+                where,
+                steam,
+                args or ("{file}",),
+                mark.strip() if isinstance(mark, str) else "",
+            )
+        )
     return programs, list(dirs), problems
 
 
@@ -213,7 +247,9 @@ def _steam_commons(roots: list[Path]) -> list[Path]:
         steam = root / "Steam"
         libraries.append(steam)
         try:
-            text = (steam / "steamapps" / "libraryfolders.vdf").read_text(encoding="utf-8", errors="replace")
+            text = (steam / "steamapps" / "libraryfolders.vdf").read_text(
+                encoding="utf-8", errors="replace"
+            )
         except OSError:
             continue
         for found in re.findall(r'"path"\s+"([^"]+)"', text):
@@ -259,7 +295,10 @@ def _candidate(base: Path, entry: str, exe: str) -> str:
 
 
 def find(
-    spec: EditorSpec, env: dict | None = None, which=shutil.which, app_path=_app_path,
+    spec: EditorSpec,
+    env: dict | None = None,
+    which=shutil.which,
+    app_path=_app_path,
     extra_dirs: tuple[str, ...] | list[str] = (),
 ) -> Path | None:
     """Where ``spec`` is installed, or ``None``.
@@ -282,7 +321,9 @@ def find(
     for entry in spec.search_dirs:
         expanded = _expand(entry, env)
         if Path(expanded).is_absolute():
-            hit = _newest(expanded if expanded.lower().endswith(".exe") else str(Path(expanded) / spec.exe))
+            hit = _newest(
+                expanded if expanded.lower().endswith(".exe") else str(Path(expanded) / spec.exe)
+            )
             if hit:
                 return hit
     for root in extra:
@@ -315,15 +356,21 @@ def launch(argv: list[str]) -> None:
     if sys.platform == "win32":
         flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
     subprocess.Popen(
-        argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        close_fds=True, creationflags=flags,
+        argv,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        close_fds=True,
+        creationflags=flags,
     )
 
 
 class EditorService:
     """The programs found at startup, the user's own choices about them, and opening an image."""
 
-    def __init__(self, path: Path, *, finder: Finder | None = None, launcher: Launcher = launch) -> None:
+    def __init__(
+        self, path: Path, *, finder: Finder | None = None, launcher: Launcher = launch
+    ) -> None:
         self.path = Path(path)
         # The user's hand-edited list of programs and search directories, beside the state.
         self.config = self.path.with_name("editors.yaml")
@@ -360,8 +407,11 @@ class EditorService:
         paths = data.get("paths")
         hidden = data.get("hidden")
         return {
-            "paths": {k: v for k, v in (paths if isinstance(paths, dict) else {}).items()
-                      if k in self._specs and isinstance(v, str)},
+            "paths": {
+                k: v
+                for k, v in (paths if isinstance(paths, dict) else {}).items()
+                if k in self._specs and isinstance(v, str)
+            },
             "hidden": [k for k in (hidden if isinstance(hidden, list) else []) if k in self._specs],
         }
 
@@ -415,18 +465,20 @@ class EditorService:
             rows = []
             for spec in self._specs.values():
                 path, source = self._resolve(spec.id, state)
-                rows.append({
-                    "id": spec.id,
-                    "name": spec.name,
-                    "mark": spec.badge,
-                    "builtin": spec.builtin,
-                    "found": path is not None,
-                    "path": str(path) if path else None,
-                    "source": source,
-                    "shown": spec.id not in state["hidden"],
-                    # A path set by hand that has since gone, so the page can say so.
-                    "set_path": state["paths"].get(spec.id),
-                })
+                rows.append(
+                    {
+                        "id": spec.id,
+                        "name": spec.name,
+                        "mark": spec.badge,
+                        "builtin": spec.builtin,
+                        "found": path is not None,
+                        "path": str(path) if path else None,
+                        "source": source,
+                        "shown": spec.id not in state["hidden"],
+                        # A path set by hand that has since gone, so the page can say so.
+                        "set_path": state["paths"].get(spec.id),
+                    }
+                )
             return rows
 
     def settings(self) -> dict:
@@ -446,7 +498,9 @@ class EditorService:
                 if not chosen.is_file():
                     raise Invalid("editor.not_a_file", "{path} is not a file", path=chosen)
                 if sys.platform == "win32" and chosen.suffix.lower() != ".exe":
-                    raise Invalid("editor.not_a_program", "{name} is not a program (.exe)", name=chosen.name)
+                    raise Invalid(
+                        "editor.not_a_program", "{name} is not a program (.exe)", name=chosen.name
+                    )
                 state["paths"][editor_id] = str(chosen)
             self._write(state)
         return self.listing()
@@ -468,7 +522,9 @@ class EditorService:
             spec = self._known(editor_id)
             program, _ = self._resolve(editor_id, self._state())
         if program is None:
-            raise Invalid("editor.not_found", "{name} was not found; set its path in settings", name=spec.name)
+            raise Invalid(
+                "editor.not_found", "{name} was not found; set its path in settings", name=spec.name
+            )
         source = Path(source)
         if not source.is_file():
             raise FileNotFoundError(str(source))
@@ -486,7 +542,9 @@ class EditorService:
     def _prune(self) -> None:
         """Keep the newest copies; one an editor still holds open is left for next time."""
         try:
-            copies = sorted((p for p in self.copies.iterdir() if p.is_file()), key=lambda p: p.stat().st_mtime)
+            copies = sorted(
+                (p for p in self.copies.iterdir() if p.is_file()), key=lambda p: p.stat().st_mtime
+            )
         except OSError:
             return
         for old in copies[:-KEEP_COPIES]:

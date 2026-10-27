@@ -66,7 +66,12 @@ def tile_map_data(cells: list) -> list[int]:
 
 
 def godot_tileset(
-    texture: str, tile: tuple[int, int], grid: tuple[int, int], *, solid: list | None = None, one_way: bool = False
+    texture: str,
+    tile: tuple[int, int],
+    grid: tuple[int, int],
+    *,
+    solid: list | None = None,
+    one_way: bool = False,
 ) -> str:
     """A ``TileSet`` ``.tres`` of one atlas: ``texture`` (a ``res://`` path) cut into ``grid`` columns
     by rows of ``tile`` (width, height) pixels. Tiles named in ``solid`` (``[atlas_x, atlas_y]``) get a
@@ -131,7 +136,10 @@ def godot_level_scene(scene: dict) -> str:
         if layer.get("repeat") and layer.get("width"):
             props += [f"repeat_size = {_vec(float(layer['width']) * scale, 0)}", "repeat_times = 3"]
         node(name, "Parallax2D", ".", props)
-        picture = [f'texture = ExtResource("{resource("Texture2D", layer["texture"])}")', "centered = false"]
+        picture = [
+            f'texture = ExtResource("{resource("Texture2D", layer["texture"])}")',
+            "centered = false",
+        ]
         if scale != 1:
             picture.append(f"scale = {_vec(scale, scale)}")
         node("Picture", "Sprite2D", name, picture)
@@ -141,7 +149,10 @@ def godot_level_scene(scene: dict) -> str:
         scale = float(item.get("scale") or 1)
         w, h = float(item.get("w") or 0), float(item.get("h") or 0)
         at = _vec(item.get("x", 0), item.get("y", 0))
-        picture = [f'texture = ExtResource("{resource("Texture2D", item["texture"])}")', f"offset = {_vec(0, -h / 2)}"]
+        picture = [
+            f'texture = ExtResource("{resource("Texture2D", item["texture"])}")',
+            f"offset = {_vec(0, -h / 2)}",
+        ]
         if scale != 1:
             picture.append(f"scale = {_vec(scale, scale)}")
         if item.get("flip"):
@@ -150,9 +161,20 @@ def godot_level_scene(scene: dict) -> str:
             node(name, "Sprite2D", ".", [f"position = {at}", *picture])
             return
         shape = f"RectangleShape2D_{len(shapes) + 1}"
-        shapes.extend(["", f'[sub_resource type="RectangleShape2D" id="{shape}"]', f"size = {_vec(w * scale, h * scale)}"])
+        shapes.extend(
+            [
+                "",
+                f'[sub_resource type="RectangleShape2D" id="{shape}"]',
+                f"size = {_vec(w * scale, h * scale)}",
+            ]
+        )
         node(name, "StaticBody2D", ".", [f"position = {at}"])
-        node("Shape", "CollisionShape2D", name, [f"position = {_vec(0, -h * scale / 2)}", f'shape = SubResource("{shape}")'])
+        node(
+            "Shape",
+            "CollisionShape2D",
+            name,
+            [f"position = {_vec(0, -h * scale / 2)}", f'shape = SubResource("{shape}")'],
+        )
         node("Picture", "Sprite2D", name, picture)
 
     for layer in scene.get("parallax") or []:
@@ -162,7 +184,10 @@ def godot_level_scene(scene: dict) -> str:
     for layer in scene.get("tiles") or []:
         name = _unique(taken, node_name(layer.get("name"), "Tiles"))
         data = ", ".join(str(b) for b in tile_map_data(layer.get("cells") or []))
-        props = [f"tile_map_data = PackedByteArray({data})", f'tile_set = ExtResource("{resource("TileSet", layer["tileset"])}")']
+        props = [
+            f"tile_map_data = PackedByteArray({data})",
+            f'tile_set = ExtResource("{resource("TileSet", layer["tileset"])}")',
+        ]
         scale = float(layer.get("scale") or 1)
         if scale != 1:
             props.append(f"scale = {_vec(scale, scale)}")
@@ -202,9 +227,17 @@ def godot_level_scene(scene: dict) -> str:
 
     size = scene.get("size")
     if size:
-        node(_unique(taken, "Camera2D"), "Camera2D", ".", [
-            "limit_left = 0", "limit_top = 0", f"limit_right = {int(size[0])}", f"limit_bottom = {int(size[1])}",
-        ])
+        node(
+            _unique(taken, "Camera2D"),
+            "Camera2D",
+            ".",
+            [
+                "limit_left = 0",
+                "limit_top = 0",
+                f"limit_right = {int(size[0])}",
+                f"limit_bottom = {int(size[1])}",
+            ],
+        )
 
     head = [f"[gd_scene load_steps={len(resources) + len(shapes) // 3 + 1} format=3]", ""]
     for (kind, path), rid in resources.items():

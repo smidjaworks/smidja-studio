@@ -23,19 +23,55 @@ def _png(colour=(200, 80, 40)):
 
 def _board(workbench):
     """A board with a picture of its own, a note in a group, a swatch and a relation with a note."""
-    _, picture = post_json(workbench.base, "/board/picture",
-                           {"upload": {"name": "fox.png", "data": base64.b64encode(_png()).decode()}})
+    _, picture = post_json(
+        workbench.base,
+        "/board/picture",
+        {"upload": {"name": "fox.png", "data": base64.b64encode(_png()).decode()}},
+    )
     board = {
         "items": [
             {"id": "g1", "kind": "group", "x": 0, "y": 0, "w": 600, "h": 400, "name": "Fox Girl"},
-            {"id": "n1", "kind": "note", "x": 20, "y": 40, "w": 200, "h": 120, "text": "# Fox Girl\nquick, a thief", "group": "g1"},
-            {"id": "p1", "kind": "picture", "x": 300, "y": 40, "w": 120, "h": 80, "name": "fox", "source": picture["source"],
-             "group": "g1"},
-            {"id": "s1", "kind": "swatch", "x": 0, "y": 600, "w": 120, "h": 30, "colours": ["#c84b2c", "#f0bb5a"]},
+            {
+                "id": "n1",
+                "kind": "note",
+                "x": 20,
+                "y": 40,
+                "w": 200,
+                "h": 120,
+                "text": "# Fox Girl\nquick, a thief",
+                "group": "g1",
+            },
+            {
+                "id": "p1",
+                "kind": "picture",
+                "x": 300,
+                "y": 40,
+                "w": 120,
+                "h": 80,
+                "name": "fox",
+                "source": picture["source"],
+                "group": "g1",
+            },
+            {
+                "id": "s1",
+                "kind": "swatch",
+                "x": 0,
+                "y": 600,
+                "w": 120,
+                "h": 30,
+                "colours": ["#c84b2c", "#f0bb5a"],
+            },
             {"id": "n2", "kind": "note", "x": 800, "y": 0, "w": 200, "h": 120, "text": "# Dagger"},
         ],
-        "edges": [{"id": "e1", "from": "n1", "to": "n2", "label": "favourite weapon",
-                   "note": "she stole it\nfrom the guard"}],
+        "edges": [
+            {
+                "id": "e1",
+                "from": "n1",
+                "to": "n2",
+                "label": "favourite weapon",
+                "note": "she stole it\nfrom the guard",
+            }
+        ],
     }
     status, kept = put_json(workbench.base, "/board/board.json", board)
     assert status == 200
@@ -50,11 +86,16 @@ def _zip(workbench, fmt):
 
 def test_a_relation_keeps_a_note_and_drops_a_blank_or_foreign_one():
     items = [{"id": a, "kind": "note", "text": a} for a in ("a", "b", "c")]
-    kept = clean({"items": items, "edges": [
-        {"id": "e1", "from": "a", "to": "b", "label": "", "note": "why: **this**"},
-        {"id": "e2", "from": "b", "to": "c", "label": "", "note": "   "},
-        {"id": "e3", "from": "a", "to": "c", "label": "", "note": {"not": "text"}},
-    ]})
+    kept = clean(
+        {
+            "items": items,
+            "edges": [
+                {"id": "e1", "from": "a", "to": "b", "label": "", "note": "why: **this**"},
+                {"id": "e2", "from": "b", "to": "c", "label": "", "note": "   "},
+                {"id": "e3", "from": "a", "to": "c", "label": "", "note": {"not": "text"}},
+            ],
+        }
+    )
     assert [e.get("note") for e in kept["edges"]] == ["why: **this**", None, None]
 
 
@@ -83,7 +124,10 @@ def test_a_markdown_zip_reads_as_the_board(workbench):
     assert text.startswith("# ideas\n\n# Dagger\n\nColours:")
     assert "## Fox Girl\n\n# Fox Girl\nquick, a thief\n\n![fox](pictures/fox.png)" in text
     assert "Colours: `#c84b2c` `#f0bb5a`" in text
-    assert "## Relations\n\n- Fox Girl — favourite weapon → Dagger\n  > she stole it\n  > from the guard" in text
+    assert (
+        "## Relations\n\n- Fox Girl — favourite weapon → Dagger\n  > she stole it\n  > from the guard"
+        in text
+    )
 
 
 def test_a_board_zip_comes_back_as_a_new_board_with_its_pictures(workbench):
@@ -94,8 +138,11 @@ def test_a_board_zip_comes_back_as_a_new_board_with_its_pictures(workbench):
         for name in archive.namelist():
             copy.writestr(name, archive.read(name))
 
-    status, listing = post_json(workbench.base, "/board/boards/import",
-                                {"name": "ideas.zip", "data": base64.b64encode(buffer.getvalue()).decode()})
+    status, listing = post_json(
+        workbench.base,
+        "/board/boards/import",
+        {"name": "ideas.zip", "data": base64.b64encode(buffer.getvalue()).decode()},
+    )
 
     assert status == 200, listing
     assert [b["name"] for b in listing["boards"]] == ["ideas", "ideas 2"]
@@ -104,24 +151,45 @@ def test_a_board_zip_comes_back_as_a_new_board_with_its_pictures(workbench):
     assert [it["id"] for it in back["items"]] == [it["id"] for it in kept["items"]]
     picture = next(it for it in back["items"] if it["kind"] == "picture")
     assert picture["source"]["kind"] == "board"
-    with urllib.request.urlopen(f"{workbench.base}/board/picture/{picture['source']['ref']}") as response:
+    with urllib.request.urlopen(
+        f"{workbench.base}/board/picture/{picture['source']['ref']}"
+    ) as response:
         assert response.read() == _png()
 
 
 def test_what_is_no_board_zip_is_refused_by_name(workbench):
-    status, body = post_json(workbench.base, "/board/boards/import", {"data": base64.b64encode(b"hello").decode()})
+    status, body = post_json(
+        workbench.base, "/board/boards/import", {"data": base64.b64encode(b"hello").decode()}
+    )
     assert status == 400 and body["code"] == "board.import.not_zip"
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as other:
         other.writestr("manifest.json", "{}")
-    status, body = post_json(workbench.base, "/board/boards/import", {"data": base64.b64encode(buffer.getvalue()).decode()})
+    status, body = post_json(
+        workbench.base,
+        "/board/boards/import",
+        {"data": base64.b64encode(buffer.getvalue()).decode()},
+    )
     assert status == 400 and body["code"] == "board.import.no_board"
 
 
 def test_a_picture_whose_file_is_gone_is_held_back_and_named():
-    doc = {"items": [{"id": "p1", "kind": "picture", "x": 0, "y": 0, "w": 10, "h": 10, "name": "lost",
-                      "source": {"kind": "library", "ref": "abc"}}], "edges": []}
+    doc = {
+        "items": [
+            {
+                "id": "p1",
+                "kind": "picture",
+                "x": 0,
+                "y": 0,
+                "w": 10,
+                "h": 10,
+                "name": "lost",
+                "source": {"kind": "library", "ref": "abc"},
+            }
+        ],
+        "edges": [],
+    }
 
     files = board_files(doc, "b", lambda source: None, "board")
 
@@ -133,23 +201,48 @@ def test_a_picture_whose_file_is_gone_is_held_back_and_named():
 def test_a_zip_picture_that_climbs_out_or_is_missing_is_left_out():
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("board.json", json.dumps({"format": "asset-workbench board", "version": 1, "name": "x", "items": [
-            {"id": "a", "kind": "picture", "source": {"kind": "file", "ref": "../escape.png"}},
-            {"id": "b", "kind": "picture", "source": {"kind": "file", "ref": "pictures/none.png"}},
-            {"id": "c", "kind": "note", "text": "kept"},
-        ], "edges": []}))
+        archive.writestr(
+            "board.json",
+            json.dumps(
+                {
+                    "format": "asset-workbench board",
+                    "version": 1,
+                    "name": "x",
+                    "items": [
+                        {
+                            "id": "a",
+                            "kind": "picture",
+                            "source": {"kind": "file", "ref": "../escape.png"},
+                        },
+                        {
+                            "id": "b",
+                            "kind": "picture",
+                            "source": {"kind": "file", "ref": "pictures/none.png"},
+                        },
+                        {"id": "c", "kind": "note", "text": "kept"},
+                    ],
+                    "edges": [],
+                }
+            ),
+        )
         archive.writestr("../escape.png", b"x")
 
-    name, doc = read_board_zip(buffer.getvalue(), lambda data: {"source": {"kind": "board", "ref": "never"}})
+    name, doc = read_board_zip(
+        buffer.getvalue(), lambda data: {"source": {"kind": "board", "ref": "never"}}
+    )
 
     assert name == "x" and [it["id"] for it in doc["items"]] == ["c"]
 
 
 def test_markdown_says_a_loose_relation_and_an_empty_group():
-    doc = {"items": [{"id": "g", "kind": "group", "x": 0, "y": 0, "name": "Later"},
-                     {"id": "a", "kind": "note", "x": 0, "y": 500, "text": "one"},
-                     {"id": "b", "kind": "swatch", "x": 300, "y": 500, "colours": []}],
-           "edges": [{"id": "e", "from": "a", "to": "b", "label": "", "loose": True}]}
+    doc = {
+        "items": [
+            {"id": "g", "kind": "group", "x": 0, "y": 0, "name": "Later"},
+            {"id": "a", "kind": "note", "x": 0, "y": 500, "text": "one"},
+            {"id": "b", "kind": "swatch", "x": 300, "y": 500, "colours": []},
+        ],
+        "edges": [{"id": "e", "from": "a", "to": "b", "label": "", "loose": True}],
+    }
 
     text = to_markdown(doc, "b", {})
 

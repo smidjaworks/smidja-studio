@@ -30,9 +30,7 @@ class CatalogUnreadable(Exception):
 
 def open_engine(path: Path) -> Engine:
     # One engine is shared by the server's threads; SQLite itself serialises the writes.
-    engine = create_engine(
-        f"sqlite:///{path}", connect_args={"check_same_thread": False}
-    )
+    engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
 
     @event.listens_for(engine, "connect")
     def _pragmas(connection, _record):  # noqa: ANN001
@@ -54,6 +52,4 @@ def upgrade(engine: Engine, path: Path) -> None:
             config.attributes["connection"] = connection
             command.upgrade(config, "head")
     except (exc.DatabaseError, CommandError) as error:
-        raise CatalogUnreadable(
-            f"the catalog at {path} cannot be read: {error}"
-        ) from error
+        raise CatalogUnreadable(f"the catalog at {path} cannot be read: {error}") from error

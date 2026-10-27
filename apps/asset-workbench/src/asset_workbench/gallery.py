@@ -19,7 +19,9 @@ from .marks import marks_of
 KIND_OF_MEDIA = {"image": "still", "video": "clip", "audio": "track"}
 
 
-def make_entry(image: dict, file: Path, *, project_label: str, project_path: Path | None = None) -> dict:
+def make_entry(
+    image: dict, file: Path, *, project_label: str, project_path: Path | None = None
+) -> dict:
     """A library entry for one kept render: a still, a clip or a track.
 
     It keeps the render's settings and says which render it was (``render_id`` in

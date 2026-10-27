@@ -111,8 +111,11 @@ def bundle_folder(items: list[dict], folder: str | Path, *, source: str, exporte
     manifest = _free(target, "manifest.json")
     write_atomic(target / manifest, _manifest(entries, skipped, source, exported).encode("utf-8"))
     return {
-        "folder": str(target), "written": len(entries), "renamed": renamed,
-        "manifest": manifest, "skipped": skipped,
+        "folder": str(target),
+        "written": len(entries),
+        "renamed": renamed,
+        "manifest": manifest,
+        "skipped": skipped,
     }
 
 

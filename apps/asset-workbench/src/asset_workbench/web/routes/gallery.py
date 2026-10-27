@@ -167,9 +167,7 @@ def library_peaks(
 
 
 @router.get("/library/image/{entry_id}")
-def library_image(
-    entry_id: str, gallery: GalleryService = Depends(get_gallery)
-) -> Response:
+def library_image(entry_id: str, gallery: GalleryService = Depends(get_gallery)) -> Response:
     entry = gallery.entry(entry_id)
     if entry is None:
         raise KeyError(entry_id)

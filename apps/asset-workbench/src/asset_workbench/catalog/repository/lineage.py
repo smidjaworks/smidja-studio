@@ -47,7 +47,11 @@ def _key(row: LineageItem) -> str:
 
 def _as_edge(link: LineageLink, keys: dict[int, str]) -> dict:
     return {
-        "child": keys[link.child_id], "parent": keys[link.parent_id], "role": link.role, "op": link.op, "at": link.at,
+        "child": keys[link.child_id],
+        "parent": keys[link.parent_id],
+        "role": link.role,
+        "op": link.op,
+        "at": link.at,
         **({"count": link.count} if link.count else {}),
         **({"detail": link.detail} if link.detail else {}),
     }
@@ -58,18 +62,22 @@ class LineageRepository:
         self.session = session
 
     def _row(self, ref: dict) -> LineageItem | None:
-        return self.session.exec(select(LineageItem).where(
-            LineageItem.kind == ref["kind"],
-            LineageItem.project == (ref.get("project") or ""),
-            LineageItem.item_id == str(ref["id"]),
-        )).first()
+        return self.session.exec(
+            select(LineageItem).where(
+                LineageItem.kind == ref["kind"],
+                LineageItem.project == (ref.get("project") or ""),
+                LineageItem.item_id == str(ref["id"]),
+            )
+        ).first()
 
     def _put(self, item: dict, at: str) -> LineageItem:
         """Add the item, or bring its description up to date: a newer field wins, a field the
         new description lacks keeps its old value, and ``at`` stays when it was first seen."""
         row = self._row(item)
         if row is None:
-            row = LineageItem(kind=item["kind"], project=item.get("project") or "", item_id=str(item["id"]), at=at)
+            row = LineageItem(
+                kind=item["kind"], project=item.get("project") or "", item_id=str(item["id"]), at=at
+            )
         for name, value in _summary(item).items():
             setattr(row, name, _seed(value) if name == "seed" else value)
         self.session.add(row)
@@ -79,11 +87,16 @@ class LineageRepository:
     def _rows(self, ids: set[int]) -> dict[int, LineageItem]:
         if not ids:
             return {}
-        return {row.id: row for row in self.session.exec(select(LineageItem).where(col(LineageItem.id).in_(ids)))}
+        return {
+            row.id: row
+            for row in self.session.exec(select(LineageItem).where(col(LineageItem.id).in_(ids)))
+        }
 
     # ---- writing -----------------------------------------------------------------------
 
-    def record(self, child: dict, parents: list[dict], *, op: str, at: str, detail: str | None = None) -> dict:
+    def record(
+        self, child: dict, parents: list[dict], *, op: str, at: str, detail: str | None = None
+    ) -> dict:
         """Link ``child`` to each of ``parents`` and return the origin it should carry, as
         ``Lineage.record`` does. Snapshots are the caller's: make them before the session."""
         inputs = [
@@ -100,12 +113,24 @@ class LineageRepository:
             parent_row = self._put(parent, at)
             role = parent.get("role", "")
             # The same link made again (a set added to) replaces the old one.
-            self.session.exec(delete(LineageLink).where(
-                LineageLink.child_id == child_row.id, LineageLink.parent_id == parent_row.id, LineageLink.role == role))
-            self.session.add(LineageLink(
-                child_id=child_row.id, parent_id=parent_row.id, role=role, op=op, at=at,
-                count=parent.get("count") or None, detail=detail or None,
-            ))
+            self.session.exec(
+                delete(LineageLink).where(
+                    LineageLink.child_id == child_row.id,
+                    LineageLink.parent_id == parent_row.id,
+                    LineageLink.role == role,
+                )
+            )
+            self.session.add(
+                LineageLink(
+                    child_id=child_row.id,
+                    parent_id=parent_row.id,
+                    role=role,
+                    op=op,
+                    at=at,
+                    count=parent.get("count") or None,
+                    detail=detail or None,
+                )
+            )
         self.session.flush()
         return {"op": op, "at": at, **({"detail": detail} if detail else {}), "inputs": inputs}
 
@@ -126,17 +151,27 @@ class LineageRepository:
         if row is None:
             return None
         links = self.session.exec(
-            select(LineageLink).where(LineageLink.child_id == row.id).order_by(col(LineageLink.id))).all()
+            select(LineageLink).where(LineageLink.child_id == row.id).order_by(col(LineageLink.id))
+        ).all()
         if not links:
             return None
         newest = max(links, key=lambda link: (link.at, link.id))
-        made = [link for link in links if (link.at, link.op, link.detail) == (newest.at, newest.op, newest.detail)]
+        made = [
+            link
+            for link in links
+            if (link.at, link.op, link.detail) == (newest.at, newest.op, newest.detail)
+        ]
         parents = self._rows({link.parent_id for link in made})
         return {
-            "op": newest.op, "at": newest.at, **({"detail": newest.detail} if newest.detail else {}),
+            "op": newest.op,
+            "at": newest.at,
+            **({"detail": newest.detail} if newest.detail else {}),
             "inputs": [
-                {"ref": _ref_part(_as_node(parents[link.parent_id])), "role": link.role,
-                 **({"count": link.count} if link.count else {})}
+                {
+                    "ref": _ref_part(_as_node(parents[link.parent_id])),
+                    "role": link.role,
+                    **({"count": link.count} if link.count else {}),
+                }
                 for link in made
             ],
         }
@@ -148,13 +183,18 @@ class LineageRepository:
         row = self._row(ref)
         if row is None:
             return {"nodes": {}, "edges": []}
-        near, far = (LineageLink.child_id, LineageLink.parent_id) if way == "up" else (
-            LineageLink.parent_id, LineageLink.child_id)
+        near, far = (
+            (LineageLink.child_id, LineageLink.parent_id)
+            if way == "up"
+            else (LineageLink.parent_id, LineageLink.child_id)
+        )
         seen, frontier, links = {row.id}, {row.id}, []
         for _ in range(depth):
             if not frontier:
                 break
-            found = self.session.exec(select(LineageLink).where(col(near).in_(frontier)).order_by(col(LineageLink.id))).all()
+            found = self.session.exec(
+                select(LineageLink).where(col(near).in_(frontier)).order_by(col(LineageLink.id))
+            ).all()
             links += found
             frontier = {getattr(link, far.key) for link in found} - seen
             seen |= frontier

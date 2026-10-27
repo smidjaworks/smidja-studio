@@ -67,7 +67,13 @@ def check_animations(animations: list[dict], count: int) -> list[dict]:
         if not isinstance(loop, int) or isinstance(loop, bool) or loop < 0:
             raise ValueError(f"{name!r}: loop is a count of plays, 0 for forever")
         checked.append(
-            {**animation, "name": name, "frames": frames, "durations": [round(d) for d in durations], "loop": loop}
+            {
+                **animation,
+                "name": name,
+                "frames": frames,
+                "durations": [round(d) for d in durations],
+                "loop": loop,
+            }
         )
     return checked
 

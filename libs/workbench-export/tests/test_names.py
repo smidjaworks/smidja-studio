@@ -21,7 +21,9 @@ from workbench_export import DEFAULT_PATTERN, inside, make_id, slug, unique
         ("{character}:{animation}*", "Knight", "idle", "", "knightidle"),
     ],
 )
-def test_an_id_is_the_pattern_filled_with_plain_names(pattern, owner, animation, direction, expected):
+def test_an_id_is_the_pattern_filled_with_plain_names(
+    pattern, owner, animation, direction, expected
+):
     assert make_id(pattern, owner, animation, direction) == expected
 
 

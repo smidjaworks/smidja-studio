@@ -46,21 +46,37 @@ def start_from_sentence(completer, sentence: str) -> dict:
     if not sentence:
         raise Invalid("board.sentence.empty", "write a sentence about the game first")
     if len(sentence) > MAX_SENTENCE:
-        raise Invalid("board.sentence.too_long", "the sentence is longer than {max} characters", max=MAX_SENTENCE)
+        raise Invalid(
+            "board.sentence.too_long",
+            "the sentence is longer than {max} characters",
+            max=MAX_SENTENCE,
+        )
     loaded = _object(completer.complete(build_messages(sentence)))
     if loaded is None:
-        raise Invalid("board.writer.no_answer", "the writer did not answer with notes; try again, or another model in settings")
+        raise Invalid(
+            "board.writer.no_answer",
+            "the writer did not answer with notes; try again, or another model in settings",
+        )
     notes = []
     for raw in loaded.get("notes") if isinstance(loaded.get("notes"), list) else []:
-        if not isinstance(raw, dict) or not isinstance(raw.get("text"), str) or not raw["text"].strip():
+        if (
+            not isinstance(raw, dict)
+            or not isinstance(raw.get("text"), str)
+            or not raw["text"].strip()
+        ):
             continue
         title = raw.get("title") if isinstance(raw.get("title"), str) else ""
-        notes.append({"title": " ".join(title.split())[:MAX_TITLE], "text": raw["text"].strip()[:MAX_NOTE]})
+        notes.append(
+            {"title": " ".join(title.split())[:MAX_TITLE], "text": raw["text"].strip()[:MAX_NOTE]}
+        )
     colours = []
     for raw in loaded.get("colours") if isinstance(loaded.get("colours"), list) else []:
         colour = raw.strip().lower() if isinstance(raw, str) else ""
         if HEX.match(colour) and colour not in colours:
             colours.append(colour)
     if not notes:
-        raise Invalid("board.writer.no_notes", "the writer wrote no notes; try again, or another model in settings")
+        raise Invalid(
+            "board.writer.no_notes",
+            "the writer wrote no notes; try again, or another model in settings",
+        )
     return {"notes": notes[:MAX_NOTES], "colours": colours[:MAX_COLOURS]}

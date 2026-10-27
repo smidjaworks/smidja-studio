@@ -87,7 +87,9 @@ def _describe(studio, ids, why, comfy, settings, describe, workflow, job):
         ((render["id"], chosen["ref"]), lambda f=Path(render["file"]): (f.read_bytes(), f.suffix))
         for render in renders
     ]
-    described = describe_each(describe, comfy.client(), graph, pictures, job, "image", studio.descriptions)
+    described = describe_each(
+        describe, comfy.client(), graph, pictures, job, "image", studio.descriptions
+    )
     return described, chosen
 
 
@@ -102,7 +104,9 @@ def _apply(studio: Studio, before: list[dict], after: list[dict]) -> tuple[list[
     untagged: list[str] = []
     for render, (add, remove) in looks.retag(before, after).items():
         try:
-            changed += studio.generate.mark([render], add_tags=add or None, remove_tags=remove or None)
+            changed += studio.generate.mark(
+                [render], add_tags=add or None, remove_tags=remove or None
+            )
         except KeyError:
             continue  # no longer held
         except ValueError:
@@ -119,7 +123,12 @@ def _answer(saved: dict, changed: list[dict], untagged: list[str]) -> dict:
 def _ids(raw: list[str], minimum: int = MIN_FRAMES) -> list[str]:
     ids = list(dict.fromkeys(raw))  # in the order given, each once
     if not minimum <= len(ids) <= MAX_FRAMES:
-        raise Invalid("looks.count", "check between {low} and {high} images at a time", low=minimum, high=MAX_FRAMES)
+        raise Invalid(
+            "looks.count",
+            "check between {low} and {high} images at a time",
+            low=minimum,
+            high=MAX_FRAMES,
+        )
     return ids
 
 
@@ -142,8 +151,16 @@ def renders_likeness(
     completer = llm.completer()
     job = board.job(watch, "checking likeness", total=len(ids))
     try:
-        described, chosen = _describe(studio, ids, "a likeness check reads pictures",
-                                      comfy, settings, describe, body.workflow, job)
+        described, chosen = _describe(
+            studio,
+            ids,
+            "a likeness check reads pictures",
+            comfy,
+            settings,
+            describe,
+            body.workflow,
+            job,
+        )
         if described is None:
             return {"cancelled": True}
         job.phase("comparing the images")
@@ -152,7 +169,9 @@ def renders_likeness(
     finally:
         job.done()
     odd = [{"id": ids[o["frame"]], "reason": o["reason"]} for o in verdict["odd"]]
-    studio.events.record(Likeness(scope="renders", checked=len(ids), odd=len(odd), workflow=chosen["ref"]))
+    studio.events.record(
+        Likeness(scope="renders", checked=len(ids), odd=len(odd), workflow=chosen["ref"])
+    )
     return {"checked": ids, "odd": odd, "agree": verdict["agree"], "workflow": chosen["ref"]}
 
 
@@ -185,8 +204,16 @@ def group_by_look(
     completer = llm.completer()
     job = board.job(watch, "grouping by look", total=len(ids))
     try:
-        described, chosen = _describe(studio, ids, "grouping by look reads pictures",
-                                      comfy, settings, describe, body.workflow, job)
+        described, chosen = _describe(
+            studio,
+            ids,
+            "grouping by look reads pictures",
+            comfy,
+            settings,
+            describe,
+            body.workflow,
+            job,
+        )
         if described is None:
             return {"cancelled": True}
         job.phase("grouping the images")
@@ -196,9 +223,12 @@ def group_by_look(
         job.done()
     before = (looks.read(studio.folder, _held(studio)) or {"groups": []})["groups"]
     after = [
-        {"summary": g["summary"], "ids": [ids[at] for at in g["pictures"]],
-         # The pictures the model could not place are not one character, so they get no tag.
-         "tag": None if g["summary"] == looks_unplaced else looks.default_tag(at)}
+        {
+            "summary": g["summary"],
+            "ids": [ids[at] for at in g["pictures"]],
+            # The pictures the model could not place are not one character, so they get no tag.
+            "tag": None if g["summary"] == looks_unplaced else looks.default_tag(at),
+        }
         for at, g in enumerate(grouped)
     ]
     changed, untagged = _apply(studio, before, after)
@@ -221,15 +251,29 @@ def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) ->
     completer = llm.completer()
     job = board.job(watch, "adding to the looks", total=len(ids))
     try:
-        described, chosen = _describe(studio, ids, "adding to the looks reads pictures",
-                                      comfy, settings, describe, body.workflow, job)
+        described, chosen = _describe(
+            studio,
+            ids,
+            "adding to the looks reads pictures",
+            comfy,
+            settings,
+            describe,
+            body.workflow,
+            job,
+        )
         if described is None:
             return {"cancelled": True}
         known = []
         for at in offered:
             # One picture per look is enough to show what its summary means, when it was described.
-            sample = next((studio.descriptions[(i, chosen["ref"])] for i in groups[at]["ids"]
-                           if (i, chosen["ref"]) in studio.descriptions), [])
+            sample = next(
+                (
+                    studio.descriptions[(i, chosen["ref"])]
+                    for i in groups[at]["ids"]
+                    if (i, chosen["ref"]) in studio.descriptions
+                ),
+                [],
+            )
             known.append({"summary": groups[at]["summary"], "sample": sample})
         job.phase("filing the images")
         with llm.explaining():
@@ -245,7 +289,9 @@ def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) ->
     )
     changed, untagged = _apply(studio, groups, after)
     saved = looks.save(studio.folder, current["workflow"], after, current["made"])
-    studio.events.record(Grouped(count=len(ids), groups=len(after), workflow=chosen["ref"], added=True))
+    studio.events.record(
+        Grouped(count=len(ids), groups=len(after), workflow=chosen["ref"], added=True)
+    )
     return _answer(saved, changed, untagged)
 
 
@@ -262,7 +308,9 @@ def merge_looks(body: MergeBody, studio: Studio = Depends(get_studio)) -> dict:
     current = _saved(studio)
     after = looks.merged(current, body.group, body.into)
     changed, untagged = _apply(studio, current["groups"], after)
-    return _answer(looks.save(studio.folder, current["workflow"], after, current["made"]), changed, untagged)
+    return _answer(
+        looks.save(studio.folder, current["workflow"], after, current["made"]), changed, untagged
+    )
 
 
 @router.post("/gallery/looks/rename")
@@ -271,4 +319,6 @@ def rename_look(body: RenameBody, studio: Studio = Depends(get_studio)) -> dict:
     current = _saved(studio)
     after = looks.renamed(current, body.group, body.tag)
     changed, untagged = _apply(studio, current["groups"], after)
-    return _answer(looks.save(studio.folder, current["workflow"], after, current["made"]), changed, untagged)
+    return _answer(
+        looks.save(studio.folder, current["workflow"], after, current["made"]), changed, untagged
+    )

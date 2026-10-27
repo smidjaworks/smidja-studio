@@ -10,7 +10,9 @@ from playwright.sync_api import expect
 from e2e.conftest import choose_pipeline, eventually, open_stage, seed_prompts
 
 
-def test_the_palette_is_off_until_switched_on_and_then_its_colours_go_after_every_prompt(workbench, page):
+def test_the_palette_is_off_until_switched_on_and_then_its_colours_go_after_every_prompt(
+    workbench, page
+):
     choose_pipeline(workbench)
     seed_prompts(workbench, 2)
     open_stage(page, workbench, "generate")
@@ -46,4 +48,6 @@ def test_the_palette_is_off_until_switched_on_and_then_its_colours_go_after_ever
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images$")).click()
     eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) > before)
     made = get_json(workbench.base, "/generate/images.json")["images"][before:]
-    assert made and all(i["prompt"].endswith("colour palette: grey (#808080)") for i in made), [i["prompt"] for i in made]
+    assert made and all(i["prompt"].endswith("colour palette: grey (#808080)") for i in made), [
+        i["prompt"] for i in made
+    ]

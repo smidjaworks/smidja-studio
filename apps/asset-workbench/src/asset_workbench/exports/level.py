@@ -47,10 +47,16 @@ def game_folder(folder: str) -> Path:
     """The game's folder, which must hold a ``project.godot``."""
     text = (folder or "").strip()
     if not text:
-        raise Invalid("export.no_godot_folder", "choose the game's folder: the one holding project.godot")
+        raise Invalid(
+            "export.no_godot_folder", "choose the game's folder: the one holding project.godot"
+        )
     root = Path(text).expanduser()
     if not (root / "project.godot").is_file():
-        raise Invalid("export.not_godot", "{path} has no project.godot: choose a Godot project's folder", path=root)
+        raise Invalid(
+            "export.not_godot",
+            "{path} has no project.godot: choose a Godot project's folder",
+            path=root,
+        )
     return root
 
 
@@ -89,8 +95,13 @@ def _size(path: Path) -> tuple[int, int]:
         return img.size
 
 
-def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[dict | None], Path | None],
-              entry_of: Callable[[str], dict | None]) -> FileSet:
+def files_for(
+    snapshot: dict,
+    level: dict,
+    area_id: str,
+    picture_of: Callable[[dict | None], Path | None],
+    entry_of: Callable[[str], dict | None],
+) -> FileSet:
     """The level as files under the game folder, the scene first, and what was held back."""
     area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
     if area is None:
@@ -104,7 +115,11 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
     def copy(folder: str, label: str, path: Path) -> str:
         key = (folder, str(path))
         if key not in copied:
-            taken = {p.rsplit("/", 1)[-1].rsplit(".", 1)[0] for p in files if p.startswith(f"{base}/{folder}/")}
+            taken = {
+                p.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+                for p in files
+                if p.startswith(f"{base}/{folder}/")
+            }
             data, suffix = _picture(path)
             rel = f"{base}/{folder}/{unique(taken, slug(label, folder))}{suffix}"
             files[rel] = data
@@ -121,11 +136,17 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
             held.append(Held(layer["name"], "no picture"))
             continue
         w, h = _size(path)
-        parallax.append({
-            "name": layer["name"], "texture": "res://" + copy("backgrounds", layer["name"], path),
-            "scroll": layer["suggested"] if layer["scroll"] is None else layer["scroll"],
-            "width": w, "scale": level["h"] / h, "repeat": layer["tileable"], "front": layer["front"],
-        })
+        parallax.append(
+            {
+                "name": layer["name"],
+                "texture": "res://" + copy("backgrounds", layer["name"], path),
+                "scroll": layer["suggested"] if layer["scroll"] is None else layer["scroll"],
+                "width": w,
+                "scale": level["h"] / h,
+                "repeat": layer["tileable"],
+                "front": layer["front"],
+            }
+        )
 
     tiles = []
     for layer in level["tiles"]:
@@ -142,13 +163,26 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
         columns, rows = max(1, w // src), max(1, h // src)
         picture = copy("tiles", background["name"], path)
         tres = f"{picture.rsplit('.', 1)[0]}_{slug(layer['name'])}.tres"
-        solid = [] if layer["collision"] == "none" else [t for t in layer["solid"] if t[0] < columns and t[1] < rows]
-        files[tres] = godot_tileset("res://" + picture, (src, src), (columns, rows), solid=solid,
-                                    one_way=layer["collision"] == "one_way").encode()
-        tiles.append({
-            "name": layer["name"], "tileset": "res://" + tres, "scale": level["tile"] / src,
-            "cells": [c for c in layer["cells"] if c[2] < columns and c[3] < rows],
-        })
+        solid = (
+            []
+            if layer["collision"] == "none"
+            else [t for t in layer["solid"] if t[0] < columns and t[1] < rows]
+        )
+        files[tres] = godot_tileset(
+            "res://" + picture,
+            (src, src),
+            (columns, rows),
+            solid=solid,
+            one_way=layer["collision"] == "one_way",
+        ).encode()
+        tiles.append(
+            {
+                "name": layer["name"],
+                "tileset": "res://" + tres,
+                "scale": level["tile"] / src,
+                "cells": [c for c in layer["cells"] if c[2] < columns and c[3] < rows],
+            }
+        )
 
     slots = {s["id"]: s for s in snapshot["animations"]}
     sheets: dict[str, tuple[str, list[str]]] = {}
@@ -157,8 +191,15 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
         slot = slots.get(sprite.get("animation_id"))
         info = levels.slot_info(snapshot, slot, entry_of) if slot else None
         label = sprite.get("name") or (info["owner"] if info else "sprite")
-        why = ("its slot is gone" if info is None else "not approved" if info["status"] != "approved"
-               else "no sheet" if info["draw"] is None else None)
+        why = (
+            "its slot is gone"
+            if info is None
+            else "not approved"
+            if info["status"] != "approved"
+            else "no sheet"
+            if info["draw"] is None
+            else None
+        )
         if why:
             held.append(Held(label, why))
             continue
@@ -172,24 +213,36 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
             png = copy("sprites", f"{info['owner']} {info['animation']}", Path(entry["file"]))
             exported = {**atlas, "sheet": {**atlas["sheet"], "file": "res://" + png}}
             if atlas.get("animations"):
-                text, names = godot_sprite_frames(exported), [a["name"] for a in atlas["animations"]]
+                text, names = (
+                    godot_sprite_frames(exported),
+                    [a["name"] for a in atlas["animations"]],
+                )
             else:
-                text, names = godot_sprite_frames(exported, animation="default", fps=slot.get("fps") or 12), ["default"]
+                text, names = (
+                    godot_sprite_frames(exported, animation="default", fps=slot.get("fps") or 12),
+                    ["default"],
+                )
             tres = png.rsplit(".", 1)[0] + ".tres"
             files[tres] = text.encode()
             sheets[ref] = (tres, names)
         tres, names = sheets[ref]
         first = info["draw"]["frames"][0]
         ox = first["sw"] / 2 - first["pivot"][0]
-        sprites.append({
-            "name": label, "frames": "res://" + tres,
-            "animation": slot.get("anim_name") if slot.get("anim_name") in names else names[0],
-            "x": sprite["x"], "y": sprite["y"],
-            "scale": round(level["actor_h"] / (info["standing"] or first["sh"]) * sprite["scale"], 4),
-            "flip": sprite["flip"],
-            # Godot centres a frame on its node: move it so the pivot is on the node (mirrored when flipped).
-            "offset": [-ox if sprite["flip"] else ox, first["sh"] / 2 - first["pivot"][1]],
-        })
+        sprites.append(
+            {
+                "name": label,
+                "frames": "res://" + tres,
+                "animation": slot.get("anim_name") if slot.get("anim_name") in names else names[0],
+                "x": sprite["x"],
+                "y": sprite["y"],
+                "scale": round(
+                    level["actor_h"] / (info["standing"] or first["sh"]) * sprite["scale"], 4
+                ),
+                "flip": sprite["flip"],
+                # Godot centres a frame on its node: move it so the pivot is on the node (mirrored when flipped).
+                "offset": [-ox if sprite["flip"] else ox, first["sh"] / 2 - first["pivot"][1]],
+            }
+        )
 
     props = []
     for prop in level.get("props") or []:
@@ -200,22 +253,41 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
             held.append(Held(label, "its picture is gone"))
             continue
         w, h = _size(path)
-        props.append({
-            "name": label, "texture": "res://" + copy("props", label, path), "x": prop["x"], "y": prop["y"],
-            "w": w, "h": h, "scale": prop["scale"], "flip": prop["flip"], "front": prop["front"], "solid": prop["solid"],
-        })
+        props.append(
+            {
+                "name": label,
+                "texture": "res://" + copy("props", label, path),
+                "x": prop["x"],
+                "y": prop["y"],
+                "w": w,
+                "h": h,
+                "scale": prop["scale"],
+                "flip": prop["flip"],
+                "front": prop["front"],
+                "solid": prop["solid"],
+            }
+        )
 
     scene = f"{base}/{name}.tscn"
-    files[scene] = godot_level_scene({
-        "name": area["name"], "size": [level["w"], level["h"]], "parallax": parallax, "tiles": tiles,
-        "sprites": sprites, "props": props, "markers": level["markers"],
-    }).encode()
+    files[scene] = godot_level_scene(
+        {
+            "name": area["name"],
+            "size": [level["w"], level["h"]],
+            "parallax": parallax,
+            "tiles": tiles,
+            "sprites": sprites,
+            "props": props,
+            "markers": level["markers"],
+        }
+    ).encode()
     return FileSet(files=files, held=held, primary=scene)
 
 
 def _target(folder: str, files: FileSet) -> GameFolder:
     """The game's folder, with the level's ledger beside its scene."""
-    return GameFolder(game_folder(folder), ledger=f"{files.primary.rsplit('/', 1)[0]}/.workbench.json")
+    return GameFolder(
+        game_folder(folder), ledger=f"{files.primary.rsplit('/', 1)[0]}/.workbench.json"
+    )
 
 
 def plan(folder: str, files: FileSet) -> dict:

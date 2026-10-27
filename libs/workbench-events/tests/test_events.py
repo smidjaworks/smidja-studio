@@ -21,14 +21,38 @@ from workbench_events import (
 
 # Rows as asset-workbench wrote them before events had a schema: no "v".
 LEGACY = [
-    {"kind": "prompts", "at": "2026-10-20T09:00:00+00:00", "count": 8, "target": None, "snippet": "a deer"},
-    {"kind": "rendered", "at": "2026-10-20T09:05:00+00:00", "count": 8, "seed": 5, "workflow": "flux.json"},
-    {"kind": "rendered", "at": "2026-10-20T09:06:00+00:00", "count": 2, "seed": 0, "workflow": "flux.json",
-     "image_ids": ["a", "b"]},
+    {
+        "kind": "prompts",
+        "at": "2026-10-20T09:00:00+00:00",
+        "count": 8,
+        "target": None,
+        "snippet": "a deer",
+    },
+    {
+        "kind": "rendered",
+        "at": "2026-10-20T09:05:00+00:00",
+        "count": 8,
+        "seed": 5,
+        "workflow": "flux.json",
+    },
+    {
+        "kind": "rendered",
+        "at": "2026-10-20T09:06:00+00:00",
+        "count": 2,
+        "seed": 0,
+        "workflow": "flux.json",
+        "image_ids": ["a", "b"],
+    },
     {"kind": "kept", "at": "2026-10-20T09:10:00+00:00", "count": 2},
     {"kind": "built", "at": "2026-10-20T09:20:00+00:00", "set": "idle", "count": 4, "mode": "new"},
-    {"kind": "likeness", "at": "2026-10-20T09:21:00+00:00", "scope": "renders", "checked": 6, "odd": 1,
-     "workflow": "qwen.json"},
+    {
+        "kind": "likeness",
+        "at": "2026-10-20T09:21:00+00:00",
+        "scope": "renders",
+        "checked": 6,
+        "odd": 1,
+        "workflow": "qwen.json",
+    },
     {"kind": "picked", "at": "2026-10-20T09:30:00+00:00", "set": "idle", "count": 3},
     {"kind": "packed", "at": "2026-10-20T09:31:00+00:00", "set": "idle", "name": "idle.png"},
 ]
@@ -79,14 +103,17 @@ def test_fields_a_model_does_not_declare_are_kept():
     assert dump(parse(row)) == row
 
 
-@pytest.mark.parametrize("row", [
-    {"kind": "teleported", "at": "2026-10-20T09:00:00+00:00", "where": "moon"},
-    {"kind": "kept", "at": "not a time", "count": 2},
-    {"kind": "kept", "at": "2026-10-20T09:00:00+00:00", "count": "lots"},
-    {"kind": "kept", "at": "2026-10-20T09:00:00+00:00", "v": 9},  # from newer code
-    {"at": "2026-10-20T09:00:00+00:00"},
-    "not even an object",
-])
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"kind": "teleported", "at": "2026-10-20T09:00:00+00:00", "where": "moon"},
+        {"kind": "kept", "at": "not a time", "count": 2},
+        {"kind": "kept", "at": "2026-10-20T09:00:00+00:00", "count": "lots"},
+        {"kind": "kept", "at": "2026-10-20T09:00:00+00:00", "v": 9},  # from newer code
+        {"at": "2026-10-20T09:00:00+00:00"},
+        "not even an object",
+    ],
+)
 def test_a_row_no_kind_can_read_is_kept_exactly_as_it_was(row):
     event = parse(row)
 
@@ -112,7 +139,9 @@ def test_upgraders_run_one_version_at_a_time_up_to_the_current_one(scratch_kinds
         return {**row, "width": row["width"] * 2, "height": row["height"] * 2}
 
     old = parse({"kind": "sized", "at": "2026-10-20T09:00:00+00:00", "size": "16x8"})
-    middle = parse({"kind": "sized", "at": "2026-10-20T09:00:00+00:00", "v": 2, "width": 1, "height": 1})
+    middle = parse(
+        {"kind": "sized", "at": "2026-10-20T09:00:00+00:00", "v": 2, "width": 1, "height": 1}
+    )
 
     assert (old.v, old.width, old.height) == (3, 32, 16)
     assert "size" not in dump(old)
@@ -132,6 +161,7 @@ def test_a_missing_upgrade_step_leaves_the_row_as_it_was(scratch_kinds):
 
 def test_a_kind_is_registered_once(scratch_kinds):
     with pytest.raises(ValueError):
+
         @event_kind
         class Again(Event):
             kind: Literal["kept"] = "kept"

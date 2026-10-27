@@ -25,7 +25,9 @@ def _inside_window(page, locator) -> bool:
     return box is not None and box["y"] >= 0 and box["y"] + box["height"] <= view["height"] + 1
 
 
-def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(workbench, page, tmp_path):
+def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(
+    workbench, page, tmp_path
+):
     seed_prompts(workbench, 3)
     for _ in range(13):
         assert post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})[0] == 200
@@ -62,7 +64,9 @@ def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(wor
     expect(listing).to_contain_text("nothing matches")
 
 
-def test_a_list_inside_a_scrolling_dialog_is_not_clipped_and_opens_upward_near_the_bottom(workbench, page, tmp_path):
+def test_a_list_inside_a_scrolling_dialog_is_not_clipped_and_opens_upward_near_the_bottom(
+    workbench, page, tmp_path
+):
 
     starter = SRC / "starters/describe-qwen3vl.json"
     copy = tmp_path / "describe-copy.json"

@@ -28,7 +28,11 @@ def manifest_of(entry: dict) -> dict:
 def fps_of(durations: list | None) -> int | None:
     """The frame rate a run of frame durations (milliseconds) plays at; None when they add up to nothing."""
     durations = durations or []
-    return max(1, round(len(durations) * 1000 / sum(durations))) if durations and sum(durations) else None
+    return (
+        max(1, round(len(durations) * 1000 / sum(durations)))
+        if durations and sum(durations)
+        else None
+    )
 
 
 def sheet_animations(entry: dict) -> list[dict]:
@@ -37,7 +41,12 @@ def sheet_animations(entry: dict) -> list[dict]:
     if entry.get("kind") != "sheet":
         raise Invalid("catalog.assign.not_a_sheet", "only a sheet has animations")
     return [
-        {"name": a["name"], "count": len(a.get("frames") or []), "ms": sum(a.get("durations") or []), "loop": a.get("loop", 0)}
+        {
+            "name": a["name"],
+            "count": len(a.get("frames") or []),
+            "ms": sum(a.get("durations") or []),
+            "loop": a.get("loop", 0),
+        }
         for a in manifest_of(entry).get("animations") or []
         if isinstance(a, dict) and a.get("name")
     ]
@@ -61,8 +70,15 @@ def what_it_says(entry: dict, animation: str | None = None) -> dict:
         if animation is not None:
             chosen = next((a for a in named if a.get("name") == animation), None)
             if chosen is None:
-                raise Invalid("catalog.assign.no_such_animation", "the sheet has no animation called {animation!r}", animation=animation)
-            found["frames"], found["fps"] = len(chosen.get("frames") or []), fps_of(chosen.get("durations"))
+                raise Invalid(
+                    "catalog.assign.no_such_animation",
+                    "the sheet has no animation called {animation!r}",
+                    animation=animation,
+                )
+            found["frames"], found["fps"] = (
+                len(chosen.get("frames") or []),
+                fps_of(chosen.get("durations")),
+            )
         # Else the sheet's first animation; a sheet saved before they had names carries one "animation".
         elif named and fps_of(named[0].get("durations")):
             found["fps"] = fps_of(named[0].get("durations"))
@@ -70,7 +86,11 @@ def what_it_says(entry: dict, animation: str | None = None) -> dict:
             found["fps"] = (manifest.get("animation") or {}).get("fps")
     provenance = entry.get("provenance") or {}
     if provenance.get("set") and provenance.get("project_path"):
-        found["source"] = {"kind": "frameset", "ref": provenance["set"], "project": provenance["project_path"]}
+        found["source"] = {
+            "kind": "frameset",
+            "ref": provenance["set"],
+            "project": provenance["project_path"],
+        }
     return {key: value for key, value in found.items() if value}
 
 
@@ -80,14 +100,27 @@ def assign(service: CatalogService, gallery: GalleryService, body: dict) -> list
         raise Missing("library.entry_missing", "no such entry in the library")
     use = body.get("use") or entry.get("kind")
     if use not in FIELDS:
-        raise Invalid("catalog.assign.wrong_kind", "only a sheet or an animation can be assigned to an anim type")
+        raise Invalid(
+            "catalog.assign.wrong_kind",
+            "only a sheet or an animation can be assigned to an anim type",
+        )
     if bool(body.get("character_id")) == bool(body.get("asset_id")):
         raise Invalid("catalog.assign.no_owner", "assign to a character or an asset")
     animation = (body.get("animation") or "").strip() or None
     if animation and use != "sheet":
         raise Invalid("catalog.assign.animation_unnamed", "an animation is named on a sheet")
-    owner = {"character_id": body["character_id"]} if body.get("character_id") else {"asset_id": body["asset_id"]}
+    owner = (
+        {"character_id": body["character_id"]}
+        if body.get("character_id")
+        else {"asset_id": body["asset_id"]}
+    )
     return service.assign(
-        owner, body["anim_type_id"], body.get("directions") or [""], FIELDS[use], entry["id"],
-        what_it_says(entry, animation), replace=bool(body.get("replace")), anim_name=animation,
+        owner,
+        body["anim_type_id"],
+        body.get("directions") or [""],
+        FIELDS[use],
+        entry["id"],
+        what_it_says(entry, animation),
+        replace=bool(body.get("replace")),
+        anim_name=animation,
     )

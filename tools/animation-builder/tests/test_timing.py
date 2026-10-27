@@ -21,9 +21,7 @@ def test_the_default_rate_is_twelve_frames_a_second():
     assert frame_durations(3) == [83, 83, 83]
 
 
-@pytest.mark.parametrize(
-    ("fps", "expected"), [(24, 42), (12, 83), (10, 100), (8, 125), (2, 500)]
-)
+@pytest.mark.parametrize(("fps", "expected"), [(24, 42), (12, 83), (10, 100), (8, 125), (2, 500)])
 def test_fps_becomes_milliseconds_a_frame(fps, expected):
     assert frame_durations(2, fps=fps) == [expected, expected]
 

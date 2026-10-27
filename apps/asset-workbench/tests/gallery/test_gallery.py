@@ -51,7 +51,13 @@ def test_a_removed_entry_is_gone_and_a_missing_file_is_flagged(tmp_path, db):
 
 def test_an_entry_reads_back_as_it_was_recorded_in_the_order_kept(tmp_path, db):
     service = GalleryService(db)
-    first = {"id": "a1", "file": "a.png", "seed": None, "params": {"width": 64}, "provenance": {"set": "walk"}}
+    first = {
+        "id": "a1",
+        "file": "a.png",
+        "seed": None,
+        "params": {"width": 64},
+        "provenance": {"set": "walk"},
+    }
     second = {"id": "b2", "file": "b.png", "kind": "sheet", "width": 128, "render_id": "r9"}
     service.append([first])
     service.append([second])
@@ -98,15 +104,32 @@ def test_marking_an_unknown_id_changes_nothing(tmp_path, db):
 
 def test_a_file_already_in_the_library_is_updated_in_place(tmp_path, db):
     service = GalleryService(db)
-    service.append([{"id": "s1", "file": "sheet.png", "kind": "sheet", "count": 4, "tags": ["idle"], "starred": True}])
+    service.append(
+        [
+            {
+                "id": "s1",
+                "file": "sheet.png",
+                "kind": "sheet",
+                "count": 4,
+                "tags": ["idle"],
+                "starred": True,
+            }
+        ]
+    )
     service.append([{"id": "s2", "file": "other.png"}])
 
     # Packed again to the same file.
-    service.append([{"id": "s3", "file": "sheet.png", "kind": "sheet", "count": 6, "tags": ["fox"]}])
+    service.append(
+        [{"id": "s3", "file": "sheet.png", "kind": "sheet", "count": 6, "tags": ["fox"]}]
+    )
 
     entries = service.annotated_entries()
     assert [e["id"] for e in entries] == ["s1", "s2"]
-    assert (entries[0]["count"], entries[0]["starred"], entries[0]["tags"]) == (6, True, ["idle", "fox"])
+    assert (entries[0]["count"], entries[0]["starred"], entries[0]["tags"]) == (
+        6,
+        True,
+        ["idle", "fox"],
+    )
     assert service.id_of("sheet.png") == "s1" and service.id_of("nothing.png") is None
 
 

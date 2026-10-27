@@ -10,24 +10,36 @@ from asset_workbench.services.describe_service import (
 
 
 def test_labelled_lines_become_items_and_style_words_go_to_the_rules():
-    parsed = parse_characteristics("subject: a fox girl\nstyle: pixel art\npalette: orange and teal")
+    parsed = parse_characteristics(
+        "subject: a fox girl\nstyle: pixel art\npalette: orange and teal"
+    )
 
     assert parsed["prose"] is False
     assert [(i["label"], i["target"]) for i in parsed["items"]] == [
-        ("subject", "anchor"), ("style", "rules"), ("palette", "rules")]
+        ("subject", "anchor"),
+        ("style", "rules"),
+        ("palette", "rules"),
+    ]
     assert parsed["items"][0]["text"] == "a fox girl"
 
 
 def test_bullets_bold_labels_and_numbering_are_read_as_labels():
-    parsed = parse_characteristics("- **Subject**: a deer\n2. Lighting: soft front light\n* outfit: green scarf")
+    parsed = parse_characteristics(
+        "- **Subject**: a deer\n2. Lighting: soft front light\n* outfit: green scarf"
+    )
 
     assert [(i["label"], i["text"]) for i in parsed["items"]] == [
-        ("subject", "a deer"), ("lighting", "soft front light"), ("outfit", "green scarf")]
+        ("subject", "a deer"),
+        ("lighting", "soft front light"),
+        ("outfit", "green scarf"),
+    ]
 
 
 def test_an_unlabelled_line_after_an_item_continues_it():
     parsed = parse_characteristics("features: golden eyes\nand a white tail tip")
-    assert parsed["items"] == [{"label": "features", "text": "golden eyes and a white tail tip", "target": "anchor"}]
+    assert parsed["items"] == [
+        {"label": "features", "text": "golden eyes and a white tail tip", "target": "anchor"}
+    ]
 
 
 def test_a_code_fence_around_the_answer_is_not_part_of_any_line():
@@ -42,7 +54,9 @@ def test_an_answer_with_no_labels_is_one_prose_block():
 
     assert parsed["prose"] is True
     assert [i["label"] for i in parsed["items"]] == ["description"]
-    assert parsed["items"][0]["text"] == "A fox girl standing, drawn in pixel art. She wears a scarf."
+    assert (
+        parsed["items"][0]["text"] == "A fox girl standing, drawn in pixel art. She wears a scarf."
+    )
 
 
 def test_a_long_sentence_with_a_colon_is_not_taken_for_a_label():
@@ -59,11 +73,14 @@ def test_labelled_mode_asks_for_the_format_and_free_mode_sends_the_words_as_writ
     assert build_instruction("  list the palette ", "free") == "list the palette"
 
 
-@pytest.mark.parametrize("text, shape, message", [
-    ("   ", "free", "write what"),
-    ("x" * 5000, "free", "longer than"),
-    ("ok", "loud", "shape must be"),
-])
+@pytest.mark.parametrize(
+    "text, shape, message",
+    [
+        ("   ", "free", "write what"),
+        ("x" * 5000, "free", "longer than"),
+        ("ok", "loud", "shape must be"),
+    ],
+)
 def test_a_bad_question_is_refused_with_the_reason(text, shape, message):
     with pytest.raises(ValueError, match=message):
         build_instruction(text, shape)
@@ -81,8 +98,13 @@ def test_a_preset_of_your_own_is_kept_and_survives_a_restart(tmp_path):
     saved = DescribeService(path).save_preset("palette for UI", "list hex colours")
 
     again = DescribeService(path).presets()
-    assert again[-1] == {"id": saved["id"], "name": "palette for UI", "text": "list hex colours",
-                         "builtin": False, "edited": False}
+    assert again[-1] == {
+        "id": saved["id"],
+        "name": "palette for UI",
+        "text": "list hex colours",
+        "builtin": False,
+        "edited": False,
+    }
 
 
 def test_editing_a_built_in_keeps_its_id_and_removing_the_edit_resets_it(tmp_path):
@@ -91,7 +113,11 @@ def test_editing_a_built_in_keeps_its_id_and_removing_the_edit_resets_it(tmp_pat
 
     service.save_preset("Style only", "only the line work", "style")
     edited = next(p for p in service.presets() if p["id"] == "style")
-    assert edited["text"] == "only the line work" and edited["edited"] and len(service.presets()) == len(BUILTIN_PRESETS)
+    assert (
+        edited["text"] == "only the line work"
+        and edited["edited"]
+        and len(service.presets()) == len(BUILTIN_PRESETS)
+    )
 
     service.remove_preset("style")
     assert next(p for p in service.presets() if p["id"] == "style")["text"] == original

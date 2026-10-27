@@ -133,7 +133,9 @@ def _note(raw: dict, item: dict) -> dict:
 
 @kind("swatch")
 def _swatch(raw: dict, item: dict) -> dict:
-    colours = [c.lower() for c in raw.get("colours") or [] if isinstance(c, str) and HEX.match(c.lower())]
+    colours = [
+        c.lower() for c in raw.get("colours") or [] if isinstance(c, str) and HEX.match(c.lower())
+    ]
     item["colours"] = colours[:MAX_COLOURS]
     return item
 
@@ -148,11 +150,25 @@ KINDS = tuple(_KINDS)
 
 
 def _item(raw) -> dict | None:
-    if not isinstance(raw, dict) or raw.get("kind") not in _KINDS or not ITEM_ID.match(str(raw.get("id", ""))):
+    if (
+        not isinstance(raw, dict)
+        or raw.get("kind") not in _KINDS
+        or not ITEM_ID.match(str(raw.get("id", "")))
+    ):
         return None
-    item = {"id": raw["id"], "kind": raw["kind"], "x": _num(raw.get("x")), "y": _num(raw.get("y")),
-            "w": _num(raw.get("w"), 200, 8, 20000), "h": _num(raw.get("h"), 160, 8, 20000)}
-    if isinstance(raw.get("group"), str) and ITEM_ID.match(raw["group"]) and raw["kind"] not in CONTAINERS:
+    item = {
+        "id": raw["id"],
+        "kind": raw["kind"],
+        "x": _num(raw.get("x")),
+        "y": _num(raw.get("y")),
+        "w": _num(raw.get("w"), 200, 8, 20000),
+        "h": _num(raw.get("h"), 160, 8, 20000),
+    }
+    if (
+        isinstance(raw.get("group"), str)
+        and ITEM_ID.match(raw["group"])
+        and raw["kind"] not in CONTAINERS
+    ):
         item["group"] = raw["group"]
     item = _KINDS[raw["kind"]](raw, item)
     if item is None:
@@ -220,17 +236,35 @@ class Board:
 def _rows(value, *keys: str) -> list[dict]:
     kept, seen = [], set()
     for row in value if isinstance(value, list) else []:
-        if isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"].isdigit() and row["id"] not in seen:
+        if (
+            isinstance(row, dict)
+            and isinstance(row.get("id"), str)
+            and row["id"].isdigit()
+            and row["id"] not in seen
+        ):
             seen.add(row["id"])
-            kept.append({"id": row["id"], **{k: row[k][:MAX_NAME] for k in keys if isinstance(row.get(k), str)}})
+            kept.append(
+                {
+                    "id": row["id"],
+                    **{k: row[k][:MAX_NAME] for k in keys if isinstance(row.get(k), str)},
+                }
+            )
     return kept
 
 
 def _clean_index(data) -> dict:
     data = data if isinstance(data, dict) else {}
     boards = _rows(data.get("boards"), "name") or [{"id": MAIN, "name": FIRST_NAME}]
-    removed = [r for r in _rows(data.get("removed"), "name", "removed_at") if r["id"] not in {b["id"] for b in boards}]
-    active = data.get("active") if any(b["id"] == data.get("active") for b in boards) else boards[0]["id"]
+    removed = [
+        r
+        for r in _rows(data.get("removed"), "name", "removed_at")
+        if r["id"] not in {b["id"] for b in boards}
+    ]
+    active = (
+        data.get("active")
+        if any(b["id"] == data.get("active") for b in boards)
+        else boards[0]["id"]
+    )
     return {"active": active, "boards": boards, "removed": removed}
 
 
@@ -275,8 +309,12 @@ class Boards:
         state = self.state()
         return {
             "active": state["active"],
-            "boards": [{**b, "things": Board(self._file(b["id"])).things()} for b in state["boards"]],
-            "removed": [{**r, "things": Board(self._file(r["id"])).things()} for r in state["removed"]],
+            "boards": [
+                {**b, "things": Board(self._file(b["id"])).things()} for b in state["boards"]
+            ],
+            "removed": [
+                {**r, "things": Board(self._file(r["id"])).things()} for r in state["removed"]
+            ],
         }
 
     # ---- changing ------------------------------------------------------------
@@ -295,18 +333,35 @@ class Boards:
         with self._lock:
             state = self.state()
             if len(state["boards"]) >= MAX_BOARDS:
-                raise Invalid("board.limit_reached", "a game holds at most {max} boards; remove one first", max=MAX_BOARDS)
+                raise Invalid(
+                    "board.limit_reached",
+                    "a game holds at most {max} boards; remove one first",
+                    max=MAX_BOARDS,
+                )
             if doc is not None:
                 source = doc
             else:
-                source = self.board(copy_of).read() if copy_of is not None else {"items": [], "edges": []}
+                source = (
+                    self.board(copy_of).read()
+                    if copy_of is not None
+                    else {"items": [], "edges": []}
+                )
             used = [int(r["id"]) for r in state["boards"] + state["removed"]]
-            used += [int(p.stem) for p in (state_dir(self.folder) / BOARDS).glob("*.json") if p.stem.isdigit()]
+            used += [
+                int(p.stem)
+                for p in (state_dir(self.folder) / BOARDS).glob("*.json")
+                if p.stem.isdigit()
+            ]
             # Ids are never handed out twice, so a removed board's file is never another's.
             new_id = str(max([*used, 1]) + 1)
             names = {b["name"] for b in state["boards"]}
             if copy_of is not None and not name.strip():
-                name = next(b["name"] for b in state["boards"] + state["removed"] if b["id"] == copy_of) + " copy"
+                name = (
+                    next(
+                        b["name"] for b in state["boards"] + state["removed"] if b["id"] == copy_of
+                    )
+                    + " copy"
+                )
             name = _free_name(name.strip()[:MAX_NAME] or f"board {new_id}", names)
             Board(self._file(new_id)).write(source)
             state["boards"].append({"id": new_id, "name": name})
@@ -353,10 +408,16 @@ class Boards:
             if row is None:
                 raise Missing("board.not_removed", "no removed board {id}", id=board_id)
             if len(state["boards"]) >= MAX_BOARDS:
-                raise Invalid("board.limit_reached", "a game holds at most {max} boards; remove one first", max=MAX_BOARDS)
+                raise Invalid(
+                    "board.limit_reached",
+                    "a game holds at most {max} boards; remove one first",
+                    max=MAX_BOARDS,
+                )
             state["removed"].remove(row)
             names = {b["name"] for b in state["boards"]}
-            state["boards"].append({"id": board_id, "name": _free_name(row.get("name") or f"board {board_id}", names)})
+            state["boards"].append(
+                {"id": board_id, "name": _free_name(row.get("name") or f"board {board_id}", names)}
+            )
             state["active"] = board_id
             return self._save(state)
 
@@ -400,9 +461,12 @@ class Boards:
         if not self.pictures.is_dir():
             return []
         state = self.state()
-        named = {i["source"]["ref"] for row in state["boards"] + state["removed"]
-                 for i in Board(self._file(row["id"])).read()["items"]
-                 if i.get("source", {}).get("kind") == "board"}
+        named = {
+            i["source"]["ref"]
+            for row in state["boards"] + state["removed"]
+            for i in Board(self._file(row["id"])).read()["items"]
+            if i.get("source", {}).get("kind") == "board"
+        }
         return sorted(p for p in self.pictures.iterdir() if p.is_file() and p.name not in named)
 
 

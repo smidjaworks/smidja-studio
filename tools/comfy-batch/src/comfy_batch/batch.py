@@ -144,11 +144,15 @@ def run_batch(
             p_index, i = todo.pop(pick)
             if verdict == "skip":
                 skipped += 1
-                emit({
-                    "event": "skipped", "seed": seeds[p_index][i],
-                    "index": p_index * images_per_prompt + i,
-                    "prompt_index": p_index, "image_index": i,
-                })
+                emit(
+                    {
+                        "event": "skipped",
+                        "seed": seeds[p_index][i],
+                        "index": p_index * images_per_prompt + i,
+                        "prompt_index": p_index,
+                        "image_index": i,
+                    }
+                )
                 continue
         else:
             p_index, i = todo.pop(0)
@@ -158,8 +162,14 @@ def run_batch(
         words = {"lyrics": lyrics[p_index]} if sung else {}
         seed = seeds[p_index][i]
         patched = inject(
-            graph, node_map, prompt=prompt, seed=seed, lyrics=lyrics[p_index],
-            width=width, height=height, extra=per_prompt[p_index],
+            graph,
+            node_map,
+            prompt=prompt,
+            seed=seed,
+            lyrics=lyrics[p_index],
+            width=width,
+            height=height,
+            extra=per_prompt[p_index],
         )
 
         if dry_run:

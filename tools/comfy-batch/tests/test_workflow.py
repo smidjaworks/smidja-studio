@@ -18,20 +18,38 @@ def txt2img() -> dict:
     """A plain checkpoint txt2img graph in API format."""
     return {
         "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "x.safetensors"}},
-        "5": {"class_type": "EmptyLatentImage", "inputs": {"width": 512, "height": 512, "batch_size": 1}},
-        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "a placeholder", "clip": ["4", 1]}},
-        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "worst quality", "clip": ["4", 1]}},
+        "5": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {"width": 512, "height": 512, "batch_size": 1},
+        },
+        "6": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": "a placeholder", "clip": ["4", 1]},
+        },
+        "7": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": "worst quality", "clip": ["4", 1]},
+        },
         "3": {
             "class_type": "KSampler",
             "inputs": {
-                "seed": 123, "steps": 20, "cfg": 7.0, "sampler_name": "euler",
-                "scheduler": "normal", "denoise": 1.0,
-                "model": ["4", 0], "positive": ["6", 0], "negative": ["7", 0],
+                "seed": 123,
+                "steps": 20,
+                "cfg": 7.0,
+                "sampler_name": "euler",
+                "scheduler": "normal",
+                "denoise": 1.0,
+                "model": ["4", 0],
+                "positive": ["6", 0],
+                "negative": ["7", 0],
                 "latent_image": ["5", 0],
             },
         },
         "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["4", 2]}},
-        "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "ComfyUI", "images": ["8", 0]}},
+        "9": {
+            "class_type": "SaveImage",
+            "inputs": {"filename_prefix": "ComfyUI", "images": ["8", 0]},
+        },
     }
 
 
@@ -62,7 +80,12 @@ def test_a_conditioning_chain_is_traced_back_to_the_encoder():
     # Insert a ControlNetApply between the positive encoder and the sampler.
     graph["12"] = {
         "class_type": "ControlNetApply",
-        "inputs": {"conditioning": ["6", 0], "control_net": ["13", 0], "image": ["10", 0], "strength": 1.0},
+        "inputs": {
+            "conditioning": ["6", 0],
+            "control_net": ["13", 0],
+            "image": ["10", 0],
+            "strength": 1.0,
+        },
     }
     graph["3"]["inputs"]["positive"] = ["12", 0]
 
@@ -85,8 +108,11 @@ def test_the_sampler_that_feeds_saveimage_wins_over_a_stray_one():
     graph["30"] = {
         "class_type": "KSampler",
         "inputs": {
-            "seed": 1, "model": ["4", 0], "positive": ["6", 0],
-            "negative": ["7", 0], "latent_image": ["5", 0],
+            "seed": 1,
+            "model": ["4", 0],
+            "positive": ["6", 0],
+            "negative": ["7", 0],
+            "latent_image": ["5", 0],
         },
     }
 
@@ -133,16 +159,24 @@ def test_param_fields_offers_the_sampler_knobs_and_the_negative_prompt():
     by_widget = {f["widget"]: f for f in fields}
     # the sampler's literal widgets, typed from their values, on node 3
     assert by_widget["steps"] == {
-        "node": "3", "widget": "steps", "label": "steps",
-        "kind": "int", "options": None, "value": 20,
+        "node": "3",
+        "widget": "steps",
+        "label": "steps",
+        "kind": "int",
+        "options": None,
+        "value": 20,
     }
     assert by_widget["cfg"]["kind"] == "float"
     assert by_widget["denoise"]["kind"] == "float"
     assert by_widget["sampler_name"]["kind"] == "string"  # free text without object_info
     # the negative prompt is last, as free text from node 7
     assert fields[-1] == {
-        "node": "7", "widget": "text", "label": "negative",
-        "kind": "text", "options": None, "value": "worst quality",
+        "node": "7",
+        "widget": "text",
+        "label": "negative",
+        "kind": "text",
+        "options": None,
+        "value": "worst quality",
     }
 
 
@@ -184,8 +218,12 @@ def test_param_fields_types_enums_from_object_info():
 def test_param_fields_omits_the_negative_when_the_workflow_has_none():
     graph = txt2img()
     node_map = NodeMap(
-        sampler="3", positive="6", negative=None,
-        seed_node="3", seed_widget="seed", latent="5",
+        sampler="3",
+        positive="6",
+        negative=None,
+        seed_node="3",
+        seed_widget="seed",
+        latent="5",
     )
     assert all(f["label"] != "negative" for f in param_fields(graph, node_map))
 
@@ -222,8 +260,11 @@ def test_load_workflow_rejects_a_ui_format_export(tmp_path):
 
 def img2img() -> dict:
     graph = txt2img()
-    graph["10"] = {"class_type": "LoadImage", "inputs": {"image": "example.png", "upload": "image"},
-                   "_meta": {"title": "the character"}}
+    graph["10"] = {
+        "class_type": "LoadImage",
+        "inputs": {"image": "example.png", "upload": "image"},
+        "_meta": {"title": "the character"},
+    }
     graph["11"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["10", 0], "vae": ["4", 2]}}
     graph["3"]["inputs"]["latent_image"] = ["11", 0]
     return graph
@@ -255,38 +296,70 @@ def test_the_source_image_widget_can_be_overridden_like_any_other_literal():
     assert patch == {"10": {"image": "mine.png"}} and skipped == []
 
 
-
 def custom_sampler_video() -> dict:
     """A graph shaped like ComfyUI's MiniMax H3 template: a custom sampler whose prompt is on
     the image-to-video node (``prompt``, not ``text``), behind a BasicGuider; a seed wired
     from a seed node into RandomNoise; steps on BasicScheduler; size wired from a selector."""
     return {
-        "92": {"class_type": "SaveVideo", "inputs": {"filename_prefix": "video/H3", "video": ["91", 0]}},
+        "92": {
+            "class_type": "SaveVideo",
+            "inputs": {"filename_prefix": "video/H3", "video": ["91", 0]},
+        },
         "91": {"class_type": "CreateVideo", "inputs": {"fps": 24, "images": ["10", 0]}},
         "10": {"class_type": "VAEDecode", "inputs": {"samples": ["14", 0], "vae": ["11", 0]}},
         "11": {"class_type": "VAELoader", "inputs": {"vae_name": "h3_vae.safetensors"}},
-        "115": {"class_type": "ResolutionSelector", "inputs": {"aspect_ratio": "1:1 (Square)", "megapixels": 0.5}},
+        "115": {
+            "class_type": "ResolutionSelector",
+            "inputs": {"aspect_ratio": "1:1 (Square)", "megapixels": 0.5},
+        },
         "121": {"class_type": "SeedNode", "inputs": {"seed": 1015}},
         "15": {"class_type": "RandomNoise", "inputs": {"noise_seed": ["121", 0]}},
         "17": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "res_multistep"}},
-        "9": {"class_type": "BasicScheduler", "inputs": {"scheduler": "simple", "steps": 20, "denoise": 1,
-                                                         "model": ["6", 0]}},
+        "9": {
+            "class_type": "BasicScheduler",
+            "inputs": {"scheduler": "simple", "steps": 20, "denoise": 1, "model": ["6", 0]},
+        },
         "6": {"class_type": "UNETLoader", "inputs": {"unet_name": "h3.safetensors"}},
-        "104": {"class_type": "MiniMaxH3ImageToVideo", "inputs": {
-            "prompt": "a fox girl bows", "width": ["115", 0], "height": ["115", 1], "length": 101,
-            "clip": ["13", 0], "vae": ["11", 0]}},
-        "13": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen3vl.safetensors", "type": "minimax"}},
-        "16": {"class_type": "BasicGuider", "inputs": {"model": ["6", 0], "conditioning": ["104", 0]}},
-        "14": {"class_type": "SamplerCustomAdvanced", "inputs": {
-            "noise": ["15", 0], "guider": ["16", 0], "sampler": ["17", 0], "sigmas": ["9", 0],
-            "latent_image": ["104", 1]}},
+        "104": {
+            "class_type": "MiniMaxH3ImageToVideo",
+            "inputs": {
+                "prompt": "a fox girl bows",
+                "width": ["115", 0],
+                "height": ["115", 1],
+                "length": 101,
+                "clip": ["13", 0],
+                "vae": ["11", 0],
+            },
+        },
+        "13": {
+            "class_type": "CLIPLoader",
+            "inputs": {"clip_name": "qwen3vl.safetensors", "type": "minimax"},
+        },
+        "16": {
+            "class_type": "BasicGuider",
+            "inputs": {"model": ["6", 0], "conditioning": ["104", 0]},
+        },
+        "14": {
+            "class_type": "SamplerCustomAdvanced",
+            "inputs": {
+                "noise": ["15", 0],
+                "guider": ["16", 0],
+                "sampler": ["17", 0],
+                "sigmas": ["9", 0],
+                "latent_image": ["104", 1],
+            },
+        },
     }
 
 
 def test_a_custom_sampler_s_prompt_is_found_through_its_guider_on_a_prompt_widget():
     node_map = auto_map(custom_sampler_video())
 
-    assert (node_map.sampler, node_map.positive, node_map.positive_widget) == ("14", "104", "prompt")
+    assert (node_map.sampler, node_map.positive, node_map.positive_widget) == (
+        "14",
+        "104",
+        "prompt",
+    )
     assert node_map.negative is None
 
 
@@ -306,7 +379,11 @@ def test_a_custom_sampler_offers_the_knobs_of_its_sampler_and_scheduler_nodes():
     fields = param_fields(graph, auto_map(graph))
 
     assert [(f["node"], f["widget"]) for f in fields] == [
-        ("17", "sampler_name"), ("9", "scheduler"), ("9", "steps"), ("9", "denoise")]
+        ("17", "sampler_name"),
+        ("9", "scheduler"),
+        ("9", "steps"),
+        ("9", "denoise"),
+    ]
 
 
 def test_inject_writes_the_prompt_to_the_widget_the_node_holds_it_in():
@@ -314,7 +391,10 @@ def test_inject_writes_the_prompt_to_the_widget_the_node_holds_it_in():
 
     patched = inject(graph, auto_map(graph), prompt="a fox girl waves", seed=7)
 
-    assert patched["104"]["inputs"]["prompt"] == "a fox girl waves" and "text" not in patched["104"]["inputs"]
+    assert (
+        patched["104"]["inputs"]["prompt"] == "a fox girl waves"
+        and "text" not in patched["104"]["inputs"]
+    )
     assert patched["121"]["inputs"]["seed"] == 7
     assert patched["15"]["inputs"]["noise_seed"] == ["121", 0]
 
@@ -340,19 +420,48 @@ def music_graph() -> dict:
     that conditioning zeroed out; the seed is wired from a seed node into both."""
     return {
         "35": {"class_type": "SaveAudioAdvanced", "inputs": {"format": "mp3", "audio": ["12", 0]}},
-        "6": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_music3_dit_fp16.safetensors"}},
-        "3": {"class_type": "CLIPLoader", "inputs": {"clip_name": "music3_te.safetensors", "type": "minimax"}},
+        "6": {
+            "class_type": "UNETLoader",
+            "inputs": {"unet_name": "minimax_music3_dit_fp16.safetensors"},
+        },
+        "3": {
+            "class_type": "CLIPLoader",
+            "inputs": {"clip_name": "music3_te.safetensors", "type": "minimax"},
+        },
         "7": {"class_type": "VAELoader", "inputs": {"vae_name": "minimax_music3_dav.safetensors"}},
         "38": {"class_type": "SeedNode", "inputs": {"seed": 955234720007667}},
-        "13": {"class_type": "MiniMaxMusic3TextEncode", "inputs": {
-            "caption": "a boss battle theme", "lyrics": "", "seed": ["38", 0], "max_duration": 60,
-            "cfg_scale": 1.7, "top_k": 50, "clip": ["3", 0]}},
+        "13": {
+            "class_type": "MiniMaxMusic3TextEncode",
+            "inputs": {
+                "caption": "a boss battle theme",
+                "lyrics": "",
+                "seed": ["38", 0],
+                "max_duration": 60,
+                "cfg_scale": 1.7,
+                "top_k": 50,
+                "clip": ["3", 0],
+            },
+        },
         "10": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["13", 0]}},
-        "15": {"class_type": "EmptyMiniMaxMusic3LatentAudio", "inputs": {"seconds": ["13", 1], "batch_size": 1}},
-        "9": {"class_type": "KSampler", "inputs": {
-            "seed": ["38", 0], "steps": 30, "cfg": 1.7, "sampler_name": "euler", "scheduler": "simple",
-            "denoise": 1, "model": ["6", 0], "positive": ["13", 0], "negative": ["10", 0],
-            "latent_image": ["15", 0]}},
+        "15": {
+            "class_type": "EmptyMiniMaxMusic3LatentAudio",
+            "inputs": {"seconds": ["13", 1], "batch_size": 1},
+        },
+        "9": {
+            "class_type": "KSampler",
+            "inputs": {
+                "seed": ["38", 0],
+                "steps": 30,
+                "cfg": 1.7,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "denoise": 1,
+                "model": ["6", 0],
+                "positive": ["13", 0],
+                "negative": ["10", 0],
+                "latent_image": ["15", 0],
+            },
+        },
         "12": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["9", 0], "vae": ["7", 0]}},
     }
 
@@ -360,7 +469,11 @@ def music_graph() -> dict:
 def test_a_music_encoder_s_caption_is_the_prompt_and_its_lyrics_a_second_text():
     node_map = auto_map(music_graph())
 
-    assert (node_map.positive, node_map.positive_widget, node_map.lyrics_widget) == ("13", "caption", "lyrics")
+    assert (node_map.positive, node_map.positive_widget, node_map.lyrics_widget) == (
+        "13",
+        "caption",
+        "lyrics",
+    )
     assert (node_map.seed_node, node_map.seed_widget) == ("38", "seed")
     assert node_map.latent is None
 
@@ -386,4 +499,6 @@ def test_a_picture_graph_takes_no_lyrics():
     node_map = auto_map(graph)
 
     assert node_map.lyrics_widget is None
-    assert inject(graph, node_map, prompt="a fox", seed=1, lyrics="la la") == inject(graph, node_map, prompt="a fox", seed=1)
+    assert inject(graph, node_map, prompt="a fox", seed=1, lyrics="la la") == inject(
+        graph, node_map, prompt="a fox", seed=1
+    )

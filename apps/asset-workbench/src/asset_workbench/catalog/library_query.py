@@ -19,7 +19,9 @@ YES = {"yes", "true", "1", "on"}
 
 @dataclass
 class LibraryQuery:
-    words: list[str] = field(default_factory=list)  # every one must appear in the prompt, label, project or a tag
+    words: list[str] = field(
+        default_factory=list
+    )  # every one must appear in the prompt, label, project or a tag
     tags: list[str] = field(default_factory=list)  # all of them
     not_tags: list[str] = field(default_factory=list)
     projects: list[str] = field(default_factory=list)  # any of them
@@ -30,10 +32,19 @@ class LibraryQuery:
     missing: bool = False
 
     def is_empty(self) -> bool:
-        return not any((
-            self.words, self.tags, self.not_tags, self.projects, self.not_projects,
-            self.labels, self.kinds, self.starred, self.missing,
-        ))
+        return not any(
+            (
+                self.words,
+                self.tags,
+                self.not_tags,
+                self.projects,
+                self.not_projects,
+                self.labels,
+                self.kinds,
+                self.starred,
+                self.missing,
+            )
+        )
 
 
 def parse(text: str) -> LibraryQuery:
@@ -58,7 +69,11 @@ def parse(text: str) -> LibraryQuery:
             query.missing = word in YES
         else:
             # not a term: the whole thing, key and dash included, is a word to find
-            plain = (quoted if quoted is not None and not key and not minus else match.group(0)).strip('"').strip()
+            plain = (
+                (quoted if quoted is not None and not key and not minus else match.group(0))
+                .strip('"')
+                .strip()
+            )
             if plain:
                 query.words.append(" ".join(plain.split()).casefold())
     return query

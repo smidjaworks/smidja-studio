@@ -33,9 +33,9 @@ def test_the_gallery_keeps_its_sort_and_layout_across_a_reload(workbench, page):
 
     page.reload()
     expect(page.get_by_role("combobox", name="sort")).to_contain_text("newest first")
-    expect(page.get_by_role("group", name="layout").get_by_role("button", name="by prompt")).to_have_attribute(
-        "aria-pressed", "true"
-    )
+    expect(
+        page.get_by_role("group", name="layout").get_by_role("button", name="by prompt")
+    ).to_have_attribute("aria-pressed", "true")
     assert _remembered(workbench, "gallery.sort") == ("newest", "newest")
 
 
@@ -54,7 +54,11 @@ def test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared(workbe
 
 def test_a_project_that_never_chose_a_size_starts_on_the_last_one_chosen_anywhere(workbench, page):
     choose_pipeline(workbench)
-    post_json(workbench.base, "/preferences", {"values": {"generate.size.image": "512x768"}, "scope": "global"})
+    post_json(
+        workbench.base,
+        "/preferences",
+        {"values": {"generate.size.image": "512x768"}, "scope": "global"},
+    )
     open_stage(page, workbench, "generate")
     expect(page.get_by_label("size (optional, WxH)")).to_have_value("512x768")
 

@@ -72,9 +72,7 @@ class EditBody(BaseModel):
 
 
 @router.get("/prompts.json")
-def prompts(
-    studio: Studio = Depends(get_studio), llm: LlmService = Depends(get_llm)
-) -> dict:
+def prompts(studio: Studio = Depends(get_studio), llm: LlmService = Depends(get_llm)) -> dict:
     return {**studio.prompts.payload(), "defaults": llm.defaults()}
 
 
@@ -94,16 +92,27 @@ def generate(
         # The finished prompts, then the one still being written, so the page can
         # show the rows filling in rather than all of them at the end.
         items = [
-            {"index": v.index, "label": v.label, "prompt": v.prompt,
-             **({"lyrics": v.lyrics} if v.lyrics is not None else {}),
-             "axes": list(v.axes), "status": "done"}
+            {
+                "index": v.index,
+                "label": v.label,
+                "prompt": v.prompt,
+                **({"lyrics": v.lyrics} if v.lyrics is not None else {}),
+                "axes": list(v.axes),
+                "status": "done",
+            }
             for v in done
         ]
         if writing is not None:
-            items.append({"index": len(done), "label": writing["label"],
-                          "prompt": writing["prompt"],
-                          **({"lyrics": writing["lyrics"]} if "lyrics" in writing else {}),
-                          "axes": [], "status": "writing"})
+            items.append(
+                {
+                    "index": len(done),
+                    "label": writing["label"],
+                    "prompt": writing["prompt"],
+                    **({"lyrics": writing["lyrics"]} if "lyrics" in writing else {}),
+                    "axes": [],
+                    "status": "writing",
+                }
+            )
         job.set_items(items)
         job.counts(len(done), body.count)
 
@@ -159,10 +168,17 @@ def refine(
 ) -> dict:
     """The improve step of the refine loop: a better prompt from what the renders showed."""
     return improve_prompt(
-        llm, board, watch, target=body.target, prompt=body.prompt,
+        llm,
+        board,
+        watch,
+        target=body.target,
+        prompt=body.prompt,
         seen=[[line.model_dump() for line in group] for group in body.seen],
-        keep=body.keep, rules=body.rules,
-        reference=None if body.reference is None else [line.model_dump() for line in body.reference],
+        keep=body.keep,
+        rules=body.rules,
+        reference=None
+        if body.reference is None
+        else [line.model_dump() for line in body.reference],
     )
 
 
@@ -196,22 +212,44 @@ def chat_edit(
     try:
         with llm.explaining():
             return prompt_chat.edit(
-                completer, prompt=body.prompt, ask=body.ask, turns=[t.model_dump() for t in body.turns],
-                target=body.target_model or llm.defaults()["target_model"], rules=body.rules)
+                completer,
+                prompt=body.prompt,
+                ask=body.ask,
+                turns=[t.model_dump() for t in body.turns],
+                target=body.target_model or llm.defaults()["target_model"],
+                rules=body.rules,
+            )
     finally:
         job.done()
 
 
-def improve_prompt(llm: LlmService, board: ProgressBoard, watch: str | None, *, target: str, prompt: str,
-                   seen: list[list[dict]], keep: list[str], rules: str, reference: list[dict] | None) -> dict:
+def improve_prompt(
+    llm: LlmService,
+    board: ProgressBoard,
+    watch: str | None,
+    *,
+    target: str,
+    prompt: str,
+    seen: list[list[dict]],
+    keep: list[str],
+    rules: str,
+    reference: list[dict] | None,
+) -> dict:
     """What ``POST /prompts/refine`` does, for a caller that is not a request (the refine runner)."""
     completer = llm.completer()
     job = board.job(watch, "improving the prompt", total=1)
     job.phase("asking the writer")
     try:
         with llm.explaining():
-            return improve(completer, target=target, prompt=prompt, seen=seen, keep=keep, rules=rules,
-                           reference=reference)
+            return improve(
+                completer,
+                target=target,
+                prompt=prompt,
+                seen=seen,
+                keep=keep,
+                rules=rules,
+                reference=reference,
+            )
     finally:
         job.done()
 
@@ -249,8 +287,15 @@ DESCRIBE_FOR_CLIP = (
 )
 
 
-def _still_prompt(image: dict, describe: DescribeService, comfy: ComfyService,
-                  settings: SettingsService, studio: Studio, show, at: int) -> str:
+def _still_prompt(
+    image: dict,
+    describe: DescribeService,
+    comfy: ComfyService,
+    settings: SettingsService,
+    studio: Studio,
+    show,
+    at: int,
+) -> str:
     """What the picture shows, in words: its own prompt, else what the describe pipeline reads off it.
 
     ``show(at, **fields)`` updates the picture's row on the progress board."""
@@ -259,16 +304,29 @@ def _still_prompt(image: dict, describe: DescribeService, comfy: ComfyService,
     try:
         chosen, graph = describe_pipeline(comfy, settings, studio, None)
     except ValueError as e:
-        raise Invalid("clip.undescribable", "a picture you chose has no prompt, and it cannot be described: {reason}", reason=str(e)) from None
+        raise Invalid(
+            "clip.undescribable",
+            "a picture you chose has no prompt, and it cannot be described: {reason}",
+            reason=str(e),
+        ) from None
     show(at, label="describing the picture")
     file = Path(image["file"])
     result = describe.describe(
-        comfy.client(), graph, file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}",
-        DESCRIBE_FOR_CLIP, shape="free", temperature=0.2,
+        comfy.client(),
+        graph,
+        file.read_bytes(),
+        f"asset-workbench-describe{file.suffix.lower() or '.png'}",
+        DESCRIBE_FOR_CLIP,
+        shape="free",
+        temperature=0.2,
     )
     text = " ".join(item["text"] for item in result["items"]).strip()
     if not text:
-        raise Invalid("clip.described_nothing", "{name} described a picture you chose with nothing; try again", name=chosen["name"])
+        raise Invalid(
+            "clip.described_nothing",
+            "{name} described a picture you chose with nothing; try again",
+            name=chosen["name"],
+        )
     return text
 
 
@@ -294,7 +352,10 @@ def from_sources(
             try:
                 file = resolve_reference(studio.folder, render_id[4:])
             except KeyError:
-                raise Gone("clip.picture_not_stored", "a picture you chose is no longer stored in the project") from None
+                raise Gone(
+                    "clip.picture_not_stored",
+                    "a picture you chose is no longer stored in the project",
+                ) from None
             images.append({"id": render_id, "prompt": "", "file": str(file)})
             continue
         try:
@@ -312,6 +373,7 @@ def from_sources(
             items.append({"index": at, "label": "", "prompt": "", "axes": [], "status": "writing"})
         items[at].update(fields)
         job.set_items(items)
+
     written: list[dict] = []
     incomplete = None
     try:
@@ -323,7 +385,9 @@ def from_sources(
             still = base or _still_prompt(image, describe, comfy, settings, studio, show, at)
             show(at, label=f"picture {at + 1}", prompt=still)
             with llm.explaining():
-                made = write_motion(completer, still_prompt=still, note=body.note, rules=body.rules or "")
+                made = write_motion(
+                    completer, still_prompt=still, note=body.note, rules=body.rules or ""
+                )
             # Named after the prompt that made the picture, when it is still in the batch; an
             # edited base does not change which picture it is.
             own = image.get("prompt") or ""
@@ -363,7 +427,9 @@ def motion(body: MotionBody, llm: LlmService = Depends(get_llm)) -> dict:
     """One clip prompt for a picture, from what it shows and what should move, without adding
     it to the batch (catalog › make the missing directions drafts each direction's clip)."""
     with llm.explaining():
-        return write_motion(llm.completer(), still_prompt=body.still, note=body.note, rules=body.rules or "")
+        return write_motion(
+            llm.completer(), still_prompt=body.still, note=body.note, rules=body.rules or ""
+        )
 
 
 @router.post("/prompts/edit")
@@ -384,9 +450,11 @@ def export(studio: Studio = Depends(get_studio)):
 def save(studio: Studio = Depends(get_studio)) -> dict:
     output = studio.prompts.save()
     # The first prompt rides along so the activity rail can show what was written.
-    studio.events.record(Prompts(
-        count=studio.prompts.count,
-        target=studio.prompts.request.get("target_model"),
-        snippet=studio.prompts.prompts[0]["prompt"][:160],
-    ))
+    studio.events.record(
+        Prompts(
+            count=studio.prompts.count,
+            target=studio.prompts.request.get("target_model"),
+            snippet=studio.prompts.prompts[0]["prompt"][:160],
+        )
+    )
     return {"output": str(output), "count": studio.prompts.count}

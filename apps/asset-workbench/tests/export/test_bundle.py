@@ -13,25 +13,51 @@ from asset_workbench.exports.bundle import export_folder, export_zip
 def _image(folder, name, **extra):
     file = folder / name
     file.write_bytes(b"png:" + name.encode())
-    return {"file": str(file), "prompt": f"a {name}", "seed": 7, "starred": True, "tags": ["frost"], **extra}
+    return {
+        "file": str(file),
+        "prompt": f"a {name}",
+        "seed": 7,
+        "starred": True,
+        "tags": ["frost"],
+        **extra,
+    }
 
 
 def test_the_manifest_keeps_what_an_image_is_and_not_where_it_lived(tmp_path):
-    items = [_image(tmp_path, "deer.png", thumb=str(tmp_path / "t.webp"), id="r1"), _image(tmp_path, "fox.png", project="forest")]
+    items = [
+        _image(tmp_path, "deer.png", thumb=str(tmp_path / "t.webp"), id="r1"),
+        _image(tmp_path, "fox.png", project="forest"),
+    ]
 
-    manifest = json.loads(zipfile.ZipFile(io.BytesIO(export_zip(items, source="forest"))).read("manifest.json"))
+    manifest = json.loads(
+        zipfile.ZipFile(io.BytesIO(export_zip(items, source="forest"))).read("manifest.json")
+    )
 
     assert manifest["images"][0] == {
-        "file": "001_deer.png", "prompt": "a deer.png", "seed": 7, "starred": True, "tags": ["frost"],
+        "file": "001_deer.png",
+        "prompt": "a deer.png",
+        "seed": 7,
+        "starred": True,
+        "tags": ["frost"],
     }
     assert manifest["images"][1]["project"] == "forest" and manifest["exported"]
 
 
 def test_a_folder_export_writes_the_same_manifest_beside_the_images(tmp_path):
-    result = export_folder([_image(tmp_path, "deer.png", thumb="x")], tmp_path / "out", source="forest")
+    result = export_folder(
+        [_image(tmp_path, "deer.png", thumb="x")], tmp_path / "out", source="forest"
+    )
 
     images = json.loads((tmp_path / "out" / result["manifest"]).read_text())["images"]
-    assert images == [{"file": "001_deer.png", "prompt": "a deer.png", "seed": 7, "starred": True, "tags": ["frost"]}]
+    assert images == [
+        {
+            "file": "001_deer.png",
+            "prompt": "a deer.png",
+            "seed": 7,
+            "starred": True,
+            "tags": ["frost"],
+        }
+    ]
 
 
 # --- the contact sheet (drawn by the contact-sheet tool) --------------------------

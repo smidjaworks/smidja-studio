@@ -73,21 +73,38 @@ def loops(studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/refine/run")
-def run(body: RunBody, studio: Studio = Depends(get_studio), steps: RefineSteps = Depends(get_refine_steps)) -> dict:
+def run(
+    body: RunBody,
+    studio: Studio = Depends(get_studio),
+    steps: RefineSteps = Depends(get_refine_steps),
+) -> dict:
     return studio.refine.run(
-        steps, studio, label=body.label, slot=body.slot, record=body.record,
-        form=body.form.model_dump(), settings=body.settings.model_dump(), rounds=body.rounds,
+        steps,
+        studio,
+        label=body.label,
+        slot=body.slot,
+        record=body.record,
+        form=body.form.model_dump(),
+        settings=body.settings.model_dump(),
+        rounds=body.rounds,
     )
 
 
 @router.post("/refine/stop")
-def stop(body: IdBody, studio: Studio = Depends(get_studio),
-         board: ProgressBoard = Depends(get_progress_board)) -> dict:
+def stop(
+    body: IdBody,
+    studio: Studio = Depends(get_studio),
+    board: ProgressBoard = Depends(get_progress_board),
+) -> dict:
     return studio.refine.stop(body.id, board)
 
 
 @router.post("/refine/resume")
-def resume(body: IdBody, studio: Studio = Depends(get_studio), steps: RefineSteps = Depends(get_refine_steps)) -> dict:
+def resume(
+    body: IdBody,
+    studio: Studio = Depends(get_studio),
+    steps: RefineSteps = Depends(get_refine_steps),
+) -> dict:
     return studio.refine.resume(steps, studio, body.id)
 
 
@@ -97,7 +114,11 @@ def discard(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/refine/improve-again")
-def improve_again(body: ImproveBody, studio: Studio = Depends(get_studio),
-                  steps: RefineSteps = Depends(get_refine_steps)) -> dict:
-    return studio.refine.improve_again(steps, body.id, n=body.n, target=body.target, keep=body.keep,
-                                       rules=body.rules)
+def improve_again(
+    body: ImproveBody,
+    studio: Studio = Depends(get_studio),
+    steps: RefineSteps = Depends(get_refine_steps),
+) -> dict:
+    return studio.refine.improve_again(
+        steps, body.id, n=body.n, target=body.target, keep=body.keep, rules=body.rules
+    )

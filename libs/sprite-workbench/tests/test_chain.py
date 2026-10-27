@@ -29,7 +29,11 @@ def test_the_stages_read_the_folder_until_picks_exist(frames, tmp_path):
     assert state["stages"]["edit"]["count"] == 9
     assert state["stages"]["pack"]["count"] == 9
     assert state["stages"]["animate"] == {
-        "input": None, "sheet": None, "count": 0, "animations": [], "revision": "none"
+        "input": None,
+        "sheet": None,
+        "count": 0,
+        "animations": [],
+        "revision": "none",
     }
     assert state["stages"]["compose"]["count"] == 9
 

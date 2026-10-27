@@ -65,8 +65,10 @@ def test_a_brace_inside_a_string_does_not_end_the_rule():
 def test_every_rule_spares_the_hosts_islands_without_weight():
     out = scope(SAMPLE)
 
-    assert _SPARE == (":where(:not(.dialog-scrim, .dialog-scrim *, .lbx-scrim, .lbx-scrim *,"
-                      " .host-ui, .host-ui *))")
+    assert _SPARE == (
+        ":where(:not(.dialog-scrim, .dialog-scrim *, .lbx-scrim, .lbx-scrim *,"
+        " .host-ui, .host-ui *))"
+    )
     assert f".build-scope .a{_SPARE}, .build-scope .b:hover{_SPARE} {{" in out
     assert f':root[data-theme="light"] .build-scope .x{_SPARE} {{' in out
     # before a pseudo-element, which must stay last

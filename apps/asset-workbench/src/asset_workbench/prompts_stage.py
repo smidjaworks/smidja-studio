@@ -21,8 +21,14 @@ KEEP = object()
 
 # What is kept of the picture a batch was made from, and the type each field must have.
 _IMAGE_FIELDS = {
-    "file": str, "name": str, "origin": str, "question": str, "shape": str,
-    "detail": str, "temperature": (int, float), "workflow": str,
+    "file": str,
+    "name": str,
+    "origin": str,
+    "question": str,
+    "shape": str,
+    "detail": str,
+    "temperature": (int, float),
+    "workflow": str,
 }
 
 
@@ -57,9 +63,9 @@ MAX_LYRICS = 8000
 # What the music writer is told for each of the page's song modes; an idea needs no word.
 SONG_RULES = {
     "lyrics": "The anchor is the person's own lyrics. Keep every word of them verbatim in every "
-              "song; only repair or insert section tags. Vary the caption around them.",
+    "song; only repair or insert section tags. Vary the caption around them.",
     "instrumental": "Every song is instrumental: the lyrics are a skeleton of section tags only, "
-                    "and the caption declares the track instrumental and names its lead instrument.",
+    "and the caption declares the track instrumental and names its lead instrument.",
 }
 
 
@@ -74,13 +80,19 @@ def _items(value) -> list[dict]:
     found = [
         {"label": _text(i["label"]), "text": _text(i["text"])}
         for i in value
-        if isinstance(i, dict) and isinstance(i.get("label"), str) and isinstance(i.get("text"), str)
+        if isinstance(i, dict)
+        and isinstance(i.get("label"), str)
+        and isinstance(i.get("text"), str)
     ]
     return found[:MAX_LINES]
 
 
 def _round(value) -> dict | None:
-    if not isinstance(value, dict) or _text(value.get("prompt")) is None or _text(value.get("proposal")) is None:
+    if (
+        not isinstance(value, dict)
+        or _text(value.get("prompt")) is None
+        or _text(value.get("proposal")) is None
+    ):
         return None
     seen = value.get("seen") if isinstance(value.get("seen"), list) else []
     lines = value.get("lines") if isinstance(value.get("lines"), list) else []
@@ -93,10 +105,14 @@ def _round(value) -> dict | None:
         # The describe pipeline that saw this round's renders.
         "workflow": _text(value.get("workflow")) or None,
         "ids": [i for i in value.get("ids", []) if isinstance(i, str)][:MAX_IDS]
-        if isinstance(value.get("ids"), list) else [],
+        if isinstance(value.get("ids"), list)
+        else [],
         "seen": [_items(group) for group in seen[:MAX_IDS]],
         "lines": [
-            {"label": _text(x["label"]), "verdict": "differs" if x.get("verdict") == "differs" else "matches"}
+            {
+                "label": _text(x["label"]),
+                "verdict": "differs" if x.get("verdict") == "differs" else "matches",
+            }
             for x in lines[:MAX_LINES]
             if isinstance(x, dict) and isinstance(x.get("label"), str)
         ],
@@ -113,8 +129,12 @@ def clean_refine(value) -> dict | None:
     if not isinstance(value, dict):
         return None
     picture = value.get("picture")
-    if isinstance(picture, dict) and isinstance(picture.get("file"), str) \
-            and picture["file"].startswith("references/") and ".." not in picture["file"]:
+    if (
+        isinstance(picture, dict)
+        and isinstance(picture.get("file"), str)
+        and picture["file"].startswith("references/")
+        and ".." not in picture["file"]
+    ):
         picture = {"file": picture["file"], "name": _text(picture.get("name")) or picture["file"]}
     else:
         picture = None
@@ -123,10 +143,13 @@ def clean_refine(value) -> dict | None:
     return {
         "target": _text(value.get("target")) or "",
         "keep": [k[:MAX_TEXT] for k in value.get("keep", []) if isinstance(k, str)][:MAX_KEEP]
-        if isinstance(value.get("keep"), list) else [],
+        if isinstance(value.get("keep"), list)
+        else [],
         "per": per if isinstance(per, int) and not isinstance(per, bool) and 1 <= per <= 4 else 2,
         "same_seed": value.get("same_seed") is not False,
-        "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) and 0 <= seed < 2**31 else None,
+        "seed": seed
+        if isinstance(seed, int) and not isinstance(seed, bool) and 0 <= seed < 2**31
+        else None,
         "picture": picture,
         "picture_items": _items(value.get("picture_items")),
         # The describe pipeline chosen in the panel, as a preset ref; None means the default one.
@@ -250,7 +273,12 @@ class PromptsStage:
         the music writer's mode (see ``SONG_RULES``), kept with the batch's settings.
         """
         kept = None if existing is None else [self._clean(i, p) for i, p in enumerate(existing)]
-        asked = "\n".join(part for part in (rules, SONG_RULES.get(song or ""), (nudge or "").strip()) if part) or None
+        asked = (
+            "\n".join(
+                part for part in (rules, SONG_RULES.get(song or ""), (nudge or "").strip()) if part
+            )
+            or None
+        )
         manifest = generate_variations(
             anchor=anchor,
             idea=idea,
@@ -267,15 +295,19 @@ class PromptsStage:
             on_phase=on_phase,
             should_stop=should_stop,
         )
-        written = [{**p, "from_library": parent} for p in manifest["prompts"]] if parent else manifest["prompts"]
-        self.prompts = [
-            self._clean(i, p) for i, p in enumerate([*(kept or []), *written])
-        ]
+        written = (
+            [{**p, "from_library": parent} for p in manifest["prompts"]]
+            if parent
+            else manifest["prompts"]
+        )
+        self.prompts = [self._clean(i, p) for i, p in enumerate([*(kept or []), *written])]
         # The rules stay the batch's own; a nudge was for this call only.
         self.request = {
-            **manifest["settings"], "rules": (rules or "").strip() or None,
+            **manifest["settings"],
+            "rules": (rules or "").strip() or None,
             **({"song": song} if song else {}),
-            "anchor": anchor, "idea": idea,
+            "anchor": anchor,
+            "idea": idea,
             # A new batch is still made from the picture its anchor came from.
             "image": self.request.get("image"),
         }
@@ -321,7 +353,9 @@ class PromptsStage:
                 "idea": self.request.get("idea"),
                 **({"image": self.request["image"]} if self.request.get("image") else {}),
             },
-            "settings": {k: v for k, v in self.request.items() if k not in ("anchor", "idea", "image")},
+            "settings": {
+                k: v for k, v in self.request.items() if k not in ("anchor", "idea", "image")
+            },
             "count": self.count,
             "prompts": self.prompts,
         }

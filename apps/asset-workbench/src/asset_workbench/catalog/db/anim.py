@@ -14,9 +14,7 @@ class AnimType(SQLModel, table=True):
     __tablename__ = "anim_types"
     __table_args__ = (UniqueConstraint("name", name="uq_anim_types_name"),)
 
-    id: str = Field(
-        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
-    )
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     name: str = Field(sa_column=Column(VARCHAR(48), nullable=False))
     category: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     loops: bool = Field(default=True, sa_column=Column(Boolean, nullable=False))
@@ -32,9 +30,7 @@ class Template(SQLModel, table=True):
     __tablename__ = "templates"
     __table_args__ = (UniqueConstraint("name", name="uq_templates_name"),)
 
-    id: str = Field(
-        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
-    )
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     name: str = Field(sa_column=Column(VARCHAR(64), nullable=False))
     notes: str = Field(default="", sa_column=Column(VARCHAR(1024), nullable=False))
 

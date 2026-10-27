@@ -21,14 +21,21 @@ def _index(folder, files):
 
 def test_an_empty_folder_summarizes_to_zero_at_the_first_milestone(tmp_path):
     summary = summarize(tmp_path)
-    assert (summary["prompts"], summary["renders"], summary["frames"], summary["sheets"]) == (0, 0, 0, 0)
+    assert (summary["prompts"], summary["renders"], summary["frames"], summary["sheets"]) == (
+        0,
+        0,
+        0,
+        0,
+    )
     assert summary["stage"] == "prompts"
     assert [m["state"] for m in summary["milestones"]] == ["current", "todo", "todo", "todo"]
 
 
 def test_prompts_and_renders_move_the_stage_on(tmp_path):
     (tmp_path / ".asset-workbench").mkdir(exist_ok=True)
-    (tmp_path / ".asset-workbench" / "prompts.json").write_text(json.dumps({"prompts": [{}, {}, {}]}), encoding="utf-8")
+    (tmp_path / ".asset-workbench" / "prompts.json").write_text(
+        json.dumps({"prompts": [{}, {}, {}]}), encoding="utf-8"
+    )
     _index(tmp_path, [_render(tmp_path, f"{i}.png") for i in range(6)])
     summary = summarize(tmp_path)
     assert summary["prompts"] == 3

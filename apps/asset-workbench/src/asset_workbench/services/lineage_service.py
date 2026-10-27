@@ -42,7 +42,9 @@ class LineageService:
         if kind != "library" and not project:
             studio = self._registry.active()
             if studio is None:
-                raise Invalid("lineage.no_project", "open a project, or say which project the item is in")
+                raise Invalid(
+                    "lineage.no_project", "open a project, or say which project the item is in"
+                )
             project = str(studio.folder)
         return lineage.ref(kind, project, item_id)
 
@@ -80,10 +82,16 @@ class LineageService:
 
     # ---- the walk ----------------------------------------------------------
 
-    def _walk(self, data: dict, key: str, way: str, depth: int, seen: set[str], states: dict) -> list[dict]:
+    def _walk(
+        self, data: dict, key: str, way: str, depth: int, seen: set[str], states: dict
+    ) -> list[dict]:
         if depth <= 0:
             return []
-        edges = lineage.Lineage.parents(data, key) if way == "up" else lineage.Lineage.children(data, key)
+        edges = (
+            lineage.Lineage.parents(data, key)
+            if way == "up"
+            else lineage.Lineage.children(data, key)
+        )
         links = []
         for edge in sorted(edges, key=lambda e: e.get("at", "")):
             other = edge["parent"] if way == "up" else edge["child"]
@@ -92,13 +100,15 @@ class LineageService:
             shown = self._shown(data, other, states)
             branch = "parents" if way == "up" else "children"
             shown[branch] = self._walk(data, other, way, depth - 1, seen | {other}, states)
-            links.append({
-                "role": edge.get("role", ""),
-                "op": edge.get("op", ""),
-                "at": edge.get("at"),
-                **{k: edge[k] for k in ("count", "detail") if edge.get(k)},
-                "node": shown,
-            })
+            links.append(
+                {
+                    "role": edge.get("role", ""),
+                    "op": edge.get("op", ""),
+                    "at": edge.get("at"),
+                    **{k: edge[k] for k in ("count", "detail") if edge.get(k)},
+                    "node": shown,
+                }
+            )
         return links
 
     def _shown(self, data: dict, key: str, states: dict) -> dict:
@@ -114,8 +124,14 @@ class LineageService:
             "project": project,
             "project_name": Path(project).name if project else None,
             # Whether the item is in the project open now, so the page can go to it in place.
-            "here": bool(project and active is not None and Path(project) == Path(active.folder).resolve()),
-            **{k: node[k] for k in ("label", "prompt", "seed", "workflow", "media", "at") if node.get(k) is not None},
+            "here": bool(
+                project and active is not None and Path(project) == Path(active.folder).resolve()
+            ),
+            **{
+                k: node[k]
+                for k in ("label", "prompt", "seed", "workflow", "media", "at")
+                if node.get(k) is not None
+            },
             "thumb": f"/lineage/thumb/{node['thumb']}" if node.get("thumb") else None,
             "state": states[key],
         }
@@ -129,13 +145,18 @@ class LineageService:
             if entry is not None and Path(entry["file"]).is_file():
                 return "held"
         elif node["kind"] == "render" and node.get("project"):
-            held = {e.get("id") for e in project_file(Path(node["project"]), "images").read()
-                    if isinstance(e, dict)}
+            held = {
+                e.get("id")
+                for e in project_file(Path(node["project"]), "images").read()
+                if isinstance(e, dict)
+            }
             if node["id"] in held and on_disk:
                 return "held"
         elif node["kind"] == "frameset" and node.get("project"):
             try:
-                if (frameset.set_path(Path(node["project"]), node["id"]) / frameset.MANIFEST).is_file():
+                if (
+                    frameset.set_path(Path(node["project"]), node["id"]) / frameset.MANIFEST
+                ).is_file():
                     return "held"
             except ValueError:
                 pass  # a name no set could have: not held

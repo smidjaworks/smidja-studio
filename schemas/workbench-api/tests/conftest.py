@@ -29,8 +29,17 @@ def bundled_schema():
     if not stale():
         return
     if shutil.which("npx") is None and shutil.which("docker") is None:
-        pytest.exit("the schema is not bundled and neither npx nor docker is here: run `sh bundle-schema.sh`", 1)
+        pytest.exit(
+            "the schema is not bundled and neither npx nor docker is here: run `sh bundle-schema.sh`",
+            1,
+        )
     sh = shutil.which("sh") or "sh"
-    done = subprocess.run([sh, "bundle-schema.sh"], cwd=PROJECT, capture_output=True, encoding="utf-8", errors="replace")
+    done = subprocess.run(
+        [sh, "bundle-schema.sh"],
+        cwd=PROJECT,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     if done.returncode:
         pytest.exit(f"bundle-schema.sh failed:\n{done.stdout}{done.stderr}", 1)

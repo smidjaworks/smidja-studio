@@ -11,7 +11,16 @@ from pathlib import PurePosixPath
 
 from asset_workbench.web.routes.static import STATIC
 
-RANK = {"vendor": 0, "lib": 1, "ui": 2, "state": 3, "shared": 4, "stages": 5, "panels": 5, "app.js": 6}
+RANK = {
+    "vendor": 0,
+    "lib": 1,
+    "ui": 2,
+    "state": 3,
+    "shared": 4,
+    "stages": 5,
+    "panels": 5,
+    "app.js": 6,
+}
 IMPORT = re.compile(r'(?:from\s+|import\s*\(\s*)["\'](\.{1,2}/[^"\']+)["\']')
 
 

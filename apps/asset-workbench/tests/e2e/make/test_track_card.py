@@ -20,10 +20,14 @@ def _music(workbench, tmp_path):
     copy = tmp_path / "music3.json"
     shutil.copyfile(MUSIC, copy)
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:music3.json"}, method="PUT")
+    post_json(
+        workbench.base, "/generate/pipeline", {"pipeline": "project:music3.json"}, method="PUT"
+    )
 
 
-def test_the_music_card_shows_length_and_tiled_decode_and_no_size_palette_or_scope(workbench, page, tmp_path):
+def test_the_music_card_shows_length_and_tiled_decode_and_no_size_palette_or_scope(
+    workbench, page, tmp_path
+):
     _music(workbench, tmp_path)
     open_stage(page, workbench, "generate")
 
@@ -36,7 +40,9 @@ def test_the_music_card_shows_length_and_tiled_decode_and_no_size_palette_or_sco
 
     track.get_by_role("button", name="fit the lyrics").click()
     expect(track.get_by_label("cap")).to_have_value("360")
-    expect(page.get_by_role("region", name="render", exact=True)).to_contain_text("as long as each song's lyrics")
+    expect(page.get_by_role("region", name="render", exact=True)).to_contain_text(
+        "as long as each song's lyrics"
+    )
     track.get_by_label("cap").fill("45")
     expect(page.get_by_role("region", name="render", exact=True)).to_contain_text("≤ 45 s each")
 
@@ -57,7 +63,9 @@ def test_a_render_sends_the_track_s_length_and_decode_to_their_nodes(workbench, 
 
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ tracks?$")).click()
 
-    expect(page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ tracks?$"))).to_be_enabled(timeout=15000)
+    expect(
+        page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ tracks?$"))
+    ).to_be_enabled(timeout=15000)
     graph = next(c.graphs[0] for c in clients if c.graphs)
     assert graph["37:13"]["inputs"]["max_duration"] == 30
     assert graph["37:43"]["inputs"]["switch"] is False

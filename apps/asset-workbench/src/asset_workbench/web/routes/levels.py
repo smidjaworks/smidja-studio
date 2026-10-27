@@ -61,9 +61,13 @@ def overview(
 ) -> dict:
     """Each area as a card: its level's size, its layers (with their pictures) and who is in it."""
     snapshot = service.snapshot(link_check(registry, gallery))
-    return {"levels": levels.overview(snapshot), "presets": [
-        {"id": p["id"], "name": p["name"], "layers": len(p["layers"])} for p in snapshot["layer_presets"]
-    ]}
+    return {
+        "levels": levels.overview(snapshot),
+        "presets": [
+            {"id": p["id"], "name": p["name"], "layers": len(p["layers"])}
+            for p in snapshot["layer_presets"]
+        ],
+    }
 
 
 @router.get("/level.json")
@@ -80,8 +84,13 @@ def level(
 
 def _files(service: CatalogService, registry: Registry, gallery: GalleryService, area_id: str):
     snapshot = service.snapshot()
-    return level_export.files_for(snapshot, service.level(area_id), area_id,
-                                  level_export.picture_files(registry, gallery), gallery.entry)
+    return level_export.files_for(
+        snapshot,
+        service.level(area_id),
+        area_id,
+        level_export.picture_files(registry, gallery),
+        gallery.entry,
+    )
 
 
 @router.get("/budget.json")
@@ -92,8 +101,13 @@ def budget(
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """What the level loads in memory, biggest first, against its budget."""
-    return level_budget.budget(service.snapshot(), service.level(area), area,
-                               level_export.picture_files(registry, gallery), gallery.entry)
+    return level_budget.budget(
+        service.snapshot(),
+        service.level(area),
+        area,
+        level_export.picture_files(registry, gallery),
+        gallery.entry,
+    )
 
 
 @router.post("/save")
@@ -110,7 +124,11 @@ def save(
     if not saved["export"]["live"]:
         return saved
     try:
-        done = level_export.write(saved["export"]["folder"], _files(service, registry, gallery, body.area_id), conflicts="keep")
+        done = level_export.write(
+            saved["export"]["folder"],
+            _files(service, registry, gallery, body.area_id),
+            conflicts="keep",
+        )
     except (OSError, ValueError) as error:
         return {**saved, "exported": {"error": error_of(error, "export.failed")}}
     return {**saved, "exported": done}
@@ -136,10 +154,14 @@ def export(
 ) -> dict:
     """Write the level into the game, and remember the folder. A file changed in Godot since it was
     written stops the write (``ask``), is left (``keep``) or is written over (``replace``)."""
-    done = level_export.write(body.folder, _files(service, registry, gallery, body.area_id), conflicts=body.conflicts)
+    done = level_export.write(
+        body.folder, _files(service, registry, gallery, body.area_id), conflicts=body.conflicts
+    )
     if not done["stopped"]:
         live = service.level(body.area_id)["export"]["live"]
-        service.save_level({"area_id": body.area_id, "export": {"folder": done["folder"], "live": live}})
+        service.save_level(
+            {"area_id": body.area_id, "export": {"folder": done["folder"], "live": live}}
+        )
     return done
 
 
@@ -189,29 +211,52 @@ def mend(
     if path is None:
         raise Invalid("level.nothing_to_mend", "{name} has no picture to mend", name=found["name"])
     entry = level_layers.keep(
-        gallery, level_layers.folder_for(settings.library_root(), home, found["area_id"]),
-        level_layers.mended(path, body.strip), label=f"{found['name']} mended", params={"mend": {"strip": body.strip}},
-        parent_id=source.get("ref") if source.get("kind") == "library" else None, op="mend")
+        gallery,
+        level_layers.folder_for(settings.library_root(), home, found["area_id"]),
+        level_layers.mended(path, body.strip),
+        label=f"{found['name']} mended",
+        params={"mend": {"strip": body.strip}},
+        parent_id=source.get("ref") if source.get("kind") == "library" else None,
+        op="mend",
+    )
     with db.writing() as session:
-        CatalogService(CatalogRepository(session)).save_background({"id": found["id"], "source": {"kind": "library", "ref": entry["id"]}})
-    return {"background": _background(_snapshot(db), found["id"]), "entry_id": entry["id"],
-            "seam": level_layers.seam(Path(entry["file"]))}
+        CatalogService(CatalogRepository(session)).save_background(
+            {"id": found["id"], "source": {"kind": "library", "ref": entry["id"]}}
+        )
+    return {
+        "background": _background(_snapshot(db), found["id"]),
+        "entry_id": entry["id"],
+        "seam": level_layers.seam(Path(entry["file"])),
+    }
 
 
 def _workflows(comfy: ComfyService, registry: Registry) -> list[dict]:
     """Picture workflows that take a picture, those named for layers first."""
     studio = registry.active()
-    found = [w for w in comfy.workflows(studio.folder if studio else None) if w["type"] == "image" and w["needs"]]
+    found = [
+        w
+        for w in comfy.workflows(studio.folder if studio else None)
+        if w["type"] == "image" and w["needs"]
+    ]
     return sorted(found, key=lambda w: "layer" not in w["name"].lower())
 
 
 @router.get("/split.json")
-def split_state(comfy: ComfyService = Depends(get_comfy), registry: Registry = Depends(get_registry)) -> dict:
+def split_state(
+    comfy: ComfyService = Depends(get_comfy), registry: Registry = Depends(get_registry)
+) -> dict:
     """The workflows a split can run."""
-    return {"workflows": [{"ref": w["ref"], "name": w["name"], "scope": w["scope"]} for w in _workflows(comfy, registry)]}
+    return {
+        "workflows": [
+            {"ref": w["ref"], "name": w["name"], "scope": w["scope"]}
+            for w in _workflows(comfy, registry)
+        ]
+    }
 
 
-def _split_picture(body: LevelSplitBody | LevelPictureBody, registry: Registry, gallery: GalleryService) -> tuple[bytes, str, str | None]:
+def _split_picture(
+    body: LevelSplitBody | LevelPictureBody, registry: Registry, gallery: GalleryService
+) -> tuple[bytes, str, str | None]:
     """The picture's bytes, a file name for ComfyUI, and the library entry it is (None for a render or a file)."""
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
         raise Invalid("level.split_choose_one", "choose one picture")
@@ -226,7 +271,9 @@ def _split_picture(body: LevelSplitBody | LevelPictureBody, registry: Registry, 
     if body.render_id is not None:
         studio = registry.active()
         if studio is None:
-            raise Invalid("level.split_no_project", "a render is held in a project, and none is open")
+            raise Invalid(
+                "level.split_no_project", "a render is held in a project, and none is open"
+            )
         file, entry = Path(studio.generate.image(body.render_id)["file"]), None  # KeyError: gone
     else:
         entry = gallery.entry(body.library_id)
@@ -235,7 +282,11 @@ def _split_picture(body: LevelSplitBody | LevelPictureBody, registry: Registry, 
         file = Path(entry["file"])
     if media_of(file.name) != "image" or not file.is_file():
         raise Invalid("level.split_not_on_disk", "that is no picture on disk")
-    return file.read_bytes(), f"asset-workbench-split{file.suffix.lower()}", entry["id"] if entry else None
+    return (
+        file.read_bytes(),
+        f"asset-workbench-split{file.suffix.lower()}",
+        entry["id"] if entry else None,
+    )
 
 
 @router.post("/split")
@@ -265,17 +316,39 @@ def split(
     job = board.job(watch, "splitting into layers", total=1)
     job.phase("uploading")
     try:
-        answered = level_layers.split(comfy.client(), graph, data, filename,
-                                      on_node=lambda node: job.phase(f"running {graph.get(node, {}).get('class_type', 'node')}"))
+        answered = level_layers.split(
+            comfy.client(),
+            graph,
+            data,
+            filename,
+            on_node=lambda node: job.phase(
+                f"running {graph.get(node, {}).get('class_type', 'node')}"
+            ),
+        )
     finally:
         job.done()
     folder = level_layers.folder_for(settings.library_root(), home, area["id"])
     layers = []
     for at, raw in enumerate(answered):
         img = level_layers.opened(raw)
-        entry = level_layers.keep(gallery, folder, img, label=f"{area['name']} layer {at + 1}",
-                                  params={"workflow": body.workflow}, parent_id=parent_id, op="split", game=game)
-        layers.append({"entry_id": entry["id"], "w": img.width, "h": img.height, "cover": level_layers.cover(img)})
+        entry = level_layers.keep(
+            gallery,
+            folder,
+            img,
+            label=f"{area['name']} layer {at + 1}",
+            params={"workflow": body.workflow},
+            parent_id=parent_id,
+            op="split",
+            game=game,
+        )
+        layers.append(
+            {
+                "entry_id": entry["id"],
+                "w": img.width,
+                "h": img.height,
+                "cover": level_layers.cover(img),
+            }
+        )
     return {"workflow": body.workflow, "layers": layers}
 
 
@@ -299,9 +372,14 @@ def picture(
     if entry_id is None:
         studio = registry.active()
         name = Path(body.upload.name).stem if body.upload is not None else f"{area['name']} picture"
-        entry = level_layers.keep(gallery, level_layers.folder_for(settings.library_root(), home, area["id"]), img,
-                                  label=name, params={"from": "render" if body.render_id else "disk"},
-                                  game=studio.folder if studio else None)
+        entry = level_layers.keep(
+            gallery,
+            level_layers.folder_for(settings.library_root(), home, area["id"]),
+            img,
+            label=name,
+            params={"from": "render" if body.render_id else "disk"},
+            game=studio.folder if studio else None,
+        )
         entry_id = entry["id"]
         label = name
     else:
@@ -316,6 +394,8 @@ def new(body: NewLevelBody, service: CatalogService = Depends(get_catalog_writer
     area = service.save_area({"name": body.name, "kind": body.kind})
     if body.preset_id:
         service.apply_layer_preset(area["id"], body.preset_id)
-    numbers = {k: v for k, v in (("w", body.w), ("h", body.h), ("tile", body.tile)) if v is not None}
+    numbers = {
+        k: v for k, v in (("w", body.w), ("h", body.h), ("tile", body.tile)) if v is not None
+    }
     service.save_level({"area_id": area["id"], **numbers})
     return {"area_id": area["id"]}

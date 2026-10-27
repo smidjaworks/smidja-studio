@@ -46,8 +46,10 @@ def upgrade() -> None:
         sa.Column("tag", sa.VARCHAR(length=24), nullable=False),
         sa.Column("ordinal", sa.Integer(), nullable=False),
         sa.ForeignKeyConstraint(
-            ["entry_id"], ["library_entries.id"],
-            name=op.f("fk_library_tags_entry_id_library_entries"), ondelete="CASCADE",
+            ["entry_id"],
+            ["library_entries.id"],
+            name=op.f("fk_library_tags_entry_id_library_entries"),
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("entry_id", "tag", name=op.f("pk_library_tags")),
     )

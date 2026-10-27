@@ -23,7 +23,9 @@ _TERM = re.compile(r'(-?)(?:([A-Za-z]+):)?(?:"([^"]*)"|(\S+))')
 
 @dataclass
 class Query:
-    words: list[str] = field(default_factory=list)  # every one must appear in the prompt, label, project or a tag
+    words: list[str] = field(
+        default_factory=list
+    )  # every one must appear in the prompt, label, project or a tag
     tags: list[str] = field(default_factory=list)  # all of them
     not_tags: list[str] = field(default_factory=list)
     projects: list[str] = field(default_factory=list)  # any of them
@@ -33,7 +35,15 @@ class Query:
 
     def is_empty(self) -> bool:
         return not any(
-            (self.words, self.tags, self.not_tags, self.projects, self.not_projects, self.labels, self.flags)
+            (
+                self.words,
+                self.tags,
+                self.not_tags,
+                self.projects,
+                self.not_projects,
+                self.labels,
+                self.flags,
+            )
         )
 
 
@@ -46,8 +56,10 @@ def parse(text: str) -> Query:
         key = (key or "").lower()
         if key in KEYS and value:
             target = {
-                ("tag", False): query.tags, ("tag", True): query.not_tags,
-                ("project", False): query.projects, ("project", True): query.not_projects,
+                ("tag", False): query.tags,
+                ("tag", True): query.not_tags,
+                ("project", False): query.projects,
+                ("project", True): query.not_projects,
                 ("label", False): query.labels,
             }.get((key, bool(minus)))
             if target is not None:
@@ -57,7 +69,11 @@ def parse(text: str) -> Query:
             query.flags.append(f"{key}:{value.casefold()}")
             continue
         # not a term: the whole thing, key and dash included, is a word to find
-        word = (quoted if quoted is not None and not key and not minus else match.group(0)).strip('"').strip()
+        word = (
+            (quoted if quoted is not None and not key and not minus else match.group(0))
+            .strip('"')
+            .strip()
+        )
         if word:
             query.words.append(" ".join(word.split()).casefold())
     return query

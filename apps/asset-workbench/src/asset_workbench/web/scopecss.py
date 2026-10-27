@@ -30,7 +30,11 @@ _ROOT_WITH_TAIL = re.compile(r"^(:root(?:\[[^\]]*\])*)\s+(.+)$", re.S)
 # The host's own pieces inside the wrapper: its dialogs, its viewers, and `.host-ui`, the
 # box the host puts round a toolbar or menu it hands a stage.
 ISLANDS = (".dialog-scrim", ".lbx-scrim", ".host-ui")
-_SPARE = ":where(:not(" + ", ".join(part for island in ISLANDS for part in (island, island + " *")) + "))"
+_SPARE = (
+    ":where(:not("
+    + ", ".join(part for island in ISLANDS for part in (island, island + " *"))
+    + "))"
+)
 
 
 def scope(css: str, wrapper: str = ".build-scope") -> str:
@@ -79,7 +83,9 @@ def _scoped(selector: str, wrapper: str) -> str | None:
         tail = _ROOT_WITH_TAIL.match(selector)
         # Tokens stay global but yield to the host's; a theme-qualified rule
         # keeps its theme and gains the wrapper.
-        return f"{tail.group(1)} {wrapper} {_spared(tail.group(2))}" if tail else f":where({selector})"
+        return (
+            f"{tail.group(1)} {wrapper} {_spared(tail.group(2))}" if tail else f":where({selector})"
+        )
     if re.match(r"^(html|body)(?![\w-])", selector):
         # Rules for the page itself: dropped, the host owns them. A descendant
         # of body is just that descendant.

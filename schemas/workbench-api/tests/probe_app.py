@@ -78,12 +78,24 @@ class Session:
             request.add_header("Content-Type", "application/json")
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
-                status, ctype, raw = response.status, response.headers.get("Content-Type", ""), response.read()
+                status, ctype, raw = (
+                    response.status,
+                    response.headers.get("Content-Type", ""),
+                    response.read(),
+                )
         except urllib.error.HTTPError as exc:
             status, ctype, raw = exc.code, exc.headers.get("Content-Type", ""), exc.read()
         parsed = json.loads(raw) if "json" in ctype else None
-        self.answers.append({"method": method, "path": template, "status": status,
-                             "type": ctype.split(";")[0], "body": parsed, "request": body})
+        self.answers.append(
+            {
+                "method": method,
+                "path": template,
+                "status": status,
+                "type": ctype.split(";")[0],
+                "body": parsed,
+                "request": body,
+            }
+        )
         return parsed
 
 
@@ -106,7 +118,11 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/health")
     s.call("GET", "/state.json")  # 409: nothing open yet
     s.call("GET", "/catalog.json")  # the catalog needs no project open
-    s.call("POST", "/settings", body={"comfy_host": NOWHERE, "llm_provider": "local", "llm_base_url": NOWHERE + "/v1"})
+    s.call(
+        "POST",
+        "/settings",
+        body={"comfy_host": NOWHERE, "llm_provider": "local", "llm_base_url": NOWHERE + "/v1"},
+    )
     s.call("GET", "/settings.json")
     s.call("POST", "/settings", body={"no_such_setting": 1})  # 400
     s.call("POST", "/settings/clear-key", body={"provider": "openai"})
@@ -115,12 +131,27 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/editors/{editor_id}/scan", "/editors/aseprite/scan")
     s.call("POST", "/editors/{editor_id}/shown", "/editors/aseprite/shown", body={"shown": False})
     s.call("POST", "/editors/{editor_id}/shown", "/editors/aseprite/shown", body={"shown": True})
-    s.call("POST", "/editors/{editor_id}/shown", "/editors/notepad/shown", body={"shown": True})  # 400
-    s.call("POST", "/editors/{editor_id}/path", "/editors/photoshop/path", body={"path": str(root / "gone.exe")})  # 400
+    s.call(
+        "POST", "/editors/{editor_id}/shown", "/editors/notepad/shown", body={"shown": True}
+    )  # 400
+    s.call(
+        "POST",
+        "/editors/{editor_id}/path",
+        "/editors/photoshop/path",
+        body={"path": str(root / "gone.exe")},
+    )  # 400
     s.call("POST", "/editors/{editor_id}/path", "/editors/photoshop/path", body={"path": None})
-    s.call("POST", "/editors/open", body={"editor": "aseprite", "kind": "library", "id": "nobody"})  # 404
-    s.call("POST", "/editors/open", body={"editor": "clip-studio-paint", "kind": "library", "id": "nobody"})  # 400: not installed
-    s.call("POST", "/editors/open", body={"editor": "aseprite", "kind": "render", "id": "nobody"})  # 409: no project open
+    s.call(
+        "POST", "/editors/open", body={"editor": "aseprite", "kind": "library", "id": "nobody"}
+    )  # 404
+    s.call(
+        "POST",
+        "/editors/open",
+        body={"editor": "clip-studio-paint", "kind": "library", "id": "nobody"},
+    )  # 400: not installed
+    s.call(
+        "POST", "/editors/open", body={"editor": "aseprite", "kind": "render", "id": "nobody"}
+    )  # 409: no project open
     s.call("POST", "/editors/open", body={"editor": "aseprite", "kind": "pick"})  # 400
     s.call("GET", "/browse", f"/browse?path={urllib.request.quote(str(root))}")
     s.call("GET", "/browse", f"/browse?path={urllib.request.quote(str(root / 'gone'))}")  # 404
@@ -144,32 +175,67 @@ def session(s: Session, root: Path) -> None:
 
     s.call("GET", "/prompts.json")
     s.call("POST", "/prompts/generate", body={})  # 400: no anchor or idea
-    s.call("POST", "/prompts/edit", body={"prompts": [{"label": "deer", "prompt": "a deer, pixel art"},
-                                                      {"label": "fox", "prompt": "a fox, pixel art", "yours": True}]})
+    s.call(
+        "POST",
+        "/prompts/edit",
+        body={
+            "prompts": [
+                {"label": "deer", "prompt": "a deer, pixel art"},
+                {"label": "fox", "prompt": "a fox, pixel art", "yours": True},
+            ]
+        },
+    )
     s.call("POST", "/prompts/save")
 
-    added = s.call("POST", "/prompt-library/add", body={"prompts": [{"prompt": "a deer", "label": "deer", "tags": ["animal"]}]})
+    added = s.call(
+        "POST",
+        "/prompt-library/add",
+        body={"prompts": [{"prompt": "a deer", "label": "deer", "tags": ["animal"]}]},
+    )
     s.call("GET", "/prompt-library.json")
-    s.call("GET", "/prompt-library.json", "/prompt-library.json?q=tag%3Aanimal%20deer&limit=10&offset=0")
+    s.call(
+        "GET",
+        "/prompt-library.json",
+        "/prompt-library.json?q=tag%3Aanimal%20deer&limit=10&offset=0",
+    )
     s.call("GET", "/prompt-library/facets")
     s.call("GET", "/search.json", "/search.json?q=deer&limit=3")
     s.call("GET", "/search.json", "/search.json?q=")
-    s.call("GET", "/prompt-library.json", f"/prompt-library.json?roots=true&parent={added['added'][0]['id']}")
-    child = s.call("POST", "/prompt-library/add", body={"prompts": [
-        {"prompt": "a young deer", "parent_id": added["added"][0]["id"]}]})
-    s.call("POST", "/prompt-library/parent", body={"id": child["added"][0]["id"], "parent_id": None})
-    s.call("POST", "/prompt-library/parent", body={"id": child["added"][0]["id"], "parent_id": child["added"][0]["id"]})  # 400
+    s.call(
+        "GET",
+        "/prompt-library.json",
+        f"/prompt-library.json?roots=true&parent={added['added'][0]['id']}",
+    )
+    child = s.call(
+        "POST",
+        "/prompt-library/add",
+        body={"prompts": [{"prompt": "a young deer", "parent_id": added["added"][0]["id"]}]},
+    )
+    s.call(
+        "POST", "/prompt-library/parent", body={"id": child["added"][0]["id"], "parent_id": None}
+    )
+    s.call(
+        "POST",
+        "/prompt-library/parent",
+        body={"id": child["added"][0]["id"], "parent_id": child["added"][0]["id"]},
+    )  # 400
     s.call("POST", "/prompt-library/parent", body={"id": "nope", "parent_id": None})  # 404
     s.call("POST", "/prompt-library/remove", body={"id": child["added"][0]["id"]})
     saved = s.call("POST", "/prompt-searches/save", body={"name": "animals", "query": "tag:animal"})
     s.call("POST", "/prompt-searches/save", body={"name": "", "query": "x"})  # 400
     s.call("GET", "/prompt-searches.json")
     s.call("POST", "/prompt-searches/remove", body={"id": saved["search"]["id"]})
-    coll = s.call("POST", "/library-collections/save", body={"name": "starred foxes", "query": "tag:fox starred:yes"})
+    coll = s.call(
+        "POST",
+        "/library-collections/save",
+        body={"name": "starred foxes", "query": "tag:fox starred:yes"},
+    )
     s.call("POST", "/library-collections/save", body={"name": "", "query": "x"})  # 400
     s.call("GET", "/library-collections.json")
     s.call("POST", "/library-collections/remove", body={"id": coll["collection"]["id"]})
-    s.call("POST", "/prompt-library/tag", body={"id": added["added"][0]["id"], "add_tags": ["forest"]})
+    s.call(
+        "POST", "/prompt-library/tag", body={"id": added["added"][0]["id"], "add_tags": ["forest"]}
+    )
     s.call("POST", "/prompt-library/tag", body={"id": "nope", "add_tags": ["x"]})  # 404
     deer = added["added"][0]["id"]
     s.call("POST", "/prompt-library/edit", body={"id": deer, "prompt": "a stag"})
@@ -177,10 +243,18 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/prompt-library/edit", body={"id": "nope", "prompt": "a boar"})  # 404
     older = s.call("GET", "/prompt-library/versions", f"/prompt-library/versions?id={deer}")
     s.call("GET", "/prompt-library/versions", "/prompt-library/versions?id=nope")  # 404
-    s.call("POST", "/prompt-library/restore", body={"id": deer, "version_id": older["versions"][1]["id"]})
+    s.call(
+        "POST",
+        "/prompt-library/restore",
+        body={"id": deer, "version_id": older["versions"][1]["id"]},
+    )
     s.call("POST", "/prompt-library/restore", body={"id": deer, "version_id": "nope"})  # 404
     s.call("POST", "/prompt-library/remove", body={"id": added["added"][0]["id"]})
-    style =s.call("POST", "/prompt-styles/save", body={"name": "pixel", "line": "pixel art, flat white background"})
+    style = s.call(
+        "POST",
+        "/prompt-styles/save",
+        body={"name": "pixel", "line": "pixel art, flat white background"},
+    )
     s.call("GET", "/prompt-styles.json")
     s.call("POST", "/prompt-styles/remove", body={"id": style["style"]["id"]})
 
@@ -197,11 +271,22 @@ def session(s: Session, root: Path) -> None:
     s.call("PUT", "/generate/pipeline", body={"pipeline": "starter:nope.json"})  # 400
     # Tabs: a second one, with prompts copied to it, closed, reopened, and back to the first.
     s.call("GET", "/generate/tabs")
-    s.call("POST", "/generate/tabs", body={"start": "blank", "pipeline": image_ref, "prompts": [{"prompt": "a hare"}]})
-    s.call("POST", "/generate/tabs", body={"start": "blank", "pipeline": "starter:nope.json"})  # 400
+    s.call(
+        "POST",
+        "/generate/tabs",
+        body={"start": "blank", "pipeline": image_ref, "prompts": [{"prompt": "a hare"}]},
+    )
+    s.call(
+        "POST", "/generate/tabs", body={"start": "blank", "pipeline": "starter:nope.json"}
+    )  # 400
     s.call("PUT", "/generate/tabs/active", body={"id": "1"})
     s.call("PUT", "/generate/tabs/active", body={"id": "99"})  # 404
-    s.call("POST", "/generate/tabs/{tab_id}/prompts", "/generate/tabs/2/prompts", body={"prompts": [{"prompt": "a fox"}]})
+    s.call(
+        "POST",
+        "/generate/tabs/{tab_id}/prompts",
+        "/generate/tabs/2/prompts",
+        body={"prompts": [{"prompt": "a fox"}]},
+    )
     s.call("DELETE", "/generate/tabs/{tab_id}", "/generate/tabs/2")
     s.call("DELETE", "/generate/tabs/{tab_id}", "/generate/tabs/1")  # 400: the last one
     s.call("POST", "/generate/tabs/{tab_id}/reopen", "/generate/tabs/2/reopen")
@@ -212,41 +297,138 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/board/board.json")
     dot = io.BytesIO()
     Image.new("RGB", (4, 3), (200, 80, 40)).save(dot, "PNG")
-    kept = s.call("POST", "/board/picture", body={"upload": {"name": "fox.png", "data": base64.b64encode(dot.getvalue()).decode()}})
-    s.call("POST", "/board/picture", body={"upload": {"name": "x.png", "data": "bm9wZQ=="}})  # 400: no picture
+    kept = s.call(
+        "POST",
+        "/board/picture",
+        body={"upload": {"name": "fox.png", "data": base64.b64encode(dot.getvalue()).decode()}},
+    )
+    s.call(
+        "POST", "/board/picture", body={"upload": {"name": "x.png", "data": "bm9wZQ=="}}
+    )  # 400: no picture
     s.call("POST", "/board/picture", body={"library_id": "nope"})  # 404
-    s.call("PUT", "/board/board.json", body={"items": [
-        {"id": "g", "kind": "group", "x": 0, "y": 0, "w": 400, "h": 300, "name": "Fox Girl",
-         "made": [{"kind": "prompts", "label": "6 prompts", "tab": "2"}, {"kind": "palette", "label": "palette", "tab": "2"}]},
-        {"id": "p", "kind": "picture", "x": 10, "y": 10, "w": 40, "h": 30, "source": kept["source"], "name": "fox", "group": "g"},
-        {"id": "n", "kind": "note", "x": 500, "y": 0, "w": 200, "h": 120, "text": "# Sword\n- [ ] draw it", "page": True},
-        {"id": "s", "kind": "swatch", "x": 0, "y": 320, "w": 120, "h": 30, "colours": ["#c84b2c"]},
-    ], "edges": [{"id": "e", "from": "g", "to": "n", "label": "favourite weapon", "loose": True}]})
+    s.call(
+        "PUT",
+        "/board/board.json",
+        body={
+            "items": [
+                {
+                    "id": "g",
+                    "kind": "group",
+                    "x": 0,
+                    "y": 0,
+                    "w": 400,
+                    "h": 300,
+                    "name": "Fox Girl",
+                    "made": [
+                        {"kind": "prompts", "label": "6 prompts", "tab": "2"},
+                        {"kind": "palette", "label": "palette", "tab": "2"},
+                    ],
+                },
+                {
+                    "id": "p",
+                    "kind": "picture",
+                    "x": 10,
+                    "y": 10,
+                    "w": 40,
+                    "h": 30,
+                    "source": kept["source"],
+                    "name": "fox",
+                    "group": "g",
+                },
+                {
+                    "id": "n",
+                    "kind": "note",
+                    "x": 500,
+                    "y": 0,
+                    "w": 200,
+                    "h": 120,
+                    "text": "# Sword\n- [ ] draw it",
+                    "page": True,
+                },
+                {
+                    "id": "s",
+                    "kind": "swatch",
+                    "x": 0,
+                    "y": 320,
+                    "w": 120,
+                    "h": 30,
+                    "colours": ["#c84b2c"],
+                },
+            ],
+            "edges": [
+                {"id": "e", "from": "g", "to": "n", "label": "favourite weapon", "loose": True}
+            ],
+        },
+    )
     s.call("GET", "/board/board.json")
     s.call("GET", "/board/picture/{name}", "/board/picture/" + kept["source"]["ref"])
     s.call("GET", "/board/picture/{name}", "/board/picture/000000000000.png")  # 404
-    s.call("POST", "/board/from-sentence", body={"sentence": "a fox who carries lanterns"})  # no writer here
+    s.call(
+        "POST", "/board/from-sentence", body={"sentence": "a fox who carries lanterns"}
+    )  # no writer here
     s.call("POST", "/board/from-sentence", body={"sentence": ""})  # 400
-    s.call("POST", "/prompts/describe", body={"board": "000000000000.png", "question": "what is it?"})  # 404
-    s.call("GET", "/generate/params", f"/generate/params?workflow={urllib.request.quote(image_ref)}")
-    s.call("GET", "/generate/sources", f"/generate/sources?workflow={urllib.request.quote(image_ref)}")
+    s.call(
+        "POST", "/prompts/describe", body={"board": "000000000000.png", "question": "what is it?"}
+    )  # 404
+    s.call(
+        "GET", "/generate/params", f"/generate/params?workflow={urllib.request.quote(image_ref)}"
+    )
+    s.call(
+        "GET", "/generate/sources", f"/generate/sources?workflow={urllib.request.quote(image_ref)}"
+    )
     # The line paused first, so nothing in it runs (and fails on ComfyUI) while it is looked at.
     s.call("POST", "/renders/pause")
-    s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": image_ref}, "label": "deer", "id": "w1"})
+    s.call(
+        "POST",
+        "/renders",
+        body={"kind": "queue", "body": {"workflow": image_ref}, "label": "deer", "id": "w1"},
+    )
     s.call("POST", "/renders", body={"kind": "dance", "body": {}})  # 400
-    s.call("POST", "/renders/sweep", body={"body": {"workflow": image_ref}, "axes": [
-        {"node": "3", "widget": "cfg", "label": "CFG", "values": [3, 5]}]})
-    s.call("POST", "/renders/sweep", body={"body": {"workflow": image_ref}, "axes": [
-        {"node": "3", "widget": "cfg", "values": [3]}]})  # 422: one value is not a sweep
-    s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": "starter:nope.json"}})  # 404
+    s.call(
+        "POST",
+        "/renders/sweep",
+        body={
+            "body": {"workflow": image_ref},
+            "axes": [{"node": "3", "widget": "cfg", "label": "CFG", "values": [3, 5]}],
+        },
+    )
+    s.call(
+        "POST",
+        "/renders/sweep",
+        body={
+            "body": {"workflow": image_ref},
+            "axes": [{"node": "3", "widget": "cfg", "values": [3]}],
+        },
+    )  # 422: one value is not a sweep
+    s.call(
+        "POST", "/renders", body={"kind": "queue", "body": {"workflow": "starter:nope.json"}}
+    )  # 404
     s.call("GET", "/renders")
     s.call("GET", "/renders/{id}", "/renders/w1")
     s.call("GET", "/renders/{id}", "/renders/nope")  # 404
-    s.call("POST", "/renders/{id}/prompts/{prompt_index}/{action}", "/renders/w1/prompts/0/hold")  # 400: not running
+    s.call(
+        "POST", "/renders/{id}/prompts/{prompt_index}/{action}", "/renders/w1/prompts/0/hold"
+    )  # 400: not running
     s.call("POST", "/renders/{id}/stop", "/renders/w1/stop", body={"now": True})
-    s.call("POST", "/renders", body={"kind": "prompts", "body": {"indices": [0]}, "id": "w2"})  # 400: never rendered
-    s.call("POST", "/renders", body={"kind": "edit", "body": {"workflow": image_ref, "set": "deer", "frames": [0], "instruction": "seen from behind"}})  # 400: takes no picture
-    s.call("POST", "/prompts/motion", body={"still": "a deer seen from behind", "note": "walking away"})
+    s.call(
+        "POST", "/renders", body={"kind": "prompts", "body": {"indices": [0]}, "id": "w2"}
+    )  # 400: never rendered
+    s.call(
+        "POST",
+        "/renders",
+        body={
+            "kind": "edit",
+            "body": {
+                "workflow": image_ref,
+                "set": "deer",
+                "frames": [0],
+                "instruction": "seen from behind",
+            },
+        },
+    )  # 400: takes no picture
+    s.call(
+        "POST", "/prompts/motion", body={"still": "a deer seen from behind", "note": "walking away"}
+    )
     s.call("POST", "/prompts/motion", body={"still": ""})  # 400
     s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": image_ref}, "id": "w3"})
     s.call("DELETE", "/renders/{id}", "/renders/w3")
@@ -266,9 +448,15 @@ def session(s: Session, root: Path) -> None:
 
     s.call("GET", "/build/state.json")
     s.call("GET", "/build/pick/frames.json")  # 409: no set open
-    s.call("POST", "/build/frames/import", body={"source": "folder", "path": str(walk), "name": "walk"})
-    s.call("POST", "/build/frames/import", body={"source": "folder", "path": str(walk), "name": "walk"})  # 409
-    s.call("POST", "/build/frames/import", body={"source": "tape", "path": str(walk), "name": "x"})  # 400
+    s.call(
+        "POST", "/build/frames/import", body={"source": "folder", "path": str(walk), "name": "walk"}
+    )
+    s.call(
+        "POST", "/build/frames/import", body={"source": "folder", "path": str(walk), "name": "walk"}
+    )  # 409
+    s.call(
+        "POST", "/build/frames/import", body={"source": "tape", "path": str(walk), "name": "x"}
+    )  # 400
     s.call("GET", "/build/state.json")
     s.call("GET", "/build/frames/sets")
     s.call("GET", "/build/frames/newer")
@@ -283,7 +471,11 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/build/edit/frames.json")
     s.call("GET", "/build/edit/source/{index}", "/build/edit/source/0")
     s.call("GET", "/build/edit/frame/{index}", "/build/edit/frame/0?tolerance=20&soft=2&defringe=1")
-    s.call("POST", "/build/edit/resize", body={"index": 0, "size": {"width": 16, "resample": "nearest"}})
+    s.call(
+        "POST",
+        "/build/edit/resize",
+        body={"index": 0, "size": {"width": 16, "resample": "nearest"}},
+    )
     s.call("POST", "/build/edit/resize", body={"index": 0, "size": {"width": 16, "fit": "squash"}})
     s.call("POST", "/build/edit/save", body={"size": {"width": 16, "height": 16}})
     s.call("POST", "/build/pack/layout", body={"mode": "grid", "columns": 2})
@@ -302,9 +494,16 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/build/compose/base/{index}", "/build/compose/base/0")
     s.call("GET", "/build/compose/base-thumb/{index}", "/build/compose/base-thumb/0?w=64")
     s.call("POST", "/build/frames/mirror", body={"name": "walk-left"})
-    s.call("POST", "/build/frames/derive",
-           body={"op": "remove-background", "knobs": {"color": "#ffffff"}, "indices": [0]})
-    s.call("POST", "/build/frames/derive", body={"op": "resize", "size": {"width": 16, "resample": "nearest"}})
+    s.call(
+        "POST",
+        "/build/frames/derive",
+        body={"op": "remove-background", "knobs": {"color": "#ffffff"}, "indices": [0]},
+    )
+    s.call(
+        "POST",
+        "/build/frames/derive",
+        body={"op": "resize", "size": {"width": 16, "resample": "nearest"}},
+    )
     s.call("POST", "/build/frames/derive", body={"op": "resize"})  # 400
     s.call("POST", "/build/frames/open", body={"name": "walk"})
     s.call("POST", "/build/frames/open", body={"name": "nope"})  # 404
@@ -325,99 +524,274 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/catalog.json")  # nothing added yet: the seeded lists, no file
     seeded = s.call("GET", "/catalog.json")
     kinds = {a["name"]: a["id"] for a in seeded["anim_types"]}
-    template = s.call("POST", "/catalog/templates/save", body={"name": "Basic Enemy", "anim_type_ids": [kinds["idle"], kinds["attack"]]})
-    s.call("POST", "/catalog/templates/save", body={"name": "Basic Enemy"})  # 400: the name is taken
-    goblin = s.call("POST", "/catalog/characters/save", body={
-        "name": "Moss Imp", "role": "enemy", "directions": 2, "template_id": template["id"], "tags": ["forest"],
-        "portrait": {"kind": "library", "ref": "nothing"}})
-    s.call("POST", "/catalog/characters/save", body={"name": "Moss Imp - Pale", "variant_of": goblin["id"]})
+    template = s.call(
+        "POST",
+        "/catalog/templates/save",
+        body={"name": "Basic Enemy", "anim_type_ids": [kinds["idle"], kinds["attack"]]},
+    )
+    s.call(
+        "POST", "/catalog/templates/save", body={"name": "Basic Enemy"}
+    )  # 400: the name is taken
+    goblin = s.call(
+        "POST",
+        "/catalog/characters/save",
+        body={
+            "name": "Moss Imp",
+            "role": "enemy",
+            "directions": 2,
+            "template_id": template["id"],
+            "tags": ["forest"],
+            "portrait": {"kind": "library", "ref": "nothing"},
+        },
+    )
+    s.call(
+        "POST",
+        "/catalog/characters/save",
+        body={"name": "Moss Imp - Pale", "variant_of": goblin["id"]},
+    )
     s.call("POST", "/catalog/characters/save", body={"name": "Wizard", "role": "wizard"})  # 400
     s.call("POST", "/catalog/characters/save", body={"id": "nobody", "notes": "x"})  # 404
-    s.call("POST", "/catalog/apply-template", body={"character_id": goblin["id"], "template_id": template["id"], "clear_overrides": True})
+    s.call(
+        "POST",
+        "/catalog/apply-template",
+        body={"character_id": goblin["id"], "template_id": template["id"], "clear_overrides": True},
+    )
     s.call("POST", "/catalog/apply-template", body={"template_id": None})  # 400: no character
-    s.call("POST", "/catalog/requirements/set", body={"character_id": goblin["id"], "anim_type_id": kinds["run"], "mode": "add"})
-    s.call("POST", "/catalog/requirements/set", body={"character_id": goblin["id"], "anim_type_id": kinds["run"], "mode": "sometimes"})  # 400
-    cell = s.call("POST", "/catalog/animations/save", body={
-        "character_id": goblin["id"], "anim_type_id": kinds["idle"], "directions": ["left", "right"], "status": "in_progress",
-        "source": {"kind": "frameset", "ref": "walk", "project": str(project)}, "frames": 6, "fps": 8, "notes": "club swing"})
-    s.call("POST", "/catalog/animations/save", body={"id": cell["animations"][0]["id"], "status": "approved"})
-    s.call("POST", "/catalog/animations/save", body={"character_id": goblin["id"], "anim_type_id": kinds["idle"], "status": "done"})  # 400
+    s.call(
+        "POST",
+        "/catalog/requirements/set",
+        body={"character_id": goblin["id"], "anim_type_id": kinds["run"], "mode": "add"},
+    )
+    s.call(
+        "POST",
+        "/catalog/requirements/set",
+        body={"character_id": goblin["id"], "anim_type_id": kinds["run"], "mode": "sometimes"},
+    )  # 400
+    cell = s.call(
+        "POST",
+        "/catalog/animations/save",
+        body={
+            "character_id": goblin["id"],
+            "anim_type_id": kinds["idle"],
+            "directions": ["left", "right"],
+            "status": "in_progress",
+            "source": {"kind": "frameset", "ref": "walk", "project": str(project)},
+            "frames": 6,
+            "fps": 8,
+            "notes": "club swing",
+        },
+    )
+    s.call(
+        "POST",
+        "/catalog/animations/save",
+        body={"id": cell["animations"][0]["id"], "status": "approved"},
+    )
+    s.call(
+        "POST",
+        "/catalog/animations/save",
+        body={"character_id": goblin["id"], "anim_type_id": kinds["idle"], "status": "done"},
+    )  # 400
     s.call("POST", "/catalog/animations/remove", body={"id": cell["animations"][1]["id"]})
     s.call("POST", "/catalog/animations/remove", body={"id": "nope"})  # 404
-    made = s.call("POST", "/catalog/anim-types/save", body={"name": "block", "category": "combat", "loops": False, "frames": 4, "fps": 12})
+    made = s.call(
+        "POST",
+        "/catalog/anim-types/save",
+        body={"name": "block", "category": "combat", "loops": False, "frames": 4, "fps": 12},
+    )
     s.call("POST", "/catalog/anim-types/save", body={"id": made["id"], "fps": 10})
-    s.call("POST", "/catalog/anim-types/reorder", body={"ids": [made["id"]]})  # 400: it must name every type
+    s.call(
+        "POST", "/catalog/anim-types/reorder", body={"ids": [made["id"]]}
+    )  # 400: it must name every type
     order = [a["id"] for a in s.call("GET", "/catalog.json")["anim_types"]]
     s.call("POST", "/catalog/anim-types/reorder", body={"ids": list(reversed(order))})
     s.call("POST", "/catalog/anim-types/remove", body={"id": made["id"]})
     area = s.call("POST", "/catalog/areas/save", body={"name": "Whispering Woods", "kind": "biome"})
-    preset = s.call("POST", "/catalog/layer-presets/save", body={"name": "Cave", "layers": [{"name": "wall", "type": "scene"}, {"name": "mist", "type": "overlay"}]})
-    s.call("POST", "/catalog/layer-presets/apply", body={"area_id": area["id"], "preset_id": preset["id"]})
-    s.call("POST", "/catalog/layer-presets/apply", body={"area_id": "nope", "preset_id": preset["id"]})  # 404
-    background = s.call("POST", "/catalog/backgrounds/save", body={"area_id": area["id"], "name": "sky", "type": "skybox", "w": 640, "h": 360, "tileable": True, "variant": "night", "tags": ["sky"]})
+    preset = s.call(
+        "POST",
+        "/catalog/layer-presets/save",
+        body={
+            "name": "Cave",
+            "layers": [{"name": "wall", "type": "scene"}, {"name": "mist", "type": "overlay"}],
+        },
+    )
+    s.call(
+        "POST",
+        "/catalog/layer-presets/apply",
+        body={"area_id": area["id"], "preset_id": preset["id"]},
+    )
+    s.call(
+        "POST", "/catalog/layer-presets/apply", body={"area_id": "nope", "preset_id": preset["id"]}
+    )  # 404
+    background = s.call(
+        "POST",
+        "/catalog/backgrounds/save",
+        body={
+            "area_id": area["id"],
+            "name": "sky",
+            "type": "skybox",
+            "w": 640,
+            "h": 360,
+            "tileable": True,
+            "variant": "night",
+            "tags": ["sky"],
+        },
+    )
     s.call("POST", "/catalog/backgrounds/save", body={"name": "sky"})  # 400: an area is needed
     s.call("POST", "/catalog/backgrounds/save", body={"id": background["id"], "scroll": 0.2})
     s.call("GET", "/levels/overview.json")
-    s.call("GET", "/levels/level.json", f"/levels/level.json?area={area['id']}")  # never saved: the defaults
-    s.call("POST", "/levels/save", body={
-        "area_id": area["id"], "actor_h": 40, "markers": [{"name": "spawn", "x": 32, "y": 288}],
-        "sprites": [{"animation_id": cell["animations"][0]["id"], "x": 300, "y": 296, "flip": True}]})
-    tiles = s.call("POST", "/catalog/backgrounds/save", body={"area_id": area["id"], "name": "woods tiles", "type": "tileset"})
-    s.call("POST", "/levels/save", body={"area_id": area["id"], "tiles": [{"name": "ground", "tileset_id": tiles["id"], "src": 32,
-        "collision": "one_way", "cells": [[0, 21, 0, 0], [1, 21, 1, 0]], "solid": [[0, 0]]}]})
-    s.call("POST", "/levels/save", body={"area_id": area["id"], "tiles": [{"name": "ground", "collision": "bouncy"}]})  # 400
+    s.call(
+        "GET", "/levels/level.json", f"/levels/level.json?area={area['id']}"
+    )  # never saved: the defaults
+    s.call(
+        "POST",
+        "/levels/save",
+        body={
+            "area_id": area["id"],
+            "actor_h": 40,
+            "markers": [{"name": "spawn", "x": 32, "y": 288}],
+            "sprites": [
+                {"animation_id": cell["animations"][0]["id"], "x": 300, "y": 296, "flip": True}
+            ],
+        },
+    )
+    tiles = s.call(
+        "POST",
+        "/catalog/backgrounds/save",
+        body={"area_id": area["id"], "name": "woods tiles", "type": "tileset"},
+    )
+    s.call(
+        "POST",
+        "/levels/save",
+        body={
+            "area_id": area["id"],
+            "tiles": [
+                {
+                    "name": "ground",
+                    "tileset_id": tiles["id"],
+                    "src": 32,
+                    "collision": "one_way",
+                    "cells": [[0, 21, 0, 0], [1, 21, 1, 0]],
+                    "solid": [[0, 0]],
+                }
+            ],
+        },
+    )
+    s.call(
+        "POST",
+        "/levels/save",
+        body={"area_id": area["id"], "tiles": [{"name": "ground", "collision": "bouncy"}]},
+    )  # 400
     game = Path(tempfile.mkdtemp())
     (game / "project.godot").write_text("config_version=5\n", encoding="utf-8")
     s.call("POST", "/levels/export/plan", body={"area_id": area["id"], "folder": str(game)})
-    s.call("POST", "/levels/export/plan", body={"area_id": area["id"], "folder": str(game.parent)})  # 400: no project.godot
+    s.call(
+        "POST", "/levels/export/plan", body={"area_id": area["id"], "folder": str(game.parent)}
+    )  # 400: no project.godot
     s.call("POST", "/levels/export", body={"area_id": area["id"], "folder": str(game)})
-    s.call("POST", "/levels/save", body={"area_id": area["id"], "export": {"folder": str(game), "live": True}})
+    s.call(
+        "POST",
+        "/levels/save",
+        body={"area_id": area["id"], "export": {"folder": str(game), "live": True}},
+    )
     (game / "project.godot").unlink()
-    s.call("POST", "/levels/save", body={"area_id": area["id"], "export": {"folder": str(game), "live": True}})  # the live write's error
-    s.call("POST", "/levels/save", body={"area_id": area["id"], "export": {"folder": "", "live": False}})
+    s.call(
+        "POST",
+        "/levels/save",
+        body={"area_id": area["id"], "export": {"folder": str(game), "live": True}},
+    )  # the live write's error
+    s.call(
+        "POST",
+        "/levels/save",
+        body={"area_id": area["id"], "export": {"folder": "", "live": False}},
+    )
     s.call("GET", "/levels/level.json", f"/levels/level.json?area={area['id']}")
     s.call("GET", "/levels/level.json", "/levels/level.json?area=nope")  # 404
     s.call("POST", "/levels/save", body={"area_id": area["id"], "budget_mb": 16})
     s.call("GET", "/levels/budget.json", f"/levels/budget.json?area={area['id']}")
     s.call("GET", "/levels/budget.json", "/levels/budget.json?area=nope")  # 404
-    s.call("GET", "/levels/seam.json", f"/levels/seam.json?background={background['id']}")  # 400: no picture
+    s.call(
+        "GET", "/levels/seam.json", f"/levels/seam.json?background={background['id']}"
+    )  # 400: no picture
     s.call("GET", "/levels/seam.json", "/levels/seam.json?background=nope")  # 404
-    s.call("POST", "/levels/mend", body={"background_id": background["id"], "strip": 32})  # 400: no picture
+    s.call(
+        "POST", "/levels/mend", body={"background_id": background["id"], "strip": 32}
+    )  # 400: no picture
     s.call("POST", "/levels/mend", body={"background_id": "nope"})  # 404
     splitters = s.call("GET", "/levels/split.json")["workflows"]
-    s.call("POST", "/levels/split", body={"area_id": area["id"], "workflow": "global:none.json"})  # 400: no picture
+    s.call(
+        "POST", "/levels/split", body={"area_id": area["id"], "workflow": "global:none.json"}
+    )  # 400: no picture
     if splitters:
-        s.call("POST", "/levels/split", body={"area_id": area["id"], "workflow": splitters[0]["ref"],
-            "upload": {"name": "hills.png", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}})  # 502: no ComfyUI
+        s.call(
+            "POST",
+            "/levels/split",
+            body={
+                "area_id": area["id"],
+                "workflow": splitters[0]["ref"],
+                "upload": {
+                    "name": "hills.png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                },
+            },
+        )  # 502: no ComfyUI
     s.call("POST", "/levels/save", body={"area_id": area["id"], "tile": 1})  # 400
-    made = s.call("POST", "/levels/new", body={"name": "Moss Cave", "preset_id": preset["id"], "w": 1280})
+    made = s.call(
+        "POST", "/levels/new", body={"name": "Moss Cave", "preset_id": preset["id"], "w": 1280}
+    )
     s.call("POST", "/levels/new", body={"name": "Moss Cave"})  # 400: the name is taken
     s.call("GET", "/levels/overview.json")
     s.call("POST", "/catalog/areas/remove", body={"id": made["area_id"]})
     s.call("POST", "/catalog/backgrounds/remove", body={"id": background["id"]})
     s.call("POST", "/catalog/layer-presets/remove", body={"id": preset["id"]})
-    rule = s.call("POST", "/catalog/tag-rules/save", body={"field": "prompt", "value": "fox", "tag": "fox"})
-    s.call("POST", "/catalog/tag-rules/save", body={"field": "size", "value": "big", "tag": "hires"})  # 400
+    rule = s.call(
+        "POST", "/catalog/tag-rules/save", body={"field": "prompt", "value": "fox", "tag": "fox"}
+    )
+    s.call(
+        "POST", "/catalog/tag-rules/save", body={"field": "size", "value": "big", "tag": "hires"}
+    )  # 400
     s.call("POST", "/catalog/tag-rules/apply", body={})
     s.call("POST", "/catalog/tag-rules/remove", body={"id": rule["id"]})
-    kind = s.call("POST", "/catalog/asset-types/save", body={"name": "Furniture", "default_status": "planned"})
+    kind = s.call(
+        "POST", "/catalog/asset-types/save", body={"name": "Furniture", "default_status": "planned"}
+    )
     s.call("POST", "/catalog/asset-types/remove", body={"id": kind["id"]})
-    chest = s.call("POST", "/catalog/assets/save", body={"name": "Lantern", "w": 32, "h": 32, "tags": ["loot"]})
-    s.call("POST", "/catalog/animations/save", body={"asset_id": chest["id"], "anim_type_id": kinds["idle"], "status": "planned"})
+    chest = s.call(
+        "POST", "/catalog/assets/save", body={"name": "Lantern", "w": 32, "h": 32, "tags": ["loot"]}
+    )
+    s.call(
+        "POST",
+        "/catalog/animations/save",
+        body={"asset_id": chest["id"], "anim_type_id": kinds["idle"], "status": "planned"},
+    )
     s.call("POST", "/catalog/assets/remove", body={"id": "nope"})  # 404
     s.call("GET", "/catalog/coverage.json")
     s.call("GET", "/catalog/gaps.json")
-    s.call("GET", "/catalog/gaps.json", f"/catalog/gaps.json?scope=character:{goblin['id']}&priority=must&status=missing&status=planned")
+    s.call(
+        "GET",
+        "/catalog/gaps.json",
+        f"/catalog/gaps.json?scope=character:{goblin['id']}&priority=must&status=missing&status=planned",
+    )
     s.call("GET", "/catalog/gaps.json", "/catalog/gaps.json?scope=everything")  # 400
-    s.call("GET", "/catalog/history.json", f"/catalog/history.json?kind=animation&id={cell['animations'][0]['id']}")
+    s.call(
+        "GET",
+        "/catalog/history.json",
+        f"/catalog/history.json?kind=animation&id={cell['animations'][0]['id']}",
+    )
     s.call("GET", "/catalog/framesets.json")
-    s.call("GET", "/catalog/frameset/thumb", "/catalog/frameset/thumb?" + urllib.parse.urlencode({"project": str(project), "name": "nope"}))  # 404
+    s.call(
+        "GET",
+        "/catalog/frameset/thumb",
+        "/catalog/frameset/thumb?"
+        + urllib.parse.urlencode({"project": str(project), "name": "nope"}),
+    )  # 404
     s.call("GET", "/catalog/export", "/catalog/export?format=md&group=character")
     s.call("GET", "/catalog/export", "/catalog/export?format=csv&group=none&include=all")
     s.call("GET", "/catalog/export", "/catalog/export?format=pdf")  # 400
     dump = s.call("GET", "/catalog/dump")
     s.call("POST", "/catalog/restore", body=dump)  # 409: there is content to lose
-    s.call("POST", "/catalog/restore", body={"format": "something else", "version": 1, "tables": {}})  # 409 too: checked after content
+    s.call(
+        "POST", "/catalog/restore", body={"format": "something else", "version": 1, "tables": {}}
+    )  # 409 too: checked after content
     s.call("POST", "/catalog/restore", body={"format": "asset-workbench-catalog"})  # 400: no tables
     s.call("POST", "/catalog/characters/remove", body={"id": goblin["id"]})
     s.call("POST", "/catalog/characters/remove", body={"id": "nobody"})  # 404
@@ -428,13 +802,21 @@ def session(s: Session, root: Path) -> None:
     (root / "other").mkdir()
     other = s.call("POST", "/projects/add", body={"path": str(root / "other")})
     s.call("GET", "/games/{game_id}/library.json", f"/games/{other['id']}/library.json?q=fox")
-    s.call("GET", "/games/{game_id}/library.json", f"/games/{entry['id']}/library.json")  # 400: the open game
-    s.call("GET", "/games/{game_id}/library/thumb/{entry_id}", f"/games/{other['id']}/library/thumb/nobody")  # 404
+    s.call(
+        "GET", "/games/{game_id}/library.json", f"/games/{entry['id']}/library.json"
+    )  # 400: the open game
+    s.call(
+        "GET",
+        "/games/{game_id}/library/thumb/{entry_id}",
+        f"/games/{other['id']}/library/thumb/nobody",
+    )  # 404
     s.call("POST", "/library/copy", body={"game": other["id"], "ids": []})
     s.call("GET", "/games/{game_id}/prompts.json", f"/games/{other['id']}/prompts.json")
     s.call("POST", "/prompt-library/copy", body={"game": other["id"], "ids": []})
     s.call("POST", "/prompt-library/copy", body={"game": "nobody", "ids": []})  # 404
-    s.call("POST", "/games/merge", body={"becomes": {other["id"]: other["id"]}})  # 400: a game is not its own footage
+    s.call(
+        "POST", "/games/merge", body={"becomes": {other["id"]: other["id"]}}
+    )  # 400: a game is not its own footage
     s.call("POST", "/games/merge", body={"becomes": {}})
 
     s.call("POST", "/projects/remove", body={"id": entry["id"]})

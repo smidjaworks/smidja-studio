@@ -96,7 +96,9 @@ def test_aseprite_json_lists_every_frame_with_a_duration_and_one_tag(frames, tmp
     assert data["frames"][0]["trimmed"] is False
     assert data["meta"]["image"] == "deer.png"
     assert data["meta"]["size"] == {"w": atlas["sheet"]["width"], "h": atlas["sheet"]["height"]}
-    assert data["meta"]["frameTags"] == [{"name": "walk", "from": 0, "to": 5, "direction": "forward"}]
+    assert data["meta"]["frameTags"] == [
+        {"name": "walk", "from": 0, "to": 5, "direction": "forward"}
+    ]
 
 
 def test_aseprite_records_what_trimming_took_off(wandering, tmp_path):
@@ -147,18 +149,30 @@ def test_unity_gives_frames_that_share_a_name_names_of_their_own(tmp_path):
 
 def test_write_sheet_writes_each_export_and_lists_it_in_the_atlas(frames, tmp_path):
     out = tmp_path / "deer.png"
-    atlas = write_sheet(frames, out, exports=["godot", "aseprite", "unity"], animation="walk", fps=6)
+    atlas = write_sheet(
+        frames, out, exports=["godot", "aseprite", "unity"], animation="walk", fps=6
+    )
 
     assert atlas["exports"] == [
         {"engine": "godot", "file": "deer.tres"},
         {"engine": "aseprite", "file": "deer.aseprite.json"},
         {"engine": "unity", "file": "deer.png.meta"},
     ]
-    assert atlas["animations"] == [{"name": "walk", "frames": [0, 1, 2, 3, 4, 5], "durations": [167] * 6, "loop": 0}]
+    assert atlas["animations"] == [
+        {"name": "walk", "frames": [0, 1, 2, 3, 4, 5], "durations": [167] * 6, "loop": 0}
+    ]
     assert (tmp_path / "deer.tres").is_file()
-    assert json.loads((tmp_path / "deer.aseprite.json").read_text(encoding="utf-8"))["meta"]["image"] == "deer.png"
-    assert (tmp_path / "deer.png.meta").read_text(encoding="utf-8").startswith("fileFormatVersion: 2")
-    assert json.loads((tmp_path / "deer.json").read_text(encoding="utf-8"))["exports"] == atlas["exports"]
+    assert (
+        json.loads((tmp_path / "deer.aseprite.json").read_text(encoding="utf-8"))["meta"]["image"]
+        == "deer.png"
+    )
+    assert (
+        (tmp_path / "deer.png.meta").read_text(encoding="utf-8").startswith("fileFormatVersion: 2")
+    )
+    assert (
+        json.loads((tmp_path / "deer.json").read_text(encoding="utf-8"))["exports"]
+        == atlas["exports"]
+    )
 
 
 def test_without_exports_the_atlas_is_as_it_always_was(frames, tmp_path):
@@ -196,7 +210,19 @@ def test_exports_can_be_written_later_from_the_atlas_alone(frames, tmp_path):
 
 def test_cli_exports_for_several_engines(frames, tmp_path):
     out = tmp_path / "deer.png"
-    result = run_cli(frames, "-o", out, "--export", "godot", "--export", "unity", "--fps", "10", "--animation", "walk")
+    result = run_cli(
+        frames,
+        "-o",
+        out,
+        "--export",
+        "godot",
+        "--export",
+        "unity",
+        "--fps",
+        "10",
+        "--animation",
+        "walk",
+    )
 
     assert result.returncode == 0, result.stderr
     assert f"godot: wrote {tmp_path / 'deer.tres'}" in result.stderr
@@ -211,7 +237,9 @@ def test_cli_refuses_to_overwrite_an_export_without_force(frames, tmp_path):
     assert result.returncode == 2
     assert "deer.tres already exists" in result.stderr
     assert not (tmp_path / "deer.png").exists()
-    assert run_cli(frames, "-o", tmp_path / "deer.png", "--export", "godot", "--force").returncode == 0
+    assert (
+        run_cli(frames, "-o", tmp_path / "deer.png", "--export", "godot", "--force").returncode == 0
+    )
 
 
 def test_cli_dry_run_says_what_it_would_export(frames, tmp_path):

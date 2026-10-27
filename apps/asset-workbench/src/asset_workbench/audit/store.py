@@ -80,16 +80,27 @@ def _counted(entry: AuditEntry) -> dict | None:
     detail = entry.detail or {}
     if entry.source != "llm" or "tokens_in" not in detail:
         return None
-    return {"day": _day(entry.at), "model": str(detail.get("model") or "")[:300], "project": entry.project or "",
-            "calls": 1, "tokens_in": int(detail.get("tokens_in") or 0), "tokens_out": int(detail.get("tokens_out") or 0)}
+    return {
+        "day": _day(entry.at),
+        "model": str(detail.get("model") or "")[:300],
+        "project": entry.project or "",
+        "calls": 1,
+        "tokens_in": int(detail.get("tokens_in") or 0),
+        "tokens_out": int(detail.get("tokens_out") or 0),
+    }
 
 
 def _count(connection, counts: dict) -> None:
     add = insert(tokens).values(**counts)
-    connection.execute(add.on_conflict_do_update(
-        index_elements=[tokens.c.day, tokens.c.model, tokens.c.project],
-        set_={name: tokens.c[name] + add.excluded[name] for name in ("calls", "tokens_in", "tokens_out")},
-    ))
+    connection.execute(
+        add.on_conflict_do_update(
+            index_elements=[tokens.c.day, tokens.c.model, tokens.c.project],
+            set_={
+                name: tokens.c[name] + add.excluded[name]
+                for name in ("calls", "tokens_in", "tokens_out")
+            },
+        )
+    )
 
 
 def _wire(row) -> dict:
@@ -127,7 +138,9 @@ class AuditLog:
                 cutoff = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).isoformat()
                 with engine.begin() as connection:
                     connection.execute(entries.delete().where(entries.c.at < cutoff))
-                    self._last_id = connection.execute(sa.select(sa.func.max(entries.c.id))).scalar() or 0
+                    self._last_id = (
+                        connection.execute(sa.select(sa.func.max(entries.c.id))).scalar() or 0
+                    )
                 self._engine = engine
             return self._engine
 
@@ -162,7 +175,9 @@ class AuditLog:
                     break
                 try:
                     # The first entry waits a little for company; the rest are taken as they are.
-                    item = self._queue.get(timeout=FLUSH_S if len(batch) == 1 and not (marks or closing) else 0)
+                    item = self._queue.get(
+                        timeout=FLUSH_S if len(batch) == 1 and not (marks or closing) else 0
+                    )
                 except queue.Empty:
                     break
             if batch:
@@ -179,7 +194,9 @@ class AuditLog:
             with engine.begin() as connection:
                 for entry in batch:
                     row = _row(entry)
-                    row["id"] = connection.execute(entries.insert().values(**row)).inserted_primary_key[0]
+                    row["id"] = connection.execute(
+                        entries.insert().values(**row)
+                    ).inserted_primary_key[0]
                     written.append(row)
                     counts = _counted(entry)
                     if counts:
@@ -241,9 +258,21 @@ class AuditLog:
             query = query.where(entries.c.project == project)
         if q:
             like = f"%{q}%"
-            query = query.where(sa.or_(*(column.ilike(like) for column in (
-                entries.c.action, entries.c.target, entries.c.status, entries.c.request_id, entries.c.job_id,
-                entries.c.detail))))
+            query = query.where(
+                sa.or_(
+                    *(
+                        column.ilike(like)
+                        for column in (
+                            entries.c.action,
+                            entries.c.target,
+                            entries.c.status,
+                            entries.c.request_id,
+                            entries.c.job_id,
+                            entries.c.detail,
+                        )
+                    )
+                )
+            )
         with engine.connect() as connection:
             return [_wire(row) for row in connection.execute(query)]
 
@@ -251,12 +280,18 @@ class AuditLog:
         """What the writer's model used: today's totals and one row per day and model, newest first."""
         engine = self._open()
         since = (datetime.now().astimezone().date() - timedelta(days=max(0, days - 1))).isoformat()
-        query = (sa.select(tokens.c.day, tokens.c.model, sa.func.sum(tokens.c.calls).label("calls"),
-                           sa.func.sum(tokens.c.tokens_in).label("tokens_in"),
-                           sa.func.sum(tokens.c.tokens_out).label("tokens_out"))
-                 .where(tokens.c.day >= since)
-                 .group_by(tokens.c.day, tokens.c.model)
-                 .order_by(tokens.c.day.desc(), tokens.c.model))
+        query = (
+            sa.select(
+                tokens.c.day,
+                tokens.c.model,
+                sa.func.sum(tokens.c.calls).label("calls"),
+                sa.func.sum(tokens.c.tokens_in).label("tokens_in"),
+                sa.func.sum(tokens.c.tokens_out).label("tokens_out"),
+            )
+            .where(tokens.c.day >= since)
+            .group_by(tokens.c.day, tokens.c.model)
+            .order_by(tokens.c.day.desc(), tokens.c.model)
+        )
         if project:
             query = query.where(tokens.c.project == project)
         with engine.connect() as connection:

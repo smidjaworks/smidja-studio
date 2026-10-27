@@ -28,7 +28,9 @@ def test_a_tile_opens_a_copy_in_the_editor_chosen_from_its_list(workbench, page)
     tile = page.locator(".gallery-tile").nth(1)
     _open_in(tile).click()
     # Each editor's two-letter mark is drawn in front of its name; the menu only opens.
-    expect(page.get_by_role("menuitem")).to_have_text([re.compile("Aseprite$"), re.compile("Photoshop$")])
+    expect(page.get_by_role("menuitem")).to_have_text(
+        [re.compile("Aseprite$"), re.compile("Photoshop$")]
+    )
 
     page.get_by_role("menuitem", name="Photoshop").click()
 
@@ -51,11 +53,14 @@ def test_the_editor_used_last_is_where_the_list_opens_so_enter_repeats_it(workbe
     expect(page.get_by_role("menuitem")).to_have_count(0)
     eventually(lambda: len(workbench.editors.launched) == 2)
     assert [a[0].rsplit("\\", 1)[-1].rsplit("/", 1)[-1] for a in workbench.editors.launched] == [
-        "Photoshop.exe", "Photoshop.exe",
+        "Photoshop.exe",
+        "Photoshop.exe",
     ]
 
 
-def test_with_one_editor_found_the_icon_opens_it_and_make_character_is_in_the_item_menu(workbench, page):
+def test_with_one_editor_found_the_icon_opens_it_and_make_character_is_in_the_item_menu(
+    workbench, page
+):
     workbench.editors.found.pop("photoshop")
     workbench.editors.service.scan()
     _gallery(workbench, page)
@@ -70,7 +75,9 @@ def test_with_one_editor_found_the_icon_opens_it_and_make_character_is_in_the_it
     assert len(workbench.editors.launched) == 1
 
 
-def test_with_no_editor_found_there_is_no_icon_and_the_item_menu_still_offers_make_character(workbench, page):
+def test_with_no_editor_found_there_is_no_icon_and_the_item_menu_still_offers_make_character(
+    workbench, page
+):
     workbench.editors.found.clear()
     workbench.editors.service.scan()
     _gallery(workbench, page)
@@ -83,7 +90,9 @@ def test_with_no_editor_found_there_is_no_icon_and_the_item_menu_still_offers_ma
 
 def test_the_viewer_has_the_same_choice_in_its_foot(workbench, page):
     _gallery(workbench, page)
-    page.locator(".gallery-tile").first.get_by_role("button", name="enlarge and show details").click()
+    page.locator(".gallery-tile").first.get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
     foot = page.locator(".lbx-head")
 
     foot.get_by_role("button", name="open in").click()
@@ -94,10 +103,14 @@ def test_the_viewer_has_the_same_choice_in_its_foot(workbench, page):
     expect(page.locator(".lbx-scrim")).to_be_visible()
 
 
-def test_a_pick_frame_has_the_icon_and_pressing_it_neither_picks_nor_enlarges(workbench, page, tmp_path):
+def test_a_pick_frame_has_the_icon_and_pressing_it_neither_picks_nor_enlarges(
+    workbench, page, tmp_path
+):
     make_folder(tmp_path / "pics", ["a.png", "b.png", "c.png"])
     status, _ = post_json(
-        workbench.base, "/build/frames/import", {"source": "folder", "path": str(tmp_path / "pics"), "name": "pics"}
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(tmp_path / "pics"), "name": "pics"},
     )
     assert status == 200
     open_stage(page, workbench, "pick")
@@ -168,7 +181,9 @@ def test_a_path_typed_for_a_missing_editor_makes_it_available(workbench, page):
 
     dialog.get_by_role("button", name="more for Photoshop").click()
     page.get_by_role("menuitem", name="choose its program…").click()
-    dialog.get_by_label("Photoshop program path").fill(str(workbench.editors.programs / "Photoshop.exe"))
+    dialog.get_by_label("Photoshop program path").fill(
+        str(workbench.editors.programs / "Photoshop.exe")
+    )
     dialog.get_by_role("button", name="use this program").click()
 
     expect(dialog.locator(".prog-row").nth(2)).not_to_contain_text("not found")
@@ -182,8 +197,12 @@ def test_an_editor_switched_off_in_settings_leaves_the_list(workbench, page):
     dialog = _programs_tab(page)
     # Clip Studio Paint was not found, so only Aseprite and Photoshop have a switch.
     dialog.locator("label.switch").nth(1).click()
-    expect(dialog.get_by_role("checkbox", name="offer Photoshop in the open-in menus")).not_to_be_checked()
+    expect(
+        dialog.get_by_role("checkbox", name="offer Photoshop in the open-in menus")
+    ).not_to_be_checked()
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
 
     # Only Aseprite is left, so the icon opens it straight away.
-    expect(page.locator(".gallery-tile").first.get_by_role("button", name="open a copy in Aseprite")).to_be_visible()
+    expect(
+        page.locator(".gallery-tile").first.get_by_role("button", name="open a copy in Aseprite")
+    ).to_be_visible()

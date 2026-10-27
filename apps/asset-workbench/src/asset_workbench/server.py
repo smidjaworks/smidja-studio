@@ -145,6 +145,8 @@ def serve_studio(
         settings_path=settings_path,
     )
     # With no stage the page resumes the project on its first unfinished step.
-    url = f"http://127.0.0.1:{server.server_address[1]}/" + (f"?stage={start_stage}" if start_stage else "")
+    url = f"http://127.0.0.1:{server.server_address[1]}/" + (
+        f"?stage={start_stage}" if start_stage else ""
+    )
     where = f" on {studio.folder}" if studio is not None else ""
     serve(server, f"serving{where} at {url}", url, open_browser=open_browser)

@@ -40,7 +40,10 @@ def spec() -> dict:
 def probe(mode: str) -> str:
     result = subprocess.run(
         ["uv", "run", "--quiet", "--project", str(APP), "python", str(HERE / "probe_app.py"), mode],
-        capture_output=True, text=True, encoding="utf-8", timeout=600,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=600,
         env={k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"},
     )
     assert result.returncode == 0, result.stderr[-2000:]
@@ -148,7 +151,8 @@ def test_each_operation_takes_the_parameters_the_app_reads(shared_operations):
         ours = {
             (p["in"], p["name"])
             for p in (deref(p, doc) for p in ours_op.get("parameters", []))
-            if p["in"] != "header"  # headers the app reads off the request, which FastAPI cannot see
+            if p["in"]
+            != "header"  # headers the app reads off the request, which FastAPI cannot see
         }
         assert ours == theirs, f"{key[0]} {key[1]}"
 
@@ -160,11 +164,19 @@ def test_each_request_body_has_the_fields_the_app_declares(shared_operations):
         if "requestBody" not in op:
             assert "requestBody" not in ours, f"{key[0]} {key[1]} takes no body"
             continue
-        if "application/json" not in op["requestBody"]["content"]:  # a picture or a file, not fields
-            assert op["requestBody"]["content"].keys() == ours["requestBody"]["content"].keys(), f"{key[0]} {key[1]}"
+        if (
+            "application/json" not in op["requestBody"]["content"]
+        ):  # a picture or a file, not fields
+            assert op["requestBody"]["content"].keys() == ours["requestBody"]["content"].keys(), (
+                f"{key[0]} {key[1]}"
+            )
             continue
-        their_names, their_required = fields(op["requestBody"]["content"]["application/json"]["schema"], app)
-        our_names, our_required = fields(ours["requestBody"]["content"]["application/json"]["schema"], doc)
+        their_names, their_required = fields(
+            op["requestBody"]["content"]["application/json"]["schema"], app
+        )
+        our_names, our_required = fields(
+            ours["requestBody"]["content"]["application/json"]["schema"], doc
+        )
         if their_names:  # a knob body declares none and checks the knobs itself
             assert our_names == their_names, f"{key[0]} {key[1]}"
         # The app may require more than pydantic declares (a validator), never less.
@@ -174,7 +186,9 @@ def test_each_request_body_has_the_fields_the_app_declares(shared_operations):
 @needs_app
 def test_real_answers_fit_the_schema():
     doc = spec()
-    registry = Registry().with_resource("urn:spec", Resource.from_contents(doc, default_specification=DRAFT202012))
+    registry = Registry().with_resource(
+        "urn:spec", Resource.from_contents(doc, default_specification=DRAFT202012)
+    )
     ops = operations(doc)
     answers = [json.loads(line) for line in probe("answers").splitlines() if line.startswith("{")]
     assert len(answers) > 50
@@ -194,8 +208,10 @@ def test_real_answers_fit_the_schema():
             continue
         if answer["body"] is None:
             continue
-        pointer = response["$ref"][1:] if "$ref" in response else (
-            f"/paths/{escape(key[1])}/{key[0].lower()}/responses/{answer['status']}"
+        pointer = (
+            response["$ref"][1:]
+            if "$ref" in response
+            else (f"/paths/{escape(key[1])}/{key[0].lower()}/responses/{answer['status']}")
         )
         validator = Draft202012Validator(
             {"$ref": f"urn:spec#{pointer}/content/application~1json/schema"}, registry=registry

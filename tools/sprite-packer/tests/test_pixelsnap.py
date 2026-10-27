@@ -25,10 +25,14 @@ def art(seed: int = 0, size: int = 32) -> Image.Image:
     return Image.fromarray(pixels, "RGBA")
 
 
-def painted(image: Image.Image, block: int, *, shift=(0, 0), noise: int = 6, seed: int = 1) -> Image.Image:
+def painted(
+    image: Image.Image, block: int, *, shift=(0, 0), noise: int = 6, seed: int = 1
+) -> Image.Image:
     """``image`` as an image model paints it: blocks of ``block``, soft edges, noise."""
     big = image.resize((image.width * block, image.height * block), Image.Resampling.NEAREST)
-    canvas = Image.new("RGBA", (big.width + shift[0] + block, big.height + shift[1] + block), (0, 0, 0, 0))
+    canvas = Image.new(
+        "RGBA", (big.width + shift[0] + block, big.height + shift[1] + block), (0, 0, 0, 0)
+    )
     canvas.alpha_composite(big, shift)
     soft = canvas.filter(ImageFilter.GaussianBlur(0.8))
     pixels = np.asarray(soft).astype(np.int16)
@@ -46,7 +50,9 @@ def test_the_block_size_is_found_not_a_multiple_of_it(block):
 
 def test_an_image_with_no_grid_has_none():
     rng = np.random.default_rng(3)
-    photo = Image.fromarray(rng.integers(0, 255, (96, 96, 4), dtype=np.uint8), "RGBA").filter(ImageFilter.GaussianBlur(2))
+    photo = Image.fromarray(rng.integers(0, 255, (96, 96, 4), dtype=np.uint8), "RGBA").filter(
+        ImageFilter.GaussianBlur(2)
+    )
     assert detect_grid(photo).size == 1
     assert detect_grid(Image.new("RGBA", (64, 64), (255, 0, 0, 255))).size == 1
 

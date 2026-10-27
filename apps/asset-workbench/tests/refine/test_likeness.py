@@ -8,7 +8,10 @@ from conftest import Answers, FakeCompleter, capture_comfy, get_json, post_json
 
 from asset_workbench.services.likeness_service import build_messages, compare
 
-FRAME = [{"label": "hair", "text": "orange, with an ornament"}, {"label": "outfit", "text": "red dress"}]
+FRAME = [
+    {"label": "hair", "text": "orange, with an ornament"},
+    {"label": "outfit", "text": "red dress"},
+]
 
 
 def _odd(*entries, agree="face, outfit and palette"):
@@ -20,7 +23,10 @@ def test_the_frame_named_odd_comes_back_counted_from_zero_with_its_reason():
 
     result = compare(answers, [FRAME] * 4)
 
-    assert result == {"odd": [{"frame": 2, "reason": "eyes closed, no hair ornament"}], "agree": "face, outfit and palette"}
+    assert result == {
+        "odd": [{"frame": 2, "reason": "eyes closed, no hair ornament"}],
+        "agree": "face, outfit and palette",
+    }
 
 
 def test_each_frame_is_numbered_from_one_for_the_model_and_pose_is_said_not_to_count():
@@ -28,15 +34,30 @@ def test_each_frame_is_numbered_from_one_for_the_model_and_pose_is_said_not_to_c
 
     assert "pose" in messages[0]["content"] and "expression" in messages[0]["content"]
     assert messages[1]["content"].split("\n\n") == [
-        "frame 1:\nhair: orange, with an ornament\noutfit: red dress", "frame 2:\npose: sitting", "frame 3:\n(nothing)"]
+        "frame 1:\nhair: orange, with an ornament\noutfit: red dress",
+        "frame 2:\npose: sitting",
+        "frame 3:\n(nothing)",
+    ]
 
 
 def test_a_frame_named_twice_or_out_of_range_or_not_a_number_is_kept_once_or_dropped():
-    answers = Answers(_odd((2, "no ornament"), (2, "again"), (9, "made up"), ("x", "?"), (True, "?"), ("4", "a string number")))
+    answers = Answers(
+        _odd(
+            (2, "no ornament"),
+            (2, "again"),
+            (9, "made up"),
+            ("x", "?"),
+            (True, "?"),
+            ("4", "a string number"),
+        )
+    )
 
     result = compare(answers, [FRAME] * 5)
 
-    assert [(o["frame"], o["reason"]) for o in result["odd"]] == [(1, "no ornament"), (3, "a string number")]
+    assert [(o["frame"], o["reason"]) for o in result["odd"]] == [
+        (1, "no ornament"),
+        (3, "a string number"),
+    ]
 
 
 def test_frames_that_all_agree_come_back_with_none_odd():
@@ -88,10 +109,17 @@ def test_every_frame_is_described_and_the_odd_one_is_named_with_its_file(workben
     assert body["odd"] == [{"index": 1, "name": names[1], "reason": "eyes closed"}]
     assert sum(c.queued for c in clients) == 4
     event = get_json(workbench.base, "/events.json")["events"][0]
-    assert (event["kind"], event["set"], event["checked"], event["odd"]) == ("likeness", "deer-walk", 4, 1)
+    assert (event["kind"], event["set"], event["checked"], event["odd"]) == (
+        "likeness",
+        "deer-walk",
+        4,
+        1,
+    )
 
 
-def test_only_the_frames_asked_for_are_described_and_the_answer_names_them_by_their_own_number(workbench):
+def test_only_the_frames_asked_for_are_described_and_the_answer_names_them_by_their_own_number(
+    workbench,
+):
     _set_of(workbench, count=5)
     workbench.fakes.llm = _SaysTheSecondIsOdd
     clients = capture_comfy(workbench)
@@ -103,11 +131,14 @@ def test_only_the_frames_asked_for_are_described_and_the_answer_names_them_by_th
     assert sum(c.queued for c in clients) == 3
 
 
-@pytest.mark.parametrize(("body", "expected"), [
-    ({"indices": [0, 1]}, "between 3 and 32"),
-    ({"indices": [0, 1, 9]}, "not in the set"),
-    ({"workflow": "project:gone.json"}, "no describe pipeline named project:gone.json"),
-])
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ({"indices": [0, 1]}, "between 3 and 32"),
+        ({"indices": [0, 1, 9]}, "not in the set"),
+        ({"workflow": "project:gone.json"}, "no describe pipeline named project:gone.json"),
+    ],
+)
 def test_a_check_that_cannot_run_says_why(workbench, body, expected):
     _set_of(workbench)
 

@@ -71,7 +71,12 @@ def kind(name: str) -> LayerKind:
     try:
         return KINDS[name]
     except KeyError:
-        raise Invalid("edit.layer_kind_unknown", "layer kind must be one of {allowed}, not {value!r}", allowed=", ".join(KINDS), value=name) from None
+        raise Invalid(
+            "edit.layer_kind_unknown",
+            "layer kind must be one of {allowed}, not {value!r}",
+            allowed=", ".join(KINDS),
+            value=name,
+        ) from None
 
 
 def fold(source: Image.Image, layers: tuple[Layer, ...]) -> Image.Image:
@@ -100,7 +105,9 @@ class Slot:
     opacity: float = 1.0
 
 
-def conform(source: Image.Image, stack: tuple[Layer, ...], layout: tuple[Slot, ...] | None) -> tuple[Layer, ...]:
+def conform(
+    source: Image.Image, stack: tuple[Layer, ...], layout: tuple[Slot, ...] | None
+) -> tuple[Layer, ...]:
     """A frame's stack laid out as the set's layout says: the layout's order, visibility and
     opacity, a layer the layout no longer has left out. A slot the frame has no pixels for is how
     the layer starts, which for a mask is the source's alpha (it cuts what is under it to the
@@ -137,4 +144,7 @@ def upgrade(spec: dict | None) -> dict | None:
     if spec.get("paint") is not None:
         layers.append({"id": PAINT, "kind": "pixels", "png": spec["paint"]})
     key = spec.get("key")
-    return {"source": {"op": "remove-background", "knobs": key} if key is not None else None, "layers": layers}
+    return {
+        "source": {"op": "remove-background", "knobs": key} if key is not None else None,
+        "layers": layers,
+    }

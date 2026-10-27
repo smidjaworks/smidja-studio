@@ -22,8 +22,14 @@ def _replies(*prompts):
 
         def complete(self, messages):
             Writer.asked.append("\n".join(str(m.get("content", "")) for m in messages))
-            return json.dumps({"variations": [
-                {"label": f"N{i}", "prompt": text, "axes": []} for i, text in enumerate(prompts, 1)]})
+            return json.dumps(
+                {
+                    "variations": [
+                        {"label": f"N{i}", "prompt": text, "axes": []}
+                        for i, text in enumerate(prompts, 1)
+                    ]
+                }
+            )
 
     return Writer
 
@@ -50,7 +56,9 @@ def test_one_prompt_is_rewritten_with_a_nudge_and_keep_old_puts_it_back(workbenc
     expect(row.locator(".ptext")).to_have_text("a deer, side view, short")
     expect(row.locator(".newtag")).to_have_text("rewritten")
     # Only that row changed, and the writer was told what to change.
-    assert [t for i, t in enumerate(texts(page)) if i != 2] == [f"a sprite variation {n}" for n in (1, 2, 4, 5, 6, 7, 8)]
+    assert [t for i, t in enumerate(texts(page)) if i != 2] == [
+        f"a sprite variation {n}" for n in (1, 2, 4, 5, 6, 7, 8)
+    ]
     assert "shorter" in writer.asked[-1]
 
     row.get_by_role("button", name="keep old").click()
@@ -69,7 +77,10 @@ def test_refill_rewrites_only_the_culled_prompts_and_keeps_the_rest_in_order(wor
 
     expect(page.locator(".prow")).to_have_count(8)
     expect(page.locator(".prow.culled")).to_have_count(0)
-    assert texts(page) == [f"a sprite variation {n}" for n in (1, 3, 4, 6, 7, 8)] + ["a deer asleep", "a deer leaping"]
+    assert texts(page) == [f"a sprite variation {n}" for n in (1, 3, 4, 6, 7, 8)] + [
+        "a deer asleep",
+        "a deer leaping",
+    ]
     expect(page.locator(".newtag")).to_have_count(2)
 
     page.get_by_role("button", name="save prompts").click()
@@ -79,7 +90,9 @@ def test_refill_rewrites_only_the_culled_prompts_and_keeps_the_rest_in_order(wor
 
 
 @pytest.mark.allow_problems
-def test_a_writer_that_cannot_be_reached_says_what_to_check_and_leaves_the_batch_alone(workbench, page):
+def test_a_writer_that_cannot_be_reached_says_what_to_check_and_leaves_the_batch_alone(
+    workbench, page
+):
     batch(workbench, page)
     before = texts(page)
     workbench.fakes.llm = _Unreachable
@@ -96,7 +109,9 @@ def test_a_writer_that_cannot_be_reached_says_what_to_check_and_leaves_the_batch
     assert page.problems and all(p.startswith("502 ") for p in page.problems)
 
 
-def test_a_refine_round_whose_writer_fails_stops_at_improve_and_try_again_finishes_it(workbench, page):
+def test_a_refine_round_whose_writer_fails_stops_at_improve_and_try_again_finishes_it(
+    workbench, page
+):
     rendered(workbench)
     workbench.fakes.llm = _Unreachable
     open_stage(page, workbench, "prompts")
@@ -117,7 +132,9 @@ def test_a_refine_round_whose_writer_fails_stops_at_improve_and_try_again_finish
     expect(panel.get_by_role("alert")).to_have_count(0)
 
 
-def test_a_prompt_removed_and_left_without_applying_stays_removed_on_generate_and_on_return(workbench, page):
+def test_a_prompt_removed_and_left_without_applying_stays_removed_on_generate_and_on_return(
+    workbench, page
+):
     seed_prompts(workbench, 2)
     choose_pipeline(workbench)
     open_stage(page, workbench, "prompts")
@@ -127,9 +144,13 @@ def test_a_prompt_removed_and_left_without_applying_stays_removed_on_generate_an
     rows.first.get_by_role("button", name="remove this prompt").click()
     rows.nth(1).get_by_title("keep / cull").click()
     expect(rows).to_have_count(7)
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^render$"))).click()
+    page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile("^render$"))
+    ).click()
 
     expect(page.get_by_text("6 prompts ready")).to_be_visible()
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^prompts$"))).click()
+    page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile("^prompts$"))
+    ).click()
     expect(page.locator(".prow")).to_have_count(6)
     expect(page.locator(".prow").first.locator(".ptext")).to_have_text("a sprite variation 2")

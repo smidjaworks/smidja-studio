@@ -166,7 +166,8 @@ def keep_work(body: KeepWorkBody, workbench: Workbench = Depends(get_workbench))
     # Sent a moment after every change, so a reload or a restart loses none of it.
     workbench.require_revision("edit", body.revision)
     return workbench.edit.keep_work(
-        {index: None if spec is None else spec.spec() for index, spec in body.frames.items()}, body.layout
+        {index: None if spec is None else spec.spec() for index, spec in body.frames.items()},
+        body.layout,
     )
 
 

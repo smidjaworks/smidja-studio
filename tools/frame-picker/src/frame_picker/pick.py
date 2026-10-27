@@ -175,9 +175,7 @@ def _drop_repeats(picks: list[Pick], test: Uniqueness) -> list[Pick]:
     return kept
 
 
-def picks_from_runs(
-    runs: list[list[FrameStats]], test: Uniqueness | None, pick: str
-) -> list[Pick]:
+def picks_from_runs(runs: list[list[FrameStats]], test: Uniqueness | None, pick: str) -> list[Pick]:
     """One pick per run: its representative, minus runs already kept."""
     picks = [
         Pick(stats=representative(run, pick), group=number, group_size=len(run))
@@ -242,9 +240,7 @@ def pick_frames(
             scanned += 1
             yield stats
 
-    runs = group_frames(
-        measured(), test, min_sharpness=min_sharpness, on_progress=on_progress
-    )
+    runs = group_frames(measured(), test, min_sharpness=min_sharpness, on_progress=on_progress)
     picks = picks_from_runs(runs, test, pick)
 
     if max_frames is not None:
@@ -412,7 +408,5 @@ def write_selected(
     }
 
     if not dry_run:
-        (output / "manifest.json").write_text(
-            json.dumps(manifest, indent=2), encoding="utf-8"
-        )
+        (output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest

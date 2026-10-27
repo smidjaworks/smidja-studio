@@ -56,5 +56,7 @@ def stylesheet() -> Response:
 def module(url_path: str) -> Response:
     page = file_inside(SPRITE_STATIC, url_path)
     if page is None:
-        return answer(404, "no_route", f"no /build-ui/{url_path}", {"path": f"/build-ui/{url_path}"})
+        return answer(
+            404, "no_route", f"no /build-ui/{url_path}", {"path": f"/build-ui/{url_path}"}
+        )
     return serve_file(page)

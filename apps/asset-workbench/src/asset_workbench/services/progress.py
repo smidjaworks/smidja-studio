@@ -24,9 +24,18 @@ from collections.abc import Callable
 MAX_STOPPED = 64
 
 EMPTY: dict = {
-    "label": None, "phase": None, "done": 0, "total": None,
-    "items": [], "error": None, "cancelled": False, "elapsed_ms": 0,
-    "paused": False, "aborted": False, "held": [], "stopped_prompts": [],
+    "label": None,
+    "phase": None,
+    "done": 0,
+    "total": None,
+    "items": [],
+    "error": None,
+    "cancelled": False,
+    "elapsed_ms": 0,
+    "paused": False,
+    "aborted": False,
+    "held": [],
+    "stopped_prompts": [],
 }
 
 
@@ -110,13 +119,23 @@ class ProgressBoard:
         if id is not None:
             with self._lock:
                 entry = {
-                    "label": label, "phase": None, "done": 0, "total": total,
-                    "items": [], "error": None, "cancelled": False,
-                    "paused": False, "aborted": False, "held": [], "stopped_prompts": [],
+                    "label": label,
+                    "phase": None,
+                    "done": 0,
+                    "total": total,
+                    "items": [],
+                    "error": None,
+                    "cancelled": False,
+                    "paused": False,
+                    "aborted": False,
+                    "held": [],
+                    "stopped_prompts": [],
                     "started": time.monotonic(),
                     # Paused time is not running time: the clock leaves it out.
-                    "_paused_at": None, "_paused_ms": 0.0,
-                    "_interrupt": None, "_current": None,
+                    "_paused_at": None,
+                    "_paused_ms": 0.0,
+                    "_interrupt": None,
+                    "_current": None,
                 }
                 if id in self._pause_first:
                     self._pause_first.discard(id)
@@ -140,7 +159,7 @@ class ProgressBoard:
             entry = self._entries.get(id)
             if entry is None:
                 if id not in self._stopped:
-                    self._stopped = [*self._stopped[-(MAX_STOPPED - 1):], id]
+                    self._stopped = [*self._stopped[-(MAX_STOPPED - 1) :], id]
                 return False
             entry["cancelled"] = True
             return True
@@ -273,7 +292,9 @@ class ProgressBoard:
             copy["stopped_prompts"] = list(entry["stopped_prompts"])
             # A paused job's clock stands still.
             now = entry["_paused_at"] if entry["_paused_at"] is not None else time.monotonic()
-            copy["elapsed_ms"] = max(0, round((now - entry["started"]) * 1000 - entry["_paused_ms"]))
+            copy["elapsed_ms"] = max(
+                0, round((now - entry["started"]) * 1000 - entry["_paused_ms"])
+            )
             return copy
 
     def clear(self, id: str | None) -> None:
@@ -283,13 +304,13 @@ class ProgressBoard:
             self._pause_first.discard(id)
             entry = self._entries.pop(id, None)
             if entry and entry["cancelled"]:
-                self._stopped = [*self._stopped[-(MAX_STOPPED - 1):], id]
+                self._stopped = [*self._stopped[-(MAX_STOPPED - 1) :], id]
 
     def mark_stopped(self, id: str) -> None:
         """Note that ``id`` was asked to stop although it never opened (taken off the line)."""
         with self._lock:
             if id not in self._stopped:
-                self._stopped = [*self._stopped[-(MAX_STOPPED - 1):], id]
+                self._stopped = [*self._stopped[-(MAX_STOPPED - 1) :], id]
 
     def unmark_stopped(self, id: str) -> None:
         """Forget that ``id`` was stopped: the id is being used again, for a new job."""

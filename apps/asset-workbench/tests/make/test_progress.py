@@ -84,7 +84,9 @@ def test_prompts_appear_one_by_one_while_the_model_is_still_writing(workbench):
 
     workbench.fakes.llm = lambda: StreamingCompleter(on_chunk=look)
 
-    status, data = _post_watched(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    status, data = _post_watched(
+        workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8}
+    )
 
     assert status == 200 and data["count"] == 8 and "incomplete" not in data
     done_counts = [sum(i["status"] == "done" for i in s["items"]) for s in seen]
@@ -102,7 +104,9 @@ def test_stopping_while_prompts_are_being_written_keeps_the_ones_that_arrived(wo
 
     workbench.fakes.llm = lambda: StreamingCompleter(on_chunk=stop_after_a_few)
 
-    status, data = _post_watched(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    status, data = _post_watched(
+        workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8}
+    )
 
     assert status == 200
     assert data["incomplete"]["reason"] == "stopped"
@@ -113,7 +117,9 @@ def test_stopping_while_prompts_are_being_written_keeps_the_ones_that_arrived(wo
 def test_a_dropped_connection_keeps_the_prompts_and_names_the_error(workbench):
     workbench.fakes.llm = lambda: StreamingCompleter(fail_after=9)
 
-    status, data = _post_watched(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    status, data = _post_watched(
+        workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8}
+    )
 
     assert status == 200
     assert data["incomplete"]["reason"] == "error"
@@ -195,17 +201,29 @@ def test_a_failure_before_any_image_succeeded_is_an_error_not_eight_red_tiles(wo
     assert status >= 400
     assert "out of memory" in data["message"]
 
+
 def test_retrying_a_failed_image_renders_it_again_with_its_seed_under_its_own_prompt(workbench):
     _write_prompts(workbench)
     workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
-    _, first = _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json", "seed": 40})
+    _, first = _post_watched(
+        workbench.base, "/generate/queue", {"workflow": "flux.json", "seed": 40}
+    )
     lost = first["failed"][0]
     workbench.fakes.comfy = lambda: FakeComfyClient()
 
     status, data = _post_watched(
-        workbench.base, "/generate/retry",
-        {"workflow": "flux.json", "items": [
-            {"prompt_index": lost["prompt_index"], "image_index": lost["image_index"], "seed": lost["seed"]}]},
+        workbench.base,
+        "/generate/retry",
+        {
+            "workflow": "flux.json",
+            "items": [
+                {
+                    "prompt_index": lost["prompt_index"],
+                    "image_index": lost["image_index"],
+                    "seed": lost["seed"],
+                }
+            ],
+        },
     )
 
     assert status == 200 and data["count"] == 8
@@ -223,7 +241,8 @@ def test_a_retry_that_fails_again_reports_the_new_error_and_holds_nothing(workbe
     workbench.fakes.comfy = lambda: FakeComfyClient(fail={1})
 
     status, data = _post_watched(
-        workbench.base, "/generate/retry",
+        workbench.base,
+        "/generate/retry",
         {"workflow": "flux.json", "items": [{"prompt_index": 2, "seed": 2}]},
     )
 
@@ -238,8 +257,11 @@ def test_a_retry_renders_the_prompt_that_failed_even_after_the_list_was_edited(w
     _, first = _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     lost = first["failed"][0]
     failed_text = lost["prompt"]
-    post_json(workbench.base, "/prompts/edit", {"prompts": [
-        {"label": "new", "prompt": "something else entirely", "axes": []}]})
+    post_json(
+        workbench.base,
+        "/prompts/edit",
+        {"prompts": [{"label": "new", "prompt": "something else entirely", "axes": []}]},
+    )
     seen = []
 
     class Recording(FakeComfyClient):
@@ -250,9 +272,18 @@ def test_a_retry_renders_the_prompt_that_failed_even_after_the_list_was_edited(w
     workbench.fakes.comfy = lambda: Recording()
 
     status, data = _post_watched(
-        workbench.base, "/generate/retry",
-        {"workflow": "flux.json", "items": [{"prompt_index": lost["prompt_index"],
-            "image_index": lost["image_index"], "seed": lost["seed"]}]},
+        workbench.base,
+        "/generate/retry",
+        {
+            "workflow": "flux.json",
+            "items": [
+                {
+                    "prompt_index": lost["prompt_index"],
+                    "image_index": lost["image_index"],
+                    "seed": lost["seed"],
+                }
+            ],
+        },
     )
 
     assert status == 200 and data["retried"][0]["image_id"]
@@ -265,7 +296,9 @@ def test_only_a_retry_that_made_an_image_reaches_the_activity_log(workbench):
     _write_prompts(workbench)
     workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
     _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    rendered = lambda: [e for e in get_json(workbench.base, "/events.json")["events"] if e["kind"] == "rendered"]
+    rendered = lambda: [
+        e for e in get_json(workbench.base, "/events.json")["events"] if e["kind"] == "rendered"
+    ]
     assert len(rendered()) == 1
     item = {"prompt_index": 2, "seed": 2}
 
@@ -282,8 +315,10 @@ def test_a_stop_during_the_last_retried_image_is_reported_as_a_stop(workbench):
     _write_prompts(workbench)
     workbench.fakes.comfy = lambda: FakeComfyClient(fail={2, 4, 6})
     _, first = _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    items = [{"prompt_index": f["prompt_index"], "image_index": f["image_index"], "seed": f["seed"]}
-             for f in first["failed"]]
+    items = [
+        {"prompt_index": f["prompt_index"], "image_index": f["image_index"], "seed": f["seed"]}
+        for f in first["failed"]
+    ]
     assert len(items) == 3
 
     def stop_on_the_third(n):
@@ -291,7 +326,9 @@ def test_a_stop_during_the_last_retried_image_is_reported_as_a_stop(workbench):
             post_json(workbench.base, f"/progress/{WATCH}/cancel", {})
 
     workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=stop_on_the_third)
-    status, data = _post_watched(workbench.base, "/generate/retry", {"workflow": "flux.json", "items": items})
+    status, data = _post_watched(
+        workbench.base, "/generate/retry", {"workflow": "flux.json", "items": items}
+    )
 
     assert status == 200 and data["stopped"] is True
 
@@ -300,7 +337,8 @@ def test_a_retry_for_a_prompt_that_is_gone_is_refused(workbench):
     _write_prompts(workbench)
 
     status, data = _post_watched(
-        workbench.base, "/generate/retry",
+        workbench.base,
+        "/generate/retry",
         {"workflow": "flux.json", "items": [{"prompt_index": 99, "seed": 1}]},
     )
 
@@ -318,8 +356,12 @@ def test_the_newest_run_is_kept_for_the_page_and_a_retry_folds_into_it(workbench
 
     workbench.fakes.comfy = lambda: FakeComfyClient()
     _post_watched(
-        workbench.base, "/generate/retry",
-        {"workflow": "flux.json", "items": [{"prompt_index": 2, "seed": last["failed"][0]["seed"]}]},
+        workbench.base,
+        "/generate/retry",
+        {
+            "workflow": "flux.json",
+            "items": [{"prompt_index": 2, "seed": last["failed"][0]["seed"]}],
+        },
     )
 
     after = get_json(workbench.base, "/generate/images.json")["last_run"]

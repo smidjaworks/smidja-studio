@@ -50,7 +50,9 @@ class Registry:
         """The open studio for a project folder, or None when that project is not open."""
         folder = Path(path).resolve()
         with self._lock:
-            return next((s for s in self._open.values() if Path(s.folder).resolve() == folder), None)
+            return next(
+                (s for s in self._open.values() if Path(s.folder).resolve() == folder), None
+            )
 
     def entries(self) -> list[dict]:
         entries = projects.load(self.projects_path)
@@ -72,8 +74,13 @@ class Registry:
         ``game`` naming the game's folder; the catalog, frame sets and disk read sets from them."""
         with self._lock:
             games = [
-                {"id": e["id"], "label": e["label"], "path": e["path"], "frames": e.get("frames"),
-                 "output_root": e.get("output_root")}
+                {
+                    "id": e["id"],
+                    "label": e["label"],
+                    "path": e["path"],
+                    "frames": e.get("frames"),
+                    "output_root": e.get("output_root"),
+                }
                 for e in self.entries()
             ]
             listed = {Path(p["path"]).resolve() for p in games}
@@ -81,18 +88,34 @@ class Registry:
                 if Path(studio.folder).resolve() not in listed:
                     folder = str(studio.folder)
                     frames = str(studio.frames) if studio.frames else None
-                    games.append({"id": id, "label": Path(folder).name or folder, "path": folder, "frames": frames,
-                                  "output_root": str(studio.output_root)})
+                    games.append(
+                        {
+                            "id": id,
+                            "label": Path(folder).name or folder,
+                            "path": folder,
+                            "frames": frames,
+                            "output_root": str(studio.output_root),
+                        }
+                    )
             active = self.active()
             if active is not None:
-                games = [g for g in games if Path(g["path"]).resolve() == Path(active.folder).resolve()][:1]
+                games = [
+                    g for g in games if Path(g["path"]).resolve() == Path(active.folder).resolve()
+                ][:1]
             found = []
             for game in games:
                 found.append({**game, "game": game["path"]})
                 for source in sources.load(game["path"]):
-                    found.append({"id": f"{game['id']}:{source['id']}", "label": source["label"], "path": source["path"],
-                                  "frames": source["path"], "output_root": source["output_root"],
-                                  "game": game["path"]})
+                    found.append(
+                        {
+                            "id": f"{game['id']}:{source['id']}",
+                            "label": source["label"],
+                            "path": source["path"],
+                            "frames": source["path"],
+                            "output_root": source["output_root"],
+                            "game": game["path"],
+                        }
+                    )
             return found
 
     def add(
@@ -189,7 +212,9 @@ class Registry:
             if entry_id not in self._open:
                 # A moved or deleted folder would be made again, empty, by the first write.
                 if not Path(entry["path"]).is_dir():
-                    raise Gone("project.folder_gone", "the folder is gone: {path}", path=entry["path"])
+                    raise Gone(
+                        "project.folder_gone", "the folder is gone: {path}", path=entry["path"]
+                    )
                 # One studio per folder: a second would have its own render lock and
                 # index, and the two would overwrite each other's images.json.
                 folder = Path(entry["path"]).resolve()

@@ -6,8 +6,13 @@ import os
 # One native thread per worker, set before numpy loads: OpenBLAS and OpenMP otherwise open a
 # thread per logical CPU in every xdist worker (and Chrome inherits the same), which spikes the
 # whole machine to 100%. AW_TEST_THREADS=4 gives each worker more; a variable already set wins.
-for _pool in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
-              "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+for _pool in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
     os.environ.setdefault(_pool, os.environ.get("AW_TEST_THREADS", "1"))
 
 import base64
@@ -34,6 +39,7 @@ from comfy_batch.client import ComfyError
 # Where the app and the sample files live, so a test's folder depth never matters.
 SRC = Path(__file__).resolve().parents[1] / "src" / "asset_workbench"
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
+
 
 def pytest_collection_modifyitems(items):
     """Everything under tests/e2e/ is an e2e test, so `-m "not e2e"` skips the
@@ -135,15 +141,25 @@ CANNED_VARIATIONS = json.dumps(
 # A minimal API-format txt2img workflow, for the generate stage.
 WORKFLOW = {
     "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "x.safetensors"}},
-    "5": {"class_type": "EmptyLatentImage", "inputs": {"width": 512, "height": 512, "batch_size": 1}},
+    "5": {
+        "class_type": "EmptyLatentImage",
+        "inputs": {"width": 512, "height": 512, "batch_size": 1},
+    },
     "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "placeholder", "clip": ["4", 1]}},
     "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "bad", "clip": ["4", 1]}},
     "3": {
         "class_type": "KSampler",
         "inputs": {
-            "seed": 0, "steps": 20, "cfg": 7.0, "sampler_name": "euler",
-            "scheduler": "normal", "denoise": 1.0,
-            "model": ["4", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["5", 0],
+            "seed": 0,
+            "steps": 20,
+            "cfg": 7.0,
+            "sampler_name": "euler",
+            "scheduler": "normal",
+            "denoise": 1.0,
+            "model": ["4", 0],
+            "positive": ["6", 0],
+            "negative": ["7", 0],
+            "latent_image": ["5", 0],
         },
     },
     "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["4", 2]}},
@@ -228,7 +244,9 @@ class FakeComfyClient:
         if any(node.get("class_type") == "TextGenerate" for node in self.graphs[-1].values()):
             return {"outputs": {"7": {"text": [self.answer]}}}
         return {
-            "outputs": {"9": {"images": [{"filename": "ComfyUI_1.png", "subfolder": "", "type": "output"}]}}
+            "outputs": {
+                "9": {"images": [{"filename": "ComfyUI_1.png", "subfolder": "", "type": "output"}]}
+            }
         }
 
     def fetch_image(self, filename, subfolder, type):
@@ -261,6 +279,7 @@ class FakeComfyClient:
 
 # ---- clips and tracks ------------------------------------------------------
 
+
 def write_clip(path, colour=(200, 40, 40), frames=3, size=(64, 48), codec="libx264"):
     """A tiny real video, every frame one colour, encoded on the fly."""
     import av
@@ -289,10 +308,12 @@ def write_track(path, seconds=0.5, rate=8000):
         out.setnchannels(1)
         out.setsampwidth(2)
         out.setframerate(rate)
-        out.writeframes(b"".join(
-            struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / rate) * i / count))
-            for i in range(count)
-        ))
+        out.writeframes(
+            b"".join(
+                struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / rate) * i / count))
+                for i in range(count)
+            )
+        )
     return Path(path)
 
 
@@ -306,15 +327,33 @@ class MediaComfyClient(FakeComfyClient):
     def await_prompt(self, prompt_id, on_progress=None, on_node=None):
         super().await_prompt(prompt_id, on_progress=on_progress, on_node=on_node)
         if self.media == "video":
-            return {"outputs": {"12": {"gifs": [{"filename": "wan_00001.mp4", "subfolder": "", "type": "output"}]}}}
-        return {"outputs": {"14": {"audio": [{"filename": "ComfyUI_00001_.wav", "subfolder": "audio", "type": "output"}]}}}
+            return {
+                "outputs": {
+                    "12": {
+                        "gifs": [{"filename": "wan_00001.mp4", "subfolder": "", "type": "output"}]
+                    }
+                }
+            }
+        return {
+            "outputs": {
+                "14": {
+                    "audio": [
+                        {"filename": "ComfyUI_00001_.wav", "subfolder": "audio", "type": "output"}
+                    ]
+                }
+            }
+        }
 
     def fetch_image(self, filename, subfolder, type):
         import tempfile
 
         if self.media not in MediaComfyClient._bytes:
             with tempfile.TemporaryDirectory() as folder:
-                made = write_clip(Path(folder) / "c.mp4") if self.media == "video" else write_track(Path(folder) / "t.wav")
+                made = (
+                    write_clip(Path(folder) / "c.mp4")
+                    if self.media == "video"
+                    else write_track(Path(folder) / "t.wav")
+                )
                 MediaComfyClient._bytes[self.media] = made.read_bytes()
         return MediaComfyClient._bytes[self.media]
 
@@ -337,7 +376,9 @@ def open_url(url):
     except urllib.error.HTTPError as error:
         with error:
             body = error.read()
-        raise urllib.error.HTTPError(error.url, error.code, error.msg, error.headers, io.BytesIO(body)) from None
+        raise urllib.error.HTTPError(
+            error.url, error.code, error.msg, error.headers, io.BytesIO(body)
+        ) from None
 
 
 def get_json(base, path):
@@ -367,10 +408,14 @@ def post_json(base, path, payload, method="POST", headers=None):
 def save_animation(base, fps=8, *, name="anim", fmt="gif", headers=None):
     """What animate's two saves make of the open set's saved sheet: an animation called `name`
     stored in its atlas, then a preview file of it (the library's "animation" entry)."""
-    status, stored = post_json(base, "/build/animate/save", {"name": name, "knobs": {"fps": fps}}, headers=headers)
+    status, stored = post_json(
+        base, "/build/animate/save", {"name": name, "knobs": {"fps": fps}}, headers=headers
+    )
     if status != 200:
         return status, stored
-    return post_json(base, "/build/animate/export", {"name": name, "knobs": {"format": fmt}}, headers=headers)
+    return post_json(
+        base, "/build/animate/export", {"name": name, "knobs": {"format": fmt}}, headers=headers
+    )
 
 
 def put_json(base, path, payload):
@@ -498,7 +543,8 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     for name in ("Aseprite.exe", "Photoshop.exe"):
         (programs / name).write_bytes(b"")
     editors = SimpleNamespace(
-        programs=programs, launched=[],
+        programs=programs,
+        launched=[],
         found={"aseprite": programs / "Aseprite.exe", "photoshop": programs / "Photoshop.exe"},
     )
     # `service` is the server's own, so a test can make it look again after changing `found`.
@@ -526,8 +572,14 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
             time.sleep(0.02)
 
     yield SimpleNamespace(
-        base=base, project=project, home=home, library=library,
-        workflow="flux.json", key_store=key_store, fakes=fakes, editors=editors,
+        base=base,
+        project=project,
+        home=home,
+        library=library,
+        workflow="flux.json",
+        key_store=key_store,
+        fakes=fakes,
+        editors=editors,
     )
 
     server.request_stop()
@@ -629,15 +681,19 @@ def page(page, request):
     # The browser's own "Failed to load resource" line has no URL; the response below names it.
     page.on(
         "console",
-        lambda message: message.type == "error"
-        and not message.text.startswith("Failed to load resource")
-        and page.problems.append(message.text),
+        lambda message: (
+            message.type == "error"
+            and not message.text.startswith("Failed to load resource")
+            and page.problems.append(message.text)
+        ),
     )
     page.on(
         "response",
-        lambda response: response.status >= 400
-        and not response.url.endswith("/favicon.ico")
-        and page.problems.append(f"{response.status} {response.url}"),
+        lambda response: (
+            response.status >= 400
+            and not response.url.endswith("/favicon.ico")
+            and page.problems.append(f"{response.status} {response.url}")
+        ),
     )
     yield page
     if request.node.get_closest_marker("allow_problems") is None:
@@ -646,14 +702,40 @@ def page(page, request):
 
 WRITES = {
     # CatalogService
-    "restore", "reorder_anim_types", "apply_template", "set_requirement", "save_animations",
-    "save_anim_type", "remove_anim_type", "save_template", "remove_template", "save_character",
-    "remove_character", "save_animation", "remove_animation", "save_area", "remove_area",
-    "save_layer_preset", "remove_layer_preset", "apply_layer_preset", "save_background",
-    "remove_background", "save_asset_type", "remove_asset_type", "save_asset", "remove_asset",
+    "restore",
+    "reorder_anim_types",
+    "apply_template",
+    "set_requirement",
+    "save_animations",
+    "save_anim_type",
+    "remove_anim_type",
+    "save_template",
+    "remove_template",
+    "save_character",
+    "remove_character",
+    "save_animation",
+    "remove_animation",
+    "save_area",
+    "remove_area",
+    "save_layer_preset",
+    "remove_layer_preset",
+    "apply_layer_preset",
+    "save_background",
+    "remove_background",
+    "save_asset_type",
+    "remove_asset_type",
+    "save_asset",
+    "remove_asset",
     # PromptLibrary
-    "add", "tag", "remove", "set_parent", "edit", "save_style", "remove_style",
-    "save_search", "remove_search",
+    "add",
+    "tag",
+    "remove",
+    "set_parent",
+    "edit",
+    "save_style",
+    "remove_style",
+    "save_search",
+    "remove_search",
 }
 
 

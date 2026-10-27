@@ -60,8 +60,15 @@ class ChoiceBody(BaseModel):
     pipeline: str | None = None
 
 
-def render_and_wait(studio: Studio, comfy: ComfyService, kind: str, body: dict, watch: str | None,
-                    label: str = "rendering", gave_up=None) -> dict:
+def render_and_wait(
+    studio: Studio,
+    comfy: ComfyService,
+    kind: str,
+    body: dict,
+    watch: str | None,
+    label: str = "rendering",
+    gave_up=None,
+) -> dict:
     """Put a render in the project's line and answer when it is over, with what it made.
 
     The render is the line's to run: a request that goes away (a dropped connection, a
@@ -82,9 +89,7 @@ def workflows(
 
 
 @router.get("/generate/compat")
-def compat(
-    studio: Studio = Depends(get_studio), comfy: ComfyService = Depends(get_comfy)
-) -> dict:
+def compat(studio: Studio = Depends(get_studio), comfy: ComfyService = Depends(get_comfy)) -> dict:
     """Presets that use a node ComfyUI does not have (nothing is claimed when it is offline)."""
     return comfy.compatibility(studio.folder)
 
@@ -97,8 +102,11 @@ def import_workflow(
 ) -> dict:
     """Copy a workflow in, and say what this ComfyUI lacks to run it; it is kept either way."""
     entry = comfy.import_workflow(Path(body.path), body.scope, studio.folder)
-    return {"imported": entry, "check": comfy.check(Path(entry["path"])),
-            "workflows": comfy.workflows(studio.folder)}
+    return {
+        "imported": entry,
+        "check": comfy.check(Path(entry["path"])),
+        "workflows": comfy.workflows(studio.folder),
+    }
 
 
 @router.put("/generate/workflows/kind")
@@ -166,8 +174,10 @@ def params(
         object_info = comfy.client().object_info() if comfy.health()["ok"] else None
     except (ComfyError, OSError, ValueError):  # ComfyUI being down must not block the panel
         object_info = None
-    return {"fields": studio.generate.params(workflow_path, object_info),
-            "live": object_info is not None}
+    return {
+        "fields": studio.generate.params(workflow_path, object_info),
+        "live": object_info is not None,
+    }
 
 
 @router.get("/generate/knobs")
@@ -188,7 +198,10 @@ def knobs(
         object_info = comfy.client().object_info() if comfy.health()["ok"] else None
     except (ComfyError, OSError, ValueError):  # ComfyUI being down must not hide the knobs
         object_info = None
-    return {**media_knobs(load_workflow(workflow_path), object_info), "live": object_info is not None}
+    return {
+        **media_knobs(load_workflow(workflow_path), object_info),
+        "live": object_info is not None,
+    }
 
 
 @router.get("/generate/sources")
@@ -217,14 +230,21 @@ def keep_source(
     render, its retry and a resume after a restart can all load it. Answers the source id
     (``ref:<name>``) to choose it by, and the name to show."""
     if (body.upload is None) == (body.library_id is None):
-        raise Invalid("source.choose_one", "choose one picture: a file from disk or one from the library")
+        raise Invalid(
+            "source.choose_one", "choose one picture: a file from disk or one from the library"
+        )
     if body.upload is not None:
         try:
             data = base64.b64decode(body.upload.data, validate=True)
         except (binascii.Error, ValueError):
             raise Invalid("source.unreadable", "the dropped file could not be read") from None
         if len(data) > MAX_UPLOAD_BYTES:
-            raise Invalid("source.too_large", "{name} is too large; a source image is at most {max_mb} MB", name=body.upload.name, max_mb=12)
+            raise Invalid(
+                "source.too_large",
+                "{name} is too large; a source image is at most {max_mb} MB",
+                name=body.upload.name,
+                max_mb=12,
+            )
         label, suffix = Path(body.upload.name).name, Path(body.upload.name).suffix
     else:
         entry = gallery.entry(body.library_id)
@@ -232,17 +252,25 @@ def keep_source(
             raise Gone("library.image_gone", "no such image in the library")
         file = Path(entry["file"])
         if entry.get("kind") == "animation" or media_of(file.name) != "image":
-            raise Invalid("source.not_a_picture", "a source image has to be a picture, and that is not one")
+            raise Invalid(
+                "source.not_a_picture", "a source image has to be a picture, and that is not one"
+            )
         if not file.is_file():
             raise Invalid("source.file_gone", "that image's file is gone")
         data, label, suffix = file.read_bytes(), entry.get("label") or file.name, file.suffix
     try:  # the header only: enough to tell a picture from a text file renamed .png
         Image.open(io.BytesIO(data))
     except Exception:  # noqa: BLE001 -- whatever PIL raises, it is not a picture we can send
-        raise Invalid("source.label_not_a_picture", "{label} is not a picture", label=label) from None
+        raise Invalid(
+            "source.label_not_a_picture", "{label} is not a picture", label=label
+        ) from None
     stored = store_reference(studio.folder, data, suffix)
-    return {"id": "ref:" + stored.split("/", 1)[1], "file": stored, "label": label,
-            "from": "disk" if body.upload is not None else "library"}
+    return {
+        "id": "ref:" + stored.split("/", 1)[1],
+        "file": stored,
+        "label": label,
+        "from": "disk" if body.upload is not None else "library",
+    }
 
 
 class ToGalleryBody(BaseModel):
@@ -254,7 +282,10 @@ class ToGalleryBody(BaseModel):
 def source_to_gallery(body: ToGalleryBody, studio: Studio = Depends(get_studio)) -> dict:
     """Hold a kept source picture in the gallery too, as an image of its own (``imported``)."""
     if not body.id.startswith("ref:"):
-        raise Invalid("source.not_addable", "only a picture from disk or the library can be added to the gallery")
+        raise Invalid(
+            "source.not_addable",
+            "only a picture from disk or the library can be added to the gallery",
+        )
     try:
         file = resolve_reference(studio.folder, body.id[4:])
     except KeyError:
@@ -319,7 +350,12 @@ def delete(
     studio.review.keep_all(body.ids, False)
     deleted = len(set(body.ids))
     studio.events.record(Deleted(count=deleted))
-    return {"deleted": deleted, "kept": studio.review.count, "left": left, "in_library": len(kept_files)}
+    return {
+        "deleted": deleted,
+        "kept": studio.review.count,
+        "left": left,
+        "in_library": len(kept_files),
+    }
 
 
 @router.post("/generate/export")
@@ -340,7 +376,11 @@ def export_contact(body: ContactBody, studio: Studio = Depends(get_studio)) -> R
     """The chosen pictures on one PNG, each with its prompt and seed under it."""
     chosen = [studio.generate.image(image_id) for image_id in body.ids]
     png, _ = contact_sheet(
-        chosen, source=studio.folder.name, columns=body.columns, tile=body.tile, caption=body.caption
+        chosen,
+        source=studio.folder.name,
+        columns=body.columns,
+        tile=body.tile,
+        caption=body.caption,
     )
     return attachment(png, "image/png", "contact-sheet.png")
 
@@ -370,7 +410,9 @@ def queue(
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """Render every prompt: put in the project's render line and answered when it is over."""
-    plain = resolved_body(body.model_dump(), studio=studio, comfy=comfy, catalog=catalog, gallery=gallery)
+    plain = resolved_body(
+        body.model_dump(), studio=studio, comfy=comfy, catalog=catalog, gallery=gallery
+    )
     return render_and_wait(studio, comfy, "queue", plain, watch)
 
 
@@ -406,7 +448,9 @@ def coverage(studio: Studio = Depends(get_studio)) -> dict:
     recipe = studio.generate.recipe
     summary = None
     if recipe:
-        summary = {key: recipe.get(key) for key in ("workflow", "size", "images_per_prompt", "overrides")}
+        summary = {
+            key: recipe.get(key) for key in ("workflow", "size", "images_per_prompt", "overrides")
+        }
     return {**studio.generate.coverage(prompt_texts(studio)), "recipe": summary}
 
 

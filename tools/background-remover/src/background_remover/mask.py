@@ -59,9 +59,7 @@ def edge_connected(near: np.ndarray) -> np.ndarray:
     right = last % width
 
     seen = np.zeros(row.size, dtype=bool)
-    seeds = np.flatnonzero(
-        (row == 0) | (row == height - 1) | (left == 0) | (right == width - 1)
-    )
+    seeds = np.flatnonzero((row == 0) | (row == height - 1) | (left == 0) | (right == width - 1))
     seen[seeds] = True
     stack = [int(seed) for seed in seeds]
 

@@ -23,20 +23,28 @@ def _png(shade: int) -> bytes:
 
 def _drop(page, target, names):
     """Drop picture files named `names` on `target`, as a drag from the file manager does."""
-    files = [{"name": name, "data": base64.b64encode(_png(40 + 50 * i)).decode()} for i, name in enumerate(names)]
-    transfer = page.evaluate_handle("""(files) => {
+    files = [
+        {"name": name, "data": base64.b64encode(_png(40 + 50 * i)).decode()}
+        for i, name in enumerate(names)
+    ]
+    transfer = page.evaluate_handle(
+        """(files) => {
         const dt = new DataTransfer();
         for (const f of files) {
             const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
             dt.items.add(new File([bytes], f.name, { type: "image/png" }));
         }
         return dt;
-    }""", files)
+    }""",
+        files,
+    )
     target.dispatch_event("dragover", {"dataTransfer": transfer})
     target.dispatch_event("drop", {"dataTransfer": transfer})
 
 
-def test_a_file_from_disk_is_the_start_frame_and_can_be_added_to_the_gallery(workbench, page, tmp_path):
+def test_a_file_from_disk_is_the_start_frame_and_can_be_added_to_the_gallery(
+    workbench, page, tmp_path
+):
     _renders(workbench)
     _choose(workbench, tmp_path, "wan-i2v.json")
     picture = tmp_path / "fox-run.png"
@@ -67,10 +75,14 @@ def test_a_file_dropped_on_the_row_is_the_start_frame(workbench, page, tmp_path)
 
     _drop(page, page.get_by_label("start frame: drop or paste a picture here"), ["dropped.png"])
 
-    expect(page.locator(".source-field").get_by_label("where the picture is from")).to_have_text("from disk · dropped.png")
+    expect(page.locator(".source-field").get_by_label("where the picture is from")).to_have_text(
+        "from disk · dropped.png"
+    )
 
 
-def test_several_files_dropped_on_a_row_fill_it_and_the_empty_rows_after_it_with_undo(workbench, page, tmp_path):
+def test_several_files_dropped_on_a_row_fill_it_and_the_empty_rows_after_it_with_undo(
+    workbench, page, tmp_path
+):
     _renders(workbench)
     _choose(workbench, tmp_path, "wan-i2v.json")
     open_stage(page, workbench, "generate")
@@ -86,13 +98,17 @@ def test_several_files_dropped_on_a_row_fill_it_and_the_empty_rows_after_it_with
     expect(states.nth(7)).to_have_text("from disk")
     expect(states.nth(4)).not_to_have_text("from disk")
     note = page.get_by_role("status").filter(has_text="from disk put on")
-    expect(note).to_contain_text("3 pictures from disk put on prompts 06, 07, 08 · 1 more than the empty rows, not used")
+    expect(note).to_contain_text(
+        "3 pictures from disk put on prompts 06, 07, 08 · 1 more than the empty rows, not used"
+    )
 
     note.get_by_role("button", name="undo").click()
     expect(states.filter(has_text="from disk")).to_have_count(0)
 
 
-def test_files_from_disk_on_the_prompts_step_become_clip_prompts_that_generate_starts_from(workbench, page, tmp_path):
+def test_files_from_disk_on_the_prompts_step_become_clip_prompts_that_generate_starts_from(
+    workbench, page, tmp_path
+):
     _renders(workbench)
     _choose(workbench, tmp_path, "wan-i2v.json")
     files = []
@@ -109,7 +125,9 @@ def test_files_from_disk_on_the_prompts_step_become_clip_prompts_that_generate_s
     expect(dialog).to_contain_text("2 from disk")
     dialog.get_by_role("button", name="use 2 pictures").click()
 
-    expect(panel.locator(".clip-cap")).to_have_text(["from disk · fox-a.png", "from disk · fox-b.png"])
+    expect(panel.locator(".clip-cap")).to_have_text(
+        ["from disk · fox-a.png", "from disk · fox-b.png"]
+    )
     for n in (1, 2):
         panel.get_by_role("button", name="base prompt").nth(n - 1).click()
         panel.get_by_label(f"base prompt for picture {n}").fill(f"a fox girl, pose {n}")
@@ -151,7 +169,9 @@ def test_the_filmstrip_opens_the_picker_dialog_for_the_selected_prompt(workbench
     dialog.get_by_label("choose an image file").set_input_files(str(picture))
 
     expect(dialog).to_have_count(0)
-    expect(page.get_by_role("list", name="prompts").locator(".source-state").nth(2)).to_have_text("from disk")
+    expect(page.get_by_role("list", name="prompts").locator(".source-state").nth(2)).to_have_text(
+        "from disk"
+    )
 
 
 def test_the_picker_keeps_one_size_on_every_tab(workbench, page, tmp_path):

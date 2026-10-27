@@ -18,7 +18,11 @@ def _cursor(page):
 
 def _box(locator):
     """The tile's column centre and its top in the page, which a scroll to keep it in view leaves alone."""
-    return tuple(locator.evaluate("el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, el.offsetTop]; }"))
+    return tuple(
+        locator.evaluate(
+            "el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, el.offsetTop]; }"
+        )
+    )
 
 
 def test_down_and_up_in_the_grid_keep_the_column(workbench, page):
@@ -65,8 +69,15 @@ def test_down_by_prompt_goes_to_the_next_group_not_a_column_count_further(workbe
 
 class _TwoLookOdd(FakeCompleter):
     def complete(self, messages):
-        return json.dumps({"odd": [{"frame": 2, "reason": "eyes closed"}, {"frame": 6, "reason": "no ornament"}],
-                           "agree": "face and outfit"})
+        return json.dumps(
+            {
+                "odd": [
+                    {"frame": 2, "reason": "eyes closed"},
+                    {"frame": 6, "reason": "no ornament"},
+                ],
+                "agree": "face and outfit",
+            }
+        )
 
 
 def test_on_pick_the_arrows_step_over_frames_the_filter_hides(workbench, page):
@@ -91,7 +102,9 @@ def test_on_pick_the_arrows_step_over_frames_the_filter_hides(workbench, page):
     expect(shown.nth(0)).to_be_focused()
 
 
-def test_clicking_a_tile_selects_it_shift_click_takes_a_range_and_keep_is_its_own_button(workbench, page):
+def test_clicking_a_tile_selects_it_shift_click_takes_a_range_and_keep_is_its_own_button(
+    workbench, page
+):
     rendered(workbench)
     open_stage(page, workbench, "gallery")
     tiles = page.locator(".gallery-tile")
@@ -135,5 +148,7 @@ def test_the_library_has_the_same_key_bar_and_cursor(workbench, page):
 
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Delete")  # the cursor's tile, asked first
-    page.get_by_role("alertdialog", name=re.compile(r"from the library\?$")).get_by_role("button", name="remove").click()
+    page.get_by_role("alertdialog", name=re.compile(r"from the library\?$")).get_by_role(
+        "button", name="remove"
+    ).click()
     expect(tiles).to_have_count(2)

@@ -35,10 +35,12 @@ def _comfy(monkeypatch, *answers, timeout=5.0):
             entry = answer.get("history", {})
             return json.dumps({"job-1": entry} if entry else {}).encode()
         queue = answer.get("queue", {})
-        return json.dumps({
-            "queue_running": [[0, pid, {}] for pid in queue.get("running", [])],
-            "queue_pending": [[1, pid, {}] for pid in queue.get("pending", [])],
-        }).encode()
+        return json.dumps(
+            {
+                "queue_running": [[0, pid, {}] for pid in queue.get("running", [])],
+                "queue_pending": [[1, pid, {}] for pid in queue.get("pending", [])],
+            }
+        ).encode()
 
     monkeypatch.setattr(client, "_get", get)
     return client
@@ -63,8 +65,13 @@ def _socket(monkeypatch, messages):
         def close(self):
             pass
 
-    monkeypatch.setitem(sys.modules, "websocket", types.SimpleNamespace(
-        create_connection=lambda *a, **k: Socket(), WebSocketTimeoutException=ReadTimeout))
+    monkeypatch.setitem(
+        sys.modules,
+        "websocket",
+        types.SimpleNamespace(
+            create_connection=lambda *a, **k: Socket(), WebSocketTimeoutException=ReadTimeout
+        ),
+    )
 
 
 QUEUED = {"history": {}, "queue": {"pending": ["job-1"]}}
@@ -82,8 +89,18 @@ def test_a_prompt_removed_from_comfyuis_queue_is_gone(monkeypatch):
 
 
 def test_a_prompt_cancelled_in_comfyuis_own_ui_is_interrupted_not_failed(monkeypatch):
-    cancelled = {"history": {"status": {"status_str": "error", "completed": False, "messages": [
-        ["execution_start", {}], ["execution_interrupted", {"prompt_id": "job-1"}]]}}}
+    cancelled = {
+        "history": {
+            "status": {
+                "status_str": "error",
+                "completed": False,
+                "messages": [
+                    ["execution_start", {}],
+                    ["execution_interrupted", {"prompt_id": "job-1"}],
+                ],
+            }
+        }
+    }
     client = _comfy(monkeypatch, cancelled)
 
     with pytest.raises(Interrupted):
@@ -131,7 +148,10 @@ def test_a_silent_socket_still_finds_a_removed_prompt(monkeypatch):
 
 
 def test_an_error_on_the_socket_is_the_answer_not_a_reason_to_poll(monkeypatch):
-    _socket(monkeypatch, [{"type": "execution_error", "data": {"prompt_id": "job-1", "exception_message": "OOM"}}])
+    _socket(
+        monkeypatch,
+        [{"type": "execution_error", "data": {"prompt_id": "job-1", "exception_message": "OOM"}}],
+    )
     client = _comfy(monkeypatch, QUEUED)
     monkeypatch.setattr(client_module, "_CHECK_EVERY_S", 60.0)
     monkeypatch.setattr(client, "_await_poll", lambda pid: pytest.fail("fell back to polling"))
@@ -151,8 +171,13 @@ def test_a_socket_that_closes_falls_back_to_polling_and_finds_comfyui_gone(monke
         def close(self):
             pass
 
-    monkeypatch.setitem(sys.modules, "websocket", types.SimpleNamespace(
-        create_connection=lambda *a, **k: Socket(), WebSocketTimeoutException=TimeoutError))
+    monkeypatch.setitem(
+        sys.modules,
+        "websocket",
+        types.SimpleNamespace(
+            create_connection=lambda *a, **k: Socket(), WebSocketTimeoutException=TimeoutError
+        ),
+    )
     monkeypatch.setattr(client_module, "_CHECK_EVERY_S", 60.0)
     client = _comfy(monkeypatch, QUEUED, QUEUED, DOWN)
 

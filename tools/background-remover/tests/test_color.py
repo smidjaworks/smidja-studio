@@ -66,7 +66,9 @@ def test_a_border_half_covered_by_scenery_is_busy():
     from background_remover.color import border_flatness, is_busy
 
     image = _noisy_white()
-    ImageDraw.Draw(image).rectangle((0, 32, 63, 63), fill=(60, 120, 40, 255))  # grass along the bottom
+    ImageDraw.Draw(image).rectangle(
+        (0, 32, 63, 63), fill=(60, 120, 40, 255)
+    )  # grass along the bottom
     share, _ = border_flatness(image)
     assert 0.4 < share < 0.75
     assert is_busy(image)

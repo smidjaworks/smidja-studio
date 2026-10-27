@@ -103,7 +103,9 @@ def test_save_writes_the_sheet_and_atlas_pack_sprites_would(sprites, tmp_path):
 
     assert output.is_file()
     sidecar = output.with_suffix(".json")
-    assert json.loads(sidecar.read_text()) == {k: v for k, v in atlas.items() if k != "animations_changed"}
+    assert json.loads(sidecar.read_text()) == {
+        k: v for k, v in atlas.items() if k != "animations_changed"
+    }
     assert atlas["animations"] == [] and atlas["animations_changed"] == []
     with Image.open(output) as sheet:
         assert sheet.size == (64, 96)
@@ -137,11 +139,14 @@ def test_a_save_also_writes_the_engine_exports_it_is_asked_for(sprites, tmp_path
 def test_packing_again_keeps_the_animations_and_the_exports_carry_them(sprites, tmp_path):
     output = tmp_path / "sheet.png"
     PackStage(sprites).save({}, output)
-    set_animations(output.with_suffix(".json"), [
-        {"name": "idle", "frames": [0, 1], "durations": [100, 100], "loop": 0},
-        {"name": "tail", "frames": [4, 5], "durations": [100, 300], "loop": 1},
-        {"name": "end", "frames": [5], "durations": [300], "loop": 1},
-    ])
+    set_animations(
+        output.with_suffix(".json"),
+        [
+            {"name": "idle", "frames": [0, 1], "durations": [100, 100], "loop": 0},
+            {"name": "tail", "frames": [4, 5], "durations": [100, 300], "loop": 1},
+            {"name": "end", "frames": [5], "durations": [300], "loop": 1},
+        ],
+    )
     fewer = tmp_path / "fewer"
     fewer.mkdir()
     for path in sorted(sprites.iterdir())[:5]:
@@ -151,7 +156,8 @@ def test_packing_again_keeps_the_animations_and_the_exports_carry_them(sprites, 
 
     # Frame 5 is gone: "tail" loses it, "end" has nothing left and goes.
     assert [(a["name"], a["frames"], a["durations"]) for a in atlas["animations"]] == [
-        ("idle", [0, 1], [100, 100]), ("tail", [4], [100])
+        ("idle", [0, 1], [100, 100]),
+        ("tail", [4], [100]),
     ]
     assert atlas["animations_changed"] == ["tail", "end"]
     tres = (tmp_path / "sheet.tres").read_text(encoding="utf-8")
@@ -178,7 +184,12 @@ def painted(folder, count=2, block=8):
         art = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
         for y in range(4, 20):
             for x in range(5, 19):
-                art.putpixel((x, y), [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)][(x * 7 + y * 3 + n) % 3])
+                art.putpixel(
+                    (x, y),
+                    [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)][
+                        (x * 7 + y * 3 + n) % 3
+                    ],
+                )
         big = art.resize((24 * block, 24 * block), Image.NEAREST)
         big.filter(ImageFilter.GaussianBlur(0.8)).save(folder / f"walk_{n}.png")
     return folder
@@ -200,7 +211,9 @@ def test_pixel_snap_lays_out_the_frames_at_their_true_size(tmp_path):
 
 def test_the_snap_preview_shows_one_frame_before_and_after(tmp_path):
     stage = PackStage(painted(tmp_path / "painted"))
-    with Image.open(BytesIO(stage.snap_preview({"pixel_snap": True, "pixel_size": 8}, 1, height=96))) as pair:
+    with Image.open(
+        BytesIO(stage.snap_preview({"pixel_snap": True, "pixel_size": 8}, 1, height=96))
+    ) as pair:
         # Both halves 96 tall and square, with an 8 px gap between them.
         assert pair.size == (96 + 8 + 96, 96)
 
@@ -208,7 +221,9 @@ def test_the_snap_preview_shows_one_frame_before_and_after(tmp_path):
 def test_a_snapped_save_writes_the_small_sheet(tmp_path):
     stage = PackStage(painted(tmp_path / "painted"))
     output = tmp_path / "sheet.png"
-    atlas = stage.save({"pixel_snap": True, "keep_size": True, "trim": True, "mode": "packed"}, output)
+    atlas = stage.save(
+        {"pixel_snap": True, "keep_size": True, "trim": True, "mode": "packed"}, output
+    )
     assert atlas["pixel_snap"]["keep_size"] is True
     with Image.open(output) as sheet:
         assert sheet.width < 2 * 192  # trimmed on the clean pixels

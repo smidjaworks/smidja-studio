@@ -153,12 +153,8 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="report what it would queue without contacting ComfyUI or writing",
     )
-    parser.add_argument(
-        "--force", action="store_true", help="overwrite an existing render folder"
-    )
-    parser.add_argument(
-        "-q", "--quiet", action="store_true", help="suppress progress output"
-    )
+    parser.add_argument("--force", action="store_true", help="overwrite an existing render folder")
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
 
 
 def parse_size(value: str) -> tuple[int, int]:
@@ -267,9 +263,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(
-            manifest, args.output, prompts=prompts, dry_run=args.dry_run, unmapped=unmapped
-        )
+        _summarize(manifest, args.output, prompts=prompts, dry_run=args.dry_run, unmapped=unmapped)
     return 0
 
 
@@ -314,8 +308,14 @@ def _value_overrides(
 def _prepare(
     args: argparse.Namespace,
 ) -> tuple[
-    dict, NodeMap, dict[str, str] | None, tuple[int, int] | None,
-    list[str], list[str | None] | None, dict, list[str],
+    dict,
+    NodeMap,
+    dict[str, str] | None,
+    tuple[int, int] | None,
+    list[str],
+    list[str | None] | None,
+    dict,
+    list[str],
 ]:
     """Load the workflow and the prompts, and refuse what cannot run."""
     if not args.workflow.is_file():
@@ -387,8 +387,7 @@ def _summarize(
     if dry_run:
         queued = len(prompts) * per
         print(
-            f"would queue {queued} generations "
-            f"({len(prompts)} prompts x {per})",
+            f"would queue {queued} generations ({len(prompts)} prompts x {per})",
             file=sys.stderr,
         )
         print("dry run: nothing written", file=sys.stderr)
@@ -405,17 +404,22 @@ def _summarize(
         )
 
 
-_WORDS = {"image": ("image", "images"), "video": ("video", "videos"), "audio": ("audio track", "audio tracks")}
+_WORDS = {
+    "image": ("image", "images"),
+    "video": ("video", "videos"),
+    "audio": ("audio track", "audio tracks"),
+}
 
 
 def _made(files: list[dict]) -> str:
-    """"4 images", or "2 videos, 1 audio track" when a batch made more than pictures."""
+    """ "4 images", or "2 videos, 1 audio track" when a batch made more than pictures."""
     counts = dict.fromkeys(_WORDS, 0)
     for entry in files:
         counts[entry.get("media", "image")] = counts.get(entry.get("media", "image"), 0) + 1
     parts = [
         f"{n} {_WORDS[media][0] if n == 1 else _WORDS[media][1]}"
-        for media, n in counts.items() if n and media in _WORDS
+        for media, n in counts.items()
+        if n and media in _WORDS
     ]
     return ", ".join(parts) or "0 images"
 

@@ -60,9 +60,7 @@ def test_swapping_two_prompts_is_reported_as_moved(workbench):
 def test_rendering_only_some_prompts_adds_images_under_just_those(workbench):
     before = _rendered(workbench, count=4)
 
-    status, result = post_json(
-        workbench.base, "/generate/prompts", {"indices": [1, 3], "count": 2}
-    )
+    status, result = post_json(workbench.base, "/generate/prompts", {"indices": [1, 3], "count": 2})
 
     assert status == 200, result
     after = get_json(workbench.base, "/generate/images.json")["images"]
@@ -151,11 +149,17 @@ def _start_frame_workflow():
     from conftest import WORKFLOW
 
     graph = json.loads(json.dumps(WORKFLOW))
-    graph["10"] = {"class_type": "LoadImage", "inputs": {"image": "start.png"}, "_meta": {"title": "start frame"}}
+    graph["10"] = {
+        "class_type": "LoadImage",
+        "inputs": {"image": "start.png"},
+        "_meta": {"title": "start frame"},
+    }
     return graph
 
 
-def test_a_row_render_on_a_picture_pipeline_starts_from_the_prompt_s_own_picture(workbench, tmp_path):
+def test_a_row_render_on_a_picture_pipeline_starts_from_the_prompt_s_own_picture(
+    workbench, tmp_path
+):
 
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})

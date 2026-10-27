@@ -79,9 +79,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_status_log")),
     )
     with op.batch_alter_table("status_log", schema=None) as batch_op:
-        batch_op.create_index(
-            "ix_status_log_owner", ["owner_kind", "owner_id"], unique=False
-        )
+        batch_op.create_index("ix_status_log_owner", ["owner_kind", "owner_id"], unique=False)
 
     op.create_table(
         "tags",
@@ -175,9 +173,7 @@ def upgrade() -> None:
         sa.Column("notes", sa.VARCHAR(length=2048), nullable=False),
         sa.Column("created", sa.VARCHAR(length=20), nullable=False),
         sa.Column("updated", sa.VARCHAR(length=20), nullable=False),
-        sa.CheckConstraint(
-            "directions IN (1, 2, 4, 8)", name=op.f("ck_characters_directions")
-        ),
+        sa.CheckConstraint("directions IN (1, 2, 4, 8)", name=op.f("ck_characters_directions")),
         sa.ForeignKeyConstraint(
             ["template_id"],
             ["templates.id"],
@@ -193,9 +189,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_characters")),
     )
     with op.batch_alter_table("characters", schema=None) as batch_op:
-        batch_op.create_index(
-            "ix_characters_template_id", ["template_id"], unique=False
-        )
+        batch_op.create_index("ix_characters_template_id", ["template_id"], unique=False)
 
     op.create_table(
         "layer_preset_layers",
@@ -213,9 +207,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_layer_preset_layers")),
     )
     with op.batch_alter_table("layer_preset_layers", schema=None) as batch_op:
-        batch_op.create_index(
-            "ix_layer_preset_layers_preset_id", ["preset_id"], unique=False
-        )
+        batch_op.create_index("ix_layer_preset_layers_preset_id", ["preset_id"], unique=False)
 
     op.create_table(
         "template_anims",
@@ -233,9 +225,7 @@ def upgrade() -> None:
             name=op.f("fk_template_anims_template_id_templates"),
             ondelete="CASCADE",
         ),
-        sa.PrimaryKeyConstraint(
-            "template_id", "anim_type_id", name=op.f("pk_template_anims")
-        ),
+        sa.PrimaryKeyConstraint("template_id", "anim_type_id", name=op.f("pk_template_anims")),
     )
     op.create_table(
         "animations",
@@ -291,18 +281,14 @@ def upgrade() -> None:
     )
     with op.batch_alter_table("animations", schema=None) as batch_op:
         batch_op.create_index("ix_animations_asset_id", ["asset_id"], unique=False)
-        batch_op.create_index(
-            "ix_animations_character_id", ["character_id"], unique=False
-        )
+        batch_op.create_index("ix_animations_character_id", ["character_id"], unique=False)
 
     op.create_table(
         "character_req",
         sa.Column("character_id", sa.VARCHAR(length=8), nullable=False),
         sa.Column("anim_type_id", sa.VARCHAR(length=8), nullable=False),
         sa.Column("mode", sa.VARCHAR(length=8), nullable=False),
-        sa.CheckConstraint(
-            "mode IN ('add', 'remove')", name=op.f("ck_character_req_mode")
-        ),
+        sa.CheckConstraint("mode IN ('add', 'remove')", name=op.f("ck_character_req_mode")),
         sa.ForeignKeyConstraint(
             ["anim_type_id"],
             ["anim_types.id"],
@@ -315,9 +301,7 @@ def upgrade() -> None:
             name=op.f("fk_character_req_character_id_characters"),
             ondelete="CASCADE",
         ),
-        sa.PrimaryKeyConstraint(
-            "character_id", "anim_type_id", name=op.f("pk_character_req")
-        ),
+        sa.PrimaryKeyConstraint("character_id", "anim_type_id", name=op.f("pk_character_req")),
     )
 
     _seed()
@@ -339,7 +323,9 @@ def _seed() -> None:
         seed.asset_types(),
     )
     presets = seed.layer_presets()
-    op.bulk_insert(table("layer_presets", "id", "name"), [{"id": p["id"], "name": p["name"]} for p in presets])
+    op.bulk_insert(
+        table("layer_presets", "id", "name"), [{"id": p["id"], "name": p["name"]} for p in presets]
+    )
     op.bulk_insert(
         table("layer_preset_layers", "id", "preset_id", "name", "type", "position"),
         [layer for p in presets for layer in p["layers"]],

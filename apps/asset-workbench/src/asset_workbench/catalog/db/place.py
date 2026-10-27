@@ -12,9 +12,7 @@ class Area(SQLModel, table=True):
     __tablename__ = "areas"
     __table_args__ = (UniqueConstraint("name", name="uq_areas_name"),)
 
-    id: str = Field(
-        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
-    )
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     name: str = Field(sa_column=Column(VARCHAR(64), nullable=False))
     kind: str = Field(default="level", sa_column=Column(VARCHAR(16), nullable=False))
     notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))
@@ -27,9 +25,7 @@ class LayerPreset(SQLModel, table=True):
     __tablename__ = "layer_presets"
     __table_args__ = (UniqueConstraint("name", name="uq_layer_presets_name"),)
 
-    id: str = Field(
-        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
-    )
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     name: str = Field(sa_column=Column(VARCHAR(64), nullable=False))
 
 
@@ -37,9 +33,7 @@ class LayerPresetLayer(SQLModel, table=True):
     __tablename__ = "layer_preset_layers"
     __table_args__ = (Index("ix_layer_preset_layers_preset_id", "preset_id"),)
 
-    id: str = Field(
-        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
-    )
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     preset_id: str = Field(
         sa_column=Column(
             VARCHAR(8),
@@ -56,13 +50,9 @@ class Background(SQLModel, table=True):
     __tablename__ = "backgrounds"
     __table_args__ = (Index("ix_backgrounds_area_id", "area_id"),)
 
-    id: str = Field(
-        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
-    )
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     area_id: str = Field(
-        sa_column=Column(
-            VARCHAR(8), ForeignKey("areas.id", ondelete="CASCADE"), nullable=False
-        )
+        sa_column=Column(VARCHAR(8), ForeignKey("areas.id", ondelete="CASCADE"), nullable=False)
     )
     name: str = Field(sa_column=Column(VARCHAR(64), nullable=False))
     type: str = Field(default="scene", sa_column=Column(VARCHAR(16), nullable=False))
@@ -75,26 +65,14 @@ class Background(SQLModel, table=True):
     scroll: float | None = Field(default=None, sa_column=Column(Float, nullable=True))
     # Time of day or weather: "night", "rain".
     variant: str = Field(default="", sa_column=Column(VARCHAR(32), nullable=False))
-    status: str = Field(
-        default="missing", sa_column=Column(VARCHAR(16), nullable=False)
-    )
+    status: str = Field(default="missing", sa_column=Column(VARCHAR(16), nullable=False))
     priority: str = Field(default="must", sa_column=Column(VARCHAR(8), nullable=False))
-    source_kind: str | None = Field(
-        default=None, sa_column=Column(VARCHAR(16), nullable=True)
-    )
-    source_ref: str | None = Field(
-        default=None, sa_column=Column(VARCHAR(1024), nullable=True)
-    )
+    source_kind: str | None = Field(default=None, sa_column=Column(VARCHAR(16), nullable=True))
+    source_ref: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
     # The project a frame-set link's set lives in (its folder's path); null for a library link.
-    source_project: str | None = Field(
-        default=None, sa_column=Column(VARCHAR(1024), nullable=True)
-    )
+    source_project: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
     artist: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     license: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))
-    created: str = Field(
-        default_factory=now, sa_column=Column(VARCHAR(20), nullable=False)
-    )
-    updated: str = Field(
-        default_factory=now, sa_column=Column(VARCHAR(20), nullable=False)
-    )
+    created: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
+    updated: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))

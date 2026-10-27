@@ -20,7 +20,10 @@ def test_the_log_button_is_hidden_until_settings_turn_it_on(workbench, page):
     page.get_by_title("settings", exact=True).click()
     dialog = page.locator(".dialog").filter(has=page.locator(".dialog-header", has_text="settings"))
     dialog.get_by_role("tab", name="log").click()
-    dialog.locator("label.switch", has=page.get_by_role("checkbox", name="show the log button in the title bar")).click()
+    dialog.locator(
+        "label.switch",
+        has=page.get_by_role("checkbox", name="show the log button in the title bar"),
+    ).click()
     expect(log_button(page)).to_be_visible()
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
     page.reload()
@@ -37,7 +40,9 @@ def test_the_dock_shows_what_was_done_and_tails_a_render_live(workbench, page):
     expect(dock.locator(".log-row", has_text="POST /settings")).to_have_count(1)
     expect(dock.locator(".log-live.on")).to_be_visible()
     made = len(render(workbench, count=2))
-    expect(dock.locator(".log-row", has_text="render").filter(has_text=f"{made} made")).to_have_count(1)
+    expect(
+        dock.locator(".log-row", has_text="render").filter(has_text=f"{made} made")
+    ).to_have_count(1)
     expect(dock.locator(".log-row", has_text="FakeComfyClient.queue")).to_have_count(made)
 
     # A row opens in place to its detail.

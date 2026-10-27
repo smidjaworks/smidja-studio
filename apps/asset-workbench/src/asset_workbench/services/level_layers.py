@@ -41,6 +41,7 @@ GREY = (128, 128, 128)
 
 def _lab(rgb: tuple[int, int, int]) -> tuple[float, float, float]:
     """sRGB (D65) to CIE L*a*b*."""
+
     def linear(c: int) -> float:
         c = c / 255
         return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -71,7 +72,9 @@ def seam(path: Path) -> dict:
     with Image.open(path) as opened:
         img = opened.convert("RGBA")
     left, right = _column(img, 0), _column(img, img.width - 1)
-    deltas = [sum((p - q) ** 2 for p, q in zip(_lab(a), _lab(b))) ** 0.5 for a, b in zip(right, left)]
+    deltas = [
+        sum((p - q) ** 2 for p, q in zip(_lab(a), _lab(b))) ** 0.5 for a, b in zip(right, left)
+    ]
     delta = round(sum(deltas) / len(deltas), 1) if deltas else 0.0
     return {"w": img.width, "h": img.height, "delta": delta, "wraps": delta < SEAM_DELTA}
 
@@ -97,14 +100,19 @@ def mended(path: Path, strip: int) -> Image.Image:
     return Image.composite(img, rolled, mask.resize(img.size, Image.Resampling.NEAREST))
 
 
-def split(client, graph: dict, data: bytes, filename: str, *, seed: int | None = None, on_node=None) -> list[bytes]:
+def split(
+    client, graph: dict, data: bytes, filename: str, *, seed: int | None = None, on_node=None
+) -> list[bytes]:
     """Run `graph` on the picture (every Load Image takes it) and answer each picture it makes."""
     from comfy_batch import auto_map, find_source_images
     from comfy_batch.client import collect_outputs
 
     sources = find_source_images(graph)
     if not sources:
-        raise Invalid("level.split_needs_picture", "that workflow takes no picture; a split needs one with a Load Image node")
+        raise Invalid(
+            "level.split_needs_picture",
+            "that workflow takes no picture; a split needs one with a Load Image node",
+        )
     name = client.upload_image(data, filename)
     patched = copy.deepcopy(graph)
     for source in sources:
@@ -114,13 +122,17 @@ def split(client, graph: dict, data: bytes, filename: str, *, seed: int | None =
     except (KeyError, ValueError):
         mapped = None  # no sampler to seed: the workflow's own seed stands
     if mapped is not None:
-        patched[mapped.seed_node]["inputs"][mapped.seed_widget] = seed if seed is not None else secrets.randbelow(2**31)
+        patched[mapped.seed_node]["inputs"][mapped.seed_widget] = (
+            seed if seed is not None else secrets.randbelow(2**31)
+        )
     entry = client.await_prompt(client.queue(patched), on_node=on_node)
     found = [o for o in collect_outputs(entry) if o.get("media", "image") == "image"]
     # A workflow that saves its layers also previews them; the saved ones are the answer.
     saved = [o for o in found if o.get("type") == "output"] or found
     if not saved:
-        raise Invalid("level.split_made_nothing", "ComfyUI finished but the workflow made no picture")
+        raise Invalid(
+            "level.split_made_nothing", "ComfyUI finished but the workflow made no picture"
+        )
     return [client.fetch_image(o["filename"], o["subfolder"], o["type"]) for o in saved]
 
 
@@ -129,8 +141,17 @@ def folder_for(library_root: Path | None, home: Path, area_id: str) -> Path:
     return (library_root if library_root else home) / "levels" / UNSAFE_IN_NAMES.sub("_", area_id)
 
 
-def keep(gallery_service, folder: Path, img: Image.Image, *, label: str, params: dict,
-         parent_id: str | None = None, op: str = "edit", game: Path | None = None) -> dict:
+def keep(
+    gallery_service,
+    folder: Path,
+    img: Image.Image,
+    *,
+    label: str,
+    params: dict,
+    parent_id: str | None = None,
+    op: str = "edit",
+    game: Path | None = None,
+) -> dict:
     """The picture as a new library entry (a PNG in `folder`), linked to the one it came from
     in `game`'s history (the open game's when None)."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -144,9 +165,23 @@ def keep(gallery_service, folder: Path, img: Image.Image, *, label: str, params:
     if parent is not None:
         try:
             entry["origin"] = lineage.default(game).record(
-                lineage.node(lineage.ref("library", None, entry["id"]), file=entry["file"], label=label, media="image"),
-                [{**lineage.node(lineage.ref("library", None, parent_id), file=parent.get("file"),
-                                 label=parent.get("label"), media="image"), "role": "made from"}],
+                lineage.node(
+                    lineage.ref("library", None, entry["id"]),
+                    file=entry["file"],
+                    label=label,
+                    media="image",
+                ),
+                [
+                    {
+                        **lineage.node(
+                            lineage.ref("library", None, parent_id),
+                            file=parent.get("file"),
+                            label=parent.get("label"),
+                            media="image",
+                        ),
+                        "role": "made from",
+                    }
+                ],
                 op=op,
             )
         except (OSError, ValueError):
@@ -161,7 +196,9 @@ def opened(data: bytes) -> Image.Image:
         with Image.open(io.BytesIO(data)) as img:
             return img.convert("RGBA")
     except OSError:
-        raise Invalid("level.split_not_picture", "ComfyUI answered something that is not a picture") from None
+        raise Invalid(
+            "level.split_not_picture", "ComfyUI answered something that is not a picture"
+        ) from None
 
 
 def cover(img: Image.Image) -> float:

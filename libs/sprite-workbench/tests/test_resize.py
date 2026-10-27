@@ -18,7 +18,9 @@ def painted(art: Image.Image, block: int, *, blur: float = 0.8) -> Image.Image:
     return big.filter(ImageFilter.GaussianBlur(blur)) if blur else big
 
 
-def critter(width: int = 20, height: int = 20, *, at: tuple[int, int] = (4, 6), size=(10, 12)) -> Image.Image:
+def critter(
+    width: int = 20, height: int = 20, *, at: tuple[int, int] = (4, 6), size=(10, 12)
+) -> Image.Image:
     """A transparent canvas with an inked box of ``size`` art pixels at ``at``."""
     art = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     x0, y0 = at
@@ -108,7 +110,9 @@ def test_crop_covers_the_size_and_stretch_ignores_the_aspect():
     frame = painted(critter(size=(10, 12)), 8)
     cropped, _ = resize_set([frame], resize_settings({"width": 20, "height": 20, "fit": "crop"}))
     assert cropped[0].getchannel("A").getbbox() == (0, 0, 20, 20)
-    stretched, _ = resize_set([frame], resize_settings({"width": 30, "height": 12, "fit": "stretch"}))
+    stretched, _ = resize_set(
+        [frame], resize_settings({"width": 30, "height": 12, "fit": "stretch"})
+    )
     assert stretched[0].size == (30, 12)
     assert stretched[0].getchannel("A").getbbox() == (0, 0, 30, 12)
 
@@ -117,7 +121,9 @@ def test_snap_keeps_hard_pixels_and_smooth_blends_them():
     frame = painted(critter(), 8)
     snapped, _ = resize_set([frame], resize_settings({"width": 20, "height": 24}))
     assert set(snapped[0].getchannel("A").get_flattened_data()) <= {0, 255}
-    smooth, info = resize_set([frame], resize_settings({"width": 7, "height": 7, "resample": "smooth"}))
+    smooth, info = resize_set(
+        [frame], resize_settings({"width": 7, "height": 7, "resample": "smooth"})
+    )
     assert info["resample_used"] == "smooth"
     assert len(set(smooth[0].getchannel("A").get_flattened_data()) - {0, 255}) > 0
 
@@ -129,7 +135,9 @@ def test_an_uneven_step_says_so_and_names_an_even_size():
     assert "20×20 keeps them even" in info["note"] and "or art" in info["note"]
     _, even = resize_set([frame], resize_settings({"width": 20, "height": 20}))
     assert even["note"] is None
-    _, down = resize_set([painted(critter(at=(2, 2), size=(16, 16)), 4)], resize_settings({"width": 6, "height": 6}))
+    _, down = resize_set(
+        [painted(critter(at=(2, 2), size=(16, 16)), 4)], resize_settings({"width": 6, "height": 6})
+    )
     assert "4×4 keeps them even" in down["note"]
 
 

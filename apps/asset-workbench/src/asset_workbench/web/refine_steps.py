@@ -29,11 +29,16 @@ class RefineSteps:
     def question(self, studio) -> str:
         """The question every picture is asked: the "All details" preset."""
         if _chosen(self.state.comfy, self.state.settings, studio, None) is None:
-            raise Invalid("describe.no_pipeline_set", "no describe pipeline is set up; add one in settings, or use the bundled starter")
+            raise Invalid(
+                "describe.no_pipeline_set",
+                "no describe pipeline is set up; add one in settings, or use the bundled starter",
+            )
         preset = next((p for p in self.state.describe.presets() if p["id"] == "all"), None)
         return preset["text"] if preset else FALLBACK_QUESTION
 
-    def render(self, job_id: str, *, studio, label: str, slot: int, count: int, text: str, seed: int | None) -> list[str]:
+    def render(
+        self, job_id: str, *, studio, label: str, slot: int, count: int, text: str, seed: int | None
+    ) -> list[str]:
         """Render ``text`` under its prompt's number, found again by its label: the page may have
         culled or applied since, and the number it had settles a tie.
 
@@ -45,25 +50,56 @@ class RefineSteps:
         if at:
             slot = slot if slot in at else at[0]
         bind_renders(self.state, studio)
-        made = render_and_wait(studio, self.state.comfy, "prompts",
-                               {"indices": [slot], "count": count, "text": text, "seed": seed},
-                               job_id, label=f"refine · {label}"[:80], gave_up=lambda: self.cancelled(job_id))
+        made = render_and_wait(
+            studio,
+            self.state.comfy,
+            "prompts",
+            {"indices": [slot], "count": count, "text": text, "seed": seed},
+            job_id,
+            label=f"refine · {label}"[:80],
+            gave_up=lambda: self.cancelled(job_id),
+        )
         return made.get("run_image_ids") or []
 
-    def describe(self, job_id: str, *, studio, picture: dict, question: str, workflow: str | None) -> dict:
+    def describe(
+        self, job_id: str, *, studio, picture: dict, question: str, workflow: str | None
+    ) -> dict:
         kind = picture.get("kind")
         named = (
-            {"render_id": picture.get("id")} if kind == "render"
-            else {"library_id": picture.get("id")} if kind == "library"
-            else {"reference": picture.get("id")} if kind == "reference"
-            else {"upload": Upload(name=picture.get("name") or "picture.png", data=picture.get("data") or "")}
+            {"render_id": picture.get("id")}
+            if kind == "render"
+            else {"library_id": picture.get("id")}
+            if kind == "library"
+            else {"reference": picture.get("id")}
+            if kind == "reference"
+            else {
+                "upload": Upload(
+                    name=picture.get("name") or "picture.png", data=picture.get("data") or ""
+                )
+            }
         )
-        body = DescribeBody(**named, question=question, shape="labelled", detail="normal", temperature=0.2,
-                            workflow=workflow)
-        result = describe_picture(body, studio, self.state.comfy, self.state.gallery, self.state.settings,
-                                  self.state.describe, self.state.progress, job_id)
-        return {"items": [{"label": i["label"], "text": i["text"]} for i in result["items"]],
-                "reference": result.get("reference")}
+        body = DescribeBody(
+            **named,
+            question=question,
+            shape="labelled",
+            detail="normal",
+            temperature=0.2,
+            workflow=workflow,
+        )
+        result = describe_picture(
+            body,
+            studio,
+            self.state.comfy,
+            self.state.gallery,
+            self.state.settings,
+            self.state.describe,
+            self.state.progress,
+            job_id,
+        )
+        return {
+            "items": [{"label": i["label"], "text": i["text"]} for i in result["items"]],
+            "reference": result.get("reference"),
+        }
 
     def improve(self, job_id: str, **kwargs) -> dict:
         return improve_prompt(self.state.llm, self.state.progress, job_id, **kwargs)

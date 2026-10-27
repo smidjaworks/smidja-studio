@@ -33,7 +33,12 @@ def _manifest(entry: dict | None) -> dict | None:
     return found if isinstance(found.get("frames"), list) else None
 
 
-def drawing(sheet_ref: str, anim_name: str | None, entry_of: Callable[[str], dict | None], fps: int | None = None) -> dict | None:
+def drawing(
+    sheet_ref: str,
+    anim_name: str | None,
+    entry_of: Callable[[str], dict | None],
+    fps: int | None = None,
+) -> dict | None:
     """What a slot draws: its sheet's picture, and the frames of its animation (each a rectangle of
     the sheet, where it sits in its untrimmed frame, and how long it shows). None when the sheet is
     gone or is no sheet."""
@@ -41,7 +46,14 @@ def drawing(sheet_ref: str, anim_name: str | None, entry_of: Callable[[str], dic
     if atlas is None:
         return None
     frames = atlas["frames"]
-    named = next((a for a in atlas.get("animations") or [] if isinstance(a, dict) and a.get("name") == anim_name), None)
+    named = next(
+        (
+            a
+            for a in atlas.get("animations") or []
+            if isinstance(a, dict) and a.get("name") == anim_name
+        ),
+        None,
+    )
     if named is not None:
         order = [i for i in named.get("frames") or [] if 0 <= i < len(frames)]
         durations = list(named.get("durations") or [])
@@ -51,7 +63,9 @@ def drawing(sheet_ref: str, anim_name: str | None, entry_of: Callable[[str], dic
         durations = []
         loop = True
     beat = round(1000 / (fps or 12))
-    durations = [int(d) for d in durations[: len(order)]] + [beat] * max(0, len(order) - len(durations))
+    durations = [int(d) for d in durations[: len(order)]] + [beat] * max(
+        0, len(order) - len(durations)
+    )
     if not order:
         return None
     drawn = []
@@ -60,16 +74,27 @@ def drawing(sheet_ref: str, anim_name: str | None, entry_of: Callable[[str], dic
         source = frame.get("source") or {}
         sw, sh = int(source.get("w") or frame["w"]), int(source.get("h") or frame["h"])
         pivot = (frame.get("data") or {}).get("pivot") or [sw // 2, sh]
-        drawn.append({
-            "x": frame["x"], "y": frame["y"], "w": frame["w"], "h": frame["h"],
-            "ox": int(source.get("offset_x") or 0), "oy": int(source.get("offset_y") or 0),
-            "sw": sw, "sh": sh, "pivot": [int(pivot[0]), int(pivot[1])],
-        })
+        drawn.append(
+            {
+                "x": frame["x"],
+                "y": frame["y"],
+                "w": frame["w"],
+                "h": frame["h"],
+                "ox": int(source.get("offset_x") or 0),
+                "oy": int(source.get("offset_y") or 0),
+                "sw": sw,
+                "sh": sh,
+                "pivot": [int(pivot[0]), int(pivot[1])],
+            }
+        )
     sheet = atlas.get("sheet") or {}
     return {
         "image": f"/library/image/{sheet_ref}",
-        "sheet_w": sheet.get("width"), "sheet_h": sheet.get("height"),
-        "frames": drawn, "durations": durations, "loop": loop,
+        "sheet_w": sheet.get("width"),
+        "sheet_h": sheet.get("height"),
+        "frames": drawn,
+        "durations": durations,
+        "loop": loop,
     }
 
 
@@ -98,13 +123,23 @@ def _owner(snapshot: dict, slot: dict) -> tuple[str, str, int | None]:
 def slot_info(snapshot: dict, slot: dict, entry_of: Callable[[str], dict | None]) -> dict:
     """A slot as the level shows it: whose, which animation and direction, its status, what it draws."""
     kind, owner, height = _owner(snapshot, slot)
-    anim_type = next((t for t in snapshot["anim_types"] if t["id"] == slot.get("anim_type_id")), None)
-    draw = drawing(slot["sheet_ref"], slot.get("anim_name"), entry_of, slot.get("fps")) if slot.get("sheet_ref") else None
+    anim_type = next(
+        (t for t in snapshot["anim_types"] if t["id"] == slot.get("anim_type_id")), None
+    )
+    draw = (
+        drawing(slot["sheet_ref"], slot.get("anim_name"), entry_of, slot.get("fps"))
+        if slot.get("sheet_ref")
+        else None
+    )
     return {
-        "id": slot["id"], "owner_kind": kind, "owner": owner,
+        "id": slot["id"],
+        "owner_kind": kind,
+        "owner": owner,
         "animation": slot.get("anim_name") or (anim_type or {}).get("name") or "?",
-        "direction": slot.get("direction") or "", "status": slot.get("status") or "missing",
-        "standing": height, "draw": draw,
+        "direction": slot.get("direction") or "",
+        "status": slot.get("status") or "missing",
+        "standing": height,
+        "draw": draw,
     }
 
 
@@ -114,27 +149,49 @@ def _image(link: dict | None) -> str | None:
     if link["kind"] == "library":
         return f"/library/image/{link['ref']}"
     from urllib.parse import urlencode
-    return "/catalog/frameset/thumb?" + urlencode({"project": link.get("project") or "", "name": link["ref"], "w": 4096})
+
+    return "/catalog/frameset/thumb?" + urlencode(
+        {"project": link.get("project") or "", "name": link["ref"], "w": 4096}
+    )
 
 
 def layers(snapshot: dict, area_id: str) -> list[dict]:
     """The area's backgrounds back to front, each with its picture and its scroll speed. A layer whose
     speed was never set moves at a speed its place in the stack suggests, far ones slowest."""
-    mine = sorted((b for b in snapshot["backgrounds"] if b["area_id"] == area_id), key=lambda b: (b["depth"], b["name"]))
+    mine = sorted(
+        (b for b in snapshot["backgrounds"] if b["area_id"] == area_id),
+        key=lambda b: (b["depth"], b["name"]),
+    )
     drawn = [b for b in mine if b["type"] in DRAWN_TYPES]
     out = []
     for b in mine:
         if b["type"] in DRAWN_TYPES:
             place = drawn.index(b)
-            suggested = 0.0 if b["type"] == "skybox" else round(0.1 + 0.9 * place / max(1, len(drawn) - 1), 2)
+            suggested = (
+                0.0
+                if b["type"] == "skybox"
+                else round(0.1 + 0.9 * place / max(1, len(drawn) - 1), 2)
+            )
         else:
             suggested = 1.0
-        out.append({
-            "id": b["id"], "name": b["name"], "type": b["type"], "depth": b["depth"], "variant": b["variant"],
-            "status": b["status"], "w": b["w"], "h": b["h"], "tileable": b["tileable"],
-            "scroll": b.get("scroll"), "suggested": suggested, "drawn": b["type"] in DRAWN_TYPES,
-            "front": b["type"] in FRONT_TYPES, "image": _image(b.get("source")),
-        })
+        out.append(
+            {
+                "id": b["id"],
+                "name": b["name"],
+                "type": b["type"],
+                "depth": b["depth"],
+                "variant": b["variant"],
+                "status": b["status"],
+                "w": b["w"],
+                "h": b["h"],
+                "tileable": b["tileable"],
+                "scroll": b.get("scroll"),
+                "suggested": suggested,
+                "drawn": b["type"] in DRAWN_TYPES,
+                "front": b["type"] in FRONT_TYPES,
+                "image": _image(b.get("source")),
+            }
+        )
     return out
 
 
@@ -164,10 +221,14 @@ def view(snapshot: dict, level: dict, area_id: str, entry_of: Callable[[str], di
             pictures[ref] = picture(ref, entry_of)
         props.append({**prop, "draw": pictures.get(ref) if ref else None})
     placeable = [info(s["id"]) for s in snapshot["animations"] if s.get("sheet_ref")]
-    placeable.sort(key=lambda s: (s["owner_kind"], s["owner"].lower(), s["animation"], s["direction"]))
+    placeable.sort(
+        key=lambda s: (s["owner_kind"], s["owner"].lower(), s["animation"], s["direction"])
+    )
     return {
-        "area": area, "level": {**level, "sprites": sprites, "props": props},
-        "layers": layers(snapshot, area_id), "slots": placeable,
+        "area": area,
+        "level": {**level, "sprites": sprites, "props": props},
+        "layers": layers(snapshot, area_id),
+        "slots": placeable,
     }
 
 
@@ -184,12 +245,24 @@ def overview(snapshot: dict) -> list[dict]:
             slot = slots.get(sprite.get("animation_id"))
             name = _owner(snapshot, slot)[1] if slot else (sprite.get("name") or "gone")
             who[name] = who.get(name, 0) + 1
-        out.append({
-            "area": area,
-            "level": None if level is None else {k: level[k] for k in ("w", "h", "view_w", "view_h", "tile", "updated")},
-            "layers": [{"name": b["name"], "image": b["image"], "status": b["status"], "drawn": b["drawn"]} for b in found],
-            "missing": sum(1 for b in found if b["status"] == "missing"),
-            "who": [{"name": n, "count": c} for n, c in who.items()],
-            "markers": len((level or {}).get("markers") or []),
-        })
+        out.append(
+            {
+                "area": area,
+                "level": None
+                if level is None
+                else {k: level[k] for k in ("w", "h", "view_w", "view_h", "tile", "updated")},
+                "layers": [
+                    {
+                        "name": b["name"],
+                        "image": b["image"],
+                        "status": b["status"],
+                        "drawn": b["drawn"],
+                    }
+                    for b in found
+                ],
+                "missing": sum(1 for b in found if b["status"] == "missing"),
+                "who": [{"name": n, "count": c} for n, c in who.items()],
+                "markers": len((level or {}).get("markers") or []),
+            }
+        )
     return out

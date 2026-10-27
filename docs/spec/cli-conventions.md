@@ -179,16 +179,16 @@ the same shape across tools.
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    try:                                            # check
+    try:  # check
         _validate(args)
         background = parse_color(args.background)
-        output = _resolve_output(args)              # aim
+        output = _resolve_output(args)  # aim
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
-    except ValueError as exc:                       # UsageError is one
+    except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    try:                                            # run
+    try:  # run
         manifest = write_animation(...)
     except ValueError as exc:
         print(f"\rerror: {exc}", file=sys.stderr)
@@ -197,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\rerror: {exc}", file=sys.stderr)
         return 1
 
-    if not args.quiet:                              # report
+    if not args.quiet:  # report
         _summarize(manifest, output, dry_run=args.dry_run)
     return 0
 ```

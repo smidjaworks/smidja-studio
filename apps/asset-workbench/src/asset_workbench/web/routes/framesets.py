@@ -46,15 +46,23 @@ def overview(
             if held.get("external"):
                 sets.append({**held, "bytes": None, "used_by": []})
                 continue
-            sets.append({
-                **held,
-                "bytes": set_admin.disk_bytes(Path(p["path"]), project_root(p), held["name"]),
-                "used_by": used_by(snapshot, p["path"], held["name"]),
-            })
+            sets.append(
+                {
+                    **held,
+                    "bytes": set_admin.disk_bytes(Path(p["path"]), project_root(p), held["name"]),
+                    "used_by": used_by(snapshot, p["path"], held["name"]),
+                }
+            )
         out.append({"id": p["id"], "label": p["label"], "path": p["path"], "sets": sets})
     return {
         "projects": out,
-        "active": {"id": registry.active_id, "project": str(studio.folder), "set": studio.active_set} if studio else None,
+        "active": {
+            "id": registry.active_id,
+            "project": str(studio.folder),
+            "set": studio.active_set,
+        }
+        if studio
+        else None,
     }
 
 

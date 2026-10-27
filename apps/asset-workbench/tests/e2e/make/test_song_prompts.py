@@ -21,21 +21,34 @@ def _music(workbench, tmp_path):
     copy = tmp_path / "music3.json"
     shutil.copyfile(MUSIC, copy)
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:music3.json"}, method="PUT")
+    post_json(
+        workbench.base, "/generate/pipeline", {"pipeline": "project:music3.json"}, method="PUT"
+    )
 
 
 def test_a_music_pipeline_writes_songs_in_the_mode_chosen(workbench, page, tmp_path):
     _music(workbench, tmp_path)
-    reply = json.dumps({"variations": [
-        {"label": "Boss", "caption": "A driving boss theme, pure instrumental.",
-         "lyrics": "[intro]\n[inst]\n[outro]", "axes": []}]})
+    reply = json.dumps(
+        {
+            "variations": [
+                {
+                    "label": "Boss",
+                    "caption": "A driving boss theme, pure instrumental.",
+                    "lyrics": "[intro]\n[inst]\n[outro]",
+                    "axes": [],
+                }
+            ]
+        }
+    )
     asked = []
     workbench.fakes.llm = lambda: asked.append(Answers(reply)) or asked[-1]
     open_stage(page, workbench, "prompts")
 
     expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("music"))
     page.get_by_label("the song: what it is for, its mood, its voice").fill("a boss theme")
-    page.get_by_role("group", name="what the writer is given").get_by_role("button", name="instrumental").click()
+    page.get_by_role("group", name="what the writer is given").get_by_role(
+        "button", name="instrumental"
+    ).click()
     page.get_by_label("how many").fill("1")
     page.get_by_role("main").get_by_role("button", name="generate", exact=True).click()
 
@@ -48,8 +61,20 @@ def test_a_music_pipeline_writes_songs_in_the_mode_chosen(workbench, page, tmp_p
 
 def test_a_song_s_lyrics_are_edited_in_their_own_tab_and_kept_on_apply(workbench, page, tmp_path):
     _music(workbench, tmp_path)
-    post_json(workbench.base, "/prompts/edit", {"prompts": [
-        {"label": "V1", "prompt": "a slow temple ballad, female alto", "lyrics": BALLAD, "axes": []}]})
+    post_json(
+        workbench.base,
+        "/prompts/edit",
+        {
+            "prompts": [
+                {
+                    "label": "V1",
+                    "prompt": "a slow temple ballad, female alto",
+                    "lyrics": BALLAD,
+                    "axes": [],
+                }
+            ]
+        },
+    )
     open_stage(page, workbench, "prompts")
     row = page.locator(".prow").first
     expect(row.locator(".song-line")).to_contain_text("2 lines sung")

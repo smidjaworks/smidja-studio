@@ -11,7 +11,9 @@ from asset_workbench.services.prompt_library import MAX_PROMPT_LENGTH, PromptLib
 
 def open_library(home):
     catalog = CatalogDatabase(home / "catalog.sqlite3")
-    library = PerCall(catalog, lambda s: PromptLibrary(None if s is None else PromptRepository(s), home))
+    library = PerCall(
+        catalog, lambda s: PromptLibrary(None if s is None else PromptRepository(s), home)
+    )
     return library, catalog
 
 
@@ -23,7 +25,9 @@ def library(tmp_path):
 
 
 def test_a_saved_prompt_is_listed_with_its_label_and_project(library):
-    result = library.add([{"prompt": "a deer, pixel art", "label": "Variation 1"}], project="forest")
+    result = library.add(
+        [{"prompt": "a deer, pixel art", "label": "Variation 1"}], project="forest"
+    )
 
     assert result["already"] == 0 and len(result["added"]) == 1
     [entry] = library.entries()
@@ -73,7 +77,11 @@ def test_the_newest_prompt_comes_first(library):
 
 
 def test_blank_prompts_are_ignored_and_a_huge_one_is_refused(library):
-    assert library.add([{"prompt": "   "}, {}], project="forest") == {"added": [], "already": 0, "ids": [None, None]}
+    assert library.add([{"prompt": "   "}, {}], project="forest") == {
+        "added": [],
+        "already": 0,
+        "ids": [None, None],
+    }
 
     with pytest.raises(ValueError, match="at most"):
         library.add([{"prompt": "x" * (MAX_PROMPT_LENGTH + 1)}], project="forest")
@@ -81,7 +89,12 @@ def test_blank_prompts_are_ignored_and_a_huge_one_is_refused(library):
 
 
 def test_a_removed_prompt_is_gone_and_removing_an_unknown_id_changes_nothing(library):
-    [entry] = library.add([{"prompt": "a deer"}, ], project="forest")["added"]
+    [entry] = library.add(
+        [
+            {"prompt": "a deer"},
+        ],
+        project="forest",
+    )["added"]
 
     library.remove("nope")
     assert len(library.entries()) == 1
@@ -101,7 +114,9 @@ def test_prompts_saved_at_the_same_time_from_two_threads_all_land(library):
 
 
 def test_a_saved_prompt_keeps_its_tags_cleaned_like_an_images(library):
-    library.add([{"prompt": "a deer", "tags": ["Enemy", " enemy ", "Forest Folk"]}], project="forest")
+    library.add(
+        [{"prompt": "a deer", "tags": ["Enemy", " enemy ", "Forest Folk"]}], project="forest"
+    )
 
     assert library.entries()[0]["tags"] == ["enemy", "forest folk"]
 
@@ -181,12 +196,21 @@ def test_a_removed_style_is_gone_and_styles_do_not_mix_with_prompts(library):
 
 @pytest.fixture
 def stocked(library):
-    library.add([
-        {"prompt": "pixel art fox girl, side view, idle pose", "label": "Idle", "tags": ["idle", "fox"]},
-        {"prompt": "fox girl walk cycle, 8 frames", "tags": ["walk", "fox"]},
-        {"prompt": "chibi fox girl, big eyes", "tags": ["idle"]},
-    ], project="fox-girl")
-    library.add([{"prompt": "oak tree, 100% pixel_art tile", "tags": ["tile"]}], project="Forest Tiles")
+    library.add(
+        [
+            {
+                "prompt": "pixel art fox girl, side view, idle pose",
+                "label": "Idle",
+                "tags": ["idle", "fox"],
+            },
+            {"prompt": "fox girl walk cycle, 8 frames", "tags": ["walk", "fox"]},
+            {"prompt": "chibi fox girl, big eyes", "tags": ["idle"]},
+        ],
+        project="fox-girl",
+    )
+    library.add(
+        [{"prompt": "oak tree, 100% pixel_art tile", "tags": ["tile"]}], project="Forest Tiles"
+    )
     return library
 
 
@@ -197,7 +221,10 @@ def found(library, query, **kw):
 def test_words_must_all_appear_in_the_prompt_label_project_or_tags(stocked):
     assert len(found(stocked, "")) == 4
     assert found(stocked, "FOX walk") == ["fox girl walk cycle, 8 frames"]
-    assert found(stocked, "idle") == ["chibi fox girl, big eyes", "pixel art fox girl, side view, idle pose"]
+    assert found(stocked, "idle") == [
+        "chibi fox girl, big eyes",
+        "pixel art fox girl, side view, idle pose",
+    ]
     assert found(stocked, "forest") == ["oak tree, 100% pixel_art tile"]  # its project
     assert found(stocked, '"fox girl, big"') == ["chibi fox girl, big eyes"]
     assert found(stocked, "nothing like this") == []
@@ -210,7 +237,9 @@ def test_key_value_terms_narrow_by_tag_project_and_label(stocked):
     assert len(found(stocked, "project:FOX-GIRL")) == 3
     assert found(stocked, 'project:"forest tiles"') == ["oak tree, 100% pixel_art tile"]
     assert len(found(stocked, "-project:fox-girl")) == 1
-    assert len(found(stocked, 'project:fox-girl project:"forest tiles"')) == 4  # a project is one OR the other
+    assert (
+        len(found(stocked, 'project:fox-girl project:"forest tiles"')) == 4
+    )  # a project is one OR the other
     assert found(stocked, "label:idle") == ["pixel art fox girl, side view, idle pose"]
     assert found(stocked, "tag:fox -tag:walk -tag:idle") == []
 
@@ -255,7 +284,10 @@ def test_removing_a_prompt_takes_its_tags_with_it(stocked):
 
 def test_a_search_of_thousands_of_prompts_is_quick(library):
     library.add(
-        [{"prompt": f"fox girl number {n}, pose {n % 7}", "tags": [f"t{n % 20}"]} for n in range(5000)],
+        [
+            {"prompt": f"fox girl number {n}, pose {n % 7}", "tags": [f"t{n % 20}"]}
+            for n in range(5000)
+        ],
         project="big",
     )
 
@@ -276,7 +308,8 @@ def test_a_search_can_be_kept_under_a_name_and_naming_it_again_replaces_it(libra
 
     assert first["replaced"] is False and again["replaced"] is True
     assert [(s["name"], s["query"]) for s in library.searches()] == [
-        ("idle FOXES", "tag:idle project:fox-girl"), ("Walks", "tag:walk"),
+        ("idle FOXES", "tag:idle project:fox-girl"),
+        ("Walks", "tag:walk"),
     ]  # in the order first saved
     assert again["search"]["id"] == first["search"]["id"]
 
@@ -309,30 +342,45 @@ def test_a_removed_search_is_gone(library):
 def family(library):
     """A deer with two variations, one of which has a variation of its own, and a loner."""
     [deer] = library.add([{"prompt": "a deer"}], project="forest")["added"]
-    young = library.add([{"prompt": "a young deer", "parent_id": deer["id"]}], project="forest")["added"][0]
+    young = library.add([{"prompt": "a young deer", "parent_id": deer["id"]}], project="forest")[
+        "added"
+    ][0]
     library.add([{"prompt": "a deer at night", "parent_id": deer["id"]}], project="forest")
     library.add([{"prompt": "a fawn in the snow", "parent_id": young["id"]}], project="forest")
     library.add([{"prompt": "an oak tree"}], project="forest")
     return library, deer, young
 
 
-def test_a_prompt_saved_with_a_parent_is_filed_under_it_and_the_parent_counts_its_variations(family):
+def test_a_prompt_saved_with_a_parent_is_filed_under_it_and_the_parent_counts_its_variations(
+    family,
+):
     library, deer, young = family
 
     by_text = {e["prompt"]: e for e in library.entries()}
 
     assert by_text["a deer"]["parent_id"] is None and by_text["a deer"]["variations"] == 2
-    assert by_text["a young deer"]["parent_id"] == deer["id"] and by_text["a young deer"]["variations"] == 1
+    assert (
+        by_text["a young deer"]["parent_id"] == deer["id"]
+        and by_text["a young deer"]["variations"] == 1
+    )
     assert by_text["an oak tree"]["variations"] == 0
 
 
 def test_the_roots_and_one_prompts_variations_can_be_listed_apart(family):
     library, deer, _ = family
 
-    assert [e["prompt"] for e in library.search("", roots=True)["entries"]] == ["an oak tree", "a deer"]
+    assert [e["prompt"] for e in library.search("", roots=True)["entries"]] == [
+        "an oak tree",
+        "a deer",
+    ]
     kids = library.search("", parent=deer["id"])
-    assert kids["total"] == 2 and {e["prompt"] for e in kids["entries"]} == {"a young deer", "a deer at night"}
-    assert [e["prompt"] for e in library.search("night", parent=deer["id"])["entries"]] == ["a deer at night"]
+    assert kids["total"] == 2 and {e["prompt"] for e in kids["entries"]} == {
+        "a young deer",
+        "a deer at night",
+    }
+    assert [e["prompt"] for e in library.search("night", parent=deer["id"])["entries"]] == [
+        "a deer at night"
+    ]
 
 
 def test_the_flag_terms_find_roots_variations_and_prompts_with_variations(family):
@@ -340,14 +388,21 @@ def test_the_flag_terms_find_roots_variations_and_prompts_with_variations(family
 
     assert {e["prompt"] for e in library.search("is:root")["entries"]} == {"a deer", "an oak tree"}
     assert len(library.search("is:variation")["entries"]) == 3
-    assert {e["prompt"] for e in library.search("has:variations")["entries"]} == {"a deer", "a young deer"}
-    assert [e["prompt"] for e in library.search("has:variations is:variation")["entries"]] == ["a young deer"]
+    assert {e["prompt"] for e in library.search("has:variations")["entries"]} == {
+        "a deer",
+        "a young deer",
+    }
+    assert [e["prompt"] for e in library.search("has:variations is:variation")["entries"]] == [
+        "a young deer"
+    ]
 
 
 def test_ids_say_which_saved_prompt_each_item_is_new_or_already_there(library):
     first = library.add([{"prompt": "a deer"}], project="forest")
 
-    again = library.add([{"prompt": "  "}, {"prompt": "A DEER"}, {"prompt": "a fox"}], project="forest")
+    again = library.add(
+        [{"prompt": "  "}, {"prompt": "A DEER"}, {"prompt": "a fox"}], project="forest"
+    )
 
     assert again["ids"][0] is None and again["ids"][1] == first["added"][0]["id"]
     assert again["ids"][2] == again["added"][0]["id"]
@@ -367,8 +422,12 @@ def test_a_prompt_already_saved_takes_a_parent_only_if_it_had_none(family):
 def test_a_parent_that_does_not_exist_or_would_make_a_loop_is_saved_without_it(family):
     library, deer, young = family
 
-    ghost = library.add([{"prompt": "a ghost deer", "parent_id": "nope0000"}], project="forest")["added"][0]
-    library.add([{"prompt": "a deer", "parent_id": young["id"]}], project="forest")  # deer is young's parent
+    ghost = library.add([{"prompt": "a ghost deer", "parent_id": "nope0000"}], project="forest")[
+        "added"
+    ][0]
+    library.add(
+        [{"prompt": "a deer", "parent_id": young["id"]}], project="forest"
+    )  # deer is young's parent
 
     assert ghost["parent_id"] is None
     assert [e for e in library.entries() if e["id"] == deer["id"]][0]["parent_id"] is None
@@ -405,7 +464,10 @@ def test_removing_a_prompt_leaves_its_variations_as_roots(family):
 
     entries = {e["prompt"]: e for e in library.entries()}
     assert "a deer" not in entries
-    assert entries["a young deer"]["parent_id"] is None and entries["a deer at night"]["parent_id"] is None
+    assert (
+        entries["a young deer"]["parent_id"] is None
+        and entries["a deer at night"]["parent_id"] is None
+    )
     assert entries["a fawn in the snow"]["parent_id"] == young["id"]
 
 
@@ -451,11 +513,15 @@ def test_an_edit_that_is_empty_too_long_or_another_saved_prompt_is_refused(libra
     assert library.entries()[-1]["prompt"] == "a deer"
 
 
-def test_an_edited_prompt_is_still_found_by_its_new_text_and_a_new_save_of_the_old_text_is_new(edited):
+def test_an_edited_prompt_is_still_found_by_its_new_text_and_a_new_save_of_the_old_text_is_new(
+    edited,
+):
     library, deer = edited
 
     assert [e["id"] for e in library.search("dawn")["entries"]] == [deer["id"]]
-    assert library.search('"a deer"')["total"] == 0  # the old text is gone (the label "deer" is not it)
+    assert (
+        library.search('"a deer"')["total"] == 0
+    )  # the old text is gone (the label "deer" is not it)
     assert library.add([{"prompt": "a deer"}], project="forest")["already"] == 0
 
 
@@ -501,11 +567,31 @@ def test_a_search_names_the_newest_image_kept_with_each_prompt_for_its_thumbnail
     try:
         lib.add([{"prompt": "a deer, pixel art"}, {"prompt": "a fox"}], project="forest")
         with catalog.writing() as session:
-            LibraryRepository(session).add([
-                {"id": "old", "file": "a.png", "kind": "still", "prompt": "a deer, pixel art", "created": "2026-10-01T10:00:00"},
-                {"id": "new", "file": "b.png", "kind": "still", "prompt": "A Deer, pixel art", "created": "2026-10-02T10:00:00"},
-                {"id": "other", "file": "c.png", "kind": "still", "prompt": "a wolf", "created": "2026-10-03T10:00:00"},
-            ])
+            LibraryRepository(session).add(
+                [
+                    {
+                        "id": "old",
+                        "file": "a.png",
+                        "kind": "still",
+                        "prompt": "a deer, pixel art",
+                        "created": "2026-10-01T10:00:00",
+                    },
+                    {
+                        "id": "new",
+                        "file": "b.png",
+                        "kind": "still",
+                        "prompt": "A Deer, pixel art",
+                        "created": "2026-10-02T10:00:00",
+                    },
+                    {
+                        "id": "other",
+                        "file": "c.png",
+                        "kind": "still",
+                        "prompt": "a wolf",
+                        "created": "2026-10-03T10:00:00",
+                    },
+                ]
+            )
 
         found = {e["prompt"]: e["render"] for e in lib.search()["entries"]}
 

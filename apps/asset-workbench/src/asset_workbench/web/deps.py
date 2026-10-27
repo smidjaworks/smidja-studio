@@ -66,30 +66,40 @@ def get_catalog_db(request: Request) -> CatalogDatabase:
 # request, made on that answer, then finds what was written.
 
 
-def get_read_session(db: CatalogDatabase = Depends(get_catalog_db, scope="function")) -> Iterator[Session | None]:
+def get_read_session(
+    db: CatalogDatabase = Depends(get_catalog_db, scope="function"),
+) -> Iterator[Session | None]:
     """A session to read the catalog with; ``None`` while there is no file yet."""
     with db.reading() as session:
         yield session
 
 
-def get_write_session(db: CatalogDatabase = Depends(get_catalog_db, scope="function")) -> Iterator[Session]:
+def get_write_session(
+    db: CatalogDatabase = Depends(get_catalog_db, scope="function"),
+) -> Iterator[Session]:
     """A session whose work is one transaction: committed if the route returns, undone if it raises."""
     with db.writing() as session:
         yield session
 
 
-def get_catalog(session: Session | None = Depends(get_read_session, scope="function")) -> CatalogService:
+def get_catalog(
+    session: Session | None = Depends(get_read_session, scope="function"),
+) -> CatalogService:
     return CatalogService(None if session is None else CatalogRepository(session))
 
 
-def get_catalog_writer(session: Session = Depends(get_write_session, scope="function")) -> CatalogService:
+def get_catalog_writer(
+    session: Session = Depends(get_write_session, scope="function"),
+) -> CatalogService:
     return CatalogService(CatalogRepository(session))
 
 
 def get_prompt_library(
     request: Request, session: Session | None = Depends(get_read_session, scope="function")
 ) -> PromptLibrary:
-    return PromptLibrary(None if session is None else PromptRepository(session), request.app.state.home)
+    return PromptLibrary(
+        None if session is None else PromptRepository(session), request.app.state.home
+    )
 
 
 def get_prompt_library_writer(

@@ -136,8 +136,7 @@ def sample_checker(image: Image.Image, *, border: int = 2) -> tuple[RGB, RGB]:
     rest = opaque[np.abs(opaque - first).sum(axis=1) > FLAT_TOLERANCE]
     if rest.shape[0] < CHECKER_SHARE * opaque.shape[0]:
         raise ValueError(
-            "the border is one colour, not a checkerboard; "
-            "use the pixel or smooth method instead"
+            "the border is one colour, not a checkerboard; use the pixel or smooth method instead"
         )
     return _rounded(first), _rounded(_main_colour(rest))
 

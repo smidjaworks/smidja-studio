@@ -30,8 +30,14 @@ def _target(registry: Registry, snapshot: dict, p: dict) -> prune.Target:
     studio = registry.studio_at(p["path"])
     sets = sets_of(p)
     return prune.Target(
-        folder=Path(p["path"]), output_root=project_root(p), sets=sets,
-        used={s["name"]: used_by(snapshot, p["path"], s["name"]) for s in sets if not s.get("external")},
+        folder=Path(p["path"]),
+        output_root=project_root(p),
+        sets=sets,
+        used={
+            s["name"]: used_by(snapshot, p["path"], s["name"])
+            for s in sets
+            if not s.get("external")
+        },
         active=studio.active_set if studio is not None else None,
     )
 
@@ -57,17 +63,41 @@ def overview(
         sets = []
         for held in target.sets:
             if held.get("external"):
-                sets.append({"name": held["name"], "count": held["count"], "external": True,
-                             "kinds": None, "bytes": None, "prunable": []})
+                sets.append(
+                    {
+                        "name": held["name"],
+                        "count": held["count"],
+                        "external": True,
+                        "kinds": None,
+                        "bytes": None,
+                        "prunable": [],
+                    }
+                )
                 continue
             kinds = set_admin.breakdown(target.folder, target.output_root, held["name"])
-            sets.append({"name": held["name"], "count": held["count"], "from": held.get("from"), "external": False,
-                         "kinds": kinds, "bytes": set_admin.disk_bytes(target.folder, target.output_root, held["name"]),
-                         "prunable": prunable.get(held["name"], [])})
+            sets.append(
+                {
+                    "name": held["name"],
+                    "count": held["count"],
+                    "from": held.get("from"),
+                    "external": False,
+                    "kinds": kinds,
+                    "bytes": set_admin.disk_bytes(target.folder, target.output_root, held["name"]),
+                    "prunable": prunable.get(held["name"], []),
+                }
+            )
         # Caches the stages keep are not a set's own bytes, so they are counted as the project's.
         loose = sum(c.bytes for r in prune.RULES for c in r.scan(target) if c.set is None)
-        out.append({"id": p["id"], "label": p["label"], "path": p["path"], "sets": sets,
-                    "other": loose, "bytes": sum(s["bytes"] or 0 for s in sets) + loose})
+        out.append(
+            {
+                "id": p["id"],
+                "label": p["label"],
+                "path": p["path"],
+                "sets": sets,
+                "other": loose,
+                "bytes": sum(s["bytes"] or 0 for s in sets) + loose,
+            }
+        )
     return {"projects": out, "rules": [_rule(r) for r in prune.RULES]}
 
 
@@ -87,12 +117,28 @@ def prune_plan(
     items: dict[str, list[dict]] = defaultdict(list)
     for p in _shown(registry, project):
         for rule_id, found in prune.scan(_target(registry, snapshot, p)).items():
-            items[rule_id] += [{"project": p["path"], "project_label": p["label"], "key": c.key, "set": c.set,
-                                "bytes": c.bytes} for c in found]
-    return {"rules": [
-        {**_rule(r), "count": len(items[r.id]), "bytes": sum(i["bytes"] for i in items[r.id]), "items": items[r.id]}
-        for r in prune.RULES if items[r.id]
-    ]}
+            items[rule_id] += [
+                {
+                    "project": p["path"],
+                    "project_label": p["label"],
+                    "key": c.key,
+                    "set": c.set,
+                    "bytes": c.bytes,
+                }
+                for c in found
+            ]
+    return {
+        "rules": [
+            {
+                **_rule(r),
+                "count": len(items[r.id]),
+                "bytes": sum(i["bytes"] for i in items[r.id]),
+                "items": items[r.id],
+            }
+            for r in prune.RULES
+            if items[r.id]
+        ]
+    }
 
 
 class PruneItem(BaseModel):
@@ -123,7 +169,9 @@ def prune_items(
         target = _target(registry, snapshot, p)
         done: list[dict] = []
         for rule_id, keys in rules.items():
-            done += prune.prune(target, rule_id, keys, lambda name, p=p: remove_in(registry, p, name))
+            done += prune.prune(
+                target, rule_id, keys, lambda name, p=p: remove_in(registry, p, name)
+            )
         if not done:
             continue
         studio = registry.studio_at(p["path"])

@@ -56,8 +56,15 @@ GROUPS_SYSTEM = (
 UNPLACED = "not placed by the model"
 
 
-def describe_each(describe, client, graph: dict, pictures: list, job, noun: str = "frame",
-                  cache: dict | None = None) -> list[list[dict]] | None:
+def describe_each(
+    describe,
+    client,
+    graph: dict,
+    pictures: list,
+    job,
+    noun: str = "frame",
+    cache: dict | None = None,
+) -> list[list[dict]] | None:
     """Describe each picture with the describe pipeline, for ``compare`` or ``group_looks``.
 
     ``pictures`` is ``[(key, load)]``: ``load()`` gives ``(bytes, suffix)``, and a ``key``
@@ -77,8 +84,14 @@ def describe_each(describe, client, graph: dict, pictures: list, job, noun: str 
         job.phase(f"describing {noun} {done + 1} of {total}")
         data, suffix = load()
         result = describe.describe(
-            client, graph, data, f"asset-workbench-likeness{suffix or '.png'}", LIKENESS_QUESTION,
-            shape="labelled", detail="normal", temperature=0.2,
+            client,
+            graph,
+            data,
+            f"asset-workbench-likeness{suffix or '.png'}",
+            LIKENESS_QUESTION,
+            shape="labelled",
+            detail="normal",
+            temperature=0.2,
         )
         items = [{"label": i["label"], "text": i["text"]} for i in result["items"]]
         if cache is not None and key is not None:
@@ -90,17 +103,36 @@ def describe_each(describe, client, graph: dict, pictures: list, job, noun: str 
 
 def _check_described(frames: list[list[dict]], minimum: int = MIN_FRAMES) -> None:
     if not isinstance(frames, list) or not minimum <= len(frames) <= MAX_FRAMES:
-        raise Invalid("likeness.count", "check between {low} and {high} pictures at a time", low=minimum, high=MAX_FRAMES)
+        raise Invalid(
+            "likeness.count",
+            "check between {low} and {high} pictures at a time",
+            low=minimum,
+            high=MAX_FRAMES,
+        )
     for items in frames:
         if not isinstance(items, list) or len(items) > MAX_LINES:
-            raise Invalid("likeness.lines_too_many", "each picture's description must be a list of at most {max} lines", max=MAX_LINES)
+            raise Invalid(
+                "likeness.lines_too_many",
+                "each picture's description must be a list of at most {max} lines",
+                max=MAX_LINES,
+            )
         for line in items:
-            if not (isinstance(line, dict) and isinstance(line.get("label"), str) and isinstance(line.get("text"), str)):
-                raise Invalid("likeness.line_malformed", "every line of a description needs a label and a text")
+            if not (
+                isinstance(line, dict)
+                and isinstance(line.get("label"), str)
+                and isinstance(line.get("text"), str)
+            ):
+                raise Invalid(
+                    "likeness.line_malformed",
+                    "every line of a description needs a label and a text",
+                )
             if len(line["text"]) > MAX_LINE_TEXT:
                 raise Invalid("likeness.line_too_long", "a line of a description is too long")
     if not any(frames):
-        raise Invalid("likeness.nothing_described", "the pictures were described with nothing to compare; describe them again")
+        raise Invalid(
+            "likeness.nothing_described",
+            "the pictures were described with nothing to compare; describe them again",
+        )
 
 
 def _number(value, count: int) -> int | None:
@@ -130,7 +162,10 @@ def compare(completer, frames: list[list[dict]]) -> dict:
     reply = completer.complete(build_messages(frames))
     loaded = _object(reply)
     if not loaded or not isinstance(loaded.get("odd"), list):
-        raise Invalid("writer.bad_format", "the writer's model did not answer in the requested format; try again")
+        raise Invalid(
+            "writer.bad_format",
+            "the writer's model did not answer in the requested format; try again",
+        )
     odd: list[dict] = []
     for entry in loaded["odd"]:
         if not isinstance(entry, dict):
@@ -142,8 +177,11 @@ def compare(completer, frames: list[list[dict]]) -> dict:
         odd.append({"frame": at, "reason": reason})
     # Most of the frames must be the "rest" the odd ones are measured against.
     if len(odd) * 2 > len(frames):
-        raise Invalid("likeness.mostly_odd", "the model found most frames odd, so there is no common look to compare with; "
-                                             "check fewer, more alike frames")
+        raise Invalid(
+            "likeness.mostly_odd",
+            "the model found most frames odd, so there is no common look to compare with; "
+            "check fewer, more alike frames",
+        )
     agree = " ".join(str(loaded.get("agree") or "").split())[:MAX_REASON]
     return {"odd": sorted(odd, key=lambda o: o["frame"]), "agree": agree}
 
@@ -153,7 +191,10 @@ def build_group_messages(pictures: list[list[dict]]) -> list[dict[str, str]]:
     for at, items in enumerate(pictures, start=1):
         lines = "\n".join(f"{i['label']}: {i['text']}" for i in items) or "(nothing)"
         blocks.append(f"picture {at}:\n{lines}")
-    return [{"role": "system", "content": GROUPS_SYSTEM}, {"role": "user", "content": "\n\n".join(blocks)}]
+    return [
+        {"role": "system", "content": GROUPS_SYSTEM},
+        {"role": "user", "content": "\n\n".join(blocks)},
+    ]
 
 
 def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
@@ -167,7 +208,10 @@ def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
     _check_described(pictures)
     loaded = _object(completer.complete(build_group_messages(pictures)))
     if not loaded or not isinstance(loaded.get("groups"), list):
-        raise Invalid("writer.bad_format", "the writer's model did not answer in the requested format; try again")
+        raise Invalid(
+            "writer.bad_format",
+            "the writer's model did not answer in the requested format; try again",
+        )
     placed: set[int] = set()
     groups: list[dict] = []
     for entry in loaded["groups"]:
@@ -183,7 +227,9 @@ def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
             summary = " ".join(str(entry.get("summary") or "").split())[:MAX_REASON]
             groups.append({"pictures": sorted(members), "summary": summary})
     if not groups:
-        raise Invalid("looks.writer_grouped_none", "the writer's model put no picture in any group; try again")
+        raise Invalid(
+            "looks.writer_grouped_none", "the writer's model put no picture in any group; try again"
+        )
     groups.sort(key=lambda g: (-len(g["pictures"]), g["pictures"][0]))
     left = [at for at in range(len(pictures)) if at not in placed]
     if left:
@@ -198,7 +244,7 @@ ADD_SYSTEM = (
     "new picture. Poses, expressions and small movements do not make a different character; what does "
     "is face, hair, outfit, accessories, colour palette, proportions and drawing style.\n"
     "Put each new picture under the look it shows. Pictures that show a character none of the looks "
-    "show go together in a group with \"look\": null and a short summary of what they share. "
+    'show go together in a group with "look": null and a short summary of what they share. '
     "Answer with one JSON object and nothing else: "
     '{"groups": [{"look": <the look number, or null for a new character>, "pictures": [<the new picture '
     'numbers>], "summary": "<for a new character: what its pictures share, in a few words>"}]}'
@@ -209,7 +255,9 @@ def build_add_messages(known: list[dict], pictures: list[list[dict]]) -> list[di
     looks = []
     for at, look in enumerate(known, start=1):
         lines = "\n".join(f"{i['label']}: {i['text']}" for i in look.get("sample") or [])
-        looks.append(f"look {at}: {look['summary'] or '(no summary)'}" + (f"\n{lines}" if lines else ""))
+        looks.append(
+            f"look {at}: {look['summary'] or '(no summary)'}" + (f"\n{lines}" if lines else "")
+        )
     blocks = []
     for at, items in enumerate(pictures, start=1):
         lines = "\n".join(f"{i['label']}: {i['text']}" for i in items) or "(nothing)"
@@ -232,7 +280,10 @@ def add_to_looks(completer, known: list[dict], pictures: list[list[dict]]) -> di
         raise Invalid("looks.none_yet", "there are no looks to add to; group the renders first")
     loaded = _object(completer.complete(build_add_messages(known, pictures)))
     if not loaded or not isinstance(loaded.get("groups"), list):
-        raise Invalid("writer.bad_format", "the writer's model did not answer in the requested format; try again")
+        raise Invalid(
+            "writer.bad_format",
+            "the writer's model did not answer in the requested format; try again",
+        )
     placed: set[int] = set()
     into: dict[int, list[int]] = {}
     new: list[dict] = []
@@ -258,7 +309,9 @@ def add_to_looks(completer, known: list[dict], pictures: list[list[dict]]) -> di
             summary = " ".join(str(entry.get("summary") or "").split())[:MAX_REASON]
             new.append({"pictures": sorted(members), "summary": summary})
     if not placed:
-        raise Invalid("looks.writer_placed_none", "the writer's model put no picture in any look; try again")
+        raise Invalid(
+            "looks.writer_placed_none", "the writer's model put no picture in any look; try again"
+        )
     new.sort(key=lambda g: (-len(g["pictures"]), g["pictures"][0]))
     return {
         "into": {look: sorted(members) for look, members in sorted(into.items())},

@@ -123,9 +123,7 @@ def _add_timing_arguments(parser: argparse.ArgumentParser) -> None:
         type=float,
         help=f"frames per second (default: {DEFAULT_FPS:g})",
     )
-    rate.add_argument(
-        "-d", "--duration", type=int, help="milliseconds per frame, every frame"
-    )
+    rate.add_argument("-d", "--duration", type=int, help="milliseconds per frame, every frame")
     rate.add_argument(
         "--durations",
         help="milliseconds per frame, spelled out: 100x3,500,100x2",
@@ -152,9 +150,7 @@ def _add_timing_arguments(parser: argparse.ArgumentParser) -> None:
         default=0,
         help="times to repeat, 0 for forever (default: 0)",
     )
-    parser.add_argument(
-        "--reverse", action="store_true", help="play the frames backwards"
-    )
+    parser.add_argument("--reverse", action="store_true", help="play the frames backwards")
     parser.add_argument(
         "--boomerang",
         action="store_true",
@@ -221,12 +217,8 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="report the animation it would produce without writing anything",
     )
-    parser.add_argument(
-        "--force", action="store_true", help="overwrite an existing animation"
-    )
-    parser.add_argument(
-        "-q", "--quiet", action="store_true", help="suppress progress output"
-    )
+    parser.add_argument("--force", action="store_true", help="overwrite an existing animation")
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
 
 
 _SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
@@ -340,12 +332,22 @@ def main(argv: list[str] | None = None) -> int:
 
 def _validate(args: argparse.Namespace) -> None:
     if is_sheet(args.input):
-        timed = args.fps is not None or args.duration is not None or args.durations or args.holds or args.repeats
+        timed = (
+            args.fps is not None
+            or args.duration is not None
+            or args.durations
+            or args.holds
+            or args.repeats
+        )
         if args.animation is not None and timed:
-            raise UsageError("--animation is timed by the sheet; drop --fps, --duration, --durations, --hold and --repeat")
+            raise UsageError(
+                "--animation is timed by the sheet; drop --fps, --duration, --durations, --hold and --repeat"
+            )
     else:
         if args.animation is not None:
-            raise UsageError("--animation names one of a sheet's animations; give the sheet, not a folder")
+            raise UsageError(
+                "--animation names one of a sheet's animations; give the sheet, not a folder"
+            )
         _require_directory(args.input, "folder or sheet")
     if args.loop < 0:
         raise UsageError("--loop must be >= 0")

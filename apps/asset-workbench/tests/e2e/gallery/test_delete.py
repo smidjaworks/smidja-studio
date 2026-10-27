@@ -86,7 +86,9 @@ def test_the_tile_menu_and_selection_bar_remove_too(workbench, page):
 def test_delete_in_the_viewer_moves_it_on_to_the_next_render(workbench, page):
     _gallery(workbench, page)
     first, second = _ids(workbench)[:2]
-    page.locator(".gallery-tile").nth(0).get_by_role("button", name="enlarge and show details").click()
+    page.locator(".gallery-tile").nth(0).get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
     viewer = page.get_by_role("dialog", name="image details")
     expect(viewer).to_be_visible()
     # The viewer's keys are laid down after the frame that first draws it.
@@ -104,7 +106,9 @@ def test_delete_in_the_viewer_moves_it_on_to_the_next_render(workbench, page):
 def test_the_viewer_foot_keeps_full_file_and_remove_in_its_more_menu(workbench, page):
     _gallery(workbench, page)
     ids = _ids(workbench)
-    page.locator(".gallery-tile").nth(0).get_by_role("button", name="enlarge and show details").click()
+    page.locator(".gallery-tile").nth(0).get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
     foot = page.get_by_role("dialog", name="image details").locator(".lbx-head")
     expect(foot).to_be_visible()
 
@@ -115,7 +119,9 @@ def test_the_viewer_foot_keeps_full_file_and_remove_in_its_more_menu(workbench, 
     expect(page.get_by_role("alertdialog", name="remove this render?")).to_be_visible()
     assert _ids(workbench) == ids  # asked first, nothing gone yet
     # no button in the foot is taller than one line
-    heights = foot.locator("button").evaluate_all("els => els.map(e => e.getBoundingClientRect().height)")
+    heights = foot.locator("button").evaluate_all(
+        "els => els.map(e => e.getBoundingClientRect().height)"
+    )
     assert max(heights) < 40
 
 
@@ -129,7 +135,9 @@ def test_delete_in_the_library_removes_the_focused_item_after_asking(workbench, 
 
     tiles.nth(0).locator(".cap").first.click()  # opens its drawer: the focused item
     page.keyboard.press("Delete")
-    page.get_by_role("alertdialog", name=re.compile(r"from the library\?$")).get_by_role("button", name="remove").click()
+    page.get_by_role("alertdialog", name=re.compile(r"from the library\?$")).get_by_role(
+        "button", name="remove"
+    ).click()
 
     expect(tiles).to_have_count(2)
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2

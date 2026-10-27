@@ -23,17 +23,32 @@ def chain(workbench, tmp_path):
     still = made["images"][0]["id"]
     graph = json.loads(json.dumps(WORKFLOW))
     del graph["9"]
-    graph["12"] = {"class_type": "VHS_VideoCombine", "inputs": {"images": ["8", 0], "frame_rate": 16}}
-    graph["10"] = {"class_type": "LoadImage", "inputs": {"image": "start.png"}, "_meta": {"title": "start frame"}}
+    graph["12"] = {
+        "class_type": "VHS_VideoCombine",
+        "inputs": {"images": ["8", 0], "frame_rate": 16},
+    }
+    graph["10"] = {
+        "class_type": "LoadImage",
+        "inputs": {"image": "start.png"},
+        "_meta": {"title": "start frame"},
+    }
     (tmp_path / "wan-i2v.json").write_text(json.dumps(graph), encoding="utf-8")
-    _, imported = post_json(base, "/generate/import", {"path": str(tmp_path / "wan-i2v.json"), "scope": "project"})
+    _, imported = post_json(
+        base, "/generate/import", {"path": str(tmp_path / "wan-i2v.json"), "scope": "project"}
+    )
     workbench.fakes.comfy = MediaComfyClient
-    _, rendered = post_json(base, "/generate/queue", {"workflow": imported["imported"]["ref"], "sources": {"10": still}})
+    _, rendered = post_json(
+        base, "/generate/queue", {"workflow": imported["imported"]["ref"], "sources": {"10": still}}
+    )
     workbench.fakes.comfy = FakeComfyClient
     clip = rendered["images"][-1]["id"]
     post_json(base, "/gallery/keep-all", {"ids": [still]})
     post_json(base, "/gallery/save", {})
-    post_json(base, "/build/frames/import", {"source": "video", "render_id": clip, "name": "fox-turn", "max_frames": 2})
+    post_json(
+        base,
+        "/build/frames/import",
+        {"source": "video", "render_id": clip, "name": "fox-turn", "max_frames": 2},
+    )
     assert post_json(base, "/build/pack/save", {"mode": "grid", "columns": 2})[0] == 200
     return {"base": base, "still": still, "clip": clip}
 
@@ -68,12 +83,16 @@ def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_s
     expect(drawer.locator(".hist-prompt")).to_have_text(re.compile("a sprite variation"))
 
     drawer.locator(".hist-card-main").first.click()  # the frame set: build opens on it
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "fox-turn")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "fox-turn"
+    )
 
 
 def test_a_kept_still_in_the_library_leads_to_its_render_in_the_gallery(chain, page):
     page.goto(f"{chain['base']}/#/library?kind=still")
-    page.locator(".gallery-grid .gallery-tile").first.get_by_role("button", name="enlarge and show details").click()
+    page.locator(".gallery-grid .gallery-tile").first.get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
     viewer = page.get_by_role("dialog", name="image details")
     expect(viewer.locator(".lbx-params")).to_contain_text("flux.json")  # the settings came with it
     viewer.get_by_role("tab", name="history").click()
