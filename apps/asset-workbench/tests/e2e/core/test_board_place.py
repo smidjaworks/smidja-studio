@@ -218,7 +218,12 @@ def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, pa
     ).click()
     expect(page.locator(".bd-swatch .bd-colour")).to_have_count(1)
     page.get_by_role("button", name="add a colour").click()
+    page.get_by_role("menuitem", name="a new colour…").click()
     expect(page.locator(".bd-swatch .bd-colour")).to_have_count(2)
+    # The new colour is changed in the swatch's sheet, which it opens.
+    expect(page.get_by_role("dialog", name="the swatch's colours")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog", name="the swatch's colours")).to_have_count(0)
     board = _saved(
         workbench.base, lambda b: b["items"] and len(b["items"][0].get("colours", [])) == 2
     )
@@ -360,6 +365,102 @@ def test_a_pages_lists_go_on_and_its_colours_undo(workbench, page):
     text.press("Control+End")
     text.press("Control+z")
     expect(text).to_have_value(before)
+
+
+def _swatch_board(base, names=None):
+    swatch = {
+        "id": "sw",
+        "kind": "swatch",
+        "x": 120,
+        "y": 520,
+        "w": 120,
+        "h": 46,
+        "colours": ["#c84b2c", "#f0bb5a", "#2e5c46"],
+    }
+    if names:
+        swatch["names"] = names
+    put_json(base, "/board/board.json", {"items": [swatch], "edges": []})
+
+
+def test_a_swatch_is_changed_in_its_sheet(workbench, page):
+    # Board palette canvas 2026-10-27, C as a sheet + D3: a double-click opens the swatch's colours
+    # over the board's foot, a row per colour; names go with their colours; + adds shades; the
+    # sheet is one undo.
+    _swatch_board(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    page.locator('[data-id="sw"]').dblclick()
+    sheet = page.get_by_role("dialog", name="the swatch's colours")
+    expect(sheet).to_be_visible()
+    rows = sheet.locator(".bd-sw-row")
+    expect(rows).to_have_count(3)
+    # It was low on the board; the board moved it up above the sheet.
+    page.wait_for_timeout(300)
+    swatch_box = page.locator('[data-id="sw"]').bounding_box()
+    assert swatch_box["y"] + swatch_box["height"] < sheet.bounding_box()["y"]
+
+    sheet.get_by_label("colour 1's name").fill("coat")
+    sheet.get_by_label("colour 3's hex").fill("#3d2b3f")
+    sheet.get_by_role("button", name="take colour 2 off").click()
+    expect(rows).to_have_count(2)
+    sheet.get_by_role("button", name="move colour 2").focus()
+    page.keyboard.press("Alt+ArrowUp")
+    expect(sheet.get_by_label("colour 2's name")).to_have_value("coat")
+    expect(sheet.get_by_role("button", name="move colour 1")).to_be_focused()
+    sheet.get_by_role("button", name="add a colour").click()
+    page.get_by_role("menuitem", name="shades of colour 1").click()
+    expect(rows).to_have_count(4)
+    _shot(page, "swatch-sheet")
+    board = _saved(workbench.base, lambda b: len(b["items"][0]["colours"]) == 4)
+    swatch = board["items"][0]
+    # A darker and a lighter of the chosen (the moved one) stand either side of it.
+    assert swatch["colours"][1] == "#3d2b3f" and swatch["colours"][3] == "#c84b2c"
+    assert swatch["names"] == ["", "", "", "coat"]
+    assert len(set(swatch["colours"])) == 4
+
+    # A new colour opens its picker, whole on the screen; Escape closes the picker, then the sheet.
+    sheet.get_by_role("button", name="add a colour").click()
+    page.get_by_role("menuitem", name="a new colour…").click()
+    picker = page.get_by_role("dialog", name="colour 5")
+    expect(picker).to_be_visible()
+    box = picker.bounding_box()
+    assert box["y"] >= 0 and box["y"] + box["height"] <= page.viewport_size["height"]
+    page.keyboard.press("Escape")
+    expect(picker).to_have_count(0)
+    expect(sheet).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+    expect(page.locator(".bd-swatch .bd-colour")).to_have_count(5)
+    page.keyboard.press("Control+z")
+    expect(page.locator(".bd-swatch .bd-colour")).to_have_count(3)
+
+
+def test_a_hash_in_a_page_puts_in_one_of_the_boards_colours(workbench, page):
+    # Board palette canvas 2026-10-27, P2: # after a space lists the board's colours at the caret,
+    # narrowed by a hex or a name; Enter puts it in as `#hex`; Escape closes the list, not the page.
+    _swatch_board(workbench.base, names=["coat", "lantern", ""])
+    page.goto(workbench.base + "/#/board")
+    page.get_by_role("toolbar", name="add to the board").get_by_role(
+        "button", name="page", exact=True
+    ).click()
+    text = page.get_by_label("the page, in markdown")
+    expect(text).to_be_focused()
+    text.press_sequentially("roofs #")
+    colours = page.get_by_role("listbox", name="the board's colours")
+    expect(colours.get_by_role("option")).to_have_count(3)
+    text.press_sequentially("la")
+    expect(colours.get_by_role("option")).to_have_text(["lantern#f0bb5a"])
+    _shot(page, "page-hash")
+    text.press("Enter")
+    expect(text).to_have_value("roofs `#f0bb5a`")
+    expect(colours).to_have_count(0)
+
+    text.press_sequentially(" and #2e")
+    expect(colours.get_by_role("option")).to_have_count(1)
+    text.press("Escape")
+    expect(colours).to_have_count(0)
+    expect(text).to_be_visible()
+    text.press_sequentially("5c46")
+    expect(text).to_have_value("roofs `#f0bb5a` and #2e5c46")
 
 
 def test_the_board_hands_off_to_generate(workbench, page):

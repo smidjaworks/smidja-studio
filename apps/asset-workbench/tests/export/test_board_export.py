@@ -60,6 +60,7 @@ def _board(workbench):
                 "w": 120,
                 "h": 30,
                 "colours": ["#c84b2c", "#f0bb5a"],
+                "names": ["", "lantern"],
             },
             {"id": "n2", "kind": "note", "x": 800, "y": 0, "w": 200, "h": 120, "text": "# Dagger"},
         ],
@@ -123,7 +124,7 @@ def test_a_markdown_zip_reads_as_the_board(workbench):
     # Reading order: the things in no group first (the top one first), then a section per group.
     assert text.startswith("# ideas\n\n# Dagger\n\nColours:")
     assert "## Fox Girl\n\n# Fox Girl\nquick, a thief\n\n![fox](pictures/fox.png)" in text
-    assert "Colours: `#c84b2c` `#f0bb5a`" in text
+    assert "Colours: `#c84b2c`, `#f0bb5a` lantern" in text
     assert (
         "## Relations\n\n- Fox Girl — favourite weapon → Dagger\n  > she stole it\n  > from the guard"
         in text

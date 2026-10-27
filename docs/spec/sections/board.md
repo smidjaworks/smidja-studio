@@ -60,7 +60,8 @@ it into characters, prompts and palettes).
     in at the caret or around the selection: heading (`## `), bold, italic, list, to-do and quote
     (on the selected lines, off again when all have it), *link a thing…* (a `MenuButton` of the
     board's named things, `[[name]]`), a `ColorBox` (`` `#hex` ``, replaced while the picker is
-    open) and *what the page takes* (the marks, each put in when picked); ctrl+B and ctrl+I are the
+    open; its side chips are the board's colours) and *what the page takes* (the marks, each put
+    in when picked); ctrl+B and ctrl+I are the
     `board.page` scope. The text is written in a darker well (`--bg-log`) without its leading
     heading, which is the title: a layer behind a transparent textarea draws the same lines with
     the marks toned down (colour only, so it wraps alike; a `` `#hex` `` is underlined in its
@@ -72,11 +73,24 @@ it into characters, prompts and palettes).
     `[[links]]` live (a link shows the thing on the board beside the drawer). The text is written
     into the board as typed (one undo step at opening; the browser's own undo inside the text,
     which takes the row's marks back too; a colour from the picker goes in quietly while it is
-    picked and is put in again as typed once the text has the focus back, so one undo takes it). Double-click, Enter, the bar's *open ⏎*, the menu's
+    picked and is put in again as typed once the text has the focus back, so one undo takes it). A
+    `#` typed at a word's start lists the board's colours under the caret (each swatch's, once,
+    with the first name it was given; at most eight), narrowed by the hex or a name's word typed
+    after it; ↑ ↓ choose, Enter, Tab or a click put `` `#hex` `` in for what was typed, Escape
+    closes the list and leaves the text (the textarea is the list's `combobox`). Double-click, Enter, the bar's *open ⏎*, the menu's
     *open* and the dock's *page* open it; Escape and × close it; while it is open the board's keys
     and paste are off.
     "make it a note" closes it;
-  - **swatches**: a row of colours;
+  - **swatches**: a row of colours, each optionally named (coat, outline: its title on the board).
+    A double-click, Enter, the bar's *colours… ⏎* or the menu's *colours…* open them in a sheet over
+    the board's foot (`SwatchSheet`, `Drawer side="bottom"`, min(46%, 420px); the board pans the
+    swatch above it): a row per colour, reading down columns of 380px: a grip (drag it, or alt+↑ ↓
+    on the row), its `ColorBox` (the swatch's other colours beside the picker), its hex (taken once
+    it is six digits), a name (40 characters) and × ; the head has *copy hexes*. + *add a colour ▾*
+    (a `MenuButton`, also the bar's +) holds *a new colour…* (a shade lighter than the last, its
+    picker opened), *the colours of* each picture on the board (up to eight; what it has not got
+    already) and *shades of colour n* (a darker and a lighter either side of the chosen row). 16
+    colours at most. The sheet is one undo step, as a page is; Escape closes a picker, then it;
   - **groups**: a named frame; a thing belongs to the smallest group holding its centre;
   - **relations**: arrows with a label chip; a *loose* one is dashed. A relation may carry a **note**
     (markdown, up to 4000 characters: why the two are related); its chip then shows a note icon (a
@@ -87,7 +101,7 @@ it into characters, prompts and palettes).
   `ComboBox` of suggestions: favourite weapon, lives in, rides, enemy of …), a `Switch` *loose*,
   *note*, reverse and remove; several things have group / relate / remove; a group or picture its name
   (`TextField`); a picture also *its colours* (a swatch of its main colours); a note a `Segmented`
-  note/page and *write* (a page: *open*); a swatch a `ColorBox` per colour, + and −.
+  note/page and *write* (a page: *open*); a swatch its count, *colours…* and + (the sheet's add menu).
 - **Relations** panel at bottom-left while one thing is selected: its relations both ways; a row
   selects that relation.
 - **Minimap** at bottom-right (click to move there), and above it the dashed hand-off **on to
@@ -139,7 +153,9 @@ it into characters, prompts and palettes).
   (`picture`, `note`, `swatch`, `group`; position and size in board units, `group` the id of the
   group holding it) and `edges` (`from`, `to`, `label`, `loose`, `note`; a blank note is left out). The server cleans what it is given
   (`board.clean`): unknown kinds, a group that does not exist, relations to nothing, to themselves or
-  repeated in one direction are dropped; colours are lowercased hex. Any item may carry `made`
+  repeated in one direction are dropped; colours are lowercased hex. A swatch's `names` (40
+  characters each) stand at their colours' places and go with them when a colour is dropped; they
+  are kept only when one is named. Any item may carry `made`
   (at most 12, newest last): `{kind: character|prompts|palette, label, ref?, tab?}`; the board does
   not check that what a link points at is still there.
 - Pictures: a library entry is referenced (`source: {kind: "library", ref}`), never copied; a render
@@ -166,7 +182,7 @@ packed by `workbench_export.zip_files`):
 - **markdown** (`<name>-markdown.zip`): `board.md`, to read anywhere: the title, the things in no
   group in reading order (top to bottom, then left to right), then a `##` section per group, then
   `## Relations` (`- A — label → B`, *(loose)*, the note quoted under it). Notes as written,
-  pictures as `![name](pictures/…)`, swatches as `` Colours: `#hex` ``. And `pictures/`.
+  pictures as `![name](pictures/…)`, swatches as `` Colours: `#hex` name, `#hex` ``. And `pictures/`.
 - A picture whose file is gone is left out of both. SVG was not built: it would draw markdown and
   the layout a second time on the server, for little over these two.
 
@@ -190,7 +206,8 @@ packed by `workbench_export.zip_files`):
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id: load, save, undo, keys, menus, the bar, relations, hand-off, move /
-  copy), `panels/board_page.js` (`PageCard`, `PageEditor`), `panels/board_dock.js` (`BoardDock`, `AddButtons`), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
+  copy), `panels/board_page.js` (`PageCard`, `PageEditor`), `panels/board_swatch.js` (`SwatchSheet`,
+  the add menu, `boardColours`), `panels/board_dock.js` (`BoardDock`, `AddButtons`), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
   `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_kinds.js` (`KINDS`:
   what each kind is, see *Kinds*), `panels/board_model.js` (geometry, relation suggestions, colours
   of a picture), `panels/board_make.js` (scope, the prompts, character and sentence dialogs, the
@@ -202,7 +219,7 @@ packed by `workbench_export.zip_files`):
 An item's kind is one entry in `KINDS` (`panels/board_kinds.js`) and one `@kind` cleaner in
 `board.py`. Outside these two, nothing asks what kind a thing is. The entry holds what the place
 needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
-`writes`; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in
+`writes`; `opens`, changed in a sheet of its own, a swatch; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in
 its frame, its `bar`, its own `menu` entries and `act`, and its `adds` (in the dock, the empty board
 and the board's menu, each with its `icon`). The board's own verbs (move, copy, group, relate, remove, bring to front) are the same for
 every kind. Relations are not kinds: a relation is `{from, to, label, loose}` between any two
@@ -273,3 +290,12 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
 - 2026-10-27, the user: the page drawer should rise from the bottom, as more natural for a
   document, and open to be written rather than on the remembered view (it opened side by side).
   The bar's transform that misplaced a swatch's picker was removed at the same time.
+- 2026-10-27, board palette canvas (https://claude.ai/artifact/UhfkYd4r13ewAUimLTiTCX): changing a
+  swatch was one `ColorBox` per colour on the bar, + copying the last and *take the last off*. C (a
+  row per colour with a name) picked, as a sheet from the bottom so it opens as a page does, over A
+  (edit on the swatch), B (the bar as the editor) and E (big chips and a set-in picker in the
+  sheet). A page's colour: P2 (# at the caret) over P1 (a list behind the row's colour button);
+  the button stays, with the board's colours beside its picker. +: D3 (a menu: new, from a
+  picture, shades) over D1 (copy the last) and D2 (new, picker open), whose new colour is D3's
+  first entry. Names reach the writer (*Palette: coat #c84b2c, …*) and the markdown export;
+  generate's palette stays hexes, since whether Qwen follows names is untested.

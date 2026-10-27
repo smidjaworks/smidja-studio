@@ -109,6 +109,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   over the lower two thirds of the board (`Drawer side="bottom"`), the text centred in the well;
   it opens on *write* every time, and side by side or preview last while it is open.
 
+- **A swatch's colours are changed in a sheet of their own** (board palette canvas 2026-10-27,
+  C + D3): a double-click, Enter or the bar's *colours…* raise it from the board's foot, as a
+  page rises, and the board moves the swatch above it. A row per colour: drag it by its grip
+  (or alt+↑ ↓), its picker, its hex, a name (*coat*, *outline*) and ×. *add a colour ▾* holds a
+  new colour (its picker opened), the colours of a picture on the board, and shades of the
+  chosen one; it is also the bar's +, which no longer copies the last colour. Swatches gain
+  `names`, which the writer reads with the palette and the markdown export prints (API 8.2.0).
+- **A `#` in a board page lists the board's colours at the caret** (P2): type on to narrow by
+  hex or name, Enter puts it in as `` `#hex` ``. The colour button's picker offers the board's
+  colours too.
+
 - **All the Python is linted and formatted by ruff** (0.17.3, pinned in the root `ruff.toml`;
   line length 100): one reformat of ~390 files (skipped by blame through
   `.git-blame-ignore-revs`), the safe fixes (sorted imports, `X | None`, `datetime.UTC`) and

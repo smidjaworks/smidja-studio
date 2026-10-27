@@ -3640,6 +3640,27 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-item > .bd-swatch { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; height: 100%; padding: 8px; box-sizing: border-box;
   background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 3px; }
 .bd-colour { width: 26px; height: 26px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+/* A swatch's colours in their sheet (board_swatch.js): shorter than a page's, a row per colour, the rows
+   reading down columns as the sheet is wide. */
+.cat-drawer.bottom.bd-swatch-drawer { height: min(46%, 420px); }
+.bd-swatch-drawer .cat-drawer-head { padding: 14px 14px 10px 20px; border-bottom: 0; }
+.bd-swatch-drawer .cat-drawer-body { padding: 4px 20px 14px; }
+.bd-swatch-drawer .cat-drawer-foot { justify-content: flex-start; align-items: center; padding: 10px 20px; }
+.bd-sw-rows { column-width: 380px; column-gap: 20px; }
+.bd-sw-row { break-inside: avoid; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; padding: 3px 6px 3px 2px; border-radius: 4px; border: 1px solid transparent; }
+.bd-sw-row.on { background: var(--bg-panel-raised); border-color: var(--border-subtle); }
+.bd-sw-row.dragging { opacity: .45; }
+.bd-sw-row.over { border-color: var(--accent-info); }
+.bd-sw-grip { cursor: grab; touch-action: none; color: var(--text-secondary); }
+.bd-sw-row .color-box { width: 30px; height: 30px; }
+/* Over the drawer's own field rules (.cat-drawer-body .select.text: full width, 36px). */
+.bd-sw-row .select.text.bd-sw-hex, .bd-sw-row .select.text.bd-sw-name { height: 30px; padding: 4px 8px; }
+.bd-sw-row .select.text.bd-sw-hex { width: 84px; flex: none; font-family: var(--font-mono); }
+.bd-sw-row .select.text.bd-sw-name { width: auto; flex: 1; min-width: 0; }
+/* The board's colours at a page's caret, after a # (board_page.js). */
+.dd-list.bd-hash-list { position: absolute; z-index: 3; min-width: 180px; max-height: 260px; }
+.bd-hash-list .dd-main { gap: 8px; }
+.bd-hash-chip { width: 14px; height: 14px; flex: none; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
 .bd-made { position: absolute; left: 0; top: calc(100% + 22px); display: flex; gap: 6px; flex-wrap: wrap; width: max-content; max-width: 480px; }
 .bd-group .bd-made { top: auto; bottom: 8px; left: 10px; }
 .bd-made .chip.ok { color: var(--accent-ok); background: var(--accent-ok-bg); }

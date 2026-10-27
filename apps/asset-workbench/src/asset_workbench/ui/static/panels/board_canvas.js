@@ -187,7 +187,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     const item = under?.closest(".bd-item");
     if (item) {
       const kind = kindFor(byId.get(item.dataset.id));
-      if (kind.writes) onEdit(item.dataset.id);
+      if (kind.writes || kind.opens) onEdit(item.dataset.id);
       else if (kind.named) onRename(item.dataset.id);
       return;
     }

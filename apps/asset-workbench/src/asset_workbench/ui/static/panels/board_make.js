@@ -52,10 +52,14 @@ function partsOf(doc, scope) {
   const ids = new Set(things.map((t) => t.id));
   const byId = new Map(doc.items.map((it) => [it.id, it]));
   const colours = [...new Set(reading(things, "colours").flatMap((t) => t.colours))].slice(0, MAX_PALETTE);
+  // A colour's name, where a swatch gives it one: the writer reads "coat #c84b2c".
+  const colourNames = {};
+  for (const sw of reading(things, "colours")) sw.colours.forEach((c, i) => { if (sw.names?.[i] && !colourNames[c]) colourNames[c] = sw.names[i]; });
   return {
     pictures: reading(things, "pictures"),
     notes: reading(things, "notes").filter((t) => t.text.trim()),
     colours,
+    colourNames,
     relations: doc.edges.filter((e) => !e.loose && (ids.has(e.from) || ids.has(e.to)) && byId.get(e.from) && byId.get(e.to))
       .map((e) => `${nameOf(byId.get(e.from))} — ${e.label || "related to"} → ${nameOf(byId.get(e.to))}`
         + (e.note?.trim() ? `: ${e.note.trim().replace(/\s+/g, " ")}` : "")),
@@ -81,13 +85,13 @@ export async function describePictures(track, pictures) {
 
 // What the writer is given: the scope's name, its notes, the pictures as described, the relations and
 // the colours, each as a short section.
-export function ideaOf({ name, notes, described, relations, colours }) {
+export function ideaOf({ name, notes, described, relations, colours, colourNames = {} }) {
   const parts = [];
   if (name) parts.push(`Subject: ${name}`);
   if (notes.length) parts.push("Notes:\n" + notes.map((n) => n.text.trim()).join("\n\n"));
   if (described.length) parts.push("Reference pictures:\n" + described.map(([n, d]) => `- ${n ? n + ": " : ""}${d}`).join("\n"));
   if (relations.length) parts.push("Relations:\n" + relations.map((r) => `- ${r}`).join("\n"));
-  if (colours.length) parts.push(`Palette: ${colours.join(" ")}`);
+  if (colours.length) parts.push(`Palette: ${colours.map((c) => (colourNames[c] ? `${colourNames[c]} ${c}` : c)).join(", ")}`);
   return parts.join("\n\n");
 }
 
@@ -133,6 +137,7 @@ export function PromptsDialog({ doc, scope, tabs, workflows, onMade, onClose }) 
       described: parts.pictures.filter((p) => said[p.id]).map((p) => [p.name, said[p.id]]),
       relations: read.relations ? parts.relations : [],
       colours: read.colours ? parts.colours : [],
+      colourNames: parts.colourNames,
     });
     const data = await track(tn(n, "writing {n} prompt from the board", "writing {n} prompts from the board"),
       (id) => api.prompts.generate({ idea, count: n, target_model: target, existing }, id), { stage: "prompts", tab: tabId });
