@@ -1,7 +1,8 @@
 """The generate place's tabs: several run setups of one project, side by side.
 
 A tab is one way of rendering: its pipeline, its own prompts and the recipe its last render
-used (canvas 2026-10-24, A + D). The first tab, ``1``, is the project as it always was: its
+used (canvas 2026-10-24, A + D). It has a name of its own (``tab <id>`` until renamed), so two
+tabs on one pipeline are two setups, not one pipeline twice. The first tab, ``1``, is the project as it always was: its
 files are the ones at the top of ``.asset-workbench/`` (``prompts.json``, ``pipeline.json``,
 ``recipe.json``), so a project from before tabs opens on it unchanged. Every other tab keeps
 the same three files under ``.asset-workbench/tabs/<id>/``. ``tabs.json`` lists them, which
@@ -31,9 +32,19 @@ from .prompts_stage import PromptsStage
 MAIN = "1"
 MAX_OPEN = 12
 MAX_CLOSED = 8
+NAME_MAX = 40
 # The page keeps a tab's knobs under `generate.t<id>.<name>`; the first tab's are `generate.<name>`.
 PREF = re.compile(r"^generate\.(t\d+\.)?(.+)$")
 COPIED = ("prompts.json", "pipeline.json", "recipe.json")
+
+
+def default_name(tab_id: str) -> str:
+    return f"tab {tab_id}"
+
+
+def _name(row: dict) -> str:
+    """A row's name; a tab from before names (or one never renamed) is ``tab <id>``."""
+    return row.get("name") or default_name(row["id"])
 
 
 def pref_prefix(tab_id: str) -> str:
@@ -81,6 +92,9 @@ def _clean(data: dict) -> dict:
             ):
                 seen.add(row["id"])
                 kept.append({k: row[k] for k in ("id", "closed_at") if isinstance(row.get(k), str)})
+                name = row.get("name")
+                if isinstance(name, str) and name.strip():
+                    kept[-1]["name"] = name.strip()[:NAME_MAX]
         return kept
 
     tabs = rows(data.get("tabs")) or [{"id": MAIN}]
@@ -141,12 +155,24 @@ class GenerateTabs:
         with self._lock:
             return {
                 "active": self.active_id,
-                "tabs": [self.tab(t["id"]).summary() for t in self._state["tabs"]],
+                "tabs": [
+                    {**self.tab(t["id"]).summary(), "name": _name(t)} for t in self._state["tabs"]
+                ],
                 "closed": [
-                    {**self.tab(t["id"]).summary(), "closed_at": t.get("closed_at")}
+                    {
+                        **self.tab(t["id"]).summary(),
+                        "name": _name(t),
+                        "closed_at": t.get("closed_at"),
+                    }
                     for t in self._state["closed"]
                 ],
             }
+
+    def _row(self, tab_id: str) -> dict:
+        for row in [*self._state["tabs"], *self._state["closed"]]:
+            if row["id"] == tab_id:
+                return row
+        raise KeyError(tab_id)
 
     def _tab_ids(self, *, closed: bool = False) -> list[str]:
         ids = [t["id"] for t in self._state["tabs"]]
@@ -168,11 +194,13 @@ class GenerateTabs:
         copy_of: str | None = None,
         pipeline: str | None = None,
         prompts: list[dict] | None = None,
+        name: str | None = None,
     ) -> dict:
         """Open a new tab and make it the active one.
 
-        ``copy_of`` duplicates that tab: its pipeline, prompts, last recipe and remembered knobs.
-        Otherwise the tab starts blank, on ``pipeline`` and ``prompts`` when given.
+        ``copy_of`` duplicates that tab: its pipeline, prompts, last recipe and remembered knobs,
+        named ``<its name> copy``. Otherwise the tab starts blank, on ``pipeline`` and ``prompts``
+        when given, named ``tab <id>``. ``name`` names it instead.
         """
         with self._lock:
             if len(self._state["tabs"]) >= MAX_OPEN:
@@ -193,11 +221,16 @@ class GenerateTabs:
             target.mkdir(parents=True, exist_ok=True)
             if copy_of is not None:
                 source = self.tab(copy_of).dir
-                for name in COPIED:
-                    if (source / name).is_file():
-                        shutil.copyfile(source / name, target / name)
+                for file in COPIED:
+                    if (source / file).is_file():
+                        shutil.copyfile(source / file, target / file)
                 self._copy_prefs(copy_of, new_id)
-            self._state["tabs"].append({"id": new_id})
+            row = {"id": new_id}
+            if name and name.strip():
+                row["name"] = name.strip()[:NAME_MAX]
+            elif copy_of is not None:
+                row["name"] = f"{_name(self._row(copy_of))} copy"[:NAME_MAX]
+            self._state["tabs"].append(row)
             self._state["active"] = new_id
             self._save()
             tab = self.tab(new_id)
@@ -221,8 +254,9 @@ class GenerateTabs:
                     "tab.rendering", "this tab's renders are still in the line; stop them first"
                 )
             at = self._tab_ids().index(tab_id)
+            row = self._row(tab_id)
             self._state["tabs"] = [t for t in self._state["tabs"] if t["id"] != tab_id]
-            self._state["closed"].insert(0, {"id": tab_id, "closed_at": clock.now()})
+            self._state["closed"].insert(0, {**row, "closed_at": clock.now()})
             for gone in self._state["closed"][MAX_CLOSED:]:
                 if gone["id"] != MAIN:
                     shutil.rmtree(state_dir(self.folder) / "tabs" / gone["id"], ignore_errors=True)
@@ -245,9 +279,21 @@ class GenerateTabs:
                     "at most {max} tabs can be open; close one first",
                     max=MAX_OPEN,
                 )
+            row = {k: v for k, v in self._row(tab_id).items() if k != "closed_at"}
             self._state["closed"] = [t for t in self._state["closed"] if t["id"] != tab_id]
-            self._state["tabs"].append({"id": tab_id})
+            self._state["tabs"].append(row)
             self._state["active"] = tab_id
+            self._save()
+            return self.payload()
+
+    def rename(self, tab_id: str, name: str) -> dict:
+        """Name a tab, open or closed; an empty name is refused."""
+        with self._lock:
+            row = self._row(tab_id)
+            name = name.strip()
+            if not name:
+                raise Invalid("tab.name_empty", "a tab needs a name")
+            row["name"] = name[:NAME_MAX]
             self._save()
             return self.payload()
 

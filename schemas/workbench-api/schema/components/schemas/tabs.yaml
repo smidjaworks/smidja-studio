@@ -28,6 +28,12 @@ GenerateTab:
     id:
       type: string
       pattern: '^[0-9]+$'
+    name:
+      type: string
+      maxLength: 40
+      description: >
+        Its own name: `tab <id>` until renamed, `<name> copy` for a duplicate. Two tabs may share
+        a pipeline, so the pipeline does not name it.
     pipeline:
       type: [string, 'null']
       description: The preset `ref` it renders with, or null before one is chosen.
@@ -37,6 +43,7 @@ GenerateTab:
       description: How many prompts it holds.
   required:
     - id
+    - name
     - pipeline
     - prompts
 
@@ -67,6 +74,20 @@ NewTabBody:
       items:
         type: object
         additionalProperties: true
+    name:
+      type: [string, 'null']
+      maxLength: 40
+      description: Its name; else `tab <id>`, or `<name> copy` for a duplicate.
+
+TabNameBody:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 40
+  required:
+    - name
 
 ActiveTabBody:
   type: object

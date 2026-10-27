@@ -1,4 +1,4 @@
-"""The generate place's tabs: list, open, switch, close, reopen, and prompts copied to one.
+"""The generate place's tabs: list, open, switch, rename, close, reopen, and prompts copied to one.
 
 A tab is a run setup with its own pipeline, prompts and recipe (``tabs.py``). The routes of
 the pipeline, prompts and render steps act on the active one.
@@ -25,10 +25,16 @@ class NewTabBody(BaseModel):
     # A blank tab's pipeline and prompts, when it starts on some.
     pipeline: str | None = None
     prompts: list[dict] | None = Field(None, max_length=200)
+    # Its name; else `tab <id>`, or `<name> copy` for a duplicate.
+    name: str | None = Field(None, max_length=40)
 
 
 class ActiveBody(BaseModel):
     id: str
+
+
+class NameBody(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
 
 
 class CopyPromptsBody(BaseModel):
@@ -47,13 +53,18 @@ def new_tab(
     if body.pipeline is not None:
         comfy.resolve_workflow(body.pipeline, studio.folder)  # refuse a ref that is not there
     if body.start == "this":
-        return studio.tabs.create(copy_of=studio.tabs.active_id)
-    return studio.tabs.create(pipeline=body.pipeline, prompts=body.prompts)
+        return studio.tabs.create(copy_of=studio.tabs.active_id, name=body.name)
+    return studio.tabs.create(pipeline=body.pipeline, prompts=body.prompts, name=body.name)
 
 
 @router.put("/generate/tabs/active")
 def activate_tab(body: ActiveBody, studio: Studio = Depends(get_studio)) -> dict:
     return studio.tabs.activate(body.id)
+
+
+@router.put("/generate/tabs/{tab_id}/name")
+def rename_tab(tab_id: str, body: NameBody, studio: Studio = Depends(get_studio)) -> dict:
+    return studio.tabs.rename(tab_id, body.name)
 
 
 @router.delete("/generate/tabs/{tab_id}")

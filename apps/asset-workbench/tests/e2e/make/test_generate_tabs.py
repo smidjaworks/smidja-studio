@@ -41,7 +41,8 @@ def test_a_blank_tab_opens_on_the_pipeline_step_and_the_first_keeps_its_prompts(
 
     expect(page.locator(".run-tab")).to_have_count(2)
     expect(_tab(page, 1)).to_have_class(re.compile(r"\bon\b"))
-    expect(_tab(page, 1)).to_contain_text("new tab")
+    expect(_tab(page, 1)).to_contain_text("tab 2")
+    expect(_tab(page, 1)).to_contain_text("no pipeline yet")
     expect(step(page, "pipeline")).to_have_attribute("aria-current", "step")
     expect(step(page, "prompts").locator(".step-note")).to_have_text("none yet")
     # With no pipeline, the pipeline step asks for one at once.
@@ -62,11 +63,32 @@ def test_prompts_are_copied_to_another_tab_after_its_own(workbench, page):
     open_stage(page, workbench, "prompts")
 
     page.get_by_role("button", name="copy to tab").click()
-    page.get_by_role("menuitem").filter(has_text="2 ").first.click()
+    page.get_by_role("menuitem").filter(has_text="tab 2").first.click()
 
     expect(page.locator(".toast", has_text="copied 8 prompts")).to_be_visible()
     counts = {t["id"]: t["prompts"] for t in get_json(workbench.base, "/generate/tabs")["tabs"]}
     assert counts == {"1": 8, "2": 9}
+
+
+def test_a_tab_is_renamed_and_a_new_tab_may_take_a_pipeline_in_use(workbench, page):
+    rendered(workbench)
+    choose_pipeline(workbench)
+    _second_tab(workbench, "a hare")
+    open_stage(page, workbench, "generate")
+    expect(_tab(page, 1)).to_contain_text("tab 2")
+
+    _tab(page, 1).locator(".rt-open").dblclick()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("tab name").fill("hare run")
+    dialog.get_by_role("button", name="rename").click()
+
+    expect(dialog).to_have_count(0)
+    expect(_tab(page, 1).locator(".rt-name")).to_have_text("hare run")
+    page.get_by_role("button", name="new tab").click()
+    page.get_by_role("menuitem", name=re.compile("^x · text to image")).click()
+    expect(page.locator(".run-tab")).to_have_count(3)
+    pipelines = [t["pipeline"] for t in get_json(workbench.base, "/generate/tabs")["tabs"]]
+    assert pipelines == ["global:flux.json"] * 3
 
 
 def test_the_gallery_narrows_to_one_tabs_renders_and_marks_each_tile(workbench, page):

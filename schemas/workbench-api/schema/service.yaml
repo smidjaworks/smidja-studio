@@ -320,6 +320,8 @@ paths:
     $ref: ./paths/generate@tabs@active.yaml
   /generate/tabs/{tab_id}:
     $ref: ./paths/generate@tabs@{tab_id}.yaml
+  /generate/tabs/{tab_id}/name:
+    $ref: ./paths/generate@tabs@{tab_id}@name.yaml
   /generate/tabs/{tab_id}/reopen:
     $ref: ./paths/generate@tabs@{tab_id}@reopen.yaml
   /generate/tabs/{tab_id}/prompts:
