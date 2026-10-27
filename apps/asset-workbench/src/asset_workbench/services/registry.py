@@ -9,7 +9,7 @@ from sprite_workbench.web.errors import Gone, Invalid
 from workbench_core.jsonstore import JsonFile
 
 from .. import clock, projects, sources
-from ..generate_stage import Busy
+from ..busy import Busy
 from ..studio import Studio
 
 

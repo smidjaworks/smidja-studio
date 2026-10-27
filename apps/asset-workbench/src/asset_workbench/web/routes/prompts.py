@@ -14,7 +14,7 @@ from workbench_events import Prompts
 
 from ...services import prompt_chat
 from ...services.comfy_service import ComfyService
-from ...services.describe_service import DescribeService
+from ...services.describe_service import DescribeService, describe_pipeline
 from ...services.llm_service import LlmService
 from ...services.motion_service import MAX_NOTE, MAX_STILL, write_motion
 from ...services.progress import ProgressBoard
@@ -32,7 +32,6 @@ from ..deps import (
     progress_id,
 )
 from ..wire import json_attachment
-from .describe import describe_pipeline
 
 router = APIRouter()
 

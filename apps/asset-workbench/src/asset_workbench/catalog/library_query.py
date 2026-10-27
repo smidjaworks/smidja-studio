@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .prompt_query import _TERM
+from .prompt_query import TERM
 
 KINDS = ("still", "clip", "track", "sheet", "animation")
 YES = {"yes", "true", "1", "on"}
@@ -50,7 +50,7 @@ class LibraryQuery:
 def parse(text: str) -> LibraryQuery:
     """Read a search string; a malformed one still means something rather than raising."""
     query = LibraryQuery()
-    for match in _TERM.finditer(text or ""):
+    for match in TERM.finditer(text or ""):
         minus, key, quoted, bare = match.groups()
         value = (quoted if quoted is not None else bare or "").strip()
         key = (key or "").lower()

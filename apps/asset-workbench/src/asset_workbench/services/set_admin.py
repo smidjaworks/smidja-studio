@@ -9,8 +9,15 @@ from __future__ import annotations
 import shutil
 from glob import escape as glob_escape
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+from workbench_events import Removed
 
 from .. import frameset
+from ..events import EventLog
+
+if TYPE_CHECKING:
+    from .registry import Registry
 
 
 def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
@@ -96,4 +103,20 @@ def remove(folder: Path, output_root: Path, name: str) -> dict:
             shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(
                 missing_ok=True
             )
+    return gone
+
+
+def project_root(project: dict) -> Path:
+    """Where a known project's stages write: its own output root, else out/ in its folder."""
+    return Path(project.get("output_root") or Path(project["path"]) / "out")
+
+
+def remove_in(registry: Registry, p: dict, name: str) -> dict:
+    """Delete a set and what the stages built from it in a known project: through its studio
+    when it is open, straight to the folder when it is not."""
+    studio = registry.studio_at(p["path"])
+    if studio is not None:
+        return studio.remove_set(name)
+    gone = remove(Path(p["path"]), project_root(p), name)
+    EventLog(Path(p["path"])).record(Removed(set=name, frames=gone["frames"]))
     return gone

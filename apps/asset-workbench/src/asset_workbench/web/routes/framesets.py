@@ -12,9 +12,6 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 
-from workbench_events import Removed
-
-from ...events import EventLog
 from ...services import set_admin
 from ...services.catalog_links import known_project, sets_of, used_by
 from ...services.catalog_service import CatalogService
@@ -22,10 +19,6 @@ from ...services.registry import Registry
 from ..deps import get_catalog, get_registry
 
 router = APIRouter(prefix="/framesets")
-
-
-def project_root(project: dict) -> Path:
-    return Path(project.get("output_root") or Path(project["path"]) / "out")
 
 
 @router.get("/overview.json")
@@ -49,7 +42,9 @@ def overview(
             sets.append(
                 {
                     **held,
-                    "bytes": set_admin.disk_bytes(Path(p["path"]), project_root(p), held["name"]),
+                    "bytes": set_admin.disk_bytes(
+                        Path(p["path"]), set_admin.project_root(p), held["name"]
+                    ),
                     "used_by": used_by(snapshot, p["path"], held["name"]),
                 }
             )
@@ -70,21 +65,10 @@ def overview(
 def footprint(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
     """What removing the set would delete, whichever project it is in."""
     p = known_project(registry, project)
-    return set_admin.footprint(Path(p["path"]), project_root(p), name)
-
-
-def remove_in(registry: Registry, p: dict, name: str) -> dict:
-    """Delete a set and what the stages built from it in a known project: through its studio
-    when it is open, straight to the folder when it is not."""
-    studio = registry.studio_at(p["path"])
-    if studio is not None:
-        return studio.remove_set(name)
-    gone = set_admin.remove(Path(p["path"]), project_root(p), name)
-    EventLog(Path(p["path"])).record(Removed(set=name, frames=gone["frames"]))
-    return gone
+    return set_admin.footprint(Path(p["path"]), set_admin.project_root(p), name)
 
 
 @router.delete("")
 def remove(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
     """Delete a set and what the stages built from it, whichever project it is in."""
-    return remove_in(registry, known_project(registry, project), name)
+    return set_admin.remove_in(registry, known_project(registry, project), name)

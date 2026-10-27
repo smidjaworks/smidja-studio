@@ -74,6 +74,17 @@ bare name. Reach the app's source or the sample files with `SRC` and `SAMPLES` f
 rather than counting `.parents`, so moving a file never breaks a path. Do not name an area `build`:
 pytest skips folders called that.
 
+## What may import what
+
+`core/test_boundaries.py` reads the source with `ast` and holds the backend's import rules. Every
+module is base (the models, the stores, the clients, the web plumbing) or in one area (`catalog
+core frames gallery make refine`, the test areas, owning a file rather than testing it). Base
+never imports an area, except the few `ROOTS` that wire them together (`web/app`, `web/deps`,
+`server`, `studio`, `__init__`); an area imports another only along an `ALLOWED` edge, which says
+why and may not close a cycle; a route never imports another route; a `_name` stays in its module.
+`uv run python tests/core/test_boundaries.py` prints how many modules each side has and the
+imports between them. `affected-tests.py` runs it for any change to the source.
+
 ## Which one a new test belongs in
 
 - Checks a rule, a route's answer, a file written, a state machine: **regular**. Start the app

@@ -117,6 +117,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **asset-workbench's import rules are a test** (`tests/core/test_boundaries.py`): every module
+  is base or in one area, base imports no area but the roots that wire them, areas meet only along
+  listed edges without a cycle, no route imports another and no `_name` leaves its module.
+  `affected-tests.py` runs it for any source change. What the areas shared moved down:
+  `Busy` to `busy.py`, the LLM reply readers to `services/llm_reply.py` (`reply_object`,
+  `same_words`), the describe pipeline's choice to `services/describe_service.py`, the upload
+  body and file serving to `web/wire.py`, a known project's output root and set removal to
+  `services/set_admin.py`. No route or answer changed.
+
 - **asset-workbench is called Smidja Studio** (the asset forge): a pixel anvil is the logo
   (the page's mark, the tab icon, the tray and the site), the window title and the title bar
   name it, and the installer installs *Smidja Studio.exe* with its own icon

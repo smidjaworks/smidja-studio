@@ -18,8 +18,8 @@ from sprite_workbench.web.errors import answer
 from sprite_workbench.web.errors import install_handlers as install_stage_handlers
 from workbench_audit import MUTATING, record
 
+from ..busy import Busy
 from ..catalog.db import CatalogUnreadable
-from ..generate_stage import Busy
 from ..services.llm_service import LlmError
 
 # Every code this app's failures carry, the stages' with the app's own, each with the names of

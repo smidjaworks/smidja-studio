@@ -101,6 +101,10 @@ site/                     the public project page: static HTML + CSS, no build
   a rule off in `ruff.toml` with a reason, or `# noqa: CODE -- reason` for one line. A branch
   from before the reformat runs `ruff format` on its own changes before it rebases onto `main`.
 - A change to a section's behaviour updates its `docs/spec/sections/` file in the same commit.
+- asset-workbench's Python is base plus areas (`catalog core frames gallery make refine`), listed
+  in `tests/core/test_boundaries.py`: base never imports an area, an area imports another only
+  along an `ALLOWED` edge with its reason, a route never imports another route, and nobody
+  imports a `_name`. A new module goes in one list; what two areas share moves into base.
 - Shared CLI flags keep their spelling: `-o/--output`, `--dry-run`, `--force`,
   `-q/--quiet`, `--recursive`, `--sort`.
 - Examples must be real: run the command and paste what it printed. Change a

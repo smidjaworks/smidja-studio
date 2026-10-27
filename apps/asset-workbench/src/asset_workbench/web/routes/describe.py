@@ -10,12 +10,17 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from comfy_batch import describe_workflow_ok, load_workflow, media_of
+from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_events import Described
 
 from ...services.comfy_service import ComfyService
-from ...services.describe_service import DescribeService
+from ...services.describe_service import (
+    DescribeService,
+    chosen_pipeline,
+    describe_pipeline,
+    text_workflows,
+)
 from ...services.gallery_service import GalleryService
 from ...services.progress import ProgressBoard
 from ...services.references import resolve_reference, store_reference
@@ -33,17 +38,9 @@ from ..deps import (
     progress_id,
 )
 from ..imaging import image_response, thumb_response
+from ..wire import MAX_UPLOAD_BYTES, Upload
 
 router = APIRouter()
-
-# A picture to read is a sprite or a render, not a photo library; this keeps a
-# mistaken drop of something huge from being base64'd into a ComfyUI upload.
-MAX_UPLOAD_BYTES = 12 * 1024 * 1024
-
-
-class Upload(BaseModel):
-    name: str
-    data: str  # base64, as a FileReader hands it over
 
 
 class DescribeBody(BaseModel):
@@ -69,51 +66,6 @@ class PresetBody(BaseModel):
     id: str | None = None
 
 
-def _text_workflows(comfy: ComfyService, studio: Studio) -> list[dict]:
-    return [w for w in comfy.workflows(studio.folder) if w["type"] == "text"]
-
-
-def _chosen(
-    comfy: ComfyService, settings: SettingsService, studio: Studio, override: str | None
-) -> dict | None:
-    """The describe pipeline: the one asked for, else the saved one, else the first found."""
-    found = _text_workflows(comfy, studio)
-    wanted = override or settings.get().get("describe_workflow")
-    if wanted:
-        return next((w for w in found if w["ref"] == wanted or w["name"] == wanted), None)
-    return found[0] if found else None
-
-
-def describe_pipeline(
-    comfy: ComfyService, settings: SettingsService, studio: Studio, override: str | None
-) -> tuple[dict, dict]:
-    """The describe pipeline to run and its graph, or a ValueError saying why there is none."""
-    chosen = _chosen(comfy, settings, studio, override)
-    if chosen is None:
-        wanted = override or settings.get().get("describe_workflow")
-        if wanted:
-            raise Invalid(
-                "describe.pipeline_gone",
-                "no describe pipeline named {name} is set up any more; choose another",
-                name=wanted,
-            )
-        raise Invalid(
-            "describe.no_pipeline",
-            "no describe pipeline is set up; import a workflow with a Generate Text node"
-            " from the pipeline step, or use the bundled starter",
-        )
-    graph = load_workflow(chosen["path"])
-    problem = describe_workflow_ok(graph)
-    if problem:
-        raise Invalid(
-            "describe.pipeline_unfit",
-            "{name} cannot describe a picture: {problem}",
-            name=chosen["name"],
-            problem=problem,
-        )
-    return chosen, graph
-
-
 @router.get("/describe.json")
 def describe_state(
     studio: Studio = Depends(get_studio),
@@ -121,10 +73,10 @@ def describe_state(
     settings: SettingsService = Depends(get_settings),
     describe: DescribeService = Depends(get_describe),
 ) -> dict:
-    chosen = _chosen(comfy, settings, studio, None)
+    chosen = chosen_pipeline(comfy, settings, studio, None)
     return {
         "presets": describe.presets(),
-        "workflows": _text_workflows(comfy, studio),
+        "workflows": text_workflows(comfy, studio),
         "workflow": chosen["ref"] if chosen else None,
         "saved": settings.get().get("describe_workflow"),
     }

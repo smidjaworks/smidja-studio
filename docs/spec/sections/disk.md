@@ -39,7 +39,7 @@ Renders, the library and sets used by a catalog entry are never candidates.
 ## State
 Nothing of its own. Bytes are read from disk on each load (`services/set_admin.breakdown`,
 `disk_bytes`); the project's sets and output root are the frame sets place's
-(`services/catalog_links.sets_of`, `web/routes/framesets.project_root`).
+(`services/catalog_links.sets_of`, `services/set_admin.project_root`).
 
 ## Routes
 `web/routes/disk.py`, prefix `/disk`: `overview.json` (`?project=<folder>` narrows it; otherwise the
@@ -47,7 +47,7 @@ open game and its sources, `registry.known()`), `prune-plan` (same narrowing; ru
 their items), `POST prune {items: [{project, rule, key}]}`. Nothing but those three comes from the
 request: the server scans again and deletes only candidates the rule finds under that key, and
 `prune.prune` refuses a path outside the project's folder or output root. A whole set goes through
-`framesets.remove_in` (the open project's studio, else the folder). A prune logs one `pruned` event
+`set_admin.remove_in` (the open project's studio, else the folder). A prune logs one `pruned` event
 per project (`freed`, `rules`) and drops the open project's cached stages for the sets it touched
 (`Studio.forget_stages`). Contract: `schemas/workbench-api/schema/` (`disk.yaml`).
 

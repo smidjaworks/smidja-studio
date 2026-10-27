@@ -21,7 +21,6 @@ from ...services.catalog_links import known_project, sets_of, used_by
 from ...services.catalog_service import CatalogService
 from ...services.registry import Registry
 from ..deps import get_catalog, get_registry
-from .framesets import project_root, remove_in
 
 router = APIRouter(prefix="/disk")
 
@@ -31,7 +30,7 @@ def _target(registry: Registry, snapshot: dict, p: dict) -> prune.Target:
     sets = sets_of(p)
     return prune.Target(
         folder=Path(p["path"]),
-        output_root=project_root(p),
+        output_root=set_admin.project_root(p),
         sets=sets,
         used={
             s["name"]: used_by(snapshot, p["path"], s["name"])
@@ -170,7 +169,7 @@ def prune_items(
         done: list[dict] = []
         for rule_id, keys in rules.items():
             done += prune.prune(
-                target, rule_id, keys, lambda name, p=p: remove_in(registry, p, name)
+                target, rule_id, keys, lambda name, p=p: set_admin.remove_in(registry, p, name)
             )
         if not done:
             continue

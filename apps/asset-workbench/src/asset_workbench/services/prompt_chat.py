@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-from .refine_service import MAX_PROMPT, _object, _same
+from .llm_reply import reply_object, same_words
+from .refine_service import MAX_PROMPT
 
 MAX_ASK = 1000
 MAX_TURNS = 12
@@ -106,7 +107,7 @@ def edit(
     reply = completer.complete(
         build_messages(prompt=prompt, ask=ask, turns=turns, target=target, rules=rules)
     )
-    loaded = _object(reply)
+    loaded = reply_object(reply)
     format_note = ""
     if loaded and isinstance(loaded.get("prompt"), str) and loaded["prompt"].strip():
         proposed = " ".join(loaded["prompt"].split())
@@ -123,6 +124,6 @@ def edit(
     return {
         "prompt": proposed,
         "note": note,
-        "unchanged": _same(proposed, latest),
+        "unchanged": same_words(proposed, latest),
         "format_note": format_note,
     }

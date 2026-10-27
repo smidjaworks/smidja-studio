@@ -34,7 +34,7 @@ def _frames_of(folder: Path) -> list[Path]:
         return []
 
 
-def _measures(folder: Path) -> list[Measure]:
+def measures(folder: Path) -> list[Measure]:
     """Every frame of the folder measured, kept until a file in it changes."""
     files = _frames_of(folder)
     signature = (
@@ -59,12 +59,12 @@ def _measures(folder: Path) -> list[Measure]:
 def set_size(folder: Path) -> dict | None:
     """One set's character height: its frame count, and the median, shortest and tallest of the
     frames that have a character in them. None for a folder with no frames or no character."""
-    heights = [m.height for m in _measures(folder) if m.height]
+    heights = [m.height for m in measures(folder) if m.height]
     if not heights:
         return None
     return {
         "frames": len(heights),
-        "median": median_height(_measures(folder)),
+        "median": median_height(measures(folder)),
         "min": min(heights),
         "max": max(heights),
     }

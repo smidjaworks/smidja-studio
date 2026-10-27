@@ -29,7 +29,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
 from .. import clock, sources
-from ..generate_stage import Busy
+from ..busy import Busy
 from ..studio import project_sets
 from .catalog_database import FILENAME, CatalogDatabase, for_project
 from .registry import Registry

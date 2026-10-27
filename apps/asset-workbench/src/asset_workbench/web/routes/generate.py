@@ -40,8 +40,15 @@ from ..deps import (
 )
 from ..imaging import clip_response, frame_response, image_response, peaks_response, thumb_response
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
-from ..wire import FolderExportBody, IdsBody, MarkBody, attachment, zip_response
-from .describe import MAX_UPLOAD_BYTES, Upload
+from ..wire import (
+    MAX_UPLOAD_BYTES,
+    FolderExportBody,
+    IdsBody,
+    MarkBody,
+    Upload,
+    attachment,
+    zip_response,
+)
 
 router = APIRouter()
 

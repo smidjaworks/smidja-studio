@@ -48,7 +48,7 @@ from ..deps import (
     get_settings,
     progress_id,
 )
-from .describe import MAX_UPLOAD_BYTES
+from ..wire import MAX_UPLOAD_BYTES
 
 router = APIRouter(prefix="/levels")
 

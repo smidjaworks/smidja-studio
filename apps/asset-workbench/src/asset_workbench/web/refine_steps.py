@@ -10,11 +10,13 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
+from ..services.describe_service import chosen_pipeline
 from ..services.refine_runner import FALLBACK_QUESTION
 from .deps import bind_renders
-from .routes.describe import DescribeBody, Upload, _chosen, describe_picture
+from .routes.describe import DescribeBody, describe_picture
 from .routes.generate import render_and_wait
 from .routes.prompts import improve_prompt
+from .wire import Upload
 
 
 class RefineSteps:
@@ -28,7 +30,7 @@ class RefineSteps:
 
     def question(self, studio) -> str:
         """The question every picture is asked: the "All details" preset."""
-        if _chosen(self.state.comfy, self.state.settings, studio, None) is None:
+        if chosen_pipeline(self.state.comfy, self.state.settings, studio, None) is None:
             raise Invalid(
                 "describe.no_pipeline_set",
                 "no describe pipeline is set up; add one in settings, or use the bundled starter",
