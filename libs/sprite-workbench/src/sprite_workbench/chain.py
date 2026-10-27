@@ -21,9 +21,8 @@ import hashlib
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-from frame_picker.images import find_images
-
 from animation_builder.sheet import is_sheet
+from frame_picker.images import find_images
 
 from .animate import SUFFIX, SheetStage
 from .edit import EditStage

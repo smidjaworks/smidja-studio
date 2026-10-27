@@ -6,9 +6,8 @@ import base64
 import io
 import json
 
-from PIL import Image
-
 from conftest import get_json, post_json, render
+from PIL import Image
 
 from asset_workbench.services import levels
 

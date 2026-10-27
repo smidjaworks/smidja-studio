@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from sprite_workbench.web.errors import Invalid
 from sqlmodel import SQLModel
+
+from sprite_workbench.web.errors import Invalid
 
 from ..vocab import LINK_KINDS
 

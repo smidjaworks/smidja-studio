@@ -8,7 +8,14 @@ import time
 from pathlib import Path
 
 from .images import SORTS
-from .sheet import CAPTIONS, DEFAULT_COLUMNS, DEFAULT_TILE, MAX_COLUMNS, TILE_RANGE, write_contact_sheet
+from .sheet import (
+    CAPTIONS,
+    DEFAULT_COLUMNS,
+    DEFAULT_TILE,
+    MAX_COLUMNS,
+    TILE_RANGE,
+    write_contact_sheet,
+)
 
 PROGRESS_INTERVAL_S = 0.25
 

@@ -4,7 +4,6 @@ from PIL import Image, ImageFilter
 
 from background_remover.grid import Grid, detect_grid, from_cells, to_cells
 
-
 PALETTE = [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)]
 
 

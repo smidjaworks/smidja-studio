@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import re
 
+from conftest import get_json, post_json, render, save_animation
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json, render, save_animation
 from e2e.catalog.test_catalog_page import enemy, open_catalog
 
 

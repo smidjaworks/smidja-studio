@@ -13,8 +13,9 @@ from array import array
 from io import BytesIO
 from pathlib import Path
 
-from comfy_batch import media_of
 from PIL import Image, ImageDraw, UnidentifiedImageError
+
+from comfy_batch import media_of
 from sprite_workbench.thumbs import flatten_over_white, jpeg_thumbnail
 
 # A waveform is drawn this size, then shrunk like any picture. It is a PNG of grey bars on

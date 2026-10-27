@@ -34,7 +34,7 @@ def test_a_rule_is_checked_by_its_field_and_read_back_in_order(workbench):
         {"field": "prompt", "value": "x", "tag": "a" * 25},
     ):
         assert post_json(workbench.base, "/catalog/tag-rules/save", body)[0] == 400, body
-    assert post_json(workbench.base, "/catalog/tag-rules/save", {**{"id": "nope0000"}, "field": "prompt", "value": "x", "tag": "t"})[0] == 404
+    assert post_json(workbench.base, "/catalog/tag-rules/save", {"id": "nope0000", "field": "prompt", "value": "x", "tag": "t"})[0] == 404
 
 
 def test_a_kept_render_gets_the_tags_of_the_rules_it_matches(workbench):

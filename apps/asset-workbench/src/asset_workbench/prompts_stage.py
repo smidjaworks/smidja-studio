@@ -12,11 +12,9 @@ from pathlib import Path
 
 from prompt_forge import generate_variations
 from sprite_workbench.web.errors import Invalid, error_body
-
 from workbench_core.jsonstore import write_atomic
 
 from .projectdir import state_file
-
 
 # "No image was sent", as opposed to None, which clears it.
 KEEP = object()

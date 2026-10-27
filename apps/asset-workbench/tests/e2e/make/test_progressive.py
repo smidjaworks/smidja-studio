@@ -3,9 +3,9 @@ while the filters, counts and "keep shown" still cover every render."""
 
 from __future__ import annotations
 
+from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json
 from e2e.conftest import open_stage, seed_prompts
 
 

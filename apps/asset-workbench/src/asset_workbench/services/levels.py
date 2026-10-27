@@ -14,6 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PIL import Image
+
 from sprite_workbench.web.errors import Missing
 
 from .catalog_assign import manifest_of

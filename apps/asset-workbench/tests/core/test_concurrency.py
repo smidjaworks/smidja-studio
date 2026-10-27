@@ -3,13 +3,13 @@ import threading
 import pytest
 
 from asset_workbench.events import EventLog
-from workbench_events import Rendered
 from asset_workbench.generate_stage import Busy, GenerateStage
-from workbench_core.jsonstore import write_atomic
 from asset_workbench.services.catalog_database import CatalogDatabase
 from asset_workbench.services.gallery_service import GalleryService
 from asset_workbench.services.registry import Registry
 from asset_workbench.services.settings_service import SettingsService
+from workbench_core.jsonstore import write_atomic
+from workbench_events import Rendered
 
 
 def _in_threads(count, work):

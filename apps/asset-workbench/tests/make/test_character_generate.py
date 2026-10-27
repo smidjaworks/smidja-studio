@@ -2,6 +2,7 @@
 references are the source pictures of a pipeline that starts from one."""
 
 from conftest import capture_comfy, get_json, post_json
+
 from make.test_source_images import _img2img
 
 

@@ -23,13 +23,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from comfy_batch.client import ComfyError
 
 from asset_workbench import settings
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
 from asset_workbench.services.editors import EditorService
 from asset_workbench.studio import Studio
+from comfy_batch.client import ComfyError
 
 # Where the app and the sample files live, so a test's folder depth never matters.
 SRC = Path(__file__).resolve().parents[1] / "src" / "asset_workbench"

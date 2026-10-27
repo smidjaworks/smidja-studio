@@ -8,7 +8,16 @@ from __future__ import annotations
 import json
 import shutil
 
-from conftest import SAMPLES, Answers, MediaComfyClient, TrackComfyClient, capture_comfy, get_json, open_url, post_json
+from conftest import (
+    SAMPLES,
+    Answers,
+    MediaComfyClient,
+    TrackComfyClient,
+    capture_comfy,
+    get_json,
+    open_url,
+    post_json,
+)
 
 MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3_text_to_song.json"
 BALLAD = "[verse]\nMoss on the stairs where the lanterns slept\n[chorus]\nCarry me home"

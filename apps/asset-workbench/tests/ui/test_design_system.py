@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 
 import sprite_workbench
-
 from asset_workbench.web.routes.static import STATIC
 
 REPO = Path(__file__).resolve().parents[4]

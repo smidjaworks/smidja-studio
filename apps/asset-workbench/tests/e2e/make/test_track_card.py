@@ -7,9 +7,9 @@ from __future__ import annotations
 import re
 import shutil
 
+from conftest import SAMPLES, TrackComfyClient, post_json
 from playwright.sync_api import expect
 
-from conftest import SAMPLES, TrackComfyClient, post_json
 from e2e.conftest import open_stage, seed_prompts
 
 MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3_text_to_song.json"

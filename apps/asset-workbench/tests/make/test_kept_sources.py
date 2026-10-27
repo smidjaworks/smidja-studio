@@ -5,6 +5,7 @@ too (`POST /generate/sources/to-gallery`)."""
 import base64
 
 from conftest import PNG_1x1, capture_comfy, get_json, post_json, render
+
 from make.test_source_images import _img2img
 
 DATA = base64.b64encode(PNG_1x1).decode()

@@ -6,12 +6,12 @@ back with ``datetime.fromisoformat``.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def now() -> str:
     """An ISO-8601 UTC stamp to the second (``...+00:00``)."""
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def day_of(stamp: str) -> str | None:

@@ -7,17 +7,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from workbench_audit import AuditHandler, AuditMiddleware, install, uninstall
-from workbench_core import JsonFile, install_middleware
 
 from sprite_workbench import STAGE_ROUTERS
 from sprite_workbench.web import deps as sprite_deps
+from workbench_audit import AuditHandler, AuditMiddleware, install, uninstall
+from workbench_core import JsonFile, install_middleware
 
 from ..audit import AuditLog
 from ..keystore import KeyStore
 from ..preferences import Preferences
 from ..services.backgrounds import BackgroundCheck
 from ..services.build_flow import BuildFlow
+from ..services.catalog_database import CatalogDatabase
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
 from ..services.editors import EditorService
@@ -25,7 +26,6 @@ from ..services.gallery_service import GalleryService
 from ..services.lineage_service import LineageService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
-from ..services.catalog_database import CatalogDatabase
 from ..services.registry import Registry
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
@@ -42,9 +42,9 @@ from .routes import (
     catalog,
     comfy,
     describe,
+    disk,
     editors,
     events,
-    disk,
     framesets,
     gallery,
     games,
@@ -53,10 +53,9 @@ from .routes import (
     levels,
     lineage,
     looks,
+    preferences,
     progress,
     projects,
-    prompt_library as prompt_library_routes,
-    preferences,
     prompts,
     quit,
     refine,
@@ -67,6 +66,9 @@ from .routes import (
     state,
     static,
     tabs,
+)
+from .routes import (
+    prompt_library as prompt_library_routes,
 )
 
 # Static's catch-all answers for everything unmatched, so it mounts last.

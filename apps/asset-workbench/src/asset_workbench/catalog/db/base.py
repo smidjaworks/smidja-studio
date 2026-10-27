@@ -7,7 +7,7 @@ drop or rename a constraint it can name. Set before any entity is declared.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlmodel import SQLModel
 
@@ -23,7 +23,7 @@ SQLModel.metadata.naming_convention = {
 def now() -> str:
     """An ISO-8601 UTC stamp to the second, ``Z``-suffixed, for the catalog's rows (the JSON files
     take ``clock.now``'s ``+00:00``; both parse with ``fromisoformat``)."""
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def new_id() -> str:

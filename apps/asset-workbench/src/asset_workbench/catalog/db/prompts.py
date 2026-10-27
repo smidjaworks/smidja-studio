@@ -6,7 +6,7 @@ restoring a catalog must not touch the prompts. They share the file, and its mig
 
 from __future__ import annotations
 
-from sqlalchemy import Column, ForeignKey, Index, Integer, VARCHAR
+from sqlalchemy import VARCHAR, Column, ForeignKey, Index, Integer
 from sqlmodel import Field, SQLModel
 
 from .base import new_id

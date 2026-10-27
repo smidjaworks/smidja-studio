@@ -7,7 +7,7 @@ project's folder, so the landing page's calendar is a query over all of them.
 
 from __future__ import annotations
 
-from sqlalchemy import Boolean, Column, Index, Integer, Text, VARCHAR
+from sqlalchemy import VARCHAR, Boolean, Column, Index, Integer, Text
 from sqlmodel import Field, SQLModel
 
 

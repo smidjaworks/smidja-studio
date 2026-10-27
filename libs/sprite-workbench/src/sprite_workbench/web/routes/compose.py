@@ -21,8 +21,8 @@ from ...chain import Workbench
 from ...compose import ComposeStage, Layers
 from ...positions import at
 from ...refusals import Missing, Refusal
-from ...thumbs import flatten_over_white, jpeg_thumbnail
 from ...services.saves import SaveFlow
+from ...thumbs import flatten_over_white, jpeg_thumbnail
 from ..deps import get_layers, get_save_flow, get_workbench
 from ..errors import answer
 from ..wire import CONTENT_TYPES, FRAME_CACHE, KnobBody

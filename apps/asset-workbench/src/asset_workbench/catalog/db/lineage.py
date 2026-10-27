@@ -7,7 +7,7 @@ its parents, read back. The snapshot thumbnails stay files in ``lineage-thumbs/`
 
 from __future__ import annotations
 
-from sqlalchemy import BigInteger, Column, ForeignKey, Index, Integer, Text, VARCHAR
+from sqlalchemy import VARCHAR, BigInteger, Column, ForeignKey, Index, Integer, Text
 from sqlmodel import Field, SQLModel
 
 

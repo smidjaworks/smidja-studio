@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import re
 
+from conftest import get_json, post_json, save_animation
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json, save_animation
 from e2e.catalog.test_catalog_page import open_catalog
 from e2e.conftest import import_set
 

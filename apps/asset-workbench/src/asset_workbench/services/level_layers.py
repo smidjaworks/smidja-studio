@@ -24,6 +24,7 @@ import secrets
 from pathlib import Path
 
 from PIL import Image
+
 from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import write_atomic_bytes
 from workbench_export import UNSAFE_IN_NAMES

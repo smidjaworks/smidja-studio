@@ -7,8 +7,8 @@ from .middleware import LOCAL_HOSTS, install_middleware
 from .server import LocalServer, serve
 
 __all__ = [
-    "JsonFile",
     "LOCAL_HOSTS",
+    "JsonFile",
     "LocalServer",
     "install_middleware",
     "serve",

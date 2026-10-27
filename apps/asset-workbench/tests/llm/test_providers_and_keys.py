@@ -145,7 +145,6 @@ def test_a_missing_keyring_backend_reads_as_no_key(monkeypatch):
 
 def test_a_missing_keyring_backend_makes_a_write_a_readable_error(monkeypatch):
     import keyring
-
     import pytest
 
     from asset_workbench.keystore import KeyringStore

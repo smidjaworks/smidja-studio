@@ -13,41 +13,51 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
+
 from sprite_workbench.web.errors import Invalid, Missing
 
+from ... import frameset
 from ...catalog.models import (
+    AnimationBody,
     AnimTypeBody,
-    TemplateBody,
+    ApplyPresetBody,
+    ApplyTemplateBody,
+    AreaBody,
+    AssetBody,
+    AssetTypeBody,
+    AssignBody,
+    BackgroundBody,
     CharacterBody,
     CharacterFromImagesBody,
-    ApplyTemplateBody,
-    RequirementBody,
-    AnimationBody,
-    AssignBody,
-    SceneBody,
-    AreaBody,
-    LayerPresetBody,
-    ApplyPresetBody,
-    TagRuleBody,
-    BackgroundBody,
-    AssetTypeBody,
-    AssetBody,
     DumpBody,
+    LayerPresetBody,
+    RequirementBody,
+    SceneBody,
+    TagRuleBody,
+    TemplateBody,
 )
 from ...catalog.repository import CatalogRepository
-from ...services.catalog_database import CatalogDatabase
-from ...services.catalog_links import known_project, link_check, set_named, sets_of
 from ...exports import game as game_export
 from ...services import catalog_assign
-from ...services.character_sizes import character_sizes, standing_for
+from ...services.catalog_database import CatalogDatabase
+from ...services.catalog_links import known_project, link_check, set_named, sets_of
 from ...services.catalog_service import CatalogService
+from ...services.character_sizes import character_sizes, standing_for
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
 from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
-from ... import frameset
 from ...studio import Studio
-from ..deps import get_catalog, get_catalog_db, get_catalog_writer, get_gallery, get_registry, get_save_flow, get_studio, get_thumb_cache
+from ..deps import (
+    get_catalog,
+    get_catalog_db,
+    get_catalog_writer,
+    get_gallery,
+    get_registry,
+    get_save_flow,
+    get_studio,
+    get_thumb_cache,
+)
 from ..imaging import thumb_response
 from ..wire import IdBody, IdsBody, attachment
 

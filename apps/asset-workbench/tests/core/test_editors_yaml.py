@@ -43,7 +43,7 @@ def test_a_program_in_the_yaml_joins_the_built_in_ones(tmp_path):
 def test_a_program_in_the_yaml_is_found_in_its_own_directory(tmp_path):
     root = tmp_path / "pf"
     exe = _exe(root / "Affinity" / "Photo 2" / "Photo.exe")
-    spec = read_config_from(tmp_path, f"programs:\n  - name: Affinity\n    exe: Photo.exe\n    search_dirs: ['Affinity/Photo*']\n")
+    spec = read_config_from(tmp_path, "programs:\n  - name: Affinity\n    exe: Photo.exe\n    search_dirs: ['Affinity/Photo*']\n")
     assert find(spec, {"ProgramFiles": str(root)}, which=_nowhere, app_path=_nowhere) == exe
 
 
@@ -99,7 +99,7 @@ def test_editing_the_yaml_applies_on_the_next_scan(tmp_path):
 
 def test_the_arguments_template_decides_the_command(tmp_path):
     program = _exe(tmp_path / "late.exe")
-    text = f"programs:\n  - name: Late\n    exe: late.exe\n    args: ['--open', '{{file}}']\n"
+    text = "programs:\n  - name: Late\n    exe: late.exe\n    args: ['--open', '{file}']\n"
     service, launched = _service(tmp_path, text)
     service.set_path("late", str(program))
     source = _exe(tmp_path / "a.png")

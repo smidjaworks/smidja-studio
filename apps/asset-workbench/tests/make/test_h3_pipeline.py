@@ -4,10 +4,9 @@ a start frame. Rendered here against the fake ComfyUI, so what is checked is the
 
 from __future__ import annotations
 
-from conftest import SAMPLES
 import shutil
 
-from conftest import MediaComfyClient, capture_comfy, post_json
+from conftest import SAMPLES, MediaComfyClient, capture_comfy, post_json
 
 H3 = SAMPLES / "workflows" / "video_minimax_h3_image_to_video.json"
 

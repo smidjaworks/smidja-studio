@@ -16,6 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 from pydantic import BaseModel, Field, field_validator
+
 from sprite_packer.pixelsnap import apply_palette, shared_palette
 from sprite_workbench.web.errors import Invalid
 

@@ -7,9 +7,9 @@ import ast
 import string
 from pathlib import Path
 
-import sprite_workbench
 import yaml
 
+import sprite_workbench
 from asset_workbench.web.errors import CODES
 
 APP = Path(__file__).resolve().parents[2]

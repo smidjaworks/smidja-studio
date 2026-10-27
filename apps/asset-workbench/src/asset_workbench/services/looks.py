@@ -17,11 +17,9 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
 
-
 from .. import clock
 from ..marks import clean_tags
 from ..projectdir import project_file
-
 
 
 def letter(at: int) -> str:

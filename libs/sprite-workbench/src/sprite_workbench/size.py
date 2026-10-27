@@ -23,8 +23,9 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass
 
-from background_remover import remove_background, sample_key
 from PIL import Image
+
+from background_remover import remove_background, sample_key
 
 from .refusals import Invalid
 

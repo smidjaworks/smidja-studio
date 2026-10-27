@@ -26,7 +26,6 @@ from .gallery_service import GalleryService
 from .registry import Registry
 from .settings_service import SettingsService
 
-
 # The build steps a sheet's history names between it and its frame set.
 STEP_WORDS = {"pick": "picked", "edit": "cut out"}
 

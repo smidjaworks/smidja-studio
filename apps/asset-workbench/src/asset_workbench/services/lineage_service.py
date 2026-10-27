@@ -14,7 +14,6 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
 
-
 from .. import frameset, lineage
 from ..projectdir import project_file
 from .gallery_service import GalleryService

@@ -7,16 +7,25 @@ owns the transaction, a bad input is a ``ValueError`` (a 400) and an unknown id 
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sprite_workbench.web.errors import Invalid
 from sqlalchemy import and_, delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
+from sprite_workbench.web.errors import Invalid
+
 from ...marks import clean_tags
 from .. import prompt_query
-from ..db import LibraryCollection, LibraryEntry, PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch
+from ..db import (
+    LibraryCollection,
+    LibraryEntry,
+    PromptStyle,
+    PromptTag,
+    PromptVersion,
+    SavedPrompt,
+    SavedSearch,
+)
 
 MAX_PROMPT_LENGTH = 4000
 MAX_LYRICS_LENGTH = 8000
@@ -31,7 +40,7 @@ def same(text: str) -> str:
 
 def stamp() -> str:
     # Microseconds, as the JSON library wrote them, so a moved entry keeps its date shape.
-    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+    return datetime.now(UTC).isoformat(timespec="microseconds")
 
 
 def _name(value: str) -> str:
@@ -60,7 +69,7 @@ class PromptRepository:
 
     def _variations(self, ids: list[str]) -> dict[str, int]:
         """How many variations each of these prompts has."""
-        found = {i: 0 for i in ids}
+        found = dict.fromkeys(ids, 0)
         if ids:
             rows = self.session.exec(
                 select(SavedPrompt.parent_id, func.count())
@@ -282,7 +291,7 @@ class PromptRepository:
 
     def _version_counts(self, ids: list[str]) -> dict[str, int]:
         """How many earlier texts each of these prompts has kept."""
-        found = {i: 0 for i in ids}
+        found = dict.fromkeys(ids, 0)
         if ids:
             rows = self.session.exec(
                 select(PromptVersion.prompt_id, func.count())

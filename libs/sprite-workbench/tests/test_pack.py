@@ -7,13 +7,11 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
+from conftest import scene
 from PIL import Image
 
 from sprite_packer import set_animations
-
 from sprite_workbench.pack import PackStage, pack_settings, parse_cell, parse_color
-
-from conftest import scene
 
 
 @pytest.fixture()

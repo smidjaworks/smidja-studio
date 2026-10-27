@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 import pytest
@@ -15,9 +15,9 @@ from workbench_events import (
     json_schema,
     kinds,
     parse,
+    registry,
     upgrader,
 )
-from workbench_events import registry
 
 # Rows as asset-workbench wrote them before events had a schema: no "v".
 LEGACY = [
@@ -64,7 +64,7 @@ def test_a_new_event_carries_its_kind_a_utc_time_and_its_version():
 
     assert row["kind"] == "picked"
     assert row["v"] == 1
-    assert datetime.fromisoformat(row["at"]).tzinfo == timezone.utc
+    assert datetime.fromisoformat(row["at"]).tzinfo == UTC
     assert list(row)[:3] == ["kind", "at", "v"]
     assert row["set"] == "idle" and row["count"] == 3
 

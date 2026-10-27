@@ -5,12 +5,10 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-
 from sprite_workbench.web.errors import Gone, Invalid
 from workbench_core.jsonstore import JsonFile
 
-from .. import clock
-from .. import projects, sources
+from .. import clock, projects, sources
 from ..generate_stage import Busy
 from ..studio import Studio
 

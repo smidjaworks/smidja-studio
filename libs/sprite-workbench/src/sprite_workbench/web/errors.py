@@ -22,7 +22,17 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..chain import NoSheet, StaleStage
-from ..refusals import CODES, Conflict, Exists, Gone, Invalid, Missing, Refusal, error_body, sub_error
+from ..refusals import (
+    CODES,
+    Conflict,
+    Exists,
+    Gone,
+    Invalid,
+    Missing,
+    Refusal,
+    error_body,
+    sub_error,
+)
 
 # The shape and the refusals live in ..refusals (no web, so a stage can raise them); the app
 # imports them from here, beside the handlers.

@@ -1,9 +1,9 @@
 import json
 
 import pytest
+from conftest import SAMPLES
 
 from asset_workbench.services.comfy_service import ComfyService, guess_kind, read_shape
-from conftest import SAMPLES
 from asset_workbench.services.settings_service import SettingsService
 
 IMAGE_GRAPH = {

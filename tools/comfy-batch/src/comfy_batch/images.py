@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 # What a saved file is, by its extension. An animated GIF or WebP stays an image: it is
 # shown and kept like one, and a browser plays it in an <img>.
 VIDEO_SUFFIXES = (".mp4", ".webm", ".mov", ".mkv", ".avi", ".m4v")

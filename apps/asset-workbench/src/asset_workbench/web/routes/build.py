@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator, model_validator
+
 from sprite_workbench.web.errors import Invalid
 from workbench_events import Likeness
 
@@ -21,7 +22,15 @@ from ...services.llm_service import LlmService
 from ...services.progress import ProgressBoard
 from ...services.settings_service import SettingsService
 from ...studio import Stopped, Studio
-from ..deps import get_comfy, get_describe, get_llm, get_progress_board, get_settings, get_studio, progress_id
+from ..deps import (
+    get_comfy,
+    get_describe,
+    get_llm,
+    get_progress_board,
+    get_settings,
+    get_studio,
+    progress_id,
+)
 from .describe import describe_pipeline
 
 router = APIRouter(prefix="/build")
@@ -62,7 +71,7 @@ class ImportBody(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def _a_path_or_a_clip(self) -> "ImportBody":
+    def _a_path_or_a_clip(self) -> ImportBody:
         if self.render_id and self.source != "video":
             raise ValueError("render_id names a clip; use it with source 'video'")
         if not self.path and not self.render_id:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, Integer, VARCHAR
+from sqlalchemy import VARCHAR, CheckConstraint, Column, ForeignKey, Index, Integer
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id, now

@@ -4,10 +4,9 @@ node), a Wan-style graph (size and frames typed into the latent), and a picture 
 
 from __future__ import annotations
 
-from conftest import SAMPLES
 import json
 
-from conftest import WORKFLOW
+from conftest import SAMPLES, WORKFLOW
 
 from asset_workbench.services.media_knobs import frames_for, media_knobs
 

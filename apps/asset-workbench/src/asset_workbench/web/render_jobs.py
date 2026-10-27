@@ -17,8 +17,9 @@ import random
 import secrets
 from pathlib import Path
 
-from comfy_batch import seed_sequence
 from pydantic import BaseModel, Field, ValidationError
+
+from comfy_batch import seed_sequence
 from sprite_workbench.web.errors import Invalid
 from workbench_audit import audited
 from workbench_events import Rendered

@@ -4,14 +4,13 @@ describe pipeline lists."""
 
 from __future__ import annotations
 
-from conftest import SRC
 import json
 import re
 from pathlib import Path
 
+from conftest import SRC, WORKFLOW, get_json, post_json
 from playwright.sync_api import expect
 
-from conftest import WORKFLOW, get_json, post_json
 from e2e.conftest import choose_pipeline, open_refine, open_stage, seed_prompts
 
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -137,7 +137,7 @@ def _stream(client, messages, source, settings, count, on_partial, on_phase, sho
             if should_stop is not None and should_stop():
                 incomplete = {"reason": "stopped", "error": None}
                 break
-    except Exception as exc:  # noqa: BLE001 -- any mid-reply failure keeps what arrived
+    except Exception as exc:  # any mid-reply failure keeps what arrived
         if not parse_partial(text)[0]:
             raise
         incomplete = {"reason": "error", "error": str(exc)}
@@ -165,7 +165,7 @@ def _manifest(
     manifest = {
         "source": source,
         "settings": settings,
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "count": len(variations),
         "prompts": [
             {

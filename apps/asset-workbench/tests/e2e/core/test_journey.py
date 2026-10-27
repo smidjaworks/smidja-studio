@@ -16,10 +16,10 @@ from __future__ import annotations
 import re
 
 import pytest
+from conftest import get_json, problems_beyond_no_project
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import get_json, problems_beyond_no_project
 from e2e.conftest import open_stage, step
 
 

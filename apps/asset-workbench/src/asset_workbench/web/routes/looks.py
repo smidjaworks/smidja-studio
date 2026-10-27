@@ -19,6 +19,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
+
 from sprite_workbench.web.errors import Invalid
 from workbench_events import Grouped, Likeness
 
@@ -26,14 +27,27 @@ from ...services import looks
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
 from ...services.likeness_service import (
-    MAX_FRAMES, MIN_FRAMES, add_to_looks, compare, describe_each, group_looks,
+    MAX_FRAMES,
+    MIN_FRAMES,
+    add_to_looks,
+    compare,
+    describe_each,
+    group_looks,
 )
+from ...services.likeness_service import UNPLACED as looks_unplaced
 from ...services.llm_service import LlmService
 from ...services.progress import ProgressBoard
-from ...services.likeness_service import UNPLACED as looks_unplaced
 from ...services.settings_service import SettingsService
 from ...studio import Studio
-from ..deps import get_comfy, get_describe, get_llm, get_progress_board, get_settings, get_studio, progress_id
+from ..deps import (
+    get_comfy,
+    get_describe,
+    get_llm,
+    get_progress_board,
+    get_settings,
+    get_studio,
+    progress_id,
+)
 from .describe import describe_pipeline
 
 router = APIRouter()

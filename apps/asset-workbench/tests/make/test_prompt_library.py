@@ -2,10 +2,10 @@ import threading
 import time
 
 import pytest
+from conftest import PerCall
 
 from asset_workbench.catalog.repository import PromptRepository
 from asset_workbench.services.catalog_database import CatalogDatabase
-from conftest import PerCall
 from asset_workbench.services.prompt_library import MAX_PROMPT_LENGTH, PromptLibrary
 
 

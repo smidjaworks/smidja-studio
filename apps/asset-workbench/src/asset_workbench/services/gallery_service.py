@@ -19,6 +19,7 @@ from ..catalog.repository import LibraryRepository
 from ..marks import apply_marks, marks_of
 from .catalog_database import CatalogDatabase
 
+
 class GalleryService:
     """The kept-image library, one row per entry in the catalog's file."""
 
@@ -109,7 +110,7 @@ class GalleryService:
         with self._db.reading() as session:
             return None if session is None else LibraryRepository(session).id_of(str(file))
 
-    def pinned(self, folder: str | Path | None) -> "GalleryService":
+    def pinned(self, folder: str | Path | None) -> GalleryService:
         """This library held to ``folder``'s game, for work that may outlast the open project
         (a switch meanwhile must not send its entries to another game)."""
         for_folder = getattr(self._db, "for_folder", None)

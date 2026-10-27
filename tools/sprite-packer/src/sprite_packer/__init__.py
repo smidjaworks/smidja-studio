@@ -16,8 +16,8 @@ from .pixelsnap import detect_grid, detect_pixel_size, snap, snap_frames
 from .sheet import build_atlas, compose, pack, snap_sources, write_sheet
 
 __all__ = [
-    "Box",
     "ENGINES",
+    "Box",
     "Layout",
     "Source",
     "Sprite",

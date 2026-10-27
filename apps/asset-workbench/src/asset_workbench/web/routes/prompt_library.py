@@ -5,19 +5,25 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query
 
 from ...catalog.prompt_models import (
-    SaveBody,
-    StyleBody,
-    SearchBody,
-    ParentBody,
     EditBody,
+    ParentBody,
     RestoreBody,
+    SaveBody,
+    SearchBody,
+    StyleBody,
     TagBody,
 )
 from ...services.gallery_service import GalleryService
 from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...studio import Studio
-from ..deps import get_gallery, get_prompt_library, get_prompt_library_writer, get_registry, get_studio
+from ..deps import (
+    get_gallery,
+    get_prompt_library,
+    get_prompt_library_writer,
+    get_registry,
+    get_studio,
+)
 from ..wire import IdBody
 
 router = APIRouter()

@@ -3,13 +3,12 @@ pipeline's graph holds them (here ComfyUI's MiniMax H3 template), and a render s
 
 from __future__ import annotations
 
-from conftest import SAMPLES
 import re
 import shutil
 
+from conftest import SAMPLES, MediaComfyClient, post_json
 from playwright.sync_api import expect
 
-from conftest import MediaComfyClient, post_json
 from e2e.conftest import choose_pipeline, open_stage, seed_prompts
 
 H3 = SAMPLES / "workflows" / "video_minimax_h3_image_to_video.json"

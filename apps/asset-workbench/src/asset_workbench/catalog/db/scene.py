@@ -7,7 +7,7 @@ file it links to is the truth; the layers and cues kept here are a copy read fro
 
 from __future__ import annotations
 
-from sqlalchemy import CheckConstraint, Column, Float, ForeignKey, Index, Integer, VARCHAR
+from sqlalchemy import VARCHAR, CheckConstraint, Column, Float, ForeignKey, Index, Integer
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id, now

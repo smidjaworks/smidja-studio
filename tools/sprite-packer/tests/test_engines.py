@@ -1,5 +1,6 @@
 import json
 import re
+
 import pytest
 from conftest import run_cli
 from PIL import Image

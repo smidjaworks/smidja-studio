@@ -22,14 +22,13 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
-from .. import clock
-from .. import sources
+from .. import clock, sources
 from ..generate_stage import Busy
 from ..studio import project_sets
 from .catalog_database import FILENAME, CatalogDatabase, for_project
@@ -164,7 +163,7 @@ class GameMerge:
         """A copy of the home's catalog beside it, taken with SQLite's backup (safe while open)."""
         if not self._file.is_file():
             return None
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         target = self._file.with_name(f"catalog.before-games-{stamp}.sqlite3")
         with closing(sqlite3.connect(self._file)) as source, closing(sqlite3.connect(target)) as copy:
             source.backup(copy)

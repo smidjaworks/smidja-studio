@@ -1,7 +1,7 @@
-import pytest
 import json
 from pathlib import Path
 
+import pytest
 from conftest import WORKFLOW, FakeComfyClient
 
 from asset_workbench.generate_stage import GenerateStage

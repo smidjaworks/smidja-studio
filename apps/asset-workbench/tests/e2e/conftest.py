@@ -14,10 +14,9 @@ import time
 from pathlib import Path
 
 import pytest
+from conftest import FakeComfyClient, get_json, post_json, render, save_animation
 from PIL import Image, ImageFilter
 from playwright.sync_api import expect
-
-from conftest import FakeComfyClient, get_json, post_json, render, save_animation
 
 
 def eventually(check, seconds: float = 10.0) -> None:

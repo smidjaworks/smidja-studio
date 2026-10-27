@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
+
 from workbench_events import Removed
 
 from ...events import EventLog

@@ -47,6 +47,6 @@ def extract_frames(
             max_frames=max_frames,
             on_progress=on_progress,
         )
-    except Exception as exc:  # noqa: BLE001 - decode failures come from PyAV in many shapes
+    except Exception as exc:  # decode failures come from PyAV in many shapes
         raise ValueError(str(exc)) from exc
     return output, manifest

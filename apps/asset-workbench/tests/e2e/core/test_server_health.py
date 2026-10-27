@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
+from conftest import get_json
 from playwright.sync_api import expect
 
-from conftest import get_json
 from e2e.conftest import open_stage
 
 DOWN = "The workbench server is not answering"

@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
+
 from sprite_workbench.web.errors import Invalid, Missing
 
 from ...catalog.repository import PromptRepository

@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import traceback
 
-from comfy_batch.client import ComfyError
 from fastapi import FastAPI, Request
+
+from comfy_batch.client import ComfyError
 from sprite_workbench.web.errors import CODES as STAGE_CODES
 from sprite_workbench.web.errors import answer
 from sprite_workbench.web.errors import install_handlers as install_stage_handlers
@@ -20,7 +21,6 @@ from workbench_audit import MUTATING, record
 from ..catalog.db import CatalogUnreadable
 from ..generate_stage import Busy
 from ..services.llm_service import LlmError
-
 
 # Every code this app's failures carry, the stages' with the app's own, each with the names of
 # the params its message is built from. A Refusal raised with a code not here, or with other

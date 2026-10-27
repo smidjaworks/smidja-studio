@@ -12,6 +12,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
+
 from sprite_workbench.web.errors import Invalid, Missing
 
 from ...services.catalog_service import CatalogService

@@ -5,10 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PIL import Image
-
 from conftest import get_json, post_json
 from e2e.catalog.test_catalog_sheets import built
+from PIL import Image
 
 
 def test_the_budget_counts_each_picture_once_and_says_what_a_smaller_sheet_would_take(workbench):

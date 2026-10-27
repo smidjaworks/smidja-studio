@@ -14,11 +14,11 @@ from .services.saves import SaveFlow
 from .web.app import STAGE_ROUTERS, create_app
 
 __all__ = [
+    "STAGE_ROUTERS",
+    "VIDEO_SUFFIXES",
     "AnimateStage",
     "NoSheet",
-    "STAGE_ROUTERS",
     "SaveFlow",
-    "VIDEO_SUFFIXES",
     "Workbench",
     "create_app",
     "extract_frames",

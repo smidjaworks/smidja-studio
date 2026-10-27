@@ -8,27 +8,36 @@ import io
 import os
 from pathlib import Path
 
-from comfy_batch import load_workflow, media_of
-from comfy_batch.client import ComfyError
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from PIL import Image
 from pydantic import BaseModel, Field
+
+from comfy_batch import load_workflow, media_of
+from comfy_batch.client import ComfyError
 from sprite_workbench.web.errors import Gone, Invalid
 from workbench_events import Deleted
 
+from ...exports.bundle import contact_sheet, export_folder, export_zip
+from ...services.backgrounds import BackgroundCheck
 from ...services.catalog_service import CatalogService
 from ...services.character_use import CharacterUse, resolved_body
-from ...services.media_knobs import media_knobs
-from ...services.palette_use import PaletteUse, extract
-from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
 from ...services.gallery_service import GalleryService
-from ...exports.bundle import contact_sheet, export_folder, export_zip
+from ...services.media_knobs import media_knobs
+from ...services.palette_use import PaletteUse, extract
 from ...services.references import resolve_reference, store_reference
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
-from ..deps import get_backgrounds, get_catalog, get_comfy, get_gallery, get_studio, get_thumb_cache, progress_id
+from ..deps import (
+    get_backgrounds,
+    get_catalog,
+    get_comfy,
+    get_gallery,
+    get_studio,
+    get_thumb_cache,
+    progress_id,
+)
 from ..imaging import clip_response, frame_response, image_response, peaks_response, thumb_response
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 from ..wire import FolderExportBody, IdsBody, MarkBody, attachment, zip_response

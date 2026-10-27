@@ -8,6 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
+
 from workbench_events import Kept
 
 from ...exports.bundle import export_folder, export_zip
@@ -16,7 +17,14 @@ from ...services.progress import ProgressBoard
 from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
-from ..deps import get_gallery, get_progress_board, get_save_flow, get_studio, get_thumb_cache, progress_id
+from ..deps import (
+    get_gallery,
+    get_progress_board,
+    get_save_flow,
+    get_studio,
+    get_thumb_cache,
+    progress_id,
+)
 from ..imaging import image_response, peaks_response, thumb_response
 from ..wire import FolderExportBody, IdBody, IdsBody, MarkBody, zip_response
 

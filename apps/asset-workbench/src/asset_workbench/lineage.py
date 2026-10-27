@@ -20,8 +20,9 @@ import hashlib
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from sprite_workbench.web.errors import Invalid
 from sqlalchemy.exc import SQLAlchemyError
+
+from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import write_atomic_bytes
 
 from . import clock

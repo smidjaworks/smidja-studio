@@ -214,8 +214,8 @@ class ComfyClient:
             body += (
                 f'{crlf}--{boundary}{crlf}Content-Disposition: form-data; name="{name}"'
                 f"{crlf}{crlf}{value}"
-            ).encode("utf-8")
-        body += f"{crlf}--{boundary}--{crlf}".encode("utf-8")
+            ).encode()
+        body += f"{crlf}--{boundary}--{crlf}".encode()
         request = urllib.request.Request(
             self._url("/upload/image"),
             data=body,

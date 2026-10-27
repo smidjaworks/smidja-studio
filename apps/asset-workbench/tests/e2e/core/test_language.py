@@ -4,9 +4,9 @@ said in it by its code and params."""
 from __future__ import annotations
 
 import pytest
+from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json
 from e2e.conftest import open_stage
 
 

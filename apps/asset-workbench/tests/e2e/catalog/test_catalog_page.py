@@ -7,9 +7,9 @@ from __future__ import annotations
 import re
 
 import pytest
+from conftest import get_json, post_json, problems_beyond_no_project
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json, problems_beyond_no_project
 from e2e.conftest import open_stage
 
 
@@ -279,6 +279,7 @@ def test_a_link_to_a_frame_set_that_is_gone_is_shown_as_missing_in_the_drawer(wo
 
 def test_a_linked_frame_set_shows_its_stages_in_the_cell_and_the_drawer_and_names_the_next_step(workbench, page):
     import json
+
     from PIL import Image
     folder = workbench.project / "frames" / "goblin-idle"
     folder.mkdir(parents=True)

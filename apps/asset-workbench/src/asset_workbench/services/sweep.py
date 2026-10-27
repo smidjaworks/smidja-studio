@@ -15,6 +15,7 @@ import itertools
 import uuid
 
 from pydantic import BaseModel, Field
+
 from sprite_workbench.web.errors import Invalid
 
 MAX_CELLS = 48

@@ -7,10 +7,10 @@ import json
 import re
 
 import pytest
-from playwright.sync_api import expect
-
 from conftest import FakeCompleter, get_json
 from llm.test_llm_failures import _Unreachable
+from playwright.sync_api import expect
+
 from e2e.conftest import Proposes, choose_pipeline, open_stage, rendered, seed_prompts
 
 

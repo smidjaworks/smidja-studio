@@ -71,7 +71,7 @@ def test_every_rule_spares_the_hosts_islands_without_weight():
     assert f':root[data-theme="light"] .build-scope .x{_SPARE} {{' in out
     # before a pseudo-element, which must stay last
     assert f".build-scope .k{_SPARE}::after {{" in out
-    assert f":where(:root) {{" in out
+    assert ":where(:root) {" in out
 
 
 def test_comments_are_gone():

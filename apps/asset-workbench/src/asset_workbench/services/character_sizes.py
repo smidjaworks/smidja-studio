@@ -13,6 +13,7 @@ import threading
 from pathlib import Path
 
 from PIL import Image
+
 from sprite_workbench.size import Measure, measure, median_height
 
 from .. import frameset

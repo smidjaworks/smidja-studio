@@ -13,7 +13,6 @@ from pathlib import Path
 from .. import frameset
 
 
-
 def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
     """What the stages wrote for a set, by kind: they key their folders by the set's name."""
     root = Path(output_root)

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import json
-
 from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, model_validator
+
 from sprite_workbench.web.errors import Gone, Invalid, Missing, error_of
 from workbench_events import Prompts
 
@@ -22,7 +22,15 @@ from ...services.references import resolve_reference
 from ...services.refine_service import improve
 from ...services.settings_service import SettingsService
 from ...studio import Studio
-from ..deps import get_comfy, get_describe, get_llm, get_progress_board, get_settings, get_studio, progress_id
+from ..deps import (
+    get_comfy,
+    get_describe,
+    get_llm,
+    get_progress_board,
+    get_settings,
+    get_studio,
+    progress_id,
+)
 from ..wire import json_attachment
 from .describe import describe_pipeline
 
@@ -49,7 +57,7 @@ class GenerateBody(BaseModel):
     temperature: float = 0.9
 
     @model_validator(mode="after")
-    def _needs_a_subject(self) -> "GenerateBody":
+    def _needs_a_subject(self) -> GenerateBody:
         if not self.anchor and not self.idea:
             raise ValueError("give an anchor prompt or an idea")
         if self.count < 1:
@@ -225,7 +233,7 @@ class FromSourcesBody(BaseModel):
     bases: dict[str, str] | None = None
 
     @model_validator(mode="after")
-    def _bases_fit(self) -> "FromSourcesBody":
+    def _bases_fit(self) -> FromSourcesBody:
         for render_id, text in (self.bases or {}).items():
             if render_id not in self.render_ids:
                 raise ValueError("a base was given for a render that was not chosen")

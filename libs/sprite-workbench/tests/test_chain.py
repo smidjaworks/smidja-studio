@@ -5,10 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from conftest import scene
 
 from sprite_workbench.chain import Workbench
-
-from conftest import scene
 
 
 @pytest.fixture()

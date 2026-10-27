@@ -6,12 +6,12 @@ import json
 import sqlite3
 from contextlib import closing
 
+from conftest import get_json, post_json
 from PIL import Image
 
 from asset_workbench import lineage
 from asset_workbench.services.catalog_database import shared
 from asset_workbench.services.gallery_service import GalleryService
-from conftest import get_json, post_json
 
 
 def frames(folder, count=3):

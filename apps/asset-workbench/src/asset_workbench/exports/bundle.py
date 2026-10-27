@@ -42,8 +42,9 @@ def contact_sheet(
     manifest rides in the PNG as a text chunk (``manifest``), so the download stays
     one file. Returns the PNG and the manifest.
     """
-    from contact_sheet import Tile, build_manifest, check_settings, compose, readable
     from PIL.PngImagePlugin import PngInfo
+
+    from contact_sheet import Tile, build_manifest, check_settings, compose, readable
 
     check_settings(columns, tile, caption)
     pictures = [item for item in items if (item.get("media") or "image") == "image"]

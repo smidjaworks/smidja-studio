@@ -6,10 +6,11 @@ import base64
 import binascii
 from pathlib import Path
 
-from comfy_batch import describe_workflow_ok, load_workflow, media_of
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
+
+from comfy_batch import describe_workflow_ok, load_workflow, media_of
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_events import Described
 
@@ -22,8 +23,14 @@ from ...services.settings_service import SettingsService
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import (
-    get_comfy, get_describe, get_gallery, get_progress_board, get_settings, get_studio,
-    get_thumb_cache, progress_id,
+    get_comfy,
+    get_describe,
+    get_gallery,
+    get_progress_board,
+    get_settings,
+    get_studio,
+    get_thumb_cache,
+    progress_id,
 )
 from ..imaging import image_response, thumb_response
 

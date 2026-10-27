@@ -10,7 +10,6 @@ from PIL import Image, ImageFilter
 
 from sprite_workbench.pick import PickStage
 
-
 SIZE = 256
 RUNS = 3
 PER_RUN = 4

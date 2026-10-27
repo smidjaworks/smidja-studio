@@ -29,7 +29,7 @@ def _fold(items: list[dict]) -> list[dict]:
 
 
 def _cell(text: str) -> str:
-    return str(text).replace("|", "\|").replace("\n", " ")
+    return str(text).replace("|", r"\|").replace("\n", " ")
 
 
 def _directions_text(item: dict, every: int | None) -> str:
