@@ -534,6 +534,7 @@ export default {
   "sweep.same_field": "sweep nemůže měnit stejné pole dvakrát",
   "sweep.too_big": "sweep udělá nejvýš {max} renderů, tento by jich udělal {count}",
   "tab.last": "poslední záložku nelze zavřít",
+  "tab.name_empty": "záložka potřebuje jméno",
   "tab.limit_reached": "otevřených může být nejvýš {max} záložek; jednu nejdřív zavřete",
   "tab.rendering": "rendery této záložky jsou ještě ve frontě; nejdřív je zastavte",
   "tag.too_long": "štítek má nejvýš {max} znaků: „{tag}“",

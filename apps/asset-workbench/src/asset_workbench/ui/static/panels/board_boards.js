@@ -2,7 +2,7 @@
 
 // The game's boards (multiple boards canvas 2026-10-26, A + D-F): a tab each, as in generate (new,
 // from a sentence, duplicate, rename, bring back, remove),
-// a board's name asked for, and where a selection is moved or copied to. A board keeps its own
+// where a selection is moved or copied to. A board keeps its own
 // relations, links and made chips: what is carried to another board takes the relations among
 // itself, and those to things left behind stay behind.
 
@@ -42,23 +42,6 @@ export function BoardTabs({ list, onPick, onMenu }) {
     onOpen=${(id) => onPick("open:" + id)} onClose=${(id) => onPick("remove:" + id)}
     closeTitle=${t("remove this board; it can be brought back")} onRename=${(id) => onPick("rename:" + id)} onMenu=${onMenu}
     newLabel=${t("new board")} newTitle=${t("start another board for this game")} newItems=${items} onNew=${onPick} />`;
-}
-
-// One line asked for: a board's new name. `onYes(name)` may return a promise; the dialog closes once it settles.
-export function NameDialog({ title, value = "", yes, onYes, onClose }) {
-  const [name, setName] = useState(value);
-  const { busy, run } = useAction();
-  const go = () => { if (name.trim() && !busy) run(() => onYes(name.trim()), { onDone: (ok) => ok !== false && onClose() }); };
-  return html`<${Dialog} label=${title} locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title=${title} disabled=${busy} onClose=${onClose} />
-    <div class="dialog-body">
-      <${TextField} label=${t("board name")} value=${name} maxLength=${60} autoFocus onInput=${(e) => setName(e.currentTarget.value)} onEnter=${go} />
-    </div>
-    <div class="dialog-footer">
-      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
-      <button type="button" class="btn filled" disabled=${busy || !name.trim()} onClick=${go}>${busy ? "…" : yes}</button>
-    </div>
-  <//>`;
 }
 
 // Where `count` things go: another board, or a new one named here. `onPick({ id } | { name })`.

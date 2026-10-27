@@ -36,7 +36,7 @@ def test_a_project_from_before_tabs_opens_on_one_tab_holding_its_files(workbench
     tabs = _tabs(workbench)
 
     assert tabs["active"] == "1"
-    assert tabs["tabs"] == [{"id": "1", "pipeline": "flux.json", "prompts": 1}]
+    assert tabs["tabs"] == [{"id": "1", "name": "tab 1", "pipeline": "flux.json", "prompts": 1}]
     # The first tab's files are where they always were.
     assert (
         json.loads((state_dir(workbench.project) / "pipeline.json").read_text())["pipeline"]
@@ -134,6 +134,44 @@ def test_the_last_tab_cannot_be_closed(workbench):
 
     assert status == 400
     assert "last tab" in answer["message"]
+
+
+def test_tabs_are_named_by_themselves_and_may_share_a_pipeline(workbench):
+    put_json(workbench.base, "/generate/pipeline", {"pipeline": "flux.json"})
+
+    _new(workbench, start="blank", pipeline="flux.json")
+    tabs = _new(workbench, start="this")
+
+    assert [(t["id"], t["name"], t["pipeline"]) for t in tabs["tabs"]] == [
+        ("1", "tab 1", "flux.json"),
+        ("2", "tab 2", "flux.json"),
+        ("3", "tab 2 copy", "flux.json"),
+    ]
+
+
+def test_a_tab_is_renamed_and_keeps_its_name_closed_and_reopened(workbench):
+    _new(workbench, start="blank", name="fox idle")
+
+    status, tabs = put_json(workbench.base, "/generate/tabs/1/name", {"name": "  deer walk "})
+
+    assert status == 200
+    assert [t["name"] for t in tabs["tabs"]] == ["deer walk", "fox idle"]
+    post_json(workbench.base, "/generate/tabs/2", {}, method="DELETE")
+    status, tabs = put_json(workbench.base, "/generate/tabs/2/name", {"name": "fox run"})
+    assert (status, [t["name"] for t in tabs["closed"]]) == (200, ["fox run"])
+    _, tabs = post_json(workbench.base, "/generate/tabs/2/reopen", {})
+    assert [t["name"] for t in tabs["tabs"]] == ["deer walk", "fox run"]
+    assert (
+        "closed_at"
+        not in json.loads((state_dir(workbench.project) / "tabs.json").read_text())["tabs"][1]
+    )
+
+
+def test_a_blank_name_is_refused(workbench):
+    status, answer = put_json(workbench.base, "/generate/tabs/1/name", {"name": "   "})
+
+    assert status == 400
+    assert answer["code"] == "tab.name_empty"
 
 
 def test_a_tab_that_does_not_exist_is_not_found(workbench):

@@ -555,6 +555,8 @@ function App() {
     .then((d) => { takeTabs(d); showBanner.done(t("closed the tab; its renders stay in the gallery, and + new tab can reopen it")); })
     .catch(tabError);
   const reopenGenTab = (id) => api.generate.reopenTab(id).then((d) => takeTabs(d)).catch(tabError);
+  // Renamed in its dialog, which shows a refusal itself, so the error is not caught here.
+  const renameGenTab = (id, name) => api.generate.renameTab(id, name).then(setGenTabs);
 
   // `keepPlace` stays in the place shown (a tab chosen); otherwise the project's steps come up.
   function landOn(data, id, name, keepPlace = false) {
@@ -982,7 +984,7 @@ function App() {
       ${inProjects && showProject && half === "make" && genTabs &&
       html`<${GenerateTabs} tabs=${genTabs.tabs} closed=${genTabs.closed} active=${genTabs.active} workflows=${workflows}
         line=${renderLine.line} onOpen=${openGenTab} onNew=${newGenTab} onClose=${closeGenTab} onReopen=${reopenGenTab}
-        onEvery=${() => setEveryAsk(true)} />`}
+        onEvery=${() => setEveryAsk(true)} onRename=${renameGenTab} />`}
       ${everyAsk && html`<${PipelineDialog} current=${null} onClose=${() => setEveryAsk(false)}
         onManage=${() => { setEveryAsk(false); visitGame("pipelines"); }}
         onUse=${(ref) => { setEveryAsk(false); newGenTab("blank", { pipeline: ref }); }} />`}

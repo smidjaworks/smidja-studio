@@ -259,6 +259,7 @@ export const generate = {
   openTab: (id) => sendJson("PUT", "/generate/tabs/active", { id }),
   closeTab: (id) => sendJson("DELETE", `/generate/tabs/${encodeURIComponent(id)}`),
   reopenTab: (id) => postJson(`/generate/tabs/${encodeURIComponent(id)}/reopen`, {}),
+  renameTab: (id, name) => sendJson("PUT", `/generate/tabs/${encodeURIComponent(id)}/name`, { name }),
   copyPrompts: (id, prompts) => postJson(`/generate/tabs/${encodeURIComponent(id)}/prompts`, { prompts }),
   /** @returns {Promise<Answer<"setWorkflowKind">>} */
   setKind: (ref, kind) => sendJson("PUT", "/generate/workflows/kind", { ref, kind }),

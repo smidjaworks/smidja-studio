@@ -6,11 +6,12 @@
 
 import board from "./cs/board.js";
 import errors from "./cs/errors.js";
+import generate from "./cs/generate.js";
 import rotate from "./cs/rotate.js";
 import shell from "./cs/shell.js";
 
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...rotate },
+  ui: { ...shell, ...board, ...rotate, ...generate },
 };

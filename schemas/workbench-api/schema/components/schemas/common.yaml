@@ -387,6 +387,7 @@ ErrorCode:
     - pipeline.not_json
     - tab.limit_reached
     - tab.last
+    - tab.name_empty
     - tab.rendering
     - sweep.axes
     - sweep.same_field

@@ -211,6 +211,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "pipeline.not_json": (),
     "tab.limit_reached": ("max",),
     "tab.last": (),
+    "tab.name_empty": (),
     "tab.rendering": (),
     "sweep.axes": ("count",),
     "sweep.same_field": (),

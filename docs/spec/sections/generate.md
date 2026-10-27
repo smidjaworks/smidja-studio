@@ -13,16 +13,18 @@ can become frames to build with.
 Several run setups side by side (canvas 2026-10-24, https://claude.ai/artifact/JoywvvxhS2S3ui4DQDNCey,
 A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.js` on the shared `ui/tab_strip.js`), one tab
 per setup, shown on every generate step.
-- A **tab** holds its own pipeline, prompts, last recipe and How-card knobs. The pipeline, prompts
-  and render steps are the active tab's; the gallery is the project's (filtered by tab, see
-  [gallery](gallery.md)). A tab is named by its pipeline's model and task (`flux · text to image`),
-  `new tab` before it has one, numbered when two share a pipeline; underlined in its kind's colour,
-  with its prompt count, or a ring and `done/total` while its render runs, or *waiting*.
+- A **tab** holds its own name, pipeline, prompts, last recipe and How-card knobs. The pipeline,
+  prompts and render steps are the active tab's; the gallery is the project's (filtered by tab, see
+  [gallery](gallery.md)). Several tabs may share a pipeline: a tab is a run setup, not a pipeline.
+  It is named `tab <id>` until renamed (a duplicate `<name> copy`; at most 40 characters), by a
+  double-click or the right-click menu's *rename…* (`NameDialog`); its pipeline's model and task
+  (`flux · text to image`, *no pipeline yet* before one) is its second word. Underlined in its
+  kind's colour, with its prompt count, or a ring and `done/total` while its render runs, or *waiting*.
 - **+ new tab ▾**: *duplicate* this one (pipeline, how, prompts), *blank* (opens on the pipeline
-  step, whose dialog asks at once), a few pipelines no open tab uses (opens on prompts), *every
-  pipeline…* (the pipeline dialog), and *reopen* a closed tab. × closes a tab (not the last, not
-  one with renders in the line); its files and renders stay. The strip's end says how many renders
-  are in the line.
+  step, whose dialog asks at once), the pipelines the open tabs use and then a few others (opens on
+  prompts), *every pipeline…* (the pipeline dialog), and *reopen* a closed tab. × (or the right-click
+  menu's *close*) closes a tab (not the last, not one with renders in the line); its files and
+  renders stay. The strip's end says how many renders are in the line.
 - Every tab's renders share the project's one line: ComfyUI renders them in turn. The render step
   shows only its own tab's job and waiting renders; another tab's are named in an **also in the
   line** bar, each opening its tab.
@@ -121,8 +123,8 @@ per setup, shown on every generate step.
   this image, pause / resume the line, and pause, resume or stop one prompt.
 
 ## State
-- **Tabs** (`tabs.py`, `GenerateTabs`), in `tabs.json`: the open tabs, the active one and the
-  closed ones (at most 8 kept; ids are never reused). Tab `1` is the project as before tabs: its
+- **Tabs** (`tabs.py`, `GenerateTabs`), in `tabs.json`: the open tabs (each `id` and its `name`
+  when renamed), the active one and the closed ones (at most 8 kept; ids are never reused). Tab `1` is the project as before tabs: its
   `prompts.json`, `pipeline.json` and `recipe.json` stay at the top of `.asset-workbench/`; another
   tab's are under `tabs/<id>/`. `Studio.prompts` and `Studio.pipeline` are the *current* tab's: the
   active one on a request, or the one a render or a refine loop was asked in on its thread
@@ -146,7 +148,7 @@ per setup, shown on every generate step.
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`).
 
 ## Routes
-`web/routes/`: `tabs.py` (list, new, active, close, reopen, copy prompts), `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
+`web/routes/`: `tabs.py` (list, new, active, rename, close, reopen, copy prompts), `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
 images.json, backgrounds.json, mark, delete, export*, queue, retry, more, prompts, coverage,
 thumb, image, palette/extract, sources/keep, sources/to-gallery), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
 per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
@@ -183,7 +185,10 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 - Generate tabs (canvas 2026-10-24): A (strip above the stepper), D (own prompts, copy to tab),
   F (one gallery, filtered by tab) and G (+ new tab menu, also in the line) built. B, C and E not
   picked. Compose keeps its set bar. The strip became the shared `TabStrip` when the board's boards
-  took tabs too (2026-10-26). A generate tab is not renamed by hand: its pipeline names it.
+  took tabs too (2026-10-26).
+- 2026-10-27, the user: tabs are not one per pipeline; several may run one pipeline. A tab has a
+  name of its own (`tab <id>`, renamed by hand), the pipeline its second word, and *+ new tab* offers
+  the pipelines in use first. This replaces "a tab is named by its pipeline"
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): *own prompts* says *nothing yet* (paste a list on the left, one prompt a line),
   the refine panel's kept lines *nothing kept yet*, and the pipelines table *no pipelines yet* with

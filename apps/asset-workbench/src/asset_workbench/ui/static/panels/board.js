@@ -43,7 +43,8 @@ import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading }
 import { PageEditor } from "./board_page.js";
 import { SwatchSheet, boardColours } from "./board_swatch.js";
 import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
-import { BoardTabs, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
+import { BoardTabs, SendDialog, carried, parcel } from "./board_boards.js";
+import { NameDialog } from "../shared/name_dialog.js";
 import { errorText, t, tn, tw, w } from "../lib/i18n.js";
 
 // The first board's view is `board.view`, as it was before there were several; another's `board.view.<id>`.
