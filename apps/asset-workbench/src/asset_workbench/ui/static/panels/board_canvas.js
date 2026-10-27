@@ -178,6 +178,26 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     onMenu({ kind, id, point: point(e), at: { x: e.clientX, y: e.clientY } });
   };
 
+  // A double-click: the stage captured the pointer at the press, so the browser aims the click at
+  // the stage whatever was under it; what was under it is looked up by where it happened. A thing
+  // is written (a page: opened) or named, a group's title or a relation's name chip named, and the
+  // plane (or a group's frame) gets a note.
+  const dblClick = (e) => {
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const item = under?.closest(".bd-item");
+    if (item) {
+      const kind = kindFor(byId.get(item.dataset.id));
+      if (kind.writes) onEdit(item.dataset.id);
+      else if (kind.named) onRename(item.dataset.id);
+      return;
+    }
+    const title = under?.closest(".bd-group-title");
+    if (title) { onRename(title.closest(".bd-group").dataset.id); return; }
+    const label = under?.closest(".bd-edge-label");
+    if (label) { onEdgeLabel(label.dataset.id); return; }
+    if (under === stage.current || under?.classList.contains("bd-group")) onAddNote(point(e));
+  };
+
   const one = selection.size === 1 ? byId.get([...selection][0]) : null;
   const groups = doc.items.filter(isContainer);
   const things = doc.items.filter((it) => !isContainer(it));
@@ -190,12 +210,11 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   return html`<div ref=${stage} class=${"bd-stage" + (space ? " panning" : "")} tabindex="-1"
     style=${`background-position:${view.x}px ${view.y}px;background-size:${24 * view.zoom}px ${24 * view.zoom}px`}
     onPointerDown=${pressPlane} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
-    onDblClick=${(e) => { if (e.target === stage.current || e.target.classList.contains("bd-group")) onAddNote(point(e)); }}
-    onContextMenu=${menu("board", null)}>
+    onDblClick=${dblClick} onContextMenu=${menu("board", null)}>
     <div class="bd-world" style=${`transform:translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
-      ${groups.map((g) => html`<div key=${g.id} class=${"bd-group" + (selection.has(g.id) ? " on" : "")} style=${frame(g)}
+      ${groups.map((g) => html`<div key=${g.id} data-id=${g.id} class=${"bd-group" + (selection.has(g.id) ? " on" : "")} style=${frame(g)}
         onContextMenu=${menu("item", g.id)}>
-        <button type="button" class="bd-group-title" onPointerDown=${pressItem(g)} onDblClick=${(e) => { e.stopPropagation(); onRename(g.id); }}
+        <button type="button" class="bd-group-title" onPointerDown=${pressItem(g)}
           title=${t("drag to move the group and what is in it")}>${g.name || t("group")}</button>
         ${chips(g)}
       </div>`)}
@@ -221,10 +240,9 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
         const writing = noteEdit === ed.id;
         if (!a || !b || !(ed.label || ed.note || writing)) return null;
         const l = edgeLine(a, b);
-        return html`<button type="button" key=${"l" + ed.id} class=${"bd-edge-label" + (ed.loose ? " loose" : "") + (selEdge === ed.id ? " on" : "")}
+        return html`<button type="button" key=${"l" + ed.id} data-id=${ed.id} class=${"bd-edge-label" + (ed.loose ? " loose" : "") + (selEdge === ed.id ? " on" : "")}
           style=${`left:${l.mx}px;top:${l.my}px`} onPointerDown=${(e) => { e.stopPropagation(); onSelect(new Set(), ed.id); }}
-          title=${ed.note ? t("this relation has a note; select it to read it") : null}
-          onDblClick=${(e) => { e.stopPropagation(); onEdgeLabel(ed.id); }} onContextMenu=${menu("edge", ed.id)}>
+          title=${ed.note ? t("this relation has a note; select it to read it") : null} onContextMenu=${menu("edge", ed.id)}>
           ${ed.note && html`<${IconNote} size="xs" />`}${ed.label || (ed.note || writing ? "note" : "")}</button>`;
       })}
       ${doc.edges.map((ed) => {
@@ -246,8 +264,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
         const kind = kindFor(it);
         return html`<div key=${it.id} data-id=${it.id}
           class=${"bd-item bd-" + it.kind + (it.page ? " page" : "") + (selection.has(it.id) ? " on" : "") + (editing === it.id ? " editing" : "")}
-          style=${frame(it)} onPointerDown=${pressItem(it)} onContextMenu=${menu("item", it.id)}
-          onDblClick=${(e) => { e.stopPropagation(); if (kind.writes) onEdit(it.id); else if (kind.named) onRename(it.id); }}>
+          style=${frame(it)} onPointerDown=${pressItem(it)} onContextMenu=${menu("item", it.id)}>
           ${kind.Body && html`<${kind.Body} item=${it} zoom=${view.zoom} editing=${editing === it.id} mdOpts=${kind.writes ? mdFor(it) : null}
             onText=${(text) => onNoteText(it.id, text)} onDone=${() => onEdit(null)} />`}
           ${chips(it)}

@@ -17,9 +17,10 @@ import { t } from "../lib/i18n.js";
 // label   the accessible name (defaults to the title, when that is text)
 // meta    lines under the title, each a hint (or a node)
 // titleTip  a tooltip on the title (the full name or path)
-export function Drawer({ title, titleTip, hint, meta = [], lead = null, label, onClose, foot, scrim = false, className = "", children }) {
+// size    "wide" for an editor that needs the room (a board page): min(760px, 100%) instead of 440
+export function Drawer({ title, titleTip, hint, meta = [], lead = null, label, onClose, foot, scrim = false, size = "", className = "", children }) {
   useKeys((event, key) => key === "escape" && (onClose(), true), { typing: "escape" });
-  const panel = html`<aside class=${"cat-drawer" + (className ? " " + className : "")} role="dialog" aria-label=${label || title}>
+  const panel = html`<aside class=${"cat-drawer" + (size === "wide" ? " wide" : "") + (className ? " " + className : "")} role="dialog" aria-label=${label || title}>
     <div class="cat-drawer-head">
       ${lead}
       <div class="grow drawer-title"><h2 title=${titleTip}>${title}</h2>${hint && html`<div class="hint">${hint}</div>`}

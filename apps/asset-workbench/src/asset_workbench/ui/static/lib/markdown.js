@@ -144,3 +144,38 @@ export function titleOf(text) {
 export function linksIn(text) {
   return [...String(text || "").matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1].trim());
 }
+
+// The text with `title` as its first heading: the first line, when it is a heading, is rewritten;
+// else a heading is put in front. An empty title takes that heading away.
+export function withTitle(text, title) {
+  const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+  const clean = String(title || "").replace(/\s*\n\s*/g, " ");
+  const at = lines.findIndex((l) => l.trim());
+  const head = at >= 0 ? /^(#{1,3})\s+/.exec(lines[at]) : null;
+  if (head) {
+    if (clean.trim()) lines[at] = `${head[1]} ${clean}`;
+    else lines.splice(at, 1);
+    return lines.join("\n");
+  }
+  if (!clean.trim()) return lines.join("\n");
+  const rest = lines.join("\n").replace(/^\n+/, "");
+  return rest ? `# ${clean}\n\n${rest}` : `# ${clean}\n`;
+}
+
+// What a page counts: its words (the marks of markdown left out), its to-dos and how many are
+// done, and its [[links]].
+export function countsOf(text) {
+  let words = 0;
+  let todos = 0;
+  let done = 0;
+  const count = (s) => { words += (String(s || "").replace(/[*_`~#>[\]()]/g, " ").match(/\S+/g) || []).length; };
+  for (const b of blocks(text)) {
+    if (b.type === "list") {
+      for (const it of b.items) {
+        count(it.text);
+        if (it.todo) { todos++; if (it.todo.done) done++; }
+      }
+    } else if (b.type !== "hr") count(b.text);
+  }
+  return { words, todos, done, links: linksIn(text).length };
+}

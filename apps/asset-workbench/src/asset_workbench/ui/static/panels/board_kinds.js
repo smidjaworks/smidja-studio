@@ -10,7 +10,8 @@
 //               title; making from it takes what it holds (a group)
 //   named       has a name: a double-click or "name it…" puts the bar's name field on it, and a
 //               note's [[name]] can point at it; `namePlaceholder` is that field's
-//   writes      has markdown text: a double-click or Enter writes it; [[name]] can point at it
+//   writes      has markdown text: a double-click or Enter writes it (a page: opens it); [[name]]
+//               can point at it
 //   keepsShape  a resize keeps its shape unless shift is held
 //   reads       what make… reads of it: "pictures" (its `source`), "notes" (its `text`) or
 //               "colours" (its `colours`)
@@ -32,6 +33,7 @@ import * as api from "../lib/api.js";
 import { Markdown, titleOf } from "../lib/markdown.js";
 import { ColorBox, Segmented } from "../ui/components.js";
 import { IconImage, IconNote, IconPage, IconPalette, IconPlus } from "../ui/icons.js";
+import { PageCard } from "./board_page.js";
 import { t, tn, w } from "../lib/i18n.js";
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
@@ -49,26 +51,16 @@ const swatchWidth = (n) => Math.max(120, n * 30 + 16);
 // A note made a page grows to a page's size; made a note again it keeps its size.
 const asPage = (item, on) => ({ page: on || undefined, ...(on && item.w < 420 ? { w: 520, h: 420 } : {}) });
 
+// A sticky is written in place; a page is a card here and is written in its drawer (board_page.js).
 function Note({ item, editing, zoom, onText, onDone, mdOpts }) {
   const ref = useRef(null);
   useEffect(() => { if (editing && ref.current) ref.current.focus(); }, [editing]);
-  if (item.page && !editing && zoom < 0.45) {
-    return html`<div class="bd-page-small"><span>${titleOf(item.text) || t("page")}</span></div>`;
-  }
-  const area = editing && html`<textarea ref=${ref} class="bd-note-text" value=${item.text} spellcheck="false"
+  if (item.page) return html`<${PageCard} item=${item} zoom=${zoom} mdOpts=${mdOpts} />`;
+  if (!editing) return html`<div class="bd-note-read" onWheel=${(e) => e.stopPropagation()}><${Markdown} text=${item.text} opts=${mdOpts} /></div>`;
+  return html`<textarea ref=${ref} class="bd-note-text" value=${item.text} spellcheck="false"
     aria-label=${t("the note, in markdown")} onInput=${(e) => onText(e.currentTarget.value)}
     onPointerDown=${(e) => e.stopPropagation()} onWheel=${(e) => e.stopPropagation()}
     onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone}></textarea>`;
-  if (item.page) {
-    return html`<div class="bd-page">
-      <div class="bd-page-head"><span class="bd-page-title">${titleOf(item.text) || t("page")}</span><span class="hint">${t("page")}</span></div>
-      <div class=${"bd-page-body" + (editing ? " split" : "")} onWheel=${(e) => e.stopPropagation()}>
-        ${area}
-        <div class="bd-page-read"><${Markdown} text=${item.text} opts=${mdOpts} /></div>
-      </div>
-    </div>`;
-  }
-  return editing ? area : html`<div class="bd-note-read" onWheel=${(e) => e.stopPropagation()}><${Markdown} text=${item.text} opts=${mdOpts} /></div>`;
 }
 
 function Swatch({ item }) {
@@ -95,7 +87,7 @@ export const KINDS = {
     bar: (it, ctx) => html`
       <${Segmented} label=${t("note or page")} value=${it.page ? "page" : "note"} options=${[["note", t("note")], ["page", t("page")]]}
         onChange=${(v) => ctx.patch(asPage(it, v === "page"))} />
-      <button type="button" class="btn tonal small" onClick=${ctx.edit}>${t("write")} <kbd>enter</kbd></button>`,
+      <button type="button" class="btn tonal small" onClick=${ctx.edit}>${it.page ? t("open") : t("write")} <kbd>enter</kbd></button>`,
     menu: (it) => [{ id: "page", label: it.page ? t("make it a note") : t("make it a page") }],
     act: (id, it, ctx) => {
       if (id !== "page") return false;
