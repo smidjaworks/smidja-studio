@@ -1,16 +1,16 @@
 # installer
 
-Builds `AssetWorkbench-Setup-<version>.exe`, a Windows installer that needs no Python, no uv
+Builds `SmidjaStudio-Setup-<version>.exe`, a Windows installer that needs no Python, no uv
 and no admin rights. ComfyUI and the LLM endpoint stay external, set in the page's settings as
 before.
 
 ## What gets installed
 
-To `%LOCALAPPDATA%\Programs\Asset Workbench\` (the user can pick another folder):
+To `%LOCALAPPDATA%\Programs\Smidja Studio\` (the user can pick another folder):
 
 ```
-Asset Workbench.exe      the launcher (launcher/launcher.c), what the shortcuts start
-icon.ico                 the logo, drawn from ui/static/logo.svg
+Smidja Studio.exe        the launcher (launcher/launcher.c), what the shortcuts start
+icon.ico                 the icon, branding/smidja-studio/smidja-studio.ico
 runtime\                 python.org's embeddable Python 3.11, signed by the PSF
 runtime\python311._pth   its whole sys.path: the stdlib zip, itself, Lib\site-packages
 runtime\Lib\site-packages\   asset-workbench, the tools and libs it uses, their locked dependencies
@@ -18,7 +18,7 @@ runtime\Lib\site-packages\   asset-workbench, the tools and libs it uses, their 
 
 The launcher runs `runtime\pythonw.exe -m asset_workbench.desktop` inside a job object, so the
 server never outlives it. `desktop.py` serves in a thread, opens the browser and shows a tray icon
-(*Open Asset Workbench*, *Open data folder*, *Quit*). A second start opens the browser on the
+(*Open Smidja Studio*, *Open data folder*, *Quit*). A second start opens the browser on the
 running one (`desktop.lock` in the home holds its port). With no console, its output goes to
 `~/.asset-workbench/logs/desktop.log`.
 
@@ -27,8 +27,10 @@ audit migrations, the starters, sprite-workbench's pages) by `Path(__file__)` ex
 checkout, and keyring finds its Windows backend.
 
 Setup offers a desktop shortcut and, unticked, starting at sign-in (with `--no-browser`).
-Upgrading replaces `runtime\` whole. Uninstalling removes the install folder only: the home
-(`~/.asset-workbench`: settings, library, catalog, audit trail) and the game folders stay.
+Upgrading replaces `runtime\` whole. An install from when it was called Asset Workbench
+upgrades in place (same AppId, same folder); its old exe and shortcuts are removed.
+Uninstalling removes the install folder only: the home (`~/.asset-workbench`: settings,
+library, catalog, audit trail) and the game folders stay.
 
 ## Build
 
@@ -38,7 +40,7 @@ resources; no MSVC) and, for the setup exe, [Inno Setup 6](https://jrsoftware.or
 
 ```powershell
 cd apps/asset-workbench/installer
-./build.ps1              # build\AssetWorkbench-Setup-<version>.exe
+./build.ps1              # build\SmidjaStudio-Setup-<version>.exe
 ./build.ps1 -StageOnly   # build\stage\ only, the folder setup would install
 ```
 
@@ -90,13 +92,13 @@ line) is the cheapest certificate with immediate SmartScreen reputation; an OV c
 
 By hand, there is no CI: run `./build.ps1` (with `AW_SIGN_COMMAND` set to sign it), tag the
 commit `asset-workbench-v<version>` with the version in `pyproject.toml`, and attach
-`build\AssetWorkbench-Setup-<version>.exe` to that tag's release, e.g.
-`gh release create asset-workbench-v<version> build\AssetWorkbench-Setup-<version>.exe`.
+`build\SmidjaStudio-Setup-<version>.exe` to that tag's release, e.g.
+`gh release create asset-workbench-v<version> build\SmidjaStudio-Setup-<version>.exe`.
 
 ## Not covered
 
 - macOS and Linux. The same shape (a standalone Python, the packages installed into it, a
   launcher) would carry over, with python-build-standalone in place of the embeddable zip.
 - An update check. Upgrading means installing a newer setup over the old one.
-- Opening a folder on a running copy: `Asset Workbench.exe <folder>` opens the folder only when it
+- Opening a folder on a running copy: `Smidja Studio.exe <folder>` opens the folder only when it
   starts the server; with one running it only opens the browser.

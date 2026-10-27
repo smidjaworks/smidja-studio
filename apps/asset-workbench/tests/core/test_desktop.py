@@ -76,5 +76,5 @@ def test_the_logo_is_drawn_from_the_pages_svg():
     picture = desktop.logo(128)
 
     assert picture.size == (128, 128)
-    assert picture.getpixel((0, 0))[3] == 0  # transparent around the letters
-    assert picture.getpixel((25, 45)) == (0xE2, 0x79, 0x3F, 255)  # the a's orange
+    assert picture.getpixel((0, 0))[3] == 0  # transparent around the anvil
+    assert picture.getpixel((60, 60)) == (0xE2, 0x79, 0x3F, 255)  # the anvil's orange

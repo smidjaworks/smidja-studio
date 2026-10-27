@@ -1,6 +1,6 @@
 // The launcher's icon and version, shown by Explorer and Task Manager.
 // build.ps1 writes version.h (AW_VERSION "0.1.0", AW_VERSION_COMMA 0,1,0,0) and icon.ico
-// from pyproject.toml and the page's logo into the build folder, which it adds with /i.
+// from pyproject.toml and branding/smidja-studio into the build folder, which it adds with /i.
 #include <winver.h>
 #include "version.h"
 
@@ -17,11 +17,11 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName", "ppincak"
-            VALUE "FileDescription", "Asset Workbench"
+            VALUE "FileDescription", "Smidja Studio"
             VALUE "FileVersion", AW_VERSION
-            VALUE "InternalName", "Asset Workbench"
-            VALUE "OriginalFilename", "Asset Workbench.exe"
-            VALUE "ProductName", "Asset Workbench"
+            VALUE "InternalName", "Smidja Studio"
+            VALUE "OriginalFilename", "Smidja Studio.exe"
+            VALUE "ProductName", "Smidja Studio"
             VALUE "ProductVersion", AW_VERSION
         END
     END

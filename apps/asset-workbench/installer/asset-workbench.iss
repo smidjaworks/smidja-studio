@@ -8,22 +8,24 @@
 [Setup]
 ; Never change the AppId: upgrades and the uninstaller find the installed copy by it.
 AppId={{6F1D7C2E-4B8A-4E8B-9A57-3C1E0B2D9F41}
-AppName=Asset Workbench
+AppName=Smidja Studio
 AppVersion={#AppVersion}
-AppVerName=Asset Workbench {#AppVersion}
+AppVerName=Smidja Studio {#AppVersion}
 AppPublisher=ppincak
-DefaultDirName={autopf}\Asset Workbench
-DefaultGroupName=Asset Workbench
+DefaultDirName={autopf}\Smidja Studio
+DefaultGroupName=Smidja Studio
+; Asset Workbench's group is not reused; [InstallDelete] takes it away.
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
-OutputBaseFilename=AssetWorkbench-Setup-{#AppVersion}
+OutputBaseFilename=SmidjaStudio-Setup-{#AppVersion}
 SetupIconFile={#Stage}\icon.ico
-UninstallDisplayIcon={app}\Asset Workbench.exe
-UninstallDisplayName=Asset Workbench
+UninstallDisplayIcon={app}\Smidja Studio.exe
+UninstallDisplayName=Smidja Studio
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -33,29 +35,34 @@ RestartApplications=no
 
 [Tasks]
 Name: desktopicon; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"
-Name: startup; Description: "Start Asset Workbench when I sign in to Windows"; GroupDescription: "Start:"; Flags: unchecked
+Name: startup; Description: "Start Smidja Studio when I sign in to Windows"; GroupDescription: "Start:"; Flags: unchecked
 
 [InstallDelete]
 ; The bundled Python is replaced whole, so no package of an older version lingers.
 Type: filesandordirs; Name: "{app}\runtime"
+; Smidja Studio was Asset Workbench: an upgrade keeps the folder but not the old exe and shortcuts.
+Type: files; Name: "{app}\Asset Workbench.exe"
+Type: filesandordirs; Name: "{autoprograms}\Asset Workbench"
+Type: files; Name: "{autodesktop}\Asset Workbench.lnk"
+Type: files; Name: "{userstartup}\Asset Workbench.lnk"
 
 [Files]
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Asset Workbench"; Filename: "{app}\Asset Workbench.exe"
-Name: "{autodesktop}\Asset Workbench"; Filename: "{app}\Asset Workbench.exe"; Tasks: desktopicon
-Name: "{userstartup}\Asset Workbench"; Filename: "{app}\Asset Workbench.exe"; Parameters: "--no-browser"; Tasks: startup
+Name: "{group}\Smidja Studio"; Filename: "{app}\Smidja Studio.exe"
+Name: "{autodesktop}\Smidja Studio"; Filename: "{app}\Smidja Studio.exe"; Tasks: desktopicon
+Name: "{userstartup}\Smidja Studio"; Filename: "{app}\Smidja Studio.exe"; Parameters: "--no-browser"; Tasks: startup
 
 [Run]
-Filename: "{app}\Asset Workbench.exe"; Description: "Start Asset Workbench"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Smidja Studio.exe"; Description: "Start Smidja Studio"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 ; A running copy holds files open; its own quit stops the server and removes the lock.
-Filename: "{sys}\taskkill.exe"; Parameters: "/f /im ""Asset Workbench.exe"""; Flags: runhidden; RunOnceId: "StopWorkbench"
+Filename: "{sys}\taskkill.exe"; Parameters: "/f /im ""Smidja Studio.exe"""; Flags: runhidden; RunOnceId: "StopWorkbench"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\runtime"
 
 [Messages]
-UninstallStatusLabel=Removing Asset Workbench. Your settings, library and catalog (.asset-workbench in your user folder) and your game folders are kept.
+UninstallStatusLabel=Removing Smidja Studio. Your settings, library and catalog (.asset-workbench in your user folder) and your game folders are kept.

@@ -4,7 +4,7 @@ Build the Windows installer: a bundled Python with the workbench in it, a launch
 
 .DESCRIPTION
 Stages build\stage\ (what gets installed), smoke-tests it, then compiles
-asset-workbench.iss into build\AssetWorkbench-Setup-<version>.exe. Needs uv, zig and, for the
+asset-workbench.iss into build\SmidjaStudio-Setup-<version>.exe. Needs uv, zig and, for the
 last step, Inno Setup 6. Signs the launcher and the setup exe when AW_SIGN_COMMAND is set.
 See README.md.
 
@@ -46,7 +46,7 @@ function Sign($file) {
 $version = (Select-String -Path (Join-Path $app "pyproject.toml") -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
 $numbers = @($version.Split(".") | ForEach-Object { [int]($_ -replace '\D.*$', '') })
 while ($numbers.Count -lt 4) { $numbers += 0 }
-Write-Host "Asset Workbench $version"
+Write-Host "Smidja Studio $version"
 
 $lock = @{}
 Get-Content (Join-Path $here "runtime.lock") | Where-Object { $_ -match '^(\w+)=(.+)$' } | ForEach-Object { $lock[$Matches[1]] = $Matches[2].Trim() }
@@ -85,14 +85,14 @@ Native $python -m compileall -q -j 0 $packages
 
 Step "launcher"
 $launcherBuild = Join-Path $build "launcher"
-Native $python -c "import sys; from asset_workbench.desktop import logo; logo(256).save(sys.argv[1], sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])" (Join-Path $launcherBuild "icon.ico")
+Copy-Item (Join-Path $app "branding\smidja-studio\smidja-studio.ico") (Join-Path $launcherBuild "icon.ico")
 Set-Content -Encoding ascii (Join-Path $launcherBuild "version.h") @(
     "#define AW_VERSION `"$version`"",
     "#define AW_VERSION_COMMA $($numbers[0..3] -join ',')"
 )
 $res = Join-Path $launcherBuild "launcher.res"
 Native zig rc /i $launcherBuild /fo $res -- (Join-Path $here "launcher\launcher.rc")
-$exe = Join-Path $stage "Asset Workbench.exe"
+$exe = Join-Path $stage "Smidja Studio.exe"
 Native zig cc -target x86_64-windows-gnu -O2 -s -municode "-Wl,--subsystem,windows" -o $exe (Join-Path $here "launcher\launcher.c") $res
 Remove-Item (Join-Path $stage "*.pdb") -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $launcherBuild "icon.ico") $stage
@@ -148,6 +148,6 @@ $iscc = @(
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $iscc) { throw "Inno Setup 6 is not installed (winget install JRSoftware.InnoSetup); the stage is ready in $stage" }
 Native $iscc /Q "/DAppVersion=$version" "/DStage=$stage" "/O$build" (Join-Path $here "asset-workbench.iss")
-$setup = Join-Path $build "AssetWorkbench-Setup-$version.exe"
+$setup = Join-Path $build "SmidjaStudio-Setup-$version.exe"
 Sign $setup
 Write-Host "built $setup"

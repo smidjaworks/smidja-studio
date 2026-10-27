@@ -1,6 +1,6 @@
 # site
 
-The public project page: what asset-workbench is, the eight tools under it, how to
+The public project page: what Smidja Studio (asset-workbench) is, the eight tools under it, how to
 start, and links into this repository. One static page, plain HTML and CSS, no build
 step. It is not published yet; any static host can serve the folder as it is (GitHub
 Pages' "deploy from a branch" serves only `/` or `/docs`, not `site/`).
@@ -32,7 +32,7 @@ copies. Replace a copy when its source changes.
 | `assets/stage-pixel.png`  | `tools/background-remover/examples/out/pixel-hard.png`                                      |
 | `assets/fox-walk.png`     | `tools/sprite-packer/examples/out/fox-walk.png`                                             |
 | `assets/fox.gif`          | `tools/animation-builder/examples/out/fox.gif`                                              |
-| `assets/logo.svg`         | `apps/asset-workbench/src/asset_workbench/ui/static/logo.svg`                               |
+| `assets/logo.svg`         | `apps/asset-workbench/branding/smidja-studio/smidja-studio-logo.svg`                        |
 
 The `out/` files are what each tool's `examples/run.ps1` writes; run it to make them.
 

@@ -148,8 +148,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   own keys are the `shell` scope of the keymap: ctrl+K, and Escape closing the activity rail
   (fixed); no place may reuse a shell key.
 - **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
-  the page's quit stops it). Installed, *Asset Workbench* starts `desktop.py` with no console: a tray
-  icon (the logo) with *Open Asset Workbench* (also its double-click), *Open data folder* and *Quit*;
+  the page's quit stops it). Installed, *Smidja Studio* starts `desktop.py` with no console: a tray
+  icon (the logo) with *Open Smidja Studio* (also its double-click), *Open data folder* and *Quit*;
   the page's quit ends it too. One runs at a time: a second start opens the browser on the first.
 - **Toasts** (`ui/banner.js`, `useBanner()`): messages drop from under the title bar, top centre,
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover

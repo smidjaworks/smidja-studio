@@ -4,7 +4,7 @@ Five command-line tools that turn a video into a sprite sheet, or into an
 animation, each useful on its own and built to chain: every stage writes a
 folder the next stage reads, plus a manifest recording what it did and why.
 The last two are alternative endings rather than consecutive steps.
-`asset-workbench` runs all five as pages in a browser, through
+`asset-workbench`, the app called Smidja Studio, runs all five as pages in a browser, through
 `sprite-workbench`, the library of its build stages.
 
 ```
