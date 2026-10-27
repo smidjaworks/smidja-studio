@@ -1,6 +1,10 @@
-<p><img src="src/asset_workbench/ui/static/logo.svg" alt="asset-workbench logo: a pixel 'aw' monogram, orange then blue" width="64" height="64"></p>
+<p><img src="src/asset_workbench/ui/static/logo.svg" alt="Smidja Studio logo: a pixel anvil with a blue gem and sparks" width="64" height="64"></p>
 
-# asset-workbench
+# Smidja Studio (asset-workbench)
+
+The asset forge. Smidja Studio is the app's name; `asset-workbench` stays its code name
+(the folder, the package, the command and the `.asset-workbench/` data folders). The logo
+and icon are in `branding/smidja-studio/`.
 
 Generate game assets in the browser. Write a batch of variation prompts with an
 LLM, render them all through ComfyUI, and keep the ones worth keeping — four

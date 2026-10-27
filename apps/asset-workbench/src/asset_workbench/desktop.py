@@ -175,9 +175,9 @@ def tray(desktop: Desktop, home: Path) -> None:
     icon = pystray.Icon(
         "asset-workbench",
         logo(64),
-        "Asset Workbench",
+        "Smidja Studio",
         menu=pystray.Menu(
-            pystray.MenuItem("Open Asset Workbench", open_page, default=True),
+            pystray.MenuItem("Open Smidja Studio", open_page, default=True),
             pystray.MenuItem("Open data folder", open_home),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", lambda icon, item: icon.stop()),

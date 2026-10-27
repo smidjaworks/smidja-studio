@@ -1,4 +1,4 @@
-/* Asset Workbench.exe: start the bundled Python on the desktop program, with no console.
+/* Smidja Studio.exe: start the bundled Python on the desktop program, with no console.
  *
  * Runs  runtime\pythonw.exe -m asset_workbench.desktop <own arguments>  from the folder this
  * exe sits in, inside a job object that kills the child when this process goes, and waits for
@@ -9,12 +9,12 @@
 #include <windows.h>
 #include <wchar.h>
 
-#define TITLE L"Asset Workbench"
+#define TITLE L"Smidja Studio"
 #define MODULE L" -m asset_workbench.desktop"
 
 static int fail(const wchar_t *what) {
     wchar_t message[1024];
-    _snwprintf(message, 1024, L"%ls (error %lu).\n\nReinstalling Asset Workbench should fix this.",
+    _snwprintf(message, 1024, L"%ls (error %lu).\n\nReinstalling Smidja Studio should fix this.",
                what, GetLastError());
     message[1023] = 0;
     MessageBoxW(NULL, message, TITLE, MB_OK | MB_ICONERROR);
@@ -36,9 +36,9 @@ static const wchar_t *arguments(const wchar_t *line) {
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR ignored, int show) {
     wchar_t folder[MAX_PATH];
     DWORD length = GetModuleFileNameW(NULL, folder, MAX_PATH);
-    if (length == 0 || length == MAX_PATH) return fail(L"Could not find where Asset Workbench is installed");
+    if (length == 0 || length == MAX_PATH) return fail(L"Could not find where Smidja Studio is installed");
     wchar_t *slash = wcsrchr(folder, L'\\');
-    if (slash == NULL) return fail(L"Could not find where Asset Workbench is installed");
+    if (slash == NULL) return fail(L"Could not find where Smidja Studio is installed");
     *slash = 0;
 
     wchar_t python[MAX_PATH + 32];

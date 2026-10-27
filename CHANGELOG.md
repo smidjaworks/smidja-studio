@@ -79,6 +79,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **asset-workbench is called Smidja Studio** (the asset forge): a pixel anvil is the logo
+  (the page's mark, the tab icon, the tray and the site), the window title and the title bar
+  name it, and the installer installs *Smidja Studio.exe* with its own icon
+  (`branding/smidja-studio/`). An install from before upgrades in place (same AppId and
+  folder) and loses the old exe and shortcuts. `asset-workbench` stays the code name: the
+  folder, the package, the command and the `.asset-workbench/` data folders are unchanged.
+
 - **A board page rises from the board's foot and opens to be written**: its drawer is a sheet
   over the lower two thirds of the board (`Drawer side="bottom"`), the text centred in the well;
   it opens on *write* every time, and side by side or preview last while it is open.

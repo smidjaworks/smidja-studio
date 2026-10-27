@@ -886,7 +886,7 @@ function App() {
     <div class="shell">
       <header class="title-bar">
         <img class="app-mark" src="./logo.svg" alt="" />
-        <span class="title">asset-workbench</span>
+        <span class="title">smidja studio</span>
         ${showProject && studio &&
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
