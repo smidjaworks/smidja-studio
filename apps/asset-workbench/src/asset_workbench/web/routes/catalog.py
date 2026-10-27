@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import frameset
+from ...catalog.db import Character
 from ...catalog.models import (
     AnimationBody,
     AnimTypeBody,
@@ -29,6 +30,7 @@ from ...catalog.models import (
     BackgroundBody,
     CharacterBody,
     CharacterFromImagesBody,
+    CharacterReferencesBody,
     DumpBody,
     LayerPresetBody,
     RequirementBody,
@@ -339,6 +341,28 @@ def character_from_images(
     # first, and only then is the catalog's session opened for the character.
     with db.writing() as session:
         return CatalogService(CatalogRepository(session)).save_character(data)
+
+
+@router.post("/catalog/characters/add-references")
+def add_character_references(
+    body: CharacterReferencesBody,
+    db: CatalogDatabase = Depends(get_catalog_db),
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    """Renders as more pictures a character is drawn from (rotate's views): the library keeps
+    them, the character links them after the ones it has."""
+    with db.reading() as session:
+        if session is None or session.get(Character, body.id) is None:
+            raise Missing("catalog.missing", "no such {what}", what="character")
+    links = [
+        {"kind": "library", "ref": entry["id"]}
+        for entry in flow.library_entries(studio, body.render_ids)
+    ]
+    # As above: the library first, then the catalog's session.
+    with db.writing() as session:
+        added = CatalogService(CatalogRepository(session)).add_references(body.id, links)
+    return {"id": body.id, "added": added}
 
 
 @router.post("/catalog/characters/remove")

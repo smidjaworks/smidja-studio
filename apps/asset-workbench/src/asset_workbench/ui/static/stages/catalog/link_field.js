@@ -77,7 +77,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }) {
 
 // What a link looks like in the form. `portrait` draws the large tile, the rest a one-line field.
 // `kinds` keeps the choice to library entries of those kinds (a slot's sheet, its animation).
-export function LinkField({ label, value, onChange, portrait = false, subject = "", kinds, hint, title: asked }) {
+export function LinkField({ label, value, onChange, portrait = false, subject = "", kinds, hint, title: asked, actions = null }) {
   const { entries, byId } = useLibrary();
   const [choosing, setChoosing] = useState(false);
   const [viewing, setViewing] = useState(false);
@@ -126,6 +126,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
     ${value && html`<div class="pt-cap"><b class=${gone ? "broken" : ""}>${name}${gone ? " (missing)" : ""}</b>
       <small>${gone ? "choose another, or clear it" : value.kind === "frameset" ? `frame set in ${folderName(value.project)} · shows its first frame` : `library · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`}</small></div>
       <div class="cat-row"><button type="button" class="btn tonal small grow" onClick=${() => setChoosing(true)}>change</button>
+        ${!gone && actions}
         <button type="button" class="btn text small" onClick=${() => onChange(null)}>clear</button></div>`}
     ${dialog}${viewer}
   </div>`;

@@ -10,6 +10,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Rotate a character** (rotate character canvas 2026-10-27, 2A): a picture's other sides
+  through an image edit pipeline (Qwen-Image edit). From one render's ⋯ menu, the lightbox or
+  the selection bar's *more*, or *rotate…* beside a catalog character's portrait. The dialog puts the
+  picture in a compass of the eight sides (front, front-right, right, back-right, back, back-left,
+  left, front-left), the one it faces greyed; each side chosen is an `edit` render of it with 1, 2, 4
+  or 8 seeds, its instruction editable, plus an *other direction* written by hand. The views are
+  held as `<name> · <side>`, tagged `rotate` and the side. One view is picked per side beside the
+  turnaround as it fills; *make frame set →* builds `<name>-turnaround` in turnaround order (the
+  picture at its side) and opens it in edit, and from the catalog *add N to <name>'s references*
+  keeps them as the character's references (`POST /catalog/characters/add-references`, API 8.3.0).
+  The eight sides' words are `shared/views.js`, which make the missing directions now asks with too.
+  Czech words in `lib/locales/cs/rotate.js`.
+
 - **Start from a sentence lists what the writer wrote before it lands** (sentence dialog canvas
   2026-10-27, B): the notes are ticked rows under the line, the palette last with each colour
   pressed to stay; *write again* asks once more with the line kept, and the yes counts what lands

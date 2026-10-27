@@ -166,6 +166,9 @@ class CatalogService:
     def save_character(self, data: dict) -> dict:
         return self._writer.save_character(data)
 
+    def add_references(self, character_id: str, links: list[dict]) -> int:
+        return self._writer.add_references(character_id, links)
+
     def remove_character(self, character_id: str) -> None:
         self._writer.remove_character(character_id)
 

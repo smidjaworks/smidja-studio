@@ -11,6 +11,7 @@ import { NumberField, Segmented, SelectBox, TextField } from "../../ui/component
 import { IconChecklist, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { RotateDialog } from "../../shared/rotate_dialog.js";
 import { Avatar, Ring, ROLES } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
@@ -151,6 +152,10 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onV
     act(api.catalog.characters.save(body()), fresh ? `added ${draft.name}` : `saved ${draft.name}`).then((saved) => saved && onSaved(saved.id));
   const remove = () => act(api.catalog.characters.remove(draft.id), `removed ${draft.name}`).then((ok) => ok && onSaved(null));
 
+  // The saved portrait, rotated: its other sides through an edit pipeline, kept as references.
+  const [rotating, setRotating] = useState(false);
+  const { byId } = useLibrary();
+  const rotatable = !fresh && live.portrait && live.portrait.kind === "library" && live.portrait.ok !== false;
   const row = matrix.rows.find((r) => r.character_id === draft.id);
   const original = data.characters.find((c) => c.id === draft.variant_of);
   const inherited = original ? original.standing_height : null;
@@ -175,7 +180,13 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onV
   function details() {
     return html`<div class="cat-details">
     <div class="cat-portrait-row">
-      <${LinkField} portrait=${true} label="portrait" subject=${draft.name.trim()} value=${draft.portrait} onChange=${(portrait) => set({ portrait })} />
+      <${LinkField} portrait=${true} label="portrait" subject=${draft.name.trim()} value=${draft.portrait} onChange=${(portrait) => set({ portrait })}
+        actions=${rotatable && html`<button type="button" class="btn tonal small grow" title="the other sides of the portrait, as references"
+          onClick=${() => setRotating(true)}>rotate…</button>`} />
+      ${rotating && html`<${RotateDialog} character=${{ id: live.id, name: live.name }} onClose=${() => setRotating(false)}
+        source=${{ key: "library:" + live.portrait.ref, name: live.name, library: live.portrait.ref, step: "portrait",
+          thumb: linkThumb(live.portrait, byId, 320) }}
+        onAdded=${() => act(Promise.resolve(), null)} />`}
       <div class="cat-portrait-fields">
         <div class="cat-grid3 identity">
           <${TextField} label="name" value=${draft.name} placeholder="Fox Girl" onInput=${(e) => set({ name: e.currentTarget.value })} />

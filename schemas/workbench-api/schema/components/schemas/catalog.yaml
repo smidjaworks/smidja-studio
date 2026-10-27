@@ -993,6 +993,31 @@ CharacterFromImagesBody:
       items: {type: string}
   required: [name]
 
+CharacterReferencesBody:
+  type: object
+  description: >
+    Renders to put after a character's references (rotate's views). Each is kept in the library
+    first (one already kept there is reused); one the character already has stays where it is.
+  properties:
+    id: {type: string, description: The character.}
+    render_ids:
+      type: array
+      items: {type: string}
+      minItems: 1
+      maxItems: 16
+      description: Renders held by the open project.
+  required: [id, render_ids]
+
+ReferencesAdded:
+  type: object
+  properties:
+    id: {type: string}
+    added:
+      type: integer
+      minimum: 0
+      description: How many were new to the character.
+  required: [id, added]
+
 ApplyTemplateBody:
   type: object
   properties:
