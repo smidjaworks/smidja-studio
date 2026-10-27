@@ -8,7 +8,18 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
+import { UNDO_ACTIONS, remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
+import { actionOf, chordOf, defineKeys } from "../keymap.js";
+
+// Pick's keys (the `pick` scope of the keymap): the grid's own arrows and picking, fixed, enlarge,
+// and undo; the enlarged frame answers the same arrows, space and Escape.
+defineKeys("pick", {
+  move: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "move", fixed: true },
+  pick: { keys: ["space", "enter"], label: "pick the frame", fixed: true },
+  enlarge: { keys: ["l"], label: "enlarge" },
+  close: { keys: ["escape"], label: "close the enlarged frame", fixed: true },
+  ...UNDO_ACTIONS,
+});
 import { StageHead } from "../chrome.js";
 import { IconCheck, IconChevronDown, IconChevronUp, IconFilm, IconWarn } from "../icons.js";
 import { EmptyState } from "../empty.js";
@@ -216,7 +227,8 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     () => {
       const state = history.redo(present());
       if (state) restore(state);
-    }
+    },
+    "pick"
   );
 
   const toggle = (i) => {
@@ -270,7 +282,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     } else if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       toggle(focus);
-    } else if (event.key === "l" || event.key === "L") {
+    } else if (actionOf("pick", chordOf(event)) === "enlarge") {
       setEnlarged(true);
     }
   };

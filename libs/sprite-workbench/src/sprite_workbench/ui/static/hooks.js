@@ -5,7 +5,7 @@
 // the loop every player runs.
 
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
-import { useKeys } from "./keys.js";
+import { useKeymap } from "./keymap.js";
 
 // A loop over `count` frames: `at` moves on after `msOf(at)` ms (20 at the
 // least, 100 when it says nothing) while `playing`. `step(by)` pauses and moves
@@ -172,16 +172,14 @@ export function useHistory(resetKey, options) {
 // Ctrl+Z steps back, Ctrl+Shift+Z or Ctrl+Y forward, anywhere on the page but
 // in a field, whose own undo is the one wanted there. The latest callbacks are
 // the ones called, so they may close over fresh state.
-export function useUndoKeys(undo, redo) {
-  useKeys((event, key) => {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
-    if (key === "z") {
-      event.preventDefault();
-      event.shiftKey ? redo() : undo();
-    } else if (key === "y") {
-      event.preventDefault();
-      redo();
-    } else return false;
-    return true;
+// The undo and redo actions a stage's keymap scope declares (keymap.js), and their keys.
+export const UNDO_ACTIONS = {
+  undo: { keys: ["ctrl+z"], label: "undo" },
+  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: "redo", hint: false },
+};
+export function useUndoKeys(undo, redo, scope) {
+  useKeymap(scope, {
+    undo: (event) => { event.preventDefault(); undo(); },
+    redo: (event) => { event.preventDefault(); redo(); },
   });
 }

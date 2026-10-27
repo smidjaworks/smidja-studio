@@ -8,6 +8,7 @@
 
 import { html } from "../../html.js";
 import * as marks from "./anchors.js";
+import { keyOf } from "../../keymap.js";
 
 const tidy = (items) => {
   const out = [];
@@ -34,19 +35,19 @@ export function canvasMenu({ px, selected, keyed, colour, canUndo, canRedo, grid
     items: tidy([
       solid && { id: "use", label: "use as the colour", icon: dot(px.hex), run: () => acts.useColour(px.hex) },
       solid && keyed && { id: "key", label: "key this colour out", desc: "remove background", run: () => acts.keyOut(px.hex) },
-      solid && { id: "region", label: "select this region", key: "w", run: () => acts.selectColour(px, true) },
+      solid && { id: "region", label: "select this region", key: keyOf("edit.tools", "tool.wand"), run: () => acts.selectColour(px, true) },
       solid && { id: "everywhere", label: "select this colour everywhere", run: () => acts.selectColour(px, false) },
       "divider",
       ...(selected
         ? [
-          { id: "erase", label: "erase the selection", key: "Del", run: () => acts.onSelection("erase") },
+          { id: "erase", label: "erase the selection", key: keyOf("edit", "erase"), run: () => acts.onSelection("erase") },
           { id: "fill", label: "fill", icon: dot(colour), run: () => acts.onSelection("fill") },
           { id: "recolour", label: "recolour", icon: dot(colour), run: () => acts.onSelection("recolour") },
           { id: "darker", label: "darker", run: () => acts.onSelection("darker") },
           { id: "lighter", label: "lighter", run: () => acts.onSelection("lighter") },
           "divider",
-          { id: "invert", label: "invert", key: "ctrl ⇧ I", run: acts.invert },
-          { id: "deselect", label: "deselect", key: "ctrl D", run: acts.deselect },
+          { id: "invert", label: "invert", key: keyOf("edit", "invert"), run: acts.invert },
+          { id: "deselect", label: "deselect", key: keyOf("edit", "deselect"), run: acts.deselect },
         ]
         : hasFrame
         ? [
@@ -55,12 +56,12 @@ export function canvasMenu({ px, selected, keyed, colour, canUndo, canRedo, grid
         ]
         : []),
       "divider",
-      { id: "undo", label: "undo", key: "ctrl Z", disabled: !canUndo, run: acts.undo },
-      { id: "redo", label: "redo", key: "ctrl ⇧ Z", disabled: !canRedo, run: acts.redo },
+      { id: "undo", label: "undo", key: keyOf("edit", "undo"), disabled: !canUndo, run: acts.undo },
+      { id: "redo", label: "redo", key: keyOf("edit", "redo"), disabled: !canRedo, run: acts.redo },
       "divider",
-      { id: "real", label: "real size", key: "1", disabled: !hasFrame, run: acts.actualSize },
-      { id: "fit", label: "fit", key: "0", disabled: !hasFrame, run: acts.fit },
-      { id: "grid", label: "pixel grid", key: "#", on: grid, run: acts.toggleGrid },
+      { id: "real", label: "real size", key: keyOf("edit", "actualSize"), disabled: !hasFrame, run: acts.actualSize },
+      { id: "fit", label: "fit", key: keyOf("edit", "fit"), disabled: !hasFrame, run: acts.fit },
+      { id: "grid", label: "pixel grid", key: keyOf("edit", "pixelGrid"), on: grid, run: acts.toggleGrid },
     ]),
   };
 }
@@ -73,7 +74,7 @@ export function tileMenu({ index, count, checked, carries, hasPrevious, touched,
     items: tidy([
       { id: "check", label: checked ? "uncheck this frame" : "check this frame", run: () => acts.toggleChecked(index) },
       index < count - 1 && { id: "to-end", label: `check ${index + 1} → ${count}`, desc: "to the end", run: () => acts.checkFrom(index) },
-      { id: "all", label: "check every frame", key: "ctrl A", run: acts.checkAll },
+      { id: "all", label: "check every frame", key: keyOf("edit", "checkAll"), run: acts.checkAll },
       "divider",
       index > 0 && {
         id: "anchors", label: `copy anchors from frame ${index}`, disabled: !hasPrevious, run: () => acts.copyAnchors(index - 1, index),
@@ -134,7 +135,7 @@ export function markMenu({ mark, index, count, checkedOthers, foot }, acts) {
         : []),
       shape === "polygon" && !marks.isConvex(value.points) && { id: "convex", label: "make convex", run: () => acts.convex(kind) },
       "divider",
-      { id: "delete", label: "delete", key: "Del", danger: true, run: () => acts.deleteMark(mark) },
+      { id: "delete", label: "delete", key: keyOf("edit.tools", "anchorDelete"), danger: true, run: () => acts.deleteMark(mark) },
     ]),
   };
 }
@@ -146,14 +147,14 @@ export function layerMenu({ slot, solo, canMerge, canRemove, checked, busy }, ac
     label: `${slot.name} menu`,
     head: html`<span>${slot.name}</span><span>${slot.kind === "mask" ? "mask" : "pixels"}</span>`,
     items: tidy([
-      { id: "new", label: "new paint layer above", key: "shift N", run: () => acts.add("pixels") },
+      { id: "new", label: "new paint layer above", key: keyOf("edit", "newLayer"), run: () => acts.add("pixels") },
       { id: "new-mask", label: "new mask above", run: () => acts.add("mask") },
-      { id: "duplicate", label: "duplicate", key: "ctrl J", disabled: busy, run: () => acts.duplicate(slot.id) },
-      { id: "rename", label: "rename…", key: "F2", run: () => acts.rename(slot.id) },
+      { id: "duplicate", label: "duplicate", key: keyOf("edit", "duplicateLayer"), disabled: busy, run: () => acts.duplicate(slot.id) },
+      { id: "rename", label: "rename…", key: keyOf("edit", "renameLayer"), run: () => acts.rename(slot.id) },
       "divider",
-      { id: "merge", label: "merge down", key: "ctrl E", disabled: !canMerge || busy, run: () => acts.mergeDown(slot.id) },
+      { id: "merge", label: "merge down", key: keyOf("edit", "mergeDown"), disabled: !canMerge || busy, run: () => acts.mergeDown(slot.id) },
       { id: "solo", label: solo ? "show all layers" : "show only this", desc: "alt+click the eye", run: () => acts.solo(slot.id) },
-      { id: "visible", label: slot.visible ? "hide" : "show", key: "/", run: () => acts.toggle(slot.id) },
+      { id: "visible", label: slot.visible ? "hide" : "show", key: keyOf("edit", "toggleLayer"), run: () => acts.toggle(slot.id) },
       "divider",
       { id: "clear", label: "clear on this frame", run: () => acts.clearHere(slot.id) },
       checked > 0 && { id: "clear-checked", label: `clear on the ${checked} checked frames`, run: () => acts.clearChecked(slot.id) },

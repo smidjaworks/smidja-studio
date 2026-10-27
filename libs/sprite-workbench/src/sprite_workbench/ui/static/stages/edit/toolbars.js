@@ -8,6 +8,7 @@
 import { html } from "../../html.js";
 import { IconRedo, IconUndo } from "../../icons.js";
 import { TOOLS } from "./tools/index.js";
+import { keyOf } from "../../keymap.js";
 
 // `tool` is the record of the tool in effect -- the hand while space is
 // held, the restore brush while alt is -- not just the one selected.
@@ -37,11 +38,11 @@ export function ToolRail({ current, onPick }) {
         <button
           key=${t.id}
           class=${"tool" + (t.id === current ? " on" : "")}
-          title=${t.label + " (" + t.key + ")"}
+          title=${t.label + " (" + keyOf("edit.tools", "tool." + t.id) + ")"}
           onClick=${() => onPick(t.id)}
         >
           <${t.Icon} size="lg" />
-          <span class="tool-key">${t.key}</span>
+          <span class="tool-key">${keyOf("edit.tools", "tool." + t.id)}</span>
         </button>`
     )}
   </div>`;

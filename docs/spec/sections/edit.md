@@ -26,9 +26,13 @@ PNG per frame, which pack and animate read next.
   picked layer's opacity, *+ mask*, *merge ↓* (two shown layers of one kind) and `⋯`, which opens
   the row's menu: new paint layer / mask above, duplicate, rename, merge down, show only this,
   hide, clear on this frame or on the checked frames, delete (a set keeps one mask and one paint
-  layer). `+` in the head adds a paint layer, `‹` folds the strip to a tab (remembered). Keys:
-  `shift+N` new layer, `ctrl+J` duplicate, `ctrl+E` merge down, `/` hide or show, `alt+[ ]` the
-  layer below or above, F2 rename. The filmstrip marks the tiles where the picked layer has
+  layer). `+` in the head adds a paint layer, `‹` folds the strip to a tab (remembered). Keys
+  (the `edit` scope of the keymap, `editkeys.js`; every key of the editor is rebound in
+  settings › keys, the tool rail's and the menus' kbd read it): `shift+N` new layer, `ctrl+J`
+  duplicate, `ctrl+E` merge down, `/` hide or show, `alt+[ ]` the layer below or above, F2 rename.
+  The tools' shortcuts are the `edit.tools` scope, one action per tool (`tool.pencil`…, the
+  tool's `key` its default); a tool's own keys while it is in hand (the pencil's `[ ]`, the
+  arrows nudging, the anchors' Enter, Backspace, Delete, ctrl+D) are listed there as fixed. The filmstrip marks the tiles where the picked layer has
   pixels; a hidden picked layer puts "… is hidden; strokes won't show · show it" on the picture.
 - **Pixel tools**: the pencil lays down whole pixels, 1 to 4 wide (options bar: size, colour,
   draw / erase), with a straight line between the pointer's samples; a right drag erases (a still
