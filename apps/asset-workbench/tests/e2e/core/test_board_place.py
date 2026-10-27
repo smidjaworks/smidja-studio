@@ -316,6 +316,46 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     expect(card).to_have_count(1)
 
 
+def test_a_pages_lists_go_on_and_its_colours_undo(workbench, page):
+    # Enter goes on with a list, a to-do (its box empty) or a numbered line, and ends it on an empty
+    # one; Tab indents a list's lines. A colour from the picker shows underlined in it, and one undo
+    # takes it out once back in the text.
+    page.goto(workbench.base + "/#/board")
+    page.get_by_role("toolbar", name="add to the board").get_by_role(
+        "button", name="page", exact=True
+    ).click()
+    text = page.get_by_label("the page, in markdown")
+    expect(text).to_be_focused()
+    text.press_sequentially("- [x] name the villages")
+    text.press("Enter")
+    expect(text).to_have_value("- [x] name the villages\n- [ ] ")
+    text.press("Tab")
+    expect(text).to_have_value("- [x] name the villages\n  - [ ] ")
+    text.press("Shift+Tab")
+    text.press("Enter")
+    expect(text).to_have_value("- [x] name the villages\n")
+    text.press_sequentially("1. one")
+    text.press("Enter")
+    text.press_sequentially("two")
+    expect(text).to_have_value("- [x] name the villages\n1. one\n2. two")
+    text.press("Enter")
+    text.press("Enter")
+    text.press_sequentially("roofs ")
+    before = "- [x] name the villages\n1. one\n2. two\nroofs "
+    expect(text).to_have_value(before)
+
+    page.locator(".bd-page-colour .color-box").click()
+    page.get_by_role("dialog", name="a colour").get_by_label("hex").fill("#6b8f5a")
+    expect(text).to_have_value(before + "`#6b8f5a`")
+    expect(page.locator(".bd-page-tone .t-hex")).to_have_text("`#6b8f5a`")
+    _shot(page, "page-lists")
+    page.keyboard.press("Escape")
+    text.click()
+    text.press("Control+End")
+    text.press("Control+z")
+    expect(text).to_have_value(before)
+
+
 def test_the_board_hands_off_to_generate(workbench, page):
     page.goto(workbench.base + "/#/board")
     page.get_by_role("button", name=re.compile("on to generate")).click()

@@ -7,14 +7,15 @@
 // the drawer's head and the first heading, the facts under it; write, side by side or preview
 // (remembered) as icons beside close; a row that puts the markdown in (heading, bold, italic, list,
 // to-do, quote, a link to a thing, a colour, and what the page takes); the text under the title in
-// a dark well, its marks toned down. The board stays beside the drawer and takes clicks, so a
+// a dark well, its marks toned down, a colour underlined in itself; Enter goes on with a list and
+// Tab indents it. The board stays beside the drawer and takes clicks, so a
 // [[link]] in the preview shows the thing it names. Escape closes it; the text is written into the
 // board as typed.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { defineKeys, handle, keyOf, useKeymapVersion } from "../lib/keymap.js";
-import { Markdown, countsOf, titleOf, withTitle } from "../lib/markdown.js";
+import { HEX, Markdown, countsOf, titleOf, withTitle } from "../lib/markdown.js";
 import { usePref } from "../lib/prefs.js";
 import { ColorBox, MenuButton, Segmented, TextField } from "../ui/components.js";
 import { Drawer } from "../ui/drawer.js";
@@ -30,6 +31,8 @@ const VIEWS = ["write", "preview", "split"];
 defineKeys("board.page", {
   bold: { keys: ["ctrl+b"], label: w("bold") },
   italic: { keys: ["ctrl+i"], label: w("italic") },
+  next: { keys: ["enter"], label: w("go on with the list, or end it on an empty line"), fixed: true },
+  indent: { keys: ["tab"], label: w("indent a list's lines (shift: outdent)"), fixed: true },
 });
 
 // What is drawn in a page's frame on the board. `mdOpts` ticks to-dos and follows [[links]].
@@ -96,7 +99,11 @@ function inline(s) {
     if (m.index > last) out.push(s.slice(last, m.index));
     if (x.startsWith("**")) out.push(mark("**"), html`<span class="t-strong">${x.slice(2, -2)}</span>`, mark("**"));
     else if (x.startsWith("~~")) out.push(mark("~~"), html`<span class="t-struck">${x.slice(2, -2)}</span>`, mark("~~"));
-    else if (x.startsWith("`")) out.push(html`<span class="t-code">${x}</span>`);
+    else if (x.startsWith("`")) {
+      // A colour is underlined in itself: drawn behind the text, so it takes no room.
+      const hex = x.slice(1, -1);
+      out.push(HEX.test(hex) ? html`<span class="t-code t-hex" style=${`--swatch:${hex}`}>${x}</span>` : html`<span class="t-code">${x}</span>`);
+    }
     else if (x.startsWith("[[")) out.push(mark("[["), html`<span class="t-link">${x.slice(2, -2)}</span>`, mark("]]"));
     else if (x.startsWith("[")) {
       const at = x.indexOf("](");
@@ -181,6 +188,47 @@ function insert(el, text, caret = text.length) {
   put(el, a, b, text, a + caret, a + caret);
 }
 
+// A list, to-do, numbered or quoted line's start: its indent, its mark, and a to-do's box.
+const LIST_LINE = /^(\s*)([-*+]|\d+\.|>)(\s+)(\[[ xX]\]\s+)?/;
+
+// Enter on a list's line starts the next one (the number one up, the box empty); on a line that is
+// only its mark it ends the list. False when the line is not a list's, so the Enter is the browser's.
+function nextLine(el) {
+  const { value: v, selectionStart: a, selectionEnd: b } = el;
+  if (a !== b) return false;
+  const from = v.lastIndexOf("\n", a - 1) + 1;
+  let to = v.indexOf("\n", a);
+  if (to < 0) to = v.length;
+  const m = LIST_LINE.exec(v.slice(from, to));
+  if (!m || a < from + m[0].length) return false;
+  if (!v.slice(from + m[0].length, to).trim()) {
+    put(el, from, to, m[1], from + m[1].length, from + m[1].length);
+    return true;
+  }
+  const num = /^\d+\.$/.test(m[2]) ? `${parseInt(m[2], 10) + 1}.` : m[2];
+  const start = "\n" + m[1] + num + m[3] + (m[4] ? "[ ] " : "");
+  put(el, a, a, start, a + start.length, a + start.length);
+  return true;
+}
+
+// Tab on a list's lines indents every selected line by two spaces, shift+Tab takes them back. False
+// when the caret's line is not a list's, so Tab still moves on from the text.
+function indentLines(el, out) {
+  const { value: v, selectionStart: a, selectionEnd: b } = el;
+  const from = v.lastIndexOf("\n", a - 1) + 1;
+  let to = v.indexOf("\n", b > a && v[b - 1] === "\n" ? b - 1 : b);
+  if (to < 0) to = v.length;
+  const lines = v.slice(from, to).split("\n");
+  if (!LIST_LINE.test(lines[0])) return false;
+  const next = lines.map((l) => (!l.trim() ? l : out ? l.replace(/^ {1,2}/, "") : "  " + l));
+  const moved = next[0].length - lines[0].length;
+  const text = next.join("\n");
+  if (text === v.slice(from, to)) return true;
+  if (a === b) put(el, from, to, text, Math.max(from, a + moved), Math.max(from, a + moved));
+  else put(el, from, to, text, from, from + text.length);
+  return true;
+}
+
 // The drawer a page is written in. `onText(text)` hears every keystroke; `onClose()` Escape and close.
 // `names` are the things on the board a [[link]] can name; `where` the board's name; `saving` what
 // the board's save says (saved, saving…, not saved).
@@ -203,12 +251,16 @@ export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", 
   const keys = handle("board.page", {
     bold: run((el) => wrapIn(el, "**")),
     italic: run((el) => wrapIn(el, "*")),
+    next: (e) => !e.isComposing && !e.shiftKey && !!area.current && nextLine(area.current),
+    indent: (e) => !!area.current && indentLines(area.current, e.shiftKey),
   });
   const tip = (label, id) => {
     const k = id && keyOf("board.page", id);
     return k ? `${label} (${k})` : label;
   };
-  // A colour from the picker goes in as `#hex`; while it is being picked it replaces the one it put.
+  // A colour from the picker goes in as `#hex`; while it is being picked it replaces the one it put,
+  // quietly (the picker keeps the focus). Back in the text, the last one is put in again as typed,
+  // so one undo takes the colour out.
   const pickColour = (e) => {
     const hex = e.currentTarget.value;
     setColour(hex);
@@ -216,9 +268,21 @@ export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", 
     if (!el) return;
     const code = "`" + hex + "`";
     const was = colourAt.current;
-    const [from, to] = was && el.value.slice(was[0], was[1]) === was[2] ? was : [el.selectionStart, el.selectionEnd];
+    const live = was && el.value.slice(was.from, was.from + was.code.length) === was.code;
+    const from = live ? was.from : el.selectionStart;
+    const to = live ? was.from + was.code.length : el.selectionEnd;
+    const under = live ? was.under : el.value.slice(from, to);
     put(el, from, to, code, from + code.length, from + code.length, true);
-    colourAt.current = [from, from + code.length, code];
+    colourAt.current = { from, code, under };
+  };
+  const settleColour = () => {
+    const was = colourAt.current;
+    const el = area.current;
+    colourAt.current = null;
+    if (!was || !el || el.value.slice(was.from, was.from + was.code.length) !== was.code) return;
+    const end = was.from + was.code.length;
+    el.setRangeText(was.under, was.from, end);
+    put(el, was.from, was.from + was.under.length, was.code, end, end);
   };
   const tool = (label, icon, act, id = null) => html`<button type="button" class="icon-btn" aria-label=${label} title=${tip(label, id)}
     onMouseDown=${(e) => e.preventDefault()} onClick=${run(act)}><${icon} size="md" /></button>`;
@@ -276,6 +340,7 @@ export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", 
           <div class="bd-page-tone" aria-hidden="true">${toneOf(shown)}</div>
           <textarea ref=${area} class="bd-page-text" value=${shown} spellcheck="false"
             aria-label=${t("the page, in markdown")} placeholder=${t("Write the page in markdown.")}
+            onFocus=${settleColour}
             onKeyDown=${(e) => { if (keys(e)) e.preventDefault(); }}
             onInput=${(e) => { if (e.isTrusted) colourAt.current = null; setShown(e.currentTarget.value); }}></textarea>
         </div>
