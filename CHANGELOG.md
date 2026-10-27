@@ -13,9 +13,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A board page is a document card and opens in a wide drawer** (board page canvas
   2026-10-27, P1 + E1): on the board a page shows its title, the rendered text fading out
   and its counts (to-dos, links, words); double-click, Enter, the bar's *open* or the dock's
-  *page* open it in a 760px drawer over the board's right (`Drawer` gains `size="wide"`),
-  with a title field over the first heading, *write | preview | side by side* and the
-  markdown it takes as hints. The board stays beside it, so a `[[link]]` shows its thing.
+  *page* open it in a 760px drawer over the board's right (`Drawer` gains `size="wide"`).
+  The board stays beside it, so a `[[link]]` shows its thing. The drawer (page editor
+  canvas 2026-10-27, A): the title is its head and the page's first heading, with the
+  board, words, to-dos and saved under it; *write | side by side | preview* are icons beside
+  close (`Drawer` gains `actions`; a `Segmented` option may be an icon, named by its
+  `title`); a row puts markdown in (heading, bold, italic, list, to-do, quote, *link a
+  thing…* from the board's names, a colour as `#hex`, and *what the page takes*); ctrl+B and
+  ctrl+I are the `board.page` keys. The text under the title is written in a darker well
+  with its marks toned down, and no longer repeats the `# title` line.
 
 - **Every key is in one keymap and can be rebound** (keys canvas 2026-10-27, K1):
   `lib/keymap.js` holds each place's actions with their default keys; settings › keys lists

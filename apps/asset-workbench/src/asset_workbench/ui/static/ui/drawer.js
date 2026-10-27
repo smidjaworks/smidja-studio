@@ -18,13 +18,15 @@ import { t } from "../lib/i18n.js";
 // meta    lines under the title, each a hint (or a node)
 // titleTip  a tooltip on the title (the full name or path)
 // size    "wide" for an editor that needs the room (a board page): min(760px, 100%) instead of 440
-export function Drawer({ title, titleTip, hint, meta = [], lead = null, label, onClose, foot, scrim = false, size = "", className = "", children }) {
+// actions controls drawn in the head before close (a board page's view switch)
+export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false, size = "", className = "", children }) {
   useKeys((event, key) => key === "escape" && (onClose(), true), { typing: "escape" });
   const panel = html`<aside class=${"cat-drawer" + (size === "wide" ? " wide" : "") + (className ? " " + className : "")} role="dialog" aria-label=${label || title}>
     <div class="cat-drawer-head">
       ${lead}
       <div class="grow drawer-title"><h2 title=${titleTip}>${title}</h2>${hint && html`<div class="hint">${hint}</div>`}
         ${meta.filter(Boolean).map((line, i) => html`<div class="hint" key=${i}>${line}</div>`)}</div>
+      ${actions}
       <button type="button" class="icon-btn" title=${t("close")} aria-label=${t("close")} onClick=${onClose}><${IconX} size="md" /></button>
     </div>
     <div class="cat-drawer-body">${children}</div>

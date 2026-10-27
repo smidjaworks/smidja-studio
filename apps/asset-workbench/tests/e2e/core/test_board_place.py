@@ -245,7 +245,8 @@ def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, pa
 
 def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     # Board page canvas 2026-10-27, P1 + E1: a page is a document card on the board; it opens in a wide
-    # drawer from the dock, a double-click, Enter and the bar, with a title field over the first heading.
+    # drawer from the dock, a double-click, Enter and the bar. Page editor canvas, A: the title is the
+    # head and the first heading, the text under it is written apart; a row and keys put marks in.
     page.goto(workbench.base + "/#/board")
     expect(page.get_by_text("What is the game about?")).to_be_visible()
     page.get_by_role("toolbar", name="add to the board").get_by_role(
@@ -257,12 +258,25 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     expect(text).to_be_focused()
     expect(page.locator(".bd-page-empty")).to_contain_text("nothing written yet")
     page.get_by_label("the page's title").fill("Lore")
-    expect(text).to_have_value("# Lore\n")
+    expect(text).to_have_value("")
     text.fill(
-        "# Lore\n\nThe fox girl guards the lantern road.\n\n- [ ] name the villages\n- [x] pick the palette\n\nShe fears the [[Lantern blade]]."
+        "The fox girl guards the lantern road.\n\n- [ ] name the villages\n- [x] pick the palette\n\nShe fears the [[Lantern blade]]."
     )
     expect(page.get_by_label("the page's title")).to_have_value("Lore")
     expect(page.locator(".bd-page-preview")).to_contain_text("name the villages")
+    drawer = page.get_by_role("dialog", name="Lore")
+    expect(drawer).to_contain_text("ideas · 20 words · 1 / 2 to-dos")
+    # ctrl+B wraps the selection; the quote button marks the caret's line.
+    text.evaluate(
+        "(el) => { const at = el.value.indexOf('lantern road'); el.setSelectionRange(at, at + 12); }"
+    )
+    page.keyboard.press("Control+b")
+    expect(text).to_have_value(re.compile(r"guards the \*\*lantern road\*\*\."))
+    text.press("Control+End")
+    page.get_by_role("toolbar", name="put markdown in").get_by_role("button", name="quote").click()
+    expect(text).to_have_value(re.compile(r"\n> She fears the \[\[Lantern blade\]\]\.$"))
+    expect(page.locator(".bd-page-tone .t-strong")).to_have_text("lantern road")
+    _shot(page, "page-drawer")
     page.get_by_role("group", name="how the page is shown").get_by_role(
         "button", name="preview"
     ).click()
@@ -279,7 +293,9 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     expect(card.locator(".bd-page-foot")).to_contain_text("1 link")
     _saved(
         workbench.base,
-        lambda b: any(i.get("page") and i["text"].startswith("# Lore") for i in b["items"]),
+        lambda b: any(
+            i.get("page") and i["text"].startswith("# Lore\n\nThe fox girl") for i in b["items"]
+        ),
     )
 
     card.locator(".bd-page-head").dblclick()

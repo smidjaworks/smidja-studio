@@ -23,7 +23,7 @@ def test_no_two_default_keys_clash_in_a_scope_and_every_action_is_labelled(workb
     expect(page.get_by_text("What is the game about?")).to_be_visible()
     scopes = page.evaluate(SCOPES_JS)
     ids = [s["id"] for s in scopes]
-    assert ids[:3] == ["shell", "board", "gallery"], ids
+    assert ids[:3] == ["shell", "board", "board.page"], ids
     for scope in scopes:
         assert scope["actions"], scope["id"]
         seen = {}

@@ -24,6 +24,7 @@ defineKnobs("canvas", {
 export const SCOPES = [
   ["shell", w("shell")],
   ["board", w("board")],
+  ["board.page", w("board page")],
   ["gallery", w("gallery")],
   ["compare", w("compare")],
   ["library", w("library")],
