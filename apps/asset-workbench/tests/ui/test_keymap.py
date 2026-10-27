@@ -32,12 +32,8 @@ USE_KEYS_ALLOWED = {
     "app:stages/own_prompts.js",  # Enter adds, Escape closes, inside its own field
     "sprite:keys.js",
     "sprite:keymap.js",
-    "sprite:hooks.js",  # useUndoKeys, until the stages take the keymap (commit 3)
-    "sprite:components.js",  # the pick lightbox
-    "sprite:stages/pick.js",
-    "sprite:stages/edit/editkeys.js",
-    "sprite:stages/compose.js",
-    "sprite:stages/animate.js",
+    "sprite:components.js",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones
+    "sprite:stages/edit/editkeys.js",  # the tool in hand hears a key first, then the edit scope through handle()
 }
 
 # Places whose KeyHints must read a scope (a hand list drifts from the keys).

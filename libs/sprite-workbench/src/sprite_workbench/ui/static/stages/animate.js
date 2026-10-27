@@ -14,7 +14,11 @@ import { IconFilm, IconStepBack, IconStepForward } from "../icons.js";
 import { EmptySlot, EmptyState, Loading } from "../empty.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
+import { UNDO_ACTIONS, remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
+import { defineKeys } from "../keymap.js";
+
+// Animate's keys (the `animate` scope of the keymap): undo and redo.
+defineKeys("animate", UNDO_ACTIONS);
 import { NumberField, Select, Switch, TextField } from "../components.js";
 import { folderName, plural } from "../format.js";
 
@@ -246,7 +250,8 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   };
   useUndoKeys(
     () => { const state = history.undo(before()); if (state) restore(state); },
-    () => { const state = history.redo(before()); if (state) restore(state); }
+    () => { const state = history.redo(before()); if (state) restore(state); },
+    "animate"
   );
 
   const base = baseOf(knobs, sheet.count);

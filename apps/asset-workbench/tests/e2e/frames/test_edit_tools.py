@@ -30,7 +30,7 @@ def frame_left(page):
 def test_the_rail_keeps_its_order_and_separators_and_each_tool_brings_its_options(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
     rail = page.locator(".tool-rail")
-    assert rail.locator(".tool .tool-key").all_inner_texts() == ["h", "b", "e", "c", "w", "l", "p", "i", "a"]
+    assert rail.locator(".tool .tool-key").all_inner_texts() == ["H", "B", "E", "C", "W", "L", "P", "I", "A"]
     expect(rail.locator(".rail-sep")).to_have_count(4)
 
     options = page.locator(".edit-options")

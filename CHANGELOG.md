@@ -24,8 +24,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   listed but fixed; a clash with another key in the place or in the shell is said on the row.
   The hints under a view and the ctrl+K palette show the keys as bound now. The keys are the
   shared preference `keymap` (only what differs). The shell, the board, the gallery, compare,
-  the library, the frame sets, the viewers, the players, the level editor and play mode, and
-  settings itself are on it; the build stages follow.
+  the library, the frame sets, the viewers, the players, the level editor and play mode,
+  settings itself, and the build stages (pick, edit with its tools, compose, animate) are on it.
 
 ### Fixed
 

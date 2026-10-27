@@ -14,7 +14,7 @@ import { IconStepBack, IconStepForward } from "../icons.js";
 import { EmptyState, Loading } from "../empty.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { useDebounced, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
+import { UNDO_ACTIONS, useDebounced, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { Check, NumberField, Select, Switch, TextField } from "../components.js";
 import { Pills } from "./edit/pills.js";
@@ -25,7 +25,20 @@ import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf } from "./compose_sources.js";
 import { duplicate, freeId, framesOf, held, keyed, mapLayer, newLayer, offsetOf, reach, sourceLabel, unkeyed, windowed } from "./compose_model.js";
 import { pace } from "./compose_sources.js";
-import { useKeys } from "../keys.js";
+import { defineKeys, useKeymap } from "../keymap.js";
+
+// Compose's keys (the `compose` scope of the keymap): the hold, the layer on the frame in view,
+// and undo. h holds the position in view twice as long, shift+h lets it play as the base does;
+// the arrows nudge the layer; Del lets it follow the hand again; ctrl+d copies the previous
+// frame's placement.
+defineKeys("compose", {
+  hold: { keys: ["h"], label: "hold the frame twice as long" },
+  release: { keys: ["shift+h"], label: "let the frame play as the base does" },
+  nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "nudge the layer (shift: 5 px)", fixed: true },
+  clearKey: { keys: ["delete"], label: "let the layer follow the hand again" },
+  copyPrevious: { keys: ["ctrl+d"], label: "copy the previous frame's placement" },
+  ...UNDO_ACTIONS,
+});
 import { folderName, plural } from "../format.js";
 
 const MAX_HOLD_MS = 60000; // compose.py's MAX_HOLD_MS
@@ -113,7 +126,8 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   };
   useUndoKeys(
     () => { const state = history.undo({ doc: live.current.doc }); if (state) restore(state); },
-    () => { const state = history.redo({ doc: live.current.doc }); if (state) restore(state); }
+    () => { const state = history.redo({ doc: live.current.doc }); if (state) restore(state); },
+    "compose"
   );
 
   const layout = data && data.plan;
@@ -209,22 +223,21 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   // h holds the position in view twice as long, shift+h lets it play as the base does; arrows
   // nudge the layer on the frame in view; Del lets it follow the hand again; ctrl+d copies the
   // previous frame's placement.
-  useKeys((event) => {
-    if (layout && (event.key === "h" || event.key === "H") && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      hold(position, event.shiftKey ? null : Math.min(MAX_HOLD_MS, msAt(position) * 2));
-      return true;
-    }
-    if (!layer || !row) return false;
-    const by = event.shiftKey ? 5 : 1;
-    const moved = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[event.key];
-    if (moved) {
+  const onLayer = (fn) => (event, key) => (layer && row ? fn(event, key) : false);
+  useKeymap("compose", {
+    hold: () => (layout ? hold(position, Math.min(MAX_HOLD_MS, msAt(position) * 2)) : false),
+    release: () => (layout ? hold(position, null) : false),
+    nudge: onLayer((event, key) => {
+      const by = event.shiftKey ? 5 : 1;
+      const moved = { arrowleft: [-by, 0], arrowright: [by, 0], arrowup: [0, -by], arrowdown: [0, by] }[key];
+      if (!moved) return false;
       event.preventDefault();
       const now = offsetOf(row);
       place(layer.id, { dx: now.dx + moved[0], dy: now.dy + moved[1] });
-    } else if (event.key === "Delete") clearKey();
-    else if (event.key === "d" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); copyPrevious(); }
-    else return false;
-    return true;
+      return true;
+    }),
+    clearKey: onLayer(() => clearKey()),
+    copyPrevious: onLayer((event) => { event.preventDefault(); copyPrevious(); }),
   });
 
   const save = async () => {

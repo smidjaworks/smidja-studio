@@ -11,7 +11,8 @@ animate read next.
   without a badge. A folded **runs** line says the grouping knobs (`runs: t 5 · vs last · no cuts`).
 - Knobs (all sent together on every change): `unique`, `threshold`, `compare` (`last`, ...),
   `scenes`, `scene_threshold`, `pick` (`first`, ...). Remembered between visits (`pick.knobs`).
-- Keys: arrows move, space or click picks, shift-click takes a range, `l` or double-click
+- Keys (the `pick` scope of the keymap, rebound in settings › keys; arrows, space, Enter and
+  Escape fixed): arrows move, space or click picks, shift-click takes a range, `l` or double-click
   enlarges, ctrl+z undoes.
 - **Picks tray** along the foot (`pick_tray.js`): picks in frame order (the play order), played
   as a loop at 8 fps, past a cap the rest are counted. Click a pick to find it in the grid, x
