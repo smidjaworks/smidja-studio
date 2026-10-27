@@ -1,0 +1,47 @@
+# One style for every project's Python. Each project finds this file by walking up,
+# since no pyproject.toml has a [tool.ruff] of its own. Run with the pinned version:
+#   uvx ruff@0.17.3 check .      uvx ruff@0.17.3 format .
+# Bumping the pin: change it here, in CONTRIBUTING.md and in each tests/test_style.py.
+required-version = "==0.17.3"
+line-length = 100
+target-version = "py311"
+# The agents' worktrees live inside the checkout.
+extend-exclude = [".claude/worktrees", "**/out", "docs/demos", "site"]
+
+[lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "PIE", "RUF"]
+ignore = [
+    "E501",   # the formatter owns length; long strings and URLs stay as they are
+    "B008",   # FastAPI's Depends() and Query() live in defaults
+    "RUF001", # · › — × and the like are the house typography
+    "RUF002",
+    "RUF003",
+    "B905",   # zip(strict=) would change behaviour; not a style question
+    "SIM105", # try/except/pass reads plainer than contextlib.suppress here
+    "SIM108", # an if/else block is not always clearer as a ternary
+]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["B011", "B017"]
+
+[lint.isort]
+known-first-party = [
+    "asset_workbench",
+    "sprite_workbench",
+    "workbench_audit",
+    "workbench_core",
+    "workbench_events",
+    "workbench_export",
+    "workbench_api",
+    "animation_builder",
+    "background_remover",
+    "comfy_batch",
+    "contact_sheet",
+    "frame_extractor",
+    "frame_picker",
+    "prompt_forge",
+    "sprite_packer",
+]
+
+[format]
+quote-style = "double"
