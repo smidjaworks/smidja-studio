@@ -87,8 +87,10 @@ it into characters, prompts and palettes).
   generate →** with what waits there (prompts, or "write prompts there").
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
   board asks *What is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
-  colours) and **start from a sentence…** (the writer's model turns one line into up to six notes, titled, and a palette, placed
-  three to a row and left selected). `KeyHints` at the foot.
+  colours) and **start from a sentence…** (the writer's model turns one line into up to six notes, titled, and a palette).
+  The dialog lists what it wrote under the line first: a ticked row per note, the palette last with each colour
+  pressed to stay; *write again* asks once more with the line kept; the yes counts what lands (*add 3 notes and the
+  palette*), placed three to a row and left selected. Nothing reaches the board until then. `KeyHints` at the foot.
 - **Make…** (canvas M, `panels/board_make.js`): a thing's or a selection's menu opens with what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
   things selected (a selected group counts as its things); what is made is kept on the group, or on
@@ -254,3 +256,10 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   as the words). A (the same drawer cleaned: title as head, icon views, a row of marks, a toned
   well) picked over B (one live page, rendered but for the caret's line; a new editor) and C (write
   or read with a margin of outline, to-dos and the things it names).
+- 2026-10-27, sentence dialog canvas (https://claude.ai/artifact/4J3pTynLooEuejGunMBUvB): the
+  writer's notes and palette landed all at once. B (one view: the line stays, what the writer wrote
+  is listed under it, ticked) picked over A (two steps) and C (drafts on the board). Built like the
+  other make dialogs: the line is the `cat-notes` textarea, the list one panel of `Check` rows, the
+  foot cancel · *write again* (tonal) · the filled yes, which is *write notes* until something is
+  written. Rows are not rewritten in the dialog (R2): a note is editable on the board the moment it
+  lands. Each colour toggles (P2), since the palette is usually a colour or two off.
