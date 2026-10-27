@@ -17,6 +17,12 @@ import { copyText } from "../lib/download.js";
 import { IconCopy, IconMute, IconPause, IconPlay, IconRepeat, IconVolume } from "../ui/icons.js";
 import { blocksOf, isSung, sectionsOf, sungLines } from "./song.js";
 import { usePlayerKeys } from "./player_keys.js";
+import { defineKeys, handle } from "../lib/keymap.js";
+
+// A track's own keys, in the players scope: the waveform's arrows seek (its own, fixed).
+defineKeys("players", {
+  seek: { keys: ["arrowleft", "arrowright"], label: "seek 5 s", fixed: true },
+});
 import { clamp, playText } from "../lib/format.js";
 import { along } from "./clip_player.js";
 import * as api from "../lib/api.js";
@@ -191,11 +197,10 @@ export function TrackStage({ item, src, song = true }) {
       p.nudge(e.key === "ArrowLeft" ? -5 : 5);
     }
   };
-  usePlayerKeys((event, key) => {
-    if (key === " ") { event.preventDefault(); p.toggle(); return true; }
-    if (key === "l") { p.setLoop(!p.loop); return true; }
-    return false;
-  });
+  usePlayerKeys(handle("players", {
+    play: (event) => { event.preventDefault(); p.toggle(); },
+    loop: () => p.setLoop(!p.loop),
+  }));
   const sung = isSung(item.lyrics);
   const copy = (text) => copyText(text);
   return html`<div class="track-stage" onClick=${(e) => e.stopPropagation()}>

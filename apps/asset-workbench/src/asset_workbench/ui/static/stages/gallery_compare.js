@@ -14,7 +14,18 @@ import { isPicture } from "../shared/pipeline_kind.js";
 import { Media } from "../shared/media.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
-import { isTyping, useKeys } from "../lib/keys.js";
+import { isTyping } from "../lib/keys.js";
+import { defineKeys, handle, useKeymap } from "../lib/keymap.js";
+
+// The compare view's keys (lib/keymap.js): the columns' first, the flicker's pause, and Escape.
+defineKeys("compare", {
+  focus: { keys: ["arrowleft", "arrowright"], label: "focus a column", fixed: true },
+  keep: { keys: ["k"], label: "keep" },
+  star: { keys: ["s"], label: "star" },
+  drop: { keys: ["x"], label: "drop it from the comparison" },
+  pause: { keys: ["space"], label: "pause the flicker" },
+  close: { keys: ["escape"], label: "back to the gallery, selection kept", fixed: true },
+});
 import { StarButton } from "../shared/marks.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { clamp } from "../lib/format.js";
@@ -83,11 +94,12 @@ function Overlay({ items, kept, onKeep }) {
     const timer = setInterval(() => setShowB((on) => !on), 500);
     return () => clearInterval(timer);
   }, [view, paused]);
-  useKeys((event, key) => {
-    if (view !== "flicker" || key !== " ") return false;
-    event.preventDefault();
-    setPaused((p) => !p);
-    return true;
+  useKeymap("compare", {
+    pause: (event) => {
+      if (view !== "flicker") return false;
+      event.preventDefault();
+      setPaused((p) => !p);
+    },
   });
 
   const drag = (event) => {
@@ -148,18 +160,16 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
   };
 
   // The Dialog is a modal layer: the gallery under it hears nothing; Escape closes even from a field.
+  const own = handle("compare", {
+    focus: (event, key) => setFocus((at) => (key === "arrowleft" ? Math.max(0, at - 1) : Math.min(items.length - 1, at + 1))),
+    keep: () => (items[focus] ? onKeep(items[focus], !kept.has(items[focus].id)) : false),
+    star: () => (items[focus] ? onStar(items[focus]) : false),
+    drop: () => (items[focus] ? drop(items[focus]) : false),
+  });
   const onKey = (event, key) => {
     if (key === "escape" || isTyping(event)) return false;
     if (event.ctrlKey || event.metaKey || event.altKey || mode !== "columns") return false;
-    const item = items[focus];
-    if (key === "arrowleft") setFocus((at) => Math.max(0, at - 1));
-    else if (key === "arrowright") setFocus((at) => Math.min(items.length - 1, at + 1));
-    else if (!item) return false;
-    else if (key === "k") onKeep(item, !kept.has(item.id));
-    else if (key === "s") onStar(item);
-    else if (key === "x") drop(item);
-    else return false;
-    return true;
+    return own(event, key);
   };
 
   return html`<${Dialog} label=${`compare ${items.length} renders`} scrimClass="cmp-scrim" className="cmp-shell" onClose=${onClose} onKey=${onKey}>
@@ -172,11 +182,6 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
         ? html`<${Columns} items=${items} focus=${focus} setFocus=${setFocus} kept=${kept}
             onKeep=${onKeep} onStar=${onStar} onDrop=${drop} />`
         : html`<${Overlay} items=${items} kept=${kept} onKeep=${onKeep} />`}
-      <${KeyHints} className="cmp-keys" keys=${[
-        ...(mode === "columns"
-          ? [["← →", "focus a column"], ["k", "keep"], ["s", "star"], ["x", "drop it from the comparison"]]
-          : [["space", "pause the flicker"]]),
-        ["esc", "back to the gallery, selection kept"],
-      ]} />
+      <${KeyHints} className="cmp-keys" scope="compare" only=${mode === "columns" ? ["focus", "keep", "star", "drop", "close"] : ["pause", "close"]} />
   <//>`;
 }

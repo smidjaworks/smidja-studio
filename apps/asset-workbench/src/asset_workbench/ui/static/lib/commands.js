@@ -3,8 +3,9 @@
 // What can be done right now, for the ctrl+K palette (panels/command.js). A part of the page
 // that can act -- the shell, a build step on its open set -- says what it offers while it is
 // drawn, and the palette reads every offer as it opens. A command is
-// `{ id, label, detail, run, disabled }`; a part's commands sit under one `group` heading
-// ("on fox-run", "settings"). Nothing is kept once the part is gone.
+// `{ id, label, detail, run, disabled, key }`; a part's commands sit under one `group` heading
+// ("on fox-run", "settings"). `key` names the keymap action that does the same ("board.fit"),
+// so the palette shows its key as bound now. Nothing is kept once the part is gone.
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 

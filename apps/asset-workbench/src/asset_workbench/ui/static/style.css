@@ -884,6 +884,8 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .cmdk-row.on { background: var(--bg-panel-hover); }
 .cmdk-label { min-width: 0; overflow: hidden; color: var(--text-primary); text-overflow: ellipsis; white-space: nowrap; }
 .cmdk-detail { flex: 1; min-width: 0; overflow: hidden; color: var(--text-tertiary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk-key { margin-left: auto; padding: 1px 6px; border: 1px solid var(--border-input); border-radius: 4px; color: var(--text-secondary);
+  font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
 .cmdk-enter { margin-left: auto; color: var(--text-secondary); font-family: var(--font-mono); }
 .cmdk-none { padding: 18px 14px; color: var(--text-tertiary); }
 .cmdk-foot { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--border-subtle); background: var(--bg-bar); }
@@ -948,6 +950,21 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .set-row:last-child { border-bottom: 0; }
 .set-row.wide { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
 .set-row-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-group-title { padding: 10px 0 4px; font-size: 13px; font-weight: 600; color: var(--text-primary); border-bottom: 1px solid var(--border-subtle); }
+.set-row-warn { grid-column: 1 / -1; margin: 0; font-size: 11px; color: var(--accent-warn); }
+/* Settings › keys (keys canvas 2026-10-27, K1): each action's chords as buttons, ↺ when changed. */
+.set-keys { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.set-keys .icon-btn { width: 24px; height: 24px; }
+.set-keys .icon-lock { color: var(--text-faint); }
+.key-capture { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px; font: inherit; color: var(--text-primary);
+  background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); cursor: pointer; }
+.key-capture kbd { font-family: var(--font-mono); font-size: 11px; }
+.key-capture:hover:not(:disabled) { border-color: var(--border-input); }
+.key-capture:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.key-capture.capturing { border: 2px solid var(--accent-info); background: var(--bg-app); }
+.key-capture-wait { font-size: 11.5px; color: var(--text-tertiary); white-space: nowrap; }
+.key-capture-wait kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 0 4px; border: 1px solid var(--border-strong); border-radius: 3px; }
+.key-capture.fixed { opacity: .5; background: transparent; border-style: dashed; cursor: default; }
 .set-row-crumb { color: var(--text-tertiary); font-size: 11px; }
 .set-row-name { color: var(--text-primary); }
 .set-row-hint { color: var(--text-tertiary); font-size: 12px; }

@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconCheck, IconChevronDown, IconMinus, IconPipette, IconPlus, IconX } from "./icons.js";
+import { hintsFor, useKeymapVersion } from "../lib/keymap.js";
 import { t, w } from "../lib/i18n.js";
 
 // `ariaLabel` names a switch that has no caption of its own (one in a table row).
@@ -76,19 +77,26 @@ export function Segmented({ label, value, options, onChange, wide = false, class
   </div>`;
 }
 
-// The bar of keyboard shortcuts pinned under a grid or a view: `keys` is [[key, what]], drawn as
-// `<kbd>key</kbd> what`. `className` adds to `.key-hints` (the compare view un-pins it).
-// `dock` (a selection bar) floats just above the bar, out of the flow, so showing it moves no tile.
+// The bar of keyboard shortcuts pinned under a grid or a view. `scope` draws the keymap's actions
+// of that scope as they are bound now (lib/keymap.js; `only` picks and orders them by id);
+// `lead` and `keys` are [[key, what]] drawn before and after them (a gesture: "dbl-click", "drag").
+// `className` adds to `.key-hints` (the compare view un-pins it). `dock` (a selection bar) floats
+// just above the bar, out of the flow, so showing it moves no tile.
 /**
  * @param {{
- *   keys: ReadonlyArray<[Children, Children]>,
+ *   keys?: ReadonlyArray<[Children, Children]>,
+ *   scope?: string | null,
+ *   only?: ReadonlyArray<string> | null,
+ *   lead?: ReadonlyArray<[Children, Children]>,
  *   className?: string,
  *   dock?: Children,
  * }} props
  */
-export function KeyHints({ keys, className = "", dock }) {
+export function KeyHints({ keys = [], scope = null, only = null, lead = [], className = "", dock }) {
+  useKeymapVersion();
+  const all = [...lead, ...(scope ? hintsFor(scope, only) : []), ...keys];
   return html`<div class=${"key-hints" + (className ? " " + className : "")} aria-label=${t("keyboard shortcuts")}>
-    ${keys.map(([key, what]) => html`<span key=${key}><kbd>${key}</kbd> ${what}</span>`)}
+    ${all.map(([key, what], i) => html`<span key=${i}><kbd>${key}</kbd> ${what}</span>`)}
     ${dock && html`<div class="bulk-dock">${dock}</div>`}
   </div>`;
 }

@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { commandsNow, rank } from "../lib/commands.js";
+import { keyOf } from "../lib/keymap.js";
 import { pref, setPref } from "../lib/prefs.js";
 import * as api from "../lib/api.js";
 import { Dialog } from "../ui/dialog.js";
@@ -27,6 +28,12 @@ const STEPS = [["pick", "pick"], ["edit", "edit"], ["pack", "sheet"], ["compose"
 
 const hitKey = (hit) => `${hit.kind}:${hit.project || ""}:${hit.id}`;
 const commandKey = (command) => `do:${command.group}:${command.id}`;
+// A command that names a keymap action ("board.fit") shows that action's key, as bound now.
+const chordOfCommand = (command) => {
+  if (!command.key) return null;
+  const dot = command.key.lastIndexOf(".");
+  return keyOf(command.key.slice(0, dot), command.key.slice(dot + 1)) || null;
+};
 
 function recentNow() {
   const kept = pref(RECENT_PREF, []);
@@ -113,7 +120,7 @@ export function CommandPalette({ onOpen, onClose }) {
       .filter(({ c, score }) => score !== null && !(needle === "" && recentKeys.has(commandKey(c))))
       .sort((a, b) => (needle ? a.score - b.score : 0));
     for (const { c } of fitting) {
-      rows.push({ key: commandKey(c), section: c.group, label: c.label, detail: c.detail, go: () => runCommand(c) });
+      rows.push({ key: commandKey(c), section: c.group, label: c.label, detail: c.detail, chord: chordOfCommand(c), go: () => runCommand(c) });
     }
   }
   // A section's rows together, in the order the sections first appear.
@@ -166,6 +173,7 @@ export function CommandPalette({ onOpen, onClose }) {
             onMouseMove=${() => mine !== at && setCursor(mine)} onClick=${() => row.go()}>
             <span class="cmdk-label">${row.label}</span>
             ${row.detail && html`<span class="cmdk-detail">${row.detail}</span>`}
+            ${row.chord && html`<kbd class="cmdk-key">${row.chord}</kbd>`}
             ${mine === at && html`<span class="cmdk-enter" aria-hidden="true">↵</span>`}
           </div>`;
         })}

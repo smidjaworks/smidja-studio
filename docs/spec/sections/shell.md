@@ -92,7 +92,16 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   program…* through `FolderField` with `/browse?pick=program`, *use the one found*); *detect the
   missing* in the head. Appearance: the everyday theme as swatch cards (plum dusk, the default,
   or light) and a *dark mode* switch beside them; the language (English or čeština; picking one
-  reloads the page in it, see `docs/spec/i18n.md`). Log: whether the title bar shows the log
+  reloads the page in it, see `docs/spec/i18n.md`). Keys (keys canvas 2026-10-27, K1): every
+  place's keys, a `SettingGroup` per place in the rail's order (`lib/keymaps.js` `SCOPES`), each
+  action one row: its name, when it applies, its keys as `KeyCapture` buttons (click, press the
+  new keys; Escape cancels, Backspace clears), ↺ back to the default once changed; a fixed key
+  (Escape, Enter, the arrows, a held space) is greyed with a lock; a key that also runs another
+  action in the same place or in the shell is said on the row (`warn`), not refused; *reset all…*
+  asks (`ConfirmDialog`) and puts every key back. The search finds an action by its name, under
+  *keys › place*. The kept keys are the global preference `keymap` (only what differs from the
+  defaults, `{"board.fit": ["shift+f"]}`), installed over the defaults after the preferences are
+  read. The dialog's own `/` is the `settings` scope. Log: whether the title bar shows the log
   button. Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
   it is left, on Enter, or when the dialog closes from it; a choice when it is made; a folder on
   *use this folder*. No section has a save, the foot only *close*. The API key alone waits for its
@@ -125,7 +134,10 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   highlighted hit (a set or a project: open in pick, edit, sheet or compose), a leading `>` lists
   only what can be done. A library entry or a prompt opens its place narrowed by what was typed,
   with that one open (the address is written before the place is drawn again). What was opened
-  from here is kept (`command.recent`, shared) and shown first with nothing typed.
+  from here is kept (`command.recent`, shared) and shown first with nothing typed. A command that
+  names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. The shell's
+  own keys are the `shell` scope of the keymap: ctrl+K, and Escape closing the activity rail
+  (fixed); no place may reuse a shell key.
 - **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
   the page's quit stops it). Installed, *Asset Workbench* starts `desktop.py` with no console: a tray
   icon (the logo) with *Open Asset Workbench* (also its double-click), *Open data folder* and *Quit*;

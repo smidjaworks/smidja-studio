@@ -33,28 +33,27 @@ import { useAction } from "../ui/action.js";
 import { isPicture, mediaOf } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import { SweepGroups, hasSweeps, sweepGroups } from "./gallery_sweeps.js";
-import { useGridCursor } from "../lib/gridcursor.js";
+import { gridActions, useGridCursor } from "../lib/gridcursor.js";
+import { defineKeys } from "../lib/keymap.js";
 import { useOutOfView, useProgressive } from "../lib/hooks.js";
 import { SlimFilters } from "./gallery_top.js";
 import { CompareView } from "./gallery_compare.js";
 import * as api from "../lib/api.js";
 import { pref, setPref, usePref } from "../lib/prefs.js";
-import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
+import { TILE_SIZE_ACTIONS, TileSize, tileClass, tileSizeActions, useTileSize } from "../shared/tilesize.js";
 import { plural } from "../lib/format.js";
 
-const KEYS = [
-  ["← ↑ ↓ →", "move"],
-  ["k", "keep"],
-  ["s", "star"],
-  ["x", "select"],
-  ["p", "play a track"],
-  ["del", "remove"],
-  ["click", "select"],
-  ["shift-click", "select a range"],
-  ["enter", "details"],
-  ["esc", "clear selection"],
-  TILE_SIZE_KEYS,
-];
+// The gallery's keys (lib/keymap.js): the grid cursor's around its own.
+defineKeys("gallery", gridActions({
+  keep: { keys: ["k", "space"], label: "keep" },
+  star: { keys: ["s"], label: "star" },
+  select: { keys: ["x"], label: "select" },
+  play: { keys: ["p"], label: "play a track" },
+  remove: { keys: ["delete", "backspace"], label: "remove" },
+  details: { keys: ["enter"], label: "details", fixed: true },
+  ...TILE_SIZE_ACTIONS,
+}));
+const GESTURES = [["click", "select"], ["shift-click", "select a range"]];
 
 const BATCH = 96;
 const LAYOUTS = [["grid", "grid"], ["prompt", "by prompt"], ["look", "by look"], ["sweep", "by sweep"]];
@@ -216,27 +215,31 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
   const folded = scrolledAway || slimFocus;
   const dialogOpen = open !== null || building !== null || extracting !== null || exporting !== null || comparing !== null
     || deleting !== null;
-  // A cursor for the keyboard (lib/gridcursor.js): arrows move it, k / s / x / Enter act on its tile.
+  // A cursor for the keyboard (lib/gridcursor.js): arrows move it, the gallery's actions act on its tile.
+  // A focused button already handles Space and Enter itself.
+  const onButton = (event) => !!event.target && /^(BUTTON|A)$/.test(event.target.tagName);
+  const under = (at) => (at === null ? null : ordered[at]);
   const { cursor, setCursor, gridRef: grid } = useGridCursor({
-    count: ordered.length, active: !dialogOpen, batches, onEscape: renders.bulk.onClear,
-    onKey: (event, at) => {
-      if (tileSizeKey(event, tiles, setTiles)) return;
+    count: ordered.length, active: !dialogOpen, batches, onEscape: renders.bulk.onClear, scope: "gallery",
+    on: {
+      ...tileSizeActions(tiles, setTiles),
       // Delete takes the selection when there is one, else the tile under the cursor.
-      if (event.key === "Delete" || event.key === "Backspace") {
+      remove: (event, at) => {
         const chosen = selectedNow.current.length ? selectedNow.current : at === null ? [] : [ordered[at]];
-        if (chosen.length) { event.preventDefault(); setDeleting(chosen); }
-        return;
-      }
-      const img = at === null ? null : ordered[at];
-      if (!img) return;
-      const key = event.key.toLowerCase();
-      // A focused button already handles Space and Enter itself.
-      const onButton = event.target && /^(BUTTON|A)$/.test(event.target.tagName);
-      if (key === "k" || (key === " " && !onButton)) { event.preventDefault(); toggle(img.id); }
-      else if (key === "s") renders.apply([img.id], { starred: !img.starred });
-      else if (key === "x") renders.toggleSelected(img.id);
-      else if (key === "p") toggleTrack(img.id);
-      else if (key === "enter" && !onButton) setOpen(at);
+        if (!chosen.length) return false;
+        event.preventDefault();
+        setDeleting(chosen);
+      },
+      keep: (event, at) => {
+        const img = under(at);
+        if (!img || (event.key === " " && onButton(event))) return false;
+        event.preventDefault();
+        toggle(img.id);
+      },
+      star: (event, at) => { const img = under(at); if (!img) return false; renders.apply([img.id], { starred: !img.starred }); },
+      select: (event, at) => { const img = under(at); if (!img) return false; renders.toggleSelected(img.id); },
+      play: (event, at) => { const img = under(at); if (!img) return false; toggleTrack(img.id); },
+      details: (event, at) => { if (!under(at) || onButton(event)) return false; setOpen(at); },
     },
   });
 
@@ -483,7 +486,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
                 <button class="btn tonal" onClick=${batches.more}>show ${Math.min(BATCH, batches.held)} more</button>
               </div>`}
             </div>
-            <${KeyHints} keys=${KEYS} dock=${bulkBar} />`}`}
+            <${KeyHints} scope="gallery" keys=${GESTURES} dock=${bulkBar} />`}`}
       </div>
 
       ${onOpenLibrary && libraryCount > 0 && html`<div class="gallery-foot">

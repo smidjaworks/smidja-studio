@@ -14,8 +14,8 @@ import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js"
 import { html } from "../lib/html.js";
 import { clamp } from "../lib/format.js";
 
+// The tools by id; their keys are the level scope's actions of the same ids (level_editor.js).
 export const TILE_TOOLS = [["brush", "brush"], ["box", "box"], ["fill", "fill"], ["erase", "erase"]];
-export const TILE_TOOL_KEYS = { b: "brush", r: "box", f: "fill", e: "erase" };
 export const COLLISIONS = [["solid", "solid"], ["one_way", "one way"], ["none", "none"]];
 // How much bigger than the steps inside the two tiles the step across their edge may be.
 const SEAM = 28;

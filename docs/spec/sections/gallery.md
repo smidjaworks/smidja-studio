@@ -15,7 +15,8 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   its tab's name top left, `.tab-badge`), pipelines, runs, text search,
   star and tag filters; once the full bars scroll away a slim row stands in with a chip per active
   filter (`gallery_top.js`). Sort: rendered, ... (remembered).
-- **Keys**: arrows move, `k` keep, `s` star, `x` select, Del removes, click / shift-click select,
+- **Keys** (the `gallery` scope of the keymap, `lib/keymap.js`, rebound in settings › keys; the
+  hints read it): arrows move, `k` keep, `s` star, `x` select, Del removes, click / shift-click select,
   Enter details, Esc clears, `-` / `=` tile size.
 - **Tiles** (`shared/imagetile.js`): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the

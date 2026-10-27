@@ -34,6 +34,7 @@ import { Markdown, titleOf } from "../lib/markdown.js";
 import { ColorBox, Segmented } from "../ui/components.js";
 import { IconImage, IconNote, IconPage, IconPalette, IconPlus } from "../ui/icons.js";
 import { PageCard } from "./board_page.js";
+import { keyOf } from "../lib/keymap.js";
 import { t, tn, w } from "../lib/i18n.js";
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
@@ -87,7 +88,7 @@ export const KINDS = {
     bar: (it, ctx) => html`
       <${Segmented} label=${t("note or page")} value=${it.page ? "page" : "note"} options=${[["note", t("note")], ["page", t("page")]]}
         onChange=${(v) => ctx.patch(asPage(it, v === "page"))} />
-      <button type="button" class="btn tonal small" onClick=${ctx.edit}>${it.page ? t("open") : t("write")} <kbd>enter</kbd></button>`,
+      <button type="button" class="btn tonal small" onClick=${ctx.edit}>${it.page ? t("open") : t("write")} <kbd>${keyOf("board", "write")}</kbd></button>`,
     menu: (it) => [{ id: "page", label: it.page ? t("make it a note") : t("make it a page") }],
     act: (id, it, ctx) => {
       if (id !== "page") return false;

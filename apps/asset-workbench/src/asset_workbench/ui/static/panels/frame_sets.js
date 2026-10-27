@@ -10,7 +10,8 @@ import { useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { bytesText, dayText, plural } from "../lib/format.js";
 import { setHashParams, useHashParam } from "../lib/route.js";
-import { useGridCursor } from "../lib/gridcursor.js";
+import { gridActions, useGridCursor } from "../lib/gridcursor.js";
+import { defineKeys } from "../lib/keymap.js";
 import { useBanner } from "../ui/banner.js";
 import { KeyHints, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
 import { IconArrowRight, IconChecklist, IconExpand, IconFilm } from "../ui/icons.js";
@@ -22,7 +23,7 @@ import { RemoveSheet } from "../shared/removeset.js";
 import * as api from "../lib/api.js";
 import { ChipGroup } from "../ui/chip.js";
 import { Thumb } from "../shared/thumb.js";
-import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
+import { TILE_SIZE_ACTIONS, TileSize, tileClass, tileSizeActions, useTileSize } from "../shared/tilesize.js";
 import { useAnswer } from "../lib/hooks.js";
 import { RemoveSelected, SelectionBar } from "../shared/marks.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
@@ -41,15 +42,13 @@ const SORTS = [
   { id: "name", label: "name", by: (a, b) => a.name.localeCompare(b.name) || a.project.localeCompare(b.project) },
 ];
 
-// What the keys do, under the grid, as in the library; a click opens the drawer.
-const KEYS = [
-  ["← ↑ ↓ →", "move"],
-  ["x", "select"],
-  ["del", "remove"],
-  ["enter", "details"],
-  ["esc", "clear selection"],
-  TILE_SIZE_KEYS,
-];
+// The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the drawer.
+defineKeys("framesets", gridActions({
+  select: { keys: ["x"], label: "select" },
+  remove: { keys: ["delete", "backspace"], label: "remove" },
+  details: { keys: ["enter"], label: "details", fixed: true },
+  ...TILE_SIZE_ACTIONS,
+}));
 
 const keyOf = (s) => `${s.path}\n${s.name}`;
 const when = (iso) => dayText(iso);
@@ -130,21 +129,31 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
   // ref set each render, since the listener is put back only after the next paint.
   const chosenNow = useRef([]);
   chosenNow.current = chosen.length ? chosen : focused ? [focused] : [];
+  const under = (at) => (at === null ? null : shown[at]);
   const { cursor, gridRef } = useGridCursor({
     count: shown.length, active: data !== null && removing === null && viewed === null,
-    onEscape: () => setSelected(new Set()),
-    onKey: (event, at) => {
-      if (tileSizeKey(event, tiles, setTiles)) return;
-      const set = at === null ? null : shown[at];
-      if (event.key === "Delete" || event.key === "Backspace") {
+    onEscape: () => setSelected(new Set()), scope: "framesets",
+    on: {
+      ...tileSizeActions(tiles, setTiles),
+      remove: (event, at) => {
+        const set = under(at);
         const list = chosen.length || !set ? chosenNow.current : [set];
-        if (removable(list).length) { event.preventDefault(); ask(list); }
-        return;
-      }
-      if (!set) return;
-      const onButton = event.target && /^(BUTTON|A)$/.test(event.target.tagName);
-      if (event.key.toLowerCase() === "x" && !set.external) { event.preventDefault(); toggle(set); }
-      else if (event.key === "Enter" && !onButton) { event.preventDefault(); setFocus(keyOf(set)); }
+        if (!removable(list).length) return false;
+        event.preventDefault();
+        ask(list);
+      },
+      select: (event, at) => {
+        const set = under(at);
+        if (!set || set.external) return false;
+        event.preventDefault();
+        toggle(set);
+      },
+      details: (event, at) => {
+        const set = under(at);
+        if (!set || (event.target && /^(BUTTON|A)$/.test(event.target.tagName))) return false;
+        event.preventDefault();
+        setFocus(keyOf(set));
+      },
     },
   });
 
@@ -227,7 +236,7 @@ ${s.project}${s.from ? ` · made from ${s.from}` : ""}`}>
                     <span class="name">${s.name}</span><span class="mono lib-date">${sizeLine(s)}</span></span>`}
                   tools=${menuOf(s)} />`)}
               </div>
-              <${KeyHints} keys=${KEYS} dock=${bulkBar} />`}`}
+              <${KeyHints} scope="framesets" dock=${bulkBar} />`}`}
     </div>
     ${focused && html`<${SetDrawer} set=${focused} onClose=${() => setFocus(null)} onOpen=${open} onShow=${show} onRemove=${ask} />`}
     </div>

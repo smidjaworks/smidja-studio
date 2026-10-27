@@ -19,7 +19,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { useKeys } from "../lib/keys.js";
+import { useKeymap } from "../lib/keymap.js";
 import { clamp } from "../lib/format.js";
 import { Markdown } from "../lib/markdown.js";
 import { IconNote } from "../ui/icons.js";
@@ -57,13 +57,13 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   }, []);
-  // Space held pans, as in a paint program.
-  useKeys((e, key) => {
-    if (key !== " ") return false;
-    e.preventDefault();
-    if (!space) setSpace(true);
-    return true;
-  }, { onUp: (e, key) => key === " " && setSpace(false) });
+  // Space held pans, as in a paint program (the board scope's `pan`, fixed).
+  useKeymap("board", {
+    pan: (e) => {
+      e.preventDefault();
+      if (!space) setSpace(true);
+    },
+  }, { onUp: (e, key, id) => id === "pan" && setSpace(false) });
 
   const point = (e) => {
     const r = stage.current.getBoundingClientRect();

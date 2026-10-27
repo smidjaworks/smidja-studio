@@ -20,6 +20,17 @@ import { OpenIn } from "./open_in.js";
 import { ItemMenu } from "./item_menu.js";
 import * as api from "../lib/api.js";
 import { useKeys } from "../lib/keys.js";
+import { defineKeys, handle } from "../lib/keymap.js";
+
+// The lightbox's own keys, in the viewer scope (viewer_shell.js has the shared ones).
+defineKeys("viewer", {
+  use: { keys: ["enter"], label: "use", fixed: true },
+  keep: { keys: ["k"], label: "keep" },
+  remove: { keys: ["delete", "backspace"], label: "delete" },
+  star: { keys: ["s"], label: "star" },
+  more: { keys: ["m"], label: "more like this" },
+  tags: { keys: ["t"], label: "tags" },
+});
 import { clamp, sizeText } from "../lib/format.js";
 import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
@@ -90,27 +101,33 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
 
   // A modal layer: a dialog under the viewer (a picker) hears nothing, Escape included. Typing
   // a tag does not step images or toggle the star; Escape still closes.
-  useViewerKeys({ onClose, step: go, active: !!item, keys: (event, key) => {
-    const target = event.target;
-    // The player on the stage first: space plays; a clip's , . [ ] step and set its range.
-    if (!(target && /^(INPUT|TEXTAREA|BUTTON|A)$/.test(target.tagName)) && playerKey(event, key)) return true;
+  const onButton = (event) => !!event.target && /^(BUTTON|A)$/.test(event.target.tagName);
+  const own = handle("viewer", {
     // Enter on a focused button already presses it.
-    if (onUse && item && key === "enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
-    else if (onKeep && item && key === "k") onKeep(item);
-    else if (onDelete && item && (key === "delete" || key === "backspace")) { event.preventDefault(); onDelete(item); }
-    else if (onMark && item && key === "s") onMark(item, { starred: !item.starred });
-    else if (onMore && key === "m") {
+    use: (event) => (onUse && item && !onButton(event) ? onUse(item) : false),
+    keep: () => (onKeep && item ? onKeep(item) : false),
+    remove: (event) => { if (!onDelete || !item) return false; event.preventDefault(); onDelete(item); },
+    star: () => (onMark && item ? onMark(item, { starred: !item.starred }) : false),
+    more: (event) => {
+      if (!onMore) return false;
       event.preventDefault();
       focusMore.current = true;
       setTab("more");
       if (moreButton.current) moreButton.current.focus();
-    } else if (onMark && key === "t") {
+    },
+    tags: (event) => {
+      if (!onMark) return false;
       event.preventDefault();
       setTab("details");
       if (tagInput.current) tagInput.current.focus();
       else focusTag.current = true;
-    } else return false;
-    return true;
+    },
+  });
+  useViewerKeys({ onClose, step: go, active: !!item, keys: (event, key) => {
+    const target = event.target;
+    // The player on the stage first: space plays; a clip's , . [ ] step and set its range.
+    if (!(target && /^(INPUT|TEXTAREA|BUTTON|A)$/.test(target.tagName)) && playerKey(event, key)) return true;
+    return own(event, key);
   } });
 
   if (!item) return null;

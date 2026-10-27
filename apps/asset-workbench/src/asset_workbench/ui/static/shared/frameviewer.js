@@ -7,6 +7,13 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { defineKeys, handle } from "../lib/keymap.js";
+
+// The frame viewer's own keys, in the viewer scope: [ and ] step between sets.
+defineKeys("viewer", {
+  prevSet: { keys: ["["], label: "previous set" },
+  nextSet: { keys: ["]"], label: "next set" },
+});
 import { bytesText, clamp } from "../lib/format.js";
 import { NumberField } from "../ui/components.js";
 import { IconArrowRight, IconChecklist, IconPause, IconPlay } from "../ui/icons.js";
@@ -49,12 +56,10 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
     home: () => go(0),
     end: () => go(count - 1),
     toggle: () => setPlaying((p) => !p),
-    keys: (event, key) => {
-      if (onStep && key === "[") onStep(-1);
-      else if (onStep && key === "]") onStep(1);
-      else return false;
-      return true;
-    },
+    keys: handle("viewer", {
+      prevSet: () => (onStep ? onStep(-1) : false),
+      nextSet: () => (onStep ? onStep(1) : false),
+    }),
   });
 
   const main = html`<div class="fsv-main">

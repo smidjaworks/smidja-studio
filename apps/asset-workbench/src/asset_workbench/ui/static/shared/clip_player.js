@@ -18,6 +18,15 @@ import { Segmented } from "../ui/components.js";
 import { IconFirst, IconFullscreen, IconLast, IconMute, IconPause, IconPlay, IconRepeat, IconStepBack,
   IconStepForward, IconVolume } from "../ui/icons.js";
 import { usePlayerKeys } from "./player_keys.js";
+import { defineKeys, handle } from "../lib/keymap.js";
+
+// A clip's own keys, in the players scope: step a frame, set the range.
+defineKeys("players", {
+  prevFrame: { keys: [","], label: "previous frame" },
+  nextFrame: { keys: ["."], label: "next frame" },
+  rangeStart: { keys: ["["], label: "range start" },
+  rangeEnd: { keys: ["]"], label: "range end" },
+});
 import { clamp, playText } from "../lib/format.js";
 
 const STRIP = 10;
@@ -129,17 +138,14 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }) {
     return which === "a" ? [Math.min(n, hi), hi] : [lo, Math.max(n, lo)];
   });
 
-  usePlayerKeys((event, key) => {
-    if (key === " ") { event.preventDefault(); toggle(); return true; }
-    if (key === "l") { setLoop(!loop); return true; }
-    if (!frames) return false;
-    if (key === ",") goFrame(frame - 1);
-    else if (key === ".") goFrame(frame + 1);
-    else if (key === "[") setEnd("a", frame);
-    else if (key === "]") setEnd("b", frame);
-    else return false;
-    return true;
-  });
+  usePlayerKeys(handle("players", {
+    play: (event) => { event.preventDefault(); toggle(); },
+    loop: () => setLoop(!loop),
+    prevFrame: () => (frames ? goFrame(frame - 1) : false),
+    nextFrame: () => (frames ? goFrame(frame + 1) : false),
+    rangeStart: () => (frames ? setEnd("a", frame) : false),
+    rangeEnd: () => (frames ? setEnd("b", frame) : false),
+  }));
 
   const saveFrame = () => {
     const el = video.current;

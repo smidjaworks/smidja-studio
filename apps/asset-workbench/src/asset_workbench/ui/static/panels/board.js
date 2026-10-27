@@ -19,7 +19,8 @@
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { useKeys } from "../lib/keys.js";
+import { defineKeys, keyOf, useKeymap, useKeymapVersion } from "../lib/keymap.js";
+import { useCommands } from "../lib/commands.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { toggleTodo } from "../lib/markdown.js";
 import { useBanner } from "../ui/banner.js";
@@ -41,7 +42,7 @@ import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading }
 import { PageEditor } from "./board_page.js";
 import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
 import { BoardTabs, NameDialog, SendDialog, carried, parcel } from "./board_boards.js";
-import { errorText, t, tn, tw } from "../lib/i18n.js";
+import { errorText, t, tn, tw, w } from "../lib/i18n.js";
 
 // The first board's view is `board.view`, as it was before there were several; another's `board.view.<id>`.
 const viewPref = (id) => (id === "1" ? "board.view" : `board.view.${id}`);
@@ -50,6 +51,23 @@ const HISTORY = 100;
 const SAVE_AFTER = 500;
 
 const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+
+// The board's keys (lib/keymap.js): settings › keys lists and rebinds them; the hints and the
+// bar's kbd read them. Space (held, the canvas pans) and the two the selection needs are fixed.
+defineKeys("board", {
+  note: { keys: ["n"], label: w("a note") },
+  undo: { keys: ["ctrl+z"], label: w("undo") },
+  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: w("redo"), hint: false },
+  group: { keys: ["ctrl+g"], label: w("group") },
+  ungroup: { keys: ["ctrl+shift+g"], label: w("ungroup"), hint: false },
+  selectAll: { keys: ["ctrl+a"], label: w("select all"), hint: false },
+  relate: { keys: ["l"], label: w("relate two"), when: w("two things selected") },
+  remove: { keys: ["delete", "backspace"], label: w("remove") },
+  write: { keys: ["enter"], label: w("write the note, open the page"), fixed: true, hint: false },
+  deselect: { keys: ["escape"], label: w("deselect"), fixed: true, hint: false },
+  pan: { keys: ["space"], label: w("pan"), fixed: true },
+  fit: { keys: ["f"], label: w("fit") },
+});
 
 // Each item's group, from where it now sits: the smallest group holding its centre.
 function regroup(items) {
@@ -90,6 +108,7 @@ function BoardPictureDialog({ onPicked, onClose }) {
 
 // What can be done to the one thing selected, or to a relation, in a bar over the board.
 function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAction }) {
+  useKeymapVersion();
   // Naming asked for (a new group, a new relation, a double-click on a name): its field takes the keys.
   const field = useRef(null);
   useEffect(() => { if (focusTick > 0) field.current?.querySelector("input")?.focus(); }, [focusTick]);
@@ -117,8 +136,8 @@ function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAc
     const two = selection.size === 2;
     return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
       <span class="hint">${t("{n} selected", { n: selection.size })}</span>
-      <button type="button" class="btn tonal small" onClick=${() => onAction("group")}>${t("group them")} <kbd>ctrl G</kbd></button>
-      ${two && html`<button type="button" class="btn tonal small" onClick=${() => onAction("relate")}>${t("relate them")} <kbd>L</kbd></button>`}
+      <button type="button" class="btn tonal small" onClick=${() => onAction("group")}>${t("group them")} <kbd>${keyOf("board", "group")}</kbd></button>
+      ${two && html`<button type="button" class="btn tonal small" onClick=${() => onAction("relate")}>${t("relate them")} <kbd>${keyOf("board", "relate")}</kbd></button>`}
       <button type="button" class="btn text small danger" onClick=${() => onAction("remove")}>${t("remove")}</button>
     </div>`;
   }
@@ -533,24 +552,35 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   };
 
   // ---- keys, paste, drop ----
-  useKeys((e, key) => {
+  // Each action, when the board itself has the keys (no menu, dialog or page over it); one that
+  // answers false leaves the key alone.
+  const act = (fn) => (e) => {
     if (!doc || picking || menu || tabMenu || making || asking || pageOpen) return false;
-    const ctrl = e.ctrlKey || e.metaKey;
     const one = selection.size === 1 ? docRef.current.items.find((it) => selection.has(it.id)) : null;
-    if (ctrl && key === "z") { if (e.shiftKey) redo(); else undo(); }
-    else if (ctrl && key === "y") redo();
-    else if (ctrl && key === "g") { if (e.shiftKey) { if (isContainer(one)) ungroup(one.id); } else groupSelected(); }
-    else if (ctrl && key === "a") setSelection(new Set(docRef.current.items.map((it) => it.id)));
-    else if (key === "delete" || key === "backspace") removeSelected();
-    else if (key === "escape" && (selection.size || selEdge)) { setSelection(new Set()); setSelEdge(null); }
-    else if (key === "enter" && kindFor(one).writes) startEdit(one.id);
-    else if (!ctrl && key === "f") fit();
-    else if (!ctrl && key === "l" && selection.size === 2) action("relate");
-    else if (!ctrl && key === "n") addNote(centreOfView());
-    else return false;
+    if (fn(one) === false) return false;
     e.preventDefault();
     return true;
+  };
+  useKeymap("board", {
+    undo: act(() => undo()),
+    redo: act(() => redo()),
+    group: act(() => groupSelected()),
+    ungroup: act((one) => (isContainer(one) ? ungroup(one.id) : false)),
+    selectAll: act(() => setSelection(new Set(docRef.current.items.map((it) => it.id)))),
+    remove: act(() => removeSelected()),
+    deselect: act(() => { if (!(selection.size || selEdge)) return false; setSelection(new Set()); setSelEdge(null); return true; }),
+    write: act((one) => (kindFor(one).writes ? startEdit(one.id) : false)),
+    fit: act(() => fit()),
+    relate: act(() => (selection.size === 2 ? action("relate") : false)),
+    note: act(() => addNote(centreOfView())),
   });
+  // The palette (ctrl+K) offers the board's own doings, with their keys.
+  useCommands(t("on the board"), doc ? [
+    { id: "note", label: t("a note"), key: "board.note", run: () => addNote(centreOfView()) },
+    { id: "page", label: t("a page"), run: () => addNote(centreOfView(), true) },
+    { id: "sentence", label: t("start from a sentence…"), run: () => setMaking({ what: "sentence" }) },
+    { id: "fit", label: t("fit the board"), key: "board.fit", disabled: !doc.items.length, run: fit },
+  ] : []);
   const pasteRef = useRef(null);
   pasteRef.current = (e) => {
     if (typing(e) || picking || pageOpen || document.querySelector(".dialog-scrim")) return;
@@ -587,7 +617,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         { id: "loose", label: e?.loose ? t("make it firm") : t("loose (dashed): reminds me of") },
         { id: "reverse", label: t("reverse it") },
         "divider",
-        { id: "remove", label: t("remove the line"), key: "del", danger: true },
+        { id: "remove", label: t("remove the line"), key: keyOf("board", "remove"), danger: true },
       ];
     }
     if (menu.kind === "item") {
@@ -595,30 +625,30 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       if (!it) return [];
       if (selection.size > 1) return [
         ...makeItems(scopeOf(doc.items, selection)),
-        { id: "group", label: t("group them"), key: "ctrl G" },
-        ...(selection.size === 2 ? [{ id: "relate", label: t("relate them"), key: "L" }] : []),
+        { id: "group", label: t("group them"), key: keyOf("board", "group") },
+        ...(selection.size === 2 ? [{ id: "relate", label: t("relate them"), key: keyOf("board", "relate") }] : []),
         { id: "move", label: t("move to board…") },
         { id: "copy", label: t("copy to board…") },
         "divider",
-        { id: "remove", label: t("remove {n}", { n: selection.size }), key: "del", danger: true },
+        { id: "remove", label: t("remove {n}", { n: selection.size }), key: keyOf("board", "remove"), danger: true },
       ];
       const kind = kindFor(it);
       return [
         ...makeItems(scopeOf(doc.items, new Set([it.id]))),
-        ...(kind.writes ? [{ id: "edit", label: it.page ? t("open") : t("write"), key: "enter" }] : []),
+        ...(kind.writes ? [{ id: "edit", label: it.page ? t("open") : t("write"), key: keyOf("board", "write") }] : []),
         ...(kind.named ? [{ id: "rename", label: t("name it…") }] : []),
         ...(kind.menu ? kind.menu(it) : []),
-        ...(kind.container ? [{ id: "ungroup", label: t("ungroup"), key: "ctrl shift G" }] : [{ id: "front", label: t("bring to front") }]),
+        ...(kind.container ? [{ id: "ungroup", label: t("ungroup"), key: keyOf("board", "ungroup") }] : [{ id: "front", label: t("bring to front") }]),
         { id: "move", label: t("move to board…") },
         { id: "copy", label: t("copy to board…") },
         "divider",
-        { id: "remove", label: kind.container ? t("remove the {kind}, keep what is in it", { kind: tw(kind.label) }) : t("remove from the board"), key: "del", danger: true },
+        { id: "remove", label: kind.container ? t("remove the {kind}, keep what is in it", { kind: tw(kind.label) }) : t("remove from the board"), key: keyOf("board", "remove"), danger: true },
       ];
     }
     return [
       ...ADDS.map((a) => ({ id: a.id, label: tw(a.here), ...(a.key ? { key: a.key } : {}) })),
       "divider",
-      { id: "fit", label: t("fit the board"), key: "F", disabled: !doc.items.length },
+      { id: "fit", label: t("fit the board"), key: keyOf("board", "fit"), disabled: !doc.items.length },
     ];
   };
   // The make section of a thing's or a selection's menu, for what the scope holds.
@@ -738,8 +768,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         <span class="bd-handoff-title">${t("on to generate →")}</span><span class="hint">${handoff}</span>
       </button>`}
     </div>
-    <${KeyHints} keys=${[["dbl-click", t("note")], ["ctrl V", t("paste")], ["ctrl G", t("group")], ["L", t("relate two")], ["drag ●", t("relate")],
-      ["del", t("remove")], ["ctrl Z", t("undo")], ["space", t("pan")], ["F", t("fit")]]} />
+    <${KeyHints} scope="board" lead=${[["dbl-click", t("note")], ["ctrl V", t("paste")]]} keys=${[["drag ●", t("relate")]]} />
     ${menu && html`<${ContextMenu} at=${menu.at} label=${t("the board")} items=${menuItems()} onPick=${pickMenu} onClose=${() => setMenu(null)} />`}
     ${making?.what === "prompts" && html`<${PromptsDialog} doc=${doc} scope=${making.scope} tabs=${tabs} workflows=${workflows}
       onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}

@@ -64,7 +64,10 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
     layer), a `Segmented` zoom (fit, 1×, 2×, 4×); while a tile layer is selected, a `Segmented` paint
     tool (brush, box, fill, erase) takes the place of snap and animate; the level
     (`panels/level_canvas.js`); a **camera strip** under it (the backmost picture, a cut per screen,
-    the camera's frame dragged along it, arrows step a tile, shift a screen); `KeyHints`.
+    the camera's frame dragged along it, arrows step a tile, shift a screen); `KeyHints` reading
+    the `level` scope of the keymap (`lib/keymap.js`: undo and redo, the paint tools b r f e by
+    their ids, nudge (fixed), [ ] back and forward, h flip, ctrl+D duplicate, del remove, Escape
+    (fixed); rebound in settings › keys).
   - Right: the inspector of what is selected. A **sprite**: its slot (`SelectBox`), name in the game,
     x, y, scale (`NumberField`), flip (`Switch`), a warning when the slot is not approved or has no
     sheet, *remove from the level*. A **prop**: its picture and *replace the picture…*, name in the
@@ -110,7 +113,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
 - **Play** (`panels/level_play.js`, *▶ play* in the head): the stage shows only the camera's view and
   follows a character run through the level; the parallax moves as in the game. It starts on the
   *spawn* marker (else the first marker, else the left), runs with ← → or A / D, jumps with space, ↑
-  or W, attacks with X; Esc goes back to edit (a switch just clicked keeps the keys; a number field
+  or W, attacks with X (the `level.play` scope of the keymap, held by action until let go);
+  Esc goes back to edit (fixed; a switch just clicked keeps the keys; a number field
   being typed in does not). Solid tiles and solid props (their picture's box) stop it, one-way tiles
   only from above, the level's floor and sides hold it; its box is half a character's height wide and `actor_h` tall, feet on its point.
   Each state plays the character's slot for it, found by the slot's animation name (idle / stand,

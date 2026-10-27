@@ -23,8 +23,11 @@ import { OptionCards } from "../ui/options.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { THEMES, useTheme } from "../lib/hooks.js";
 import {
-  IconComfy, IconExternal, IconLibrary, IconPalette, IconSearch, IconSparkles, IconTerminal,
+  IconComfy, IconExternal, IconKeyboard, IconLibrary, IconPalette, IconSearch, IconSparkles, IconTerminal, IconUndo,
 } from "../ui/icons.js";
+import { KeyCapture } from "../ui/key_capture.js";
+import { ConfirmDialog } from "../shared/confirm.js";
+import { conflictsOf, defineKeys, handle, keysText, resetAllKeys, scopesNow, setBinding, useKeymapVersion } from "../lib/keymap.js";
 import { useComfyHealth } from "../state/comfy.js";
 import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { DetectAll, ProgramsSection } from "./editors.js";
@@ -41,8 +44,11 @@ const SECTIONS = [
   { id: "library", name: w("library"), icon: IconLibrary, about: w("where kept pictures land, for every game") },
   { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
   { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
+  { id: "keys", name: w("keys"), icon: IconKeyboard, about: w("what each key does, in every place; click a key to change it") },
   { id: "log", name: w("log"), icon: IconTerminal, about: w("a dock along the page's foot: what the workbench does, live") },
 ];
+// The dialog's own key: "/" puts the cursor in the search, as it does in a place's search.
+defineKeys("settings", { search: { keys: ["/"], label: w("search the settings") } });
 const PAGES = /** @type {{ id: string, name: string, icon: any, about: string }[]} */ (
   SECTIONS.filter((s) => typeof s !== "string"));
 export const TABS = PAGES.map((s) => s.id);
@@ -95,6 +101,10 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const [marks, setMarks] = useState({});
   const [key, setKey] = useState("");
   const [replacing, setReplacing] = useState(false);
+  // The keymap (lib/keymap.js): redrawn as a key changes; "reset all…" asks first.
+  useKeymapVersion();
+  const scopes = scopesNow();
+  const [resetting, setResetting] = useState(false);
   useEffect(() => { setForm((f) => ({ ...(settings || {}), ...pendingOf(f) })); }, [settings]);
 
   // The text fields typed into and not yet kept, so a settings read does not wipe them.
@@ -253,8 +263,35 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const row = (k, crumb = null) => html`<${SettingRow} key=${k} label=${tw(ROW[k].label)} hint=${ROW[k].hint && tw(ROW[k].hint)}
     crumb=${crumb} saved=${saved(k)} error=${errorOf(k)} wide=${WIDE.has(k)}>${controls[k]()}<//>`;
 
+  // ---- keys: every place's actions, each key a button that takes a new one (ui/key_capture.js) ----
+  const scopeName = (id) => tw(scopes.find((s) => s.id === id)?.name || id);
+  const keyRow = (scope, id, b, crumb = null) => {
+    const label = tw(b.label);
+    const clash = conflictsOf(scope.id, id);
+    const forLabel = t("the key for {what}", { what: label });
+    const change = (i, chord) => {
+      const next = b.keys.slice();
+      if (chord === null) next.splice(i, 1); else next[i] = chord;
+      setBinding(scope.id, id, next);
+    };
+    return html`<${SettingRow} key=${scope.id + "." + id} label=${label} crumb=${crumb}
+      hint=${b.when ? tw(b.when) : b.fixed ? t("fixed") : null}
+      warn=${clash.length ? clash.map((c) => t("{keys} is also “{what}” ({scope})", { keys: keysText(c.keys), what: tw(c.label), scope: scopeName(c.scope) })).join(" · ") : null}>
+      <span class="set-keys">
+        ${b.keys.map((chord, i) => html`<${KeyCapture} key=${i} value=${chord} fixed=${!!b.fixed} label=${forLabel} onChange=${(next) => change(i, next)} />`)}
+        ${!b.keys.length && html`<${KeyCapture} value=${null} label=${forLabel} onChange=${(next) => setBinding(scope.id, id, next ? [next] : [])} />`}
+        ${b.changed && html`<button type="button" class="icon-btn" title=${t("back to {keys}", { keys: keysText(b.defaults) })}
+          aria-label=${t("back to {keys}", { keys: keysText(b.defaults) })} onClick=${() => setBinding(scope.id, id, null)}><${IconUndo} size="sm" /></button>`}
+      </span>
+    <//>`;
+  };
+  const keyRows = (scope) => Object.entries(scope.actions).map(([id, b]) => keyRow(scope, id, b));
+  // Each action is a row the search can find, under "keys › <place>".
+  const keySearchRows = scopes.flatMap((s) => Object.entries(s.actions)
+    .map(([id, b]) => ({ id: `key:${s.id}.${id}`, section: "keys", label: b.label, hint: s.name, scope: s, action: id, binding: b })));
+
   // ---- the page on the right ----
-  const found = query.trim() ? ROWS.filter((r) => matches(r, query)) : null;
+  const found = query.trim() ? [...ROWS, ...keySearchRows].filter((r) => matches(r, query)) : null;
   const hits = (id) => (found ? found.filter((r) => r.section === id).length : 0);
   const page = PAGES.find((s) => s.id === tab) || PAGES[0];
   const rowsOf = (id) => ROWS.filter((r) => r.section === id && !(id === "llm" && r.id === "llm_provider")
@@ -268,6 +305,9 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
 
   const sectionBody = (id) => {
     if (id === "programs") return html`${head(page, html`<${DetectAll} />`)}<${ProgramsSection} />`;
+    if (id === "keys") return html`${head(page, html`<button type="button" class="btn small text" onClick=${() => setResetting(true)}>${t("reset all…")}</button>`)}
+      <p class="set-quiet">${t("Escape, Enter, the arrows and a held key stay as they are")}</p>
+      ${scopes.map((s) => html`<${SettingGroup} key=${s.id} label=${tw(s.name)} title=${tw(s.name)}>${keyRows(s)}<//>`)}`;
     if (id === "llm") return html`${head(page, html`<${Status} pill test=${test}
           ok=${test.ms != null ? t("replied in {ms} ms", { ms: test.ms }) + (test.model ? ` · ${test.model}` : "") : ""}
           testing=${t("testing {model}…", { model: form.llm_model || t("the model") })} err=${t("failed")} />
@@ -284,16 +324,17 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
       ${found.length > 0 && html`<span>${t("Enter goes to the first · Esc clears")}</span>`}
     </div>
     ${found.length > 0 && html`<${SettingGroup} label=${t("search results")}>
-      ${found.map((r) => row(r.id, sectionName(r.section)))}
+      ${found.map((r) => (r.scope ? keyRow(r.scope, r.action, r.binding, `${sectionName("keys")} › ${tw(r.scope.name)}`) : row(r.id, sectionName(r.section))))}
     <//>`}`;
 
-  // "/" puts the cursor in the search, as it does in a place's search.
-  const onKey = (event, k) => {
-    if (k !== "/" || /^(INPUT|TEXTAREA)$/.test(event.target?.tagName) || event.target?.isContentEditable) return false;
-    event.preventDefault();
-    searchRef.current?.focus();
-    return true;
-  };
+  // "/" puts the cursor in the search (the settings scope of the keymap), outside a field.
+  const onKey = handle("settings", {
+    search: (event) => {
+      if (/^(INPUT|TEXTAREA)$/.test(event.target?.tagName) || event.target?.isContentEditable) return false;
+      event.preventDefault();
+      searchRef.current?.focus();
+    },
+  });
   const searchKeys = (e) => {
     if (e.key === "Enter" && found?.length) { e.preventDefault(); setTab(found[0].section); }
     else if (e.key === "Escape" && query) { e.preventDefault(); e.stopPropagation(); setQuery(""); }
@@ -327,6 +368,8 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
           ${forgetting && html`<${RemoveDialog} what=${t("the stored {provider} key", { provider })} kind=${t("key")}
             stays=${t("It is deleted from the system keyring; to use {provider} again, paste the key in once more.", { provider })}
             onConfirm=${clearKey} onClose=${() => setForgetting(false)} />`}
+          ${resetting && html`<${ConfirmDialog} title=${t("reset every key?")} body=${t("Every key goes back to its default, in every place.")}
+            action=${t("reset every key")} onConfirm=${() => resetAllKeys()} onClose=${() => setResetting(false)} />`}
         </div>
       </div>
       <div class="dialog-footer">
