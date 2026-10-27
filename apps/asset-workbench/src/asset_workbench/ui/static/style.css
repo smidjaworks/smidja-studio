@@ -3632,8 +3632,10 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-made .chip.ok { color: var(--accent-ok); background: var(--accent-ok-bg); }
 .bd-made button.chip { cursor: pointer; font-family: inherit; font-size: 11.5px; border-radius: 999px; padding: 2px 9px; }
 .bd-made button.chip:hover { border-color: var(--accent-ok); }
-/* The make dialogs (board_make.js): what the writer reads, then how many and where to. */
-.bd-make { display: flex; flex-direction: column; gap: 14px; min-width: min(520px, 80vw); }
+/* The make dialogs (board_make.js): what the writer reads, then how many and where to. A width of
+   their own, between small and medium; the body never sets one (it overflowed the small dialog). */
+.dialog.bd-make-dialog { width: min(560px, 92vw); }
+.bd-make { display: flex; flex-direction: column; gap: 14px; }
 .bd-make-row { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
 .bd-make-row .grow { flex: 1; min-width: 180px; }
 .bd-make-pictures { display: flex; flex-wrap: wrap; gap: 8px; }

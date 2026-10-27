@@ -149,7 +149,7 @@ export function PromptsDialog({ doc, scope, tabs, workflows, onMade, onClose }) 
     ["loose", parts.loose.length && t("the board's loose notes ({n})", { n: parts.loose.length })],
   ].filter(([, label]) => label);
 
-  return html`<${Dialog} label=${t("prompts from the board")} locked=${busy} onClose=${onClose}>
+  return html`<${Dialog} label=${t("prompts from the board")} className="bd-make-dialog" locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${t("prompts from {what}", { what: name || tn(scope.things.length, "{n} thing", "{n} things") })} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body bd-make">
       <div class="handoff-field"><span class="cap">${t("the writer reads")}</span>
@@ -213,7 +213,7 @@ export function CharacterDialog({ doc, scope, onMade, onClose }) {
     }), { onDone: (saved) => onMade({ kind: "character", label: `character ${clean}`, ref: saved.id }) });
   };
 
-  return html`<${Dialog} label=${t("a character from the board")} locked=${busy} onClose=${onClose}>
+  return html`<${Dialog} label=${t("a character from the board")} className="bd-make-dialog" locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${tn(pictures.length, "a character from {n} picture", "a character from {n} pictures")} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body bd-make">
       <label class="handoff-field"><span class="cap">${t("name")}</span>
@@ -265,7 +265,7 @@ export function SentenceDialog({ onStarted, onClose }) {
   const [sentence, setSentence] = useState("");
   const { busy, problem, run } = useAction({ inline: true });
   const start = () => run(() => api.board.fromSentence(sentence.trim()), { onDone: onStarted });
-  return html`<${Dialog} label=${t("start from a sentence")} locked=${busy} onClose=${onClose}>
+  return html`<${Dialog} label=${t("start from a sentence")} className="bd-make-dialog" locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${t("start from a sentence")} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body bd-make">
       <label class="handoff-field"><span class="cap">${t("what is the game about?")}</span>
