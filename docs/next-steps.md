@@ -81,9 +81,10 @@ BG removal B, animation viewer C.
 ## 3 · Owed checks
 
 - Real ComfyUI/LLM runs never made: Qwen-Image-Layered split for levels, Qwen palette obedience,
-  MiniMax Music 3 pipeline, prompt chat-edit, describe-from-image.
+  MiniMax Music 3 pipeline, prompt chat-edit, describe-from-image, rotate (gallery and catalog).
 - Turnaround caveat for 4A: Qwen-Image-Edit invents the unseen side; turns of 20–30° hold far
-  better than 180°, so the view is checked by a person before the H3 clip.
+  better than 180°, so the view is checked by a person before the H3 clip. Rotate's back and
+  three-quarter-back views are the same bet, picked from seeds.
 - With 640 px frames the catalog reel's walk row looked taller than the others; not looked into.
 
 ## 4 · Tests

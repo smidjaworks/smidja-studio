@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Catalog
+  summary: Add renders to a character's references
+  description: >-
+    Keeps the renders in the library, then puts those library entries after the character's
+    references; one it has already stays where it is. An unknown character or a render no longer
+    held is a 404, and nothing changes.
+  operationId: addCharacterReferences
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/CharacterReferencesBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/ReferencesAdded
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

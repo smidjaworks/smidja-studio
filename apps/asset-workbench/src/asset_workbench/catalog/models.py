@@ -65,6 +65,13 @@ class CharacterFromImagesBody(BaseModel):
     tags: list[str] | None = None
 
 
+class CharacterReferencesBody(BaseModel):
+    id: str
+    # Renders of this project, saved to the library on the way, added after the references it
+    # has (one it already has stays where it is).
+    render_ids: list[str] = Field(min_length=1, max_length=16)
+
+
 class ApplyTemplateBody(BaseModel):
     character_id: str
     template_id: str | None = None

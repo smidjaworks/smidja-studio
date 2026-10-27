@@ -426,6 +426,7 @@ is the section's spec.
 | `lbx-`, `clip-`, `track-`, `anim-`                                       | the viewer and the players (`shared/lightbox.js`, `clip_player.js`, `track_player.js`, `anim_play.js`)   |
 | `handoff-`, `newer-`, `norm-`, `fedit-`, `assign-`, `dirs-`              | the build steps: the hand-off, newer renders, normalise, edit with Qwen, sheet slots, missing directions |
 | `mc-`                                                                    | make character (`shared/character_dialog.js`)                                                            |
+| `rot-`                                                                   | rotate: the compass of sides, the picks and the turnaround (`shared/rotate_dialog.js`)                   |
 | `disk-`, `prune-`                                                        | the disk place and the prune sheet                                                                       |
 | `cat-`, `pkr-`, `ptile-`                                                 | the catalog and the picker (above)                                                                       |
 | `bd-`                                                                    | the board (above)                                                                                        |

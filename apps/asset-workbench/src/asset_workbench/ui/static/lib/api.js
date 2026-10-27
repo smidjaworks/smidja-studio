@@ -662,6 +662,9 @@ export const catalog = {
     // Renders (kept in the library on the way) or library entries made into a character.
     /** @returns {Promise<Answer<"characterFromImages">>} */
     fromImages: (body) => postJson("/catalog/characters/from-images", body),
+    // Renders (kept in the library on the way) put after a character's references.
+    /** @returns {Promise<Answer<"addCharacterReferences">>} */
+    addReferences: (body) => postJson("/catalog/characters/add-references", body),
   },
   /** @returns {Promise<Answer<"applyTemplate">>} */
   applyTemplate: (body) => postJson("/catalog/apply-template", body),

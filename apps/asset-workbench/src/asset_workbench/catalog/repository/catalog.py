@@ -485,6 +485,27 @@ class CatalogRepository:
             )
         self._s.flush()
 
+    def add_references(self, character_id: str, links: list[dict]) -> int:
+        """Put ``links`` after the pictures a character is drawn from; one it has already stays
+        where it is. Answers how many were added."""
+        self._get(Character, character_id, "character")
+        rows = self._s.exec(
+            select(CharacterRef)
+            .where(col(CharacterRef.character_id) == character_id)
+            .order_by(col(CharacterRef.position))
+        ).all()
+        have = [link_of(r.kind, r.ref, r.project) for r in rows]
+        seen = {(link["kind"], link["ref"], link.get("project")) for link in have}
+        added = []
+        for link in links:
+            key = (link["kind"], link["ref"], link.get("project"))
+            if key not in seen:
+                seen.add(key)
+                added.append(link)
+        if added:
+            self._set_references(character_id, have + added)
+        return len(added)
+
     def remove_character(self, character_id: str) -> None:
         self._s.delete(self._get(Character, character_id, "character"))
         self._s.exec(

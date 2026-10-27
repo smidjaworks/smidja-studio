@@ -68,12 +68,20 @@ The cell drawer also has a *sheet* and an *animation* link (`kinds` narrows the 
 kind); with directions that differ it says so, and a link is sent only once changed, so saving
 several directions keeps each one's own.
 
+**Rotate** (`shared/rotate_dialog.js`, as in the [gallery](gallery.md)): a character whose portrait
+is a library picture has *rotate…* beside the portrait's *change*. The portrait is copied into the
+open project's `references/` (`POST /generate/sources/keep`) and each side chosen on the compass is
+an `edit` render of it, labelled `<name> · <side>` and tagged `rotate`, the side and the name. The
+picks are *add N to <name>'s references*: `POST /catalog/characters/add-references` keeps each
+render in the library (one already kept is reused) and puts it after the references the character
+has, leaving one it has where it is.
+
 **Make the missing directions** (`directions.js`, `DirectionsDialog`): when a character's cell has
 a direction linked to a frame set and others with none (and not approved), its drawer offers
 *make N more ▸*. The dialog lists every direction: the ones it has, then each missing one made by
 **mirror** (its opposite flipped, `frames/mirror` with `source`; only when the opposite has a set),
 **edit + clip**, or **skip**. Edit + clip has a view instruction (`seen from behind`, `seen from the
-front`, side and three-quarter views by direction) and a clip prompt (prefilled from the character's
+front`, side and three-quarter views by direction, in the words rotate uses: `shared/views.js`) and a clip prompt (prefilled from the character's
 description, the anim type and which way it moves; *draft with the writer* asks `POST
 /prompts/motion`), an edit pipeline (image, takes a picture; shared with edit with Qwen's pref) and a
 clip pipeline (video, takes a picture; pref `directions.clip_workflow`), a start frame (frame 1 by
@@ -153,7 +161,7 @@ added.
 `web/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
 sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `export`, `export/game[/plan]`,
 `dump`, `restore`, `sheet-animations`; a `save` and `remove` per kind: anim-types (and `reorder`),
-templates, characters (and `from-images`), animations (and `assign`), scenes, areas, layer-presets
+templates, characters (and `from-images`, `add-references`), animations (and `assign`), scenes, areas, layer-presets
 (and `apply`), tag-rules (and `apply`), backgrounds, asset-types, assets; `requirements/set` and
 `apply-template`). Bodies are in `catalog/models.py`.
 
@@ -167,8 +175,9 @@ templates, characters (and `from-images`), animations (and `assign`), scenes, ar
 - `services/{catalog_service,catalog_database,catalog_links,catalog_assign,character_sizes,
   character_use}.py`; `exports/{game,handoff}.py` (the game export and the hand-off)
 - `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.js`
-  (an `edit` render followed by a key, and its tiles)
-- Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`); the game export's are
+  (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.js` and
+  `views.js` (rotate, and the eight sides' words)
+- Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`), `tests/e2e/gallery/test_rotate.py` (rotate, from a portrait too); the game export's are
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
@@ -183,6 +192,10 @@ templates, characters (and `from-images`), animations (and `assign`), scenes, ar
   character's references, the clip's own length and loop knobs (the pipeline's saved values are
   used), building sprites from the clip and linking the slot without a hand. Untried on a real
   ComfyUI and LLM.
+- Rotate (rotate character canvas 2026-10-27, 2A) adds a portrait's other sides as references,
+  not as animation slots: the views are of the still, while a slot needs frames of a movement
+  (that is still the missing directions' clip). Only a library portrait can be rotated; one that
+  is a frame set cannot yet.
 - Catalog redesign canvas drawn, nothing picked.
 - Character references and make-character (1B menu, 1A, 1C, dialog 2B) built (09e54fb).
 - Game-asset boards 1 (size) and 2 (anchors, game export) built (81b0184); **3** (palette, style,

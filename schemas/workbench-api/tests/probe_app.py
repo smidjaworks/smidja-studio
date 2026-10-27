@@ -552,6 +552,14 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/catalog/characters/save", body={"name": "Wizard", "role": "wizard"})  # 400
     s.call("POST", "/catalog/characters/save", body={"id": "nobody", "notes": "x"})  # 404
     s.call(
+        "POST", "/catalog/characters/add-references", body={"id": "nobody", "render_ids": ["r1"]}
+    )  # 404: no such character
+    s.call(
+        "POST",
+        "/catalog/characters/add-references",
+        body={"id": goblin["id"], "render_ids": ["gone"]},
+    )  # 404: no such render
+    s.call(
         "POST",
         "/catalog/apply-template",
         body={"character_id": goblin["id"], "template_id": template["id"], "clear_overrides": True},

@@ -2692,6 +2692,51 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .dirs-pick .fedit-results { margin: 0 0 4px; }
 @media (max-width: 760px) { .dirs-row { grid-template-columns: 1fr; } .dirs-span { grid-column: auto; } }
 
+/* Rotate (shared/rotate_dialog.js): the picture in a compass of its sides, then a pick per side
+   beside the turnaround as it fills. */
+.rot-ask { display: flex; gap: 28px; align-items: flex-start; }
+.rot-compass { position: relative; flex: none; width: 400px; height: 400px; }
+.rot-ring { position: absolute; inset: 50px; border: 1px dashed var(--border-strong); border-radius: 50%; }
+.rot-source { position: absolute; left: 130px; top: 110px; width: 140px; margin: 0; display: flex; flex-direction: column;
+  align-items: center; gap: 6px; }
+.rot-source img { width: 140px; height: 160px; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
+.rot-source figcaption { font-size: 11px; color: var(--text-tertiary); }
+.rot-side { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
+.rot-side.focus { box-shadow: 0 0 0 2px var(--accent-info); }
+.rot-side.here { border-style: dashed; }
+.rot-n { left: 50%; top: 14px; }
+.rot-ne { left: 85%; top: 15%; }
+.rot-e { left: calc(100% - 40px); top: 50%; }
+.rot-se { left: 85%; top: 85%; }
+.rot-s { left: 50%; top: calc(100% - 14px); }
+.rot-sw { left: 15%; top: 85%; }
+.rot-w { left: 40px; top: 50%; }
+.rot-nw { left: 15%; top: 15%; }
+.rot-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.rot-field { display: flex; flex-direction: column; gap: 6px; }
+.rot-cap { font-size: 12px; color: var(--text-secondary); }
+.rot-head { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); }
+.rot-field textarea { resize: vertical; }
+.rot-field input { width: 100%; box-sizing: border-box; }
+.rot-knobs { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+.rot-knob { display: flex; align-items: center; gap: 12px; }
+.rot-knobs .fseg { align-self: flex-start; }
+.rot-err { margin: 10px 0 0; color: var(--accent-danger); }
+.dialog.rot-pick > .dialog-body { overflow: hidden; display: flex; }
+.rot-picking { flex: 1; display: flex; gap: 18px; min-height: 0; }
+.rot-views { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.rot-view h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.rot-view .fedit-results { margin: 0 0 4px; }
+.rot-turn { width: 280px; flex: none; display: flex; flex-direction: column; gap: 12px; padding-left: 16px;
+  border-left: 1px solid var(--border-subtle); overflow-y: auto; }
+.rot-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rot-slot { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rot-slot img, .rot-slot.empty::before { width: 100%; height: 84px; object-fit: contain; border-radius: var(--radius-sm);
+  background: var(--bg-panel-raised); }
+.rot-slot.empty::before { content: ""; box-sizing: border-box; background: none; border: 1px dashed var(--border-strong); }
+.rot-slot figcaption { font-size: 11px; color: var(--text-secondary); }
+@media (max-width: 760px) { .dialog.rot-pick > .dialog-body { overflow-y: auto; display: block; } .rot-ask, .rot-picking { flex-direction: column; } .rot-turn { width: auto; padding-left: 0; border-left: 0; } }
+
 /* The gallery's sort, and the badge on a render whose border is not one flat colour. */
 .gallery-sort { display: inline-flex; align-items: center; gap: 6px; }
 .busy-badge { position: absolute; left: 6px; bottom: 6px; padding: 1px 7px; border-radius: 10px; font-size: 11px;

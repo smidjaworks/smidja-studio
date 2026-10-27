@@ -625,6 +625,41 @@ def test_references_sent_with_a_save_replace_the_old_ones_and_none_leaves_them(w
     assert [link["ref"] for link in saved["references"]] == [second] and first != second
 
 
+def test_renders_added_to_references_go_after_them_and_one_it_has_stays_where_it_is(workbench):
+    images = render(workbench, save=False)[:3]
+    ids = [image["id"] for image in images]
+    _, made = post_json(
+        workbench.base, "/catalog/characters/from-images", {"name": "Mira", "render_ids": ids[:1]}
+    )
+
+    status, answer = post_json(
+        workbench.base,
+        "/catalog/characters/add-references",
+        {"id": made["id"], "render_ids": [ids[2], ids[0], ids[1]]},
+    )
+
+    assert status == 200 and answer == {"id": made["id"], "added": 2}
+    by_render = {
+        e["id"]: e["render_id"] for e in get_json(workbench.base, "/library.json")["entries"]
+    }
+    (saved,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert [by_render[link["ref"]] for link in saved["references"]] == [ids[0], ids[2], ids[1]]
+    assert saved["portrait"]["ref"] == saved["references"][0]["ref"]
+
+
+def test_adding_references_refuses_an_unknown_character_before_keeping_anything(workbench):
+    images = render(workbench, save=False)[:1]
+
+    status, answer = post_json(
+        workbench.base,
+        "/catalog/characters/add-references",
+        {"id": "nobody", "render_ids": [images[0]["id"]]},
+    )
+
+    assert (status, answer["code"]) == (404, "catalog.missing")
+    assert get_json(workbench.base, "/library.json")["entries"] == []
+
+
 def test_a_character_from_images_refuses_nothing_chosen_and_a_portrait_outside_the_choice(
     workbench,
 ):

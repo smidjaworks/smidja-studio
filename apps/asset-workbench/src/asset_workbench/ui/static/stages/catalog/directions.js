@@ -16,20 +16,14 @@ import { Check, NumberField, Segmented, SelectBox, TextField } from "../../ui/co
 import { useProgress } from "../../state/progress.js";
 import { EditTiles, forgetEdit, startEdit, useEditRun } from "../../shared/edit_render.js";
 import { directionLabel } from "../../shared/catalog_status.js";
+import { viewOf, viewText } from "../../shared/views.js";
 import { usePref } from "../../lib/prefs.js";
 import { folderName, plural } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
 import { errorText } from "../../lib/i18n.js";
 
 const OPPOSITE = { left: "right", right: "left", up_left: "up_right", up_right: "up_left", down_left: "down_right", down_right: "down_left" };
-// How the character is seen from each side, and which way it moves in the clip.
-const VIEW = {
-  up: "seen from behind", down: "seen from the front", left: "seen from the side, facing left",
-  right: "seen from the side, facing right", up_left: "in a three-quarter view from behind, facing up and left",
-  up_right: "in a three-quarter view from behind, facing up and right",
-  down_left: "in a three-quarter view from the front, facing down and left",
-  down_right: "in a three-quarter view from the front, facing down and right",
-};
+// Which way the character moves in the clip.
 const MOVES = {
   up: "away from the camera", down: "towards the camera", left: "to the left", right: "to the right",
   up_left: "away from the camera and to the left", up_right: "away from the camera and to the right",
@@ -37,7 +31,7 @@ const MOVES = {
 };
 const SEEDS = 4;
 const SNAP_COLOURS = 16;
-const viewText = (d) => `the same character ${VIEW[d]}, same pose, same outfit, colours and pixel size, plain white background`;
+const viewFor = (d) => viewText(viewOf(d), "colours and pixel size");
 const moveNote = (type, d) => `${type.name}, ${MOVES[d]}, in place${type.loops ? ", a steady loop" : ""}; static camera, plain white background`;
 
 // What the dialog had reached, by owner and anim type: it outlives the dialog, not a reload.
@@ -58,7 +52,7 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
     phase: "ask",
     rows: Object.fromEntries(missing.map((d) => [d, {
       choice: OPPOSITE[d] && linked(OPPOSITE[d]) ? "mirror" : "edit",
-      instruction: viewText(d), motion: `${owner.description || owner.name}, ${moveNote(type, d)}`, pick: null,
+      instruction: viewFor(d), motion: `${owner.description || owner.name}, ${moveNote(type, d)}`, pick: null,
     }])),
   });
   const update = (change) => setSession((now) => {
@@ -165,7 +159,7 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
 
   const draft = (d) => {
     setDrafting(d);
-    api.prompts.motion({ still: `${owner.description || owner.name}, ${VIEW[d]}`, note: moveNote(type, d) })
+    api.prompts.motion({ still: `${owner.description || owner.name}, ${viewOf(d)}`, note: moveNote(type, d) })
       .then((made) => setRow(d, { motion: made.prompt }))
       .catch((e) => setProblem(errorText(e)))
       .finally(() => setDrafting(null));

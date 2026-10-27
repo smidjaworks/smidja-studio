@@ -20,7 +20,7 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   Enter details, Esc clears, `-` / `=` tile size.
 - **Tiles** (`shared/imagetile.js`): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
-  image programs, then the ⋯ menu: make character, then a red *remove…* last; remove is offered
+  image programs, then the ⋯ menu: rotate (a picture), make character, then a red *remove…* last; remove is offered
   only there). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
@@ -59,7 +59,7 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (make character, compare), one orange **build sprites**, then a red **remove N…** last. It floats over the grid,
+  (rotate, with one picture chosen; make character, compare), one orange **build sprites**, then a red **remove N…** last. It floats over the grid,
   docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
   move a tile, or the second click of a double-click lands on another image. The library and frame
   sets dock theirs the same way.
@@ -81,6 +81,19 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   - *Make character* (`shared/character_dialog.js`): the renders are kept in the library first (one
     already there is reused), then become a catalog character with a portrait and references. See
     [catalog](catalog.md).
+  - *Rotate* (`shared/rotate_dialog.js`, rotate character canvas 2026-10-27, 2A), from one picture's
+    ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the
+    eight sides (`shared/views.js`), the one it faces (*this picture faces*, front unless changed)
+    greyed. Each side chosen is an `edit` render of the picture (`images: [id]`) through an image
+    pipeline that takes one (pref `rotate.workflow`), its instruction ("the same character seen from
+    behind, same pose, same outfit, colours and proportions, plain white background") editable for
+    the side chosen last; *other direction* adds one written by hand. Seeds each 1 / 2 / 4 / 8
+    (`rotate.seeds`), snap to the picture's 16 colours (`rotate.snap`). The views are held as
+    `<name> · <side>`, tagged `rotate` and the side. Then one view per side is picked (beside the
+    turnaround as it fills) and *make frame set →* builds `<name>-turnaround` from the picks in
+    turnaround order (front, front-right, right, … front-left, then the hand-written one), with the
+    picture itself at its side unless unticked, and opens it in edit to cut out. Closed while the
+    views render, it opens again where it was (by render, not across a reload).
   - *Export* (`shared/exportdialog.js`): a zip, a folder copy, a contact sheet, or on to build.
 - Save: `POST /gallery/save` writes the kept to the library and records `kept` in the activity. The
   button is disabled while a save runs and counts it (`saving 120 of 500…`) over a progress bar; a render
@@ -140,7 +153,7 @@ it was used. `GET /lineage.json`.
 - `static/stages/gallery.js`, `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`,
   `gallery_top.js`; `static/panels/library.js`
 - `static/shared/`: `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
-  `exportdialog.js`, `character_dialog.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
+  `exportdialog.js`, `character_dialog.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,looks,
   likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy
@@ -173,3 +186,9 @@ it was used. `GET /lineage.json`.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): `NoMatch` lives in `ui/empty.js` (marks.js keeps the filter's words on it); the
   library waits with *reading the library…*, and a picture's history says *no history yet* inline.
+- 2026-10-27, rotate character canvas (https://claude.ai/artifact/CNqmom61RNe4MMFCHU17ta): 2A (the
+  compass around the picture) built; 2B (a row per side) and 2C (a turnaround strip) not picked.
+  Each side is its own `edit` render, so the render line, pause and stop, and the API stay as they
+  are; no turnaround model. *Mirror the opposite instead* (board 3) and *4 more* of one side are
+  not built. Never run on a real ComfyUI: Qwen-Image-Edit invents the unseen side, and the back
+  (180°) holds worse than a three-quarter turn, so the seeds are there to pick from.

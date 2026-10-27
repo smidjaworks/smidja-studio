@@ -20,6 +20,7 @@ import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { MakeCharacter } from "../shared/character_dialog.js";
+import { RotateDialog } from "../shared/rotate_dialog.js";
 import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
@@ -80,6 +81,8 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
   const [extracting, setExtracting] = useState(null);
   // The renders "make character" is open for, or null.
   const [characterFor, setCharacterFor] = useState(null);
+  // The render "rotate" is open for, or null.
+  const [rotating, setRotating] = useState(null);
   const [kept, setKept] = useState(() => new Set());
   const [libraryCount, setLibraryCount] = useState(0);
   const [open, setOpenState] = useState(null); // index into the shown renders
@@ -344,9 +347,12 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
     if (pictures.length) setCharacterFor(pictures);
     return pictures.length > 0;
   };
-  // The workbench's own actions on these renders, in each one's ItemMenu.
-  const alsoFor = (chosen) => (chosen.every(isPicture) && onCharacter
-    ? [{ id: "character", label: "make character…", onPick: () => toCharacter(chosen) }] : []);
+  // The workbench's own actions on these renders, in each one's ItemMenu: rotate one picture
+  // (its other sides, through an edit pipeline), then make a character of them.
+  const alsoFor = (chosen) => [
+    ...(chosen.length === 1 && isPicture(chosen[0]) ? [{ id: "rotate", label: "rotate…", onPick: () => setRotating(chosen[0]) }] : []),
+    ...(chosen.every(isPicture) && onCharacter ? [{ id: "character", label: "make character…", onPick: () => toCharacter(chosen) }] : []),
+  ];
 
   // The viewer steps through what the filter shows, so a starred-only view
   // opens onto starred images only.
@@ -409,6 +415,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
     onKeep=${(chosen) => setKeptFor(chosen, !chosen.every((img) => kept.has(img.id)))}
     onDelete=${setDeleting}
     onCharacter=${onCharacter ? toCharacter : undefined}
+    onRotate=${(img) => (isPicture(img) ? setRotating(img) : showBanner("rotate takes a picture"))}
     onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />`;
   const backToFilters = () => {
     // Back at the full bars the row folds away, so it lets go of the focus it was holding.
@@ -512,6 +519,10 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
       ${characterFor && html`<${MakeCharacter} images=${characterFor} onClose=${() => setCharacterFor(null)}
         onMade=${(made) => { setCharacterFor(null); onCharacter(made); }} />`}
+      ${rotating && html`<${RotateDialog} onClose=${() => setRotating(null)}
+        source=${{ key: rotating.id, name: rotating.label || `seed ${rotating.seed ?? ""}`.trim(), render: rotating.id,
+          thumb: api.generate.thumbUrl(rotating.id, 320), step: rotating.label ? `seed ${rotating.seed ?? ""}`.trim() : "" }}
+        onBuilt=${onBuilt ? (result) => { setRotating(null); setOpen(null); onBuilt(result, "edit"); } : null} />`}
       ${extracting && html`<${ImportSheet} render=${extracting} onClose=${() => setExtracting(null)}
         onDone=${(result) => { setExtracting(null); onBuilt(result, "pick"); }} />`}
       ${open !== null && lightboxItems.length > 0 && html`<${Lightbox}
