@@ -51,6 +51,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A swatch's colour picker opens under its colour**: the board's bar was centred by a
+  transform, which placed the picker from the bar instead of the window, so it opened far off,
+  cut by the screen's edge, and a press on its hidden part closed it.
+
 - **The board's make dialogs overflowed**: *start from a sentence…*, *prompts…* and
   *character in the catalog…* asked their body for 520px inside the 480px small dialog, so
   the sentence field ran out of the right edge. The three take a width of their own, 560px
@@ -74,6 +78,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (`board.md` and its pictures) to read anywhere. workbench-export gains `zip_files`.
 
 ### Changed
+
+- **A board page rises from the board's foot and opens to be written**: its drawer is a sheet
+  over the lower two thirds of the board (`Drawer side="bottom"`), the text centred in the well;
+  it opens on *write* every time, and side by side or preview last while it is open.
 
 - **All the Python is linted and formatted by ruff** (0.17.3, pinned in the root `ruff.toml`;
   line length 100): one reformat of ~390 files (skipped by blame through

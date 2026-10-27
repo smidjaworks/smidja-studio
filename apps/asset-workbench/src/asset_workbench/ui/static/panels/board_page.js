@@ -3,9 +3,9 @@
 // A page on the board (board page canvas 2026-10-27, P1 + E1): a long note that reads as a
 // document. On the board it is a card (`PageCard`): a head with its title (its first heading), the
 // rendered text fading out, a foot of counts; below 45% zoom only its title. It is written in a
-// wide drawer over the board's right (`PageEditor`, page editor canvas 2026-10-27: A): the title is
-// the drawer's head and the first heading, the facts under it; write, side by side or preview
-// (remembered) as icons beside close; a row that puts the markdown in (heading, bold, italic, list,
+// sheet that rises over the board's foot (`PageEditor`, page editor canvas 2026-10-27: A): the title
+// is the drawer's head and the first heading, the facts under it; write (where it opens), side by
+// side or preview as icons beside close; a row that puts the markdown in (heading, bold, italic, list,
 // to-do, quote, a link to a thing, a colour, and what the page takes); the text under the title in
 // a dark well, its marks toned down, a colour underlined in itself; Enter goes on with a list and
 // Tab indents it. The board stays beside the drawer and takes clicks, so a
@@ -16,7 +16,6 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { defineKeys, handle, keyOf, useKeymapVersion } from "../lib/keymap.js";
 import { HEX, Markdown, countsOf, titleOf, withTitle } from "../lib/markdown.js";
-import { usePref } from "../lib/prefs.js";
 import { ColorBox, MenuButton, Segmented, TextField } from "../ui/components.js";
 import { Drawer } from "../ui/drawer.js";
 import { EmptySlot } from "../ui/empty.js";
@@ -24,8 +23,6 @@ import {
   IconBold, IconColumns, IconEye, IconHeading, IconHelp, IconItalic, IconLink, IconList, IconPage, IconPencil, IconQuote, IconTodo,
 } from "../ui/icons.js";
 import { t, tn, w } from "../lib/i18n.js";
-
-const VIEWS = ["write", "preview", "split"];
 
 // The page's keys while its text is written (settings › keys, board page).
 defineKeys("board.page", {
@@ -234,7 +231,8 @@ function indentLines(el, out) {
 // the board's save says (saved, saving…, not saved).
 export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", onText, onClose }) {
   useKeymapVersion();
-  const [view, setView] = usePref("board.page.view", "split", { valid: (v) => VIEWS.includes(v), scope: "global" });
+  // It opens to be written; the other views last while it is open.
+  const [view, setView] = useState("write");
   // Whether the text under the title is written apart from it: so while the page leads with a
   // heading, and again once a title is typed; a heading typed at the top of a page without one
   // stays in the text until then, so the text never jumps under the caret.
@@ -313,7 +311,7 @@ export function PageEditor({ item, mdOpts, names = [], where = "", saving = "", 
       { value: "split", label: html`<${IconColumns} size="md" />`, title: t("side by side") },
       { value: "preview", label: html`<${IconEye} size="md" />`, title: t("preview") },
     ]} />`;
-  return html`<${Drawer} size="wide" scrim className="bd-page-drawer" label=${title || t("untitled page")}
+  return html`<${Drawer} side="bottom" scrim className="bd-page-drawer" label=${title || t("untitled page")}
     lead=${html`<span class="bd-page-icon"><${IconPage} size="lg" /></span>`} title=${titleField} hint=${facts} actions=${views} onClose=${onClose}>
     ${view !== "preview" && html`<div class="bd-page-tools" role="toolbar" aria-label=${t("put markdown in")}>
       ${tool(t("heading"), IconHeading, (el) => lineKind(el, "heading"))}

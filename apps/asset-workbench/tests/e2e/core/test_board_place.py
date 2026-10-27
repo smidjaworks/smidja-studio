@@ -263,7 +263,13 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
         "The fox girl guards the lantern road.\n\n- [ ] name the villages\n- [x] pick the palette\n\nShe fears the [[Lantern blade]]."
     )
     expect(page.get_by_label("the page's title")).to_have_value("Lore")
+    # It opens on write; side by side shows the preview beside it.
+    expect(page.locator(".bd-page-preview")).to_have_count(0)
+    page.get_by_role("group", name="how the page is shown").get_by_role(
+        "button", name="side by side"
+    ).click()
     expect(page.locator(".bd-page-preview")).to_contain_text("name the villages")
+    text.focus()
     drawer = page.get_by_role("dialog", name="Lore")
     expect(drawer).to_contain_text("ideas · 20 words · 1 / 2 to-dos")
     # ctrl+B wraps the selection; the quote button marks the caret's line.

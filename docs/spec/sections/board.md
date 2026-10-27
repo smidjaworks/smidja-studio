@@ -51,10 +51,12 @@ it into characters, prompts and palettes).
     page*; its words), the rendered text fading out at the foot, a foot of counts (*1 / 3 to-dos*,
     *2 links*, *double-click to open*); empty, an `EmptySlot` says *nothing written yet*; below 45%
     zoom only its title. A page is written in its **drawer** (`PageEditor`, the shared `Drawer` at
-    `size="wide"`, 760px, with a scrim the board still takes clicks through). Its head is the
+    `side="bottom"`: a sheet over the board's foot, 68% of it, rising from below, with a scrim the
+    board above still takes clicks through). Its head is the
     title, a bare field that rewrites the first heading (`withTitle`), with *board · words · to-dos
     · saved* under it and *write | side by side | preview* as icons beside × (`Segmented` in the
-    drawer's `actions`, kept as the global pref `board.page.view`). Under it a row puts markdown
+    drawer's `actions`; it always opens on *write*, centred in the well, and the view chosen lasts
+    while it is open). Under it a row puts markdown
     in at the caret or around the selection: heading (`## `), bold, italic, list, to-do and quote
     (on the selected lines, off again when all have it), *link a thing…* (a `MenuButton` of the
     board's named things, `[[name]]`), a `ColorBox` (`` `#hex` ``, replaced while the picker is
@@ -268,3 +270,6 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   foot cancel · *write again* (tonal) · the filled yes, which is *write notes* until something is
   written. Rows are not rewritten in the dialog (R2): a note is editable on the board the moment it
   lands. Each colour toggles (P2), since the palette is usually a colour or two off.
+- 2026-10-27, the user: the page drawer should rise from the bottom, as more natural for a
+  document, and open to be written rather than on the remembered view (it opened side by side).
+  The bar's transform that misplaced a swatch's picker was removed at the same time.
