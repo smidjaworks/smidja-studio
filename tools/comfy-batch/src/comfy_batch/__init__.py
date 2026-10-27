@@ -16,6 +16,7 @@ from .seeds import seed_sequence
 from .workflow import (
     NodeMap,
     auto_map,
+    find_prompt_enhancer,
     find_source_images,
     inject,
     load_workflow,
@@ -35,6 +36,7 @@ __all__ = [
     "collect_text",
     "describe_image",
     "describe_workflow_ok",
+    "find_prompt_enhancer",
     "find_source_images",
     "inject",
     "load_workflow",

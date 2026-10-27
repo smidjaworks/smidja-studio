@@ -423,6 +423,41 @@ def _input_spec(object_info: dict | None, class_type) -> dict | None:
     return {**info.get("required", {}), **info.get("optional", {})}
 
 
+def _holds(graph: dict, link, target: str, depth: int = 0) -> bool:
+    """Does ``target`` sit upstream of this link (or is it the node the link comes from)?"""
+    if not _is_link(link) or depth > _MAX_DEPTH:
+        return False
+    node_id = str(link[0])
+    if node_id == target:
+        return True
+    inputs = graph.get(node_id, {}).get("inputs", {})
+    return any(_holds(graph, value, target, depth + 1) for value in inputs.values())
+
+
+def find_prompt_enhancer(graph: dict, node_map: NodeMap) -> dict | None:
+    """The switch that sends the prompt through a prompt enhancer (an LLM that rewrites it).
+
+    A workflow with one, like ComfyUI's Qwen-Image 2.1 edit template, has an if/else switch
+    whose one branch is wired from the enhancer, which holds the prompt, and whose other branch
+    is a literal text. Skipping the enhancer is then an ordinary override: the switch set to
+    ``bypass`` and the prompt written into the ``text`` input. Answers ``{"node", "widget",
+    "bypass", "text"}``, or ``None`` when the prompt does not go through such a switch.
+    """
+    for node_id in sorted(graph, key=_id_key):
+        inputs = graph[node_id].get("inputs", {})
+        if not isinstance(inputs.get("switch"), bool):
+            continue
+        for through, other, bypass in (
+            ("on_true", "on_false", False),
+            ("on_false", "on_true", True),
+        ):
+            if isinstance(inputs.get(other), str) and _holds(
+                graph, inputs.get(through), node_map.positive
+            ):
+                return {"node": node_id, "widget": "switch", "bypass": bypass, "text": other}
+    return None
+
+
 def resolve_overrides(graph: dict, overrides: dict) -> tuple[dict, list[str]]:
     """Split requested overrides into a patch and the ones with nowhere to go.
 

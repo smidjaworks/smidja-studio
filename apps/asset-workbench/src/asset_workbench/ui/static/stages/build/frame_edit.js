@@ -47,6 +47,8 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
   const [frame, setFrame] = useState(0);
   const [seeds, setSeeds] = useState("4");
   const [snap, setSnap] = usePref("frame_edit.snap", true);
+  // The instruction straight to the model, past a prompt enhancer: the slow part of a Qwen edit.
+  const [skipEnhancer, setSkipEnhancer] = usePref("frame_edit.skip_enhancer", true);
   // The render once asked: its id, what it was asked with, and its answer when it ends.
   const [asked, setAsked] = useState(null);
 
@@ -73,6 +75,7 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
   const perFrame = mode === "one" ? clamp(Number(seeds) || 1, 1, 8) : 1;
   const total = frames.length * perFrame;
   const ready = workflow && instruction.trim() && (workflows || []).some((w) => w.ref === workflow);
+  const enhanced = !!(workflows || []).find((w) => w.ref === workflow)?.enhancer;
   const choose = ([, text, name]) => { setInstruction(text); setSuffix(name); };
 
   return html`<${Dialog} label="edit with Qwen" size="medium" className="fedit" onClose=${onClose}>
@@ -120,6 +123,8 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
           : "every frame: one seed for all, so they stay alike; the set is made from them in order"}</span>
         <${Check} label=${`snap to the set's colours (${SNAP_COLOURS}, from the frame sent first)`} checked=${snap}
           onChange=${(e) => setSnap(e.currentTarget.checked)} />
+        ${enhanced && html`<${Check} label="skip the prompt enhancer (faster)" checked=${skipEnhancer}
+          title="the instruction goes to the model as written" onChange=${(e) => setSkipEnhancer(e.currentTarget.checked)} />`}
       </div>
     </div>
     <div class="dialog-footer">
@@ -128,7 +133,8 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
       <button type="button" class="btn filled" disabled=${!ready}
         title=${!ready ? "choose a pipeline and write an instruction" : ""}
         onClick=${() => setAsked({
-          body: { workflow, set, frames, instruction: instruction.trim(), seeds: perFrame, ...(snap ? { snap: SNAP_COLOURS } : {}) },
+          body: { workflow, set, frames, instruction: instruction.trim(), seeds: perFrame,
+            ...(snap ? { snap: SNAP_COLOURS } : {}), ...(enhanced && skipEnhancer ? { skip_enhancer: true } : {}) },
           one: mode === "one", name: `${set}-${suffix}`, total,
         })}>render ${total}</button>
     </div>

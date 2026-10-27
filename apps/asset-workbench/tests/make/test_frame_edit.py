@@ -2,6 +2,9 @@
 workflow takes is the frame, the instruction is the prompt, each frame is rendered with the same
 seeds, and what comes back is held under no prompt, as edited from the set."""
 
+import json
+from pathlib import Path
+
 from conftest import capture_comfy, get_json, post_json, render
 
 from make.test_render_queue import _ended
@@ -99,6 +102,68 @@ def test_an_edit_that_cannot_run_is_refused_when_asked(workbench, tmp_path):
         status, data = post_json(workbench.base, "/renders", {"kind": "edit", "body": body})
         assert status == 400 and said in data["message"], (body, data)
     assert not [e for e in get_json(workbench.base, "/renders")["entries"] if e["kind"] == "edit"]
+
+
+def _enhanced(workbench, tmp_path):
+    """An edit workflow whose prompt goes through an enhancer, behind a switch whose other
+    branch is a written text, as in ComfyUI's Qwen-Image 2.1 edit template."""
+    ref = _img2img(workbench, tmp_path, name="enhanced.json")
+    path = next(
+        w["path"]
+        for w in get_json(workbench.base, "/generate/workflows")["workflows"]
+        if w["ref"] == ref
+    )
+    graph = json.loads(Path(path).read_text(encoding="utf-8"))
+    graph["20"] = {"class_type": "PromptEnhancer", "inputs": {"prompt": "placeholder"}}
+    graph["21"] = {
+        "class_type": "ComfySwitchNode",
+        "inputs": {"switch": True, "on_true": ["20", 0], "on_false": "Replace costumes"},
+    }
+    graph["6"]["inputs"]["text"] = ["21", 0]
+    Path(path).write_text(json.dumps(graph), encoding="utf-8")
+    return ref
+
+
+def test_skip_enhancer_sends_the_instruction_past_the_prompt_enhancer(workbench, tmp_path):
+    _set(workbench, count=1)
+    ref = _enhanced(workbench, tmp_path)
+    entry = next(
+        w for w in get_json(workbench.base, "/generate/workflows")["workflows"] if w["ref"] == ref
+    )
+    assert entry["enhancer"] is True
+    clients = capture_comfy(workbench)
+
+    _edit(workbench, workflow=ref, set="deer-walk", frames=[0], instruction="seen from behind")
+    _edit(
+        workbench,
+        workflow=ref,
+        set="deer-walk",
+        frames=[0],
+        instruction="seen from the left",
+        skip_enhancer=True,
+    )
+
+    kept, skipped = (client.graphs[-1] for client in clients[-2:])
+    assert kept["21"]["inputs"]["switch"] is True
+    assert kept["20"]["inputs"]["prompt"] == "seen from behind"
+    assert kept["21"]["inputs"]["on_false"] == "Replace costumes"
+    assert skipped["21"]["inputs"]["switch"] is False
+    assert skipped["21"]["inputs"]["on_false"] == "seen from the left"
+
+
+def test_a_workflow_with_no_enhancer_says_so_and_ignores_skip_enhancer(workbench, tmp_path):
+    _set(workbench, count=1)
+    ref = _img2img(workbench, tmp_path)
+    entry = next(
+        w for w in get_json(workbench.base, "/generate/workflows")["workflows"] if w["ref"] == ref
+    )
+    assert entry["enhancer"] is False
+
+    done = _edit(
+        workbench, workflow=ref, set="deer-walk", frames=[0], instruction="red", skip_enhancer=True
+    )
+
+    assert done["state"] == "done", done
 
 
 def test_snap_moves_every_edit_to_the_colours_of_the_first_frame(workbench, tmp_path):

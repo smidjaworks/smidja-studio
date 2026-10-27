@@ -1,10 +1,12 @@
 import json
+from pathlib import Path
 
 import pytest
 
 from comfy_batch.workflow import (
     NodeMap,
     auto_map,
+    find_prompt_enhancer,
     find_source_images,
     inject,
     knob_node,
@@ -502,3 +504,24 @@ def test_a_picture_graph_takes_no_lyrics():
     assert inject(graph, node_map, prompt="a fox", seed=1, lyrics="la la") == inject(
         graph, node_map, prompt="a fox", seed=1
     )
+
+
+# The real ComfyUI exports the repository keeps (samples/workflows/README.md).
+SAMPLES = Path(__file__).resolve().parents[3] / "samples" / "workflows"
+
+
+def test_the_qwen_edit_template_sends_its_prompt_through_an_enhancer_that_can_be_skipped():
+    graph = load_workflow(SAMPLES / "image_qwen_image_2_1_edit.json")
+    node_map = auto_map(graph)
+
+    found = find_prompt_enhancer(graph, node_map)
+
+    assert node_map.positive == "459:500"  # the enhancer's own prompt
+    assert found == {"node": "459:484", "widget": "switch", "bypass": False, "text": "on_false"}
+    patch, skipped = resolve_overrides(graph, {"459:484": {"switch": False, "on_false": "x"}})
+    assert skipped == [] and patch == {"459:484": {"switch": False, "on_false": "x"}}
+
+
+def test_a_plain_graph_has_no_enhancer():
+    graph = txt2img()
+    assert find_prompt_enhancer(graph, auto_map(graph)) is None

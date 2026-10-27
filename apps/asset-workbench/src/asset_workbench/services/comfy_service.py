@@ -132,6 +132,18 @@ def _source_labels(path: Path) -> list[str]:
         return []
 
 
+def prompt_enhancer(path: Path) -> dict | None:
+    """The switch that sends the prompt through an LLM that rewrites it, or None (comfy-batch's
+    ``find_prompt_enhancer``): an edit may skip it, which is far quicker."""
+    from comfy_batch import auto_map, find_prompt_enhancer
+
+    try:
+        graph = json.loads(Path(path).read_text(encoding="utf-8"))
+        return find_prompt_enhancer(graph, auto_map(graph)) if isinstance(graph, dict) else None
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        return None
+
+
 def guess_kind(path: Path) -> tuple[str, str | None]:
     """image / video / audio / text, inferred from the workflow's output nodes, and the
     class_type that decided it (None when nothing did and image is the fallback).
@@ -484,6 +496,8 @@ class ComfyService:
             # What the card says before it is chosen: pictures it needs and the
             # nodes it uses (compared with ComfyUI's in `compatibility`).
             "needs": needs,
+            # Whether its prompt goes through a prompt enhancer an edit can skip.
+            "enhancer": prompt_enhancer(path) is not None,
             "class_types": sorted(_class_types(path)),
         }
 

@@ -173,6 +173,12 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   only the words and the snap apply; Qwen-Image-Edit-2511 takes a list of pictures, so the strip can be
   one. Hex codes and the strip are unproven on Qwen: try both on the real ComfyUI before trusting them.
   Saved/named palettes and a palette on a catalog character are not built.
+- Prompt enhancer (2026-10-27): a workflow whose prompt reaches the model through an if/else
+  switch between an LLM's rewrite and a written text (ComfyUI's Qwen-Image 2.1 edit template:
+  a 9B enhancer thinking before every picture) is found by comfy-batch's `find_prompt_enhancer`
+  and listed with `enhancer: true`. An edit's `skip_enhancer` sets the switch to the written
+  text and writes the instruction there, so only the rewrite is skipped; the prompt still goes to
+  the enhancer's own widget, so a run without it is as before. Only edits take it for now.
 - Not yet shown to a real ComfyUI everywhere: describe-from-image is built but untested on one.
 - Generate tabs (canvas 2026-10-24): A (strip above the stepper), D (own prompts, copy to tab),
   F (one gallery, filtered by tab) and G (+ new tab menu, also in the line) built. B, C and E not
