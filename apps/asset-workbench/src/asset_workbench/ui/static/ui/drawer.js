@@ -10,8 +10,10 @@
 // board page).
 //
 // `scrim` dims the page under it lightly, as the activity rail does. The dimming takes no clicks:
-// a tile under it can still be picked, and the drawer follows.
+// a tile under it can still be picked, and the drawer follows. With a scrim it also slides away
+// again when closed from itself (Escape, ×), as it came; closed from outside it just goes.
 
+import { useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
@@ -24,17 +26,27 @@ import { t } from "../lib/i18n.js";
 // actions controls drawn in the head before close (a board page's view switch)
 // side    "right" (the default) or "bottom"
 export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false, size = "", side = "right", className = "", children }) {
-  useKeys((event, key) => key === "escape" && (onClose(), true), { typing: "escape" });
-  const panel = html`<aside class=${"cat-drawer" + (size === "wide" ? " wide" : "") + (side === "bottom" ? " bottom" : "") + (className ? " " + className : "")} role="dialog" aria-label=${label || title}>
+  const [leaving, setLeaving] = useState(false);
+  const latest = useRef(onClose);
+  latest.current = onClose;
+  // As long as style.css's rail-out and sheet-out run.
+  const close = () => {
+    if (!scrim) { onClose(); return; }
+    if (leaving) return;
+    setLeaving(true);
+    setTimeout(() => latest.current(), 180);
+  };
+  useKeys((event, key) => key === "escape" && (close(), true), { typing: "escape" });
+  const panel = html`<aside class=${"cat-drawer" + (size === "wide" ? " wide" : "") + (side === "bottom" ? " bottom" : "") + (leaving ? " leaving" : "") + (className ? " " + className : "")} role="dialog" aria-label=${label || title}>
     <div class="cat-drawer-head">
       ${lead}
       <div class="grow drawer-title"><h2 title=${titleTip}>${title}</h2>${hint && html`<div class="hint">${hint}</div>`}
         ${meta.filter(Boolean).map((line, i) => html`<div class="hint" key=${i}>${line}</div>`)}</div>
       ${actions}
-      <button type="button" class="icon-btn" title=${t("close")} aria-label=${t("close")} onClick=${onClose}><${IconX} size="md" /></button>
+      <button type="button" class="icon-btn" title=${t("close")} aria-label=${t("close")} onClick=${close}><${IconX} size="md" /></button>
     </div>
     <div class="cat-drawer-body">${children}</div>
     ${foot && html`<div class="cat-drawer-foot">${foot}</div>`}
   </aside>`;
-  return scrim ? html`<div class="drawer-scrim" aria-hidden="true"></div>${panel}` : panel;
+  return scrim ? html`<div class=${"drawer-scrim" + (leaving ? " leaving" : "")} aria-hidden="true"></div>${panel}` : panel;
 }
