@@ -6,6 +6,9 @@
 // and close), a scrolling body and a foot of actions. Unlike a Dialog it leaves the page usable
 // beside it; Escape closes it, also from a field inside it.
 //
+// `side="bottom"` makes it a sheet over the foot of its page instead, rising from below (a
+// board page).
+//
 // `scrim` dims the page under it lightly, as the activity rail does. The dimming takes no clicks:
 // a tile under it can still be picked, and the drawer follows.
 
@@ -19,9 +22,10 @@ import { t } from "../lib/i18n.js";
 // titleTip  a tooltip on the title (the full name or path)
 // size    "wide" for an editor that needs the room (a board page): min(760px, 100%) instead of 440
 // actions controls drawn in the head before close (a board page's view switch)
-export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false, size = "", className = "", children }) {
+// side    "right" (the default) or "bottom"
+export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false, size = "", side = "right", className = "", children }) {
   useKeys((event, key) => key === "escape" && (onClose(), true), { typing: "escape" });
-  const panel = html`<aside class=${"cat-drawer" + (size === "wide" ? " wide" : "") + (className ? " " + className : "")} role="dialog" aria-label=${label || title}>
+  const panel = html`<aside class=${"cat-drawer" + (size === "wide" ? " wide" : "") + (side === "bottom" ? " bottom" : "") + (className ? " " + className : "")} role="dialog" aria-label=${label || title}>
     <div class="cat-drawer-head">
       ${lead}
       <div class="grow drawer-title"><h2 title=${titleTip}>${title}</h2>${hint && html`<div class="hint">${hint}</div>`}
