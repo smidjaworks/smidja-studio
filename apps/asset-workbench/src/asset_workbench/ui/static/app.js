@@ -47,7 +47,8 @@ import { CatalogView } from "./stages/catalog/catalog.js";
 import { showCharacter } from "./stages/catalog/characters.js";
 import { CatalogTabs } from "./stages/catalog/row.js";
 import { TABS, useCatalog } from "./stages/catalog/state.js";
-import { useKeys } from "./lib/keys.js";
+import { defineKeys, useKeymap } from "./lib/keymap.js";
+import { loadKeymap } from "./lib/keymaps.js";
 import { useCommands } from "./lib/commands.js";
 import { Loading } from "./ui/empty.js";
 import { MergeDialog, SourcesDialog } from "./shared/games.js";
@@ -94,10 +95,16 @@ const SEEN_PREF = "activity.seen";
 const SEEN_KEY = "asset-workbench:activity-seen:";
 // Whether the log dock was left open; its button shows only when settings › log turns it on.
 const LOG_PREF = "log.open";
+// The shell's keys (lib/keymap.js), heard in every place: no place may reuse them.
+defineKeys("shell", {
+  palette: { keys: ["ctrl+k"], label: w("open the palette") },
+  closeActivity: { keys: ["escape"], label: w("close the activity rail"), fixed: true, hint: false },
+});
 // What the palette says for each settings tab (panels/settings.js names them by id).
 const SETTINGS_NAMES = {
   comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), library: w("library folder"),
-  programs: w("programs images open in"), appearance: w("theme and language"), log: w("the log button"),
+  programs: w("programs images open in"), appearance: w("theme and language"), keys: w("what each key does; change a key"),
+  log: w("the log button"),
 };
 
 function stored(key) {
@@ -287,16 +294,15 @@ function App() {
   }, [version, studio && studio.folder]);
 
   // Escape closes the drawer; a pinned bar is part of the page and stays.
-  useKeys((event, key) => key === "escape" && (hideActivity(), true),
-    { active: activityOpen && !pinned, typing: "escape" });
+  useKeymap("shell", { closeActivity: () => hideActivity() }, { active: activityOpen && !pinned, typing: "escape" });
 
   // ctrl+K (cmd+K) opens the palette from anywhere, a field included; a dialog open over the page
   // hears its keys first, so it stays the dialog's.
-  useKeys((event, key) => {
-    if (key !== "k" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return false;
-    event.preventDefault();
-    setPaletteOpen((open) => !open);
-    return true;
+  useKeymap("shell", {
+    palette: (event) => {
+      event.preventDefault();
+      setPaletteOpen((open) => !open);
+    },
   }, { typing: true });
 
   // How many events are newer than the last time the bar was open for this project.
@@ -353,7 +359,7 @@ function App() {
   const [prefsFor, setPrefsFor] = useState(undefined);
   useEffect(() => {
     let live = true;
-    loadPrefs().then(() => { if (live) setPrefsFor(prefsKey); });
+    loadPrefs().then(() => { loadKeymap(); if (live) setPrefsFor(prefsKey); });
     return () => { live = false; };
   }, [prefsKey]);
   const [checkedById, setCheckedById] = useState({}); // projects whose saved pipeline has been looked up
@@ -1025,6 +1031,7 @@ function App() {
 // The build steps (sprite-workbench's pages) remember their knobs through the same store.
 window.SPRITE_PREF_STORE = prefStore;
 await loadPrefs();
+loadKeymap();
 applyRememberedTheme();
 applyRememberedLanguage();
 

@@ -5,6 +5,14 @@
 // clip's , . step a frame and [ ] set its range. One player is on the stage at a time.
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { defineKeys } from "../lib/keymap.js";
+
+// What every player answers (the `players` scope of lib/keymap.js); a clip's and a track's own
+// keys join it from their files.
+defineKeys("players", {
+  play: { keys: ["space"], label: "play, pause" },
+  loop: { keys: ["l"], label: "loop" },
+});
 
 let current = null;
 

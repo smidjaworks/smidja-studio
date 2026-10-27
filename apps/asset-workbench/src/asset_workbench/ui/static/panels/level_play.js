@@ -14,7 +14,16 @@ import { propRect } from "./level_canvas.js";
 import { html } from "../lib/html.js";
 import { EmptyState, GoTo } from "../ui/empty.js";
 import { clamp, plural } from "../lib/format.js";
-import { useKeys } from "../lib/keys.js";
+import { defineKeys, useKeymap } from "../lib/keymap.js";
+
+// Play mode's keys (lib/keymap.js), held while the game runs.
+defineKeys("level.play", {
+  runLeft: { keys: ["arrowleft", "a"], label: "run left" },
+  runRight: { keys: ["arrowright", "d"], label: "run right" },
+  jump: { keys: ["arrowup", "w", "space"], label: "jump" },
+  attack: { keys: ["x"], label: "attack" },
+  exit: { keys: ["escape"], label: "back to edit", fixed: true },
+});
 import { NumberField, SelectBox, Switch } from "../ui/components.js";
 
 const GRAVITY = 2400; // game px / s²
@@ -74,21 +83,24 @@ export function usePlay({ on, level, run, jump, slow, onExit }) {
   const held = useRef(new Set());
   const body = useRef(null);
 
-  useKeys((event, key) => {
-    const k = { a: "arrowleft", d: "arrowright", w: "arrowup", " ": "arrowup" }[key] || key;
-    if (key === "escape" && !inText(event)) { onExit(); return true; }
-    if (inText(event) || !["arrowleft", "arrowright", "arrowup", "x"].includes(k)) return false;
+  // The keys held (the level.play scope of lib/keymap.js), by action, until let go.
+  const press = (id) => (event) => {
+    if (inText(event)) return false;
     event.preventDefault();
-    if (k === "x" && body.current && !held.current.has("x")) body.current.attack = ATTACK_MS;
-    held.current.add(k);
+    if (id === "attack" && body.current && !held.current.has("attack")) body.current.attack = ATTACK_MS;
+    held.current.add(id);
     return true;
+  };
+  useKeymap("level.play", {
+    runLeft: press("runLeft"),
+    runRight: press("runRight"),
+    jump: press("jump"),
+    attack: press("attack"),
+    exit: (event) => (inText(event) ? false : onExit()),
   }, {
     active: on,
     typing: true,
-    onUp: (event, key) => {
-      const k = { a: "arrowleft", d: "arrowright", w: "arrowup", " ": "arrowup" }[key] || key;
-      held.current.delete(k);
-    },
+    onUp: (event, key, id) => { if (id) held.current.delete(id); },
   });
 
   useEffect(() => {
@@ -117,10 +129,10 @@ export function usePlay({ on, level, run, jump, slow, onExit }) {
       last = now;
       const b = body.current;
       const keys = held.current;
-      const dir = (keys.has("arrowright") ? 1 : 0) - (keys.has("arrowleft") ? 1 : 0);
+      const dir = (keys.has("runRight") ? 1 : 0) - (keys.has("runLeft") ? 1 : 0);
       b.vx = dir * run;
       if (dir) b.facing = dir > 0 ? "right" : "left";
-      if (keys.has("arrowup") && b.ground) { b.vy = -Math.sqrt(2 * GRAVITY * jump * t); b.ground = false; }
+      if (keys.has("jump") && b.ground) { b.vy = -Math.sqrt(2 * GRAVITY * jump * t); b.ground = false; }
       b.vy += GRAVITY * dt;
       // Across, then down, each stopped by what it would run into.
       let nx = clamp(b.x + b.vx * dt, halfW, level.w - halfW);

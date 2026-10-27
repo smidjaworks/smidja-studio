@@ -22,7 +22,8 @@ build half still works on one open set ([build](build.md)); this is the overview
   folder), **sort** (newest first, largest first, name) and **size** (S / M / L, remembered for the
   workbench). The source is kept in the address (`#/framesets?project=<id>`); the set bar's
   *this set ▾ → manage sets…* opens the place, with a *← back to <set>* link.
-- **Keys**, as the library's: arrows move, `x` selects, `del` removes (the selection, else the
+- **Keys** (the `framesets` scope of the keymap, as the library's `library` scope; rebound in
+  settings › keys, the hints read it): arrows move, `x` selects, `del` removes (the selection, else the
   cursor's set, else the drawer's), `enter` opens the drawer, `esc` closes the drawer, then clears the selection, `- =` size.
   The key hints sit at the bottom of the view however few cards there are (shared with the library
   and gallery: a body holding `.key-hints` is a column and the bar takes the space left).

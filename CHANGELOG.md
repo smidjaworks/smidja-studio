@@ -17,6 +17,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   with a title field over the first heading, *write | preview | side by side* and the
   markdown it takes as hints. The board stays beside it, so a `[[link]]` shows its thing.
 
+- **Every key is in one keymap and can be rebound** (keys canvas 2026-10-27, K1):
+  `lib/keymap.js` holds each place's actions with their default keys; settings › keys lists
+  them, a group per place, each key a button that takes the new one (Escape cancels, Backspace
+  clears, ↺ back to the default, *reset all…*); Escape, Enter, the arrows and a held key are
+  listed but fixed; a clash with another key in the place or in the shell is said on the row.
+  The hints under a view and the ctrl+K palette show the keys as bound now. The keys are the
+  shared preference `keymap` (only what differs). The shell, the board, the gallery, compare,
+  the library, the frame sets, the viewers, the players, the level editor and play mode, and
+  settings itself are on it; the build stages follow.
+
 ### Fixed
 
 - **A double-click on a board thing opened nothing and added a note instead**: the canvas

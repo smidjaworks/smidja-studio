@@ -9,6 +9,7 @@
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useKeys } from "../lib/keys.js";
+import { defineKeys } from "../lib/keymap.js";
 import { IconChevronLeft, IconChevronRight, IconX } from "../ui/icons.js";
 
 // A click on the element itself, not on what it holds, closes: the scrim, the stage's margin.
@@ -43,6 +44,15 @@ export function StageNav({ index, last, onGo, noun = "image" }) {
     <button type="button" class="btn tonal small lbx-nav next" aria-label=${"next " + noun}
       disabled=${index >= last} onClick=${() => onGo(index + 1)}><${IconChevronRight} size="lg" /></button>`;
 }
+
+// What every viewer answers (the `viewer` scope of lib/keymap.js, listed in settings but fixed);
+// each viewer declares its own keys in the same scope and answers them through `handle`.
+defineKeys("viewer", {
+  close: { keys: ["escape"], label: "close", fixed: true },
+  step: { keys: ["arrowleft", "arrowright"], label: "previous, next", fixed: true },
+  ends: { keys: ["home", "end"], label: "first, last", fixed: true, hint: false },
+  play: { keys: ["space"], label: "play, pause", fixed: true },
+});
 
 // A viewer's keys, as one modal layer (nothing under it hears a key; Escape closes even from a
 // field): left / right `step(-1 | 1)`, home and end, space `toggle()` (not on a focused button,

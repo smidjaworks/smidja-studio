@@ -35,12 +35,21 @@ it; a click does not. There is no second focus style.
 
 ## Keyboard
 
-- Every view that is a grid or a canvas shows its keys in `KeyHints` under it.
+- Every key an action answers is in the keymap (`lib/keymap.js`): a place
+  declares its scope once, with each action's default keys and label, and
+  answers actions, not keys. Settings › keys lists every scope and rebinds a
+  key; the kept keys are the shared preference `keymap`.
+- Every view that is a grid or a canvas shows its keys in `KeyHints` under it,
+  read from its scope, so a rebound key shows as it is bound. A gesture
+  ("dbl-click", "drag") is a hint written by hand beside them.
 - Escape closes the innermost thing only: a menu, then the viewer, then a dialog,
-  then a drawer. Nothing under a dialog hears a key.
+  then a drawer. Nothing under a dialog hears a key. These, Enter choosing, the
+  arrows of a list and a held space or alt are declared `fixed`: listed in
+  settings, greyed with a lock, never rebound.
 - Arrow keys move inside tabs, segmented controls and lists; Enter chooses;
-  ctrl+K opens the palette everywhere.
-- A shortcut is written as `kbd` in `--font-mono` 11px.
+  ctrl+K opens the palette everywhere, and no place may reuse a shell key.
+- A shortcut is written as `kbd` in `--font-mono` 11px: "ctrl shift Z", "del",
+  "←". A button or menu entry that shows its key reads it from the keymap.
 
 ## Errors and layout
 

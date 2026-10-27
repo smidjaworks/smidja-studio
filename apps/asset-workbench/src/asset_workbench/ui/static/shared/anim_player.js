@@ -8,6 +8,13 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { defineKeys, handle } from "../lib/keymap.js";
+
+// The animation player's own keys, in the viewer scope.
+defineKeys("viewer", {
+  onion: { keys: ["o"], label: "onion skin" },
+  grid: { keys: ["g"], label: "grid" },
+});
 import { usePref } from "../lib/prefs.js";
 import { Segmented, Switch } from "../ui/components.js";
 import { BEHIND, Sprite, Transport, behindClass, drawFrame, sequence, standsOf, useAnim } from "./anim_play.js";
@@ -71,12 +78,10 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
     home: () => go(0),
     end: () => go(count - 1),
     toggle: () => setPlaying((p) => !p),
-    keys: (event, key) => {
-      if (key === "o") setOnion(!onion);
-      else if (key === "g") setGrid(!grid);
-      else return false;
-      return true;
-    },
+    keys: handle("viewer", {
+      onion: () => setOnion(!onion),
+      grid: () => setGrid(!grid),
+    }),
   } : { onClose });
 
   const stands = standsOf(anim);

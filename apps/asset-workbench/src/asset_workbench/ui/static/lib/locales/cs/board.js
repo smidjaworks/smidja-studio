@@ -222,6 +222,15 @@ export default {
   "a cozy platformer about a fox who carries lanterns through a forest at dusk": "útulná plošinovka o lišce, která za soumraku nosí lucerny lesem",
   "The writer turns it into a few notes and a palette to begin with. Change or remove any of them after.": "Pisatel z ní udělá pár poznámek a paletu na začátek. Kteroukoli z nich pak změňte nebo odstraňte.",
   "start": "začít",
+  // ---- the board's keys (settings › keys) ----
+  "a note": "poznámka",
+  "redo": "znovu",
+  "select all": "vybrat vše",
+  "two things selected": "vybrány dvě věci",
+  "write the note, open the page": "psát poznámku, otevřít stránku",
+  "deselect": "zrušit výběr",
+  "on the board": "na nástěnce",
+  "a page": "stránka",
   // ---- a page: the card and its drawer (board_page.js) ----
   "untitled page": "stránka bez názvu",
   "{n} words": { one: "{n} slovo", few: "{n} slova", other: "{n} slov" },

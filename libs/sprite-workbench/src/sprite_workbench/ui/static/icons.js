@@ -625,3 +625,10 @@ export function IconLock(props) {
     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
   <//>`;
 }
+
+export function IconKeyboard(props) {
+  return html`<${Icon} ...${props}>
+    <rect width="20" height="16" x="2" y="4" rx="2" />
+    <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10" />
+  <//>`;
+}

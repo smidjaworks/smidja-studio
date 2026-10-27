@@ -18,7 +18,8 @@ import { ItemMenu } from "../shared/item_menu.js";
 import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { KeyHints, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
-import { useGridCursor } from "../lib/gridcursor.js";
+import { gridActions, useGridCursor } from "../lib/gridcursor.js";
+import { defineKeys } from "../lib/keymap.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
@@ -27,7 +28,7 @@ import { AssignDialog } from "../shared/assign_dialog.js";
 import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
-import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
+import { TILE_SIZE_ACTIONS, TileSize, tileClass, tileSizeActions, useTileSize } from "../shared/tilesize.js";
 import { dayText, plural, sizeText } from "../lib/format.js";
 import { SavedQueries, suggestionsOf, term } from "../shared/saved_queries.js";
 import { EmptyState, Loading } from "../ui/empty.js";
@@ -45,16 +46,14 @@ const SORTS = [
   { id: "starred", label: "starred first" },
 ];
 
-// What the keys do, under the grid; a click opens the lineage drawer rather than selecting.
-const KEYS = [
-  ["← ↑ ↓ →", "move"],
-  ["s", "star"],
-  ["x", "select"],
-  ["del", "remove"],
-  ["enter", "details"],
-  ["esc", "clear selection"],
-  TILE_SIZE_KEYS,
-];
+// The library's keys (lib/keymap.js), under the grid; a click opens the lineage drawer rather than selecting.
+defineKeys("library", gridActions({
+  star: { keys: ["s"], label: "star" },
+  select: { keys: ["x"], label: "select" },
+  remove: { keys: ["delete", "backspace"], label: "remove" },
+  details: { keys: ["enter"], label: "details", fixed: true },
+  ...TILE_SIZE_ACTIONS,
+}));
 
 // What a tile's caption says of an entry: its size when known, else its seed, else its frames
 // or kind. The project, the same on most tiles, is in the caption's tooltip and the drawer.
@@ -310,24 +309,26 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
   // render, since the listener is put back only after the next paint.
   const chosenNow = useRef([]);
   chosenNow.current = marked.bulk.items.length ? marked.bulk.items : all.filter((e) => e.id === focus);
+  const under = (at) => (at === null ? null : shown[at]);
   const { cursor, gridRef } = useGridCursor({
     count: shown.length, active: open === null && exporting === null && removing === null, batches,
-    onEscape: marked.bulk.onClear,
-    onKey: (event, at) => {
-      if (tileSizeKey(event, tiles, setTiles)) return;
-      const entry = at === null ? null : shown[at];
-      if (event.key === "Delete" || event.key === "Backspace") {
+    onEscape: marked.bulk.onClear, scope: "library",
+    on: {
+      ...tileSizeActions(tiles, setTiles),
+      remove: (event, at) => {
+        const entry = under(at);
         const chosen = marked.bulk.items.length ? marked.bulk.items : entry ? [entry] : chosenNow.current;
-        if (chosen.length) { event.preventDefault(); setRemoving(chosen); }
-        return;
-      }
-      if (!entry) return;
-      const key = event.key.toLowerCase();
+        if (!chosen.length) return false;
+        event.preventDefault();
+        setRemoving(chosen);
+      },
+      star: (event, at) => { const entry = under(at); if (!entry) return false; marked.apply([entry.id], { starred: !entry.starred }); },
+      select: (event, at) => { const entry = under(at); if (!entry) return false; marked.toggleSelected(entry.id); },
       // A focused button already handles Enter itself.
-      const onButton = event.target && /^(BUTTON|A)$/.test(event.target.tagName);
-      if (key === "s") marked.apply([entry.id], { starred: !entry.starred });
-      else if (key === "x") marked.toggleSelected(entry.id);
-      else if (key === "enter" && !onButton) setOpen(at);
+      details: (event, at) => {
+        if (!under(at) || (event.target && /^(BUTTON|A)$/.test(event.target.tagName))) return false;
+        setOpen(at);
+      },
     },
   });
   // The selection bar floats over the grid, docked above the key hints, so selecting never moves a tile.
@@ -395,7 +396,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
                 <button class="btn tonal" onClick=${pages.more}>
                   show ${Math.min(PAGE, pages.total - all.length)} more</button>
               </div>`}
-              <${KeyHints} keys=${KEYS} dock=${bulkBar} />`}`}
+              <${KeyHints} scope="library" dock=${bulkBar} />`}`}
     </div>
     ${focused && html`<${LineageDrawer} entry=${focused} onClose=${() => setFocus(null)}
       onOpenSet=${onOpenSet} onOpenRenders=${onOpenRenders} />`}

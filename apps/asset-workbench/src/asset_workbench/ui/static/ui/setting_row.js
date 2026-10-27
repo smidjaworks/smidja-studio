@@ -12,17 +12,19 @@ import { t } from "../lib/i18n.js";
 import { IconCheck } from "./icons.js";
 
 /**
+ * `warn` is a line under the row that is not a refusal (a key that also runs something else).
  * @param {{
  *   label: Children,
  *   hint?: Children,
  *   crumb?: Children,
  *   saved?: boolean,
  *   error?: Children,
+ *   warn?: Children,
  *   wide?: boolean,
  *   children?: Children,
  * }} props
  */
-export function SettingRow({ label, hint = null, crumb = null, saved = false, error = null, wide = false, children }) {
+export function SettingRow({ label, hint = null, crumb = null, saved = false, error = null, warn = null, wide = false, children }) {
   return html`<div class=${"set-row" + (wide ? " wide" : "")}>
     <div class="set-row-words">
       ${crumb && html`<span class="set-row-crumb">${crumb} ›</span>`}
@@ -31,10 +33,15 @@ export function SettingRow({ label, hint = null, crumb = null, saved = false, er
     </div>
     <div class="set-row-control">${children}</div>
     ${error && html`<p class="set-row-error" role="alert">${error}</p>`}
+    ${!error && warn && html`<p class="set-row-warn">${warn}</p>`}
   </div>`;
 }
 
-/** @param {{ label?: string, children?: Children }} props */
-export function SettingGroup({ label, children }) {
-  return html`<div class="set-group" role="group" aria-label=${label}>${children}</div>`;
+/** `title` is drawn as the group's head (a place's name over its keys); `label` names it either way.
+ * @param {{ label?: string, title?: Children, children?: Children }} props */
+export function SettingGroup({ label, title = null, children }) {
+  return html`<div class="set-group" role="group" aria-label=${label}>
+    ${title && html`<div class="set-group-title">${title}</div>`}
+    ${children}
+  </div>`;
 }

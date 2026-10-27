@@ -19,7 +19,7 @@ import { html } from "../lib/html.js";
 import { plural } from "../lib/format.js";
 import { useAnswer, useDebounced } from "../lib/hooks.js";
 import { useCommands } from "../lib/commands.js";
-import { useKeys } from "../lib/keys.js";
+import { defineKeys, keyOf, useKeymap } from "../lib/keymap.js";
 import { useBanner } from "../ui/banner.js";
 import { ContextMenu, KeyHints, NumberField, Segmented, SelectBox, Switch, TextField } from "../ui/components.js";
 import { Drawer } from "../ui/drawer.js";
@@ -34,7 +34,24 @@ import { LevelExportDialog } from "./level_export.js";
 import { PlayPanel, findings, playable, slotFor, usePlay } from "./level_play.js";
 import { BudgetMain, BudgetPanel, useBudget } from "./level_budget.js";
 import { LevelSplitDialog } from "./level_split.js";
-import { COLLISIONS, TILE_TOOLS, TILE_TOOL_KEYS, TilePalette, cellList, cellMap, seams, useTileset } from "./level_tiles.js";
+import { COLLISIONS, TILE_TOOLS, TilePalette, cellList, cellMap, seams, useTileset } from "./level_tiles.js";
+
+// The level editor's keys (lib/keymap.js): the paint tools by their ids, then the selected thing's.
+defineKeys("level", {
+  undo: { keys: ["ctrl+z"], label: "undo" },
+  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: "redo", hint: false },
+  brush: { keys: ["b"], label: "brush" },
+  box: { keys: ["r"], label: "box" },
+  fill: { keys: ["f"], label: "fill" },
+  erase: { keys: ["e"], label: "erase" },
+  nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "nudge, shift a tile", fixed: true },
+  back: { keys: ["["], label: "back" },
+  forward: { keys: ["]"], label: "forward" },
+  flip: { keys: ["h"], label: "flip", hint: false },
+  duplicate: { keys: ["ctrl+d"], label: "duplicate" },
+  remove: { keys: ["delete", "backspace"], label: "remove" },
+  deselect: { keys: ["escape"], label: "deselect", fixed: true },
+});
 import { errorText } from "../lib/i18n.js";
 
 const NUMBERS = [
@@ -550,34 +567,43 @@ export function LevelEditor({ areaId, version, onBack }) {
       { id: "level-split", label: "split a picture into layers…", detail: "through ComfyUI", run: () => setSplitting(true) }]
     : []);
 
-  useKeys((event, key) => {
-    if (!level || adding || picking || menu) return false;
-    if (mode === "play") {
-      if (key !== "escape") return false;
-      setMode("edit");
+  // The editor's keys (the level scope of lib/keymap.js): each when the level has them, in edit
+  // mode; the selected thing's only with one selected. False leaves the key alone.
+  const quiet = !level || adding || picking || menu;
+  const selectedItem = () => (THINGS.has(selection?.kind) ? level[listOf(selection.kind)][selection.index] : null);
+  const inEdit = (fn) => (event, key) => (quiet || mode !== "edit" ? false : fn(event, key));
+  const onThing = (fn) => inEdit((event, key) => {
+    const item = selectedItem();
+    return item ? fn(item, event, key) : false;
+  });
+  const onPlaced = (fn) => onThing((item, event, key) => (selection.kind !== "marker" ? fn(item, event, key) : false));
+  const pickTool = (id) => inEdit(() => (paintIndex >= 0 ? setTool(id) : false));
+  useKeymap("level", {
+    deselect: (event) => {
+      if (quiet) return false;
+      if (mode === "play") { setMode("edit"); return true; }
+      if (mode !== "edit" || !selection) return false;
+      setSelection(null);
       return true;
-    }
-    if (key === "escape" && selection) { setSelection(null); return true; }
-    if ((event.ctrlKey || event.metaKey) && (key === "z" || key === "y")) {
+    },
+    undo: inEdit((event) => { event.preventDefault(); undo(); }),
+    redo: inEdit((event) => { event.preventDefault(); redo(); }),
+    brush: pickTool("brush"),
+    box: pickTool("box"),
+    fill: pickTool("fill"),
+    erase: pickTool("erase"),
+    remove: onThing(() => removeItem(selection.kind, selection.index)),
+    duplicate: onThing((item, event) => { event.preventDefault(); duplicate(selection.kind, selection.index); }),
+    back: onPlaced(() => restack(selection.kind, selection.index, -1)),
+    forward: onPlaced(() => restack(selection.kind, selection.index, 1)),
+    flip: onPlaced((item) => patchItem(selection.kind, selection.index, { flip: !item.flip })),
+    nudge: onThing((item, event, key) => {
+      const step = event.shiftKey ? level.tile : 1;
+      const moves = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] };
+      if (!moves[key]) return false;
       event.preventDefault();
-      if (key === "y" || event.shiftKey) redo(); else undo();
-      return true;
-    }
-    if (paintIndex >= 0 && TILE_TOOL_KEYS[key] && !event.ctrlKey && !event.metaKey && !event.altKey) { setTool(TILE_TOOL_KEYS[key]); return true; }
-    const item = THINGS.has(selection?.kind) ? level[listOf(selection.kind)][selection.index] : null;
-    if (!item) return false;
-    if (key === "delete" || key === "backspace") { removeItem(selection.kind, selection.index); return true; }
-    if ((event.ctrlKey || event.metaKey) && key === "d") { event.preventDefault(); duplicate(selection.kind, selection.index); return true; }
-    if (event.ctrlKey || event.metaKey || event.altKey) return false;
-    const placedThing = selection.kind !== "marker";
-    if (placedThing && (key === "]" || key === "[")) { restack(selection.kind, selection.index, key === "]" ? 1 : -1); return true; }
-    if (placedThing && key === "h") { patchItem(selection.kind, selection.index, { flip: !item.flip }); return true; }
-    const step = event.shiftKey ? level.tile : 1;
-    const moves = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] };
-    if (!moves[key]) return false;
-    event.preventDefault();
-    patchItem(selection.kind, selection.index, { x: Math.max(0, item.x + moves[key][0]), y: Math.max(0, item.y + moves[key][1]) });
-    return true;
+      patchItem(selection.kind, selection.index, { x: Math.max(0, item.x + moves[key][0]), y: Math.max(0, item.y + moves[key][1]) });
+    }),
   }, { active: !!level });
 
   const owners = playable(slots);
@@ -630,7 +656,7 @@ export function LevelEditor({ areaId, version, onBack }) {
           <button type="button" class="icon-btn" aria-label="redo" title="redo (ctrl+shift+z)" disabled=${!h.future.length} onClick=${redo}>
             <${IconRedo} size="md" /></button>
           ${paint && html`<${Segmented} label="paint tool" value=${tool} onChange=${setTool}
-            options=${TILE_TOOLS.map(([value, label]) => ({ value, label, title: `${label} (${Object.keys(TILE_TOOL_KEYS).find((k) => TILE_TOOL_KEYS[k] === value)})` }))} />
+            options=${TILE_TOOLS.map(([value, label]) => ({ value, label, title: `${label} (${keyOf("level", value)})` }))} />
             <span class="hint">painting ${selectedTiles.name}${!stamp && tool !== "erase" ? ": pick a tile in the inspector" : ""}</span>`}
           <${Switch} label="grid" checked=${grid} onChange=${(e) => setGrid(e.currentTarget.checked)} />
           ${!paint && html`<${Switch} label="snap to tiles" checked=${snap} onChange=${(e) => setSnap(e.currentTarget.checked)} />
@@ -657,12 +683,12 @@ export function LevelEditor({ areaId, version, onBack }) {
           <${ScreenStrip} level=${level} layers=${layers} cameraX=${cameraX} onCamera=${setCameraX} />
           <span class="hint mono">${cameraX} px</span>
         </div>`}
-        <${KeyHints} keys=${play
-          ? [["← →", "run"], ["space", "jump"], ["x", "attack"], ["esc", "back to edit"]]
+        ${play
+          ? html`<${KeyHints} scope="level.play" />`
           : paint
-          ? [["drag", "paint"], ["alt-click", "pick a tile"], ["b r f e", "brush, box, fill, erase"], ["ctrl+z", "undo"], ["esc", "stop painting"]]
-          : [["right-click", "add here"], ["drag", "move"], ["← → ↑ ↓", "nudge, shift a tile"], ["[ ]", "back, forward"],
-            ["ctrl+d", "duplicate"], ["del", "remove"], ["ctrl+z", "undo"], ["esc", "deselect"]]} />
+          ? html`<${KeyHints} scope="level" lead=${[["drag", "paint"], ["alt-click", "pick a tile"]]} only=${["brush", "box", "fill", "erase", "undo", "deselect"]} />`
+          : html`<${KeyHints} scope="level" lead=${[["right-click", "add here"], ["drag", "move"]]}
+              only=${["nudge", "back", "forward", "duplicate", "remove", "undo", "deselect"]} />`}
       </div>`}
       <div class="lv-side right" aria-label="inspector">
         ${mode === "budget"

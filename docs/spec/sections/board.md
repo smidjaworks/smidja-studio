@@ -97,9 +97,13 @@ it into characters, prompts and palettes).
     the active tab's palette, switched on; its other choices (in the words, as a picture, snapped)
     stay as they were.
   - *describe the pictures*: what the describe pipeline sees in each picture, as a note under it.
-- **Keys** (`useKeys`): ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group, ctrl+shift+G ungroup, ctrl+A,
-  Delete, Escape, Enter (write a note), F fit, L relate the two selected, N a note. Paste: files
-  become pictures, text a note.
+- **Keys**: the `board` scope of the keymap (`lib/keymap.js`, declared at the top of `board.js`;
+  rebound in settings › keys), defaults: ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group,
+  ctrl+shift+G ungroup, ctrl+A, Delete, F fit, L relate the two selected, N a note; fixed: Escape,
+  Enter (write a note, open a page), space held (pan, the canvas's own layer). The hints under the
+  board, the bar's and menus' kbd read the scope. Paste: files become pictures, text a note. The
+  palette offers *a note*, *a page*, *start from a sentence…* and *fit the board* under *on the
+  board*, with their keys.
 
 ## State
 - `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),
