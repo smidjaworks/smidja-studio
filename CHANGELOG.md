@@ -24,6 +24,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **All the Python is linted and formatted by ruff** (0.17.3, pinned in the root `ruff.toml`;
+  line length 100): one reformat of ~390 files (skipped by blame through
+  `.git-blame-ignore-revs`), the safe fixes (sorted imports, `X | None`, `datetime.UTC`) and
+  a few by hand, among them two closures that read a loop variable late (compose's layer
+  paste, a threads test). Every project's `tests/test_style.py` fails on unformatted or
+  unclean code, `affected-tests.py` checks the changed files first, and
+  `scripts/git-hooks/pre-commit` (opt in with `git config core.hooksPath scripts/git-hooks`)
+  formats at commit. See CONTRIBUTING.md, *Style: ruff*.
 - **Settings is a side list with a search** (settings redesign canvas 2026-10-26): sections
   under *services* and *workbench*, each setting one row (name, hint, control, saved ✓;
   `SettingRow` in `ui/setting_row.js`), and a search that finds settings in every section and

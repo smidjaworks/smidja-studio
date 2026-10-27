@@ -30,6 +30,33 @@ test carries the marker of its area (`-m frames`, `-m "make or refine"`, `-m "no
 that the diff against `main` can break. The layout and markers are in
 `apps/asset-workbench/tests/README.md`.
 
+## Style: ruff
+
+Every project's Python is linted and formatted by [ruff](https://docs.astral.sh/ruff/), with
+the one config at the repo root, `ruff.toml` (line length 100, Python 3.11). No project
+depends on ruff; the version `ruff.toml` pins runs through uvx:
+
+```powershell
+uvx ruff@0.17.3 format .          # from the root or inside a project
+uvx ruff@0.17.3 check --fix .
+```
+
+Each project's `tests/test_style.py` (the same file everywhere; asset-workbench's sits in
+`tests/core/`) runs both checks on that project and fails on what they find; uvx fetches the
+pinned ruff the first time, then works offline. `affected-tests.py` checks the changed files
+first. To have it done at every commit, opt in to the hook once per clone (worktrees share it):
+
+```powershell
+git config core.hooksPath scripts/git-hooks
+git config blame.ignoreRevsFile .git-blame-ignore-revs   # blame skips the big reformat
+```
+
+The hook formats and fixes the staged Python and, when ruff changed anything, stops the
+commit so the change can be looked at and staged. A rule is turned off in `ruff.toml` with
+a comment saying why, never file by file; a single exception is `# noqa: CODE -- reason`.
+To move to a newer ruff, change `required-version` in `ruff.toml` and the version above,
+then run `format` and `check --fix` over the repo in a commit of their own.
+
 ## How a tool is put together
 
 All eight have the same shape:
