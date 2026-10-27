@@ -67,7 +67,7 @@ def test_the_keys_select_open_and_remove_as_in_the_library(workbench, page, tmp_
     open_stage(page, workbench, "pick")
     page.locator(".place-framesets").click()
     expect(page.locator(".gallery-tile")).to_have_count(2)
-    expect(page.locator(".key-hints")).to_contain_text("tile size")
+    expect(page.locator(".key-hints")).to_contain_text("bigger tiles")
     page.evaluate("document.activeElement.blur()")  # off the rail button the click left focused
 
     page.keyboard.press("ArrowRight")
