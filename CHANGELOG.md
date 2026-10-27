@@ -54,6 +54,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The colour picker's hex row in a drawer** (a board page's colour): the drawer's field rules
   stacked *hex* over a 36px field and pushed HSV | RGB out of line; the picker now sets its own.
 
+- **A board page's title, views and marks have their corners again**: they asked for a
+  `--radius-row` no theme defines, so all three drew square; they take 4px, a row's inner radius.
+
+- **Reduced motion reaches every slide and loop**: a drawer and the bottom sheet fade in rather
+  than slide, a toast fades in, and the jobs ring, the indeterminate job bar and refine's live
+  dot stand still under `prefers-reduced-motion`.
+
+- **sprite-workbench alone draws its warn colours**: its copy of the tokens had no
+  `--accent-warn`, `--accent-warn-bg`, `--accent-danger-bg` or `--accent-info-bg`, so compose's
+  "behind" order chip and a warn toast drew nothing on the standalone page.
+
 - **A swatch's colour picker opens under its colour**: the board's bar was centred by a
   transform, which placed the picker from the bar instead of the window, so it opened far off,
   cut by the screen's edge, and a press on its hidden part closed it.

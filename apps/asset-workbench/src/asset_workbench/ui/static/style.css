@@ -1330,7 +1330,9 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   .job-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jspin, .seg.run, .phase.live .pdot, .writing-tag, .caret, .skel, .stepbar .stripe { animation: none; }
+  .jspin, .seg.run, .phase.live .pdot, .writing-tag, .caret, .skel, .stepbar .stripe,
+  .jobs-ring.spin, .jstrip-fill.indeterminate, .rf-chip.live .rf-dot { animation: none; }
+  .toast { animation-name: rail-fade-in; }
 }
 
 /* The activity rail: a timeline of the project's recent events. It is closed until
@@ -2841,6 +2843,9 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-drawer.bottom { top: auto; left: 0; width: auto; height: min(68%, 760px); border-left: 0; border-top: 1px solid var(--border-strong);
   border-radius: var(--radius-md) var(--radius-md) 0 0; }
 .drawer-scrim + .cat-drawer.bottom { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .drawer-scrim + .cat-drawer, .drawer-scrim + .cat-drawer.bottom { animation-name: rail-fade-in; }
+}
 .cat-drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; }
 .cat-drawer-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border-subtle); }
 .cat-compass-row { display: flex; gap: 22px; align-items: flex-start; }
@@ -3580,7 +3585,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   font-size: 11px; color: var(--text-tertiary); }
 .bd-page-small { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box;
   font-size: 32px; font-weight: 600; color: var(--text-primary); text-align: center; }
-/* The page's editor (page editor canvas 2026-10-27, A): a wide drawer over the board's right. The
+/* The page's editor (page editor canvas 2026-10-27, A): a sheet rising from the board's foot. The
    title is the head, the facts under it, the views beside close; a row of marks; the text in a
    darker well under it, a layer of toned-down marks behind a textarea that draws only the caret. */
 .bd-page-drawer .cat-drawer-head { padding: 14px 14px 12px 20px; border-bottom: 0; }
@@ -3589,17 +3594,17 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-page-icon { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center;
   border-radius: var(--radius-sm); background: var(--bg-panel-raised); color: var(--text-secondary); }
 .bd-page-name { width: 100%; font: 600 16px/1.4 var(--font-ui); color: var(--text-primary); background: transparent; border: 0;
-  border-radius: var(--radius-row); padding: 0 4px; margin-left: -4px; outline: none; }
+  border-radius: 4px; padding: 0 4px; margin-left: -4px; outline: none; }
 .bd-page-name:hover { background: var(--bg-panel); }
 .bd-page-name:focus-visible { background: var(--bg-panel); box-shadow: inset 0 -2px 0 var(--accent-info); }
 .bd-page-name::placeholder { color: var(--text-tertiary); }
 .bd-page-drawer .drawer-title .hint { font-size: 11px; }
 .fseg.bd-page-views { flex: none; gap: 2px; border: 0; background: var(--bg-panel-raised); border-radius: var(--radius-sm); }
-.fseg.bd-page-views button { width: 30px; height: 26px; padding: 0; justify-content: center; border-radius: var(--radius-row); }
+.fseg.bd-page-views button { width: 30px; height: 26px; padding: 0; justify-content: center; border-radius: 4px; }
 .fseg.bd-page-views button:hover:not(.on) { color: var(--text-primary); }
 .bd-page-tools { display: flex; align-items: center; gap: 2px; padding: 4px 12px; flex: none;
   border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
-.bd-page-tools .icon-btn { width: 28px; height: 28px; padding: 0; align-items: center; justify-content: center; border-radius: var(--radius-row); }
+.bd-page-tools .icon-btn { width: 28px; height: 28px; padding: 0; align-items: center; justify-content: center; border-radius: 4px; }
 .bd-page-sep { width: 1px; height: 16px; margin: 0 6px; background: var(--border-strong); }
 .bd-page-tool > .btn { height: 28px; padding: 0 8px; gap: 6px; border: 0; background: none; color: var(--text-secondary); font-size: 12.5px; }
 .bd-page-tool > .btn:hover:not(:disabled), .bd-page-tool > .btn.open { color: var(--text-primary); background: var(--bg-panel-hover); }
