@@ -36,6 +36,8 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 
+from PIL import Image
+
 from background_remover import (
     METHODS,
     Cutout,
@@ -52,15 +54,14 @@ from background_remover.mask import (
     DEFAULT_TOLERANCE,
 )
 from frame_picker.images import find_images
-from PIL import Image
 
 from . import anchors as anchor_marks
 from . import layers as layer_kinds
 from . import work as kept_work
 from .layers import Layer, Slot
 from .outputs import drop_stale, images_in
-from .positions import at
 from .pack import _whole
+from .positions import at
 from .refusals import Exists, Invalid
 from .resize import resize_set, resize_settings
 from .size import Measure, anchor_line, measure, normalise_set, normalise_settings, plan, survey

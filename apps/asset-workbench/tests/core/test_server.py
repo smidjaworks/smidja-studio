@@ -1,4 +1,3 @@
-from conftest import SRC
 import json
 import urllib.error
 import urllib.parse
@@ -6,7 +5,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-from conftest import get_bytes, get_json, open_url, post_json, put_json, raw_status, render
+from conftest import SRC, get_bytes, get_json, open_url, post_json, put_json, raw_status, render
 
 
 def test_settings_are_served_redacted(workbench):
@@ -299,7 +298,6 @@ def test_the_thumbnail_width_is_clamped_rather_than_trusted(workbench):
 def test_every_module_the_page_imports_is_served(workbench):
     import posixpath
     import re
-    from pathlib import Path
 
     static = SRC / "ui" / "static"
     pending, seen = ["app.js"], set()

@@ -10,12 +10,12 @@ import urllib.request
 from pathlib import Path
 
 import yaml
+from conftest import get_json, post_json, put_json, render
 from PIL import Image
 
 from asset_workbench.board import CONTAINERS, KINDS, Boards, clean
 from asset_workbench.services import prune
 from asset_workbench.web.routes.static import STATIC
-from conftest import get_json, post_json, put_json, render
 
 APP = Path(__file__).resolve().parents[2]
 API_BOARD = APP.parents[1] / "schemas" / "workbench-api" / "schema" / "components" / "schemas" / "board.yaml"

@@ -17,7 +17,7 @@ import json
 import queue
 import threading
 from collections import deque
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import sqlalchemy as sa
@@ -124,7 +124,7 @@ class AuditLog:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 engine = open_engine(self.path)
                 upgrade(engine)
-                cutoff = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).isoformat()
+                cutoff = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).isoformat()
                 with engine.begin() as connection:
                     connection.execute(entries.delete().where(entries.c.at < cutoff))
                     self._last_id = connection.execute(sa.select(sa.func.max(entries.c.id))).scalar() or 0

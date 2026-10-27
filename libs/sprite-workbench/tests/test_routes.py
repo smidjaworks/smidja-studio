@@ -8,12 +8,11 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
+from conftest import runs_of_frames
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from sprite_workbench import SaveFlow, Workbench, create_app
-
-from conftest import runs_of_frames
 
 RUNS = 3
 PER_RUN = 4

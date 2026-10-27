@@ -3,9 +3,9 @@ along the bottom of the stage."""
 
 from __future__ import annotations
 
+from conftest import post_json, render
 from playwright.sync_api import expect
 
-from conftest import post_json, render
 from e2e.conftest import open_stage
 
 

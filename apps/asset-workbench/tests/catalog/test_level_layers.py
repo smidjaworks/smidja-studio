@@ -7,9 +7,8 @@ import io
 import json
 from pathlib import Path
 
-from PIL import Image
-
 from conftest import FakeComfyClient, get_json, post_json, render
+from PIL import Image
 
 # A workflow that takes a picture and saves what it makes; no sampler, so its own seed stands.
 LAYERED = {

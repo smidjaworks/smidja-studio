@@ -28,6 +28,7 @@ import math
 from dataclasses import dataclass
 
 from PIL import Image
+
 from sprite_packer.pixelsnap import detect_pixel_size, snap
 
 from .refusals import Invalid

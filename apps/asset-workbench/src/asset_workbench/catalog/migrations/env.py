@@ -14,9 +14,9 @@ from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
+from sqlmodel import SQLModel
 
 from asset_workbench.catalog import db  # noqa: F401  (registers every entity on the metadata)
-from sqlmodel import SQLModel
 
 config = context.config
 if config.config_file_name is not None:

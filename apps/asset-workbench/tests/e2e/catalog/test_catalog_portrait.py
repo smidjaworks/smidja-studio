@@ -7,10 +7,10 @@ from __future__ import annotations
 import io
 import re
 
+from conftest import FakeComfyClient, get_json, post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import FakeComfyClient, get_json, post_json
 from e2e.conftest import open_stage, seed_prompts
 
 

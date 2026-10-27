@@ -27,7 +27,6 @@ from ..atomic import write_json
 from ..chain import Workbench
 from ..compose import ComposeStage
 
-
 # Nothing a label can contain that a filename cannot, cross-platform.
 _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 

@@ -9,7 +9,9 @@ target-version = "py311"
 extend-exclude = [".claude/worktrees", "**/out", "docs/demos", "site"]
 
 [lint]
-select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "PIE", "RUF"]
+select = ["E", "W", "F", "I", "UP", "B", "BLE", "SIM", "C4", "PIE", "RUF"]
+# Codes the code already names in noqa comments but this config does not check.
+external = ["N802", "ANN001"]
 ignore = [
     "E501",   # the formatter owns length; long strings and URLs stay as they are
     "B008",   # FastAPI's Depends() and Query() live in defaults

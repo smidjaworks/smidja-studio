@@ -29,6 +29,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PIL import Image
+
 from sprite_packer import godot_level_scene, godot_sprite_frames, godot_tileset
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import FileSet, GameFolder, Held, slug, unique

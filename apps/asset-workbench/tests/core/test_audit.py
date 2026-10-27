@@ -6,17 +6,17 @@ import json
 import threading
 import time
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import sqlalchemy as sa
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from workbench_audit import AuditEntry
+from conftest import get_json, post_json, render
 
 from asset_workbench.audit import AuditLog
 from asset_workbench.audit.schema import entries, metadata
 from asset_workbench.services.catalog_database import CatalogDatabase
-from conftest import get_json, post_json, render
+from workbench_audit import AuditEntry
 
 
 def trail(workbench, **params) -> list[dict]:
@@ -47,9 +47,8 @@ def test_a_change_is_one_entry_and_a_read_none(workbench):
 def test_every_post_that_only_previews_is_a_post_route():
     # Read off the routers as create_app mounts them, not /openapi.json: a fresh app builds the
     # whole schema on that request, which under load took long enough for the connection to drop.
-    from sprite_workbench import STAGE_ROUTERS
-
     from asset_workbench.web.app import NOT_CHANGES, ROUTERS
+    from sprite_workbench import STAGE_ROUTERS
 
     def posts(routers, prefix=""):
         return {prefix + r.path for router in routers for r in router.routes if "POST" in getattr(r, "methods", ())}
@@ -186,7 +185,7 @@ def test_writes_are_batched_kept_in_order_and_tailed_from_memory(tmp_path):
 def test_entries_older_than_a_month_are_dropped_when_the_file_opens(tmp_path):
     path = tmp_path / "audit.sqlite3"
     log = AuditLog(path)
-    old = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
+    old = (datetime.now(UTC) - timedelta(days=40)).isoformat()
     log.record(AuditEntry(source="job", action="old", at=old))
     log.record(AuditEntry(source="job", action="new"))
     log.close()
@@ -200,7 +199,7 @@ def test_entries_older_than_a_month_are_dropped_when_the_file_opens(tmp_path):
 def test_token_counts_add_up_and_outlive_the_entries(tmp_path):
     path = tmp_path / "audit.sqlite3"
     log = AuditLog(path)
-    old = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
+    old = (datetime.now(UTC) - timedelta(days=40)).isoformat()
     for at, n in ((old, 5), (None, 7), (None, 11)):
         log.record(AuditEntry(source="llm", action="Client.complete", project="p", **({"at": at} if at else {}),
                               detail={"model": "qwen", "tokens_in": n, "tokens_out": 2 * n}))

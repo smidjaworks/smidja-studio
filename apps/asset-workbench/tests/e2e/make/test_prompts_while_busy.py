@@ -7,9 +7,9 @@ from __future__ import annotations
 import re
 import threading
 
+from conftest import StreamingCompleter, post_json, put_json
 from playwright.sync_api import expect
 
-from conftest import StreamingCompleter, post_json, put_json
 from e2e.conftest import hold_comfy, open_stage, rendered, seed_prompts
 
 

@@ -28,8 +28,8 @@ from pathlib import Path
 from sprite_workbench.web.errors import Invalid
 from workbench_audit import audited
 
-from ..prompts_stage import clean_refine
 from ..projectdir import project_file
+from ..prompts_stage import clean_refine
 
 BUSY = ("render", "describe", "improve")
 MAX_AUTO = 5

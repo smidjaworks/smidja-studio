@@ -68,7 +68,7 @@ def layer(pixels: dict[tuple[int, int], tuple[int, int, int, int]], size: int = 
 
 def mask_of(opaque: set[tuple[int, int]], size: int = SIZE) -> str:
     """A mask data URL: alpha 255 at the given pixels, 0 everywhere else."""
-    return layer({xy: (255, 255, 255, 255) for xy in opaque}, size)
+    return layer(dict.fromkeys(opaque, (255, 255, 255, 255)), size)
 
 
 def pixel(path: Path, x: int, y: int) -> tuple[int, int, int, int]:
@@ -371,7 +371,7 @@ def test_a_save_records_the_method_its_key_used(stage):
 def test_a_save_with_a_size_writes_the_whole_set_at_it_and_says_how(stage):
     keyed = {"key": {"everywhere": True}}
     size = {"width": 12, "height": 12, "resample": "nearest", "anchor": "feet"}
-    summary = stage.save({index: keyed for index in range(FRAMES)}, size=size)
+    summary = stage.save(dict.fromkeys(range(FRAMES), keyed), size=size)
 
     resize = summary["resize"]
     assert resize["size"] == "12x12" and resize["to"] == [12, 12]

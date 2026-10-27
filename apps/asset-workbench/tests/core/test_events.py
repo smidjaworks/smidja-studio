@@ -3,13 +3,12 @@ from pathlib import Path
 
 import pytest
 import yaml
-
-from workbench_events import Prompts, Rendered, json_schema, kinds
+from conftest import get_json, post_json, render
 
 from asset_workbench import settings
 from asset_workbench.catalog.repository import ActivityRepository
 from asset_workbench.events import EventLog
-from conftest import get_json, post_json, render
+from workbench_events import Prompts, Rendered, json_schema, kinds
 
 APP = Path(__file__).resolve().parents[2]
 RAIL = APP / "src" / "asset_workbench" / "ui" / "static" / "panels" / "activity.js"

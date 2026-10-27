@@ -4,7 +4,12 @@ import pytest
 from conftest import write_clip, write_track
 from PIL import Image, UnidentifiedImageError
 
-from asset_workbench.thumbs import flatten_over_white, jpeg_thumbnail, thumbnail_of_file, thumbnail_type
+from asset_workbench.thumbs import (
+    flatten_over_white,
+    jpeg_thumbnail,
+    thumbnail_of_file,
+    thumbnail_type,
+)
 
 
 def test_transparency_is_flattened_over_white():

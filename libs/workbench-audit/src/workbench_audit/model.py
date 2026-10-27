@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 LEVELS = ("info", "warn", "error")
 # Where an entry comes from: a request the page made, a call out to ComfyUI or the
@@ -12,7 +12,7 @@ SOURCES = ("request", "comfy", "llm", "job", "server")
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    return datetime.now(UTC).isoformat(timespec="milliseconds")
 
 
 @dataclass(frozen=True)

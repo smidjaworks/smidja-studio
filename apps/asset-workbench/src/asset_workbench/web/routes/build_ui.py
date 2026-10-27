@@ -15,9 +15,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import sprite_workbench
 from fastapi import APIRouter
 from fastapi.responses import Response
+
+import sprite_workbench
 from sprite_workbench.web.errors import answer
 
 from ..scopecss import scope

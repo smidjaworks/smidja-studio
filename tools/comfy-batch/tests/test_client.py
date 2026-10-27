@@ -1,8 +1,8 @@
 import pytest
 from conftest import PNG_1x1
+from test_workflow import txt2img
 
 from comfy_batch.client import ComfyClient, ComfyError, collect_outputs
-from test_workflow import txt2img
 
 
 def test_queue_returns_a_prompt_id(comfy_server):
@@ -81,7 +81,8 @@ def test_a_refused_upload_is_a_comfy_error(monkeypatch):
 def test_a_job_that_finished_before_the_socket_opened_is_not_waited_for(monkeypatch):
     # The websocket opens after the prompt is queued; a cached job can be done by
     # then, and no "executing: null" message would ever arrive for it.
-    import sys, types
+    import sys
+    import types
 
     from comfy_batch.client import ComfyClient
 
@@ -103,7 +104,8 @@ def test_a_job_that_finished_before_the_socket_opened_is_not_waited_for(monkeypa
 
 def test_the_socket_reports_steps_and_nodes_for_this_job_only(monkeypatch):
     import json as _json
-    import sys, types
+    import sys
+    import types
 
     from comfy_batch.client import ComfyClient
 

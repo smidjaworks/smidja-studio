@@ -13,9 +13,10 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
+from PIL import Image
+
 from background_remover import border_flatness
 from background_remover.color import BUSY_SHARE
-from PIL import Image
 
 # The copy the border is read from: plenty to tell a flat border from a busy one.
 WORK_SIDE = 256

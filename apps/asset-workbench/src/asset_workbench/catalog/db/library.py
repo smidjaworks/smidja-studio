@@ -6,7 +6,7 @@ and restoring a catalog must not take the images away. They share the file, and 
 
 from __future__ import annotations
 
-from sqlalchemy import JSON, Boolean, Column, ForeignKey, Index, Integer, Text, VARCHAR
+from sqlalchemy import JSON, VARCHAR, Boolean, Column, ForeignKey, Index, Integer, Text
 from sqlmodel import Field, SQLModel
 
 

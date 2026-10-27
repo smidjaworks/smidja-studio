@@ -10,7 +10,6 @@ from sprite_workbench import SaveFlow, Workbench
 from workbench_events import Event
 
 
-
 class Sink:
     """What a host's log looks like to the flow: something that records."""
 

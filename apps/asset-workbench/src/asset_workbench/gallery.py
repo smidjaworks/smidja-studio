@@ -15,7 +15,6 @@ from comfy_batch import media_of
 from . import clock
 from .marks import marks_of
 
-
 # What a kept render is in the library, by what it is: a picture is a still.
 KIND_OF_MEDIA = {"image": "still", "video": "clip", "audio": "track"}
 

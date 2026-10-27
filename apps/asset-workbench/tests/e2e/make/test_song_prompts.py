@@ -8,9 +8,9 @@ import json
 import re
 import shutil
 
+from conftest import SAMPLES, Answers, get_json, post_json
 from playwright.sync_api import expect
 
-from conftest import SAMPLES, Answers, get_json, post_json
 from e2e.conftest import open_stage
 
 MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3_text_to_song.json"

@@ -18,10 +18,11 @@ import json
 import re
 import shutil
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from PIL import Image
+
 from sprite_workbench import operations
 from sprite_workbench.web.errors import Exists, Invalid
 from workbench_core.jsonstore import write_atomic
@@ -487,7 +488,7 @@ def _write_set_locked(
                 "fit them (centre, scale or crop)"
             )
         # Milliseconds, so two sets built in the same second still sort.
-        now = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+        now = datetime.now(UTC).isoformat(timespec="milliseconds")
         manifest = {
             "name": name,
             "created": previous["created"] if previous else now,

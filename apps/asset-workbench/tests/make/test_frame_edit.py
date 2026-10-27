@@ -3,6 +3,7 @@ workflow takes is the frame, the instruction is the prompt, each frame is render
 seeds, and what comes back is held under no prompt, as edited from the set."""
 
 from conftest import capture_comfy, get_json, post_json, render
+
 from make.test_render_queue import _ended
 from make.test_source_images import _img2img
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi.responses import FileResponse, Response
 from PIL import UnidentifiedImageError
+
 from sprite_workbench.web.errors import Invalid
 
 from ..services.thumbs_cache import ThumbCache

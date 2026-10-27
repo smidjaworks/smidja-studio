@@ -4,11 +4,23 @@ the gallery's "by look" groups (/gallery/looks), both from the describe pipeline
 import json
 
 import pytest
-from conftest import Answers, FakeCompleter, MediaComfyClient, capture_comfy, get_json, post_json, render
+from conftest import (
+    Answers,
+    FakeCompleter,
+    MediaComfyClient,
+    capture_comfy,
+    get_json,
+    post_json,
+    render,
+)
 
 from asset_workbench.services import looks as looks_store
 from asset_workbench.services.likeness_service import (
-    UNPLACED, add_to_looks, build_add_messages, build_group_messages, group_looks,
+    UNPLACED,
+    add_to_looks,
+    build_add_messages,
+    build_group_messages,
+    group_looks,
 )
 
 PICTURE = [{"label": "hair", "text": "orange, with an ornament"}, {"label": "outfit", "text": "red dress"}]

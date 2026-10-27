@@ -8,11 +8,11 @@ import json
 import urllib.request
 import zipfile
 
+from conftest import get_json, post_json, put_json
 from PIL import Image
 
 from asset_workbench.board import clean
 from asset_workbench.exports.board import board_files, read_board_zip, to_markdown
-from conftest import get_json, post_json, put_json
 
 
 def _png(colour=(200, 80, 40)):

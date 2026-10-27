@@ -7,8 +7,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from fastapi import Depends, Request
-from sprite_workbench.web.errors import Conflict
 from sqlmodel import Session
+
+from sprite_workbench.web.errors import Conflict
 
 from ..audit import AuditLog
 from ..catalog.repository import CatalogRepository, PromptRepository
@@ -44,7 +45,7 @@ def get_home(request: Request) -> Path:
     return request.app.state.home
 
 
-def get_refine_steps(request: Request) -> "RefineSteps":
+def get_refine_steps(request: Request) -> RefineSteps:
     return request.app.state.refine_steps
 
 

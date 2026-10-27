@@ -30,7 +30,8 @@ import copy
 import threading
 import uuid
 from collections.abc import Callable
-from contextlib import AbstractContextManager as ContextManager, nullcontext
+from contextlib import AbstractContextManager as ContextManager
+from contextlib import nullcontext
 from pathlib import Path
 
 from comfy_batch import Unreachable

@@ -9,10 +9,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
+from test_compose import Sets, anchored, sheet_of
 
 from sprite_workbench import Workbench, create_app
-
-from test_compose import Sets, anchored, sheet_of
 
 
 @pytest.fixture()

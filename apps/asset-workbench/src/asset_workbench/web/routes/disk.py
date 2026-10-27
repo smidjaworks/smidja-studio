@@ -12,6 +12,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
+
 from workbench_events import Pruned
 
 from ...events import EventLog

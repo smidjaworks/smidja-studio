@@ -10,6 +10,7 @@ from pathlib import Path
 
 from fastapi import APIRouter
 from fastapi.responses import Response
+
 from sprite_workbench.web.errors import answer
 
 from ..wire import CONTENT_TYPES

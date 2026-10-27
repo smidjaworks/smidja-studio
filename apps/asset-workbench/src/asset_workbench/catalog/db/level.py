@@ -9,7 +9,7 @@ read and written whole, by the levels place, and nothing queries inside it.
 
 from __future__ import annotations
 
-from sqlalchemy import Column, ForeignKey, Integer, Text, VARCHAR
+from sqlalchemy import VARCHAR, Column, ForeignKey, Integer, Text
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id, now

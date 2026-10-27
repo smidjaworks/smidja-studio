@@ -7,10 +7,11 @@ columns the database searches by, the rest as it was given (``extra``), and its 
 
 from __future__ import annotations
 
-from sprite_workbench.web.errors import Invalid
 from sqlalchemy import and_, delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
+
+from sprite_workbench.web.errors import Invalid
 
 from ...marks import clean_tags
 from .. import library_query
@@ -102,9 +103,9 @@ class LibraryRepository:
         for tag in q.not_tags:
             conds.append(not_(has_tag(T.tag == tag)))
         if q.projects:
-            conds.append(or_(*(PROJECT == p for p in q.projects)))
+            conds.append(or_(*(p == PROJECT for p in q.projects)))
         for project in q.not_projects:
-            conds.append(PROJECT != project)
+            conds.append(project != PROJECT)
         for label in q.labels:
             conds.append(func.lower(E.label).contains(label, autoescape=True))
         if q.kinds:

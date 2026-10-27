@@ -12,11 +12,19 @@ import base64
 import binascii
 from pathlib import Path
 
-from comfy_batch import load_workflow, media_of
 from fastapi import APIRouter, Depends
+
+from comfy_batch import load_workflow, media_of
 from sprite_workbench.web.errors import Invalid, Missing, error_of
 
-from ...catalog.models import LevelBody, LevelMendBody, LevelPictureBody, LevelSplitBody, LevelWriteBody, NewLevelBody
+from ...catalog.models import (
+    LevelBody,
+    LevelMendBody,
+    LevelPictureBody,
+    LevelSplitBody,
+    LevelWriteBody,
+    NewLevelBody,
+)
 from ...catalog.repository import CatalogRepository
 from ...exports import level as level_export
 from ...services import level_budget, level_layers, levels
@@ -29,9 +37,16 @@ from ...services.progress import ProgressBoard
 from ...services.registry import Registry
 from ...services.settings_service import SettingsService
 from ..deps import (
+    get_catalog,
+    get_catalog_db,
+    get_catalog_writer,
+    get_comfy,
+    get_gallery,
     get_home,
-    get_catalog, get_catalog_db, get_catalog_writer, get_comfy, get_gallery, get_progress_board, get_registry,
-    get_settings, progress_id,
+    get_progress_board,
+    get_registry,
+    get_settings,
+    progress_id,
 )
 from .describe import MAX_UPLOAD_BYTES
 

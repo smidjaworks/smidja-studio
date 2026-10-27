@@ -17,8 +17,7 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-
-from .refine_service import MAX_LINES, MAX_LINE_TEXT, _object
+from .refine_service import MAX_LINE_TEXT, MAX_LINES, _object
 
 MIN_FRAMES = 3
 MAX_FRAMES = 32

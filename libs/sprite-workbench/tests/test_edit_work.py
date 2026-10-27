@@ -6,12 +6,11 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
+from test_edit import FRAMES, SIZE, data_url, drawn
 
 from sprite_workbench import work
 from sprite_workbench.edit import EditStage
 from sprite_workbench.outputs import images_in
-
-from test_edit import FRAMES, SIZE, data_url, drawn
 
 
 @pytest.fixture()

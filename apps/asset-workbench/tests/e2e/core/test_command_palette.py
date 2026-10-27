@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 
 import pytest
+from conftest import post_json, problems_beyond_no_project
 from playwright.sync_api import expect
 
-from conftest import post_json, problems_beyond_no_project
 from e2e.conftest import choose_pipeline, open_stage, step
 
 

@@ -13,7 +13,7 @@ import json
 import random
 import time
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .client import ComfyClient, Interrupted, Unreachable, collect_outputs
@@ -238,7 +238,7 @@ def run_batch(
             # whether the whole run or only this prompt goes on.
             aborted += 1
             emit({"event": "aborted", "seed": seed, **where})
-        except Exception as exc:  # noqa: BLE001 -- recorded when the caller opted in
+        except Exception as exc:  # recorded when the caller opted in
             # A ComfyUI that stopped answering fails every prompt after this one too.
             if not continue_on_error or not images or isinstance(exc, Unreachable):
                 raise
@@ -322,4 +322,4 @@ def _manifest(*, graph_map: NodeMap, images: list[dict], settings: dict, source:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")

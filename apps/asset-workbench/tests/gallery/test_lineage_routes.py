@@ -7,7 +7,6 @@ import json
 import urllib.error
 
 import pytest
-
 from conftest import WORKFLOW, MediaComfyClient, get_bytes, get_json, post_json
 
 

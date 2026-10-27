@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import re
 
+from conftest import post_json
 from playwright.sync_api import expect
 
-from conftest import post_json
 from e2e.conftest import open_stage, rendered
 
 

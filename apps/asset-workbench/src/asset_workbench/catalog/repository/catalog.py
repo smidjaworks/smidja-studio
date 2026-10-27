@@ -11,16 +11,35 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 
-from sprite_workbench.web.errors import Exists, Invalid, Missing
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, SQLModel, col, select
 
+from sprite_workbench.web.errors import Exists, Invalid, Missing
+
 from ...marks import clean_tags
 from .. import tag_rules, vocab
 from ..db import (
-    AnimType, Animation, Area, Asset, AssetType, Background, Character, CharacterRef, CharacterReq,
-    LayerPreset, LayerPresetLayer, Level, Scene, SceneCue, SceneLayer, StatusLog, Tag, TagRule, Template, TemplateAnim,
+    Animation,
+    AnimType,
+    Area,
+    Asset,
+    AssetType,
+    Background,
+    Character,
+    CharacterRef,
+    CharacterReq,
+    LayerPreset,
+    LayerPresetLayer,
+    Level,
+    Scene,
+    SceneCue,
+    SceneLayer,
+    StatusLog,
+    Tag,
+    TagRule,
+    Template,
+    TemplateAnim,
 )
 from ..db.base import now
 from .mapper import link_fields, link_of, row

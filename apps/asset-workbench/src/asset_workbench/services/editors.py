@@ -40,8 +40,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid
 import yaml
+
+from sprite_workbench.web.errors import Invalid
 from workbench_core import JsonFile
 
 # Copies kept in the home before the oldest are deleted.

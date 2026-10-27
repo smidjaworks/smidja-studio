@@ -16,11 +16,12 @@ import base64
 import binascii
 from pathlib import Path
 
-from comfy_batch import media_of
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import FileResponse, Response
 from PIL import Image
 from pydantic import BaseModel, Field
+
+from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import slug, zip_files
 

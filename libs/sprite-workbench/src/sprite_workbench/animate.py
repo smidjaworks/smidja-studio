@@ -21,6 +21,7 @@ from io import BytesIO
 from pathlib import Path
 
 from PIL import Image
+
 from animation_builder import (
     find_images,
     frame_durations,

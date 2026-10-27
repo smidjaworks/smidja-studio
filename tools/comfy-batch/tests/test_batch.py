@@ -1,8 +1,9 @@
 import json
 
+from test_workflow import img2img, txt2img
+
 from comfy_batch.batch import run_batch
 from comfy_batch.workflow import auto_map
-from test_workflow import img2img, txt2img
 
 
 class FakeComfyClient:

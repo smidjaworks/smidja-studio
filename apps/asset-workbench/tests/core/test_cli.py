@@ -1,9 +1,9 @@
 import os
 import re
 import socket
-import urllib.request
 import subprocess
 import sys
+import urllib.request
 
 import pytest
 

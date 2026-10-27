@@ -6,10 +6,9 @@ import json
 from pathlib import Path
 
 import pytest
+from conftest import scene
 
 from sprite_workbench.animate import AnimateStage, animation_args
-
-from conftest import scene
 
 
 @pytest.fixture()

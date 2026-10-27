@@ -18,15 +18,23 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from comfy_batch import Unreachable, auto_map, find_source_images, load_workflow, media_of, param_fields, run_batch
+from comfy_batch import (
+    Unreachable,
+    auto_map,
+    find_source_images,
+    load_workflow,
+    media_of,
+    param_fields,
+    run_batch,
+)
 from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
 
 from . import lineage
 from .marks import apply_marks, marks_of
 from .projectdir import project_file
-from .tabs import MAIN
 from .services.references import resolve_reference
+from .tabs import MAIN
 
 # The index keeps the newest this many images; older run folders stay on disk.
 MAX_IMAGES = 500
@@ -71,7 +79,7 @@ def _batch_params(
         "negative": None,
         "width": size[0] if size else None,
         "height": size[1] if size else None,
-        **{key: None for key in _SHOWN_WIDGETS.values()},
+        **dict.fromkeys(_SHOWN_WIDGETS.values()),
     }
     try:
         fields = param_fields(graph, auto_map(graph, node_map_overrides))
@@ -548,7 +556,7 @@ class GenerateStage:
                     continue_on_error=True,
                     should_stop=should_stop,
                 )
-            except Exception as exc:  # noqa: BLE001 -- run_batch re-raises a first failure
+            except Exception as exc:  # run_batch re-raises a first failure
                 error = str(exc)
                 emit({"event": "failed", "error": error}, at)
                 # ComfyUI stopped answering: the items after this one would only fail the same way.

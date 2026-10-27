@@ -4,16 +4,15 @@ pictures, groups and relations between things, kept as the board changes."""
 from __future__ import annotations
 
 import base64
-import json
 import io
+import json
 import os
 import re
 from pathlib import Path
 
+from conftest import Answers, get_json, post_json, put_json
 from PIL import Image
 from playwright.sync_api import expect
-
-from conftest import Answers, get_json, post_json, put_json
 
 SHOTS = os.environ.get("BOARD_SHOTS")
 

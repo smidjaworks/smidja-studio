@@ -1,13 +1,12 @@
 """Describing a picture: the page sends one, the server runs it through a Generate
 Text workflow in ComfyUI and hands back the characteristics."""
 
-from conftest import SRC
 import base64
 import json
 import urllib.error
 
 import pytest
-from conftest import PNG_1x1, FakeComfyClient, capture_comfy, get_bytes, get_json, post_json
+from conftest import SRC, FakeComfyClient, PNG_1x1, capture_comfy, get_bytes, get_json, post_json
 
 
 def _upload(name="fox.png"):

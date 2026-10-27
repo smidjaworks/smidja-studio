@@ -12,6 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
+
 from sprite_workbench.web.errors import Invalid
 
 from .palette_use import SLOT, resolved_palette

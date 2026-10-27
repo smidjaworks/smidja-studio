@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import re
 
+from conftest import get_json, post_json, put_json
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json, put_json
 from e2e.conftest import choose_pipeline, eventually, hold_comfy, open_stage, rendered, step
 
 

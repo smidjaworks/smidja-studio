@@ -6,9 +6,9 @@ from __future__ import annotations
 import re
 
 import pytest
+from conftest import FakeComfyClient, get_json, post_json, problems_beyond_no_project
 from playwright.sync_api import expect
 
-from conftest import FakeComfyClient, get_json, post_json, problems_beyond_no_project
 from e2e.conftest import open_stage, seed_prompts
 
 

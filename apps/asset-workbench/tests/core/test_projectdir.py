@@ -2,7 +2,14 @@ from __future__ import annotations
 
 import json
 
-from asset_workbench.projectdir import DIRNAME, STATE, adopt_legacy, project_file, readable, state_file
+from asset_workbench.projectdir import (
+    DIRNAME,
+    STATE,
+    adopt_legacy,
+    project_file,
+    readable,
+    state_file,
+)
 from asset_workbench.studio import Studio
 
 

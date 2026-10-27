@@ -410,7 +410,7 @@ _WORDS = {"image": ("image", "images"), "video": ("video", "videos"), "audio": (
 
 def _made(files: list[dict]) -> str:
     """"4 images", or "2 videos, 1 audio track" when a batch made more than pictures."""
-    counts = {media: 0 for media in _WORDS}
+    counts = dict.fromkeys(_WORDS, 0)
     for entry in files:
         counts[entry.get("media", "image")] = counts.get(entry.get("media", "image"), 0) + 1
     parts = [

@@ -7,7 +7,7 @@ import threading
 import time
 
 import pytest
-from conftest import FakeComfyClient, capture_comfy, get_json, post_json
+from conftest import capture_comfy, get_json, post_json
 
 from asset_workbench.projectdir import state_file
 from asset_workbench.services.progress import ProgressBoard

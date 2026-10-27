@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import urllib.parse
 
-from asset_workbench.web.routes.search import rank
 from conftest import get_json, post_json, render
 from frames.test_framesets_place import two_projects
+
+from asset_workbench.web.routes.search import rank
 
 
 def search(base, q, **params):

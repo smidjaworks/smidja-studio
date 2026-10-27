@@ -6,14 +6,14 @@ from __future__ import annotations
 
 import re
 
+from conftest import get_json, post_json
+from make.test_h3_pipeline import _h3
+from make.test_source_images import _img2img
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json
 from e2e.catalog.test_catalog_page import enemy, open_catalog
 from e2e.conftest import import_set
-from make.test_h3_pipeline import _h3
-from make.test_source_images import _img2img
 
 
 def _scene(workbench, tmp_path):

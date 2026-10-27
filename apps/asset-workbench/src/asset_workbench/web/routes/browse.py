@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Query
+
 from sprite_workbench import VIDEO_SUFFIXES
 from sprite_workbench.web.errors import Invalid
 

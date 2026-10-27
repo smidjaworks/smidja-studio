@@ -3,8 +3,9 @@ whether this ComfyUI has every node it uses."""
 
 import json
 
-from asset_workbench.services.comfy_service import check_graph
 from conftest import WORKFLOW, FakeComfyClient, get_json, post_json
+
+from asset_workbench.services.comfy_service import check_graph
 from make.test_source_images import _img2img
 
 

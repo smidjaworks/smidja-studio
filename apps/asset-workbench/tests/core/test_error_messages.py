@@ -7,9 +7,9 @@ from __future__ import annotations
 from conftest import post_json
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sprite_workbench.web.errors import Refusal
 
 from asset_workbench.web.errors import _missing, install_handlers
+from sprite_workbench.web.errors import Refusal
 
 
 def test_a_routes_own_404_reaches_the_page_in_its_words(workbench):

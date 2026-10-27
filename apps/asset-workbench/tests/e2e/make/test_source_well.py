@@ -7,10 +7,10 @@ import base64
 import io
 import re
 
+from conftest import get_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import get_json
 from e2e.conftest import open_stage
 from e2e.make.test_prompts_follow_pipeline import _choose, _renders
 

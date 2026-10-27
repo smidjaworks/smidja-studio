@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 
 import pytest
+from conftest import Answers, post_json
 
 from asset_workbench.services.board_writer import MAX_NOTES, start_from_sentence
-from conftest import Answers, post_json
 
 
 def _reply(notes, colours=()):

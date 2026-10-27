@@ -7,9 +7,9 @@ from __future__ import annotations
 import json
 import re
 
+from conftest import FakeComfyClient, get_json, post_json
 from playwright.sync_api import expect
 
-from conftest import FakeComfyClient, get_json, post_json
 from e2e.conftest import choose_pipeline, eventually, hold_comfy, open_stage, rendered, seed_prompts
 
 RENDER = re.compile(r"^render \d+ images?$")

@@ -3,9 +3,9 @@ slot with a sheet and a marker, and both kept; things added with a right click w
 
 from __future__ import annotations
 
+from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json
 from e2e.catalog.test_catalog_sheets import built
 
 
@@ -202,10 +202,9 @@ def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(wo
     import io
     import json
 
-    from PIL import Image
-
     from catalog.test_level_layers import LAYERED, LayersComfyClient
     from conftest import render
+    from PIL import Image
 
     class Gradient(LayersComfyClient):
         """Its first layer runs black to white across, so its edges do not meet."""

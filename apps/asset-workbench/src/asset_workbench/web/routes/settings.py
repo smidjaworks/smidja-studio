@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
+
 from sprite_workbench.web.errors import Invalid
 
 from ... import providers

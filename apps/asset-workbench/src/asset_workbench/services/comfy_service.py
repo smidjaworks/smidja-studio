@@ -237,7 +237,9 @@ def read_shape(path: Path, kind: str) -> list[dict]:
 
 def _song_shape(path: Path) -> list[dict]:
     """A music graph's takes, length cap and decode, from where it holds them; none for another."""
-    from .media_knobs import track_knobs  # media_knobs imports comfy_batch; keep it off the import path
+    from .media_knobs import (
+        track_knobs,  # media_knobs imports comfy_batch; keep it off the import path
+    )
 
     try:
         graph = json.loads(Path(path).read_text(encoding="utf-8"))

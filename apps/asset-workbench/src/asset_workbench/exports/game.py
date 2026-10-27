@@ -32,8 +32,9 @@ import tempfile
 from pathlib import Path
 
 from PIL import Image
-from sprite_workbench import anchors
+
 from sprite_packer import whole_sheet
+from sprite_workbench import anchors
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
 from sprite_workbench.web.errors import Invalid
@@ -228,7 +229,7 @@ def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None 
 def _plan_files(target: GameFolder, row: dict) -> None:
     """Each of the row's files as the game's folder has it, and the row's state from its worst: planned
     without packing, so a file that is there is an update or changed, never unchanged."""
-    planned = target.plan(FileSet(files={f: b"" for f in _files_of(row)}), compare=False)
+    planned = target.plan(FileSet(files=dict.fromkeys(_files_of(row), b"")), compare=False)
     row["paths"] = [{"path": r["path"], "state": r["state"], "recorded": r["recorded"]} for r in planned["rows"]]
     worst = max((r["state"] for r in planned["rows"]), key=_WORST.index, default="new")
     row["write"] = worst

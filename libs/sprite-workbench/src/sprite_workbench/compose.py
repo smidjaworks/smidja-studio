@@ -215,7 +215,7 @@ class Sheet:
     def __len__(self) -> int:
         return len(self.paths)
 
-    def window(self, use: list[int] | None) -> "Sheet":
+    def window(self, use: list[int] | None) -> Sheet:
         """The frames ``use`` = [first, last] keeps, as a sheet of their own; this one when None."""
         if not use:
             return self

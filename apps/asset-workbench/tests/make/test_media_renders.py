@@ -5,8 +5,17 @@ from __future__ import annotations
 
 import io
 
-from conftest import FakeComfyClient, MediaComfyClient, TrackComfyClient, get_bytes, get_json, post_json, render
+from conftest import (
+    FakeComfyClient,
+    MediaComfyClient,
+    TrackComfyClient,
+    get_bytes,
+    get_json,
+    post_json,
+    render,
+)
 from PIL import Image
+
 from make.test_source_images import _img2img
 
 

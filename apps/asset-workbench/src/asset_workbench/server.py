@@ -17,10 +17,13 @@ from pathlib import Path
 from workbench_core import LocalServer, serve
 
 from . import lineage, projects, settings
-from .audit import FILENAME as AUDIT_FILENAME, AuditLog
-from .keystore import KeyringStore, KeyStore
+from .audit import FILENAME as AUDIT_FILENAME
+from .audit import AuditLog
 from .catalog.repository import CatalogRepository
-from .services.catalog_database import FILENAME as CATALOG_FILENAME, GameDatabase, shared as shared_catalog
+from .keystore import KeyringStore, KeyStore
+from .services.catalog_database import FILENAME as CATALOG_FILENAME
+from .services.catalog_database import GameDatabase
+from .services.catalog_database import shared as shared_catalog
 from .services.comfy_service import ComfyService
 from .services.editors import EditorService
 from .services.gallery_service import GalleryService

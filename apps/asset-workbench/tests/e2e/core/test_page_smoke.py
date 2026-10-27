@@ -8,14 +8,13 @@ Skipped when no browser is installed (see conftest.py).
 
 from __future__ import annotations
 
-from conftest import SRC
 import re
 
 import pytest
+from conftest import SRC, get_json, post_json
+from frames.test_build import make_video
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json
-from frames.test_build import make_video
 from e2e.conftest import (
     PICK_THUMBS,
     Proposes,
@@ -32,7 +31,6 @@ from e2e.conftest import (
     seed_prompts,
     settle,
 )
-
 
 # ---- the build pages mount in the shell ------------------------------------
 
@@ -510,8 +508,9 @@ def test_the_strip_reports_percent_time_left_and_a_slow_count_only_for_counted_j
 
 
 def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, page):
-    from comfy_batch.client import ComfyError
     from conftest import FakeComfyClient
+
+    from comfy_batch.client import ComfyError
 
     class Wordy(FakeComfyClient):
         def await_prompt(self, prompt_id, on_progress=None, on_node=None):
@@ -1234,8 +1233,9 @@ def test_the_picture_a_batch_was_made_from_comes_back_after_a_reload_is_asked_ag
 
 
 def test_describing_a_picture_shows_in_the_activity_bar_as_what_was_read(workbench, page):
-    from conftest import PNG_1x1
     import base64
+
+    from conftest import PNG_1x1
 
     post_json(workbench.base, "/prompts/describe", {
         "upload": {"name": "fox.png", "data": base64.b64encode(PNG_1x1).decode()}, "question": "what is it?"})
@@ -1666,7 +1666,6 @@ def test_refining_a_row_below_a_culled_one_stays_on_that_row(workbench, page):
 
 
 def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it(workbench, page, tmp_path):
-    from pathlib import Path
 
     # A second describe pipeline in the project, which lists first and so is the default.
     starter = SRC / "starters/describe-qwen3vl.json"

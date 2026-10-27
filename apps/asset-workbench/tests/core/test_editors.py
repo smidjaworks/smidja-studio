@@ -234,7 +234,7 @@ def test_detecting_one_editor_leaves_what_was_found_for_the_others_alone(tmp_pat
 def test_detecting_one_editor_that_is_no_longer_installed_says_so(tmp_path):
     ase = _exe(tmp_path / "Aseprite.exe")
     service, _ = _service(tmp_path, {"aseprite": ase})
-    service._finder = lambda: {}
+    service._finder = dict
     assert not next(r for r in service.scan_one("aseprite") if r["id"] == "aseprite")["found"]
 
 

@@ -15,8 +15,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import lineage
-from .clock import day_of
 from .catalog.repository import ActivityRepository
+from .clock import day_of
 from .services.catalog_database import FILENAME, CatalogDatabase, shared
 
 

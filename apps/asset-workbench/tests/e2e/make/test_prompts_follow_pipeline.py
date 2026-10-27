@@ -6,11 +6,11 @@ from __future__ import annotations
 
 import re
 
+from conftest import post_json
 from playwright.sync_api import expect
 
-from conftest import post_json
-from e2e.make.test_pipeline_kind import _video_graph, _write
 from e2e.conftest import choose_pipeline, hold_comfy, open_stage, pick_on_filmstrip, seed_prompts
+from e2e.make.test_pipeline_kind import _video_graph, _write
 
 
 def _choose(workbench, tmp_path, name, start_frame=True):
