@@ -248,7 +248,9 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     # drawer from the dock, a double-click, Enter and the bar, with a title field over the first heading.
     page.goto(workbench.base + "/#/board")
     expect(page.get_by_text("What is the game about?")).to_be_visible()
-    page.get_by_role("toolbar", name="add to the board").get_by_role("button", name="page", exact=True).click()
+    page.get_by_role("toolbar", name="add to the board").get_by_role(
+        "button", name="page", exact=True
+    ).click()
     drawer = page.get_by_role("dialog", name="untitled page")
     expect(drawer).to_be_visible()
     text = page.get_by_label("the page, in markdown")
@@ -256,12 +258,18 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     expect(page.locator(".bd-page-empty")).to_contain_text("nothing written yet")
     page.get_by_label("the page's title").fill("Lore")
     expect(text).to_have_value("# Lore\n")
-    text.fill("# Lore\n\nThe fox girl guards the lantern road.\n\n- [ ] name the villages\n- [x] pick the palette\n\nShe fears the [[Lantern blade]].")
+    text.fill(
+        "# Lore\n\nThe fox girl guards the lantern road.\n\n- [ ] name the villages\n- [x] pick the palette\n\nShe fears the [[Lantern blade]]."
+    )
     expect(page.get_by_label("the page's title")).to_have_value("Lore")
     expect(page.locator(".bd-page-preview")).to_contain_text("name the villages")
-    page.get_by_role("group", name="how the page is shown").get_by_role("button", name="preview").click()
+    page.get_by_role("group", name="how the page is shown").get_by_role(
+        "button", name="preview"
+    ).click()
     expect(text).to_have_count(0)
-    page.get_by_role("group", name="how the page is shown").get_by_role("button", name="side by side").click()
+    page.get_by_role("group", name="how the page is shown").get_by_role(
+        "button", name="side by side"
+    ).click()
     page.keyboard.press("Escape")
     expect(drawer).to_have_count(0)
     card = page.locator(".bd-page")
@@ -269,7 +277,10 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     expect(card.locator(".bd-page-excerpt")).to_contain_text("lantern road")
     expect(card.locator(".bd-page-foot")).to_contain_text("1 / 2 to-dos")
     expect(card.locator(".bd-page-foot")).to_contain_text("1 link")
-    _saved(workbench.base, lambda b: any(i.get("page") and i["text"].startswith("# Lore") for i in b["items"]))
+    _saved(
+        workbench.base,
+        lambda b: any(i.get("page") and i["text"].startswith("# Lore") for i in b["items"]),
+    )
 
     card.locator(".bd-page-head").dblclick()
     expect(page.get_by_role("dialog", name="Lore")).to_be_visible()
@@ -282,7 +293,9 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     page.locator(".bd-bar").get_by_role("button", name="open").click()
     expect(page.get_by_role("dialog", name="Lore")).to_be_visible()
     # Delete reaches no board key while the drawer is open.
-    page.get_by_role("group", name="how the page is shown").get_by_role("button", name="side by side").focus()
+    page.get_by_role("group", name="how the page is shown").get_by_role(
+        "button", name="side by side"
+    ).focus()
     page.keyboard.press("Delete")
     expect(card).to_have_count(1)
 
