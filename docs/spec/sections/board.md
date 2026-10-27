@@ -112,6 +112,10 @@ it into characters, prompts and palettes).
   were several, so an old game opens on it unchanged; any other is `boards/<id>.json`. Ids are never
   handed out twice. A board is opened afresh when switched to: its own undo and its own view (the
   first board's pref `board.view`, another's `board.view.<id>`).
+- **Knobs** (settings › behaviour, `lib/knobs.js`, the `board` scope declared at the top of
+  `board.js`): what a double-click on the plane adds (a note, a page or nothing), a new note's
+  and a new page's size, and the pause before the board is written; the zoom buttons' step is
+  the `canvas` scope's.
 - Each board (`board.Board`): `items`
   (`picture`, `note`, `swatch`, `group`; position and size in board units, `group` the id of the
   group holding it) and `edges` (`from`, `to`, `label`, `loose`, `note`; a blank note is left out). The server cleans what it is given

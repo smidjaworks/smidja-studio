@@ -4,7 +4,7 @@
 // index.js knows tools only through it: adding one is a file beside this one
 // and a line in TOOLS (its settings' defaults go in store.js SETTINGS).
 //
-//   id, label, Icon, key, hint   name, rail glyph, shortcut, the hint under the canvas
+//   id, label, Icon, hint        name, rail glyph, the hint under the canvas (its key: stage_keys.js, "tool.<id>")
 //   sep                          a rail separator before it
 //   cursor                       "brush" (a circle) or "pixel" (a square on the pixel); none without
 //   cursorSide(settings)         how many frame pixels across the cursor is

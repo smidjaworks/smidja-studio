@@ -49,6 +49,7 @@ import { CatalogTabs } from "./stages/catalog/row.js";
 import { TABS, useCatalog } from "./stages/catalog/state.js";
 import { defineKeys, useKeymap } from "./lib/keymap.js";
 import { loadKeymap } from "./lib/keymaps.js";
+import { defineKnobs } from "./lib/knobs.js";
 import { useCommands } from "./lib/commands.js";
 import { Loading } from "./ui/empty.js";
 import { MergeDialog, SourcesDialog } from "./shared/games.js";
@@ -100,11 +101,15 @@ defineKeys("shell", {
   palette: { keys: ["ctrl+k"], label: w("open the palette") },
   closeActivity: { keys: ["escape"], label: w("close the activity rail"), fixed: true, hint: false },
 });
+// The shell's knobs (lib/knobs.js, settings › behaviour).
+defineKnobs("shell", {
+  hints: { default: true, label: w("key hints under the views"), hint: w("the strip at the foot of a grid or a canvas"), kind: "switch" },
+});
 // What the palette says for each settings tab (panels/settings.js names them by id).
 const SETTINGS_NAMES = {
   comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), library: w("library folder"),
   programs: w("programs images open in"), appearance: w("theme and language"), keys: w("what each key does; change a key"),
-  log: w("the log button"),
+  behaviour: w("sizes, steps and delays of the places"), log: w("the log button"),
 };
 
 function stored(key) {

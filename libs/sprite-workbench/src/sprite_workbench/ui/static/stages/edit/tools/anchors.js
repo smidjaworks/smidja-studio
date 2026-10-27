@@ -7,6 +7,7 @@
 import { html } from "../../../html.js";
 import { Check } from "../../../components.js";
 import { IconAnchor } from "../../../icons.js";
+import { knob } from "../../../knobs.js";
 import { APPLY, PLACES, SHAPES } from "../anchors.js";
 import { Pills } from "../pills.js";
 
@@ -32,7 +33,7 @@ function AnchorOptions({ settings, setSettings, checkedCount }) {
 }
 
 export default {
-  id: "anchors", label: "anchors", Icon: IconAnchor, key: "a", sep: true,
+  id: "anchors", label: "anchors", Icon: IconAnchor, sep: true,
   hint: "click or drag to place · arrows nudge · ctrl+d copies the previous frame's marks",
   viewClass: "anchoring",
   Options: AnchorOptions,
@@ -70,7 +71,7 @@ export default {
       return true;
     }
     const step = ARROWS[key];
-    const by = event.shiftKey ? 8 : 1;
+    const by = event.shiftKey ? knob("edit", "nudge_shift", 8) : 1;
     // No mark to nudge: the arrows step frames, as with any tool.
     if (step && a.nudge(step[0] * by, step[1] * by)) {
       event.preventDefault();

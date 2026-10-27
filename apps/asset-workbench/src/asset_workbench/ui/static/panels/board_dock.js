@@ -6,6 +6,7 @@
 
 import { html } from "../lib/html.js";
 import { IconSparkles, IconZoomIn, IconZoomOut } from "../ui/icons.js";
+import { knob } from "../lib/knobs.js";
 import { ADDS } from "./board_kinds.js";
 import { t, tw } from "../lib/i18n.js";
 
@@ -23,9 +24,9 @@ export function BoardDock({ onAdd, onSentence, zoom, onZoom, onFit, canFit }) {
     </div>
     <span class="bd-dock-rule"></span>
     <div class="bd-dock-zoom" role="group" aria-label=${t("zoom")}>
-      <button type="button" class="bd-tool icon" aria-label=${t("zoom out")} title=${t("zoom out")} onClick=${() => onZoom(1 / 1.25)}><${IconZoomOut} size="md" /></button>
+      <button type="button" class="bd-tool icon" aria-label=${t("zoom out")} title=${t("zoom out")} onClick=${() => onZoom(1 / knob("canvas", "zoom_step"))}><${IconZoomOut} size="md" /></button>
       <span class="mono">${Math.round(zoom * 100)}%</span>
-      <button type="button" class="bd-tool icon" aria-label=${t("zoom in")} title=${t("zoom in")} onClick=${() => onZoom(1.25)}><${IconZoomIn} size="md" /></button>
+      <button type="button" class="bd-tool icon" aria-label=${t("zoom in")} title=${t("zoom in")} onClick=${() => onZoom(knob("canvas", "zoom_step"))}><${IconZoomIn} size="md" /></button>
       <button type="button" class="bd-tool" title=${t("fit the board · F")} disabled=${!canFit} onClick=${onFit}>${t("fit")}</button>
     </div>
   </div>`;

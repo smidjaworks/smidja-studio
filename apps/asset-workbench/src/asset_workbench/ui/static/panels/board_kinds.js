@@ -35,6 +35,7 @@ import { ColorBox, Segmented } from "../ui/components.js";
 import { IconImage, IconNote, IconPage, IconPalette, IconPlus } from "../ui/icons.js";
 import { PageCard } from "./board_page.js";
 import { keyOf } from "../lib/keymap.js";
+import { knob } from "../lib/knobs.js";
 import { t, tn, w } from "../lib/i18n.js";
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
@@ -49,8 +50,13 @@ const MAX_COLOURS = 16;
 const FIRST_COLOUR = "#f08a4b";
 // A swatch is as wide as its colours.
 const swatchWidth = (n) => Math.max(120, n * 30 + 16);
+// A new note's or page's size, [w, h], from settings › behaviour.
+const sizeOf = (page) => knob("board", page ? "page_size" : "note_size", page ? [520, 420] : [220, 140]);
 // A note made a page grows to a page's size; made a note again it keeps its size.
-const asPage = (item, on) => ({ page: on || undefined, ...(on && item.w < 420 ? { w: 520, h: 420 } : {}) });
+const asPage = (item, on) => {
+  const [w, h] = sizeOf(true);
+  return { page: on || undefined, ...(on && item.w < w * 0.8 ? { w, h } : {}) };
+};
 
 // A sticky is written in place; a page is a card here and is written in its drawer (board_page.js).
 function Note({ item, editing, zoom, onText, onDone, mdOpts }) {
@@ -82,7 +88,7 @@ export const KINDS = {
     writes: true,
     reads: "notes",
     create: (at, { page = false, text = "", w, h } = {}) => ({ id: newId(), kind: "note", x: Math.round(at.x), y: Math.round(at.y),
-      w: w ?? (page ? 520 : 220), h: h ?? (page ? 420 : 140), text, ...(page ? { page: true } : {}) }),
+      w: w ?? sizeOf(page)[0], h: h ?? sizeOf(page)[1], text, ...(page ? { page: true } : {}) }),
     nameOf: (it) => titleOf(it.text) || t("note"),
     Body: Note,
     bar: (it, ctx) => html`

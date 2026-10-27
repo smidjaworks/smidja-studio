@@ -14,7 +14,7 @@ import { IconStepBack, IconStepForward } from "../icons.js";
 import { EmptyState, Loading } from "../empty.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { UNDO_ACTIONS, useDebounced, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
+import { useDebounced, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { Check, NumberField, Select, Switch, TextField } from "../components.js";
 import { Pills } from "./edit/pills.js";
@@ -25,20 +25,10 @@ import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf } from "./compose_sources.js";
 import { duplicate, freeId, framesOf, held, keyed, mapLayer, newLayer, offsetOf, reach, sourceLabel, unkeyed, windowed } from "./compose_model.js";
 import { pace } from "./compose_sources.js";
-import { defineKeys, useKeymap } from "../keymap.js";
+import "../stage_keys.js";
+import { useKeymap } from "../keymap.js";
+import { knob } from "../knobs.js";
 
-// Compose's keys (the `compose` scope of the keymap): the hold, the layer on the frame in view,
-// and undo. h holds the position in view twice as long, shift+h lets it play as the base does;
-// the arrows nudge the layer; Del lets it follow the hand again; ctrl+d copies the previous
-// frame's placement.
-defineKeys("compose", {
-  hold: { keys: ["h"], label: "hold the frame twice as long" },
-  release: { keys: ["shift+h"], label: "let the frame play as the base does" },
-  nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "nudge the layer (shift: 5 px)", fixed: true },
-  clearKey: { keys: ["delete"], label: "let the layer follow the hand again" },
-  copyPrevious: { keys: ["ctrl+d"], label: "copy the previous frame's placement" },
-  ...UNDO_ACTIONS,
-});
 import { folderName, plural } from "../format.js";
 
 const MAX_HOLD_MS = 60000; // compose.py's MAX_HOLD_MS
@@ -228,7 +218,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     hold: () => (layout ? hold(position, Math.min(MAX_HOLD_MS, msAt(position) * 2)) : false),
     release: () => (layout ? hold(position, null) : false),
     nudge: onLayer((event, key) => {
-      const by = event.shiftKey ? 5 : 1;
+      const by = event.shiftKey ? knob("compose", "nudge_shift", 5) : 1;
       const moved = { arrowleft: [-by, 0], arrowright: [by, 0], arrowup: [0, -by], arrowdown: [0, by] }[key];
       if (!moved) return false;
       event.preventDefault();

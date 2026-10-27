@@ -231,6 +231,14 @@ export default {
   "deselect": "zrušit výběr",
   "on the board": "na nástěnce",
   "a page": "stránka",
+  // ---- the board's knobs (settings › behaviour) ----
+  "a double-click on the plane adds": "dvojklik na plochu přidá",
+  "nothing": "nic",
+  "a new note is": "nová poznámka má",
+  "width × height, in board units": "šířka × výška, v jednotkách nástěnky",
+  "a new page is": "nová stránka má",
+  "save after": "uložit po",
+  "the pause after a change before the board is written": "prodleva po změně, než se nástěnka zapíše",
   // ---- a page: the card and its drawer (board_page.js) ----
   "untitled page": "stránka bez názvu",
   "{n} words": { one: "{n} slovo", few: "{n} slova", other: "{n} slov" },

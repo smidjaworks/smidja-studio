@@ -18,16 +18,17 @@ import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { SelectBox, Switch, Tabs, TARGET_MODELS, TextField } from "../ui/components.js";
+import { NumberField, Segmented, SelectBox, Switch, Tabs, TARGET_MODELS, TextField } from "../ui/components.js";
 import { OptionCards } from "../ui/options.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { THEMES, useTheme } from "../lib/hooks.js";
 import {
-  IconComfy, IconExternal, IconKeyboard, IconLibrary, IconPalette, IconSearch, IconSparkles, IconTerminal, IconUndo,
+  IconComfy, IconExternal, IconKeyboard, IconLibrary, IconPalette, IconSearch, IconSliders, IconSparkles, IconTerminal, IconUndo,
 } from "../ui/icons.js";
 import { KeyCapture } from "../ui/key_capture.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import { conflictsOf, defineKeys, handle, keysText, resetAllKeys, scopesNow, setBinding, useKeymapVersion } from "../lib/keymap.js";
+import { knobsNow, resetAllKnobs, setKnob, useKnobsVersion } from "../lib/knobs.js";
 import { useComfyHealth } from "../state/comfy.js";
 import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { DetectAll, ProgramsSection } from "./editors.js";
@@ -45,6 +46,7 @@ const SECTIONS = [
   { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
   { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
   { id: "keys", name: w("keys"), icon: IconKeyboard, about: w("what each key does, in every place; click a key to change it") },
+  { id: "behaviour", name: w("behaviour"), icon: IconSliders, about: w("how the places behave: sizes, steps and delays, for every game") },
   { id: "log", name: w("log"), icon: IconTerminal, about: w("a dock along the page's foot: what the workbench does, live") },
 ];
 // The dialog's own key: "/" puts the cursor in the search, as it does in a place's search.
@@ -104,7 +106,11 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   // The keymap (lib/keymap.js): redrawn as a key changes; "reset all…" asks first.
   useKeymapVersion();
   const scopes = scopesNow();
-  const [resetting, setResetting] = useState(false);
+  // The knobs (lib/knobs.js), likewise.
+  useKnobsVersion();
+  const knobScopes = knobsNow();
+  // "reset all…" asked: "keys" or "knobs", or null.
+  const [resetting, setResetting] = useState(null);
   useEffect(() => { setForm((f) => ({ ...(settings || {}), ...pendingOf(f) })); }, [settings]);
 
   // The text fields typed into and not yet kept, so a settings read does not wipe them.
@@ -290,8 +296,37 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const keySearchRows = scopes.flatMap((s) => Object.entries(s.actions)
     .map(([id, b]) => ({ id: `key:${s.id}.${id}`, section: "keys", label: b.label, hint: s.name, scope: s, action: id, binding: b })));
 
+  // ---- behaviour: each place's knobs, the control its kind implies (behaviour canvas 2026-10-27, B1) ----
+  const knobText = (k, value) => (k.kind === "size" ? `${value[0]} × ${value[1]}` : k.kind === "switch" ? (value ? t("on") : t("off"))
+    : k.kind === "choice" ? tw((k.options.find(([v]) => v === value) || [])[1] ?? value) : `${value}${k.unit ? " " + k.unit : ""}`);
+  const knobRow = (scope, id, k, crumb = null) => {
+    const label = tw(k.label);
+    const set = (value) => setKnob(scope.id, id, value);
+    const number = (name, value, onValue, unit = k.unit) => html`<span class="set-knob">
+      <${NumberField} label=${name} value=${value} min=${k.min} max=${k.max} step=${k.step} unit=${unit}
+        onInput=${(e) => { const n = Number(e.currentTarget.value); if (Number.isFinite(n) && e.currentTarget.value.trim() !== "") onValue(n); }} /></span>`;
+    const control = k.kind === "switch"
+      ? html`<${Switch} ariaLabel=${label} checked=${!!k.value} onChange=${(e) => set(e.currentTarget.checked)} />`
+      : k.kind === "choice"
+      ? (k.options.length <= 4
+        ? html`<${Segmented} label=${label} value=${k.value} options=${k.options.map(([v, l]) => [v, tw(l)])} onChange=${set} />`
+        : html`<${SelectBox} label=${label} value=${k.value} options=${k.options.map(([v, l]) => [v, tw(l)])} onChange=${(e) => set(e.currentTarget.value)} />`)
+      : k.kind === "size"
+      ? html`${number(t("{what}: width", { what: label }), k.value[0], (n) => set([n, k.value[1]]), "×")}
+        ${number(t("{what}: height", { what: label }), k.value[1], (n) => set([k.value[0], n]))}`
+      : number(label, k.value, set);
+    return html`<${SettingRow} key=${scope.id + "." + id} label=${label} hint=${k.hint ? tw(k.hint) : null} crumb=${crumb}>
+      ${control}
+      ${k.changed && html`<button type="button" class="icon-btn" title=${t("back to {value}", { value: knobText(k, k.default) })}
+        aria-label=${t("back to {value}", { value: knobText(k, k.default) })} onClick=${() => set(null)}><${IconUndo} size="sm" /></button>`}
+    <//>`;
+  };
+  const knobRows = (scope) => Object.entries(scope.knobs).map(([id, k]) => knobRow(scope, id, k));
+  const knobSearchRows = knobScopes.flatMap((s) => Object.entries(s.knobs)
+    .map(([id, k]) => ({ id: `knob:${s.id}.${id}`, section: "behaviour", label: k.label, hint: k.hint || s.name, knobScope: s, knob: id, def: k })));
+
   // ---- the page on the right ----
-  const found = query.trim() ? [...ROWS, ...keySearchRows].filter((r) => matches(r, query)) : null;
+  const found = query.trim() ? [...ROWS, ...keySearchRows, ...knobSearchRows].filter((r) => matches(r, query)) : null;
   const hits = (id) => (found ? found.filter((r) => r.section === id).length : 0);
   const page = PAGES.find((s) => s.id === tab) || PAGES[0];
   const rowsOf = (id) => ROWS.filter((r) => r.section === id && !(id === "llm" && r.id === "llm_provider")
@@ -305,9 +340,11 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
 
   const sectionBody = (id) => {
     if (id === "programs") return html`${head(page, html`<${DetectAll} />`)}<${ProgramsSection} />`;
-    if (id === "keys") return html`${head(page, html`<button type="button" class="btn small text" onClick=${() => setResetting(true)}>${t("reset all…")}</button>`)}
+    if (id === "keys") return html`${head(page, html`<button type="button" class="btn small text" onClick=${() => setResetting("keys")}>${t("reset all…")}</button>`)}
       <p class="set-quiet">${t("Escape, Enter, the arrows and a held key stay as they are")}</p>
       ${scopes.map((s) => html`<${SettingGroup} key=${s.id} label=${tw(s.name)} title=${tw(s.name)}>${keyRows(s)}<//>`)}`;
+    if (id === "behaviour") return html`${head(page, html`<button type="button" class="btn small text" onClick=${() => setResetting("knobs")}>${t("reset all…")}</button>`)}
+      ${knobScopes.map((s) => html`<${SettingGroup} key=${s.id} label=${tw(s.name)} title=${tw(s.name)}>${knobRows(s)}<//>`)}`;
     if (id === "llm") return html`${head(page, html`<${Status} pill test=${test}
           ok=${test.ms != null ? t("replied in {ms} ms", { ms: test.ms }) + (test.model ? ` · ${test.model}` : "") : ""}
           testing=${t("testing {model}…", { model: form.llm_model || t("the model") })} err=${t("failed")} />
@@ -324,7 +361,9 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
       ${found.length > 0 && html`<span>${t("Enter goes to the first · Esc clears")}</span>`}
     </div>
     ${found.length > 0 && html`<${SettingGroup} label=${t("search results")}>
-      ${found.map((r) => (r.scope ? keyRow(r.scope, r.action, r.binding, `${sectionName("keys")} › ${tw(r.scope.name)}`) : row(r.id, sectionName(r.section))))}
+      ${found.map((r) => (r.scope ? keyRow(r.scope, r.action, r.binding, `${sectionName("keys")} › ${tw(r.scope.name)}`)
+        : r.knobScope ? knobRow(r.knobScope, r.knob, r.def, `${sectionName("behaviour")} › ${tw(r.knobScope.name)}`)
+        : row(r.id, sectionName(r.section))))}
     <//>`}`;
 
   // "/" puts the cursor in the search (the settings scope of the keymap), outside a field.
@@ -368,8 +407,10 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
           ${forgetting && html`<${RemoveDialog} what=${t("the stored {provider} key", { provider })} kind=${t("key")}
             stays=${t("It is deleted from the system keyring; to use {provider} again, paste the key in once more.", { provider })}
             onConfirm=${clearKey} onClose=${() => setForgetting(false)} />`}
-          ${resetting && html`<${ConfirmDialog} title=${t("reset every key?")} body=${t("Every key goes back to its default, in every place.")}
-            action=${t("reset every key")} onConfirm=${() => resetAllKeys()} onClose=${() => setResetting(false)} />`}
+          ${resetting === "keys" && html`<${ConfirmDialog} title=${t("reset every key?")} body=${t("Every key goes back to its default, in every place.")}
+            action=${t("reset every key")} onConfirm=${() => resetAllKeys()} onClose=${() => setResetting(null)} />`}
+          ${resetting === "knobs" && html`<${ConfirmDialog} title=${t("reset every knob?")} body=${t("Every size, step and delay goes back to its default, in every place.")}
+            action=${t("reset every knob")} onConfirm=${() => resetAllKnobs()} onClose=${() => setResetting(null)} />`}
         </div>
       </div>
       <div class="dialog-footer">

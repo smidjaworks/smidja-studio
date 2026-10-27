@@ -23,7 +23,7 @@ function WandOptions(props) {
 }
 
 export default {
-  id: "wand", label: "magic wand", Icon: IconWand, key: "w", sep: true,
+  id: "wand", label: "magic wand", Icon: IconWand, sep: true,
   hint: "click a colour region to select it · shift adds · alt takes away · del erases · ctrl+d deselects",
   Options: WandOptions,
   down(ctx, event, p) {

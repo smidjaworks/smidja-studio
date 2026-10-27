@@ -75,6 +75,16 @@ def test_the_hints_of_a_place_read_its_scope():
         assert all("scope=" in use for use in uses), f"{name} has a KeyHints without a scope"
 
 
+def test_every_edit_tool_has_its_shortcut_in_the_tools_scope():
+    # The tool's default key lives in stage_keys.js ("tool.<id>"), the tool file only names itself.
+    keys = (SPRITE / "stage_keys.js").read_text(encoding="utf-8")
+    for path in (SPRITE / "stages" / "edit" / "tools").glob("*.js"):
+        for found in re.finditer(r'^  id: "(\w+)",', path.read_text(encoding="utf-8"), re.M):
+            assert f'"tool.{found.group(1)}":' in keys, (
+                f"{path.name}: tool.{found.group(1)} has no key in stage_keys.js"
+            )
+
+
 def test_a_declared_action_has_keys_and_a_label():
     # defineKeys("scope", { id: { keys: [...], label: ... } }): every entry names both.
     entry = re.compile(r"^\s{2}(\w+): \{ (.*?) \},?$", re.M)

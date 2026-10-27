@@ -21,6 +21,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { defineKeys, keyOf, useKeymap, useKeymapVersion } from "../lib/keymap.js";
 import { useCommands } from "../lib/commands.js";
+import { defineKnobs, knob } from "../lib/knobs.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { toggleTodo } from "../lib/markdown.js";
 import { useBanner } from "../ui/banner.js";
@@ -48,7 +49,15 @@ import { errorText, t, tn, tw, w } from "../lib/i18n.js";
 const viewPref = (id) => (id === "1" ? "board.view" : `board.view.${id}`);
 const UNDO_MS = 8000;
 const HISTORY = 100;
-const SAVE_AFTER = 500;
+
+// The board's knobs (lib/knobs.js, settings › behaviour).
+defineKnobs("board", {
+  dblclick: { default: "note", label: w("a double-click on the plane adds"), kind: "choice",
+    options: [["note", w("a note")], ["page", w("a page")], ["nothing", w("nothing")]] },
+  note_size: { default: [220, 140], label: w("a new note is"), hint: w("width × height, in board units"), kind: "size", min: 80, max: 2000, step: 10, unit: "px" },
+  page_size: { default: [520, 420], label: w("a new page is"), kind: "size", min: 80, max: 2000, step: 10, unit: "px" },
+  save_after: { default: 500, label: w("save after"), hint: w("the pause after a change before the board is written"), kind: "number", min: 100, max: 5000, step: 100, unit: "ms" },
+});
 
 const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
 
@@ -240,7 +249,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     const timer = setTimeout(() => {
       pending.current = null;
       api.board.save(boardId, body).then(() => setSaving("saved")).catch((e) => { setSaving("failed"); showBanner.error(e); });
-    }, SAVE_AFTER);
+    }, knob("board", "save_after"));
     return () => clearTimeout(timer);
   }, [doc]);
   useEffect(() => () => { if (pending.current) api.board.save(boardId, pending.current).catch(() => {}); }, []);
@@ -745,7 +754,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         onBegin=${remember}
         onItems=${(map) => setDoc((d) => ({ ...d, items: d.items.map((it) => (map[it.id] ? { ...it, ...map[it.id] } : it)) }))}
         onDone=${() => setDoc((d) => ({ ...d, items: regroup(d.items) }))}
-        onRelate=${relate} onMenu=${setMenu} onAddNote=${(p) => addNote(p)}
+        onRelate=${relate} onMenu=${setMenu}
+        onAddNote=${(p) => { const what = knob("board", "dblclick"); if (what !== "nothing") addNote(p, what === "page"); }}
         onRename=${(id) => { setSelection(new Set([id])); setSelEdge(null); setFocusTick((n) => n + 1); }}
         onEdgeLabel=${(id) => { setSelection(new Set()); setSelEdge(id); setFocusTick((n) => n + 1); }}
         noteEdit=${noteEdit} onNoteEdit=${startEdgeNote}
