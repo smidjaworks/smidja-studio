@@ -164,10 +164,11 @@ def test_an_image_can_be_fetched_while_the_rest_are_still_rendering(workbench):
             return
         board = get_json(workbench.base, f"/progress/{WATCH}")
         image_id = board["items"][0]["image_id"]
-        body, kind = None, None
+        kind = None
         if image_id:
             with urllib.request.urlopen(f"{workbench.base}/generate/thumb/{image_id}") as response:
-                body, kind = response.read(), response.headers.get("Content-Type")
+                response.read()
+                kind = response.headers.get("Content-Type")
         fetched.update(image_id=image_id, kind=kind, status=board["items"][0]["status"])
 
     workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=look)
@@ -181,7 +182,6 @@ def test_an_image_can_be_fetched_while_the_rest_are_still_rendering(workbench):
 def test_a_failed_image_is_reported_and_the_finished_ones_survive(workbench):
     _write_prompts(workbench)
     workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
-    seen: list[dict] = []
 
     status, data = _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
 

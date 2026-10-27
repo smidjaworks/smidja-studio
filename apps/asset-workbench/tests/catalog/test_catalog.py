@@ -376,11 +376,11 @@ def test_a_name_that_is_taken_is_refused(catalog):
 def test_a_failed_write_leaves_nothing_half_saved(catalog):
     types = types_by_name(catalog)
 
-    with pytest.raises(KeyError):
-        with catalog._db.writing() as session:  # one request: both calls share its transaction
-            service = CatalogService(CatalogRepository(session))
-            service.save_area({"name": "Cave"})
-            service.set_requirement("nobody", types["idle"], "add")
+    # One request: both calls share its transaction.
+    with pytest.raises(KeyError), catalog._db.writing() as session:
+        service = CatalogService(CatalogRepository(session))
+        service.save_area({"name": "Cave"})
+        service.set_requirement("nobody", types["idle"], "add")
 
     assert catalog.snapshot()["areas"] == []
 
@@ -713,9 +713,7 @@ def test_directions_are_listed_in_compass_order_wherever_they_appear(catalog):
         slot(catalog, character, types["idle"], direction, status="approved")
 
     items = catalog.gaps()["items"]
-    compass = [
-        d for d in ("up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left")
-    ]
+    compass = ["up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"]
 
     assert [i["direction"] for i in items] == [
         d for d in compass if d not in ("left", "up_right", "down")

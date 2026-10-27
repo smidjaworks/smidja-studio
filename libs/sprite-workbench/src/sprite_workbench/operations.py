@@ -115,7 +115,7 @@ register(
         scope="set",
         run=lambda stage, frames, knobs, indices: stage.composed_set(frames, size=knobs),
         suffix=_resize_suffix,
-        detail=lambda knobs, info: {"size": "%dx%d" % tuple(info["to"])},
+        detail=lambda knobs, info: {"size": "{}x{}".format(*info["to"])},
         role="resized from",
         needs="a resize needs a size",
         field="size",

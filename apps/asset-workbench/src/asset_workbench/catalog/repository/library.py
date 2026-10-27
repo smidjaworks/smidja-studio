@@ -199,7 +199,7 @@ class LibraryRepository:
         ).one()
         return {
             "total": total,
-            "kinds": {k: n for k, n in kinds},
+            "kinds": dict(kinds),
             "projects": [[p, n] for p, n in projects],
             "tags": self._tag_counts([]),
             "matched": {"count": matched, "starred": starred, "tags": self._tag_counts(conds)},

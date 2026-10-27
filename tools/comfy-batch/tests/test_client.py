@@ -60,7 +60,7 @@ def test_system_stats_turns_an_unreachable_host_into_a_comfy_error(monkeypatch):
 
     monkeypatch.setattr(client._opener, "open", refuse)
     with pytest.raises(
-        ComfyError, match="could not reach ComfyUI at http://127.0.0.1:1: connection refused"
+        ComfyError, match=r"could not reach ComfyUI at http://127\.0\.0\.1:1: connection refused"
     ):
         client.system_stats(timeout=2)
     assert seen["timeout"] == 2  # the short check, not the client's 300 s

@@ -136,7 +136,7 @@ def test_too_few_renders_or_a_clip_are_refused(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     status, body = post_json(
-        workbench.base, "/generate/likeness", {"ids": ids[:2] + [made["images"][-1]["id"]]}
+        workbench.base, "/generate/likeness", {"ids": [*ids[:2], made["images"][-1]["id"]]}
     )
     assert status == 400 and "a video clip, not a picture" in body["message"]
 

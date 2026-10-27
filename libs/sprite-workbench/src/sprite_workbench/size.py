@@ -316,7 +316,7 @@ def normalise_set(
         if scale is None or m.box is None:
             placed.append((frame, (0, 0)))
             continue
-        left, top, right, bottom = m.box
+        left, _top, right, _bottom = m.box
         w, h = frame.size
         nw, nh = max(1, round(w * scale)), max(1, round(h * scale))
         scaled = frame.resize((nw, nh), filt)

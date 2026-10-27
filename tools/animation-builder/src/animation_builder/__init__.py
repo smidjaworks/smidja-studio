@@ -56,6 +56,7 @@ __all__ = [
     "read_atlas",
     "repeat_counts",
     "repeat_frames",
+    "resize_frames",
     "resolve_format",
     "reverse_frames",
     "shared_palette",

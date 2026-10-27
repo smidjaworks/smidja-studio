@@ -76,7 +76,7 @@ class PromptRepository:
                 .where(col(SavedPrompt.parent_id).in_(ids))
                 .group_by(SavedPrompt.parent_id)
             ).all()
-            found.update({parent: n for parent, n in rows})
+            found.update(dict(rows))
         return found
 
     def _entry(
@@ -353,7 +353,7 @@ class PromptRepository:
                 .where(col(PromptVersion.prompt_id).in_(ids))
                 .group_by(PromptVersion.prompt_id)
             ).all()
-            found.update({prompt_id: n for prompt_id, n in rows})
+            found.update(dict(rows))
         return found
 
     def _rewrite(self, row: SavedPrompt, text: str, label: str | None, note: str) -> None:

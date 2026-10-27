@@ -349,11 +349,9 @@ def _validate(args: argparse.Namespace) -> None:
             raise UsageError(f"--{name} must be >= 0")
     if not args.fps > 0:
         raise UsageError("--fps must be above 0")
-    if args.pixel_snap not in (None, "auto"):
-        if not args.pixel_snap.isdigit() or int(args.pixel_snap) < 1:
-            raise UsageError(
-                f"--pixel-snap takes a block size of 1 or more, not {args.pixel_snap!r}"
-            )
+    snap = args.pixel_snap
+    if snap not in (None, "auto") and (not snap.isdigit() or int(snap) < 1):
+        raise UsageError(f"--pixel-snap takes a block size of 1 or more, not {snap!r}")
     if args.colors is not None and not 1 <= args.colors <= 256:
         raise UsageError("--colors must be between 1 and 256")
     if args.keep_size and args.pixel_snap is None:

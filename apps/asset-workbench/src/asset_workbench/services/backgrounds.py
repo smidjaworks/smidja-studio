@@ -32,7 +32,7 @@ def check_file(path: str | Path) -> dict:
     off = round(1 - share, 3)
     return {
         "off": off,
-        "colour": "#%02x%02x%02x" % colour if colour else None,
+        "colour": "#{:02x}{:02x}{:02x}".format(*colour) if colour else None,
         "busy": off > BUSY_SHARE,
     }
 

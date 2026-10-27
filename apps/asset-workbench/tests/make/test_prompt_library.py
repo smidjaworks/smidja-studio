@@ -413,10 +413,10 @@ def test_a_prompt_already_saved_takes_a_parent_only_if_it_had_none(family):
     [loner] = [e for e in library.entries() if e["prompt"] == "an oak tree"]
 
     library.add([{"prompt": "an oak tree", "parent_id": deer["id"]}], project="forest")
-    assert [e for e in library.entries() if e["id"] == loner["id"]][0]["parent_id"] == deer["id"]
+    assert next(e for e in library.entries() if e["id"] == loner["id"])["parent_id"] == deer["id"]
 
     library.add([{"prompt": "an oak tree", "parent_id": young["id"]}], project="forest")
-    assert [e for e in library.entries() if e["id"] == loner["id"]][0]["parent_id"] == deer["id"]
+    assert next(e for e in library.entries() if e["id"] == loner["id"])["parent_id"] == deer["id"]
 
 
 def test_a_parent_that_does_not_exist_or_would_make_a_loop_is_saved_without_it(family):
@@ -430,7 +430,7 @@ def test_a_parent_that_does_not_exist_or_would_make_a_loop_is_saved_without_it(f
     )  # deer is young's parent
 
     assert ghost["parent_id"] is None
-    assert [e for e in library.entries() if e["id"] == deer["id"]][0]["parent_id"] is None
+    assert next(e for e in library.entries() if e["id"] == deer["id"])["parent_id"] is None
 
 
 def test_a_prompt_can_be_moved_under_another_or_made_a_root_again(family):
@@ -454,7 +454,7 @@ def test_a_prompt_cannot_be_moved_under_itself_or_its_own_variation(family):
         library.set_parent("nope0000", deer["id"])
     with pytest.raises(KeyError):
         library.set_parent(deer["id"], "nope0000")
-    assert [e for e in library.entries() if e["id"] == deer["id"]][0]["parent_id"] is None
+    assert next(e for e in library.entries() if e["id"] == deer["id"])["parent_id"] is None
 
 
 def test_removing_a_prompt_leaves_its_variations_as_roots(family):

@@ -60,9 +60,9 @@ class LocalOnly:
         if hostname(host) not in LOCAL_HOSTS:
             return "refused: not a local host"
         origin = headers.get("origin")
-        if origin is not None and scope["method"] not in ("GET", "HEAD", "OPTIONS"):
-            if origin.partition("//")[2] != host:
-                return "refused: cross-origin request"
+        changing = scope["method"] not in ("GET", "HEAD", "OPTIONS")
+        if origin is not None and changing and origin.partition("//")[2] != host:
+            return "refused: cross-origin request"
         return None
 
 

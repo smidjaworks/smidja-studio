@@ -86,7 +86,7 @@ def test_without_an_animation_the_whole_sheet_plays_in_order(sheet, tmp_path):
 def test_timing_beside_a_named_animation_and_an_animation_of_a_folder_are_refused(sheet, tmp_path):
     with pytest.raises(ValueError, match="carries its own frames and timing"):
         write_animation(sheet, tmp_path / "x.gif", animation="pulse", fps=12)
-    with pytest.raises(ValueError, match="no animation called 'walk'.*pulse, still"):
+    with pytest.raises(ValueError, match=r"no animation called 'walk'.*pulse, still"):
         write_animation(sheet, tmp_path / "x.gif", animation="walk")
     with pytest.raises(ValueError, match="give the sheet, not a folder"):
         write_animation(tmp_path, tmp_path / "x.gif", animation="pulse")

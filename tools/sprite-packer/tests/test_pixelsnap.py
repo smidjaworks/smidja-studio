@@ -89,7 +89,7 @@ def test_a_set_of_frames_agrees_on_one_size_and_shares_a_palette():
     for frame in snapped:
         pixels = np.asarray(frame)
         used |= {tuple(p[:3]) for p in pixels[pixels[..., 3] > 0]}
-    assert {"#%02x%02x%02x" % c for c in used} <= set(info["palette"])
+    assert {"#{:02x}{:02x}{:02x}".format(*c) for c in used} <= set(info["palette"])
 
 
 def test_keep_size_scales_the_clean_pixels_back_up():
