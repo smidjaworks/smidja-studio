@@ -84,9 +84,9 @@ corner, a pipeline row, the generate tab's dot) and nothing else.
 Six colours for who a thing is for (a character's round mark in the catalog).
 Assigned by index, so the same character keeps its colour. Plum dusk uses dark's.
 
-| token               | first use                   |
-| ------------------- | --------------------------- |
-| `--id-0` … `--id-5` | catalog marks (`.av-1..5`)  |
+| token               | first use                  |
+| ------------------- | -------------------------- |
+| `--id-0` … `--id-5` | catalog marks (`.av-1..5`) |
 
 ### Overlays and shadows
 
@@ -178,9 +178,16 @@ A few colours belong to something else and are not tokens:
 - the ComfyUI blue (`#172dd7`) on `.btn.comfy`'s hover, ComfyUI's own colour;
 - the colours a picture or a swatch *is* (a palette chip, a board swatch, the
   colour picker), which are data;
-- white on a solid accent (`.btn.danger`, a checked switch's thumb).
+- white on a solid accent (`.btn.danger`, a checked switch's thumb);
+- the themes' previews in settings › appearance (`.ta-*` under `.theme-art.dusk`,
+  `.light`, `.dark`), which draw each theme in its own colours whatever theme is
+  on: copies of those themes' tokens, so a changed token is changed there too;
+- black behind a clip and in compare, white behind a picture that asks for it
+  (`#000`, `#fff`): the media's own backdrop, not the chrome's.
 
-Anything else written as a value in component CSS is drift.
+Anything else written as a value in component CSS is drift (see
+[`../drift.md`](../drift.md): the HUD and level marker colours, the raw warn
+wash on a level's missing sprite, the dark wash behind `.md code`).
 
 ## Adding a colour
 

@@ -23,6 +23,10 @@ A focused control gets a solid 2px `--accent-info` outline at a 1px offset
 the same ring, with `--accent-danger` for an error. Only `:focus-visible` shows
 it; a click does not. There is no second focus style.
 
+One exception: a text written in a well (the board page) draws no ring; the
+darker well is the field and its caret says it has the focus, so a ring round
+the whole sheet would only frame the page.
+
 ## Lists and selection
 
 - **A list has one lit row.** In a popover list the pointer moves the same
@@ -38,14 +42,26 @@ it; a click does not. There is no second focus style.
 - Every key an action answers is in the keymap (`lib/keymap.js`): a place
   declares its scope once, with each action's default keys and label, and
   answers actions, not keys. Settings › keys lists every scope and rebinds a
-  key; the kept keys are the shared preference `keymap`.
+  key; the kept keys are the shared preference `keymap`, only what differs
+  from the defaults. A key is written as its chord, "ctrl+shift+z": meta counts
+  as ctrl, shift is kept only for a letter or digit.
+- A scope may have a dotted sub-scope for a part of a place with keys of its own
+  (`board.page` while a page is written, `edit.tools` for the tools' shortcuts).
+  The tool in hand hears a key first, after undo, Escape and the held keys.
 - Every view that is a grid or a canvas shows its keys in `KeyHints` under it,
   read from its scope, so a rebound key shows as it is bound. A gesture
   ("dbl-click", "drag") is a hint written by hand beside them.
 - Escape closes the innermost thing only: a menu, then the viewer, then a dialog,
   then a drawer. Nothing under a dialog hears a key. These, Enter choosing, the
   arrows of a list and a held space or alt are declared `fixed`: listed in
-  settings, greyed with a lock, never rebound.
+  settings, greyed with a lock, never rebound. So are the keys a part answers
+  only in place: in a page's list Enter starts the next item and Tab or
+  shift+Tab indent it (off a list they stay the browser's), and a tool's own
+  keys while in hand (the pencil's sizes, nudging, the anchors' Enter and Delete).
+- A number a place reads to behave (a zoom step, a nudge, the players' seek, the
+  board's double-click) is a knob (`lib/knobs.js`), declared by that place and
+  changed in settings › behaviour; a value out of range falls back to the
+  default. Key hints under the views are a knob too (`shell.hints`).
 - Arrow keys move inside tabs, segmented controls and lists; Enter chooses;
   ctrl+K opens the palette everywhere, and no place may reuse a shell key.
 - A shortcut is written as `kbd` in `--font-mono` 11px: "ctrl shift Z", "del",
@@ -80,9 +96,11 @@ Green is always *done*, never an action on offer.
 
 ## Reduced motion
 
-Spinners, pulses, the caret, the shimmer, the striped step bar and every slide
-are under `@media (prefers-reduced-motion: reduce)`, which turns them off. A
-spinner becomes a still ring; the state colour carries the meaning on its own.
+Spinners, pulses, the caret, the shimmer, the striped step bar, the jobs ring
+and every slide are under `@media (prefers-reduced-motion: reduce)`, which turns
+them off. A spinner becomes a still ring; the state colour carries the meaning
+on its own. What slides in (the rail, a drawer, the bottom sheet, a toast) fades
+in instead.
 
 ## Accessibility floor
 

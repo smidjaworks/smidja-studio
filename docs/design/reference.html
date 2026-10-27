@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Workbench design system</title>
+<title>Smidja Studio design system</title>
 <!-- The app's own stylesheet, so every swatch and specimen below is the live system, never a copy.
      Open this file straight from the checkout. The doc- classes are this page's scaffolding only. -->
 <link rel="stylesheet" href="../../apps/asset-workbench/src/asset_workbench/ui/static/style.css">
@@ -26,6 +26,9 @@
   .doc-shell { border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; height: 360px; display: flex; flex-direction: column; }
   .doc-shell .places { height: auto; }
   .doc .dialog { position: static; }
+  .doc-stage { position: relative; height: 300px; overflow: hidden; padding: 0; }
+  .doc-stage > .doc-cap { position: absolute; top: 12px; left: 16px; width: auto; }
+  .doc-half { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 </style>
 <script>
   // The theme before first paint, as the app does it; ?theme=light opens another.
@@ -37,7 +40,7 @@
 <body>
 <header class="title-bar doc-bar">
   <img class="app-mark" src="../../apps/asset-workbench/src/asset_workbench/ui/static/logo.svg" alt="">
-  <span class="title">workbench design system</span>
+  <span class="title">smidja studio design system</span>
   <span class="subtitle">docs/design/reference.html · the live stylesheet</span>
   <span class="grow"></span>
   <div class="fseg" role="group" aria-label="theme" id="themes">
@@ -60,7 +63,7 @@
     <span>13 · 400</span><span>body: 24 of 96 selected</span>
     <span>12.5</span><span style="font-size:12.5px">control text, a list row</span>
     <span>12 · 500</span><span class="knob">threshold <span class="value">0.42</span></span>
-    <span>11</span><span class="test-hint">caption, a small button's label</span>
+    <span>11</span><span class="hint" style="font-size: 11px">caption, a small button's label</span>
     <span>10.5 mono</span><span><span class="chip">880×1184</span> <span class="chip">seed 4012</span></span>
     <span>10.5 caps</span><span class="setbar-label">frame set</span>
   </div>
@@ -119,16 +122,90 @@
     </div>
   </div>
 
+  <h2>Tabs and menus</h2>
+  <div class="doc-row">
+    <span class="doc-cap">TabStrip · MenuButton</span>
+    <div class="run-tabs" aria-label="boards">
+      <span class="run-tab on"><button type="button" class="rt-open"><b class="rt-name">moodboard</b><span class="rt-count">24</span></button></span>
+      <span class="run-tab"><button type="button" class="rt-open"><b class="rt-name">forest level</b><span class="rt-count">9</span></button></span>
+      <span class="grow"></span>
+    </div>
+    <div class="dd"><button class="btn tonal" type="button">this set <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  </div>
+
+  <h2>Empty and loading</h2>
+  <p>One look each: ui/empty.js. patterns.md, Feedback.</p>
+  <div class="doc-half">
+    <div class="doc-row">
+      <span class="doc-cap">EmptyState inline · needs · NoMatch</span>
+      <div class="empty-inline"><span class="empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span><div class="empty-text"><span class="empty-title">no frame sets yet</span><span class="hint">Pick frames in compose and they are listed here.</span></div></div>
+      <div class="empty-inline needs" role="note"><span class="empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span><div class="empty-text"><span class="empty-title">needs a pipeline</span><span class="hint">Add one in the game's pipelines tab.</span></div></div>
+      <div class="empty-inline no-match"><span class="empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span><div class="empty-text"><span class="empty-title">nothing matches “fox”</span><span class="hint">12 hidden by the filters.</span></div></div>
+    </div>
+    <div class="doc-row">
+      <span class="doc-cap">EmptySlot · Loading</span>
+      <div class="empty-slot" style="width:120px;height:120px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span class="empty-slot-word">portrait</span></div>
+      <div class="empty-slot loading-slot" style="width:120px;height:120px" role="status"><svg class="load-ring spin" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg><span>reading…</span></div>
+      <div class="loading-line" role="status"><svg class="load-ring spin" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg><span>reading the sheet…</span></div>
+    </div>
+  </div>
+
+  <h2>Settings</h2>
+  <p>A SettingRow per setting in a SettingGroup; keys are KeyCaptures. patterns.md, Settings.</p>
+  <div class="doc-row" style="display:block">
+    <div class="set-group" role="group" aria-label="board">
+      <div class="set-group-title">board</div>
+      <div class="set-row">
+        <div class="set-row-words"><span class="set-row-name">double-click on the plane</span><span class="set-row-hint">what a double-click on empty board makes</span></div>
+        <div class="set-row-control"><div class="fseg" role="group"><button class="on">a note</button><button>a page</button><button>nothing</button></div></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-words"><span class="set-row-name">fit everything</span><span class="set-row-hint">board</span></div>
+        <div class="set-row-control"><button type="button" class="key-capture"><kbd>f</kbd></button></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-words"><span class="set-row-name">close</span><span class="set-row-hint">fixed</span></div>
+        <div class="set-row-control"><button type="button" class="key-capture fixed" disabled><kbd>esc</kbd><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-words"><span class="set-row-name">undo</span><span class="set-row-hint">waiting for the new keys</span></div>
+        <div class="set-row-control"><button type="button" class="key-capture capturing"><span class="key-capture-wait">press keys… <kbd>esc</kbd> cancels</span></button></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Drawer</h2>
+  <p>From the right over its page, or with side="bottom" a sheet rising from its foot. patterns.md, A drawer.</p>
+  <div class="doc-half">
+    <div class="doc-row doc-stage">
+      <span class="doc-cap">side drawer</span>
+      <aside class="cat-drawer" role="dialog" aria-label="fox idle">
+        <div class="cat-drawer-head"><div class="grow drawer-title"><h2>fox idle</h2><div class="hint">12 frames · 880×1184</div></div><button type="button" class="icon-btn" aria-label="close" title="close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+        <div class="cat-drawer-body"><p class="hint">Facts and fields scroll here.</p></div>
+        <div class="cat-drawer-foot"><button class="btn text">remove…</button><span class="grow"></span><button class="btn filled">save</button></div>
+      </aside>
+    </div>
+    <div class="doc-row doc-stage">
+      <span class="doc-cap">bottom sheet</span>
+      <aside class="cat-drawer bottom" role="dialog" aria-label="a page">
+        <div class="cat-drawer-head"><div class="grow drawer-title"><h2>the forest, at dusk</h2><div class="hint">moodboard · 182 words</div></div><button type="button" class="icon-btn" aria-label="close" title="close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+        <div class="cat-drawer-body"><p class="hint">The page's text, written in its well.</p></div>
+      </aside>
+    </div>
+  </div>
+
   <h2>Shell</h2>
   <p>The title bar, project tabs, places rail and a stage head. patterns.md, The shell.</p>
   <div class="doc-shell">
-    <div class="title-bar"><span class="title">asset workbench</span><span class="subtitle">J:\games\fox</span></div>
+    <div class="title-bar"><span class="title">smidja studio</span><span class="subtitle">J:\games\fox</span></div>
     <div class="tabs-bar"><div class="tabs"><button class="tab on"><span class="dot"></span><span class="label">fox</span></button><button class="tab"><span class="dot"></span><span class="label">forest</span></button></div></div>
     <div class="shell-body">
       <nav class="places">
+        <div class="place-head"><span>make</span></div>
         <button class="place on"><span class="place-label">board</span></button>
         <button class="place"><span class="place-label">generate</span></button>
         <button class="place"><span class="place-label">compose</span></button>
+        <div class="place-head"><span>kept</span></div>
         <button class="place"><span class="place-label">library</span></button>
       </nav>
       <div class="shell-col">

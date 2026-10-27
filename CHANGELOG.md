@@ -65,6 +65,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `--accent-warn`, `--accent-warn-bg`, `--accent-danger-bg` or `--accent-info-bg`, so compose's
   "behind" order chip and a warn toast drew nothing on the standalone page.
 
+- **The design system follows the code**: `docs/design/` (components, patterns, the
+  foundations, drift recounted, decisions for 10-26 and 10-27, `reference.html`) and the
+  component catalog name the keymap, knobs, the settings side list, the bottom sheet, the board
+  page and the make dialogs, and each section's class prefix.
+
 - **A swatch's colour picker opens under its colour**: the board's bar was centred by a
   transform, which placed the picker from the bar instead of the window, so it opened far off,
   cut by the screen's edge, and a press on its hidden part closed it.

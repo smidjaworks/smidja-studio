@@ -2,7 +2,8 @@
 
 Every icon is a [Lucide](https://lucide.dev) path in `ui/icons.js`, drawn by one
 `Icon` on a 24-unit box: `stroke="currentColor"`, `stroke-width` 2, round caps and
-joins, no fill unless `filled`. An icon takes its button's or label's text colour,
+joins, no fill unless `filled`; `stroke` thickens one that must read at a small
+size on a busy ground (the job spinner and ticks, 3). An icon takes its button's or label's text colour,
 so it follows the theme and the state (hover, on, danger) with no CSS of its own.
 
 The list of icons and their names is kept in
@@ -33,5 +34,5 @@ pipeline's shape card (28), a missing thumbnail (26–28).
 - **Filled means on.** A starred star, a pinned pin, a small stop. Outline is off.
 - **An icon alone has a name.** An icon button carries `aria-label` and a `title`;
   the icon itself is `aria-hidden`.
-- **New icons are Lucide.** Add the path to `ui/icons.js` and the name to the
-  catalogue; never inline an `<svg>` (`test_no_hand_rolled.py`).
+- **New icons are Lucide.** Add the path to `ui/icons.js`, and to
+  sprite-workbench's copy (`ui/static/icons.js`), and the name to the catalogue; never inline an `<svg>` (`test_no_hand_rolled.py`).
