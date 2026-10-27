@@ -20,6 +20,7 @@ IMPORT_FROM = re.compile(r'(from\s+)"[^"]*"')
 COPIES = {
     "lib/keys.js": "keys.js",
     "lib/keymap.js": "keymap.js",
+    "lib/knobs.js": "knobs.js",
     "ui/components.js": "controls.js",
     "lib/gridnav.js": "gridnav.js",
     "ui/icons.js": "icons.js",

@@ -11,43 +11,9 @@
 
 import { TOOLS, toolById } from "./tools/index.js";
 import { useKeys } from "../../keys.js";
-import { actionOf, chordOf, defineKeys, handle } from "../../keymap.js";
-
-defineKeys("edit", {
-  undo: { keys: ["ctrl+z"], label: "undo" },
-  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: "redo", hint: false },
-  checkAll: { keys: ["ctrl+a"], label: "check every frame" },
-  cancel: { keys: ["escape"], label: "cancel the sampler, leave compare, deselect", fixed: true },
-  pan: { keys: ["space"], label: "pan", fixed: true },
-  altMode: { keys: ["alt"], label: "the tool's alt mode", fixed: true },
-  erase: { keys: ["delete", "backspace"], label: "erase the selection" },
-  deselect: { keys: ["ctrl+d"], label: "deselect" },
-  invert: { keys: ["ctrl+shift+i"], label: "invert the selection" },
-  layerBelow: { keys: ["alt+["], label: "paint on the layer below" },
-  layerAbove: { keys: ["alt+]"], label: "paint on the layer above" },
-  newLayer: { keys: ["shift+n"], label: "new paint layer above" },
-  duplicateLayer: { keys: ["ctrl+j"], label: "duplicate the layer" },
-  mergeDown: { keys: ["ctrl+e"], label: "merge the layer down" },
-  toggleLayer: { keys: ["/"], label: "hide or show the layer" },
-  renameLayer: { keys: ["f2"], label: "rename the layer" },
-  brushSmaller: { keys: ["["], label: "brush smaller" },
-  brushBigger: { keys: ["]"], label: "brush bigger" },
-  zoomIn: { keys: ["+", "="], label: "zoom in" },
-  zoomOut: { keys: ["-"], label: "zoom out" },
-  fit: { keys: ["0"], label: "fit" },
-  actualSize: { keys: ["1"], label: "real size" },
-  pixelGrid: { keys: ["#"], label: "pixel grid" },
-  prevFrame: { keys: ["arrowleft"], label: "previous frame", fixed: true },
-  nextFrame: { keys: ["arrowright"], label: "next frame", fixed: true },
-});
-defineKeys("edit.tools", {
-  ...Object.fromEntries(TOOLS.map((t) => [`tool.${t.id}`, { keys: [t.key], label: t.label }])),
-  pencilSize: { keys: ["[", "]"], label: "pencil: the next size", fixed: true, hint: false },
-  nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "nudge the selection or a mark (shift: 8 px)", fixed: true, hint: false },
-  anchorDraft: { keys: ["enter", "backspace", "escape"], label: "anchors: close the shape, drop a corner, drop the draft", fixed: true, hint: false },
-  anchorDelete: { keys: ["delete"], label: "anchors: delete the mark", fixed: true, hint: false },
-  anchorCopy: { keys: ["ctrl+d"], label: "anchors: copy the previous frame's marks", fixed: true, hint: false },
-});
+import "../../stage_keys.js";
+import { actionOf, chordOf, handle } from "../../keymap.js";
+import { knob } from "../../knobs.js";
 
 // The editor's actions heard before the tool in hand.
 const FIRST = new Set(["undo", "redo", "checkAll", "cancel", "pan", "layerBelow", "layerAbove"]);
@@ -67,9 +33,10 @@ export function makeKeys(env) {
 
   const sizeBy = (sign) => {
     const s = live.current.settings;
-    const by = Math.max(1, Math.round(s.size / 10));
+    const by = Math.max(1, Math.round((s.size * knob("edit", "brush_step", 10)) / 100));
     setSettings({ size: Math.max(1, Math.min(200, s.size + sign * by)) });
   };
+  const zoomStep = () => knob("edit", "zoom_step", 1.5);
   const taking = (fn) => (event) => { event.preventDefault(); fn(); };
 
   const own = handle("edit", {
@@ -97,8 +64,8 @@ export function makeKeys(env) {
     renameLayer: taking(renameActive),
     brushSmaller: () => sizeBy(-1),
     brushBigger: () => sizeBy(1),
-    zoomIn: () => zoomBy(1.5),
-    zoomOut: () => zoomBy(1 / 1.5),
+    zoomIn: () => zoomBy(zoomStep()),
+    zoomOut: () => zoomBy(1 / zoomStep()),
     fit: () => fit(store.frames.get(live.current.active)),
     actualSize: () => actualSize(store.frames.get(live.current.active)),
     pixelGrid: () => setSettings({ pixelGrid: !live.current.settings.pixelGrid }),

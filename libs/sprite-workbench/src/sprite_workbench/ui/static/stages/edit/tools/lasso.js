@@ -5,6 +5,7 @@
 // the loop being drawn is shown by index.js through `ctx.selection.loop`.
 
 import { IconLasso } from "../../../icons.js";
+import { knob } from "../../../knobs.js";
 import { howOf, loopSelection } from "../select.js";
 import { HowOptions } from "./options.js";
 
@@ -15,14 +16,14 @@ const ARROWS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrow
 export function nudgeKey(ctx, event, key) {
   const step = ARROWS[key];
   if (!step || event.ctrlKey || event.metaKey) return false;
-  const by = event.shiftKey ? 8 : 1;
+  const by = event.shiftKey ? knob("edit", "nudge_shift", 8) : 1;
   if (!ctx.selection.nudge(step[0] * by, step[1] * by)) return false;
   event.preventDefault();
   return true;
 }
 
 export default {
-  id: "lasso", label: "lasso", Icon: IconLasso, key: "l",
+  id: "lasso", label: "lasso", Icon: IconLasso,
   hint: "drag a loop to select · shift adds · alt takes away · arrows nudge · ctrl+d deselects",
   Options: HowOptions,
   down(ctx, event, p) {

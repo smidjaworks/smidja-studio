@@ -75,19 +75,19 @@ function brush({ action, stroke: strokeLabel, ...rest }) {
 }
 
 export const restore = brush({
-  id: "restore", label: "restore brush", Icon: IconBrush, key: "b", sep: true,
+  id: "restore", label: "restore brush", Icon: IconBrush, sep: true,
   hint: "paint to bring back the original pixels · [ ] resize",
   action: "restore", stroke: "restore brush",
 });
 
 export const eraser = brush({
-  id: "eraser", label: "eraser", Icon: IconEraser, key: "e", alt: "restore",
+  id: "eraser", label: "eraser", Icon: IconEraser, alt: "restore",
   hint: "paint to erase · [ ] resize · alt restores",
   action: "erase", stroke: "eraser stroke",
 });
 
 export const colour = brush({
-  id: "colour", label: "colour brush", Icon: IconPalette, key: "c", alt: "picker",
+  id: "colour", label: "colour brush", Icon: IconPalette, alt: "picker",
   hint: "paint a colour · [ ] resize · alt picks a colour",
   action: "paint", stroke: "colour brush",
 });

@@ -14,11 +14,8 @@ import { IconFilm, IconStepBack, IconStepForward } from "../icons.js";
 import { EmptySlot, EmptyState, Loading } from "../empty.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { UNDO_ACTIONS, remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
-import { defineKeys } from "../keymap.js";
-
-// Animate's keys (the `animate` scope of the keymap): undo and redo.
-defineKeys("animate", UNDO_ACTIONS);
+import { remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
+import "../stage_keys.js";
 import { NumberField, Select, Switch, TextField } from "../components.js";
 import { folderName, plural } from "../format.js";
 

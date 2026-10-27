@@ -6,7 +6,7 @@ import { IconHand } from "../../../icons.js";
 import { Hint } from "./options.js";
 
 export default {
-  id: "hand", label: "hand", Icon: IconHand, key: "h",
+  id: "hand", label: "hand", Icon: IconHand,
   hint: "drag to pan · scroll to zoom · hold space or the middle button with any tool",
   viewClass: "hand",
   withoutFrame: true,

@@ -27,6 +27,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the library, the frame sets, the viewers, the players, the level editor and play mode,
   settings itself, and the build stages (pick, edit with its tools, compose, animate) are on it.
 
+- **The places' knobs are settings** (behaviour canvas 2026-10-27, B1): `lib/knobs.js` holds
+  what was a number in the code, each declared by the place that reads it; settings ›
+  behaviour lists them, a group per place, with the control the kind implies and ↺ back to
+  the default. The first set: key hints on or off, the canvases' zoom step, what a double-click
+  on the board's plane adds, new note and page sizes, the board's save delay, edit's zoom step,
+  brush size step and shift nudge, compose's shift nudge, the players' seek. Kept as the
+  shared preference `knobs`.
+
 ### Fixed
 
 - **A double-click on a board thing opened nothing and added a note instead**: the canvas

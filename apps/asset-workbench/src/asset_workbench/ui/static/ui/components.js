@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.mo
 import { html } from "../lib/html.js";
 import { IconCheck, IconChevronDown, IconMinus, IconPipette, IconPlus, IconX } from "./icons.js";
 import { hintsFor, useKeymapVersion } from "../lib/keymap.js";
+import { useKnob } from "../lib/knobs.js";
 import { t, w } from "../lib/i18n.js";
 
 // `ariaLabel` names a switch that has no caption of its own (one in a table row).
@@ -94,8 +95,11 @@ export function Segmented({ label, value, options, onChange, wide = false, class
  */
 export function KeyHints({ keys = [], scope = null, only = null, lead = [], className = "", dock }) {
   useKeymapVersion();
-  const all = [...lead, ...(scope ? hintsFor(scope, only) : []), ...keys];
-  return html`<div class=${"key-hints" + (className ? " " + className : "")} aria-label=${t("keyboard shortcuts")}>
+  // Settings › behaviour can turn the hints off; the bar then only carries its dock.
+  const shown = useKnob("shell", "hints", true);
+  if (!shown && !dock) return null;
+  const all = shown ? [...lead, ...(scope ? hintsFor(scope, only) : []), ...keys] : [];
+  return html`<div class=${"key-hints" + (shown ? "" : " quiet") + (className ? " " + className : "")} aria-label=${t("keyboard shortcuts")}>
     ${all.map(([key, what], i) => html`<span key=${i}><kbd>${key}</kbd> ${what}</span>`)}
     ${dock && html`<div class="bulk-dock">${dock}</div>`}
   </div>`;

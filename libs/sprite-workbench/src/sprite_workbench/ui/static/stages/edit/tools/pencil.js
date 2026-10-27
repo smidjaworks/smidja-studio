@@ -48,7 +48,7 @@ function start(ctx, event, p, erase) {
 }
 
 export default {
-  id: "pencil", label: "pencil", Icon: IconPencil, key: "p", sep: true, alt: "picker",
+  id: "pencil", label: "pencil", Icon: IconPencil, sep: true, alt: "picker",
   hint: "click paints one pixel · drag draws a line · right-drag erases · right-click for the menu · alt picks a colour · [ ] resize",
   cursor: "pixel",
   cursorSide: (settings) => settings.pixelSize,

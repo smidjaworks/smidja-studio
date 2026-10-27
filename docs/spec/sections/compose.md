@@ -90,7 +90,8 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
 ## Code map
 - `sw-static/stages/compose.js` (page, keys: the `compose` scope of the keymap, rebound in
   settings › keys: `h` hold, `shift+H` release, arrows nudge the layer (fixed; shift 5 px), Del
-  lets it follow the hand, ctrl+D copies the previous frame's placement, undo and redo; save),
+  lets it follow the hand, ctrl+D copies the previous frame's placement, undo and redo; the
+  shift nudge is a knob, settings › behaviour; save),
   `compose_model.js`, `compose_inspector.js`,
   `compose_player.js`, `compose_timeline.js`, `compose_sources.js` (drawer), `compose_strip.js`;
   `edit/pills.js`. The drawer's gallery tab is the host's `stages/build/compose_gallery.js`, passed

@@ -18,10 +18,14 @@ import { IconCopy, IconMute, IconPause, IconPlay, IconRepeat, IconVolume } from 
 import { blocksOf, isSung, sectionsOf, sungLines } from "./song.js";
 import { usePlayerKeys } from "./player_keys.js";
 import { defineKeys, handle } from "../lib/keymap.js";
+import { defineKnobs, knob } from "../lib/knobs.js";
 
 // A track's own keys, in the players scope: the waveform's arrows seek (its own, fixed).
 defineKeys("players", {
-  seek: { keys: ["arrowleft", "arrowright"], label: "seek 5 s", fixed: true },
+  seek: { keys: ["arrowleft", "arrowright"], label: "seek", fixed: true },
+});
+defineKnobs("players", {
+  seek: { default: 5, label: "seek", hint: "how far the arrows move a track", kind: "number", min: 1, max: 60, step: 1, unit: "s" },
 });
 import { clamp, playText } from "../lib/format.js";
 import { along } from "./clip_player.js";
@@ -194,7 +198,7 @@ export function TrackStage({ item, src, song = true }) {
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       e.stopPropagation();
-      p.nudge(e.key === "ArrowLeft" ? -5 : 5);
+      p.nudge((e.key === "ArrowLeft" ? -1 : 1) * knob("players", "seek"));
     }
   };
   usePlayerKeys(handle("players", {

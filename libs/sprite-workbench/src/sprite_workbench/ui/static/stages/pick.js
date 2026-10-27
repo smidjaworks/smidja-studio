@@ -8,18 +8,10 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { UNDO_ACTIONS, remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
-import { actionOf, chordOf, defineKeys } from "../keymap.js";
+import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
+import "../stage_keys.js";
+import { actionOf, chordOf } from "../keymap.js";
 
-// Pick's keys (the `pick` scope of the keymap): the grid's own arrows and picking, fixed, enlarge,
-// and undo; the enlarged frame answers the same arrows, space and Escape.
-defineKeys("pick", {
-  move: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "move", fixed: true },
-  pick: { keys: ["space", "enter"], label: "pick the frame", fixed: true },
-  enlarge: { keys: ["l"], label: "enlarge" },
-  close: { keys: ["escape"], label: "close the enlarged frame", fixed: true },
-  ...UNDO_ACTIONS,
-});
 import { StageHead } from "../chrome.js";
 import { IconCheck, IconChevronDown, IconChevronUp, IconFilm, IconWarn } from "../icons.js";
 import { EmptyState } from "../empty.js";

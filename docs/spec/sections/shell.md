@@ -101,7 +101,16 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   asks (`ConfirmDialog`) and puts every key back. The search finds an action by its name, under
   *keys › place*. The kept keys are the global preference `keymap` (only what differs from the
   defaults, `{"board.fit": ["shift+f"]}`), installed over the defaults after the preferences are
-  read. The dialog's own `/` is the `settings` scope. Log: whether the title bar shows the log
+  read. The dialog's own `/` is the `settings` scope. Behaviour (behaviour canvas 2026-10-27,
+  B1): the knobs the places read (`lib/knobs.js`; each declared by its place with `defineKnobs`
+  and read with `knob` or `useKnob`), a `SettingGroup` per place, each knob one row with the
+  control its kind implies (a `NumberField` with its unit, a `Switch`, a `Segmented` or
+  `SelectBox` for a choice, two `NumberField`s for a size), ↺ back to the default once changed,
+  *reset all…* asks. The first set: the shell's key hints on or off, the canvases' zoom step,
+  the board's double-click (a note, a page, nothing), new note and page sizes and save delay,
+  edit's zoom step, brush size step and shift nudge, compose's shift nudge, the players' seek.
+  Kept as the global preference `knobs` (only what differs, `{"board.dblclick": "page"}`); a
+  value outside a knob's range falls back to the default. Log: whether the title bar shows the log
   button. Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
   it is left, on Enter, or when the dialog closes from it; a choice when it is made; a folder on
   *use this folder*. No section has a save, the foot only *close*. The API key alone waits for its

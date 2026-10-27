@@ -410,7 +410,7 @@ def test_closing_settings_straight_from_a_field_keeps_what_was_typed(workbench, 
     expect(reopened.get_by_label("LLM model")).to_have_value("typed-then-closed")
 
 
-SECTIONS = ["ComfyUI", "LLM", "library", "programs", "appearance", "keys", "log"]
+SECTIONS = ["ComfyUI", "LLM", "library", "programs", "appearance", "keys", "behaviour", "log"]
 
 
 def test_settings_are_sections_in_a_side_list_and_arrow_keys_move_between_them(workbench, page):

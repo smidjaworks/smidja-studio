@@ -269,6 +269,24 @@ export default {
   "close the activity rail": "zavřít lištu aktivity",
   "search the settings": "hledat v nastavení",
 
+  // ---- settings › behaviour (the knobs, lib/knobs.js) ---------------------------------------
+  "behaviour": "chování",
+  "how the places behave: sizes, steps and delays, for every game": "jak se místa chovají: velikosti, kroky a prodlevy, pro každou hru",
+  "sizes, steps and delays of the places": "velikosti, kroky a prodlevy míst",
+  "reset every knob?": "obnovit každé nastavení chování?",
+  "Every size, step and delay goes back to its default, in every place.": "Každá velikost, krok a prodleva se vrátí na výchozí, na každém místě.",
+  "reset every knob": "obnovit chování",
+  "back to {value}": "zpět na {value}",
+  "{what}: width": "{what}: šířka",
+  "{what}: height": "{what}: výška",
+  "on": "zapnuto",
+  "off": "vypnuto",
+  "canvases": "plátna",
+  "zoom step": "krok přiblížení",
+  "the board's and a level's zoom buttons; edit has its own": "tlačítka přiblížení nástěnky a levelu; úprava má vlastní",
+  "key hints under the views": "nápověda kláves pod pohledy",
+  "the strip at the foot of a grid or a canvas": "lišta u paty mřížky nebo plátna",
+
   // ---- settings › programs -------------------------------------------------------------
   "{name}: found": "{name}: nalezen",
   "{name}: not found": "{name}: nenalezen",

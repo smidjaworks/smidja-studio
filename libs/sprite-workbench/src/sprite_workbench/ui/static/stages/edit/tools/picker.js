@@ -67,7 +67,7 @@ function PickerOptions({ settings, setSettings, palette, shades, sample }) {
 }
 
 export default {
-  id: "picker", label: "picker", Icon: IconPipette, key: "i",
+  id: "picker", label: "picker", Icon: IconPipette,
   hint: "click a pixel to take its colour",
   cursor: "pixel",
   cursorSide: () => 1,
