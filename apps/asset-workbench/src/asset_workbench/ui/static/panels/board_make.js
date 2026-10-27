@@ -7,24 +7,29 @@
 //
 // What is read from the board: the notes' text, each picture described first by the describe
 // pipeline (optional), the swatches' colours and the firm relations between the things (a loose one
-// is a "reminds me of" and is left out, as its switch says).
+// is a "reminds me of" and is left out, as its switch says). The sentence dialog reads the same of
+// the things chosen for it.
 
-import { useState } from "../vendor/hooks.module.js";
+import { useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { plural } from "../lib/format.js";
 import { pref, setPref, tabKey } from "../lib/prefs.js";
+import { defineKeys, keyOf, useKeymap } from "../lib/keymap.js";
+import { titleOf } from "../lib/markdown.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { Check, NumberField, Segmented, SelectBox, TextField } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { Chip } from "../ui/chip.js";
+import { IconNote, IconPage, IconPalette, IconRectDashed } from "../ui/icons.js";
 import { useProgress } from "../state/progress.js";
 import { ROLES } from "../shared/catalog_status.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { TARGET_FOR_KIND, kindOf } from "../shared/pipeline_kind.js";
 import { membersOf } from "./board_model.js";
-import { isContainer, nameOf, pictureUrl, reading } from "./board_kinds.js";
-import { t, tn, tw } from "../lib/i18n.js";
+import { isContainer, kindFor, nameOf, pictureUrl, reading } from "./board_kinds.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 
 const DESCRIBE = "Describe this picture for an image prompt: the subject, its look, colours and art style. " +
   "One short paragraph. Leave out the background unless it is the subject.";
@@ -268,25 +273,104 @@ export const paletteOf = (doc, scope) => partsOf(doc, scope).colours;
 // "start from a sentence…" (sentence dialog canvas 2026-10-27, B): one line in, notes and a palette
 // out, listed under the line first. Each note is ticked to land, each colour pressed to stay in the
 // swatch; the page places what is kept. The line stays, so "write again" asks once more.
+//
+// The writer may also read things on the board (sentence context canvas 2026-10-27, B): `reads`,
+// the ids of what was selected when the dialog opened, shown as chips. "pick on the board…" folds
+// the dialog into a bar over the board (`picking`), where a click ticks a thing; done or Enter
+// brings the dialog back as it was. Pictures are described first; the writer builds on what it
+// reads and offers no colour the board's swatches have.
 const MAX_SENTENCE = 600;
+const MAX_CONTEXT = 12000;
 
-export function SentenceDialog({ onStarted, onClose }) {
+// The bar's keys while things are ticked on the board (settings › keys).
+defineKeys("board.pick", {
+  done: { keys: ["enter", "escape"], label: w("back to the sentence"), fixed: true },
+});
+
+// What a thing is called on a chip: a note without a title by its first words.
+const chipName = (it) => {
+  if (kindFor(it).reads !== "notes" || titleOf(it.text)) return nameOf(it);
+  const words = it.text.replace(/[#*_`>[\]]|- \[[ x]\]/g, " ").replace(/\s+/g, " ").trim();
+  return words.length > 32 ? words.slice(0, 31) + "…" : words || nameOf(it);
+};
+const chipIcon = (it) => (it.kind === "picture" ? html`<img class="bd-reads-thumb" src=${pictureUrl(it, 40)} alt="" />`
+  : isContainer(it) ? html`<${IconRectDashed} size="sm" />` : kindFor(it).reads === "colours" ? html`<${IconPalette} size="sm" />`
+  : it.page ? html`<${IconPage} size="sm" />` : html`<${IconNote} size="sm" />`);
+
+// "2 notes · a page · a picture · a swatch": what the things read are.
+function readsSummary(things) {
+  const notes = reading(things, "notes");
+  const pages = notes.filter((n) => n.page).length;
+  const pictures = reading(things, "pictures").length;
+  const swatches = reading(things, "colours").length;
+  return [
+    notes.length - pages && tn(notes.length - pages, "{n} note", "{n} notes"),
+    pages && tn(pages, "{n} page", "{n} pages"),
+    pictures && tn(pictures, "{n} picture", "{n} pictures"),
+    swatches && tn(swatches, "{n} swatch", "{n} swatches"),
+  ].filter(Boolean).join(" · ");
+}
+
+// The dialog folded: a bar over the board while things are ticked there.
+function PickBar({ count, summary, onNone, onDone }) {
+  useKeymap("board.pick", { done: (e) => { e.preventDefault(); onDone(); } });
+  return html`<div class="bd-bar bd-pick-bar" role="toolbar" aria-label=${t("what the writer reads")} onPointerDown=${(e) => e.stopPropagation()}>
+    <span>${t("the writer reads")} <b>${tn(count, "{n} thing", "{n} things")}</b></span>
+    ${summary && html`<span class="hint">${summary}</span>`}
+    <span class="hint bd-pick-how">${t("click a thing to tick it; a group takes what it holds")}</span>
+    <button type="button" class="btn text small" disabled=${!count} onClick=${onNone}>${t("none")}</button>
+    <button type="button" class="btn filled small" onClick=${onDone}>${t("done")} <kbd>${keyOf("board.pick", "done")}</kbd></button>
+  </div>`;
+}
+
+export function SentenceDialog({ doc, reads, onReads, picking, onPicking, onStarted, onClose }) {
+  const track = useProgress();
   const [sentence, setSentence] = useState("");
   const [wrote, setWrote] = useState(/** @type {{ notes: {title: string, text: string}[], colours: string[] } | null} */ (null));
   const [offNotes, setOffNotes] = useState(new Set());
   const [offColours, setOffColours] = useState(new Set());
   const [paletteOn, setPaletteOn] = useState(true);
+  const [step, setStep] = useState("");
+  // What each picture was described as, kept for "write again".
+  const said = useRef(/** @type {Record<string, string>} */ ({}));
   const { busy, problem, run } = useAction({ inline: true });
   const clean = sentence.trim();
 
-  const write = () => run(() => api.board.fromSentence(clean), {
+  const owners = doc.items.filter((it) => reads.has(it.id));
+  const scope = scopeOf(doc.items, reads);
+  const parts = partsOf(doc, scope);
+  const summary = readsSummary(scope.things);
+  const toDescribe = parts.pictures.filter((p) => !said.current[p.id]);
+
+  if (picking) {
+    return html`<${PickBar} count=${owners.length} summary=${summary} onNone=${() => onReads(new Set())} onDone=${() => onPicking(false)} />`;
+  }
+
+  const write = () => run(async () => {
+    if (toDescribe.length) {
+      setStep(t("describing the pictures…"));
+      Object.assign(said.current, await describePictures(track, toDescribe));
+    }
+    setStep(t("writing…"));
+    const context = ideaOf({
+      name: scope.group?.name || "",
+      notes: parts.notes,
+      described: parts.pictures.filter((p) => said.current[p.id]).map((p) => [p.name, said.current[p.id]]),
+      relations: parts.relations,
+      colours: parts.colours,
+      colourNames: parts.colourNames,
+    }).slice(0, MAX_CONTEXT);
+    return api.board.fromSentence(clean, context);
+  }, {
     onDone: (data) => { setWrote(data); setOffNotes(new Set()); setOffColours(new Set()); setPaletteOn(true); },
   });
   const flip = (set, setSet, key) => setSet(set.has(key) ? new Set([...set].filter((k) => k !== key)) : new Set([...set, key]));
+  const drop = (id) => onReads(new Set([...reads].filter((k) => k !== id)));
 
   const notes = wrote ? wrote.notes.filter((_, i) => !offNotes.has(i)) : [];
   const colours = wrote && paletteOn ? wrote.colours.filter((c) => !offColours.has(c)) : [];
-  const yes = !wrote ? t("write notes")
+  const ask = toDescribe.length ? tn(toDescribe.length, "describe {n} picture, then write", "describe {n} pictures, then write") : t("write notes");
+  const yes = !wrote ? ask
     : notes.length && colours.length ? tn(notes.length, "add {n} note and the palette", "add {n} notes and the palette")
     : notes.length ? tn(notes.length, "add {n} note", "add {n} notes")
     : colours.length ? t("add the palette") : t("add to the board");
@@ -302,6 +386,23 @@ export function SentenceDialog({ onStarted, onClose }) {
           onInput=${(e) => setSentence(e.currentTarget.value)}
           onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey && clean) { e.preventDefault(); write(); } }}></textarea>
         <span class="bd-count mono">${sentence.length} / ${MAX_SENTENCE}</span></label>
+      ${doc.items.length > 0 && html`<div class="handoff-field bd-reads">
+        <div class="bd-reads-head">
+          <span class="cap grow">${owners.length ? t("the writer also reads {things}", { things: summary || tn(owners.length, "{n} thing", "{n} things") })
+            : t("the writer reads nothing on the board")}</span>
+          ${owners.length > 0 && html`<button type="button" class="btn text small" disabled=${busy} onClick=${() => onReads(new Set())}>${t("none")}</button>`}
+          <button type="button" class="btn tonal small" disabled=${busy} onClick=${() => onPicking(true)}>${t("pick on the board…")}</button>
+        </div>
+        ${owners.length > 0 && html`<div class="bd-reads-chips" role="list" aria-label=${t("what the writer reads")}>
+          ${owners.map((it) => html`<${Chip} key=${it.id} label=${chipName(it)} removeLabel=${t("leave {name} out", { name: chipName(it) })}
+            count=${isContainer(it) ? membersOf(doc.items, it.id).length : null} onRemove=${busy ? undefined : () => drop(it.id)}>
+            ${chipIcon(it)}<span class="bd-reads-name">${chipName(it)}</span><//>`)}
+        </div>`}
+        ${(parts.pictures.length > 0 || parts.relations.length > 0) && html`<span class="hint">${[
+          parts.pictures.length ? tn(parts.pictures.length, "{n} picture is described first.", "{n} pictures are described first.") : "",
+          parts.relations.length ? tn(parts.relations.length, "{n} relation goes with them.", "{n} relations go with them.") : "",
+        ].filter(Boolean).join(" ")}</span>`}
+      </div>`}
       ${wrote ? html`
         <div class="handoff-field"><span class="cap">${t("what lands on the board")}</span>
           <ul class="bd-start-list" aria-label=${t("what the writer wrote")}>
@@ -325,7 +426,7 @@ export function SentenceDialog({ onStarted, onClose }) {
       ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
     </div>
     <div class="dialog-footer">
-      <span class="hint grow">${busy ? t("writing…") : wrote ? tn(wrote.notes.length, "the writer wrote {n} note", "the writer wrote {n} notes") : ""}</span>
+      <span class="hint grow">${busy ? step : wrote ? tn(wrote.notes.length, "the writer wrote {n} note", "the writer wrote {n} notes") : ""}</span>
       <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
       ${wrote && html`<button type="button" class="btn tonal" disabled=${busy || !clean} onClick=${write}>${t("write again")}</button>`}
       <button type="button" class="btn filled" disabled=${busy || !clean || (wrote && !notes.length && !colours.length)}

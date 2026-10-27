@@ -112,6 +112,18 @@ it into characters, prompts and palettes).
   The dialog lists what it wrote under the line first: a ticked row per note, the palette last with each colour
   pressed to stay; *write again* asks once more with the line kept; the yes counts what lands (*add 3 notes and the
   palette*), placed three to a row and left selected. Nothing reaches the board until then. `KeyHints` at the foot.
+  On a board with things, the writer **also reads** what was selected when the dialog opened: under the line
+  *the writer also reads 2 notes · a picture* with *none* and *pick on the board…*, and a `Chip` per thing (its
+  thumb or kind's icon, its name, a note without a title by its first words; a group with its count), × leaving it
+  out. *pick on the board…* folds the dialog into a bar where the selection bar was (*the writer reads 3 things*,
+  what they are, *none*, *done ⏎*); the canvas is `ticking`: a click ticks or unticks a thing (ringed in
+  `--accent-info`), a box adds what it touches, a group's tick takes what it holds, and nothing moves, resizes,
+  relates, opens or has a menu; the board's keys, bar and relations panel wait. *done*, Enter or Escape brings the
+  dialog back as it was. What is read is make…'s scope and parts (`scopeOf`, `partsOf`): the notes and pages, the
+  pictures described first (the yes reads *describe 2 pictures, then write*; a description is kept for *write
+  again*), the swatches' colours with their names and the firm relations touching them, written by `ideaOf` and
+  sent as `context` (12000 characters at most). The writer is told to build on it and never repeat a note, and a
+  colour the context names is dropped from its palette on the server.
 - **Make…** (canvas M, `panels/board_make.js`): a thing's or a selection's menu opens with what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
   things selected (a selected group counts as its things); what is made is kept on the group, or on
@@ -193,8 +205,8 @@ packed by `workbench_export.zip_files`):
 (each answers the list), `GET /board/boards/{id}/export?format=board|markdown` (a zip), `GET` / `PUT
 /board/boards/{id}.json` (one board, what the page reads and writes), `GET` / `PUT /board/board.json`
 (the active board), `POST /board/picture` (one of `render_id`,
-`library_id`, `upload`), `GET /board/picture/{name}`, `POST /board/from-sentence` (`{sentence}` →
-`{notes: [{title, text}], colours}`, nothing placed). Making uses routes that were there:
+`library_id`, `upload`), `GET /board/picture/{name}`, `POST /board/from-sentence` (`{sentence, context?}` →
+`{notes: [{title, text}], colours}`, nothing placed; a colour `context` names is not offered). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
 (`board_pictures`), `POST /generate/tabs`, `PUT /generate/tabs/active`, `POST /prompts/generate`,
 `POST /prompts/save`. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
@@ -287,6 +299,13 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   foot cancel · *write again* (tonal) · the filled yes, which is *write notes* until something is
   written. Rows are not rewritten in the dialog (R2): a note is editable on the board the moment it
   lands. Each colour toggles (P2), since the palette is usually a colour or two off.
+- 2026-10-27, sentence context canvas (https://claude.ai/artifact/Gq4ob6dACQZ79JcNpzSDW9): the writer read only
+  the line, though the dialog is reached from a full board too. B (the selection, and pick on the board with the
+  dialog folded to a bar) picked over A (a tick per kind for the whole board), C (a folded tree of the board's
+  things) and D (`[[` in the line makes chips). R1 (*add to it* / *fill what is missing*) and R2 (the board's colours
+  shown beside the new ones) were not taken; the writer always builds on what it reads, and the server drops the
+  board's colours from its palette. Ticking uses the canvas's own selection drawing (`ticking` prop), so no second
+  ring or badge is drawn; dragging is off while ticking so a click never moves what it ticks.
 - 2026-10-27, the user: the page drawer should rise from the bottom, as more natural for a
   document, and open to be written rather than on the remembered view (it opened side by side). Later the
   same day: it did not slide smoothly. The textarea's focus on opening scrolled the board's

@@ -32,8 +32,11 @@ export const ZOOM_MAX = 4;
 
 const MADE_TITLE = { character: w("open the character in the catalog"), prompts: w("open the prompts in generate"), palette: w("open generate, where the palette is on") };
 
+// `ticking`: things are picked rather than worked on (the sentence dialog's pick on the board): a
+// click ticks or unticks one, a box adds what it touches, and nothing moves, opens or relates.
 export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, editing, onEdit, onNoteText, mdFor,
-  onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, onMade, noteEdit, onNoteEdit, onEdgeNote }) {
+  onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, onMade, noteEdit, onNoteEdit, onEdgeNote,
+  ticking = false }) {
   const stage = useRef(null);
   const drag = useRef(null);
   const [box, setBox] = useState(null);
@@ -89,8 +92,9 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
       return;
     }
     const p = point(e);
-    drag.current = { mode: "box", p, add: e.shiftKey, before: e.shiftKey ? selection : new Set() };
-    if (!e.shiftKey) onSelect(new Set(), null);
+    const adding = e.shiftKey || ticking;
+    drag.current = { mode: "box", p, add: adding, before: adding ? selection : new Set() };
+    if (!adding) onSelect(new Set(), null);
     setBox({ x: p.x, y: p.y, w: 0, h: 0 });
   };
 
@@ -100,13 +104,14 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     if (space || e.button === 1) { pressPlane(e); return; }
     capture(e);
     let chosen = selection;
-    if (e.shiftKey) {
+    if (e.shiftKey || ticking) {
       chosen = new Set(selection);
       if (chosen.has(item.id)) chosen.delete(item.id); else chosen.add(item.id);
     } else if (!selection.has(item.id)) {
       chosen = new Set([item.id]);
     }
     onSelect(chosen, null);
+    if (ticking) return;
     const moving = new Set(chosen);
     for (const id of chosen) if (isContainer(byId.get(id))) for (const m of membersOf(doc.items, id)) moving.add(m.id);
     drag.current = { mode: "move", p: point(e), from: [...moving].map((id) => byId.get(id)).filter(Boolean).map((it) => ({ id: it.id, x: it.x, y: it.y })), moved: false };
@@ -114,12 +119,14 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
 
   const pressResize = (item) => (e) => {
     e.stopPropagation();
+    if (ticking) return;
     capture(e);
     drag.current = { mode: "resize", p: point(e), item: { ...item }, moved: false };
   };
 
   const pressRelate = (item) => (e) => {
     e.stopPropagation();
+    if (ticking) return;
     capture(e);
     drag.current = { mode: "relate", from: item.id };
     setGhost({ from: item, to: point(e) });
@@ -173,6 +180,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   const menu = (kind, id) => (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (ticking) return;
     if (kind === "item" && !selection.has(id)) onSelect(new Set([id]), null);
     if (kind === "edge") onSelect(new Set(), id);
     onMenu({ kind, id, point: point(e), at: { x: e.clientX, y: e.clientY } });
@@ -183,6 +191,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   // is written (a page: opened) or named, a group's title or a relation's name chip named, and the
   // plane (or a group's frame) gets a note.
   const dblClick = (e) => {
+    if (ticking) return;
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const item = under?.closest(".bd-item");
     if (item) {
@@ -207,7 +216,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     ${it.made.map((m, i) => html`<button type="button" key=${i} class="chip ok" title=${tw(MADE_TITLE[m.kind])}
       onClick=${() => onMade(it, m)}>→ ${m.label}</button>`)}</span>`;
 
-  return html`<div ref=${stage} class=${"bd-stage" + (space ? " panning" : "")} tabindex="-1"
+  return html`<div ref=${stage} class=${"bd-stage" + (space ? " panning" : "") + (ticking ? " ticking" : "")} tabindex="-1"
     style=${`background-position:${view.x}px ${view.y}px;background-size:${24 * view.zoom}px ${24 * view.zoom}px`}
     onPointerDown=${pressPlane} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
     onDblClick=${dblClick} onContextMenu=${menu("board", null)}>

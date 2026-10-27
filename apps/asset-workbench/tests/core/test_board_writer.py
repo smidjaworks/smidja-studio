@@ -74,3 +74,32 @@ def test_the_route_hands_back_what_the_writer_made(workbench):
         "colours": ["#2e5c46"],
     }
     assert post_json(workbench.base, "/board/from-sentence", {"sentence": ""})[0] == 400
+
+
+def test_what_the_board_holds_is_read_and_its_colours_not_offered_again():
+    answers = Answers(
+        _reply([{"title": "Moths", "text": "They follow the lantern."}], ["#F0BB5A", "#7a9cf5"])
+    )
+
+    started = start_from_sentence(
+        answers,
+        "a fox with a lantern",
+        "Notes:\nshy, brave when it counts\n\nPalette: lantern #f0bb5a",
+    )
+
+    assert started["colours"] == ["#7a9cf5"]
+    said = answers.messages[1]["content"]
+    assert said.startswith("a fox with a lantern\n\nThe board already holds")
+    assert said.endswith("Palette: lantern #f0bb5a")
+
+
+def test_the_route_takes_the_board_s_context(workbench):
+    answers = Answers(_reply([{"title": "Moths", "text": "x"}]))
+    workbench.fakes.llm = lambda: answers
+    status, _ = post_json(
+        workbench.base, "/board/from-sentence", {"sentence": "a fox", "context": "Notes:\nshy"}
+    )
+    assert status == 200
+    assert answers.messages[1]["content"].endswith("Notes:\nshy")
+    too_long = {"sentence": "a fox", "context": "x" * 12001}
+    assert post_json(workbench.base, "/board/from-sentence", too_long)[0] == 400

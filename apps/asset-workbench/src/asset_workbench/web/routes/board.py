@@ -5,7 +5,8 @@ relations drawn between them. A game has one or more (``Boards``): listed, made,
 and brought back here; ``board.json`` is the active one, ``boards/{id}.json`` any one. A picture
 put on a board is a library entry pointed at, or a file of the
 board's own: a dropped or pasted file, or a render copied so the gallery can let go of it.
-An empty board can be started from a sentence, which the writer turns into notes and a palette.
+A board can be started from a sentence, which the writer turns into notes and a palette, reading
+what the page chose of the board too.
 A board is exported as a zip (``exports/board.py``: the board and its pictures, or Markdown), and
 a board zip brought back as a new board.
 """
@@ -26,7 +27,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import slug, zip_files
 
 from ...exports.board import board_files, read_board_zip
-from ...services.board_writer import MAX_SENTENCE, start_from_sentence
+from ...services.board_writer import MAX_CONTEXT, MAX_SENTENCE, start_from_sentence
 from ...services.gallery_service import GalleryService
 from ...services.llm_service import LlmService
 from ...studio import Studio
@@ -83,6 +84,8 @@ class BoardZipBody(BaseModel):
 
 class SentenceBody(BaseModel):
     sentence: str = Field(min_length=1, max_length=MAX_SENTENCE)
+    # What the writer reads from the board, as the page wrote it.
+    context: str = Field("", max_length=MAX_CONTEXT)
 
 
 @router.get("/boards")
@@ -238,4 +241,4 @@ def from_sentence(body: SentenceBody, llm: LlmService = Depends(get_llm)) -> dic
     """{notes: [{title, text}], colours} written from one sentence. Places nothing: the page does."""
     completer = llm.completer()
     with llm.explaining():
-        return start_from_sentence(completer, body.sentence)
+        return start_from_sentence(completer, body.sentence, body.context)

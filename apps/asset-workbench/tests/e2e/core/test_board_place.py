@@ -605,6 +605,100 @@ def test_an_empty_board_starts_from_a_sentence(workbench, page):
     assert next(i for i in board["items"] if i["kind"] == "swatch")["colours"] == ["#c84b2c"]
 
 
+def test_the_sentence_writer_reads_what_is_picked_on_the_board(workbench, page):
+    """Sentence context canvas 2026-10-27, B: the selection is read; pick on the board changes it."""
+    answers = Answers(
+        json.dumps(
+            {
+                "notes": [{"title": "Moths", "text": "They follow the lantern."}],
+                "colours": ["#f0bb5a", "#7a9cf5"],
+            }
+        )
+    )
+    workbench.fakes.llm = lambda: answers
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {
+            "items": [
+                {
+                    "id": "hero",
+                    "kind": "note",
+                    "x": 40,
+                    "y": 40,
+                    "w": 220,
+                    "h": 120,
+                    "text": "# The hero\na shy fox",
+                },
+                {
+                    "id": "mood",
+                    "kind": "note",
+                    "x": 300,
+                    "y": 40,
+                    "w": 220,
+                    "h": 120,
+                    "text": "quiet, nothing hunts you",
+                },
+                {
+                    "id": "world",
+                    "kind": "note",
+                    "x": 40,
+                    "y": 220,
+                    "w": 220,
+                    "h": 120,
+                    "text": "# The world\nbirches at dusk",
+                },
+                {
+                    "id": "sw",
+                    "kind": "swatch",
+                    "x": 300,
+                    "y": 220,
+                    "w": 160,
+                    "h": 46,
+                    "colours": ["#f0bb5a"],
+                    "names": ["lantern"],
+                },
+            ],
+            "edges": [],
+        },
+    )
+    page.goto(workbench.base + "/#/board")
+    page.locator('[data-id="hero"]').click()
+    page.locator('[data-id="mood"]').click(modifiers=["Shift"])
+    page.locator(".bd-dock").get_by_role("button", name="from a sentence…").click()
+    dialog = page.locator(".dialog[aria-label='start from a sentence']")
+    chips = dialog.get_by_role("list", name="what the writer reads")
+    expect(chips.locator(".fchip")).to_have_count(2)
+    expect(dialog).to_contain_text("the writer also reads 2 notes")
+    dialog.get_by_role("button", name="leave quiet, nothing hunts you out").click()
+    expect(chips.locator(".fchip")).to_have_count(1)
+
+    # Folded into a bar: a click ticks a thing, another unticks it, Enter brings the dialog back.
+    dialog.get_by_role("button", name="pick on the board…").click()
+    bar = page.get_by_role("toolbar", name="what the writer reads")
+    expect(bar).to_contain_text("1 thing")
+    expect(dialog).to_have_count(0)
+    page.locator('[data-id="world"]').click()
+    page.locator('[data-id="sw"]').click()
+    page.locator('[data-id="hero"]').click()
+    expect(bar).to_contain_text("2 things")
+    expect(page.locator('[data-id="world"]')).to_have_class(re.compile(r"\bon\b"))
+    _shot(page, "sentence-picking")
+    page.keyboard.press("Enter")
+    expect(chips.locator(".fchip")).to_have_count(2)
+    dialog.get_by_label("the game in a sentence").fill("a fox with a lantern")
+    dialog.get_by_role("button", name="write notes").click()
+    expect(dialog.locator(".bd-start-row")).to_have_count(2)
+    said = answers.messages[1]["content"]
+    assert "The board already holds" in said
+    assert "birches at dusk" in said and "lantern #f0bb5a" in said
+    assert "a shy fox" not in said and "nothing hunts" not in said
+    # The board's own colour is not offered again.
+    expect(dialog.get_by_role("button", name="#f0bb5a")).to_have_count(0)
+    expect(dialog.get_by_role("button", name="#7a9cf5")).to_have_count(1)
+    _shot(page, "sentence-reads")
+
+
 # ---- several boards (multiple boards canvas 2026-10-26, A + D-F) -----------------------------
 
 

@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The sentence writer reads the board** (sentence context canvas 2026-10-27, B): *start from a
+  sentence…* reads what was selected when it opened, shown as chips under the line (× leaves one
+  out, *none* all). *pick on the board…* folds the dialog into a bar over the board, where a click
+  ticks a thing or unticks it (a box adds, a group takes what it holds) and nothing moves or opens;
+  *done* or Enter brings the dialog back as it was. Pictures read are described first (*describe 2
+  pictures, then write*; kept for *write again*), and relations touching what is read go with it.
+  The writer builds on what it reads rather than repeating it, and offers no colour the board's
+  swatches have. `POST /board/from-sentence` takes `context` (API 8.6.0).
 - **Generate tabs have names of their own**: a tab is a run setup, not a pipeline, so several may
   render with one pipeline. A tab is `tab <n>` until renamed (double-click it, or right-click ›
   *rename…*; a duplicate is `<name> copy`), and its pipeline's model and task is its second word.

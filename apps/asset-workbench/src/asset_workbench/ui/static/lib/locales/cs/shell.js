@@ -265,6 +265,7 @@ export default {
   "level play": "hraní levelu",
   "edit tools": "nástroje úpravy",
   "board page": "stránka nástěnky",
+  "board: what the writer reads": "nástěnka: co pisatel čte",
   "animate": "animace",
   "open the palette": "otevřít paletu",
   "close the activity rail": "zavřít lištu aktivity",

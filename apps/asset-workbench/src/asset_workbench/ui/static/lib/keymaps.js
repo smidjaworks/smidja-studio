@@ -25,6 +25,7 @@ export const SCOPES = [
   ["shell", w("shell")],
   ["board", w("board")],
   ["board.page", w("board page")],
+  ["board.pick", w("board: what the writer reads")],
   ["gallery", w("gallery")],
   ["compare", w("compare")],
   ["library", w("library")],

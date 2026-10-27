@@ -221,8 +221,9 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const [menu, setMenu] = useState(null);
   const [tabMenu, setTabMenu] = useState(null);
   const [picking, setPicking] = useState(null);
-  // A make dialog: { what: "prompts" | "character" | "sentence", scope }.
-  const [making, setMaking] = useState(() => (start === "sentence" ? { what: "sentence" } : null));
+  // A make dialog: { what: "prompts" | "character", scope }, or { what: "sentence", reads, picking }:
+  // the ids the writer reads, and whether they are being ticked on the board (the dialog folded).
+  const [making, setMaking] = useState(() => (start === "sentence" ? { what: "sentence", reads: new Set(), picking: false } : null));
   // A question about the boards: { what: "rename" | "remove" | "send", copy?, ids? }.
   const [asking, setAsking] = useState(null);
   const [focusTick, setFocusTick] = useState(0);
@@ -409,6 +410,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       if (notes.length) change((d) => ({ ...d, items: regroup([...d.items, ...notes]) }));
     }).catch((e) => { if (!e.cancelled) showBanner.error(e); });
   };
+  // "start from a sentence…": the writer reads what is selected, unless it is changed in the dialog.
+  const startSentence = () => setMaking({ what: "sentence", reads: new Set(selection), picking: false });
+  const sentenceReads = (reads) => setMaking((m) => (m?.what === "sentence" ? { ...m, reads } : m));
+  const sentencePicking = (picking) => setMaking((m) => (m?.what === "sentence" ? { ...m, picking } : m));
   // "start from a sentence": the writer's notes three to a row, its palette under them, all selected.
   const started = ({ notes, colours }) => {
     setMaking(null);
@@ -601,7 +606,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   useCommands(t("on the board"), doc ? [
     { id: "note", label: t("a note"), key: "board.note", run: () => addNote(centreOfView()) },
     { id: "page", label: t("a page"), run: () => addNote(centreOfView(), true) },
-    { id: "sentence", label: t("start from a sentence…"), run: () => setMaking({ what: "sentence" }) },
+    { id: "sentence", label: t("start from a sentence…"), run: () => startSentence() },
     { id: "fit", label: t("fit the board"), key: "board.fit", disabled: !doc.items.length, run: fit },
   ] : []);
   const pasteRef = useRef(null);
@@ -741,6 +746,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   if (failed) return html`<div class="bd-place"><p class="hint">${t("the board could not be read: {why}", { why: failed })}</p></div>`;
   if (!doc) return html`<${Loading}>${t("reading the board…")}<//>`;
   const one = selection.size === 1 ? doc.items.find((it) => selection.has(it.id)) : null;
+  // Things are being ticked for the sentence writer: the board's own clicks, bar and menus wait.
+  const ticking = making?.what === "sentence" && making.picking;
   // The page open in its drawer, while it is still a page on this board (undo or "make it a note" closes it).
   const openPage = pageOpen ? doc.items.find((it) => it.id === pageOpen && it.page) : null;
   const openSwatch = pageOpen ? doc.items.find((it) => it.id === pageOpen && kindFor(it).opens) : null;
@@ -763,8 +770,11 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       hint=${doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}
       aside=${html`<span class=${"hint bd-saved" + (saving === "failed" ? " failed" : "")}>${saving === "saving" ? t("saving…") : saving === "failed" ? t("not saved") : t("saved")}</span>`} />
     <div class="bd-holder" ref=${holder} onDragOver=${(e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); }} onDrop=${drop}>
-      <${BoardCanvas} doc=${doc} view=${view} onView=${setView} selection=${selection} selEdge=${selEdge}
-        onSelect=${(ids, edge) => { setSelection(ids); setSelEdge(edge); if (editing && !ids.has(editing)) setEditing(null);
+      <${BoardCanvas} doc=${doc} view=${view} onView=${setView} selection=${ticking ? making.reads : selection} selEdge=${ticking ? null : selEdge}
+        ticking=${ticking}
+        onSelect=${(ids, edge) => {
+          if (ticking) { if (!edge) sentenceReads(ids); return; }
+          setSelection(ids); setSelEdge(edge); if (editing && !ids.has(editing)) setEditing(null);
           if (noteEdit && edge !== noteEdit) setNoteEdit(null); }}
         editing=${editing} onEdit=${startEdit} mdFor=${mdFor}
         onNoteText=${(id, text) => patchItem(id, { text: text.slice(0, 20000) }, { history: false })}
@@ -779,14 +789,14 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         onEdgeNote=${(id, note) => patchEdge(id, { note: note.slice(0, 4000) }, { history: false })}
         onMade=${followMade} />
       ${!doc.items.length && html`<${EmptyState} className="bd-empty" icon=${IconBoard} title=${t("What is the game about?")}
-        action=${html`<${AddButtons} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })} />
+        action=${html`<${AddButtons} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => startSentence()} />
           <span class="hint">${t("start from a sentence: the writer turns one line into a few notes and a palette to begin with")}</span>`}>
         ${t("Drop pictures here, paste one, or double-click anywhere to write a note.")}<br />
         ${t("Nothing here is a prompt yet; any of it can become one later.")}<//>`}
-      <${SelectionBar} doc=${doc} selection=${selection} selEdge=${selEdge} focusTick=${focusTick}
-        onItem=${(id, patch) => patchItem(id, patch)} onEdge=${patchEdge} onAction=${action} />
-      ${one && html`<${Relations} doc=${doc} item=${one} onPick=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
-      <${BoardDock} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => setMaking({ what: "sentence" })}
+      ${!ticking && html`<${SelectionBar} doc=${doc} selection=${selection} selEdge=${selEdge} focusTick=${focusTick}
+        onItem=${(id, patch) => patchItem(id, patch)} onEdge=${patchEdge} onAction=${action} />`}
+      ${one && !ticking && html`<${Relations} doc=${doc} item=${one} onPick=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
+      <${BoardDock} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => startSentence()}
         zoom=${view.zoom} onZoom=${zoomBy} onFit=${fit} canFit=${doc.items.length > 0} />
       <${Minimap} doc=${doc} view=${view} size=${size} onView=${setView} />
       ${openPage && html`<${PageEditor} item=${openPage} mdOpts=${mdFor(openPage)} where=${boardRow(boardId)?.name || ""}
@@ -796,6 +806,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       ${openSwatch && html`<${SwatchSheet} key=${openSwatch.id} item=${openSwatch} pictures=${reading(doc.items, "pictures")}
         coloursOf=${pictureColours} saving=${saidSaving}
         onPatch=${(patch) => patchItem(openSwatch.id, patch, { history: false })} onClose=${() => setPageOpen(null)} />`}
+      ${making?.what === "sentence" && html`<${SentenceDialog} doc=${doc} reads=${making.reads} onReads=${sentenceReads}
+        picking=${making.picking} onPicking=${sentencePicking} onStarted=${started} onClose=${() => setMaking(null)} />`}
       ${onGenerate && html`<button type="button" class="bd-handoff" onClick=${onGenerate} title=${t("go on to generate")}>
         <span class="bd-handoff-title">${t("on to generate →")}</span><span class="hint">${handoff}</span>
       </button>`}
@@ -806,7 +818,6 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}
     ${making?.what === "character" && html`<${CharacterDialog} doc=${doc} scope=${making.scope}
       onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}
-    ${making?.what === "sentence" && html`<${SentenceDialog} onStarted=${started} onClose=${() => setMaking(null)} />`}
     ${tabMenu && html`<${ContextMenu} at=${tabMenu.at} label=${t("the board {name}", { name: boardRow(tabMenu.id)?.name || "" })}
       items=${tabItems(tabMenu.id)} onPick=${pickBoard} onClose=${() => setTabMenu(null)} />`}
     ${asked && asking.what === "rename" && html`<${NameDialog} title=${t("rename {name}", { name: asked.name })} value=${asked.name} yes=${t("rename")}
