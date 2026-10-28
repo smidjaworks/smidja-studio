@@ -2,6 +2,7 @@
 name = "prompt-forge"
 version = "1.0.0"
 description = "Expand one sprite prompt into a batch of model-tuned variation prompts with an LLM"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }

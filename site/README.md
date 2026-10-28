@@ -38,9 +38,9 @@ The `out/` files are what each tool's `examples/run.ps1` writes; run it to make 
 
 ## The GitHub address
 
-Every link to the repository spells out `https://github.com/ppincak/asset-workbench`.
-That address is a placeholder until the repository has a remote; when it does, replace
-it everywhere in `index.html`.
+Every link to the repository spells out `https://github.com/ppincak/smidja-studio`, the
+repository's remote (`origin`), as does the update check's feed in asset-workbench's
+`services/updates.py`. A rename changes all of them.
 
 ## Later
 

@@ -2,6 +2,7 @@
 name = "workbench-api"
 version = "1.0.0"
 description = "asset-workbench's HTTP API as an OpenAPI schema: the routes its page calls, as they are served"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }

@@ -2,6 +2,7 @@
 name = "workbench-audit"
 version = "1.0.0"
 description = "The audit trail's marks: @audited on what is logged, the context a call runs in, and the sink it lands in"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }

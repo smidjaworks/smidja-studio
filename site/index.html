@@ -26,7 +26,7 @@
       <a href="#start">Quick start</a>
     </div>
     <div class="spacer"></div>
-    <a class="btn small primary" href="https://github.com/ppincak/asset-workbench">github ↗</a>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
   </nav>
 </header>
 
@@ -38,7 +38,7 @@
       <p>Write prompts with an LLM, render pictures, clips and music in your own ComfyUI, keep the good ones, and pack them into sprite sheets, animations and Godot levels. One localhost page, eight tools underneath.</p>
       <div class="actions">
         <a class="btn primary" href="#start">▶ quick start</a>
-        <a class="btn secondary" href="https://github.com/ppincak/asset-workbench">source</a>
+        <a class="btn secondary" href="https://github.com/ppincak/smidja-studio">source</a>
       </div>
     </div>
     <figure class="window">
@@ -106,14 +106,14 @@
     <div class="table-box">
       <table class="tools">
         <tbody>
-          <tr><td><span class="slot">1</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/prompt-forge">forge-prompts</a></td><td>one prompt in, a batch of model-tuned variations out</td><td class="kind">make</td></tr>
-          <tr><td><span class="slot">2</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/comfy-batch">batch-comfy</a></td><td>render a batch through ComfyUI, with a manifest of seeds</td><td class="kind">make</td></tr>
-          <tr><td><span class="slot">3</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/contact-sheet">contact-sheet</a></td><td>one page of renders with their prompts and seeds</td><td class="kind">make</td></tr>
-          <tr><td><span class="slot">4</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/frame-extractor">extract-frames</a></td><td>the frames of an mp4 as PNGs</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">5</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/frame-picker">pick-frames</a></td><td>drop the near-duplicates</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">6</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/background-remover">remove-background</a></td><td>key a flat background out; hard edges for pixel art</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">7</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/sprite-packer">pack-sprites</a></td><td>a folder of images into a sheet plus an atlas</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">8</span></td><td class="cmd"><a href="https://github.com/ppincak/asset-workbench/tree/main/tools/animation-builder">build-animation</a></td><td>gif, apng or animated webp</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">1</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/prompt-forge">forge-prompts</a></td><td>one prompt in, a batch of model-tuned variations out</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">2</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/comfy-batch">batch-comfy</a></td><td>render a batch through ComfyUI, with a manifest of seeds</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">3</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/contact-sheet">contact-sheet</a></td><td>one page of renders with their prompts and seeds</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">4</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-extractor">extract-frames</a></td><td>the frames of an mp4 as PNGs</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">5</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-picker">pick-frames</a></td><td>drop the near-duplicates</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">6</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/background-remover">remove-background</a></td><td>key a flat background out; hard edges for pixel art</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">7</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/sprite-packer">pack-sprites</a></td><td>a folder of images into a sheet plus an atlas</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">8</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/animation-builder">build-animation</a></td><td>gif, apng or animated webp</td><td class="kind">build</td></tr>
         </tbody>
       </table>
     </div>
@@ -125,8 +125,8 @@
       <p>Bring <a href="https://docs.astral.sh/uv/">uv</a>, a running ComfyUI and any OpenAI-compatible LLM: ollama, LM Studio, vLLM or a cloud endpoint. The server binds to 127.0.0.1 and keeps keys in your OS keyring.</p>
       <p>On Windows there is also a setup exe that needs no Python or uv; it starts with a tray icon and opens the page.</p>
     </div>
-    <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/asset-workbench
-<span class="p">&gt;</span> cd asset-workbench/apps/asset-workbench
+    <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/smidja-studio
+<span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
 <span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
   </section>
@@ -135,7 +135,7 @@
     <div class="card locked"><span class="pixel">docs</span><span>Every section of the app, one page each.</span><span class="state">locked</span></div>
     <div class="card locked"><span class="pixel">examples</span><span>Real runs on the fox clip.</span><span class="state">locked</span></div>
     <div class="card locked"><span class="pixel">guidelines</span><span>How a tool is built and documented.</span><span class="state">locked</span></div>
-    <a class="card open" href="https://github.com/ppincak/asset-workbench/blob/main/CHANGELOG.md"><span class="pixel">changelog</span><span>Patch notes for every release.</span><span class="state">open</span></a>
+    <a class="card open" href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md"><span class="pixel">changelog</span><span>Patch notes for every release.</span><span class="state">open</span></a>
   </section>
 </main>
 
@@ -143,10 +143,10 @@
   <div class="wrap">
     <span>Smidja Studio · MIT · © 2026 ppincak</span>
     <div class="spacer"></div>
-    <a href="https://github.com/ppincak/asset-workbench">GitHub</a>
-    <a href="https://github.com/ppincak/asset-workbench/blob/main/CHANGELOG.md">Changelog</a>
-    <a href="https://github.com/ppincak/asset-workbench/blob/main/CONTRIBUTING.md">Contributing</a>
-    <a href="https://github.com/ppincak/asset-workbench/blob/main/LICENSE">License</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CONTRIBUTING.md">Contributing</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/LICENSE">License</a>
   </div>
 </footer>
 

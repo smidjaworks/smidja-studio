@@ -2,6 +2,7 @@
 name = "workbench-export"
 version = "1.0.0"
 description = "Writing exports out of a workbench: names, a game folder that keeps what was edited there, bundles and manifests"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }

@@ -35,9 +35,9 @@ from workbench_core.jsonstore import JsonFile
 
 from .settings_service import UPDATE_CHECKS, SettingsService
 
-FEED = "https://api.github.com/repos/ppincak/asset-workbench/releases/latest"
+FEED = "https://api.github.com/repos/ppincak/smidja-studio/releases/latest"
 FEED_ENV = "ASSET_WORKBENCH_RELEASES"
-RELEASES_PAGE = "https://github.com/ppincak/asset-workbench/releases"
+RELEASES_PAGE = "https://github.com/ppincak/smidja-studio/releases"
 FILENAME = "updates.json"
 # How often "once a day" means, and how long a check may take before it is called offline.
 DAY = 24 * 60 * 60

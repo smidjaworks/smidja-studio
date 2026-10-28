@@ -2,6 +2,7 @@
 name = "workbench-events"
 version = "1.0.0"
 description = "The activity log's events as typed, versioned models: one class per kind, old rows upgraded on read"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }

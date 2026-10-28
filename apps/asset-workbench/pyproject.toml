@@ -2,6 +2,7 @@
 name = "asset-workbench"
 version = "1.0.0"
 description = "Generate game assets in a browser: write variation prompts, render them in ComfyUI, keep the best"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }

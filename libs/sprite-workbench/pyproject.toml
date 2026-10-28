@@ -2,6 +2,7 @@
 name = "sprite-workbench"
 version = "1.0.0"
 description = "The build stages a browser host runs: pick, edit, pack and animate with your eyes"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }
