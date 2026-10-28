@@ -129,6 +129,8 @@ BG removal B, animation viewer C.
   (2026-10-28, full run only: "refine this prompt" never showed; passes alone),
   `refine/test_refine.py::test_a_pinned_seed_that_fits_gives_every_image_a_seed_inside_the_range`
   (2026-10-28, under `-n 2` only; passes alone),
+  `make/test_render_controls.py::test_comfyui_stopping_answering_pauses_the_line_and_says_why`
+  (2026-10-28, an error at teardown in the full run; passes alone),
   `test_character_size.py::test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links`
   (one in three), the pixel pencil colour picker tests and
   `test_preferences_on_page.py::test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared`

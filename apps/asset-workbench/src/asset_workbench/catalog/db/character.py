@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import VARCHAR, CheckConstraint, Column, ForeignKey, Index, Integer
+from sqlalchemy import VARCHAR, CheckConstraint, Column, ForeignKey, Index, Integer, Text
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id, now
@@ -68,6 +68,30 @@ class CharacterRef(SQLModel, table=True):
     kind: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     ref: str = Field(sa_column=Column(VARCHAR(1024), nullable=False))
     project: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
+
+
+class CharacterBoard(SQLModel, table=True):
+    """A board a character came from: one of a game's boards, and the things on it (a group,
+    the pictures and notes) it was made of; none names the whole board.
+
+    The board lives in the game (``project``, its folder), as a JSON file of its own, so this is
+    only where to look: a board removed or a thing gone shows as such, never fails a read.
+    """
+
+    __tablename__ = "character_boards"
+    __table_args__ = (Index("ix_character_boards_character_id", "character_id"),)
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    character_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    position: int = Field(default=0, sa_column=Column(Integer, nullable=False))
+    project: str = Field(sa_column=Column(VARCHAR(1024), nullable=False))
+    board_id: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
+    # The things' ids, as a JSON list.
+    item_ids: str = Field(default="[]", sa_column=Column(Text, nullable=False))
 
 
 class CharacterReq(SQLModel, table=True):

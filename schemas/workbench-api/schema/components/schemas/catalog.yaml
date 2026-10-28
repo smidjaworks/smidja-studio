@@ -131,6 +131,11 @@ Character:
       description: The pictures it is drawn from, in order. The portrait is normally one of them.
       items:
         $ref: '#/Link'
+    boards:
+      type: array
+      description: The boards it came from, in order.
+      items:
+        $ref: '#/CharacterBoard'
     artist: {type: string}
     license: {type: string}
     notes: {type: string}
@@ -147,7 +152,7 @@ Character:
         enum: [add, remove]
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, name, description, role, directions, template_id, variant_of, standing_height, effective_height, portrait, references, artist, license, notes, tags, extras, created, updated]
+  required: [id, name, description, role, directions, template_id, variant_of, standing_height, effective_height, portrait, references, boards, artist, license, notes, tags, extras, created, updated]
 
 Animation:
   type: object
@@ -957,12 +962,62 @@ CharacterBody:
       description: Replaces the pictures it is drawn from; left out, they stay as they are.
       items:
         $ref: '#/LinkInput'
+    boards:
+      type: array
+      description: Replaces the boards it came from (the same board twice keeps the first); left out, they stay.
+      items:
+        $ref: '#/BoardLinkInput'
     artist: {type: string}
     license: {type: string}
     notes: {type: string}
     tags:
       type: array
       items: {type: string}
+
+BoardLinkInput:
+  type: object
+  description: A board of a game, and the things on it a character was made of (none names the whole board).
+  properties:
+    project:
+      type: [string, 'null']
+      description: The game's folder; null or left out is the game open now (409 when none is).
+    board_id: {type: string, minLength: 1, maxLength: 16}
+    item_ids:
+      type: array
+      maxItems: 200
+      items: {type: string}
+  required: [board_id]
+
+CharacterBoard:
+  type: object
+  description: >
+    A board a character came from. For a board of the game open now, its name (null once the
+    board is gone), whether it was removed, and its things still on it; another game's board
+    has `here` false and no name.
+  properties:
+    project: {type: string}
+    board_id: {type: string}
+    item_ids:
+      type: array
+      items: {type: string}
+    here: {type: boolean}
+    name: {type: [string, 'null']}
+    removed: {type: boolean}
+    things:
+      type: array
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          kind: {type: string}
+          label: {type: string}
+          source:
+            type: [object, 'null']
+            properties:
+              kind: {type: string, enum: [library, board]}
+              ref: {type: string}
+        required: [id, kind, label]
+  required: [project, board_id, item_ids]
 
 CharacterFromImagesBody:
   type: object
@@ -996,6 +1051,11 @@ CharacterFromImagesBody:
       description: >
         Which picture is the portrait, by position in `render_ids`, then `library_ids`, then
         `board_pictures`.
+    board:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/BoardLinkInput'
+      description: The board it is made on and the things it is made of there.
     tags:
       type: array
       items: {type: string}

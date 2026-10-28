@@ -41,7 +41,7 @@ import { PLACES, PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { GamePlace } from "./panels/game.js";
 import { LevelsPlace } from "./panels/levels.js";
-import { BoardPlace } from "./panels/board.js";
+import { BoardPlace, showOnBoard } from "./panels/board.js";
 import { FrameSetsPlace } from "./panels/frame_sets.js";
 import { BuildStage } from "./stages/build/build.js";
 import { CatalogView, showItem } from "./stages/catalog/catalog.js";
@@ -906,7 +906,8 @@ function App() {
     game: () => html`<${GamePlace} key=${"game:" + visit} game=${gameLabel} folder=${studio && studio.folder} version=${version}
       onChanged=${bump} pipeline=${activePipeline} onPipelineCleared=${() => setPipelineById((m) => ({ ...m, [activeId]: null }))} />`,
     levels: () => html`<${LevelsPlace} version=${version} onChanged=${bump} />`,
-    catalog: () => html`<div class="project"><${CatalogView} key=${"catalog:" + visit} catalog=${catalog} onOpenSet=${openFrameSet} onUseProject=${useProjectAt} /></div>`,
+    catalog: () => html`<div class="project"><${CatalogView} key=${"catalog:" + visit} catalog=${catalog} onOpenSet=${openFrameSet} onUseProject=${useProjectAt}
+      onOpenBoard=${(boardId, ids) => { showOnBoard(boardId, ids); goPlace("board"); }} /></div>`,
     projects: () => (showProject
       ? html`<div class="project" key=${prefsKey}>
           ${stage === null || prefsFor !== prefsKey

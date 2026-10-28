@@ -132,7 +132,9 @@ it into characters, prompts and palettes).
   - *add to the catalog…* (needs a picture): the gallery's dialog (`shared/make_dialog.js`), a
     character, an asset or a background, its name the group's and its look (or notes) started from
     the notes. The pictures are kept in the library on the way; the chip says what was made
-    (→ character Ember, → asset Lantern) and opens it in the catalog.
+    (→ character Ember, → asset Lantern) and opens it in the catalog. A character remembers the board
+    and the group or things it was made of; its *open on the board →* comes back here with them
+    selected.
   - *prompts…*: what the writer reads (the pictures, described first by the describe pipeline; the
     notes; the swatches' colours as the palette; the firm relations, `A — label → B` and their note
     after a colon, a loose one left out; for a group, the board's notes in no group too), how many, and into *a new tab* (for a

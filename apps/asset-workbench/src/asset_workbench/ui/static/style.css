@@ -2205,6 +2205,12 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 
 /* Make character: the portrait beside the identity fields, and the references as a strip of thumbnails. */
 .mc-top { display: flex; gap: 16px; align-items: flex-start; }
+/* A character's boards (stages/catalog/characters.js, canvas A1): one row per board. */
+.cat-board { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm); background: var(--bg-panel-raised); margin-bottom: 8px; }
+.cat-board > svg { color: var(--accent-brand); flex: none; }
+.cat-board.gone { opacity: .6; }
+.cat-board .cat-chips { margin: 0; }
 /* Add to the catalog (shared/make_dialog.js, canvas C4): settings' side list of kinds, a steady height
    as the kind's fields change, the size and priority on one row. */
 .dialog.make-dialog { height: min(700px, 92vh); }

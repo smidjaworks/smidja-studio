@@ -185,6 +185,10 @@ function Relations({ doc, item, onPick }) {
   </div>`;
 }
 
+// Set where the catalog opens a character's board, so the place opens on it with its things selected.
+let wanted = null;
+export const showOnBoard = (boardId, ids) => { wanted = { boardId, ids }; };
+
 // `tabs` and `workflows` are generate's, for making prompts; `onTabs(answer)` takes a change to the
 // tabs, `onOpenTab(id)` opens one on its prompts, `onCatalog(kind, id)` shows a character, an asset or a background in the catalog.
 // The place holds the game's boards and shows the active one; a board is opened afresh (its own
@@ -193,9 +197,14 @@ export function BoardPlace(props) {
   const showBanner = useBanner();
   const [list, setList] = useState(null);
   const [failed, setFailed] = useState(null);
-  // What a board just made starts with: "sentence" opens the sentence dialog on it.
-  const [start, setStart] = useState(null);
-  useEffect(() => { api.board.boards().then(setList).catch((e) => setFailed(errorText(e))); }, []);
+  // What a board starts with: "sentence" opens the sentence dialog on a board just made,
+  // {select: ids} selects those things and frames them (a character's *open on the board*).
+  const [start, setStart] = useState(() => (wanted ? { select: wanted.ids } : null));
+  useEffect(() => {
+    const opening = wanted;
+    wanted = null;
+    (opening ? api.board.open(opening.boardId) : api.board.boards()).then(setList).catch((e) => setFailed(errorText(e)));
+  }, []);
   // A change to the list: its answer, once it comes; `then` is what a new board starts with.
   const onList = (answer, then = null) => answer.then((next) => { setStart(then); setList(next); return next; })
     .catch((e) => { showBanner.error(e); return false; });
@@ -543,6 +552,19 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.min((size.w - 80) / b.w, (size.h - 80) / b.h, 1.5)));
     setView({ zoom, x: (size.w - b.w * zoom) / 2 - b.x * zoom, y: (size.h - b.h * zoom) / 2 - b.y * zoom });
   };
+  // A start's things, once the board and its size are known: selected and framed.
+  const focus = useRef(start?.select || null);
+  useEffect(() => {
+    if (!focus.current || !doc || !size.w) return;
+    const ids = new Set(focus.current);
+    focus.current = null;
+    const things = doc.items.filter((it) => ids.has(it.id));
+    if (!things.length) return;
+    setSelection(new Set(things.map((it) => it.id)));
+    const b = bounds(things);
+    const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.min((size.w - 160) / b.w, (size.h - 160) / b.h, 1)));
+    setView({ zoom, x: (size.w - b.w * zoom) / 2 - b.x * zoom, y: (size.h - b.h * zoom) / 2 - b.y * zoom });
+  }, [doc, size.w]);
   const show = (item) => {
     setSelection(new Set([item.id]));
     setSelEdge(null);

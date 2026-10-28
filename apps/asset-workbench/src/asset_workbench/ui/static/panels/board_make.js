@@ -191,13 +191,14 @@ export function PromptsDialog({ doc, scope, tabs, workflows, onMade, onClose }) 
 
 // "add to the catalog…": the pictures become a character (one the portrait, the rest its references),
 // an asset or a background (one, its source), through the catalog's own dialog; the notes start its
-// look, the group's name its name.
-export function CatalogDialog({ doc, scope, onMade, onClose }) {
+// look, the group's name its name. A character remembers the board and the things it was made of.
+export function CatalogDialog({ doc, scope, boardId, onMade, onClose }) {
   const parts = partsOf(doc, scope);
   const pictures = parts.pictures.map((p) => ({ id: p.id, kind: p.source.kind, ref: p.source.ref, name: p.name, src: pictureUrl(p, 320) }));
   return html`<${MakeDialog} pictures=${pictures}
     name=${scope.group?.name || (pictures.length === 1 ? pictures[0].name || "" : "")}
     words=${parts.notes.map((n) => n.text.trim()).join("\n\n").slice(0, 2000)}
+    extra=${{ character: { board: { board_id: boardId, item_ids: scope.owners.map((o) => o.id) } } }}
     onClose=${onClose} onMade=${(made) => onMade({ kind: made.kind, label: `${made.kind} ${made.name}`, name: made.name, ref: made.id })} />`;
 }
 

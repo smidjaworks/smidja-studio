@@ -45,7 +45,7 @@ from ...catalog.repository import CatalogRepository
 from ...exports import game as game_export
 from ...services import catalog_assign, levels
 from ...services.catalog_database import CatalogDatabase
-from ...services.catalog_links import known_project, link_check, set_named, sets_of
+from ...services.catalog_links import known_project, link_check, same_path, set_named, sets_of
 from ...services.catalog_service import CatalogService
 from ...services.character_sizes import character_sizes, standing_for
 from ...services.gallery_service import GalleryService
@@ -77,13 +77,41 @@ def _sent(body: BaseModel) -> dict:
 # ---- reads -----------------------------------------------------------------------------
 
 
+def _thing(item: dict) -> dict:
+    """A board thing as a character's board row shows it: its name, or its text's start."""
+    text = (item.get("text") or "").strip().splitlines()
+    label = item.get("name") or (text[0][:40] if text else "") or item["kind"]
+    return {"id": item["id"], "kind": item["kind"], "label": label, "source": item.get("source")}
+
+
+def _name_boards(characters: list[dict], studio: Studio | None) -> None:
+    """Each board link of the game open now gets its board's name (null once the board is
+    gone), whether it was removed, and its things that are still there."""
+    if studio is None:
+        return
+    state = studio.boards.state()
+    names = {b["id"]: (b["name"], False) for b in state["boards"]}
+    names.update({b["id"]: (b["name"], True) for b in state["removed"]})
+    for character in characters:
+        for link in character["boards"]:
+            link["here"] = same_path(link["project"], str(studio.folder))
+            if not link["here"] or link["board_id"] not in names:
+                link["name"], link["things"] = None, []
+                continue
+            link["name"], link["removed"] = names[link["board_id"]]
+            items = {it["id"]: it for it in studio.boards.board(link["board_id"]).read()["items"]}
+            link["things"] = [_thing(items[i]) for i in link["item_ids"] if i in items]
+
+
 @router.get("/catalog.json")
 def catalog(
+    request: Request,
     service: CatalogService = Depends(get_catalog),
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     snapshot = service.snapshot(link_check(registry, gallery))
+    _name_boards(snapshot["characters"], request.app.state.registry.active())
     # A slot linked to a sheet and no animation file of its own plays the animation it names there.
     for slot in snapshot["animations"]:
         if slot.get("sheet_ref") and slot.get("sheet_ok") is not False and not slot.get("anim_ref"):
@@ -298,11 +326,22 @@ def remove_template(body: IdBody, service: CatalogService = Depends(get_catalog_
     return {"removed": body.id}
 
 
+def _boards(links: list[dict], request: Request) -> list[dict]:
+    """Board links with their game: one sent without names the game open now."""
+    if all(link.get("project") for link in links):
+        return links
+    folder = str(get_studio(request).folder)
+    return [{**link, "project": link.get("project") or folder} for link in links]
+
+
 @router.post("/catalog/characters/save")
 def save_character(
-    body: CharacterBody, service: CatalogService = Depends(get_catalog_writer)
+    body: CharacterBody, request: Request, service: CatalogService = Depends(get_catalog_writer)
 ) -> dict:
-    return service.save_character(_sent(body))
+    data = _sent(body)
+    if data.get("boards") is not None:
+        data["boards"] = _boards(data["boards"], request)
+    return service.save_character(data)
 
 
 def _kept(
@@ -359,6 +398,10 @@ def character_from_images(
         "references": [{"kind": "library", "ref": library_id} for library_id in ids],
         **_given(body, "role", "description", "tags"),
     }
+    if body.board is not None:
+        data["boards"] = [
+            {**body.board.model_dump(), "project": body.board.project or str(studio.folder)}
+        ]
     # The library writes through the same file, one writer at a time: its entries are kept
     # first, and only then is the catalog's session opened for the character.
     with db.writing() as session:

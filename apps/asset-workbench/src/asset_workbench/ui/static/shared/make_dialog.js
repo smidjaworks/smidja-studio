@@ -71,7 +71,8 @@ export function readKind(text, kinds) {
 }
 
 // `pictures` (above), `kind` the one picked first, `name` and `words` what the name and the look
-// start with (the board's group and notes); `onMade({kind, id, name})`.
+// start with (the board's group and notes), `extra.character` more of a character's body (the
+// board it is made on); `onMade({kind, id, name})`.
 export function MakeDialog({ pictures, kind: firstKind = "character", name: firstName = "", words: firstWords = "", extra = null, onClose, onMade }) {
   const showBanner = useBanner();
   const track = useProgress();

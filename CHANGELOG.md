@@ -17,6 +17,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   in the reel, the line-up and the player. They now cut the named animation from the sheet. An
   anim type the character requires but has nothing for says *required, not made yet*.
 
+### Added
+
+- **A character remembers the board it came from**: made on the board, it links the board and
+  the group or things it was made of (`character_boards`, catalog revision 0017). Its form shows
+  them under *from the board*, with *open on the board →* (the board opens with them selected)
+  and *link a board…* for one made elsewhere. `CharacterBody.boards`,
+  `CharacterFromImagesBody.board`, and each character's `boards` in `/catalog.json`.
+
 ### Changed
 
 - **Add to the catalog… makes any kind**: *make character…* in the gallery, its viewer, the
