@@ -37,6 +37,8 @@ DEFAULTS = {
     "open_browser": True,
     # The log dock's button in the title bar (settings › log); the trail is kept either way.
     "show_log": False,
+    # How often the latest release is asked for (settings › updates): day, start or never.
+    "update_check": "day",
 }
 
 

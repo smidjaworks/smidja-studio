@@ -16,6 +16,7 @@ import { BannerProvider, useBanner } from "./ui/banner.js";
 import { JobsPill, ProgressProvider, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
+import { offered, UPDATE_SEEN_PREF, UPDATE_TOLD_PREF, UpdatesProvider, useUpdates } from "./state/updates.js";
 import { ServerHealthProvider } from "./state/server.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
@@ -281,6 +282,27 @@ function App() {
   const logErrors = useLogErrors(showLog, logOpen);
 
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
+
+  // A newer version (update check canvas 2026-10-28, B2): a toast once per version, and a dot on
+  // the gear until settings › updates is looked at. After an install this app started, a toast
+  // says it worked (or did not), once.
+  const updates = useUpdates();
+  const openUpdates = () => { setSettingsTab("updates"); setShowSettings(true); };
+  const newer = offered(updates.status);
+  useEffect(() => {
+    if (!newer || pref(UPDATE_TOLD_PREF, null) === newer.version) return;
+    setPref(UPDATE_TOLD_PREF, newer.version, { scope: "global" });
+    showBanner.info(t("smidja studio {version} is out; you have {mine}", { version: newer.version, mine: updates.status.version }),
+      { key: "update", sticky: true, action: { label: t("see what's new…"), onClick: openUpdates } });
+  }, [newer?.version]);
+  useEffect(() => {
+    const said = updates.status;
+    if (!said?.updated && !said?.install_error) return;
+    if (said.updated) showBanner.done(t("updated to {to} from {from}", said.updated), { key: "updated" });
+    else showBanner.warn(said.install_error, { key: "updated" });
+    updates.seenUpdated().catch(() => {});
+  }, [!!updates.status?.updated, !!updates.status?.install_error]);
+  const updateDot = newer && pref(UPDATE_SEEN_PREF, null) !== newer.version;
   useEffect(() => { api.games.proposal().then((p) => p.needed && setMerge(p)).catch(() => {}); }, []);
   useEffect(() => { refreshProjects(); }, [version]);
   useEffect(() => {
@@ -927,8 +949,11 @@ function App() {
             aria-label=${t("dark mode")} title=${dark ? t("dark mode on — turn off for your theme (settings › appearance)") : t("dark mode")}>
             <${IconMoon} size="md" />
           </button>
-          <button class="icon-btn bar-icon" title=${t("settings")} aria-label=${t("settings")} onClick=${() => setShowSettings(true)}>
+          <button class="icon-btn bar-icon" title=${updateDot ? t("settings · {version} is out", { version: newer.version }) : t("settings")}
+            aria-label=${updateDot ? t("settings · {version} is out", { version: newer.version }) : t("settings")}
+            onClick=${() => (updateDot ? openUpdates() : setShowSettings(true))}>
             <${IconGear} size="md" />
+            ${updateDot && html`<span class="bar-dot" aria-hidden="true"></span>`}
           </button>
         </span>
       </header>
@@ -1049,6 +1074,6 @@ applyRememberedTheme();
 applyRememberedLanguage();
 
 render(
-  html`<${BannerProvider}><${ServerHealthProvider}><${ComfyHealthProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//><//><//>`,
+  html`<${BannerProvider}><${ServerHealthProvider}><${ComfyHealthProvider}><${UpdatesProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//><//><//><//>`,
   document.getElementById("app")
 );

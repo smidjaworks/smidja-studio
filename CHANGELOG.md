@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Updates** (update check canvas 2026-10-28, A + B2 + C1): settings › updates says which
+  version this is, asks the GitHub release feed whether a newer one is out (once a day, each time
+  it starts, or never; *check now* always asks; nothing is sent but the request), and shows its
+  notes, with *skip this version* and *show it again*. A new version is told once, as a toast, and
+  the gear keeps a dot until the section is looked at. The Windows install downloads the setup,
+  checks it against its `.sha256`, waits for nothing to be running, backs up `catalog.sqlite3` and
+  `audit.sqlite3` into `backups/<from>-before-<to>/`, and closes; the launcher starts the setup
+  quiet, and the setup starts the app again, which says what it was updated from. A git checkout
+  is told the commands to type. API 8.7.0: `/updates` and its posts, the `update_check` setting,
+  the `update.*` codes.
 - **Rotate and make character from the library**: a library picture's ⋯ menu, its viewer and the
   selection bar's *more* offer *rotate…* and *make character…*, as a render's do in the gallery.
   The character links the library entries themselves (no match check: it reads renders); rotate's

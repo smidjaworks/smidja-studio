@@ -1,0 +1,24 @@
+get:
+  tags:
+  - Updates
+  summary: Which version this is, and whether a newer one is out
+  description: >-
+    Answers at once with what is known. With `auto`, the release feed is asked first when the check setting says it is time (once a day, or once a run).
+  operationId: getUpdates
+  parameters:
+  - name: auto
+    in: query
+    required: false
+    description: Ask the feed first when it is time.
+    schema:
+      type: boolean
+      default: false
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/updates.yaml#/UpdateStatus
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

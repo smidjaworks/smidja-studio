@@ -259,6 +259,10 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .bar-icon:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 /* Dark mode on: the moon keeps the brand colour, hovered or not. */
 .bar-icon[aria-pressed="true"], .bar-icon[aria-pressed="true"]:hover:not(:disabled) { color: var(--accent-brand); }
+/* A newer version is out and settings › updates was not looked at yet (state/updates.js). */
+.bar-icon { position: relative; }
+.bar-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent-brand); box-shadow: 0 0 0 2px var(--bg-bar); }
 
 /* Buttons: filled for the one action that matters, tonal and text for the rest. */
 .btn {
@@ -926,6 +930,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .set-nav-dot.err { background: var(--accent-danger); }
 .set-nav-dot.testing { background: var(--accent-info); }
 .set-nav-hits { padding: 0 6px; border-radius: 8px; font: 600 10.5px var(--font-mono); color: var(--accent-info); background: var(--accent-info-bg); }
+.set-nav-new { padding: 0 6px; border-radius: 8px; font: 600 10.5px var(--font-mono); color: var(--accent-brand-text); background: var(--accent-brand); }
 .settings-page { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 22px; overflow-y: auto; }
 /* A section's head: its icon in a tile, its name over what it is for, its tools at the right. */
 .set-head { display: flex; align-items: center; gap: 12px; }
@@ -943,6 +948,24 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .set-problem span { display: block; margin-top: 2px; color: var(--text-secondary); }
 .set-foot { margin: auto 0 0; color: var(--text-tertiary); font-size: 12px; }
 .set-quiet { color: var(--text-tertiary); font-size: 12px; }
+/* Settings › updates (panels/updates.js): the version, what the feed said, getting the new one. */
+.upd-version { font: 13px var(--font-mono); color: var(--text-primary); }
+.upd-state { margin: 0; font-size: 12.5px; color: var(--text-secondary); }
+.upd-state.err { color: var(--accent-danger); }
+.upd-offer { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--accent-info-bg);
+  border: 1px solid var(--accent-info); border-radius: var(--radius-md); }
+.upd-offer-head { display: flex; align-items: baseline; gap: 10px; }
+.upd-offer-head h4 { flex: 1; margin: 0; font-size: 14px; color: var(--text-primary); }
+.upd-offer-head a { font-size: 12px; color: var(--accent-info); }
+.upd-notes { max-height: 180px; overflow-y: auto; font-size: 12.5px; color: var(--text-body); }
+.upd-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.upd-count { font: 11px var(--font-mono); color: var(--text-secondary); }
+.upd-progress { height: 6px; border-radius: 3px; background: var(--bg-panel-raised); overflow: hidden; }
+.upd-progress span { display: block; height: 100%; background: var(--accent-brand); }
+.upd-steps { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--bg-log);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+.upd-steps pre { flex: 1; margin: 0; font: 12px/1.6 var(--font-mono); color: var(--text-body); }
+.upd-check { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 /* SettingRow (ui/setting_row.js) in a SettingGroup: name and hint left, the control right. */
 .set-group { padding: 0 14px; background: var(--bg-bar); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 .set-row { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 16px; align-items: center; padding: 12px 0;

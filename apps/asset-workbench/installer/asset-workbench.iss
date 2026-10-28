@@ -56,6 +56,8 @@ Name: "{userstartup}\Smidja Studio"; Filename: "{app}\Smidja Studio.exe"; Parame
 
 [Run]
 Filename: "{app}\Smidja Studio.exe"; Description: "Start Smidja Studio"; Flags: nowait postinstall skipifsilent
+; An update the app started (/relaunch=yes, services/updates.py) is quiet; start the app again after it.
+Filename: "{app}\Smidja Studio.exe"; Flags: nowait; Check: Relaunching
 
 [UninstallRun]
 ; A running copy holds files open; its own quit stops the server and removes the lock.
@@ -66,3 +68,9 @@ Type: filesandordirs; Name: "{app}\runtime"
 
 [Messages]
 UninstallStatusLabel=Removing Smidja Studio. Your settings, library and catalog (.asset-workbench in your user folder) and your game folders are kept.
+
+[Code]
+function Relaunching: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|no}') = 'yes';
+end;

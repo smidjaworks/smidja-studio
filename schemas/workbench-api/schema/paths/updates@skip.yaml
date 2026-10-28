@@ -1,0 +1,22 @@
+post:
+  tags:
+  - Updates
+  summary: Skip a version
+  description: >-
+    It is not offered again; a newer one is.
+  operationId: skipUpdate
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/updates.yaml#/UpdateSkipBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/updates.yaml#/UpdateStatus
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

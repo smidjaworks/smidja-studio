@@ -5,6 +5,7 @@ import pytest
 
 from asset_workbench import desktop
 from asset_workbench.keystore import InMemoryKeyStore
+from asset_workbench.services import updates
 
 
 @pytest.fixture
@@ -78,3 +79,20 @@ def test_the_logo_is_drawn_from_the_pages_svg():
     assert picture.size == (128, 128)
     assert picture.getpixel((0, 0))[3] == 0  # transparent around the anvil
     assert picture.getpixel((60, 60)) == (0xE2, 0x79, 0x3F, 255)  # the anvil's orange
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_main_exits_with_the_update_code_when_a_setup_waits_for_the_launcher(
+    tmp_path, monkeypatch, named
+):
+    monkeypatch.setenv("ASSET_WORKBENCH_HOME", str(tmp_path))
+    monkeypatch.setenv("ASSET_WORKBENCH_RELEASES", "http://127.0.0.1:9/latest")
+
+    def tray(running, home):
+        # What POST /updates/install leaves behind when the page asks for the update.
+        if named:
+            (home / "updates").mkdir(exist_ok=True)
+            (home / "updates" / "pending.txt").write_text("SmidjaStudio-Setup-9.0.0.exe")
+
+    monkeypatch.setattr(desktop, "tray", tray)
+    assert desktop.main(["--no-browser"]) == (updates.EXIT_UPDATE if named else 0)

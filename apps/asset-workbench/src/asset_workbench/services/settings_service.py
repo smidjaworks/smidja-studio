@@ -16,6 +16,9 @@ from sprite_workbench.web.errors import Invalid
 
 from .. import providers, settings
 
+# How often a newer release is asked for; services/updates.py reads it.
+UPDATE_CHECKS = ("day", "start", "never")
+
 
 class SettingsService:
     """The workbench's settings, read fresh and written atomically."""
@@ -107,5 +110,13 @@ def _validated(key: str, value) -> object:
     if key in ("open_browser", "show_log"):
         if not isinstance(value, bool):
             raise Invalid("settings.not_bool", "{key} must be true or false", key=key)
+        return value
+    if key == "update_check":
+        if value not in UPDATE_CHECKS:
+            raise Invalid(
+                "settings.update_check_unknown",
+                "update_check must be one of {allowed}",
+                allowed=", ".join(UPDATE_CHECKS),
+            )
         return value
     raise Invalid("settings.unknown", "unknown setting: {key}", key=key)

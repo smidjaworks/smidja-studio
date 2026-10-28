@@ -23,13 +23,16 @@ import { OptionCards } from "../ui/options.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { THEMES, useTheme } from "../lib/hooks.js";
 import {
-  IconComfy, IconExternal, IconKeyboard, IconLibrary, IconPalette, IconSearch, IconSliders, IconSparkles, IconTerminal, IconUndo,
+  IconComfy, IconDownload, IconExternal, IconKeyboard, IconLibrary, IconPalette, IconSearch, IconSliders, IconSparkles, IconTerminal, IconUndo,
 } from "../ui/icons.js";
 import { KeyCapture } from "../ui/key_capture.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import { conflictsOf, defineKeys, handle, keysText, resetAllKeys, scopesNow, setBinding, useKeymapVersion } from "../lib/keymap.js";
 import { knobsNow, resetAllKnobs, setKnob, useKnobsVersion } from "../lib/knobs.js";
 import { useComfyHealth } from "../state/comfy.js";
+import { offered, UPDATE_SEEN_PREF, useUpdates } from "../state/updates.js";
+import { setPref } from "../lib/prefs.js";
+import { UpdatesSection } from "./updates.js";
 import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { DetectAll, ProgramsSection } from "./editors.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
@@ -48,6 +51,7 @@ const SECTIONS = [
   { id: "keys", name: w("keys"), icon: IconKeyboard, about: w("what each key does, in every place; click a key to change it") },
   { id: "behaviour", name: w("behaviour"), icon: IconSliders, about: w("how the places behave: sizes, steps and delays, for every game") },
   { id: "log", name: w("log"), icon: IconTerminal, about: w("a dock along the page's foot: what the workbench does, live") },
+  { id: "updates", name: w("updates"), icon: IconDownload, about: w("which version this is, and whether a newer one is out") },
 ];
 // The dialog's own key: "/" puts the cursor in the search, as it does in a place's search.
 defineKeys("settings", { search: { keys: ["/"], label: w("search the settings") } });
@@ -69,6 +73,8 @@ const ROWS = [
   { id: "programs", section: "programs", label: w("programs images open in"), hint: w("Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita, and what editors.yaml adds") },
   { id: "theme", section: "appearance", label: w("theme"), hint: w("plum dusk or light; dark mode lies over either") },
   { id: "language", section: "appearance", label: w("language"), hint: w("changing it reloads the page") },
+  { id: "update_check", section: "updates", label: w("check for a new version"), hint: w("asks GitHub for the latest release; nothing about you or your games is sent") },
+  { id: "check_now", section: "updates", label: w("check now"), hint: w("asks the release feed at once") },
   { id: "show_log", section: "log", label: w("log button in the title bar"), hint: w("every change, each call to ComfyUI and the LLM, the renders and the server's warnings; kept 30 days in audit.sqlite3 either way") },
 ];
 const ROW = Object.fromEntries(ROWS.map((r) => [r.id, r]));
@@ -83,6 +89,9 @@ const matches = (row, query) => {
   return fold(query).split(/\s+/).filter(Boolean).every((word) => said.includes(word));
 };
 
+// How often the release feed is asked by itself (settings.update_check).
+const UPDATE_CHECKS = [["day", w("once a day")], ["start", w("each time it starts")], ["never", w("never")]];
+
 // The section last looked at, so the dialog opens where it was left within a session.
 let lastTab = "comfyui";
 
@@ -90,11 +99,16 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const showBanner = useBanner();
   const look = useTheme();
   const health = useComfyHealth();
+  const updates = useUpdates();
+  const [asking, setAsking] = useState(false);
   const [form, setForm] = useState(() => ({ ...(settings || {}) }));
   const [tab, setTabNow] = useState(() => (TABS.includes(wanted) ? wanted : lastTab));
   const [query, setQuery] = useState("");
   const searchRef = useRef(null);
   const setTab = (id) => { lastTab = id; setQuery(""); setTabNow(id); };
+  // Opening updates is looking at the newer version: the gear's dot goes (app.js).
+  const onOffer = offered(updates.status)?.version;
+  useEffect(() => { if (tab === "updates" && onOffer) setPref(UPDATE_SEEN_PREF, onOffer, { scope: "global" }); }, [tab, onOffer]);
   // The connection tests are little state machines beside the form, so a result stays on
   // screen until the user edits and tests again.
   const [test, setTest] = useState({ status: "idle" });
@@ -260,6 +274,15 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
       </div>`,
     language: () => html`<${SelectBox} label=${t("language")} value=${language} options=${LANGUAGES.map((l) => [l.id, l.name])}
       onChange=${(e) => setLanguage(e.currentTarget.value)} />`,
+    update_check: () => html`<${SelectBox} label=${t("check for a new version")} value=${form.update_check || "day"}
+      options=${UPDATE_CHECKS.map(([id, name]) => [id, tw(name)])}
+      onChange=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, update_check: v })); keep({ update_check: v }); }} />`,
+    check_now: () => html`<span class="upd-check">
+      ${updates.status?.checked_at && html`<span class="set-quiet">${t("last asked at {time}", { time: new Date(updates.status.checked_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}</span>`}
+      <button type="button" class="btn small tonal" disabled=${asking}
+        onClick=${() => { setAsking(true); updates.check().catch((e) => showBanner.error(e)).finally(() => setAsking(false)); }}>
+        ${asking ? t("checking…") : t("check now")}</button>
+    </span>`,
     show_log: () => html`<${Switch} ariaLabel=${t("show the log button in the title bar")} checked=${!!form.show_log}
       onChange=${(e) => { const v = e.currentTarget.checked; setForm((f) => ({ ...f, show_log: v })); keep({ show_log: v }); }} />`,
   };
@@ -339,6 +362,8 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   </div>`;
 
   const sectionBody = (id) => {
+    if (id === "updates") return html`${head(page)}<${UpdatesSection} />
+      <${SettingGroup} label=${tw(page.name)}>${rowsOf(id).map((r) => row(r.id))}<//>`;
     if (id === "programs") return html`${head(page, html`<${DetectAll} />`)}<${ProgramsSection} />`;
     if (id === "keys") return html`${head(page, html`<button type="button" class="btn small text" onClick=${() => setResetting("keys")}>${t("reset all…")}</button>`)}
       <p class="set-quiet">${t("Escape, Enter, the arrows and a held key stay as they are")}</p>
@@ -387,6 +412,8 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   function navMark(id) {
     if (id === "comfyui" && comfy.status !== "idle") return html`<span class=${"set-nav-dot " + comfy.status} title=${comfy.status === "ok" ? t("connected") : comfy.status === "err" ? t("not reachable") : t("asking…")}></span>`;
     if (id === "llm" && test.status !== "idle") return html`<span class=${"set-nav-dot " + test.status}></span>`;
+    const out = id === "updates" && offered(updates.status);
+    if (out) return html`<span class="set-nav-new" title=${t("{version} is out", { version: out.version })}>${out.version}</span>`;
     return null;
   }
 

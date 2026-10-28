@@ -54,6 +54,12 @@ class Registry:
                 (s for s in self._open.values() if Path(s.folder).resolve() == folder), None
             )
 
+    def busy(self) -> str | None:
+        """What is running in any open project, in a few words, or None when nothing is."""
+        with self._lock:
+            studios = list(self._open.values())
+        return next((what for s in studios if (what := s.busy())), None)
+
     def entries(self) -> list[dict]:
         entries = projects.load(self.projects_path)
         for entry in entries:

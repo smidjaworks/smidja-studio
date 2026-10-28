@@ -150,4 +150,8 @@ if (-not $iscc) { throw "Inno Setup 6 is not installed (winget install JRSoftwar
 Native $iscc /Q "/DAppVersion=$version" "/DStage=$stage" "/O$build" (Join-Path $here "asset-workbench.iss")
 $setup = Join-Path $build "SmidjaStudio-Setup-$version.exe"
 Sign $setup
+# The app's update check downloads the setup only with its checksum beside it (services/updates.py).
+$hash = (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLower()
+Set-Content -Encoding ascii -NoNewline -Path "$setup.sha256" -Value "$hash  $(Split-Path -Leaf $setup)"
 Write-Host "built $setup"
+Write-Host "  and $setup.sha256"

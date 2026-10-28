@@ -54,7 +54,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 8.6.0
+  version: 8.7.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -135,6 +135,8 @@ tags:
       a hand), each moving on its own frames, and the animation they make together.
   - name: Search
     description: The ctrl+K palette's one question, asked of projects, the catalog, frame sets, the library and saved prompts.
+  - name: Updates
+    description: Which version this is, whether a newer release is out, and installing it.
   - name: Server
     description: The server itself.
 paths:
@@ -564,6 +566,22 @@ paths:
     $ref: ./paths/build@compose@plan.yaml
   /build/compose/save:
     $ref: ./paths/build@compose@save.yaml
+  /updates:
+    $ref: ./paths/updates.yaml
+  /updates/check:
+    $ref: ./paths/updates@check.yaml
+  /updates/skip:
+    $ref: ./paths/updates@skip.yaml
+  /updates/unskip:
+    $ref: ./paths/updates@unskip.yaml
+  /updates/seen-updated:
+    $ref: ./paths/updates@seen-updated.yaml
+  /updates/download:
+    $ref: ./paths/updates@download.yaml
+  /updates/cancel:
+    $ref: ./paths/updates@cancel.yaml
+  /updates/install:
+    $ref: ./paths/updates@install.yaml
   /quit:
     $ref: ./paths/quit.yaml
   /catalog.json:
@@ -962,6 +980,16 @@ components:
       $ref: './components/schemas/renders.yaml#/DeletedRenders'
     ContactBody:
       $ref: './components/schemas/renders.yaml#/ContactBody'
+    UpdateStatus:
+      $ref: './components/schemas/updates.yaml#/UpdateStatus'
+    Release:
+      $ref: './components/schemas/updates.yaml#/Release'
+    UpdateDownload:
+      $ref: './components/schemas/updates.yaml#/UpdateDownload'
+    UpdateSkipBody:
+      $ref: './components/schemas/updates.yaml#/UpdateSkipBody'
+    UpdateInstalling:
+      $ref: './components/schemas/updates.yaml#/UpdateInstalling'
     Settings:
       $ref: './components/schemas/settings.yaml#/Settings'
     Provider:

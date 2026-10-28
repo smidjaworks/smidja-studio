@@ -38,6 +38,7 @@ class SettingsBody(BaseModel):
     describe_workflow: str | None = None
     open_browser: bool | None = None
     show_log: bool | None = None
+    update_check: str | None = None
 
 
 class TestBody(BaseModel):

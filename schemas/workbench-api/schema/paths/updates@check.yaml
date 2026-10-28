@@ -1,0 +1,14 @@
+post:
+  tags:
+  - Updates
+  summary: Ask the release feed now
+  description: >-
+    Whatever the check setting says.
+  operationId: checkForUpdates
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/updates.yaml#/UpdateStatus

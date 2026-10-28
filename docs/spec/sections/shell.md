@@ -74,7 +74,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   step that produced it. What is new is "since the bar was last open", kept per project folder.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
 - **Settings dialog** (`panels/settings.js`): a side list of sections under two heads, *services*
-  (ComfyUI, LLM, library, programs) and *workbench* (appearance, log), drawn by `Tabs vertical`
+  (ComfyUI, LLM, library, programs) and *workbench* (appearance, keys, behaviour, log, updates), drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. Each setting is one `SettingRow`
   (`ui/setting_row.js`: name, a short hint, the control at the right, "saved ✓" and the server's
   reason) listed in `ROWS`, which also feeds the **search** above the list: it matches names and
@@ -111,7 +111,16 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   edit's zoom step, brush size step and shift nudge, compose's shift nudge, the players' seek.
   Kept as the global preference `knobs` (only what differs, `{"board.dblclick": "page"}`); a
   value outside a knob's range falls back to the default. Log: whether the title bar shows the log
-  button. Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
+  button. Updates (`panels/updates.js`, `state/updates.js`, `services/updates.py`): this version and
+  how it was installed (setup, checkout, package), *check for a new version* (once a day, each time
+  it starts, never) and *check now*; a newer release shows its notes, *skip this version* (*show
+  it again*), and for the setup install *download*, its progress, *close and install*; a checkout
+  gets the commands to type. The page reads `GET /updates?auto=true` at start and every 3 hours;
+  a new version is told once by a toast (`updates.told`) and the gear has a dot until the section
+  is opened (`updates.seen`); the nav item shows the version. After an install the new app tells
+  "updated to … from …" once (or why the setup failed). Installing refuses while a render or
+  another job runs, backs up the home's `.sqlite3` files and hands the setup to the launcher (see
+  the installer's README, *Updating*). Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
   it is left, on Enter, or when the dialog closes from it; a choice when it is made; a folder on
   *use this folder*. No section has a save, the foot only *close*. The API key alone waits for its
   own **store key** button, so a secret is never written because the focus moved.
@@ -210,7 +219,7 @@ until the API's `events.yaml` is regenerated from it.
 `web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
 games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
 prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py`, `editors.py`,
-`browse.py`, `health.py` (`GET /health`, liveness), `quit.py`, `static.py`, `build_ui.py`, `audit.py` ([log](log.md)), `search.py` (the
+`browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `build_ui.py`, `audit.py` ([log](log.md)), `search.py` (the
 palette's `/search.json`).
 
 ## Code map
@@ -219,7 +228,7 @@ palette's `/search.json`).
 - `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
-  `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors}.py`
+  `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates}.py`
 - `desktop.py` (the installed app's tray entry), `installer/` (the bundled Python, launcher and
   setup exe; see its README)
 - Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons).
@@ -294,3 +303,9 @@ palette's `/search.json`).
   through the import map (`/build-ui/empty.js`). The activity rail's empties carry its icon; the
   page waits with *opening the game…* and *reading your games…*. The guard test knows every
   hand-rolled empty class, empty hint and loading line.
+- 2026-10-28, update check canvas (https://claude.ai/artifact/4388xSA9yENh3n68ECP84P): picked A
+  (settings › updates), B2 (a dot on the gear and one toast per version, keeping the title bar
+  clear) and C1 (download and install in the app). Not picked: B1 (a title-bar chip), C2 (open the
+  release page), C3 (download only). The setup is started by the launcher after the server exits
+  with 75, since a child of the server dies with the launcher's job; the real upgrade from one
+  setup to the next has only been run up to the launcher starting the setup.

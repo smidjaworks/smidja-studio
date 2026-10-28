@@ -1,0 +1,140 @@
+UpdateStatus:
+  type: object
+  description: >
+    Which version this is, what the release feed last said, and where a download stands
+    (settings › updates).
+  properties:
+    version:
+      type: string
+      description: This copy's version.
+    install:
+      type: string
+      enum: [setup, source, package]
+      description: >
+        How this copy was installed: the Windows setup (it can update itself), a git checkout
+        (updated with git) or a Python package.
+    checkout:
+      type: [string, 'null']
+      description: The git checkout this copy runs from, when `install` is `source`.
+    check:
+      type: string
+      enum: [day, start, never]
+      description: How often the feed is asked by itself (the `update_check` setting).
+    state:
+      type: string
+      enum: [unchecked, checking, up_to_date, out, skipped, offline, no_releases, ahead, 'off']
+      description: >
+        What the last check found: a newer version `out` (or `skipped`), `up_to_date`, this copy
+        `ahead` of the latest release, the feed unreachable (`offline`), no release yet, or not
+        asked (`unchecked`, `off`).
+    checked_at:
+      type: [number, 'null']
+      description: When the feed was last asked, in seconds since the epoch.
+    latest:
+      oneOf:
+        - $ref: '#/Release'
+        - type: 'null'
+    skipped:
+      type: [string, 'null']
+      description: The version the person chose to skip.
+    error:
+      type: [string, 'null']
+      description: Why the feed could not be read, when `state` is `offline`.
+    download:
+      $ref: '#/UpdateDownload'
+    updated:
+      oneOf:
+        - type: object
+          description: An install this app started finished; shown once.
+          properties:
+            from:
+              type: string
+            to:
+              type: string
+          required: [from, to]
+        - type: 'null'
+    install_error:
+      type: [string, 'null']
+      description: An install this app started did not finish.
+    releases:
+      type: string
+      description: The page listing every release.
+  required: [version, install, checkout, check, state, checked_at, latest, skipped, error, download, updated, install_error, releases]
+
+Release:
+  type: object
+  description: The latest release, as the feed told it.
+  properties:
+    version:
+      type: string
+    tag:
+      type: string
+    name:
+      type: string
+    notes:
+      type: string
+      description: The release's notes, in markdown.
+    url:
+      type: string
+      description: The release's page.
+    published_at:
+      type: [string, 'null']
+    setup:
+      oneOf:
+        - type: object
+          properties:
+            name:
+              type: string
+            url:
+              type: [string, 'null']
+            size:
+              type: integer
+          required: [name, url, size]
+        - type: 'null'
+    checksum:
+      type: [string, 'null']
+      description: Where the setup's SHA-256 is; a setup without one is not downloaded.
+  required: [version, tag, name, notes, url, published_at, setup, checksum]
+
+UpdateDownload:
+  type: object
+  description: The setup being downloaded, while the page waits on it.
+  properties:
+    state:
+      type: string
+      enum: [idle, downloading, cancelled, ready, failed]
+    done:
+      type: integer
+      description: Bytes so far.
+    total:
+      type: integer
+      description: Bytes in all.
+    error:
+      type: [string, 'null']
+    file:
+      type: 'null'
+      description: Never sent; the server keeps where the setup is.
+    version:
+      type: string
+      description: The version being downloaded.
+  required: [state, done, total, error, file]
+
+UpdateSkipBody:
+  type: object
+  additionalProperties: false
+  properties:
+    version:
+      type: string
+  required: [version]
+
+UpdateInstalling:
+  type: object
+  description: The setup started; the server stops a moment after this answer.
+  properties:
+    ok:
+      type: boolean
+      const: true
+    setup:
+      type: string
+      description: The setup's file name.
+  required: [ok, setup]

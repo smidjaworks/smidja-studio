@@ -30,6 +30,7 @@ from ..services.registry import Registry
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
+from ..services.updates import Updates
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
 from .refine_steps import RefineSteps
@@ -66,6 +67,7 @@ from .routes import (
     state,
     static,
     tabs,
+    updates,
 )
 from .routes import (
     prompt_library as prompt_library_routes,
@@ -104,6 +106,7 @@ ROUTERS = (
     search.router,
     levels.router,
     build_ui.router,
+    updates.router,
     quit.router,
     static.router,
 )
@@ -187,6 +190,8 @@ def create_app(
     app.state.home = home
     app.state.catalog_db = catalog_db
     app.state.audit = audit_log
+    # Whether a newer release is out, and installing it (settings › updates).
+    app.state.updates = Updates(home, settings_service)
     # The other programs an image can be opened in, looked for when the app was built.
     app.state.editors = editor_service
     # The extraction questions sit beside the prompt library they feed.

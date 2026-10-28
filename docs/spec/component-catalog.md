@@ -105,7 +105,7 @@ Know nothing about renders, prompts or projects. Any page may use them.
 `ui/components.js` also exports `TARGET_MODELS`. Icons available: Gear, Plus, X, Pause, Play,
 StepBack, StepForward, Stop, Check, ArrowRight, Trash, Folder, ArrowUp, Refine, Moon, Clock, Pencil,
 Copy, Activity, Alert, Ring, Spinner, Info, Warn, Image, Text, Film, Audio, Search, Comfy, ChevronDown, ChevronUp,
-ChevronLeft, ChevronRight, Minus, Expand, External, More, Grip, Refresh, Dice, Star, Pin, Bookmark, Checklist,
+ChevronLeft, ChevronRight, Minus, Expand, External, Download, More, Grip, Refresh, Dice, Star, Pin, Bookmark, Checklist,
 Disk, Board, Level, Sliders, Sparkles, Layers, Terminal, Library, and for the edit stage Hand, Brush, Eraser,
 Palette, Wand, Lasso, Pipette, Undo, Redo, Contrast, Grid, Anchor, and its marks Crosshair, Rect,
 RectDashed, Diamond, and for the players Repeat, Volume, Mute, Fullscreen, First, Last, and for the layers strip Eye, EyeOff, Lock, and for the board's dock Note, Page, ZoomIn, ZoomOut, and for settings › keys Keyboard, and for a board page's marks Bold, Italic, Heading, List, Todo, Quote, Link, Help, Columns
