@@ -73,8 +73,7 @@ def test_the_writer_gets_a_request_timeout_of_two_minutes_unless_settings_say_ot
     path = tmp_path / "settings.json"
     seen = {}
     service = LlmService(
-        SettingsService(path),
-        InMemoryKeyStore(),
+        SettingsService(path, InMemoryKeyStore()),
         factory=lambda s: seen.update(s) or FakeCompleter(),
     )
     SettingsService(path).update({"llm_model": "stub"})

@@ -13,7 +13,6 @@ from sprite_workbench.web.errors import Conflict
 
 from ..audit import AuditLog
 from ..catalog.repository import CatalogRepository, PromptRepository
-from ..keystore import KeyStore
 from ..preferences import Preferences
 from ..services.backgrounds import BackgroundCheck
 from ..services.catalog_database import CatalogDatabase
@@ -146,10 +145,6 @@ def get_progress_board(request: Request) -> ProgressBoard:
 
 def get_llm(request: Request) -> LlmService:
     return request.app.state.llm
-
-
-def get_keystore(request: Request) -> KeyStore:
-    return request.app.state.key_store
 
 
 def get_comfy(request: Request) -> ComfyService:

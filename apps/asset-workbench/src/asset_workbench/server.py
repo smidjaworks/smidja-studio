@@ -73,7 +73,7 @@ def studio_server(
         settings.migrate_legacy_key(resolved_settings_path, key_store)
     except ValueError:
         pass  # no usable keyring here; the key stays in the file and is retried next start
-    settings_service = SettingsService(resolved_settings_path)
+    settings_service = SettingsService(resolved_settings_path, key_store)
     registry = Registry(projects_path or projects.default_path())
     if studio is not None:
         registry.bootstrap(studio)
@@ -107,9 +107,8 @@ def studio_server(
         settings_service=settings_service,
         thumb_cache=ThumbCache(),
         progress_board=ProgressBoard(),
-        llm_service=LlmService(settings_service, key_store, llm_factory),
+        llm_service=LlmService(settings_service, llm_factory),
         comfy_service=ComfyService(settings_service, comfy_factory),
-        key_store=key_store,
         home=home,
         catalog_db=catalog_db,
         # Searched for here, once, so the page knows at startup which programs it can offer.

@@ -14,7 +14,6 @@ from workbench_audit import AuditHandler, AuditMiddleware, install, uninstall
 from workbench_core import JsonFile, install_middleware
 
 from ..audit import AuditLog
-from ..keystore import KeyStore
 from ..preferences import Preferences
 from ..services.backgrounds import BackgroundCheck
 from ..services.build_flow import BuildFlow
@@ -142,7 +141,6 @@ def create_app(
     progress_board: ProgressBoard,
     llm_service: LlmService,
     comfy_service: ComfyService,
-    key_store: KeyStore,
     home: Path,
     catalog_db: CatalogDatabase,
     editor_service: EditorService,
@@ -186,7 +184,6 @@ def create_app(
     app.state.progress = progress_board
     app.state.llm = llm_service
     app.state.comfy = comfy_service
-    app.state.key_store = key_store
     app.state.home = home
     app.state.catalog_db = catalog_db
     app.state.audit = audit_log

@@ -1,33 +1,34 @@
-"""The settings behind the routes: reads, validated updates.
+"""The settings behind the routes: reads, validated updates, secrets.
 
-One settings.json on disk, answered fresh on every call -- the disk, not
-memory, is the truth, so a file edited by hand is honoured without a restart.
-The LLM key is not a setting: it lives in the OS keyring (see keystore.py).
+What each setting is, how it is checked and where it is kept is
+``settings_registry.py``; this service keeps them. File settings are one
+settings.json on disk, answered fresh on every call -- the disk, not memory, is
+the truth, so a file edited by hand is honoured without a restart. Secrets (the
+LLM key) are in the OS keyring (``keystore.py``) and are never answered back.
 """
 
 from __future__ import annotations
 
 import threading
 from pathlib import Path
-from urllib.parse import urlsplit
 
-from prompt_forge.system import TARGET_MODELS
 from sprite_workbench.web.errors import Invalid
 
-from .. import providers, settings
-
-# How often a newer release is asked for; services/updates.py reads it.
-UPDATE_CHECKS = ("day", "start", "never")
+from .. import settings
+from ..keystore import KeyringStore, KeyStore
+from ..settings_registry import BY_KEY, IN_KEYRING
 
 
 class SettingsService:
     """The workbench's settings, read fresh and written atomically."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, key_store: KeyStore | None = None) -> None:
         self.path = path
+        self.key_store = key_store or KeyringStore()
         self._lock = threading.Lock()  # an update reads, folds, then writes
 
     def get(self) -> dict:
+        """The file settings; no secret is ever among them."""
         return settings.load(self.path)
 
     def library_root(self) -> Path | None:
@@ -38,85 +39,49 @@ class SettingsService:
         directory = self.get()["workflow_dir"]
         return Path(directory) if directory else None
 
+    def secret(self, key: str, scope_value: str) -> str:
+        """One secret for one value of its scope (the LLM key for one provider), or ""."""
+        return self.key_store.get(BY_KEY[key].entry(scope_value)) or ""
+
+    def held(self) -> dict:
+        """Which secrets are held, never what they are: ``{"keys_set": {provider: bool}}``."""
+        answer = {}
+        for setting in IN_KEYRING:
+            answer[setting.held_as] = {
+                value: bool(self.key_store.get(setting.entry(value)))
+                for value in BY_KEY[setting.scope].choices()
+            }
+        return answer
+
     def update(self, patch: dict) -> dict:
-        """Fold ``patch`` into the settings and write the result."""
-        with self._lock:
-            updated = dict(self.get())
-            for key, value in patch.items():
-                if key not in settings.DEFAULTS:
-                    raise Invalid("settings.unknown", "unknown setting: {key}", key=key)
-                updated[key] = _validated(key, value)
-            settings.save(updated, self.path)
-            return updated
+        """Check every value in ``patch``, write the file's, then the keyring's.
 
-    def restore(self, previous: dict) -> None:
-        """Put back what ``get`` returned before an update, unvalidated.
-
-        For undoing a save whose other half failed; ``previous`` was already on
-        disk, so it needs no second look.
+        A blank secret leaves the stored one alone. A secret is kept under the
+        scope the save lands on (a key sent with a new provider goes to that one).
+        If the keyring refuses, the file is put back, so a failed save changes nothing.
         """
         with self._lock:
-            settings.save(previous, self.path)
+            previous = self.get()
+            updated = dict(previous)
+            secrets = {}
+            for key, value in patch.items():
+                setting = BY_KEY.get(key)
+                if setting is None or not setting.editable:
+                    raise Invalid("settings.unknown", "unknown setting: {key}", key=key)
+                if setting.store == "keyring":
+                    if value:
+                        secrets[setting] = setting.check(setting, value)
+                    continue
+                updated[key] = setting.check(setting, value)
+            settings.save(updated, self.path)
+            try:
+                for setting, value in secrets.items():
+                    self.key_store.set(setting.entry(updated[setting.scope]), value)
+            except Exception:
+                settings.save(previous, self.path)
+                raise
+            return updated
 
-
-def _dir_setting(value, name: str) -> str | None:
-    if value is None or value == "":
-        return None
-    path = Path(value)
-    if path.exists() and not path.is_dir():
-        raise Invalid(
-            "settings.not_a_folder", "{key} is not a directory: {path}", key=name, path=value
-        )
-    return str(path.resolve())
-
-
-def _validated(key: str, value) -> object:
-    if key in ("library_path", "workflow_dir"):
-        return _dir_setting(value, key)
-    if key in ("comfy_host", "llm_base_url"):
-        if not isinstance(value, str) or not value.strip():
-            raise Invalid("settings.url_empty", "{key} must be a non-empty URL", key=key)
-        parts = urlsplit(value.strip())
-        if parts.scheme not in ("http", "https") or not parts.netloc:
-            raise Invalid(
-                "settings.url_scheme", "{key} must be an http:// or https:// URL", key=key
-            )
-        return value.strip()
-    if key == "llm_provider":
-        if not providers.is_known(value):
-            known = ", ".join(providers.PROVIDERS)
-            raise Invalid(
-                "settings.provider_unknown", "llm_provider must be one of {allowed}", allowed=known
-            )
-        return value
-    if key == "describe_workflow":
-        if value is None or value == "":
-            return None
-        if not isinstance(value, str):
-            raise Invalid("settings.describe_not_preset", "describe_workflow must be a preset name")
-        return value
-    if key == "llm_model":
-        if not isinstance(value, str):
-            raise Invalid("settings.not_text", "{key} must be a string", key=key)
-        return value
-    if key == "target_model":
-        if value not in TARGET_MODELS:
-            raise Invalid(
-                "settings.target_unknown",
-                "target_model must be one of {allowed}",
-                allowed=", ".join(sorted(TARGET_MODELS)),
-            )
-        return value
-    if key in ("open_browser", "show_log"):
-        if not isinstance(value, bool):
-            raise Invalid("settings.not_bool", "{key} must be true or false", key=key)
-        return value
-    if key == "update_check":
-        if value not in UPDATE_CHECKS:
-            raise Invalid(
-                "settings.update_check_unknown",
-                "update_check must be one of {allowed}",
-                allowed=", ".join(UPDATE_CHECKS),
-            )
-        return value
-    raise Invalid("settings.unknown", "unknown setting: {key}", key=key)
+    def forget(self, key: str, scope_value: str) -> None:
+        """Remove one secret for one value of its scope; a blank field can only keep or replace."""
+        self.key_store.delete(BY_KEY[key].entry(scope_value))

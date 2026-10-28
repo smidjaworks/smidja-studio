@@ -19,6 +19,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Every setting is described once** (`settings_registry.py`): its default, its check, and
+  whether it is kept in `settings.json` or the OS keyring. Loading, validating a save and the body
+  `POST /settings` accepts read it, and a test fails when the API schema names a different set.
+  The LLM key is the registry's keyring setting; its entries keep their names, so a stored key is
+  still found. Nothing changes on the wire.
 - **A gallery tile names the pipeline that made it**, not its generate tab: the badge read `tab 1`
   on every render of a tab never renamed. It shows while the renders came from more than one
   pipeline, as the pipeline's model and task (`qwen image · text to image`).

@@ -136,6 +136,7 @@ BASE = [
     "projects",
     "providers",
     "settings",
+    "settings_registry",
     "sources",
     "studio",
     "thumbs",

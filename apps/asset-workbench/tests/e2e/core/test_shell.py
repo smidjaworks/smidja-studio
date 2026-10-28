@@ -558,12 +558,12 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
 
     dialog.get_by_label("LLM API key", exact=True).fill("sk-test-123")
     dialog.get_by_label("LLM API key", exact=True).press("Tab")
-    assert workbench.key_store.get("openai") in (None, "")  # a key waits for "store key"
+    assert workbench.key_store.get("llm:openai") in (None, "")  # a key waits for "store key"
     dialog.get_by_role("button", name="store key").click()
     expect(page.locator(".toast", has_text="key stored")).to_be_visible()
     expect(dialog.get_by_label("LLM API key", exact=True)).to_have_count(0)
     expect(dialog.locator(".set-stored")).to_have_text("stored")
-    assert workbench.key_store.get("openai") == "sk-test-123"
+    assert workbench.key_store.get("llm:openai") == "sk-test-123"
     shown = get_json(workbench.base, "/settings.json")
     assert shown["keys_set"]["openai"] is True and "sk-test-123" not in str(shown)
 
@@ -578,7 +578,7 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
         "button", name="remove"
     ).click()
     expect(page.locator(".toast", has_text="key removed")).to_be_visible()
-    assert workbench.key_store.get("openai") in (None, "")
+    assert workbench.key_store.get("llm:openai") in (None, "")
     expect(dialog.get_by_label("LLM API key", exact=True)).to_have_value("")
 
 

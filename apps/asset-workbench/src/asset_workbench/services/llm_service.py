@@ -2,10 +2,10 @@
 
 A factory rather than a held client, so a settings change (a new model, a new
 base URL) takes effect on the next generation without a restart. The active
-provider's key is fetched from the keyring and handed to the factory as
-``llm_api_key`` -- the factory never sees the keyring, so a test factory that
-ignores the key still works. Tests pass their own factory to keep off the
-network, and their own keystore to keep off the OS vault.
+provider's key is fetched from the keyring (through the settings) and handed
+to the factory as ``llm_api_key`` -- the factory never sees the keyring, so a
+test factory that ignores the key still works. Tests pass their own factory to
+keep off the network, and settings with their own keystore to keep off the OS vault.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from sprite_workbench.web.errors import Invalid, error_body
 from workbench_audit import audited_calls
 
 from .. import providers
-from ..keystore import KeyStore
 from .settings_service import SettingsService
 
 
@@ -119,18 +118,16 @@ class LlmService:
     def __init__(
         self,
         settings: SettingsService,
-        key_store: KeyStore,
         factory: Callable[[dict], object] | None = None,
     ) -> None:
         self._settings = settings
-        self._key_store = key_store
         self._factory = factory or _default_factory
 
     def completer(self):
         current = dict(self._settings.get())
         if not current["llm_model"]:
             raise Invalid("llm.no_model_set", "no LLM model set; choose one in settings")
-        current["llm_api_key"] = self._key_store.get(current["llm_provider"]) or ""
+        current["llm_api_key"] = self._settings.secret("llm_api_key", current["llm_provider"])
         client = self._factory(current)
 
         # Every call to the writer's model is audited: which model, how much was sent, how long,
@@ -202,7 +199,7 @@ class LlmService:
                 current[key] = value
         provider = current.get("llm_provider") or ""
         typed = overrides.get("llm_api_key")
-        stored = self._key_store.get(provider) or ""
+        stored = self._settings.secret("llm_api_key", provider)
         # A stored key goes only to a URL the user already trusted with it: the
         # saved one or the provider's own. Otherwise a form value pointing at
         # some other host would carry the key off the machine.

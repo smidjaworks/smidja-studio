@@ -32,7 +32,7 @@ def test_a_key_is_stored_per_provider_and_never_hits_disk(workbench):
     assert "llm_api_key" not in data
 
     # The key is in the keyring, not the settings file.
-    assert workbench.key_store.get("openai") == "sk-secret"
+    assert workbench.key_store.get("llm:openai") == "sk-secret"
     on_disk = (workbench.home / "settings.json").read_text(encoding="utf-8")
     assert "sk-secret" not in on_disk
 
@@ -60,7 +60,7 @@ def test_a_stored_key_can_be_cleared(workbench):
 
     assert status == 200, data
     assert data["keys_set"]["openai"] is False
-    assert workbench.key_store.get("openai") is None
+    assert workbench.key_store.get("llm:openai") is None
 
 
 @pytest.mark.parametrize(
