@@ -7,6 +7,37 @@ is now built is left out. The designs are on the
 code at the start of its title. A picked item follows the usual flow: its section spec, a
 worktree, main fast-forwarded at the end.
 
+## 0 · Before 1.0.0 is tagged
+
+From the release review of 2026-10-28. The repository has a remote (`origin`,
+`github.com/ppincak/smidja-studio`) but nothing is released: no tag, no GitHub release.
+
+1. **Tests green**: the flakes in §4, and `--all` passing three runs in a row with node
+   installed (`tests/ui/test_types.py` skips without it).
+2. **Real runs** of what was never run on a real ComfyUI or LLM (§3), from a checklist in
+   `docs/release/`; what still fails gets an *experimental* mark.
+3. **Czech in every place**: levels, gallery, prompts, catalog, the build stages
+   (sprite-workbench's page too), activity/log, disk, library, frame sets, game, editors and
+   music have no `lib/locales/cs/` file; about 140 modules never import `i18n.js`. Then a test
+   that fails on an English literal outside `t()`.
+4. **Coded refusals left**: `HTTPException` in sprite-workbench's `routes/compose.py`, and plain
+   `ValueError`/`KeyError`/`RuntimeError` reaching the page from `routes/build.py`, `prompts.py`,
+   `projects.py`, `sources.py`, `editors.py`, `gallery.py`, `games.py`, `catalog.py`, `tabs.py`,
+   `keystore.py`, `server.py`, `catalog_service.py`, `prompt_library.py`, sprite-workbench's
+   `pick.py` and `extraction.py`, and workbench-export's `ValueError`s uncaught at the route.
+5. **Contrast**: white on the brand orange in the light theme is 3.0:1 and dark `--accent-info`
+   text 3.7:1 (`docs/design/drift.md`); the layers strip never seen in the light theme.
+6. **Docs a user can follow**: the root README is still `# scripts` and counts five tools; the
+   app README's setup says `cd asset-workbench`; no first-run page naming the ComfyUI models and
+   custom nodes each starter workflow needs.
+7. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
+   Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
+8. **Copies kept by hand**: `ui/components.js` and sprite-workbench's `controls.js`, and the two
+   `icons.js`, are near-copies; a test that holds them together, or one source.
+9. **"replace?" on save** (§1, item 1).
+10. **Fold** `## Unreleased` of the CHANGELOG into 1.0.0 and give it its date when tagged
+    (`asset-workbench-v1.0.0`).
+
 Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions
 (mirror, Qwen edit of one frame, H3 clip), and 6A/6B/6C-budget/10A/10B/10C as the levels place
 (play, Godot export with live link, budget, parallax with split and seam mend, tile layers).
@@ -92,7 +123,10 @@ BG removal B, animation viewer C.
 ## 4 · Tests
 
 - Flaky, last seen 2026-10-25: `test_page_smoke.py::test_stopping_a_refine_round_that_is_waiting_for_the_queue_leaves_the_running_render_alone`
-  (failed every time), `test_character_size.py::test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links`
+  (failed every time until 2026-10-25; passed in the full run of 2026-10-28),
+  `test_page_smoke.py::test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_the_header`
+  (2026-10-28, full run only: "refine this prompt" never showed; passes alone),
+  `test_character_size.py::test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links`
   (one in three), the pixel pencil colour picker tests and
   `test_preferences_on_page.py::test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared`
   (under load), and the openapi reset flake.
@@ -102,6 +136,8 @@ BG removal B, animation viewer C.
 
 ## 5 · Housekeeping
 
-- 50 worktrees under `.claude/worktrees/`; all but two are merged into main. Unmerged:
-  `frame-pick-methods` (old, must rebase) and `worktree-library-key-hints` (81efaea, the library
-  following the gallery).
+- ~50 worktrees under `.claude/worktrees/`, all merged into main but one:
+  `worktree-library-key-hints` (81efaea, the library following the gallery: a click selects, the
+  gallery's viewer replaces the lineage drawer). It no longer rebases (library.js, lightbox.js,
+  style.css and two e2e tests conflict with 20 later commits); port it by hand onto today's
+  library. `frame-pick-methods` was dropped on 2026-10-28.

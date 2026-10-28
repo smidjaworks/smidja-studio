@@ -2,6 +2,7 @@
 name = "sprite-packer"
 version = "1.0.0"
 description = "Pack a folder of images into a sprite sheet plus an atlas"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }

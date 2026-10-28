@@ -2,6 +2,7 @@
 name = "workbench-core"
 version = "1.0.0"
 description = "The localhost server scaffolding asset-workbench serves on"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }

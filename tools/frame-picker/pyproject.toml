@@ -2,6 +2,7 @@
 name = "frame-picker"
 version = "1.0.0"
 description = "Thin a folder of frames down to the ones worth keeping"
+license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }
