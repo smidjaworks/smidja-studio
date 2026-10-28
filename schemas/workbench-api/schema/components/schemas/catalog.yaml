@@ -197,6 +197,14 @@ Animation:
     anim_name_ok:
       type: boolean
       description: Whether the sheet still carries the animation `anim_name`; only when both are set.
+    draw:
+      description: >-
+        What the slot plays when it is linked to a sheet that is still there and has no animation
+        file of its own: the animation `anim_name` names on the sheet (or every frame), as a level
+        draws it. Null when the sheet's atlas has nothing to draw. Only in `GET /catalog.json`.
+      oneOf:
+        - $ref: 'levels.yaml#/SlotDrawing'
+        - type: 'null'
     notes: {type: string}
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}

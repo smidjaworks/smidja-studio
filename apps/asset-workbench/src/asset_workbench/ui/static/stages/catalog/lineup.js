@@ -17,7 +17,6 @@ import { PlayBar, Sprite, behindClass, fitZoom, standsOf, useAnims, usePlayback 
 import { DIRECTIONS, MIRROR, useAssign } from "../../shared/assign_dialog.js";
 import { StatusTag, directionLabel } from "../../shared/catalog_status.js";
 import { SlotPlayer, playsOf, slotOf } from "./slot_player.js";
-import * as api from "../../lib/api.js";
 import { PageHead } from "../../ui/page_head.js";
 
 const FACING = [["right", "right"], ["left", "left"], ["down", "down"], ["up", "up"]];
@@ -56,9 +55,9 @@ export function LineupTab({ data, act, open, onOpenSet }) {
 
   const cast = data.characters.filter((c) => role === "all" || c.role === role)
     .map((c) => ({ character: c, shows: typeId ? pick(data, c, typeId, facing) : null }));
-  const urls = cast.filter((c) => c.shows).map((c) => api.library.imageUrl(c.shows.ref));
+  const urls = cast.filter((c) => c.shows).map((c) => c.shows.ref);
   const anims = useAnims(urls);
-  const animOf = (c) => (c.shows ? anims[api.library.imageUrl(c.shows.ref)] : undefined);
+  const animOf = (c) => (c.shows ? anims[c.shows.ref] : undefined);
   const zoom = fitZoom(playback.zoom, Math.max(0, ...cast.map((c) => animOf(c)).filter(Boolean).map((a) => a.height)), ROOM);
   const tallest = Math.max(1, ...cast.map((c) => standsOf(animOf(c)) || 0));
   // Same height: every one scaled to the tallest at this zoom.
@@ -124,7 +123,7 @@ export function LineupTab({ data, act, open, onOpenSet }) {
                 aria-label=${label} title=${`${label}: open the player`}
                 onClick=${() => setPlaying({ character: c.character, direction: c.shows.direction })}>
                 <span style=${{ marginBottom: `${FLOOR - under}px` }}>
-                  <${Sprite} url=${api.library.imageUrl(c.shows.ref)} anim=${anim} clock=${playback.clock} zoom=${z} mirror=${c.shows.mirrored} alt=${label} />
+                  <${Sprite} url=${c.shows.ref} anim=${anim} clock=${playback.clock} zoom=${z} mirror=${c.shows.mirrored} alt=${label} />
                 </span>
               </button>`;
             })}

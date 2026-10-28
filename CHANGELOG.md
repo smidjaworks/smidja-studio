@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Fixed
+
+- **The catalog's reel plays a sheet assigned by hand**: a slot linked to a sheet and one of its
+  animations, with no animation file of its own, showed under *sheets* but read *nothing linked*
+  in the reel, the line-up and the player. They now cut the named animation from the sheet. An
+  anim type the character requires but has nothing for says *required, not made yet*.
+
 ### Changed
 
 - **A gallery tile names the pipeline that made it**, not its generate tab: the badge read `tab 1`
