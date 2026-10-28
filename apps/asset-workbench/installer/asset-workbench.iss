@@ -74,3 +74,30 @@ function Relaunching: Boolean;
 begin
   Result := ExpandConstant('{param:relaunch|no}') = 'yes';
 end;
+
+var
+  Installed: Boolean;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then Installed := True;
+end;
+
+{ An update that gave up (a copy it could not close, a file in use) has rolled back; start the
+  version that is still there, which says the setup did not finish, rather than leave none. }
+procedure DeinitializeSetup;
+var
+  Code: Integer;
+  App: String;
+begin
+  if Relaunching and not Installed then
+  begin
+    try
+      App := ExpandConstant('{app}\Smidja Studio.exe');
+    except
+      App := '';
+    end;
+    if (App <> '') and FileExists(App) then
+      Exec(App, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+  end;
+end;

@@ -534,6 +534,7 @@ ErrorCode:
     - update.busy
     - update.setup_gone
     - update.cannot_start
+    - update.other_copy
     - frameset.no_folder
     - frameset.folder_empty
     - frameset.none_to_mirror

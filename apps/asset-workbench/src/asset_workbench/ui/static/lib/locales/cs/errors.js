@@ -511,6 +511,7 @@ export default {
   "update.busy": "{what}; nainstalujte, až to doběhne",
   "update.setup_gone": "stažený instalátor zmizel: {name}",
   "update.cannot_start": "tuto kopii nespustil Smidja Studio.exe; spusťte {name} ze složky {folder} sami",
+  "update.other_copy": "ze složky {folder} běží další Smidja Studio; zavřete ho (v oznamovací oblasti) a instalujte znovu",
   "settings.not_text": "{key} musí být řetězec",
   "settings.provider_unknown": "llm_provider musí být jedno z: {allowed}",
   "settings.target_unknown": "target_model musí být jedno z: {allowed}",

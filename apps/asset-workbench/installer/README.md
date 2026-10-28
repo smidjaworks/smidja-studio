@@ -107,7 +107,10 @@ name in `updates\`) with `/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATION
 /LOG=...` and leaves; the setup's `[Run]` entry checked by `Relaunching` starts the app again. The
 setup is started by the launcher, not the server, because the server runs inside the launcher's
 kill-on-close job and a setup started from there would die with it. A server started without the
-launcher (`SMIDJA_LAUNCHER` unset) refuses to install.
+launcher (`SMIDJA_LAUNCHER` unset) refuses to install, and so does one while another copy runs from the install folder: Restart
+Manager cannot close a windowless pythonw, and a silent setup then aborts. If the setup gives up
+anyway, it rolls back and starts the version still there (`DeinitializeSetup`), which says the
+setup did not finish.
 
 ## Not covered
 
