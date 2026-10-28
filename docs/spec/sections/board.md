@@ -83,8 +83,8 @@ it into characters, prompts and palettes).
     "make it a note" closes it;
   - **swatches**: a row of colours, each optionally named (coat, outline: its title on the board).
     A double-click, Enter, the bar's *colours… ⏎* or the menu's *colours…* open them in a sheet over
-    the board's foot (`SwatchSheet`, `Drawer side="bottom"`, min(46%, 420px); the board pans the
-    swatch above it): a row per colour, reading down columns of 380px: a grip (drag it, or alt+↑ ↓
+    the board's foot (`SwatchSheet`, `Drawer side="bottom"`, min(560px) wide, centred, as tall as its
+    colours up to min(60%, 520px); the board pans the swatch above it): a row per colour, one under the other: a grip (drag it, or alt+↑ ↓
     on the row), its `ColorBox` (the swatch's other colours beside the picker), its hex (taken once
     it is six digits), a name (40 characters) and × ; the head has *copy hexes*. + *add a colour ▾*
     (a `MenuButton`, also the bar's +) holds *a new colour…* (a shade lighter than the last, its
@@ -116,7 +116,7 @@ it into characters, prompts and palettes).
   *the writer also reads 2 notes · a picture* with *none* and *pick on the board…*, and a `Chip` per thing (its
   thumb or kind's icon, its name, a note without a title by its first words; a group with its count), × leaving it
   out. *pick on the board…* folds the dialog into a bar where the selection bar was (*the writer reads 3 things*,
-  what they are, *none*, *done ⏎*); the canvas is `ticking`: a click ticks or unticks a thing (ringed in
+  what they are, *none*, *done*, its keys in its tooltip); the canvas is `ticking`: a click ticks or unticks a thing (ringed in
   `--accent-info`), a box adds what it touches, a group's tick takes what it holds, and nothing moves, resizes,
   relates, opens or has a menu; the board's keys, bar and relations panel wait. *done*, Enter or Escape brings the
   dialog back as it was. What is read is make…'s scope and parts (`scopeOf`, `partsOf`): the notes and pages, the

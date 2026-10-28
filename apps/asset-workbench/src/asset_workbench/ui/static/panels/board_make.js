@@ -319,7 +319,7 @@ function PickBar({ count, summary, onNone, onDone }) {
     ${summary && html`<span class="hint">${summary}</span>`}
     <span class="hint bd-pick-how">${t("click a thing to tick it; a group takes what it holds")}</span>
     <button type="button" class="btn text small" disabled=${!count} onClick=${onNone}>${t("none")}</button>
-    <button type="button" class="btn filled small" onClick=${onDone}>${t("done")} <kbd>${keyOf("board.pick", "done")}</kbd></button>
+    <button type="button" class="btn filled small" title=${`${t("done")} (${keyOf("board.pick", "done")})`} onClick=${onDone}>${t("done")}</button>
   </div>`;
 }
 
