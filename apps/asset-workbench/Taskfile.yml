@@ -1,0 +1,32 @@
+# asset-workbench's commands; run from the root as `task workbench:<name>`.
+
+version: "3"
+
+tasks:
+  dev:
+    desc: Serve the workbench in the browser (arguments after --)
+    cmds:
+      - uv run asset-workbench {{.CLI_ARGS}}
+
+  desktop:
+    desc: Open the workbench in its desktop window
+    cmds:
+      - uv run asset-workbench-desktop {{.CLI_ARGS}}
+
+  test:
+    desc: "Run one area's tests on two workers: task workbench:test AREA=frames"
+    requires:
+      vars: [AREA]
+    cmds:
+      - uv run pytest -n 2 -m "{{.AREA}}" {{.CLI_ARGS}}
+
+  test:all:
+    desc: Run the whole suite on two workers
+    cmds:
+      - uv run pytest -n 2 {{.CLI_ARGS}}
+
+  installer:
+    desc: Build the Windows setup exe (installer/build.ps1; STAGE_ONLY=1 stops after the smoke test)
+    platforms: [windows]
+    cmds:
+      - powershell -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1 {{if .STAGE_ONLY}}-StageOnly{{end}}

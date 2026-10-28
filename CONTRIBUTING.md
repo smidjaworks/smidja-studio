@@ -13,6 +13,23 @@ uv sync
 Each project has its own lockfile and its own `.venv`, so syncing one leaves the
 others alone. `uv run` syncs on demand, so this step is optional.
 
+## Task
+
+The commands below are also gathered in `Taskfile.yml` files for
+[Task](https://taskfile.dev) (`winget install Task.Task`), run from the root:
+
+```powershell
+task --list                          # every task, with what it does
+task check                           # ruff format, ruff check --fix, the affected tests
+task tool:test TOOL=sprite-packer    # one tool's suite
+task workbench:test AREA=frames      # one asset-workbench area, on two workers
+task workbench:dev                   # serve the workbench
+task schema:types                    # types/api.d.ts, skipped while schema/ is unchanged
+```
+
+A task only calls the command written here, in the project's folder, so everything
+still works without Task. A new command worth repeating gets a task beside it.
+
 ## Tests
 
 ```powershell

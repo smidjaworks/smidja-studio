@@ -90,6 +90,8 @@ site/                     the public project page: static HTML + CSS, no build
 
 - Work inside a project's folder, never at the root: `cd tools/sprite-packer`,
   then `uv run pytest`. To run a sibling: `uv run --project ../frame-picker pick-frames ...`.
+- `task --list` (Taskfile.yml at the root, with `workbench:` and `schema:` included) names
+  the commands below; a task only calls them, so either way works (`CONTRIBUTING.md`, Task).
 - Test what a change touches, not everything: `python scripts/affected-tests.py --run`
   (stdlib only, from the repo root) maps the diff against `main` to the projects and
   asset-workbench areas it can break. By hand, asset-workbench is

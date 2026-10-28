@@ -1,0 +1,32 @@
+# workbench-api's generated files; run from the root as `task schema:<name>`. The scripts
+# need node and sh, on Windows the one Git brings (found beside `git --exec-path`), and are
+# skipped while what they read is unchanged.
+
+version: "3"
+
+vars:
+  SH:
+    sh: '{{if eq OS "windows"}}echo "$(git --exec-path)/../../../bin/sh.exe"{{else}}echo sh{{end}}'
+
+tasks:
+  bundle:
+    desc: Lint and bundle schema/ into src/workbench_api/openapi.yaml
+    sources: [schema/**/*.yaml]
+    generates: [src/workbench_api/openapi.yaml]
+    cmds:
+      - '"{{.SH}}" ./bundle-schema.sh'
+
+  docs:
+    desc: Render the bundled schema as docs/api.html
+    deps: [bundle]
+    sources: [src/workbench_api/openapi.yaml]
+    generates: [docs/api.html]
+    cmds:
+      - '"{{.SH}}" ./generate-docs.sh'
+
+  types:
+    desc: Generate asset-workbench's types/api.d.ts from schema/
+    sources: [schema/**/*.yaml]
+    generates: [../../apps/asset-workbench/types/api.d.ts]
+    cmds:
+      - '"{{.SH}}" ./generate-types.sh'

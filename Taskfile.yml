@@ -1,0 +1,64 @@
+# The repo's commands in one list: `task --list`. Each task calls what is already here
+# (uv, uvx ruff, scripts/, the projects' own scripts) inside the project's folder; the
+# commands still work without Task. https://taskfile.dev
+
+version: "3"
+
+includes:
+  workbench:
+    taskfile: apps/asset-workbench/Taskfile.yml
+    dir: apps/asset-workbench
+  schema:
+    taskfile: schemas/workbench-api/Taskfile.yml
+    dir: schemas/workbench-api
+
+vars:
+  RUFF: uvx ruff@0.17.3
+
+tasks:
+  fmt:
+    desc: Format every project's Python with ruff
+    cmds:
+      - "{{.RUFF}} format ."
+
+  lint:
+    desc: Lint every project's Python with ruff, fixing what it can
+    cmds:
+      - "{{.RUFF}} check --fix ."
+
+  test:
+    desc: Run the tests the diff against main can break (BASE=main)
+    vars:
+      BASE: '{{.BASE | default "main"}}'
+    cmds:
+      - python scripts/affected-tests.py --run --base {{.BASE}}
+
+  test:plan:
+    desc: Print which projects and areas the diff against main would test
+    cmds:
+      - python scripts/affected-tests.py
+
+  test:all:
+    desc: Run every project's whole suite (before fast-forwarding main)
+    cmds:
+      - python scripts/affected-tests.py --run --all
+
+  check:
+    desc: Format, lint, then run the affected tests
+    cmds:
+      - task: fmt
+      - task: lint
+      - task: test
+
+  tool:test:
+    desc: "Run one tool's tests: task tool:test TOOL=frame-picker"
+    requires:
+      vars: [TOOL]
+    dir: tools/{{.TOOL}}
+    cmds:
+      - uv run pytest {{.CLI_ARGS}}
+
+  tokens:
+    desc: Regenerate docs/design/tokens.json from the stylesheet
+    cmds:
+      - python scripts/design-tokens.py
