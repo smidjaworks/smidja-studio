@@ -436,6 +436,30 @@ def test_a_swatch_is_changed_in_its_sheet(workbench, page):
     expect(page.locator(".bd-swatch .bd-colour")).to_have_count(3)
 
 
+def test_a_press_on_the_board_closes_a_sheet(workbench, page):
+    # A sheet is for the thing it opened on: a press on the board around it closes it, a press
+    # inside it (its add menu) does not.
+    _swatch_board(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    page.locator('[data-id="sw"]').dblclick()
+    sheet = page.get_by_role("dialog", name="the swatch's colours")
+    expect(sheet).to_be_visible()
+    sheet.get_by_role("button", name="add a colour").click()
+    expect(page.get_by_role("menuitem", name="shades of colour 1")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_be_visible()
+    page.mouse.click(700, 260)
+    expect(sheet).to_have_count(0)
+
+    page.get_by_role("toolbar", name="add to the board").get_by_role(
+        "button", name="page", exact=True
+    ).click()
+    drawer = page.get_by_role("dialog", name="untitled page")
+    expect(drawer).to_be_visible()
+    page.mouse.click(700, 220)
+    expect(drawer).to_have_count(0)
+
+
 def test_a_hash_in_a_page_puts_in_one_of_the_boards_colours(workbench, page):
     # Board palette canvas 2026-10-27, P2: # after a space lists the board's colours at the caret,
     # narrowed by a hex or a name; Enter puts it in as `#hex`; Escape closes the list, not the page.
