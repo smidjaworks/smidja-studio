@@ -21,12 +21,15 @@ import { t } from "../lib/i18n.js";
 const fileName = (ref) => String(ref).split(":").pop().replace(/\.json$/, "");
 const workflowOf = (workflows, ref) => ref && workflows.find((w) => w.ref === ref || w.name === ref);
 
+// A pipeline as the page names it: its model and task (`flux · text to image`), else its file name.
+export const pipelineTitle = (workflows, ref) => workflowOf(workflows, ref)?.title || fileName(ref);
+
 // Each tab's name (its own, `tab <id>` until renamed) and what it renders with: its pipeline's
 // model and task (`flux · text to image`), the file name when no loader names a model.
 export function tabNames(tabs, workflows) {
   return Object.fromEntries(tabs.map((tab) => {
     const wf = workflowOf(workflows, tab.pipeline);
-    const task = tab.pipeline ? wf?.title || fileName(tab.pipeline) : t("no pipeline yet");
+    const task = tab.pipeline ? pipelineTitle(workflows, tab.pipeline) : t("no pipeline yet");
     return [tab.id, { name: tab.name || `tab ${tab.id}`, task, kind: wf ? kindOf(wf.type) : null }];
   }));
 }

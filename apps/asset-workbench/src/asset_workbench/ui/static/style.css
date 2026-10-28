@@ -461,7 +461,8 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .also-line .also-entry b { color: var(--text-body); font-weight: 600; }
 .also-line .also-entry:hover b { color: var(--accent-brand); }
 /* Which generate tab a gallery render came from, while there are several (canvas F). */
-.tab-badge { position: absolute; left: 6px; top: 6px; z-index: 1; padding: 1px 7px; border-radius: 4px; font-size: 11px;
+.pipeline-badge { position: absolute; left: 6px; top: 6px; z-index: 1; padding: 1px 7px; border-radius: 4px; font-size: 11px;
+  max-width: calc(100% - 12px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   color: var(--text-primary); background: color-mix(in srgb, var(--bg-app) 85%, transparent); pointer-events: none; }
 
 /* The stepper: the chain as steps joined by hairlines, a full-bleed band. The
