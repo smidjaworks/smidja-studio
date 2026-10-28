@@ -76,6 +76,44 @@ def install_kind() -> str:
     return "package"
 
 
+def install_folder() -> Path:
+    """The folder the setup installed into: ``runtime\\pythonw.exe``'s parent's parent."""
+    return Path(sys.executable).resolve().parent.parent
+
+
+def other_copies(folder: Path) -> list[int]:
+    """The processes running an exe from ``folder`` but this one and its launcher: another
+    copy's server or launcher. The setup cannot close them (they have no window) and gives up."""
+    if sys.platform != "win32":
+        return []
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    pids = (wintypes.DWORD * 4096)()
+    got = wintypes.DWORD()
+    if not kernel32.K32EnumProcesses(pids, ctypes.sizeof(pids), ctypes.byref(got)):
+        return []
+    inside = str(folder.resolve()).lower().rstrip("\\") + "\\"
+    mine = {os.getpid(), os.getppid()}
+    found = []
+    for pid in pids[: got.value // ctypes.sizeof(wintypes.DWORD)]:
+        if not pid or pid in mine:
+            continue
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            continue
+        try:
+            name = ctypes.create_unicode_buffer(1024)
+            size = wintypes.DWORD(len(name))
+            asked = kernel32.QueryFullProcessImageNameW(handle, 0, name, ctypes.byref(size))
+            if asked and name.value.lower().startswith(inside):
+                found.append(pid)
+        finally:
+            kernel32.CloseHandle(handle)
+    return found
+
+
 def checkout() -> Path | None:
     """The git checkout this code runs from, or None."""
     for folder in Path(__file__).resolve().parents:
@@ -344,6 +382,13 @@ class Updates:
                 "this copy was not started by Smidja Studio.exe; run {name} from {folder} yourself",
                 name=setup.name,
                 folder=str(setup.parent),
+            )
+        others = other_copies(install_folder())
+        if others:
+            raise Conflict(
+                "update.other_copy",
+                "another Smidja Studio runs from {folder}; close it (in the tray) and install again",
+                folder=str(install_folder()),
             )
         self.back_up(self._download["version"])
         self._change(installing={"from": self.version, "to": self._download["version"]})

@@ -118,8 +118,9 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   gets the commands to type. The page reads `GET /updates?auto=true` at start and every 3 hours;
   a new version is told once by a toast (`updates.told`) and the gear has a dot until the section
   is opened (`updates.seen`); the nav item shows the version. After an install the new app tells
-  "updated to … from …" once (or why the setup failed). Installing refuses while a render or
-  another job runs, backs up the home's `.sqlite3` files and hands the setup to the launcher (see
+  "updated to … from …" once (or why the setup failed). Installing refuses while a render,
+  another job or another copy from the install folder runs (the setup cannot close a copy with
+  no window and gives up), backs up the home's `.sqlite3` files and hands the setup to the launcher (see
   the installer's README, *Updating*). Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
   it is left, on Enter, or when the dialog closes from it; a choice when it is made; a folder on
   *use this folder*. No section has a save, the foot only *close*. The API key alone waits for its

@@ -358,6 +358,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "update.busy": ("what",),
     "update.setup_gone": ("name",),
     "update.cannot_start": ("name", "folder"),
+    "update.other_copy": ("folder",),
     "frameset.no_folder": ("path",),
     "frameset.folder_empty": ("path",),
     "frameset.none_to_mirror": (),

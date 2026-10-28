@@ -6,9 +6,12 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 from conftest import get_json, post_json
@@ -76,6 +79,7 @@ def installed(monkeypatch):
     monkeypatch.setattr(updates, "install_kind", lambda: "setup")
     monkeypatch.setenv(updates.LAUNCHER_ENV, "1")
     monkeypatch.setattr(updates, "stop_server", lambda app: stopped.append(True))
+    monkeypatch.setattr(updates, "other_copies", lambda folder: [])
     return stopped
 
 
@@ -271,3 +275,33 @@ def test_installing_waits_for_what_is_running(workbench, feed, installed, monkey
     assert status == 409 and answer["code"] == "update.busy"
     assert answer["message"] == "a render is running; install once it is done"
     assert installed == [] and not updates.pending(workbench.home)
+
+
+def test_installing_waits_for_another_copy_running_from_the_same_folder(
+    workbench, feed, installed, monkeypatch
+):
+    feed.release("9.0.0")
+    post_json(workbench.base, "/updates/check", {})
+    post_json(workbench.base, "/updates/download", {})
+    _wait_download(workbench)
+    monkeypatch.setattr(updates, "other_copies", lambda folder: [4242])
+    status, answer = post_json(workbench.base, "/updates/install", {})
+    assert status == 409 and answer["code"] == "update.other_copy"
+    assert answer["params"]["folder"] == str(updates.install_folder())
+    assert installed == [] and not updates.pending(workbench.home)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the setup's processes are Windows ones")
+def test_another_process_running_an_exe_from_the_folder_is_found(tmp_path):
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        folder = Path(sys.executable).resolve().parent
+        for _ in range(50):
+            if child.pid in updates.other_copies(folder):
+                break
+            time.sleep(0.05)
+        assert child.pid in updates.other_copies(folder)
+        assert child.pid not in updates.other_copies(tmp_path)
+    finally:
+        child.kill()
+        child.wait()

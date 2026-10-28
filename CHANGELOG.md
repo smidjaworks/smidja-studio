@@ -15,7 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   it starts, or never; *check now* always asks; nothing is sent but the request), and shows its
   notes, with *skip this version* and *show it again*. A new version is told once, as a toast, and
   the gear keeps a dot until the section is looked at. The Windows install downloads the setup,
-  checks it against its `.sha256`, waits for nothing to be running, backs up `catalog.sqlite3` and
+  checks it against its `.sha256`, waits until no job and no other copy runs, backs up `catalog.sqlite3` and
   `audit.sqlite3` into `backups/<from>-before-<to>/`, and closes; the launcher starts the setup
   quiet, and the setup starts the app again, which says what it was updated from. A git checkout
   is told the commands to type. API 8.7.0: `/updates` and its posts, the `update_check` setting,

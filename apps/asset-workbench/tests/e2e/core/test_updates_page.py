@@ -65,6 +65,7 @@ def test_an_installed_copy_downloads_the_setup_and_installs_it(page, workbench, 
     monkeypatch.setattr(updates, "install_kind", lambda: "setup")
     monkeypatch.setenv(updates.LAUNCHER_ENV, "1")
     monkeypatch.setattr(updates, "stop_server", lambda app: stopped.append(True))
+    monkeypatch.setattr(updates, "other_copies", lambda folder: [])
     feed.release("9.0.0")
     _open(page, workbench)
     page.get_by_role("button", name="see what's new…").click()
