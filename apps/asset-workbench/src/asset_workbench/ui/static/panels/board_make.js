@@ -1,7 +1,7 @@
 "use strict";
 
 // Making things from the board (idea board canvas 2026-10-25, M): what a group or a selection holds
-// becomes a character in the catalog, prompts in a generate tab, or the palette of a tab. Each is
+// becomes a character, an asset or a background in the catalog, prompts in a generate tab, or the palette of a tab. Each is
 // remembered on the thing it was made from (`made`, drawn as chips the person can follow). Also the
 // empty board's "start from a sentence" (R1): the writer turns one line into notes and a palette.
 //
@@ -18,18 +18,16 @@ import { pref, setPref, tabKey } from "../lib/prefs.js";
 import { defineKeys, keyOf, useKeymap } from "../lib/keymap.js";
 import { titleOf } from "../lib/markdown.js";
 import { useAction } from "../ui/action.js";
-import { useBanner } from "../ui/banner.js";
-import { Check, NumberField, Segmented, SelectBox, TextField } from "../ui/components.js";
+import { Check, NumberField, SelectBox } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Chip } from "../ui/chip.js";
 import { IconNote, IconPage, IconPalette, IconRectDashed } from "../ui/icons.js";
 import { useProgress } from "../state/progress.js";
-import { ROLES } from "../shared/catalog_status.js";
-import { ImageTile } from "../shared/imagetile.js";
+import { MakeDialog } from "../shared/make_dialog.js";
 import { TARGET_FOR_KIND, kindOf } from "../shared/pipeline_kind.js";
 import { membersOf } from "./board_model.js";
 import { isContainer, kindFor, nameOf, pictureUrl, reading } from "./board_kinds.js";
-import { t, tn, tw, w } from "../lib/i18n.js";
+import { t, tn, w } from "../lib/i18n.js";
 
 const DESCRIBE = "Describe this picture for an image prompt: the subject, its look, colours and art style. " +
   "One short paragraph. Leave out the background unless it is the subject.";
@@ -191,70 +189,16 @@ export function PromptsDialog({ doc, scope, tabs, workflows, onMade, onClose }) 
   <//>`;
 }
 
-// "character in the catalog…": the pictures become its references (kept in the library on the way),
-// one of them the portrait; the notes start its look.
-export function CharacterDialog({ doc, scope, onMade, onClose }) {
-  const showBanner = useBanner();
-  const track = useProgress();
+// "add to the catalog…": the pictures become a character (one the portrait, the rest its references),
+// an asset or a background (one, its source), through the catalog's own dialog; the notes start its
+// look, the group's name its name.
+export function CatalogDialog({ doc, scope, onMade, onClose }) {
   const parts = partsOf(doc, scope);
-  const pictures = parts.pictures;
-  const [name, setName] = useState(scope.group?.name || (pictures.length === 1 ? pictures[0].name : ""));
-  const [role, setRole] = useState("other");
-  const [look, setLook] = useState(parts.notes.map((n) => n.text.trim()).join("\n\n").slice(0, 2000));
-  const [portrait, setPortrait] = useState(pictures[0]?.id);
-  const [describing, setDescribing] = useState(false);
-  const { busy, problem, run } = useAction({ inline: true });
-  const clean = name.trim();
-
-  const describe = () => {
-    setDescribing(true);
-    describePictures(track, pictures.filter((p) => p.id === portrait))
-      .then((said) => { if (said[portrait]) setLook((l) => (l.trim() ? l.trim() + "\n\n" : "") + said[portrait]); })
-      .catch((e) => { if (!e.cancelled) showBanner.error(e); })
-      .finally(() => setDescribing(false));
-  };
-  const submit = () => {
-    const library = pictures.filter((p) => p.source.kind === "library");
-    const board = pictures.filter((p) => p.source.kind === "board");
-    const order = [...library, ...board];
-    run(() => api.catalog.characters.fromImages({
-      name: clean, role, description: look.trim(), portrait: order.findIndex((p) => p.id === portrait),
-      library_ids: library.map((p) => p.source.ref), board_pictures: board.map((p) => p.source.ref),
-    }), { onDone: (saved) => onMade({ kind: "character", label: `character ${clean}`, ref: saved.id }) });
-  };
-
-  return html`<${Dialog} label=${t("a character from the board")} className="bd-make-dialog" locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title=${tn(pictures.length, "a character from {n} picture", "a character from {n} pictures")} disabled=${busy} onClose=${onClose} />
-    <div class="dialog-body bd-make">
-      <label class="handoff-field"><span class="cap">${t("name")}</span>
-        <${TextField} bare label=${t("character name")} value=${name} maxLength=${64} placeholder="Ember"
-          onInput=${(e) => setName(e.currentTarget.value)} /></label>
-      <div class="handoff-field"><span class="cap">${t("role")}</span>
-        <${Segmented} wide label=${t("role")} value=${role} onChange=${setRole} options=${ROLES.map((r) => [r, tw(r)])} /></div>
-      <div class="handoff-field"><span class="cap">${t("portrait · the others are its references")}</span>
-        <div class="bd-make-pictures">
-          ${pictures.map((p) => html`<${ImageTile} key=${p.id} pick mini on=${p.id === portrait} label=${p.name || t("a picture")}
-            title=${t("make it the portrait")} onClick=${() => setPortrait(p.id)}
-            thumb=${html`<img src=${pictureUrl(p, 160)} alt=${p.name || ""} loading="lazy" />`} />`)}
-        </div>
-      </div>
-      <div class="handoff-field"><span class="cap">${t("look")}</span>
-        <textarea class="cat-notes" rows="4" aria-label=${t("look description")} value=${look}
-          placeholder=${t("what it looks like, for the prompts that will draw it")} onInput=${(e) => setLook(e.currentTarget.value)}></textarea>
-        <div class="handoff-choices">
-          <button type="button" class="btn tonal small" disabled=${describing || busy || !portrait} onClick=${describe}>
-            ${describing ? t("describing…") : t("add what the portrait shows")}</button>
-        </div>
-      </div>
-      <span class="hint">${t("The pictures are kept in the library; the character links to them.")}</span>
-      ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
-    </div>
-    <div class="dialog-footer">
-      <span class="hint grow"></span>
-      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
-      <button type="button" class="btn filled" disabled=${busy || describing || !clean} onClick=${submit}>${busy ? t("making…") : t("make character")}</button>
-    </div>
-  <//>`;
+  const pictures = parts.pictures.map((p) => ({ id: p.id, kind: p.source.kind, ref: p.source.ref, name: p.name, src: pictureUrl(p, 320) }));
+  return html`<${MakeDialog} pictures=${pictures}
+    name=${scope.group?.name || (pictures.length === 1 ? pictures[0].name || "" : "")}
+    words=${parts.notes.map((n) => n.text.trim()).join("\n\n").slice(0, 2000)}
+    onClose=${onClose} onMade=${(made) => onMade({ kind: made.kind, label: `${made.kind} ${made.name}`, name: made.name, ref: made.id })} />`;
 }
 
 // "palette for generate": the colours become the active tab's palette, switched on; the rest of

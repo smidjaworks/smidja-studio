@@ -680,6 +680,92 @@ def test_a_character_from_images_refuses_nothing_chosen_and_a_portrait_outside_t
         assert (status, message in answer["message"]) == (code, True), (body, answer)
 
 
+def test_an_asset_from_renders_keeps_only_the_chosen_one_as_its_source(workbench):
+    images = render(workbench, save=False)[:3]
+    ids = [image["id"] for image in images]
+    (kind,) = [
+        t
+        for t in get_json(workbench.base, "/catalog.json")["asset_types"]
+        if t["name"] == "Destructible"
+    ]
+
+    status, answer = post_json(
+        workbench.base,
+        "/catalog/assets/from-images",
+        {
+            "name": "Cracked block",
+            "render_ids": ids,
+            "portrait": 2,
+            "type_id": kind["id"],
+            "w": 32,
+            "h": 32,
+            "priority": "nice",
+            "notes": "breaks in two hits",
+        },
+    )
+
+    assert status == 200, answer
+    (entry,) = get_json(workbench.base, "/library.json")["entries"]
+    (asset,) = get_json(workbench.base, "/catalog.json")["assets"]
+    assert entry["render_id"] == ids[2]
+    assert (
+        asset["name"],
+        asset["type_id"],
+        asset["w"],
+        asset["h"],
+        asset["priority"],
+        asset["notes"],
+    ) == ("Cracked block", kind["id"], 32, 32, "nice", "breaks in two hits")
+    assert (asset["source"]["kind"], asset["source"]["ref"]) == ("library", entry["id"])
+
+
+def test_a_background_from_a_render_goes_in_a_new_area_named_for_it(workbench):
+    images = render(workbench, save=False)[:1]
+
+    status, answer = post_json(
+        workbench.base,
+        "/catalog/backgrounds/from-images",
+        {
+            "name": "Wall",
+            "render_ids": [images[0]["id"]],
+            "area_name": "Castle",
+            "type": "tileset",
+            "tileable": True,
+        },
+    )
+
+    assert status == 200, answer
+    data = get_json(workbench.base, "/catalog.json")
+    (area,) = [a for a in data["areas"] if a["name"] == "Castle"]
+    (background,) = data["backgrounds"]
+    assert answer["area_id"] == area["id"] == background["area_id"]
+    assert (background["name"], background["type"], background["tileable"]) == (
+        "Wall",
+        "tileset",
+        True,
+    )
+
+
+def test_an_asset_or_a_background_from_images_refuses_before_keeping_anything(workbench):
+    images = render(workbench, save=False)[:1]
+    one = [images[0]["id"]]
+    cases = [
+        ("assets", {"name": "Block"}, 400, "catalog.no_images"),
+        (
+            "assets",
+            {"name": "Block", "render_ids": one, "portrait": 1},
+            400,
+            "catalog.portrait_not_chosen",
+        ),
+        ("assets", {"name": "Block", "library_ids": ["nope"]}, 404, "library.image_missing"),
+        ("backgrounds", {"name": "Wall", "render_ids": one}, 400, "catalog.background_owner"),
+    ]
+    for route, body, code, error in cases:
+        status, answer = post_json(workbench.base, f"/catalog/{route}/from-images", body)
+        assert (status, answer["code"]) == (code, error), (route, body, answer)
+    assert get_json(workbench.base, "/library.json")["entries"] == []
+
+
 # ---- a character's standing height -------------------------------------------------------
 
 

@@ -706,7 +706,17 @@ export const catalog = {
   areas: entity("areas"),
   layerPresets: { ...entity("layer-presets"), apply: (body) => postJson("/catalog/layer-presets/apply", body) },
   tagRules: { ...entity("tag-rules"), apply: () => postJson("/catalog/tag-rules/apply", {}) },
-  backgrounds: entity("backgrounds"),
+  backgrounds: {
+    ...entity("backgrounds"),
+    // A picture (kept in the library on the way) made a background, in an area or a new one.
+    /** @returns {Promise<Answer<"backgroundFromImages">>} */
+    fromImages: (body) => postJson("/catalog/backgrounds/from-images", body),
+  },
   assetTypes: entity("asset-types"),
-  assets: entity("assets"),
+  assets: {
+    ...entity("assets"),
+    // A picture (kept in the library on the way) made an asset, its source.
+    /** @returns {Promise<Answer<"assetFromImages">>} */
+    fromImages: (body) => postJson("/catalog/assets/from-images", body),
+  },
 };

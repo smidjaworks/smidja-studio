@@ -622,6 +622,10 @@ paths:
     $ref: ./paths/catalog@characters@save.yaml
   /catalog/characters/from-images:
     $ref: ./paths/catalog@characters@from-images.yaml
+  /catalog/assets/from-images:
+    $ref: ./paths/catalog@assets@from-images.yaml
+  /catalog/backgrounds/from-images:
+    $ref: ./paths/catalog@backgrounds@from-images.yaml
   /catalog/characters/add-references:
     $ref: ./paths/catalog@characters@add-references.yaml
   /catalog/characters/remove:

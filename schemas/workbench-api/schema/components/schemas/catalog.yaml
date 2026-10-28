@@ -1001,6 +1001,93 @@ CharacterFromImagesBody:
       items: {type: string}
   required: [name]
 
+AssetFromImagesBody:
+  type: object
+  description: >
+    A picture to make an asset from: the chosen one is kept in the library (a render or a board
+    picture on the way) and becomes the asset's source. A new asset starts with its type's
+    default status.
+  properties:
+    name: {type: string}
+    type_id: {type: [string, 'null']}
+    priority:
+      $ref: '#/Priority'
+    w: {type: integer}
+    h: {type: integer}
+    notes: {type: string}
+    render_ids:
+      type: array
+      items: {type: string}
+      description: Renders held by the open project.
+    library_ids:
+      type: array
+      items: {type: string}
+      description: Library entries, placed after the renders.
+    board_pictures:
+      type: array
+      items: {type: string}
+      description: Pictures of the board's own (file names), placed after the library entries.
+    portrait:
+      type: integer
+      minimum: 0
+      default: 0
+      description: >
+        Which picture becomes the source, by position in `render_ids`, then `library_ids`, then
+        `board_pictures`. Only that one is kept in the library and linked; the others are left.
+    tags:
+      type: array
+      items: {type: string}
+  required: [name]
+
+BackgroundFromImagesBody:
+  type: object
+  description: >
+    A picture to make a background from, as for an asset. It belongs to an area: `area_id` names
+    one there is, or `area_name` makes a new one.
+  properties:
+    name: {type: string}
+    area_id: {type: [string, 'null']}
+    area_name: {type: [string, 'null']}
+    type:
+      $ref: '#/BackgroundType'
+    tileable: {type: boolean}
+    priority:
+      $ref: '#/Priority'
+    w: {type: integer}
+    h: {type: integer}
+    notes: {type: string}
+    render_ids:
+      type: array
+      items: {type: string}
+      description: Renders held by the open project.
+    library_ids:
+      type: array
+      items: {type: string}
+      description: Library entries, placed after the renders.
+    board_pictures:
+      type: array
+      items: {type: string}
+      description: Pictures of the board's own (file names), placed after the library entries.
+    portrait:
+      type: integer
+      minimum: 0
+      default: 0
+      description: >
+        Which picture becomes the source, by position in `render_ids`, then `library_ids`, then
+        `board_pictures`. Only that one is kept in the library and linked; the others are left.
+    tags:
+      type: array
+      items: {type: string}
+  required: [name]
+
+SavedBackground:
+  type: object
+  description: The new background's id, and the area it went in (a new one when `area_name` was sent).
+  properties:
+    id: {type: string}
+    area_id: {type: string}
+  required: [id, area_id]
+
 CharacterReferencesBody:
   type: object
   description: >

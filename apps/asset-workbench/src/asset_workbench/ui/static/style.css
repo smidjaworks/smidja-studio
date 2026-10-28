@@ -2205,6 +2205,12 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 
 /* Make character: the portrait beside the identity fields, and the references as a strip of thumbnails. */
 .mc-top { display: flex; gap: 16px; align-items: flex-start; }
+/* Add to the catalog (shared/make_dialog.js, canvas C4): settings' side list of kinds, a steady height
+   as the kind's fields change, the size and priority on one row. */
+.dialog.make-dialog { height: min(700px, 92vh); }
+.make-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.make-row .knob { width: 110px; }
+.make-said { color: var(--accent-info); }
 .mc-top .grow { flex: 1; }
 .mc-portrait img { width: 140px; height: 140px; object-fit: cover; border-radius: var(--radius-sm); display: block; }
 .mc-refs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }

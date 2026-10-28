@@ -19,6 +19,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Add to the catalog… makes any kind**: *make character…* in the gallery, its viewer, the
+  selection bar, look groups, the library and the board (*character in the catalog…*) is now
+  *add to the catalog…*, one dialog laid out as settings: the kinds on the left (character, each
+  asset type, each background layer), the kind's form beside them. An asset or a background
+  takes one picture as its source, its size and priority; a background an area, or a new one.
+  Describe fills the look and suggests the kind. New routes `POST /catalog/assets/from-images`
+  and `POST /catalog/backgrounds/from-images`; all three refuse with `catalog.no_images` and
+  `catalog.portrait_not_chosen` (were `character.*`).
 - **Every setting is described once** (`settings_registry.py`): its default, its check, and
   whether it is kept in `settings.json` or the OS keyring. Loading, validating a save and the body
   `POST /settings` accepts read it, and a test fails when the API schema names a different set.

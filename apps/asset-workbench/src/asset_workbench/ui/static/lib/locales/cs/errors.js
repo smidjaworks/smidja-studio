@@ -155,8 +155,8 @@ export default {
 
   // ---- characters, chat, clips ------------------------------------------------
   "character.no_description": "{name} nemá popis, který by šel dát před prompty",
-  "character.no_images": "vyberte aspoň jeden obrázek",
-  "character.portrait_not_chosen": "portrét je jeden z obrázků",
+  "catalog.no_images": "vyberte aspoň jeden obrázek",
+  "catalog.portrait_not_chosen": "portrét je jeden z obrázků",
   "character.reference_gone": "reference postavy {name} už na disku není",
   "character.references_not_theirs": "žádná z vybraných referencí nepatří postavě {name}",
   "character.references_unused": "tato pipeline nezačíná z obrázku, takže reference nejdou použít; použijte popis",

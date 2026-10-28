@@ -580,9 +580,9 @@ def test_a_group_is_made_into_prompts_in_a_new_tab(workbench, page):
 def test_a_group_is_made_into_a_character_and_its_palette_handed_to_generate(workbench, page):
     _hero(workbench.base)
     page.goto(workbench.base + "/#/board")
-    _make(page, "character in the catalog")
-    dialog = page.locator(".dialog[aria-label='a character from the board']")
-    expect(dialog.get_by_label("character name")).to_have_value("Ember")
+    _make(page, "add to the catalog")
+    dialog = page.get_by_role("dialog", name="add to the catalog")
+    expect(dialog.get_by_label("name", exact=True)).to_have_value("Ember")
     expect(dialog.get_by_label("look description")).to_have_value("carries a lantern, shy")
     dialog.get_by_role("button", name="make character").click()
     expect(page.locator(".bd-group .bd-made .chip").first).to_have_text("→ character Ember")
