@@ -58,7 +58,5 @@ export default {
   // ---- from the library (panels/library.js) --------------------------------------------
   "rotate…": "otočit…",
   "rotate takes a picture": "otočit jde jen obrázek",
-  "make character…": "vytvořit postavu…",
-  "a character is made from pictures": "postava se tvoří z obrázků",
   "{n} left out: {why}": { one: "{n} vynechán: {why}", few: "{n} vynechány: {why}", other: "{n} vynecháno: {why}" },
 };

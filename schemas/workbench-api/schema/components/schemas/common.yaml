@@ -326,8 +326,8 @@ ErrorCode:
     - coverage.scope_unknown
     - coverage.priority_unknown
     - coverage.status_unknown
-    - character.no_images
-    - character.portrait_not_chosen
+    - catalog.no_images
+    - catalog.portrait_not_chosen
     - library.image_missing
     - catalog.link_malformed
     - catalog.link_no_project

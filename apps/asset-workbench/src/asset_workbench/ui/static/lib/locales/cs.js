@@ -5,6 +5,7 @@
 // per part of the page (docs/spec/i18n.md). lib/i18n.js loads this when Czech is chosen.
 
 import board from "./cs/board.js";
+import catalogMake from "./cs/catalog_make.js";
 import errors from "./cs/errors.js";
 import generate from "./cs/generate.js";
 import rotate from "./cs/rotate.js";
@@ -14,5 +15,5 @@ import updates from "./cs/updates.js";
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...rotate, ...generate, ...updates },
+  ui: { ...shell, ...board, ...catalogMake, ...rotate, ...generate, ...updates },
 };

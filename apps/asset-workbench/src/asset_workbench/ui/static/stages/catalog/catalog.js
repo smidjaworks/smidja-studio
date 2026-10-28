@@ -17,8 +17,12 @@ import { LineupTab } from "./lineup.js";
 import { SetupTab } from "./setup.js";
 import { Loading } from "../../ui/empty.js";
 
+// Set where an asset or a background was just made, so the catalog opens on its drawer.
+let wanted = null;
+export const showItem = (drawer) => { wanted = drawer; };
+
 export function CatalogView({ catalog, onOpenSet, onUseProject }) {
-  const [drawer, setDrawer] = useState(null);
+  const [drawer, setDrawer] = useState(() => { const first = wanted; wanted = null; return first; });
   const { data, matrix, tab, setTab, act, reload } = catalog;
   if (data === null || matrix === null) return html`<${Loading}>reading the catalog…<//>`;
 

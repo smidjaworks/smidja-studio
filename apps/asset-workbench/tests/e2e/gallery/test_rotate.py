@@ -12,7 +12,7 @@ from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
 from e2e.conftest import rendered
-from e2e.gallery.test_make_character import _gallery
+from e2e.gallery.test_add_to_catalog import _gallery
 
 
 def _ask(dialog, sides, seeds="2"):

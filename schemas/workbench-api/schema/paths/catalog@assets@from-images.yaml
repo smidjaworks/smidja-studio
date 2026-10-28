@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Catalog
+  summary: Make an asset from a picture
+  description: >-
+    Keeps the chosen picture in the library, then makes an asset whose source is that library entry. A picture no longer held is a 404; nothing chosen, a source outside the
+    choice, or no area is a 400, and nothing changes.
+  operationId: assetFromImages
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/AssetFromImagesBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/SavedId
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

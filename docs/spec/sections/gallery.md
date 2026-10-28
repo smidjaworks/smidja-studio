@@ -4,7 +4,7 @@
 Cull what generate made: keep the renders worth saving, star and tag it, compare variants, group by
 look, and hand the keepers on. **Kept** means "save it to the library"; a **star** is "I like this",
 a separate mark. The **library** is the place of every image ever kept in the open game. From here
-the work leaves for the build half (build sprites) or the catalog (make character).
+the work leaves for the build half (build sprites) or the catalog (add to the catalog).
 
 ## Gallery (a project step)
 - **Layouts**: grid, *by prompt* (under the prompt that made them; earlier takes from before a prompt
@@ -20,7 +20,7 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   Enter details, Esc clears, `-` / `=` tile size.
 - **Tiles** (`shared/imagetile.js`): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
-  image programs, then the ⋯ menu: rotate (a picture), make character, then a red *remove…* last; remove is offered
+  image programs, then the ⋯ menu: rotate (a picture), add to the catalog, then a red *remove…* last; remove is offered
   only there). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
@@ -59,7 +59,7 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (rotate, with one picture chosen; make character, compare), one orange **build sprites**, then a red **remove N…** last. It floats over the grid,
+  (rotate, with one picture chosen; add to the catalog, compare), one orange **build sprites**, then a red **remove N…** last. It floats over the grid,
   docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
   move a tile, or the second click of a double-click lands on another image. The library and frame
   sets dock theirs the same way.
@@ -78,9 +78,17 @@ the work leaves for the build half (build sprites) or the catalog (make characte
     given / prompt / seed, new / add / replace) and opens the build half on it. *Check they match*
     asks the describe pipeline whether they show one character and lets an odd one be left out. A
     clip is decoded into frames instead (`framesource.js`).
-  - *Make character* (`shared/character_dialog.js`): the renders are kept in the library first (one
-    already there is reused), then become a catalog character with a portrait and references. See
-    [catalog](catalog.md).
+  - *Add to the catalog…* (`shared/make_dialog.js`, catalog canvas 2026-10-28, C4; also a look
+    group's button): settings' shell, the kinds in a side list on the left (a search, then
+    *character*, *asset* with each asset type, *background* with each layer type), the kind's form
+    beside it. A character takes a role and every picture (one the portrait, the rest its
+    references, *check they match* for renders); an asset or a background takes width, height and
+    priority and one picture, its source (the others are left out); a background an area, one there
+    is or a new one by name, and whether it tiles. *Describe from the portrait* fills the look (the
+    notes) and names a kind on a last line: the list marks it with a blue dot and moves to it until
+    a kind is picked by hand. The renders are kept in the library first (one already there is
+    reused); the catalog then opens on what was made (a character's form, an asset's or a
+    background's drawer). See [catalog](catalog.md).
   - *Rotate* (`shared/rotate_dialog.js`, rotate character canvas 2026-10-27, 2A), from one picture's
     ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the
     eight sides (`shared/views.js`), the one it faces (*this picture faces*, front unless changed)
@@ -114,9 +122,9 @@ with live counts. The star / tag filter, bulk bar and viewer work as in the gall
 where an image came from: the shared `Drawer`, floating over the grid on a light scrim that
 still takes clicks, Escape closes it, its *open the frame set* / *the renders* in its foot. A sheet's or an animation's tile menu has *assign to catalog…*, which
 puts it on a character's anim type (`AssignDialog`, [catalog](catalog.md)). A still's ⋯ menu, the
-viewer and the selection bar's *more* have *rotate…* and *make character…*, as in the gallery
-(clips, tracks, sheets, animations and missing files are left out): *make character* links the
-library entries as they are (`library_ids`, `MakeCharacter from="library"`, no *check they match*,
+viewer and the selection bar's *more* have *rotate…* and *add to the catalog…*, as in the gallery
+(clips, tracks, sheets, animations and missing files are left out): *add to the catalog* links the
+library entries as they are (`library_ids`, `fromLibrary`, no *check they match*,
 which reads renders); *rotate* copies the picture into the project's sources first, its set holds
 the picked views only (the picture is no render) and opens in edit. *copy from another
 game…* (`shared/copy_from_game.js`) shows another game's library to tick and copy here (`POST
@@ -163,7 +171,7 @@ it was used. `GET /lineage.json`.
 - `static/stages/gallery.js`, `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`,
   `gallery_top.js`; `static/panels/library.js`
 - `static/shared/`: `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
-  `exportdialog.js`, `character_dialog.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
+  `exportdialog.js`, `make_dialog.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,looks,
   likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy

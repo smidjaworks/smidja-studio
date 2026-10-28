@@ -168,7 +168,7 @@ added.
 sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `export`, `export/game[/plan]`,
 `dump`, `restore`, `sheet-animations`; a `save` and `remove` per kind: anim-types (and `reorder`),
 templates, characters (and `from-images`, `add-references`), animations (and `assign`), scenes, areas, layer-presets
-(and `apply`), tag-rules (and `apply`), backgrounds, asset-types, assets; `requirements/set` and
+(and `apply`), tag-rules (and `apply`), backgrounds (and `from-images`), asset-types, assets (and `from-images`); `requirements/set` and
 `apply-template`). Bodies are in `catalog/models.py`.
 
 ## Code map
@@ -187,6 +187,12 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
+- Add to the catalog (2026-10-28, canvas C4): one dialog makes a character, an asset of a type or
+  a background from pictures, wherever *make character…* was offered (`shared/make_dialog.js`, see
+  [gallery](gallery.md)). An asset or a background links one picture, its `source`, so
+  `assets/from-images` and `backgrounds/from-images` keep only the one chosen (`portrait`) in the
+  library; a background takes `area_id` or `area_name` (a new area). The kinds come from the
+  catalog (its asset types, the layer types), so a type added in setup is offered at once.
 - Game export and the level's export to Godot write one way (2026-10-25): both go through
   workbench-export's `GameFolder`, a sha256 ledger of what was written. The game export's ledger is
   `.workbench.json` at the folder's root, a level's beside its scene. The *replace existing files*

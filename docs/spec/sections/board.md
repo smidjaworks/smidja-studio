@@ -128,10 +128,11 @@ it into characters, prompts and palettes).
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
   things selected (a selected group counts as its things); what is made is kept on the group, or on
   each thing selected, as `made`, drawn as green chips (→ character Ember, → 6 prompts · tab 2,
-  → palette · tab 1) that open it: the catalog on the character, generate's prompts step on the tab.
-  - *character in the catalog…* (needs a picture): name (the group's), role, the portrait among the
-    pictures (the others are its references), the look started from the notes and *add what the
-    portrait shows* (describe). The pictures are kept in the library on the way.
+  → palette · tab 1) that open it: the catalog on what was made, generate's prompts step on the tab.
+  - *add to the catalog…* (needs a picture): the gallery's dialog (`shared/make_dialog.js`), a
+    character, an asset or a background, its name the group's and its look (or notes) started from
+    the notes. The pictures are kept in the library on the way; the chip says what was made
+    (→ character Ember, → asset Lantern) and opens it in the catalog.
   - *prompts…*: what the writer reads (the pictures, described first by the describe pipeline; the
     notes; the swatches' colours as the palette; the firm relations, `A — label → B` and their note
     after a colon, a loose one left out; for a group, the board's notes in no group too), how many, and into *a new tab* (for a

@@ -19,7 +19,7 @@ import { ItemMenu } from "../shared/item_menu.js";
 import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
-import { MakeCharacter } from "../shared/character_dialog.js";
+import { MakeDialog, fromRenders } from "../shared/make_dialog.js";
 import { RotateDialog } from "../shared/rotate_dialog.js";
 import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
@@ -68,7 +68,7 @@ function drawnLooks(laid, isDrawn) {
   };
 }
 
-export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, onBuilt, onToPrompts, onCharacter }) {
+export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, onBuilt, onToPrompts, onCatalog }) {
   const showBanner = useBanner();
   const track = useProgress();
   // Saving the kept renders: one at a time (the button waits for it), followed image by image.
@@ -79,8 +79,8 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
   const [building, setBuilding] = useState(null);
   // The clip "build sprites" is extracting frames from, or null.
   const [extracting, setExtracting] = useState(null);
-  // The renders "make character" is open for, or null.
-  const [characterFor, setCharacterFor] = useState(null);
+  // The renders "add to the catalog" is open for, or null.
+  const [makingFor, setMakingFor] = useState(null);
   // The render "rotate" is open for, or null.
   const [rotating, setRotating] = useState(null);
   const [kept, setKept] = useState(() => new Set());
@@ -343,19 +343,19 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
     return pictures.length > 0;
   };
 
-  // A character is drawn from pictures: a clip or a track chosen with them is left out, said in the banner.
-  const toCharacter = (chosen) => {
+  // The catalog takes pictures: a clip or a track chosen with them is left out, said in the banner.
+  const toCatalog = (chosen) => {
     const pictures = chosen.filter(isPicture);
     const left = chosen.length - pictures.length;
-    if (left) showBanner(pictures.length ? `${left} left out: a character is made from pictures` : "a character is made from pictures");
-    if (pictures.length) setCharacterFor(pictures);
+    if (left) showBanner(pictures.length ? `${left} left out: the catalog takes pictures` : "the catalog takes pictures");
+    if (pictures.length) setMakingFor(pictures);
     return pictures.length > 0;
   };
   // The workbench's own actions on these renders, in each one's ItemMenu: rotate one picture
-  // (its other sides, through an edit pipeline), then make a character of them.
+  // (its other sides, through an edit pipeline), then add them to the catalog.
   const alsoFor = (chosen) => [
     ...(chosen.length === 1 && isPicture(chosen[0]) ? [{ id: "rotate", label: "rotate…", onPick: () => setRotating(chosen[0]) }] : []),
-    ...(chosen.every(isPicture) && onCharacter ? [{ id: "character", label: "make character…", onPick: () => toCharacter(chosen) }] : []),
+    ...(chosen.every(isPicture) && onCatalog ? [{ id: "catalog", label: "add to the catalog…", onPick: () => toCatalog(chosen) }] : []),
   ];
 
   // The viewer steps through what the filter shows, so a starred-only view
@@ -418,7 +418,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
     allKept=${renders.bulk.items.length > 0 && renders.bulk.items.every((img) => kept.has(img.id))}
     onKeep=${(chosen) => setKeptFor(chosen, !chosen.every((img) => kept.has(img.id)))}
     onDelete=${setDeleting}
-    onCharacter=${onCharacter ? toCharacter : undefined}
+    onCatalog=${onCatalog ? toCatalog : undefined}
     onRotate=${(img) => (isPicture(img) ? setRotating(img) : showBanner("rotate takes a picture"))}
     onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />`;
   const backToFilters = () => {
@@ -473,7 +473,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
                 ? html`<${LookGroups} state=${looks} shown=${renders.shown} laid=${drawnLooks(laid, isDrawn)} tile=${tile} ordered=${ordered}
                     selected=${renders.selected} onClear=${renders.bulk.onClear}
                     onKeep=${(items) => setKeptFor(items, true)} onBuild=${onBuilt ? toBuild : undefined}
-                    onCharacter=${onCharacter ? toCharacter : undefined} />`
+                    onCatalog=${onCatalog ? toCatalog : undefined} />`
                 : groups
                 ? groups.filter((g) => g.items.some(isDrawn) || g.earlier.some(isDrawn)).map((g) => html`<section class="prompt-group" key=${g.index ?? "none"}>
                     <div class="group-head">
@@ -521,8 +521,8 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
         onConfirm=${() => deleteRenders(deleting)} onClose=${() => setDeleting(null)} />`}
       ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
-      ${characterFor && html`<${MakeCharacter} images=${characterFor} onClose=${() => setCharacterFor(null)}
-        onMade=${(made) => { setCharacterFor(null); onCharacter(made); }} />`}
+      ${makingFor && html`<${MakeDialog} pictures=${fromRenders(makingFor)} onClose=${() => setMakingFor(null)}
+        onMade=${(made) => { setMakingFor(null); onCatalog(made); }} />`}
       ${rotating && html`<${RotateDialog} onClose=${() => setRotating(null)}
         source=${{ key: rotating.id, name: rotating.label || `seed ${rotating.seed ?? ""}`.trim(), render: rotating.id, seed: rotating.seed ?? null,
           thumb: api.generate.thumbUrl(rotating.id, 320), step: rotating.label ? `seed ${rotating.seed ?? ""}`.trim() : "" }}

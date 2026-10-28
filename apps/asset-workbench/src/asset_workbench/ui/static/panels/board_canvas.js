@@ -30,7 +30,7 @@ import { t, tw, w } from "../lib/i18n.js";
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 4;
 
-const MADE_TITLE = { character: w("open the character in the catalog"), prompts: w("open the prompts in generate"), palette: w("open generate, where the palette is on") };
+const MADE_TITLE = { character: w("open the character in the catalog"), asset: w("open the asset in the catalog"), background: w("open the background in the catalog"), prompts: w("open the prompts in generate"), palette: w("open generate, where the palette is on") };
 
 // `ticking`: things are picked rather than worked on (the sentence dialog's pick on the board): a
 // click ticks or unticks one, a box adds what it touches, and nothing moves, opens or relates.

@@ -25,14 +25,17 @@ from ...catalog.models import (
     ApplyTemplateBody,
     AreaBody,
     AssetBody,
+    AssetFromImagesBody,
     AssetTypeBody,
     AssignBody,
     BackgroundBody,
+    BackgroundFromImagesBody,
     CharacterBody,
     CharacterFromImagesBody,
     CharacterReferencesBody,
     DumpBody,
     LayerPresetBody,
+    PicturesBody,
     RequirementBody,
     SceneBody,
     TagRuleBody,
@@ -302,6 +305,44 @@ def save_character(
     return service.save_character(_sent(body))
 
 
+def _kept(
+    body: PicturesBody,
+    gallery: GalleryService,
+    studio: Studio,
+    flow: SaveFlow,
+    *,
+    only_portrait: bool = False,
+) -> list[str]:
+    """The library ids of the pictures a thing is made from, in the body's order: renders and
+    board pictures are kept in the library on the way. ``only_portrait`` keeps just that one
+    (an asset or a background links a single picture)."""
+    picked = (
+        [("render", ref) for ref in body.render_ids]
+        + [("library", ref) for ref in body.library_ids]
+        + [("board", ref) for ref in body.board_pictures]
+    )
+    if not picked:
+        raise Invalid("catalog.no_images", "pick at least one image")
+    if not 0 <= body.portrait < len(picked):
+        raise Invalid("catalog.portrait_not_chosen", "the portrait is one of the images")
+    if only_portrait:
+        picked = [picked[body.portrait]]
+    for kind, ref in picked:
+        if kind == "library" and gallery.entry(ref) is None:
+            raise Missing("library.image_missing", "no such image in the library: {id}", id=ref)
+    of = lambda kind: [ref for k, ref in picked if k == kind]  # noqa: E731 -- read once below
+    board_files = [studio.boards.picture_file(name) for name in of("board")]  # KeyError: gone
+    return (
+        [entry["id"] for entry in flow.library_entries(studio, of("render"))]
+        + of("library")
+        + [entry["id"] for entry in flow.library_files(studio, board_files)]
+    )
+
+
+def _given(body: BaseModel, *keys: str) -> dict:
+    return {key: getattr(body, key) for key in keys if getattr(body, key) is not None}
+
+
 @router.post("/catalog/characters/from-images")
 def character_from_images(
     body: CharacterFromImagesBody,
@@ -311,39 +352,60 @@ def character_from_images(
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
     """Make a character out of generated images: the library keeps them, the catalog links them."""
-    if not body.render_ids and not body.library_ids and not body.board_pictures:
-        raise Invalid("character.no_images", "pick at least one image")
-    if (
-        not 0
-        <= body.portrait
-        < len(body.render_ids) + len(body.library_ids) + len(body.board_pictures)
-    ):
-        raise Invalid("character.portrait_not_chosen", "the portrait is one of the images")
-    for library_id in body.library_ids:
-        if gallery.entry(library_id) is None:
-            raise Missing(
-                "library.image_missing", "no such image in the library: {id}", id=library_id
-            )
-    board_files = [
-        studio.boards.picture_file(name) for name in body.board_pictures
-    ]  # KeyError: gone
-    ids = (
-        [entry["id"] for entry in flow.library_entries(studio, body.render_ids)]
-        + body.library_ids
-        + [entry["id"] for entry in flow.library_files(studio, board_files)]
-    )
+    ids = _kept(body, gallery, studio, flow)
     data = {
         "name": body.name,
         "portrait": {"kind": "library", "ref": ids[body.portrait]},
         "references": [{"kind": "library", "ref": library_id} for library_id in ids],
+        **_given(body, "role", "description", "tags"),
     }
-    for key in ("role", "description", "tags"):
-        if getattr(body, key) is not None:
-            data[key] = getattr(body, key)
     # The library writes through the same file, one writer at a time: its entries are kept
     # first, and only then is the catalog's session opened for the character.
     with db.writing() as session:
         return CatalogService(CatalogRepository(session)).save_character(data)
+
+
+@router.post("/catalog/assets/from-images")
+def asset_from_images(
+    body: AssetFromImagesBody,
+    db: CatalogDatabase = Depends(get_catalog_db),
+    gallery: GalleryService = Depends(get_gallery),
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    """Make an asset out of a picture: the library keeps it, the asset links it as its source."""
+    (source,) = _kept(body, gallery, studio, flow, only_portrait=True)
+    data = {
+        "name": body.name,
+        "source": {"kind": "library", "ref": source},
+        **_given(body, "type_id", "priority", "w", "h", "notes", "tags"),
+    }
+    with db.writing() as session:
+        return CatalogService(CatalogRepository(session)).save_asset(data)
+
+
+@router.post("/catalog/backgrounds/from-images")
+def background_from_images(
+    body: BackgroundFromImagesBody,
+    db: CatalogDatabase = Depends(get_catalog_db),
+    gallery: GalleryService = Depends(get_gallery),
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    """Make a background out of a picture, in an area there is or a new one."""
+    if not body.area_id and not (body.area_name or "").strip():
+        raise Invalid("catalog.background_owner", "a background belongs to an area")
+    (source,) = _kept(body, gallery, studio, flow, only_portrait=True)
+    data = {
+        "name": body.name,
+        "source": {"kind": "library", "ref": source},
+        **_given(body, "area_id", "type", "tileable", "priority", "w", "h", "notes", "tags"),
+    }
+    with db.writing() as session:
+        service = CatalogService(CatalogRepository(session))
+        if not body.area_id:
+            data["area_id"] = service.save_area({"name": body.area_name.strip()})["id"]
+        return {**service.save_background(data), "area_id": data["area_id"]}
 
 
 @router.post("/catalog/characters/add-references")

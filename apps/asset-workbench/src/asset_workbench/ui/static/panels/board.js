@@ -42,7 +42,7 @@ import { AddButtons, BoardDock } from "./board_dock.js";
 import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./board_kinds.js";
 import { PageEditor } from "./board_page.js";
 import { SwatchSheet, boardColours } from "./board_swatch.js";
-import { CharacterDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
+import { CatalogDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
 import { BoardTabs, SendDialog, carried, parcel } from "./board_boards.js";
 import { NameDialog } from "../shared/name_dialog.js";
 import { errorText, t, tn, tw, w } from "../lib/i18n.js";
@@ -51,6 +51,8 @@ import { errorText, t, tn, tw, w } from "../lib/i18n.js";
 const viewPref = (id) => (id === "1" ? "board.view" : `board.view.${id}`);
 const UNDO_MS = 8000;
 const HISTORY = 100;
+// What a make leaves in the catalog: its chip opens it there.
+const IN_CATALOG = new Set(["character", "asset", "background"]);
 
 // The board's knobs (lib/knobs.js, settings › behaviour).
 defineKnobs("board", {
@@ -184,7 +186,7 @@ function Relations({ doc, item, onPick }) {
 }
 
 // `tabs` and `workflows` are generate's, for making prompts; `onTabs(answer)` takes a change to the
-// tabs, `onOpenTab(id)` opens one on its prompts, `onCharacter(id)` shows a character in the catalog.
+// tabs, `onOpenTab(id)` opens one on its prompts, `onCatalog(kind, id)` shows a character, an asset or a background in the catalog.
 // The place holds the game's boards and shows the active one; a board is opened afresh (its own
 // undo, its own view) each time it is switched to.
 export function BoardPlace(props) {
@@ -203,7 +205,7 @@ export function BoardPlace(props) {
     start=${start} onStarted=${() => setStart(null)} />`;
 }
 
-function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, handoffNote, tabs = null, workflows = [], onTabs, onOpenTab, onCharacter }) {
+function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, handoffNote, tabs = null, workflows = [], onTabs, onOpenTab, onCatalog }) {
   const showBanner = useBanner();
   const track = useProgress();
   const [doc, setDoc] = useState(null);
@@ -385,7 +387,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     setMaking(null);
     keepMade(scope.owners, link);
     if (answer && onTabs) onTabs(answer);
-    if (link.kind === "character") showBanner.done(t("made {name}; it is in the catalog", { name: link.label }));
+    if (IN_CATALOG.has(link.kind)) showBanner.done(t("made {name}; it is in the catalog", { name: link.name }));
     else if (thenOpen && onOpenTab) onOpenTab(link.tab);
     else showBanner.done(t("wrote {what}; they wait in generate", { what: link.label }));
   };
@@ -527,7 +529,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const askedHere = asked && asked.id === boardId;
 
   const followMade = (item, link) => {
-    if (link.kind === "character") { if (onCharacter) onCharacter(link.ref); }
+    if (IN_CATALOG.has(link.kind)) { if (onCatalog) onCatalog(link.kind, link.ref); }
     else if (link.tab && onOpenTab) onOpenTab(link.tab);
   };
 
@@ -685,7 +687,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     const has = (what) => reading(scope.things, what).length > 0;
     const words = has("notes") || has("pictures") || !!scope.group?.name;
     const items = [
-      ...(has("pictures") ? [{ id: "make-character", label: t("character in the catalog…"), desc: t("its pictures, one the portrait") }] : []),
+      ...(has("pictures") ? [{ id: "make-catalog", label: t("add to the catalog…"), desc: t("a character, an asset or a background") }] : []),
       ...(words ? [{ id: "make-prompts", label: t("prompts…"), desc: t("written from it into a generate tab") }] : []),
       ...(has("colours") || has("pictures") ? [{ id: "make-palette", label: t("palette for generate"), desc: t("the active tab's, switched on") }] : []),
       ...(has("pictures") ? [{ id: "describe", label: t("describe the pictures"), desc: t("a note under each") }] : []),
@@ -698,7 +700,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     if (id.startsWith("make-") || id === "describe") {
       const scope = scopeOf(docRef.current.items, selection.size > 1 ? selection : new Set([m.id]));
       if (id === "make-prompts") setMaking({ what: "prompts", scope });
-      else if (id === "make-character") setMaking({ what: "character", scope });
+      else if (id === "make-catalog") setMaking({ what: "catalog", scope });
       else if (id === "make-palette") giveColours(scope);
       else describeAll(scope);
       return;
@@ -816,7 +818,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     ${menu && html`<${ContextMenu} at=${menu.at} label=${t("the board")} items=${menuItems()} onPick=${pickMenu} onClose=${() => setMenu(null)} />`}
     ${making?.what === "prompts" && html`<${PromptsDialog} doc=${doc} scope=${making.scope} tabs=${tabs} workflows=${workflows}
       onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}
-    ${making?.what === "character" && html`<${CharacterDialog} doc=${doc} scope=${making.scope}
+    ${making?.what === "catalog" && html`<${CatalogDialog} doc=${doc} scope=${making.scope} boardId=${boardId}
       onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}
     ${tabMenu && html`<${ContextMenu} at=${tabMenu.at} label=${t("the board {name}", { name: boardRow(tabMenu.id)?.name || "" })}
       items=${tabItems(tabMenu.id)} onPick=${pickBoard} onClose=${() => setTabMenu(null)} />`}

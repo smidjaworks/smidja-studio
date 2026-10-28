@@ -1,5 +1,6 @@
-"""Make character: renders chosen in the gallery, or pictures in the library, become a character
-in the catalog, from a tile's ⋯ menu, from the selection bar and from the lightbox."""
+"""Add to the catalog: renders chosen in the gallery, or pictures in the library, become a
+character, an asset or a background, from a tile's ⋯ menu, from the selection bar and from the
+lightbox."""
 
 from __future__ import annotations
 
@@ -18,9 +19,9 @@ def _gallery(workbench, page):
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
 
-def _make_character(page):
+def _add_to_catalog(page):
     page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
-    page.get_by_role("menuitem", name="make character…").click()
+    page.get_by_role("menuitem", name="add to the catalog…").click()
 
 
 def _select(page, indices):
@@ -30,8 +31,8 @@ def _select(page, indices):
 
 
 def _make(page, name):
-    dialog = page.get_by_role("dialog", name="make character")
-    dialog.get_by_label("character name").fill(name)
+    dialog = page.get_by_role("dialog", name="add to the catalog")
+    dialog.get_by_label("name", exact=True).fill(name)
     dialog.get_by_role("button", name="make character", exact=True).click()
 
 
@@ -39,9 +40,9 @@ def test_a_tile_makes_a_character_from_its_item_menu_and_the_catalog_opens_on_it
     _gallery(workbench, page)
 
     page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
-    page.get_by_role("menuitem", name="make character…").click()
-    dialog = page.get_by_role("dialog", name="make character")
-    expect(dialog).to_contain_text("make a character from 1 image")
+    page.get_by_role("menuitem", name="add to the catalog…").click()
+    dialog = page.get_by_role("dialog", name="add to the catalog")
+    expect(dialog).to_contain_text("add to the catalog from 1 image")
     expect(
         dialog.get_by_role("button", name="make character", exact=True)
     ).to_be_disabled()  # it needs a name
@@ -62,9 +63,9 @@ def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_b
     _gallery(workbench, page)
     _select(page, [0, 2, 5])
 
-    _make_character(page)
-    dialog = page.get_by_role("dialog", name="make character")
-    expect(dialog).to_contain_text("make a character from 3 images")
+    _add_to_catalog(page)
+    dialog = page.get_by_role("dialog", name="add to the catalog")
+    expect(dialog).to_contain_text("add to the catalog from 3 images")
     refs = dialog.locator(".mc-refs li")
     expect(refs).to_have_count(3)
     expect(refs.nth(0)).to_have_class(re.compile("portrait"))
@@ -86,17 +87,17 @@ def test_the_viewer_offers_it_in_its_item_menu(workbench, page):
     ).click()
 
     page.locator(".lbx-head .item-menu button").click()
-    page.get_by_role("menuitem", name="make character…").click()
+    page.get_by_role("menuitem", name="add to the catalog…").click()
 
-    expect(page.get_by_role("dialog", name="make character")).to_contain_text(
-        "make a character from 1 image"
+    expect(page.get_by_role("dialog", name="add to the catalog")).to_contain_text(
+        "add to the catalog from 1 image"
     )
 
 
 def test_a_reference_can_be_removed_from_the_catalog_and_the_library_copy_stays(workbench, page):
     _gallery(workbench, page)
     _select(page, [0, 1])
-    _make_character(page)
+    _add_to_catalog(page)
     _make(page, "Mira")
     expect(page.locator(".cat-ref")).to_have_count(2)
 
@@ -122,9 +123,9 @@ def test_library_pictures_make_a_character_that_links_those_entries(workbench, p
     page.keyboard.press("Escape")
     for i in (0, 2):
         tiles.nth(i).get_by_role("button", name="select for bulk marks").click()
-    _make_character(page)
-    dialog = page.get_by_role("dialog", name="make character")
-    expect(dialog).to_contain_text("make a character from 2 images")
+    _add_to_catalog(page)
+    dialog = page.get_by_role("dialog", name="add to the catalog")
+    expect(dialog).to_contain_text("add to the catalog from 2 images")
     expect(dialog.get_by_role("region", name="do they match")).to_have_count(0)
     _make(page, "Mira")
 
@@ -135,3 +136,47 @@ def test_library_pictures_make_a_character_that_links_those_entries(workbench, p
     assert set(refs) <= {entry["id"] for entry in entries}
     assert character["portrait"]["ref"] == refs[0]
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 3  # none copied again
+
+
+def test_a_render_becomes_an_asset_of_a_type_and_its_drawer_opens(workbench, page):
+    _gallery(workbench, page)
+    _select(page, [0, 3])
+    _add_to_catalog(page)
+    dialog = page.get_by_role("dialog", name="add to the catalog")
+
+    dialog.get_by_role("tab", name="Destructible").click()
+    expect(dialog.locator(".set-head h3")).to_have_text("Destructible")
+    expect(dialog.get_by_role("radiogroup", name="role")).to_have_count(0)
+    expect(dialog).to_contain_text("the other picture is left out")
+    dialog.locator(".mc-refs li").nth(1).locator(".mc-thumb").click()
+    dialog.get_by_label("name", exact=True).fill("Cracked block")
+    dialog.get_by_label("width").fill("32")
+    dialog.get_by_role("button", name="add destructible").click()
+
+    expect(page.get_by_text("made Cracked block")).to_be_visible()
+    expect(page.locator(".cat-drawer")).to_contain_text("Cracked block")
+    (asset,) = get_json(workbench.base, "/catalog.json")["assets"]
+    (entry,) = get_json(workbench.base, "/library.json")["entries"]
+    assert asset["w"] == 32 and asset["source"]["ref"] == entry["id"]
+
+
+def test_a_background_asks_for_an_area_and_can_make_a_new_one(workbench, page):
+    _gallery(workbench, page)
+    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
+    page.get_by_role("menuitem", name="add to the catalog…").click()
+    dialog = page.get_by_role("dialog", name="add to the catalog")
+
+    dialog.get_by_label("search kinds").fill("tiles")
+    dialog.get_by_label("search kinds").press("Enter")
+    expect(dialog.locator(".set-head h3")).to_have_text("tileset")
+    dialog.get_by_label("name", exact=True).fill("Wall")
+    yes = dialog.get_by_role("button", name="add tileset")
+    expect(yes).to_be_disabled()  # the new area needs a name
+    dialog.get_by_label("new area").fill("Castle")
+    dialog.get_by_role("checkbox", name="tiles").check()
+    yes.click()
+
+    expect(page.get_by_text("made Wall")).to_be_visible()
+    data = get_json(workbench.base, "/catalog.json")
+    (background,) = data["backgrounds"]
+    assert [a["name"] for a in data["areas"]] == ["Castle"] and background["tileable"]

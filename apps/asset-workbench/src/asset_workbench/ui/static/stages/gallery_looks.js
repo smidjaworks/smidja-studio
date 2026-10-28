@@ -114,7 +114,7 @@ export function lookTarget(pictures, selected, minimum = MIN) {
   return { ids: why ? [] : take, label, why, note, ticked: ticked.length };
 }
 
-export function LookGroups({ state, shown, laid, tile, ordered, selected, onClear, onKeep, onBuild, onCharacter }) {
+export function LookGroups({ state, shown, laid, tile, ordered, selected, onClear, onKeep, onBuild, onCatalog }) {
   const pictures = shown.filter(isPicture);
   const target = lookTarget(pictures, selected || new Set());
   const why = state.pick.none ? "no describe pipeline is set up; add one in settings" : target.why;
@@ -168,7 +168,7 @@ export function LookGroups({ state, shown, laid, tile, ordered, selected, onClea
         <span class="hint look-summary">${plural(g.items.length, "image")}${g.summary ? ` · ${g.summary}` : ""}</span>
         <span class="grow"></span>
         <button type="button" class="btn tonal small" onClick=${() => onKeep(g.items)}>keep all ${g.items.length}</button>
-        ${onCharacter && html`<button type="button" class="btn tonal small" onClick=${() => onCharacter(g.items)}>make character</button>`}
+        ${onCatalog && html`<button type="button" class="btn tonal small" onClick=${() => onCatalog(g.items)}>add to the catalog…</button>`}
         ${onBuild && html`<button type="button" class="btn tonal small" onClick=${() => onBuild(g.items)}>build sprites from these</button>`}
         ${g.at > 0 && html`<button type="button" class="btn text small" title="put these with look A"
           onClick=${() => state.merge(g.at, 0)}>merge into A</button>`}

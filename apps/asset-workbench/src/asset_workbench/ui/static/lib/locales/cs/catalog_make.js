@@ -1,0 +1,70 @@
+// @ts-check
+"use strict";
+
+// Adding to the catalog in Czech: the dialog that makes a character, an asset or a background from
+// pictures (shared/make_dialog.js), and where it is offered.
+// One entry per line.
+
+/** @type {Record<string, import("../../i18n.js").Words>} */
+export default {
+  // ---- where it is offered ----------------------------------------------------------
+  "add to the catalog…": "přidat do katalogu…",
+  "a character, an asset or a background": "postava, prvek nebo pozadí",
+  "the catalog takes pictures": "katalog bere obrázky",
+  "open the asset in the catalog": "otevřít prvek v katalogu",
+  "open the background in the catalog": "otevřít pozadí v katalogu",
+
+  // ---- the dialog ---------------------------------------------------------------------
+  "add to the catalog": "přidat do katalogu",
+  "add to the catalog from {n} images": { one: "přidat do katalogu z {n} obrázku", few: "přidat do katalogu ze {n} obrázků", other: "přidat do katalogu z {n} obrázků" },
+  "what it is": "co to je",
+  "search kinds": "hledat druhy",
+  "character": "postava",
+  "asset": "prvek",
+  "background": "pozadí",
+  "parallax": "paralaxa",
+  "tileset": "dlaždice",
+  "skybox": "obloha",
+  "overlay": "překryv",
+  "a character · its pictures, one the portrait": "postava · její obrázky, jeden jako portrét",
+  "an asset · one picture, its source": "prvek · jeden obrázek, jeho zdroj",
+  "a background · one picture, its source": "pozadí · jeden obrázek, jeho zdroj",
+  "what describe says it is": "co v tom vidí popis",
+  "portrait": "portrét",
+  "the portrait": "portrét",
+  "Lantern": "Lucerna",
+  "Castle wall": "Hradní zeď",
+  "Castle": "Hrad",
+  "area": "oblast",
+  "a new area…": "nová oblast…",
+  "new area": "nová oblast",
+  "width": "šířka",
+  "height": "výška",
+  "priority": "priorita",
+  "tiles": "dlaždicuje se",
+  "notes": "poznámky",
+  "what it is, where the game uses it": "co to je a kde to hra používá",
+  "describe from the portrait": "popsat podle portrétu",
+  "describing the portrait": "popisuji portrét",
+  "read it from the portrait, and what it is": "přečíst z portrétu, i co to je",
+  "no describe pipeline is set up; add one in settings": "není nastavená žádná pipeline pro popis; přidejte ji v nastavení",
+  "pictures · click one to make it the source": "obrázky · kliknutím jeden zvolíte jako zdroj",
+  "references · click one to make it the portrait": "reference · kliknutím jednu zvolíte jako portrét",
+  "make it the source": "zvolit jako zdroj",
+  "leave it out": "vynechat",
+  "leave this one out": "vynechat tento",
+  "differs": "liší se",
+  "the other {n} pictures are left out": { one: "druhý obrázek se vynechá", few: "ostatní {n} obrázky se vynechají", other: "ostatních {n} obrázků se vynechá" },
+  "do they match": "sedí k sobě",
+  "check they match": "ověřit, že sedí k sobě",
+  "describing the images…": "popisuji obrázky…",
+  "stop": "zastavit",
+  "needs at least {n} images": "potřebuje aspoň {n} obrázky",
+  "says whether they all show the same character": "řekne, zda všechny ukazují tutéž postavu",
+  "The pictures are kept in the library; what is made links to them.": "Obrázky se drží v knihovně; co vznikne, na ně odkazuje.",
+  "What is made links to these library pictures.": "Co vznikne, odkazuje na tyto obrázky z knihovny.",
+  "name it first": "nejdřív to pojmenujte",
+  "name the new area": "pojmenujte novou oblast",
+  "add {kind}": "přidat: {kind}",
+  "adding…": "přidávám…",
+};

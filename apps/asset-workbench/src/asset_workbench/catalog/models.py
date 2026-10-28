@@ -50,19 +50,46 @@ class CharacterBody(BaseModel):
     tags: list[str] | None = None
 
 
-class CharacterFromImagesBody(BaseModel):
-    name: str
-    role: str | None = None
-    description: str | None = None
-    # The pictures it is drawn from: renders of this project (saved to the library on the way),
-    # then library entries, then pictures of the board's own (file names, kept in the library on
-    # the way), in that order.
+class PicturesBody(BaseModel):
+    # The pictures a thing is made from: renders of this project (saved to the library on the
+    # way), then library entries, then pictures of the board's own (file names, kept in the
+    # library on the way), in that order.
     render_ids: list[str] = []
     library_ids: list[str] = []
     board_pictures: list[str] = []
-    # Which of them is the portrait, by position in that order.
+    # Which of them is the portrait (an asset's or a background's source), by position in that
+    # order.
     portrait: int = 0
     tags: list[str] | None = None
+
+
+class CharacterFromImagesBody(PicturesBody):
+    name: str
+    role: str | None = None
+    description: str | None = None
+
+
+class AssetFromImagesBody(PicturesBody):
+    # Only the portrait is kept: an asset links one picture, its source.
+    name: str
+    type_id: str | None = None
+    priority: str | None = None
+    w: int | None = None
+    h: int | None = None
+    notes: str | None = None
+
+
+class BackgroundFromImagesBody(PicturesBody):
+    # Only the portrait is kept, as for an asset. The area is one there is, or a new one by name.
+    name: str
+    area_id: str | None = None
+    area_name: str | None = None
+    type: str | None = None
+    tileable: bool | None = None
+    priority: str | None = None
+    w: int | None = None
+    h: int | None = None
+    notes: str | None = None
 
 
 class CharacterReferencesBody(BaseModel):

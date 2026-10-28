@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Catalog
+  summary: Make a background from a picture
+  description: >-
+    Keeps the chosen picture in the library, then makes a background whose source is that library entry, in the area named or a new one. A picture no longer held is a 404; nothing chosen, a source outside the
+    choice, or no area is a 400, and nothing changes.
+  operationId: backgroundFromImages
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/BackgroundFromImagesBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/SavedBackground
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
