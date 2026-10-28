@@ -1151,17 +1151,34 @@ SavedBackground:
 CharacterReferencesBody:
   type: object
   description: >
-    Renders to put after a character's references (rotate's views). Each is kept in the library
-    first (one already kept there is reused); one the character already has stays where it is.
+    Pictures to put after a character's references (rotate's views, the references picker): the
+    renders, then the pictures in the order picked. A render or a board picture is kept in the
+    library first (one already kept there is reused); one the character already has stays where
+    it is. Nothing sent, an unknown kind or a portrait outside the pictures is a 400.
   properties:
     id: {type: string, description: The character.}
     render_ids:
       type: array
       items: {type: string}
-      minItems: 1
       maxItems: 16
       description: Renders held by the open project.
-  required: [id, render_ids]
+    pictures:
+      type: array
+      maxItems: 32
+      items:
+        type: object
+        properties:
+          kind: {type: string, enum: [render, library, board, frameset]}
+          ref: {type: string}
+          project:
+            type: [string, 'null']
+            description: A frame set's project.
+        required: [kind, ref]
+    portrait:
+      type: [integer, 'null']
+      minimum: 0
+      description: Which of `pictures` becomes the portrait; null keeps the one it has.
+  required: [id]
 
 ReferencesAdded:
   type: object

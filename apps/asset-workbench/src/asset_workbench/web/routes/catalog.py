@@ -451,25 +451,61 @@ def background_from_images(
         return {**service.save_background(data), "area_id": data["area_id"]}
 
 
+# What the references picker can send: the picture kinds, a frame set linked as it is.
+PICTURE_KINDS = ("render", "library", "board", "frameset")
+
+
 @router.post("/catalog/characters/add-references")
 def add_character_references(
     body: CharacterReferencesBody,
     db: CatalogDatabase = Depends(get_catalog_db),
+    gallery: GalleryService = Depends(get_gallery),
     studio: Studio = Depends(get_studio),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
-    """Renders as more pictures a character is drawn from (rotate's views): the library keeps
-    them, the character links them after the ones it has."""
+    """More pictures a character is drawn from (rotate's views, the references picker): renders
+    and board pictures are kept in the library, the character links them after the ones it has."""
+    if not body.render_ids and not body.pictures:
+        raise Invalid("catalog.no_images", "pick at least one image")
+    if body.portrait is not None and not 0 <= body.portrait < len(body.pictures):
+        raise Invalid("catalog.portrait_not_chosen", "the portrait is one of the images")
+    for picture in body.pictures:
+        if picture.kind not in PICTURE_KINDS:
+            raise Invalid(
+                "catalog.link_malformed",
+                "a link is {{kind: {kinds}, ref}}",
+                kinds=" or ".join(PICTURE_KINDS),
+            )
+        if picture.kind == "library" and gallery.entry(picture.ref) is None:
+            raise Missing(
+                "library.image_missing", "no such image in the library: {id}", id=picture.ref
+            )
     with db.reading() as session:
         if session is None or session.get(Character, body.id) is None:
             raise Missing("catalog.missing", "no such {what}", what="character")
+    board_files = {
+        p.ref: studio.boards.picture_file(p.ref) for p in body.pictures if p.kind == "board"
+    }  # KeyError: gone
     links = [
         {"kind": "library", "ref": entry["id"]}
         for entry in flow.library_entries(studio, body.render_ids)
     ]
+    picked = []
+    for picture in body.pictures:
+        if picture.kind == "render":
+            (entry,) = flow.library_entries(studio, [picture.ref])
+            picked.append({"kind": "library", "ref": entry["id"]})
+        elif picture.kind == "board":
+            (entry,) = flow.library_files(studio, [board_files[picture.ref]])
+            picked.append({"kind": "library", "ref": entry["id"]})
+        else:
+            picked.append(picture.model_dump(exclude_none=True))
     # As above: the library first, then the catalog's session.
     with db.writing() as session:
-        added = CatalogService(CatalogRepository(session)).add_references(body.id, links)
+        service = CatalogService(CatalogRepository(session))
+        added = service.add_references(body.id, links + picked)
+        if body.portrait is not None:
+            service.save_character({"id": body.id, "portrait": picked[body.portrait]})
     return {"id": body.id, "added": added}
 
 

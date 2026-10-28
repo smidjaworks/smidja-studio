@@ -1,7 +1,7 @@
 "use strict";
 
 // Where a picture comes from, as one record per kind: a render held by a project, a file in the
-// library, or a frame set (shown by its first frame). Code holding a picture by its `{kind, id}`
+// library, a picture on the board, or a frame set (shown by its first frame). Code holding a picture by its `{kind, id}`
 // (a lineage node, a picked picture) or by a catalog link's `{kind, ref, project}` asks the record
 // how to show it, name it and send it, instead of testing the kind itself. A new kind is a record here.
 //
@@ -42,6 +42,17 @@ export const SOURCES = {
     home: "library",
     field: "library_id",
     starred: true,
+  },
+  // A picture of the board's own (a file name in the game's board pictures).
+  board: {
+    thumbUrl: (it) => api.board.pictureUrl(idOf(it)),
+    imageUrl: (it) => api.board.pictureUrl(idOf(it)),
+    word: () => "board picture",
+    media: () => "image",
+    name: (it) => it.label || idOf(it),
+    home: "board",
+    field: "board",
+    starred: false,
   },
   frameset: {
     thumbUrl: (it, w) => api.catalog.framesetThumbUrl(it.project, idOf(it), w),

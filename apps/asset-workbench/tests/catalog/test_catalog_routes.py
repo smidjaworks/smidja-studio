@@ -647,6 +647,64 @@ def test_renders_added_to_references_go_after_them_and_one_it_has_stays_where_it
     assert saved["portrait"]["ref"] == saved["references"][0]["ref"]
 
 
+def test_pictures_of_every_kind_are_added_in_the_order_picked_and_one_made_the_portrait(workbench):
+    images = render(workbench, save=False)[:3]
+    ids = [image["id"] for image in images]
+    _, made = post_json(
+        workbench.base, "/catalog/characters/from-images", {"name": "Mira", "render_ids": ids[:1]}
+    )
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [ids[1]]})
+    post_json(workbench.base, "/gallery/save", {})
+    entry = next(
+        e for e in get_json(workbench.base, "/library.json")["entries"] if e["render_id"] == ids[1]
+    )
+
+    status, answer = post_json(
+        workbench.base,
+        "/catalog/characters/add-references",
+        {
+            "id": made["id"],
+            "pictures": [
+                {"kind": "render", "ref": ids[2]},
+                {"kind": "library", "ref": entry["id"]},
+            ],
+            "portrait": 1,
+        },
+    )
+
+    assert status == 200 and answer["added"] == 2, answer
+    by_render = {
+        e["id"]: e["render_id"] for e in get_json(workbench.base, "/library.json")["entries"]
+    }
+    (saved,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert [by_render[link["ref"]] for link in saved["references"]] == [ids[0], ids[2], ids[1]]
+    assert saved["portrait"]["ref"] == entry["id"] and saved["name"] == "Mira"
+
+
+def test_adding_pictures_refuses_an_unknown_kind_a_portrait_outside_and_nothing(workbench):
+    images = render(workbench, save=False)[:1]
+    _, made = post_json(
+        workbench.base,
+        "/catalog/characters/from-images",
+        {"name": "Mira", "render_ids": [images[0]["id"]]},
+    )
+    cases = [
+        ({"id": made["id"]}, "catalog.no_images"),
+        ({"id": made["id"], "pictures": [{"kind": "clip", "ref": "x"}]}, "catalog.link_malformed"),
+        (
+            {
+                "id": made["id"],
+                "pictures": [{"kind": "render", "ref": images[0]["id"]}],
+                "portrait": 2,
+            },
+            "catalog.portrait_not_chosen",
+        ),
+    ]
+    for body, code in cases:
+        status, answer = post_json(workbench.base, "/catalog/characters/add-references", body)
+        assert (status, answer["code"]) == (400, code), (body, answer)
+
+
 def test_adding_references_refuses_an_unknown_character_before_keeping_anything(workbench):
     images = render(workbench, save=False)[:1]
 
