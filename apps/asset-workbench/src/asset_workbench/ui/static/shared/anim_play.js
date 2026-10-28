@@ -74,10 +74,41 @@ async function decode(url) {
   }
 }
 
+// A sheet's animation plays as a file does. `draw` is what the server says a slot draws
+// (services/levels.py, drawing): the sheet's picture and, per frame, its rectangle there, where it
+// sits in its untrimmed frame and how long it shows. Its url is a name standing for it here.
+const sheets = new Map(); // "sheet:..." -> draw
+export function sheetAnimUrl(draw) {
+  const url = `sheet:${draw.image}#${JSON.stringify([draw.frames, draw.durations])}`;
+  sheets.set(url, draw);
+  return url;
+}
+
+async function cut(draw) {
+  const response = await fetch(draw.image);
+  if (!response.ok) throw new Error(`could not read ${draw.image}`);
+  const sheet = await createImageBitmap(await response.blob());
+  const width = Math.max(...draw.frames.map((f) => f.sw));
+  const height = Math.max(...draw.frames.map((f) => f.sh));
+  const frames = [];
+  for (const [i, f] of draw.frames.entries()) {
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext("2d").drawImage(sheet, f.x, f.y, f.w, f.h, f.ox, f.oy, f.w, f.h);
+    const ms = draw.durations[i] || 100;
+    frames.push({ bitmap: canvas.transferToImageBitmap(), ms: ms < SHORTEST ? 100 : ms });
+  }
+  sheet.close();
+  const total = frames.reduce((sum, f) => sum + f.ms, 0);
+  return { frames, width, height, total, fps: Math.round((frames.length * 1000) / total), box: opaqueBox(frames, width, height) };
+}
+
 // An animation file, decoded once for the whole page: undefined while it is read, null when the
 // browser cannot decode it (show the file itself), else {frames, width, height, total, fps, box}.
 export function loadAnim(url) {
-  if (!decoded.has(url)) decoded.set(url, decode(url).catch(() => null));
+  if (!decoded.has(url)) {
+    const read = url.startsWith("sheet:") ? cut(sheets.get(url)) : decode(url);
+    decoded.set(url, read.catch(() => null));
+  }
   return decoded.get(url);
 }
 
@@ -226,7 +257,8 @@ export function Sprite({ url, anim: given, clock = null, index = null, zoom = 1,
   }, [anim, clock, index, zoom, mirror]);
   if (anim === undefined) return html`<span class=${"anim-sprite loading " + className} style=${style}></span>`;
   if (anim === null) {
-    return url ? html`<img class=${"anim-sprite px " + className + (mirror ? " flip" : "")} src=${url} alt=${alt} style=${style} />` : null;
+    return url && !url.startsWith("sheet:")
+      ? html`<img class=${"anim-sprite px " + className + (mirror ? " flip" : "")} src=${url} alt=${alt} style=${style} />` : null;
   }
   return html`<canvas ref=${canvas} class=${"anim-sprite " + className} role="img" aria-label=${alt} style=${style}></canvas>`;
 }

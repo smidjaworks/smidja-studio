@@ -14,7 +14,6 @@ import { PlayBar, Sprite, behindClass, fitZoom, useAnim, useAnims, usePlayback }
 import { DIRECTIONS, MIRROR, useAssign } from "../../shared/assign_dialog.js";
 import { StatusTag, directionLabel } from "../../shared/catalog_status.js";
 import { SlotPlayer, playsOf, slotOf } from "./slot_player.js";
-import * as api from "../../lib/api.js";
 
 const ROOM = 200; // px a tile's sprite may stand at "fit"
 
@@ -35,8 +34,8 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }) {
   const row = matrix.rows.find((r) => r.character_id === character.id);
   const columns = matrix.anim_types.filter((a) => row && row.cells[a.id]);
   const names = DIRECTIONS[character.directions] || [""];
-  const refs = columns.flatMap((a) => names.map((d) => playsOf(slotOf(data, character, a.id, d)))).filter(Boolean);
-  const anims = useAnims([...new Set(refs)].map((ref) => api.library.imageUrl(ref)));
+  const urls = columns.flatMap((a) => names.map((d) => playsOf(slotOf(data, character, a.id, d)))).filter(Boolean);
+  const anims = useAnims([...new Set(urls)]);
   const zoom = fitZoom(playback.zoom, Math.max(0, ...Object.values(anims).filter(Boolean).map((a) => a.height)), ROOM);
 
   return html`<div class="cat-section cat-reel">
@@ -56,14 +55,15 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }) {
               if (!own && !twin) {
                 return html`<${EmptySlot} key=${a.id + d} className="anim-tile empty" icon=${IconFilm}
                   action=${html`<button type="button" class="btn tonal small"
-                    onClick=${() => assign({ character, animTypeId: a.id, directions: [d] })}>assign animation…</button>`}>nothing linked<//>`;
+                    onClick=${() => assign({ character, animTypeId: a.id, directions: [d] })}>assign animation…</button>`}>
+                  ${row.cells[a.id].required ? "required, not made yet" : "nothing linked"}<//>`;
               }
-              return html`<${Tile} key=${a.id + d} url=${api.library.imageUrl(own || twin)} mirrored=${!own} from=${MIRROR[d]}
+              return html`<${Tile} key=${a.id + d} url=${own || twin} mirrored=${!own} from=${MIRROR[d]}
                 clock=${playback.clock} zoom=${zoom} behind=${playback.behind} label=${label}
                 onOpen=${() => setPlaying({ typeId: a.id, direction: own ? d : MIRROR[d] })} />`;
             })}`)}
         </div>`}
-    <p class="hint">Every tile plays its file at the file's own frame times, on one clock. A click opens the player.</p>
+    <p class="hint">Every tile plays its animation file, or the animation its sheet names, at its own frame times, on one clock. A click opens the player.</p>
     ${dialog}
     ${playing && html`<${SlotPlayer} data=${data} character=${character} typeId=${playing.typeId} direction=${playing.direction}
       act=${act} open=${open} onOpenSet=${onOpenSet} onClose=${() => setPlaying(null)} />`}

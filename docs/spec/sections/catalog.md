@@ -35,7 +35,13 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     writes them, step 3), notes.
   - **reel** (`reel.js`): every animation it has playing, anim types across and directions down,
     all on one clock (paused, a step moves every tile a frame). A direction with no file shows the
-    opposite one mirrored and dimmed (*mirror a missing side*), or offers *assign animation…*.
+    opposite one mirrored and dimmed (*mirror a missing side*), or offers *assign animation…* (the
+    tile says *required, not made yet* when the character requires that type, else *nothing
+    linked*). A slot plays its animation file (`anim_ref`) when it has one, else the animation its
+    sheet names: `GET /catalog.json` gives such a slot `draw` (`services/levels.py` `drawing`, what a
+    level draws), and `shared/anim_play.js` cuts the frames from the sheet (`sheetAnimUrl`), so the
+    reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
+    `anim_ref` only, and a sheet assigned by hand showed under *sheets* but never in the reel.
 - **Line-up** (`lineup.js`): one anim type, every character doing it side by side on one floor,
   facing a way (a character with only the other side is mirrored, one with neither shows the one
   it has). *True scale* draws every file at one zoom with a ruler in its pixels; *same height*

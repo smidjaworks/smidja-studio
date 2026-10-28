@@ -54,7 +54,7 @@ def slots(workbench, goblin, kind_id):
 def open_view(workbench, page, view):
     open_catalog(workbench, page, "Characters")
     page.locator(".cat-item").filter(has_text="Moss Imp").click()
-    page.locator(".cat-views").get_by_role("button", name=re.compile(rf"^{view}")).click()
+    page.locator(".cat-views").get_by_role("button", name=re.compile(rf"^\W*{view}")).click()
 
 
 def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_rest(
@@ -201,3 +201,26 @@ def test_a_scene_is_added_by_name_given_a_layer_and_saved(workbench, page):
         (True, ""),
         (False, "sword"),
     ]
+
+
+def test_a_sheet_assigned_by_hand_plays_in_the_reel(workbench, page):
+    goblin, kinds = built(workbench)
+    open_view(workbench, page, "reel")
+
+    # Attack is required but nothing is linked yet: its tile says so and offers to assign one.
+    reel = page.locator(".cat-reel")
+    empty = reel.locator(".anim-tile.empty")
+    expect(empty).to_have_count(1)
+    expect(empty).to_contain_text("required, not made yet")
+    empty.get_by_role("button", name="assign animation…").click()
+    dialog = page.get_by_role("dialog", name="assign to the catalog")
+    dialog.locator(".ptile").first.locator(".ptile-pick").click()
+    dialog.get_by_role("button", name="assign anim", exact=True).click()
+    expect(dialog).to_have_count(0)
+
+    # The slot has no animation file of its own, so it plays the sheet's animation.
+    attack = slots(workbench, goblin, kinds["attack"])[0]
+    assert attack.get("anim_ref") is None
+    assert len(attack["draw"]["frames"]) == 3 and attack["draw"]["loop"] is True
+    expect(reel.locator(".anim-tile.empty")).to_have_count(0)
+    expect(reel.locator("canvas.anim-sprite")).to_have_count(2)

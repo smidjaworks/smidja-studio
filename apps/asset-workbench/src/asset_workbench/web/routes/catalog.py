@@ -40,7 +40,7 @@ from ...catalog.models import (
 )
 from ...catalog.repository import CatalogRepository
 from ...exports import game as game_export
-from ...services import catalog_assign
+from ...services import catalog_assign, levels
 from ...services.catalog_database import CatalogDatabase
 from ...services.catalog_links import known_project, link_check, set_named, sets_of
 from ...services.catalog_service import CatalogService
@@ -80,11 +80,14 @@ def catalog(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
-    return {
-        **service.snapshot(link_check(registry, gallery)),
-        "exists": service.exists(),
-        "summary": service.summary(),
-    }
+    snapshot = service.snapshot(link_check(registry, gallery))
+    # A slot linked to a sheet and no animation file of its own plays the animation it names there.
+    for slot in snapshot["animations"]:
+        if slot.get("sheet_ref") and slot.get("sheet_ok") is not False and not slot.get("anim_ref"):
+            slot["draw"] = levels.drawing(
+                slot["sheet_ref"], slot.get("anim_name"), gallery.entry, slot.get("fps")
+            )
+    return {**snapshot, "exists": service.exists(), "summary": service.summary()}
 
 
 @router.get("/catalog/framesets.json")
