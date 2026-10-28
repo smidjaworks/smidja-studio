@@ -127,6 +127,8 @@ BG removal B, animation viewer C.
   (failed every time until 2026-10-25; passed in the full run of 2026-10-28),
   `test_page_smoke.py::test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_the_header`
   (2026-10-28, full run only: "refine this prompt" never showed; passes alone),
+  `refine/test_refine.py::test_a_pinned_seed_that_fits_gives_every_image_a_seed_inside_the_range`
+  (2026-10-28, under `-n 2` only; passes alone),
   `test_character_size.py::test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links`
   (one in three), the pixel pencil colour picker tests and
   `test_preferences_on_page.py::test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared`

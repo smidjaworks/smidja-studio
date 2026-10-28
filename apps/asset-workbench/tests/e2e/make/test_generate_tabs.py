@@ -1,9 +1,10 @@
 """The generate place's tabs on the page (canvas 2026-10-24, A + D + F + G): a strip of run
-setups over the stepper, prompts copied from one tab to another, the gallery told apart by
-tab, and another tab's render named on the render step."""
+setups over the stepper, prompts copied from one tab to another, the gallery narrowed to a
+tab (its tiles badged by pipeline), and another tab's render named on the render step."""
 
 from __future__ import annotations
 
+import json
 import re
 
 from conftest import get_json, post_json, put_json
@@ -91,7 +92,7 @@ def test_a_tab_is_renamed_and_a_new_tab_may_take_a_pipeline_in_use(workbench, pa
     assert pipelines == ["global:flux.json"] * 3
 
 
-def test_the_gallery_narrows_to_one_tabs_renders_and_marks_each_tile(workbench, page):
+def test_the_gallery_narrows_to_one_tabs_renders(workbench, page):
     rendered(workbench)
     choose_pipeline(workbench)
     post_json(
@@ -103,7 +104,8 @@ def test_the_gallery_narrows_to_one_tabs_renders_and_marks_each_tile(workbench, 
     open_stage(page, workbench, "gallery")
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(9)
-    expect(page.locator(".tab-badge")).to_have_count(9)
+    # Two tabs but one pipeline: no tile is badged.
+    expect(page.locator(".pipeline-badge")).to_have_count(0)
 
     page.get_by_role("group", name="generate tab").get_by_role(
         "button", name=re.compile(r" 2 1$")
@@ -111,6 +113,21 @@ def test_the_gallery_narrows_to_one_tabs_renders_and_marks_each_tile(workbench, 
 
     expect(tiles).to_have_count(1)
     expect(tiles.first).to_contain_text("seed")
+
+
+def test_each_tile_wears_the_pipeline_that_made_it_when_there_are_two(workbench, page, tmp_path):
+    rendered(workbench)
+    other = json.loads((tmp_path / "workflows" / "flux.json").read_text(encoding="utf-8"))
+    other["4"]["inputs"]["ckpt_name"] = "sdxl.safetensors"
+    (tmp_path / "workflows" / "sdxl.json").write_text(json.dumps(other), encoding="utf-8")
+    post_json(workbench.base, "/generate/queue", {"workflow": "sdxl.json"})
+    open_stage(page, workbench, "gallery")
+
+    badges = page.locator(".pipeline-badge")
+    expect(badges).to_have_count(16)
+    expect(badges.filter(has_text=re.compile(r"^x · text to image$"))).to_have_count(8)
+    expect(badges.filter(has_text=re.compile(r"^sdxl · text to image$"))).to_have_count(8)
+    expect(page.locator(".gallery-tile").first).not_to_contain_text("tab 1")
 
 
 def test_another_tabs_render_is_named_on_the_render_step(workbench, page):

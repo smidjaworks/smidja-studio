@@ -11,8 +11,8 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   edit stay folded), *by look*, *by sweep* (only when a sweep exists; one table per sweep, rows by
   columns, the same seeds in every cell).
 - **Filters** (`shared/gallery_scope.js`): kept / not kept (remembered), the generate tab (every tab
-  or one, canvas 2026-10-24 F, shown while renders come from more than one tab; each tile then wears
-  its tab's name top left, `.tab-badge`), pipelines, runs, text search,
+  or one, canvas 2026-10-24 F, shown while renders come from more than one tab), pipelines, runs,
+  text search,
   star and tag filters; once the full bars scroll away a slim row stands in with a chip per active
   filter (`gallery_top.js`). Sort: rendered, ... (remembered).
 - **Keys** (the `gallery` scope of the keymap, `lib/keymap.js`, rebound in settings › keys; the
@@ -171,8 +171,12 @@ it was used. `GET /lineage.json`.
 - Tests: `tests/gallery/`, `tests/e2e/gallery/`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
-- Generate tabs (canvas 2026-10-24): one gallery for the project, F built: the tab is a filter
-  and a badge, not a gallery per tab. A render's `tab` is where it was made; one from before tabs
+- **Badge**: while the renders came from more than one pipeline, each tile wears the one that made
+  it top left (`.pipeline-badge`, its model and task: `qwen image · text to image`, else the file
+  name; cut short with an ellipsis). It was the tab's name until 2026-10-28, which read `tab 1` on
+  every tile of a tab never renamed and changed when a tab did; a render's pipeline never changes.
+- Generate tabs (canvas 2026-10-24): one gallery for the project, F built: the tab is a filter,
+  not a gallery per tab. A render's `tab` is where it was made; one from before tabs
   is the first tab's.
 - Pick / pack / gallery canvas: all eight boards built (v2.1 / v3.0).
 - Ideas canvas (2026-10-12): 1A, 2B, 3A, 3B and 3C were built (the refine table, background

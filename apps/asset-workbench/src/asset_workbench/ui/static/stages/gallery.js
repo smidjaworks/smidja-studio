@@ -24,8 +24,8 @@ import { RotateDialog } from "../shared/rotate_dialog.js";
 import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
-import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages, tabOf } from "../shared/gallery_scope.js";
-import { tabNames } from "./generate_tabs.js";
+import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, pipelineOf, sortImages, tabOf } from "../shared/gallery_scope.js";
+import { pipelineTitle, tabNames } from "./generate_tabs.js";
 import { KeyHints, Segmented, SelectBox as Dropdown } from "../ui/components.js";
 import { saveBlob } from "../lib/download.js";
 import { useJob, useProgress } from "../state/progress.js";
@@ -114,13 +114,17 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
   const busy = new Set(Object.keys(backgrounds).filter((id) => backgrounds[id].busy));
   const [sort, setSort] = usePref("gallery.sort", "rendered", { valid: (s) => SORTS.some(([id]) => id === s) });
   const [tiles, setTiles] = useTileSize("gallery");
-  // The generate tabs the renders came from, open or closed, by name: a filter and a badge on each
-  // tile while there is more than one (canvas 2026-10-24, F).
+  // The generate tabs the renders came from, open or closed, by name: a filter while there is more
+  // than one (canvas 2026-10-24, F).
   const tabNamed = tabs ? tabNames([...tabs.tabs, ...tabs.closed], workflows) : {};
   const tabIds = [...new Set([...(tabs ? tabs.tabs.map((t) => t.id) : []), ...images.map(tabOf)])];
   const tabList = tabIds.length > 1
     ? tabIds.map((id) => ({ id, name: tabNamed[id] ? tabNamed[id].name : `tab ${id}` }))
     : [];
+  // Each tile wears the pipeline that made it (`qwen image · text to image`), not its tab, while
+  // the renders came from more than one: a tab is renamed or changes pipeline, a render does not.
+  const madeWith = (img) => pipelineOf(img) && pipelineTitle(workflows, pipelineOf(img));
+  const badged = new Set(images.map(madeWith).filter(Boolean)).size > 1;
   const scoped = sortImages(applyScope(images, scope, kept, busy), sort, kept);
   const renders = useMarked(scoped, setImages, api.generate.mark, showBanner);
   // "By prompt" lays the same renders out under the prompt that made them. Earlier takes
@@ -398,7 +402,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
     playSrc=${api.generate.imageUrl(img.id)}
     kept=${kept.has(img.id)} selected=${renders.selected.has(img.id)} cursor=${at === cursor}
     onClick=${(e) => clickTile(e, img, at)}
-    overlay=${html`${tabList.length > 1 && html`<span class="tab-badge">${tabList.find((t) => t.id === tabOf(img))?.name}</span>`}
+    overlay=${html`${badged && madeWith(img) && html`<span class="pipeline-badge">${madeWith(img)}</span>`}
       ${busy.has(img.id) && html`<span class="busy-badge"
       title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}`}
     onStar=${() => renders.apply([img.id], { starred: !img.starred })}
