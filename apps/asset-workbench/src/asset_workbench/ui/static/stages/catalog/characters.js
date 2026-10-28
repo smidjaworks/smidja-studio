@@ -14,6 +14,7 @@ import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { RotateDialog } from "../../shared/rotate_dialog.js";
 import { Avatar, Ring, ROLES } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
+import { ReferencesDialog } from "./references_dialog.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { SheetsView } from "./sheets.js";
 import { ScenesView } from "./scenes.js";
@@ -93,11 +94,12 @@ function Requirements({ data, character, act }) {
 }
 
 // The pictures a character is drawn from. Made from the gallery's images; one can be removed (it
-// asks, since the list is written at once), or another library file or frame set linked. The
+// asks, since the list is written at once), or more added, several at once (ReferencesDialog). The
 // ringed one is the portrait.
 function References({ character, act }) {
   const { byId } = useLibrary();
   const [removing, setRemoving] = useState(null);
+  const [adding, setAdding] = useState(false);
   const refs = character.references || [];
   const same = (a, b) => a.kind === b.kind && a.ref === b.ref && (a.project || null) === (b.project || null);
   const write = (next, message) =>
@@ -114,8 +116,8 @@ function References({ character, act }) {
           onClick=${() => setRemoving(link)}><${IconTrash} size="sm" /></button>
       </span>`)}
     </div>
-    <${LinkField} label="add a reference" value=${null}
-      onChange=${(link) => link && !refs.some((other) => same(other, link)) && write([...refs, link], "added a reference")} />
+    <div class="cat-row"><button type="button" class="btn tonal small" onClick=${() => setAdding(true)}><${IconPlus} size="sm" /> add references…</button></div>
+    ${adding && html`<${ReferencesDialog} character=${character} act=${act} onClose=${() => setAdding(false)} />`}
     ${removing && html`<${RemoveDialog} what="this reference" kind="reference"
       stays="The picture stays where it is; only its link to this character goes."
       onConfirm=${() => write(refs.filter((other) => other !== removing), "removed a reference")} onClose=${() => setRemoving(null)} />`}

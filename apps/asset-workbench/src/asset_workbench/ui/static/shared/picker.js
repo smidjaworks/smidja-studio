@@ -160,12 +160,21 @@ export const nameOf = (img) => img.label || img.prompt || folderName(img.file) |
 //   place        where the S / M / L size is remembered (a dialog and an inline picker differ)
 //   bar          extra controls at the end of the tab row
 //   inline       in a drawer or a step instead of a dialog: the grid scrolls in a short box
+//   custom       more places the caller fills: {id: {label, items}}, items as the picker's own
+//                (`from`, `id`, `key`), null while they load
+//   side         the places as a side list on the left instead of tabs (references canvas B2):
+//                ids, and {head} for a group's head
+//   first        the place to open on, when not the first of `places`
+//   aside        a column on the right (what is picked)
 export function PickerBody({
   places, given, keep = null, refuse = null, chosen = [], multi = false, onClick, onUse = null, detail = true,
   starredFirst = false, recent = null, onTake = null, onMark, useLabel, heading, place = "picker", bar = null, inline = false, empty = {},
+  custom = {}, side = null, first = null, aside = null,
 }) {
-  const pictures = usePictures(places, given);
-  const [tab, setTab] = useState(places[0]);
+  const held = usePictures(places, given);
+  const pictures = { ...held, ...Object.fromEntries(Object.entries(custom).map(([id, c]) => [id, c.items])) };
+  const labelOf = (id) => custom[id]?.label || TABS[id][0];
+  const [tab, setTab] = useState(first || places[0]);
   const touched = useRef(false);
   const [filter, setFilter] = useState(NO_FILTER);
   const [scope, setScope] = useState(NO_SCOPE);
@@ -176,7 +185,7 @@ export function PickerBody({
 
   // Open on whichever place has something, unless the person already chose.
   useEffect(() => {
-    if (touched.current) return;
+    if (touched.current || first) return;
     const loaded = places.filter((p) => p !== "disk" && pictures[p] !== null);
     if (loaded.length === places.filter((p) => p !== "disk").length) {
       const first = loaded.find((p) => pictures[p].length > 0);
@@ -202,15 +211,20 @@ export function PickerBody({
     return html`<${ImageTile} pick key=${img.key} thumb=${html`<${Thumb} item=${thumbRef(img)} w=${320} alt=${img.prompt || ""} />`}
       caption=${captionOf(img)} sub=${subOf(img)} on=${at >= 0} order=${multi && at >= 0 ? at + 1 : null}
       refused=${why} starred=${!!img.starred} title=${img.prompt || nameOf(img)}
-      label=${why ? "not a picture" : `${nameOf(img)}${img.starred ? ", starred" : ""}${at >= 0 ? (multi ? `, chosen ${at + 1}` : ", chosen") : ""}`}
+      label=${why ? `${nameOf(img)}: ${why}` : `${nameOf(img)}${img.starred ? ", starred" : ""}${at >= 0 ? (multi ? `, chosen ${at + 1}` : ", chosen") : ""}`}
       onClick=${(e) => click(img, e)} onDblClick=${onUse ? () => onUse(img) : undefined}
       onEnlarge=${() => setOpen(flat.indexOf(img))} pointer=${pointed.handlers(img.key)} />`;
   };
 
-  const tabs = places.length > 1 && html`<${Tabs} className="pkr-tabs" label="where the pictures are" value=${tab} onChange=${choose}
-    tabs=${places.map((id) => [id, html`${TABS[id][0]} <span class="mono">${counted(id)}</span>`])} />`;
+  const tabs = !side && places.length > 1 && html`<${Tabs} className="pkr-tabs" label="where the pictures are" value=${tab} onChange=${choose}
+    tabs=${places.map((id) => [id, html`${labelOf(id)} <span class="mono">${counted(id)}</span>`])} />`;
+  const sideList = side && html`<nav class="pkr-side" aria-label="where the pictures are">
+    <${Tabs} vertical label="where the pictures are" value=${tab} onChange=${choose}
+      tabs=${side.map((s) => (typeof s === "object" ? s.head : [s, html`<span class="set-nav-it"><span class="set-nav-name">${labelOf(s)}</span>
+        <span class="mono hint">${counted(s).trim()}</span></span>`]))} />
+  </nav>`;
 
-  return html`<div class=${"pkr " + tileClass(size) + (inline ? " inline" : "")}
+  const body = html`<div class=${"pkr " + tileClass(size) + (inline ? " inline" : "") + (side ? " sided" : "")}
       onPaste=${onTake ? (e) => { const f = imageFileOf(e); if (f) { e.preventDefault(); onTake(f); } } : undefined}
       onKeyDown=${onUse ? (e) => { if (e.key === "Enter" && pointed.shown && e.target.closest(".ptile-pick")) { e.preventDefault(); onUse(pointed.shown); } } : undefined}>
     <div class="pkr-top">
@@ -244,6 +258,7 @@ export function PickerBody({
       onMark=${onMark && viewed.every((i) => i.entryId) ? onMark : undefined}
       onUse=${onUse ? (item) => { setOpen(null); onUse(flat.find((i) => i.key === item.key)); } : undefined} useLabel=${useLabel} />`}
   </div>`;
+  return side || aside ? html`<div class="pkr-cols">${sideList}${body}${aside}</div>` : body;
 }
 
 // ---- the shells ------------------------------------------------------------------------------------

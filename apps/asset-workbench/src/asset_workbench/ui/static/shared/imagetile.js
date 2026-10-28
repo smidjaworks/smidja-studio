@@ -119,7 +119,7 @@ function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipp
 //   thumb                the picture, drawn by the picker (a Thumb)
 //   caption, sub         the caption line, and a second small line (the kind, the project)
 //   on, order            chosen; `order` is its number when several are chosen in order
-//   refused              why it cannot be chosen ("not a picture"); the tile is greyed and disabled
+//   refused              why it cannot be chosen, in a few words ("not a picture"); the tile is greyed and disabled
 //   starred              draws the star badge
 //   title, label         the tooltip and the accessible name
 //   onClick, onDblClick  choose it, use it at once
@@ -138,7 +138,7 @@ function Pick({ thumb, caption, sub, on = false, order = null, refused = null, s
     ${order !== null && html`<span class="ptile-n">${order}</span>`}
     ${onEnlarge && !refused && html`<button type="button" class="ptile-zoom" aria-label="enlarge" title="enlarge (space)"
       onClick=${onEnlarge}><${IconExpand} size="sm" /></button>`}
-    <div class="ptile-cap"><span>${refused ? "not a picture" : caption}</span>${sub && html`<small>${sub}</small>`}</div>
+    <div class="ptile-cap"><span>${refused || caption}</span>${sub && html`<small>${sub}</small>`}</div>
   </div>`;
 }
 

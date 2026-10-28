@@ -19,6 +19,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Add references… picks several at once**: a character's references are chosen in the
+  shared picker laid out in three columns: where to look (its board's pictures and its
+  references first, then renders, library, frame sets, every board and a file from disk), the
+  pictures (click picks, shift-click a range, one it has is greyed), and what is picked, in
+  order, where a star makes one the new portrait. `POST /catalog/characters/add-references`
+  takes `pictures` (render, library, board or frame set links) and `portrait`; renders and
+  board pictures are kept in the library first. `PickerBody` gains `custom`, `side`, `first` and
+  `aside`, and a `board` source.
 - **A character remembers the board it came from**: made on the board, it links the board and
   the group or things it was made of (`character_boards`, catalog revision 0017). Its form shows
   them under *from the board*, with *open on the board →* (the board opens with them selected)

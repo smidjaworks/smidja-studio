@@ -22,6 +22,14 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   directions (1, 2, 4, 8), template, variant of, standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
   A reference is written at once too, so its trash button asks first (the picture itself stays).
+  *Add references…* (canvas B2, `references_dialog.js`, `ReferencesDialog`) is the shared picker
+  in three columns: where to look on the left (for the character: its board's pictures and the
+  references it has; then renders, library, frame sets, every board's pictures and a file from
+  disk, which is kept as a board picture), the pictures in the middle (click picks, shift-click a
+  range, one it has is greyed *already a reference*), and the picked column on the right, in
+  order, where ★ makes one the new portrait. `POST /catalog/characters/add-references` takes them
+  as `pictures` (render, library, board or frame set links) and `portrait`, the index of the new
+  one; renders and board pictures are kept in the library first.
   *From the board* (canvas A1, `FromBoard`) lists the boards it came from (`character_boards`,
   alembic 0017): the board's name, the things it was made of as chips (or *the whole board*), *open
   on the board →* (the board place opens that board with them selected and framed, `showOnBoard`)

@@ -108,7 +108,12 @@ class CharacterReferencesBody(BaseModel):
     id: str
     # Renders of this project, saved to the library on the way, added after the references it
     # has (one it already has stays where it is).
-    render_ids: list[str] = Field(min_length=1, max_length=16)
+    render_ids: list[str] = Field(default=[], max_length=16)
+    # Pictures of any kind, in the order picked, after the renders: a render or a board picture
+    # (kept in the library on the way), a library entry, a frame set (linked as it is).
+    pictures: list[Link] = Field(default=[], max_length=32)
+    # Which of `pictures` becomes the portrait; null keeps the one it has.
+    portrait: int | None = None
 
 
 class ApplyTemplateBody(BaseModel):

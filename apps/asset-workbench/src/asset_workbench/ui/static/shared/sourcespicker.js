@@ -72,7 +72,7 @@ export function SourcesPicker({ images, initial = [], keep = null, onUse, onClos
     <${PickerBody} places=${keep ? ["renders", "library", "disk"] : ["renders"]} given=${{ renders: [...images].reverse() }}
       multi=${true} chosen=${keys} onClick=${click} onTake=${keep ? take : null}
       keep=${keep ? (img) => img.from !== "library" || isStartPicture(img) : null}
-      refuse=${(img) => (img.from === "library" || isPicture(img) ? null : "a clip cannot start a clip; pictures only")}
+      refuse=${(img) => (img.from === "library" || isPicture(img) ? null : "not a picture")}
       empty=${{ renders: "the gallery is empty; render some pictures with an image pipeline first", library: "the library is empty" }} />
   </${PickerDialog}>`;
 }
