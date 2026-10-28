@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Rotate and make character from the library**: a library picture's ⋯ menu, its viewer and the
+  selection bar's *more* offer *rotate…* and *make character…*, as a render's do in the gallery.
+  The character links the library entries themselves (no match check: it reads renders); rotate's
+  set holds the picked views and opens in edit.
 - **The sentence writer reads the board** (sentence context canvas 2026-10-27, B): *start from a
   sentence…* reads what was selected when it opened, shown as chips under the line (× leaves one
   out, *none* all). *pick on the board…* folds the dialog into a bar over the board, where a click

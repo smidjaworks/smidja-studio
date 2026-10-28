@@ -1,6 +1,6 @@
 """Rotate: a picture seen from the sides chosen on a compass around it, each an edit render whose
-seeds you pick from; the picks become a frame set in turnaround order (from the gallery) or more
-of a character's references (from the catalog). The fake ComfyUI answers every edit."""
+seeds you pick from; the picks become a frame set in turnaround order (from the gallery or the
+library) or more of a character's references (from the catalog). The fake ComfyUI answers every edit."""
 
 from __future__ import annotations
 
@@ -113,3 +113,27 @@ def test_a_characters_portrait_rotated_adds_the_picks_to_its_references(workbenc
     expect(page.locator(".cat-ref")).to_have_count(2)
     (character,) = get_json(workbench.base, "/catalog.json")["characters"]
     assert len(character["references"]) == 2
+
+
+def test_a_library_picture_rotated_from_its_menu_makes_a_set_of_the_picked_views(
+    workbench, page, tmp_path
+):
+    _img2img(workbench, tmp_path)
+    ids = rendered(workbench)
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:1]})
+    post_json(workbench.base, "/gallery/save", {})
+    page.set_viewport_size({"width": 1400, "height": 900})
+    page.goto(f"{workbench.base}/#/library")
+    tile = page.locator(".library .gallery-tile")
+    expect(tile).to_have_count(1)
+    tile.locator(".item-menu button").click()
+    page.get_by_role("menuitem", name="rotate…").click()
+
+    dialog = page.get_by_role("dialog", name="rotate")
+    _ask(dialog, ["back"])
+    dialog.get_by_role("button", name="render 1 direction").click()
+    _pick_first(dialog, ["back"], 2)
+    dialog.get_by_role("button", name="make frame set →").click()
+
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_text(re.compile(r"built .*-turnaround: 1 frame$"))).to_be_visible()
