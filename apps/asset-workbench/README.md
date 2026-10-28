@@ -862,9 +862,11 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 Every setting is described once, in `src/asset_workbench/settings_registry.py`:
 its default, the check a change goes through, and where it is kept, `settings.json`
 or the OS keyring. Loading the file, validating `POST /settings` and the body that
-route accepts are all read from it. A new setting is one entry there plus its
-words in `schemas/workbench-api/.../settings.yaml` (a test fails until they agree)
-and, if the page shows it, its control in `panels/settings.js`.
+route accepts are all read from it, and so is the settings page: a setting given
+a `section`, `label` and `kind` (text, folder, choice, switch) gets its row there,
+drawn with the shared control its kind names. A new setting is one entry there,
+its words in `schemas/workbench-api/.../settings.yaml` (a test fails until they
+agree) and the Czech of its label and hint in `ui/static/lib/locales/cs/`.
 
 The LLM key is the one setting kept in the keyring: it lives in the operating
 system's credential store (Windows Credential Manager, macOS Keychain, the Secret

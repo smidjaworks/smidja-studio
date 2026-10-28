@@ -60,25 +60,23 @@ const PAGES = /** @type {{ id: string, name: string, icon: any, about: string }[
 export const TABS = PAGES.map((s) => s.id);
 export const sectionName = (id) => tw(PAGES.find((s) => s.id === id)?.name ?? id);
 
-// Every setting, in its section's order: what a section draws and what the search reads.
-const ROWS = [
-  { id: "comfy_host", section: "comfyui", label: w("ComfyUI host"), hint: w("the address ComfyUI serves on") },
-  { id: "workflow_dir", section: "comfyui", label: w("workflow folder"), hint: w("where imported pipelines are kept") },
-  { id: "llm_provider", section: "llm", label: w("LLM provider"), hint: w("picking one fills the URL and a model") },
-  { id: "llm_base_url", section: "llm", label: w("LLM base URL") },
-  { id: "llm_model", section: "llm", label: w("LLM model") },
-  { id: "llm_api_key", section: "llm", label: w("LLM API key"), hint: w("kept in the OS keyring, one per provider, never shown back") },
-  { id: "target_model", section: "llm", label: w("writes prompts for"), hint: w("the image model the prompts are shaped to") },
-  { id: "library_path", section: "library", label: w("library folder"), hint: w("where kept pictures land, for every game") },
-  { id: "programs", section: "programs", label: w("programs images open in"), hint: w("Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita, and what editors.yaml adds") },
-  { id: "theme", section: "appearance", label: w("theme"), hint: w("plum dusk or light; dark mode lies over either") },
-  { id: "language", section: "appearance", label: w("language"), hint: w("changing it reloads the page") },
-  { id: "update_check", section: "updates", label: w("check for a new version"), hint: w("asks GitHub for the latest release; nothing about you or your games is sent") },
-  { id: "check_now", section: "updates", label: w("check now"), hint: w("asks the release feed at once") },
-  { id: "show_log", section: "log", label: w("log button in the title bar"), hint: w("every change, each call to ComfyUI and the LLM, the renders and the server's warnings; kept 30 days in audit.sqlite3 either way") },
+// Every setting, in its section's order: what a section draws and what the search reads. The
+// server's settings come from its registry (settings_registry.py, sent as `settings.described`:
+// key, section, label, hint, kind, options, wide); these are the page's own rows, which the
+// server does not keep, each after the row it follows.
+const PAGE_ROWS = [
+  { id: "programs", section: "programs", after: "library_path", label: w("programs images open in"), hint: w("Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita, and what editors.yaml adds") },
+  { id: "theme", section: "appearance", after: "programs", label: w("theme"), hint: w("plum dusk or light; dark mode lies over either"), wide: true },
+  { id: "language", section: "appearance", after: "theme", label: w("language"), hint: w("changing it reloads the page") },
+  { id: "check_now", section: "updates", after: "update_check", label: w("check now"), hint: w("asks the release feed at once") },
 ];
-const ROW = Object.fromEntries(ROWS.map((r) => [r.id, r]));
-const TEXT_FIELDS = ["comfy_host", "workflow_dir", "llm_base_url", "llm_model", "library_path"];
+const rowsFrom = (described = []) => {
+  const rows = [];
+  const add = (row) => { rows.push(row); PAGE_ROWS.filter((r) => r.after === row.id).forEach(add); };
+  described.forEach((d) => add({ ...d, id: d.key }));
+  PAGE_ROWS.filter((r) => !rows.includes(r)).forEach((r) => rows.push(r));
+  return rows;
+};
 // How long "saved ✓" stays by a field.
 const SAVED_MS = 1800;
 
@@ -88,9 +86,6 @@ const matches = (row, query) => {
   const said = fold([tw(row.label), tw(row.hint), sectionName(row.section), row.label, row.hint].join(" "));
   return fold(query).split(/\s+/).filter(Boolean).every((word) => said.includes(word));
 };
-
-// How often the release feed is asked by itself (settings.update_check).
-const UPDATE_CHECKS = [["day", w("once a day")], ["start", w("each time it starts")], ["never", w("never")]];
 
 // The section last looked at, so the dialog opens where it was left within a session.
 let lastTab = "comfyui";
@@ -102,6 +97,10 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const updates = useUpdates();
   const [asking, setAsking] = useState(false);
   const [form, setForm] = useState(() => ({ ...(settings || {}) }));
+  const ROWS = rowsFrom(settings?.described);
+  const ROW = Object.fromEntries(ROWS.map((r) => [r.id, r]));
+  // The fields typed into: kept when left, or when the dialog closes from one.
+  const TEXT_FIELDS = ROWS.filter((r) => r.kind === "text" || r.kind === "folder").map((r) => r.id);
   const [tab, setTabNow] = useState(() => (TABS.includes(wanted) ? wanted : lastTab));
   const [query, setQuery] = useState("");
   const searchRef = useRef(null);
@@ -227,7 +226,21 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
       .catch((e) => setTest({ status: "err", error: errorText(e) }));
   };
 
-  // ---- one setting's control, by id: a section draws them in order, a search the ones it found ----
+  // ---- one setting's control: a section draws them in order, a search the ones it found ----
+  // By kind, for a setting the registry describes: a text field kept when left, a folder kept with
+  // "use this folder", a choice or a switch kept when made.
+  const pick = (k, v) => { setForm((f) => ({ ...f, [k]: v })); keep({ [k]: v }); };
+  const byKind = {
+    text: (r) => text(r.id),
+    folder: (r) => html`<${FolderSetting} name=${tw(r.label)} value=${form[r.id] ?? ""}
+      kept=${settings?.[r.id] ?? ""} onChange=${(v) => setField(r.id, v)} onKeep=${() => keepField(r.id)} />`,
+    choice: (r) => html`<${SelectBox} label=${tw(r.label)} value=${form[r.id] ?? r.options?.[0]?.value}
+      options=${(r.options ?? []).map((o) => [o.value, tw(o.label)])} onChange=${(e) => pick(r.id, e.currentTarget.value)} />`,
+    switch: (r) => html`<${Switch} ariaLabel=${tw(r.label)} checked=${!!form[r.id]} onChange=${(e) => pick(r.id, e.currentTarget.checked)} />`,
+  };
+  // By id, the rows drawn their own way: a host with its test, the provider cards, the key (a
+  // secret has no kind control: it is written only on "store key"), a choice named from the list
+  // the prompts stage shares, and the page's own rows.
   const controls = {
     comfy_host: () => html`<div class="set-input-end">
         ${text("comfy_host")}
@@ -236,15 +249,11 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
       </div>
       <button type="button" class="btn tonal" aria-label=${t("test connection")} title=${t("asks this host for its version")}
         disabled=${comfyTest.status === "testing"} onClick=${runComfyTest}>${comfyTest.status === "testing" ? t("testing…") : t("test")}</button>`,
-    workflow_dir: () => html`<${FolderSetting} name=${tw(ROW.workflow_dir.label)} value=${form.workflow_dir ?? ""}
-      kept=${settings?.workflow_dir ?? ""} onChange=${(v) => setField("workflow_dir", v)} onKeep=${() => keepField("workflow_dir")} />`,
     llm_provider: () => html`<${OptionCards} label=${t("LLM provider")} columns=${3} className="set-providers" value=${provider}
       options=${providers.map((p) => ({
         id: p.id, title: p.label,
         body: !p.needs_key ? t("no key needed") : settings?.keys_set?.[p.id] ? t("key stored") : t("needs a key"),
       }))} onChange=${pickProvider} />`,
-    llm_base_url: () => text("llm_base_url"),
-    llm_model: () => text("llm_model"),
     llm_api_key: () => !needsKey
       ? html`<span class="set-quiet">${t("{provider} needs no key", { provider })}</span>`
       : keyStored && !replacing
@@ -261,8 +270,6 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     target_model: () => html`<${SelectBox} label=${tw(ROW.target_model.label)} value=${form.target_model ?? "qwen"}
       options=${TARGET_MODELS.map(([id, name, what]) => [id, name, tw(what)])}
       onChange=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, target_model: v })); keep({ target_model: v }); }} />`,
-    library_path: () => html`<${FolderSetting} name=${tw(ROW.library_path.label)} value=${form.library_path ?? ""}
-      kept=${settings?.library_path ?? ""} onChange=${(v) => setField("library_path", v)} onKeep=${() => keepField("library_path")} />`,
     programs: () => html`<button type="button" class="btn small text" onClick=${() => setTab("programs")}>${t("go to programs →")}</button>`,
     theme: () => html`<div class="set-themes">
         <${OptionCards} label=${t("theme")} columns=${2} value=${look.everyday} onChange=${look.setEveryday}
@@ -274,23 +281,16 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
       </div>`,
     language: () => html`<${SelectBox} label=${t("language")} value=${language} options=${LANGUAGES.map((l) => [l.id, l.name])}
       onChange=${(e) => setLanguage(e.currentTarget.value)} />`,
-    update_check: () => html`<${SelectBox} label=${t("check for a new version")} value=${form.update_check || "day"}
-      options=${UPDATE_CHECKS.map(([id, name]) => [id, tw(name)])}
-      onChange=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, update_check: v })); keep({ update_check: v }); }} />`,
     check_now: () => html`<span class="upd-check">
       ${updates.status?.checked_at && html`<span class="set-quiet">${t("last asked at {time}", { time: new Date(updates.status.checked_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}</span>`}
       <button type="button" class="btn small tonal" disabled=${asking}
         onClick=${() => { setAsking(true); updates.check().catch((e) => showBanner.error(e)).finally(() => setAsking(false)); }}>
         ${asking ? t("checking…") : t("check now")}</button>
     </span>`,
-    show_log: () => html`<${Switch} ariaLabel=${t("show the log button in the title bar")} checked=${!!form.show_log}
-      onChange=${(e) => { const v = e.currentTarget.checked; setForm((f) => ({ ...f, show_log: v })); keep({ show_log: v }); }} />`,
   };
-  // A row is wide when its control needs the whole width (a folder with its list, the cards).
-  const WIDE = new Set(["workflow_dir", "library_path", "theme", "llm_provider"]);
   const errorOf = (k) => (k === "comfy_host" && comfyTest.status === "err" ? comfyTest.error : refused(k));
   const row = (k, crumb = null) => html`<${SettingRow} key=${k} label=${tw(ROW[k].label)} hint=${ROW[k].hint && tw(ROW[k].hint)}
-    crumb=${crumb} saved=${saved(k)} error=${errorOf(k)} wide=${WIDE.has(k)}>${controls[k]()}<//>`;
+    crumb=${crumb} saved=${saved(k)} error=${errorOf(k)} wide=${!!ROW[k].wide}>${(controls[k] ?? (() => byKind[ROW[k].kind](ROW[k])))()}<//>`;
 
   // ---- keys: every place's actions, each key a button that takes a new one (ui/key_capture.js) ----
   const scopeName = (id) => tw(scopes.find((s) => s.id === id)?.name || id);

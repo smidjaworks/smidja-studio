@@ -17,7 +17,7 @@ from sprite_workbench.web.errors import Invalid
 from ... import providers
 from ...services.llm_service import LlmService
 from ...services.settings_service import SettingsService
-from ...settings_registry import SETTINGS
+from ...settings_registry import SETTINGS, described
 from ..deps import get_llm, get_settings
 
 router = APIRouter()
@@ -54,8 +54,14 @@ class ClearKeyBody(BaseModel):
 
 
 def _payload(settings: SettingsService, shown: dict | None = None) -> dict:
-    """The settings as the page sees them: no secret, plus providers and which keys are held."""
-    return {**(shown or settings.get()), "providers": providers.public_list(), **settings.held()}
+    """The settings as the page sees them: no secret, plus providers, which keys are held, and
+    how the page draws each setting's row."""
+    return {
+        **(shown or settings.get()),
+        "providers": providers.public_list(),
+        **settings.held(),
+        "described": described(),
+    }
 
 
 @router.get("/settings.json")

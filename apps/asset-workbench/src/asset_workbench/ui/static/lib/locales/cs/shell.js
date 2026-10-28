@@ -236,7 +236,6 @@ export default {
   "replied in {ms} ms": "odpověď za {ms} ms",
   "plum dusk": "švestkový soumrak",
   "light": "světlý",
-  "show the log button in the title bar": "ukazovat tlačítko logu v titulní liště",
 
   // ---- settings › keys (the keymap, lib/keymap.js) ----------------------------------------
   "keys": "klávesy",
