@@ -85,6 +85,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A press on the board closes its sheet**: a board page's or a swatch's sheet (`Drawer
+  side="bottom"`) closes, sliding away, when the board around it is pressed, as Escape does; the
+  press still reaches the board, and a press on the sheet's own menus and pickers does not close
+  it. A side drawer stays and follows the tile picked. What closes what, and how, is now written
+  down in `docs/design/foundations/interaction.md` (Closing what is open).
 - **The board's swatch sheet, pick bar and reads chips look right**: a swatch's colours open in a
   sheet as wide as a row needs (560px at most), centred at the board's foot and as tall as its
   colours, a row under the other, where it spanned the window in 380px columns. The pick bar's

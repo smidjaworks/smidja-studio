@@ -93,7 +93,10 @@ title, meta lines, then its `actions` and close), a scrolling body of `Facts` an
 fields (padded 18 by 20, head 16 by 20, foot 14 by 20), a foot of actions:
 `.btn.text.remove` on the left, save on the right. Escape closes it; a `scrim` dims
 the page lightly and still lets it be clicked, and a scrimmed drawer slides out
-(.18s) when Escape or × close it. What it focuses on opening takes the focus with
+(.18s) when Escape or × close it. `side="bottom"` makes it a sheet over its page's foot
+for the one thing it opened on (a board page, a swatch's colours): a press on the page
+around it also closes it, as Escape would, and still reaches the page; a side drawer
+stays and follows the tile picked (see [`foundations/interaction.md`](foundations/interaction.md#closing-what-is-open)). What it focuses on opening takes the focus with
 `preventScroll`, or the page scrolls to it mid-slide; and nothing on it is
 transformed or `will-change: transform` once still, since a `ColorBox` or menu list
 inside would be placed from it.

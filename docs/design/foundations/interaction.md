@@ -37,6 +37,21 @@ the whole sheet would only frame the page.
 - **Selecting moves nothing.** The bulk bar floats above the key hints; tiles do
   not shift or grow a checkbox (see [`../patterns.md`](../patterns.md#a-grid-with-a-selection)).
 
+## Closing what is open
+
+What opens over a page closes by Escape (the innermost first, see Keyboard) and
+by its ×, and by a press outside it where that press means "done with this":
+
+| What                                   | A press outside it                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| a menu, a list, a picker (popovers)    | closes it                                                                    |
+| a `Dialog`                             | on its scrim closes it, unless `locked` while a job runs                     |
+| a bottom sheet (`Drawer side="bottom"`) | on its page closes it (sliding away) and still reaches the page: it is for the one thing it opened on |
+| a side drawer (`Drawer`)               | stays: the page under it takes the press and the drawer follows the tile picked |
+
+A popover drawn inside a drawer or sheet is inside it: a press there is not
+outside. Closing never throws work away; what was typed is kept as it is typed.
+
 ## Keyboard
 
 - Every key an action answers is in the keymap (`lib/keymap.js`): a place

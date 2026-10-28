@@ -52,7 +52,7 @@ it into characters, prompts and palettes).
     *2 links*, *double-click to open*); empty, an `EmptySlot` says *nothing written yet*; below 45%
     zoom only its title. A page is written in its **drawer** (`PageEditor`, the shared `Drawer` at
     `side="bottom"`: a sheet over the board's foot, 68% of it, rising from below, with a scrim the
-    board above still takes clicks through). Its head is the
+    board above still takes clicks through; a press on the board closes it, as Escape does). Its head is the
     title, a bare field that rewrites the first heading (`withTitle`), with *board · words · to-dos
     · saved* under it and *write | side by side | preview* as icons beside × (`Segmented` in the
     drawer's `actions`; it always opens on *write*, centred in the well, and the view chosen lasts
@@ -90,7 +90,7 @@ it into characters, prompts and palettes).
     (a `MenuButton`, also the bar's +) holds *a new colour…* (a shade lighter than the last, its
     picker opened), *the colours of* each picture on the board (up to eight; what it has not got
     already) and *shades of colour n* (a darker and a lighter either side of the chosen row). 16
-    colours at most. The sheet is one undo step, as a page is; Escape closes a picker, then it;
+    colours at most. The sheet is one undo step, as a page is; Escape closes a picker, then it, and a press on the board closes it;
   - **groups**: a named frame; a thing belongs to the smallest group holding its centre;
   - **relations**: arrows with a label chip; a *loose* one is dashed. A relation may carry a **note**
     (markdown, up to 4000 characters: why the two are related); its chip then shows a note icon (a
