@@ -74,6 +74,11 @@ markers = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build.targets.wheel]
+# Hatchling leaves out what .gitignore names, and its `build/` also matches the build step's
+# page modules; ship them anyway (tests/core/test_packaging.py).
+artifacts = ["src/asset_workbench/ui/static/stages/build/*.js"]
+
 [tool.uv]
 # This machine sits behind a TLS-inspecting proxy, so uv must trust the
 # system certificate store rather than its own bundled roots.
