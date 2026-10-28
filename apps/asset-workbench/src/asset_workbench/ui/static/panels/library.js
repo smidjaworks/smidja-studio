@@ -35,6 +35,9 @@ import { EmptyState, Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { Drawer } from "../ui/drawer.js";
 import { CopyFromGame } from "../shared/copy_from_game.js";
+import { RotateDialog } from "../shared/rotate_dialog.js";
+import { MakeCharacter } from "../shared/character_dialog.js";
+import { t, tn } from "../lib/i18n.js";
 
 const PAGE = 120;
 const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
@@ -76,6 +79,8 @@ const KINDS = [
   { id: "animation", label: "animations" },
 ];
 const kindOf = (entry) => entry.kind || "still";
+// What rotate and make character take: a still whose file is there.
+const isPicture = (entry) => kindOf(entry) === "still" && entry.exists !== false;
 
 // The steps an output went through, in words, from the lineage the build saved.
 const STEP_WORDS = {
@@ -169,7 +174,9 @@ function useLibraryPages(q, sort, showBanner) {
 // Calls `more` as the element `ref` holds scrolls near.
 const NO_FACETS = { total: 0, kinds: {}, projects: [], tags: [], missing: 0, matched: { count: 0, starred: 0, tags: [] } };
 
-export function LibraryView({ game, onOpenSet, onOpenRenders }) {
+// `onCharacter(made)` hears a character made from library pictures; `onBuilt(result)` a frame set
+// rotate made of a picture's sides.
+export function LibraryView({ game, onOpenSet, onOpenRenders, onCharacter = null, onBuilt = null }) {
   const showBanner = useBanner();
   const fail = (e) => showBanner.error(e);
   // The filters and the open image are kept in the address (?kind=&q=&sort=&missing=1&item=<id>),
@@ -226,6 +233,8 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
   const [exporting, setExporting] = useState(null); // the entries the export dialog is open for
   const [removing, setRemoving] = useState(null); // the entries the "remove?" question is open for
   const [assigning, setAssigning] = useState(null); // the sheet or animation "assign to catalog" is open for
+  const [rotating, setRotating] = useState(null); // the picture rotate is open for
+  const [characterFor, setCharacterFor] = useState(null); // the pictures make character is open for
 
   const all = pages.entries || [];
   const counts = facets || NO_FACETS;
@@ -288,6 +297,20 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
       })
       .catch((e) => { fail(e); return false; });
 
+  // A character is drawn from pictures: a clip, track, sheet or animation chosen with them is left out, said in the banner.
+  const toCharacter = (chosen) => {
+    const pictures = chosen.filter(isPicture);
+    const left = chosen.length - pictures.length;
+    const why = t("a character is made from pictures");
+    if (left) showBanner(pictures.length ? tn(left, "{n} left out: {why}", "{n} left out: {why}", { why }) : why);
+    if (pictures.length) setCharacterFor(pictures);
+  };
+  // The workbench's own actions on a picture, in its ItemMenu and the viewer: rotate one, make a character of them.
+  const alsoFor = (chosen) => [
+    ...(chosen.length === 1 && isPicture(chosen[0]) ? [{ id: "rotate", label: t("rotate…"), onPick: () => setRotating(chosen[0]) }] : []),
+    ...(chosen.every(isPicture) && onCharacter ? [{ id: "character", label: t("make character…"), onPick: () => toCharacter(chosen) }] : []),
+  ];
+
   const shown = marked.shown;
   // The next page comes as the end is scrolled near; the cursor asks for it at the last tile.
   const sentinelRef = useRef(null);
@@ -333,6 +356,8 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
   });
   // The selection bar floats over the grid, docked above the key hints, so selecting never moves a tile.
   const bulkBar = html`<${MarksBulk} marked=${marked} onExport=${setExporting}
+    onCharacter=${onCharacter ? toCharacter : undefined}
+    onRotate=${(entry) => (isPicture(entry) ? setRotating(entry) : showBanner(t("rotate takes a picture")))}
     onDelete=${setRemoving} />`;
 
   return html`<div class="stage library">
@@ -388,8 +413,8 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
                   onOpen=${() => setOpen(shown.indexOf(entry))} dblOpen=${false}
                   tools=${html`${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} />`}
                     <${ItemMenu} label=${"more for " + tileWhat(entry)} onRemove=${() => setRemoving([entry])}
-                      items=${entry.exists !== false && (entry.kind === "sheet" || entry.kind === "animation")
-                        ? [{ id: "assign", label: "add to catalog…", onPick: () => setAssigning(entry) }] : []} />`} />`)}
+                      items=${[...alsoFor([entry]), ...(entry.exists !== false && (entry.kind === "sheet" || entry.kind === "animation")
+                        ? [{ id: "assign", label: "add to catalog…", onPick: () => setAssigning(entry) }] : [])]} />`} />`)}
               </div>
               ${pages.hasMore && html`<div class="lib-more" ref=${sentinelRef}>
                 <span class="hint">showing ${all.length} of ${pages.total}</span>
@@ -405,6 +430,12 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
       onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)} />`}
     ${assigning && html`<${AssignDialog} entry=${assigning} onClose=${() => setAssigning(null)}
       onDone=${(slots) => { setAssigning(null); showBanner.done(`assigned to ${plural(slots.length, "slot")} in the catalog`); }} />`}
+    ${characterFor && html`<${MakeCharacter} from="library" images=${characterFor} onClose=${() => setCharacterFor(null)}
+      onMade=${(made) => { setCharacterFor(null); onCharacter(made); }} />`}
+    ${rotating && html`<${RotateDialog} onClose=${() => setRotating(null)}
+      source=${{ key: "library:" + rotating.id, name: rotating.label || tileWhat(rotating), library: rotating.id,
+        seed: rotating.seed ?? null, thumb: api.library.thumbUrl(rotating.id, 320), step: rotating.label ? tileWhat(rotating) : "" }}
+      onBuilt=${onBuilt ? (result) => { setRotating(null); setOpen(null); onBuilt(result); } : null} />`}
     ${removing && html`<${RemoveDialog}
       what=${removing.length === 1 ? `${tileWhat(removing[0])} from the library` : `${removing.length} items from the library`}
       action=${removing.length === 1 ? "remove item" : `remove ${removing.length} items`}
@@ -414,6 +445,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
       index=${Math.min(open, lightboxItems.length - 1)} onIndex=${setOpen} onClose=${() => setOpen(null)}
       onMark=${(item, change) => marked.apply([item.id], change)}
       editorOf=${(item) => ({ kind: "library", id: item.id })}
+      alsoOf=${(item) => alsoFor([item])}
       historyOf=${(item) => ({ kind: "library", id: item.id,
         empty: item.origin ? undefined : "Kept before history was recorded, so where it came from is not known." })}
       knownTags=${counts.tags.map(([tag]) => tag)} />`}

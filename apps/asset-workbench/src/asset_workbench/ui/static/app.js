@@ -828,21 +828,9 @@ function App() {
       tabs=${genTabs} workflows=${workflows} onTab=${openGenTab} pipeline=${activePipeline} onChanged=${bump}
       goGallery=${() => setStage(activeId, "gallery")} />`,
     gallery: () => html`<${GalleryStage} tabs=${genTabs} workflows=${workflows} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
-      onCharacter=${(made) => {
-        showBanner.done(t("made {name}", { name: made.name }));
-        bump();
-        showCharacter(made.id);
-        catalog.setTab("characters");
-        setPlace("catalog");
-      }}
+      onCharacter=${madeCharacter}
       onToPrompts=${() => setStage(activeId, "prompts")}
-      onBuilt=${(result, then) => {
-        const count = result.frames.length;
-        showBanner.done(t("built {name}: {frames}", { name: result.name, frames: tn(count, "{n} frame", "{n} frames") }) +
-          (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
-        bump();
-        setStage(activeId, then);
-      }} />`,
+      onBuilt=${built} />`,
   };
   // The open game's name, as its tab shows it.
   const gameLabel = (tabs.find((t) => t.id === activeId) || {}).label;
@@ -857,6 +845,23 @@ function App() {
     game=${(tabs.find((t) => t.id === activeId) || {}).label}
     onNewSet=${() => setStage(activeId, "gallery")}
     onStart=${(step) => setStage(activeId, step)} />`;
+  // A character made from pictures (the gallery's renders, the library's pictures): shown in the catalog.
+  const madeCharacter = (made) => {
+    showBanner.done(t("made {name}", { name: made.name }));
+    bump();
+    showCharacter(made.id);
+    catalog.setTab("characters");
+    setPlace("catalog");
+  };
+  // A frame set built from pictures (the gallery's build, rotate): the project's `then` step opens on it.
+  const built = (result, then) => {
+    const count = result.frames.length;
+    showBanner.done(t("built {name}: {frames}", { name: result.name, frames: tn(count, "{n} frame", "{n} frames") }) +
+      (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
+    bump();
+    setPlace("projects");
+    setStage(activeId, then);
+  };
   // What each place of the rail (panels/places.js) draws.
   const placeViews = {
     board: () => html`<${BoardPlace} key=${"board:" + activeId} onGenerate=${() => goPlace("generate")}
@@ -865,7 +870,8 @@ function App() {
       tabs=${genTabs} workflows=${workflows} onTabs=${(d) => takeTabs(d)}
       onOpenTab=${(id) => api.generate.openTab(id).then((d) => { setPlace("projects"); takeTabs(d, "prompts"); }).catch(tabError)}
       onCharacter=${(id) => { showCharacter(id); catalog.setTab("characters"); setPlace("catalog"); setVisit((n) => n + 1); }} />`,
-    library: () => html`<${LibraryView} key=${"library:" + visit + ":" + activeId} game=${gameLabel} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`,
+    library: () => html`<${LibraryView} key=${"library:" + visit + ":" + activeId} game=${gameLabel} onOpenSet=${openFrameSet} onOpenRenders=${openRenders}
+      onCharacter=${madeCharacter} onBuilt=${(result) => built(result, "edit")} />`,
     prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit + ":" + activeId} game=${gameLabel} />`,
     framesets: () => html`<${FrameSetsPlace} game=${gameLabel} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
       onBack=${() => setPlace("projects")} />`,

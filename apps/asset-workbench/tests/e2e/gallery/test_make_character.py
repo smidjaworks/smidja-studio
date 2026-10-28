@@ -1,11 +1,11 @@
-"""Make character: renders chosen in the gallery become a character in the catalog, from a
-tile's ⋯ menu, from the selection bar and from the lightbox."""
+"""Make character: renders chosen in the gallery, or pictures in the library, become a character
+in the catalog, from a tile's ⋯ menu, from the selection bar and from the lightbox."""
 
 from __future__ import annotations
 
 import re
 
-from conftest import get_json
+from conftest import get_json, post_json
 from playwright.sync_api import expect
 
 from e2e.conftest import open_stage, rendered
@@ -105,3 +105,33 @@ def test_a_reference_can_be_removed_from_the_catalog_and_the_library_copy_stays(
 
     expect(page.locator(".cat-ref")).to_have_count(1)
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
+
+
+def test_library_pictures_make_a_character_that_links_those_entries(workbench, page):
+    ids = rendered(workbench)
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3]})
+    post_json(workbench.base, "/gallery/save", {})
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    page.set_viewport_size({"width": 1400, "height": 900})
+    page.goto(f"{workbench.base}/#/library")
+    tiles = page.locator(".library .gallery-tile")
+    expect(tiles).to_have_count(3)
+
+    tiles.nth(0).locator(".item-menu button").click()
+    expect(page.get_by_role("menuitem", name="rotate…")).to_be_visible()
+    page.keyboard.press("Escape")
+    for i in (0, 2):
+        tiles.nth(i).get_by_role("button", name="select for bulk marks").click()
+    _make_character(page)
+    dialog = page.get_by_role("dialog", name="make character")
+    expect(dialog).to_contain_text("make a character from 2 images")
+    expect(dialog.get_by_role("region", name="do they match")).to_have_count(0)
+    _make(page, "Mira")
+
+    expect(page.get_by_text("made Mira")).to_be_visible()
+    expect(page.locator(".cat-ref")).to_have_count(2)
+    (character,) = get_json(workbench.base, "/catalog.json")["characters"]
+    refs = [link["ref"] for link in character["references"]]
+    assert set(refs) <= {entry["id"] for entry in entries}
+    assert character["portrait"]["ref"] == refs[0]
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 3  # none copied again

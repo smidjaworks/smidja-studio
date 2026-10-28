@@ -1,10 +1,12 @@
 "use strict";
 
-// "Make character": the renders chosen in the gallery become a character in the catalog. They are
-// kept in the library first (one already kept there is reused), so the character points at
-// pictures that outlive the render and the server. One of them is the portrait, the rest are
+// "Make character": the renders chosen in the gallery, or the pictures chosen in the library
+// (`from="library"`), become a character in the catalog. Renders are kept in the library first
+// (one already kept there is reused), so the character points at pictures that outlive the
+// render and the server. One of them is the portrait, the rest are
 // its references, and the look description can be read from the portrait by the describe
-// pipeline. "Check they match" is the build hand-off's check, so an odd one can be left out.
+// pipeline. "Check they match" is the build hand-off's check, so an odd one can be left out; it
+// reads renders, so library pictures go without it.
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -16,7 +18,7 @@ import { IconX } from "../ui/icons.js";
 import { CHECK_MIN, MatchSummary, useMatchCheck } from "./handoff.js";
 import { DescribePipelineSelect } from "./describe_pick.js";
 import * as api from "../lib/api.js";
-import { Thumb, renderRef } from "./thumb.js";
+import { Thumb, libraryRef, renderRef } from "./thumb.js";
 import { ImageTile } from "./imagetile.js";
 import { useAction } from "../ui/action.js";
 import { plural } from "../lib/format.js";
@@ -25,7 +27,9 @@ import { ROLES } from "./catalog_status.js";
 const QUESTION = "Describe this character's appearance for an image prompt: hair, eyes, skin, clothing, " +
   "accessories, colours and art style. One short paragraph. Leave out the background and the pose.";
 
-export function MakeCharacter({ images, onClose, onMade }) {
+export function MakeCharacter({ images, from = "render", onClose, onMade }) {
+  const library = from === "library";
+  const refOf = library ? libraryRef : renderRef;
   const showBanner = useBanner();
   const track = useProgress();
   const [chosen, setChosen] = useState(images);
@@ -46,7 +50,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
 
   const describe = () => {
     setDescribing(true);
-    const body = { render_id: portrait, question: QUESTION, shape: "free", workflow: match.pick.workflow || null };
+    const body = { [library ? "library_id" : "render_id"]: portrait, question: QUESTION, shape: "free", workflow: match.pick.workflow || null };
     track("describing the portrait", (id) => api.describe.run(body, id), { stage: "describe-character" })
       .then((data) => {
         if (data.cancelled) return;
@@ -59,7 +63,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
 
   const clean = name.trim();
   const submit = () =>
-    run(() => api.catalog.characters.fromImages({ name: clean, role, description: description.trim(), render_ids: ids, portrait: ids.indexOf(portrait) }),
+    run(() => api.catalog.characters.fromImages({ name: clean, role, description: description.trim(), [library ? "library_ids" : "render_ids"]: ids, portrait: ids.indexOf(portrait) }),
       { onDone: (saved) => onMade({ id: saved.id, name: clean }) });
 
   return html`<${Dialog} wide label="make character" onClose=${onClose} locked=${busy}>
@@ -68,7 +72,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
       <div class="handoff-main">
         <div class="mc-top">
           <div class="handoff-field mc-portrait"><span class="cap">portrait</span>
-            <${Thumb} item=${renderRef(portrait)} w=${320} alt="the portrait" lazy=${false} />
+            <${Thumb} item=${refOf(portrait)} w=${320} alt="the portrait" lazy=${false} />
           </div>
           <div class="handoff-main grow">
             <label class="handoff-field"><span class="cap">name</span>
@@ -97,7 +101,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
               const odd = match.oddOf(image.id);
               return html`<li key=${image.id} class=${(image.id === portrait ? "portrait" : "") + (odd ? " odd" : "")}>
                 <${ImageTile} pick mini className="mc-thumb" on=${image.id === portrait} title=${odd ? odd.reason : "make it the portrait"}
-                  thumb=${html`<${Thumb} item=${renderRef(image.id, image.media)} alt=${image.prompt} />`} onClick=${() => setPortrait(image.id)} />
+                  thumb=${html`<${Thumb} item=${refOf(image.id, image.media)} alt=${image.prompt} />`} onClick=${() => setPortrait(image.id)} />
                 ${chosen.length > 1 && html`<button type="button" class="icon-btn mc-leave" aria-label="leave this one out"
                   title="leave it out" onClick=${() => leave(image.id)}><${IconX} size="xs" /></button>`}
                 ${odd && html`<span class="lk-differs" title=${odd.reason}>differs</span>`}
@@ -106,7 +110,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
           </ul>
         </div>
 
-        <div class="handoff-field lk-check" role="region" aria-label="do they match">
+        ${!library && html`<div class="handoff-field lk-check" role="region" aria-label="do they match">
           <span class="cap">do they match</span>
           <div class="handoff-choices">
             <button type="button" class="btn tonal small" disabled=${match.running || !!match.why} title=${match.why}
@@ -117,9 +121,9 @@ export function MakeCharacter({ images, onClose, onMade }) {
               ? `needs at least ${CHECK_MIN} images` : match.why || "says whether they all show the same character"}</span>`}
           </div>
           ${match.result && !match.running && html`<${MatchSummary} result=${match.result} />`}
-        </div>
+        </div>`}
 
-        <span class="hint">The images are kept in the library; the character links to them and keeps them if the render is deleted.</span>
+        <span class="hint">${library ? "The character links to these library pictures." : "The images are kept in the library; the character links to them and keeps them if the render is deleted."}</span>
         ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
       </div>
     </div>

@@ -113,7 +113,12 @@ Search by prompt, tag, project and label with the same query terms as the prompt
 with live counts. The star / tag filter, bulk bar and viewer work as in the gallery. A drawer shows
 where an image came from: the shared `Drawer`, floating over the grid on a light scrim that
 still takes clicks, Escape closes it, its *open the frame set* / *the renders* in its foot. A sheet's or an animation's tile menu has *assign to catalog…*, which
-puts it on a character's anim type (`AssignDialog`, [catalog](catalog.md)). *copy from another
+puts it on a character's anim type (`AssignDialog`, [catalog](catalog.md)). A still's ⋯ menu, the
+viewer and the selection bar's *more* have *rotate…* and *make character…*, as in the gallery
+(clips, tracks, sheets, animations and missing files are left out): *make character* links the
+library entries as they are (`library_ids`, `MakeCharacter from="library"`, no *check they match*,
+which reads renders); *rotate* copies the picture into the project's sources first, its set holds
+the picked views only (the picture is no render) and opens in edit. *copy from another
 game…* (`shared/copy_from_game.js`) shows another game's library to tick and copy here (`POST
 /library/copy`: the same file, prompt, stars and tags).
 

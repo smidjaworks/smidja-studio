@@ -1,7 +1,8 @@
 // @ts-check
 "use strict";
 
-// Rotate in Czech: the compass of sides, the picks and the turnaround (shared/rotate_dialog.js).
+// Rotate in Czech: the compass of sides, the picks and the turnaround (shared/rotate_dialog.js),
+// and the library's rotate… and make character….
 // One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
@@ -54,4 +55,10 @@ export default {
   "this view was asked before a reload; its renders are in the gallery": "o tento pohled se žádalo před znovunačtením; jeho rendery jsou v galerii",
   "built {name}": "vytvořeno {name}",
   "added {n} references to {name}": { one: "{n} reference přidána k {name}", few: "{n} reference přidány k {name}", other: "{n} referencí přidáno k {name}" },
+  // ---- from the library (panels/library.js) --------------------------------------------
+  "rotate…": "otočit…",
+  "rotate takes a picture": "otočit jde jen obrázek",
+  "make character…": "vytvořit postavu…",
+  "a character is made from pictures": "postava se tvoří z obrázků",
+  "{n} left out: {why}": { one: "{n} vynechán: {why}", few: "{n} vynechány: {why}", other: "{n} vynecháno: {why}" },
 };
