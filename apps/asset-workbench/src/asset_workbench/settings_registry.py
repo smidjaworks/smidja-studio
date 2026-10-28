@@ -5,6 +5,12 @@ The settings file (``settings.py``), the service that validates a change
 read this list, so a new setting is one line here plus its words in the API
 schema (a test fails until those agree).
 
+A setting with a ``section`` is also on the settings page: the page is sent
+``described()`` and draws a row for each, in this list's order, with the shared
+control its ``kind`` names (``panels/settings.js``). ``label``, ``hint`` and the
+options' names are English the page translates (their Czech is in
+``ui/static/lib/locales/cs/``; ``tests/ui/test_i18n.py`` asks for it).
+
 A setting lives in one of two stores. ``file`` is ``settings.json`` in the
 workbench home. ``keyring`` is the OS credential vault (``keystore.py``), for a
 secret: it can be set and cleared but is never answered back, only whether one
@@ -25,8 +31,13 @@ from sprite_workbench.web.errors import Invalid
 
 from . import providers
 
-# How often a newer release is asked for; services/updates.py reads it.
-UPDATE_CHECKS = ("day", "start", "never")
+# How often a newer release is asked for, and what the page calls each.
+UPDATE_CHECK_OPTIONS = (("day", "once a day"), ("start", "each time it starts"), ("never", "never"))
+# The values alone; services/updates.py reads them.
+UPDATE_CHECKS = tuple(value for value, _ in UPDATE_CHECK_OPTIONS)
+
+# The shared control a row on the settings page draws.
+Kind = Literal["text", "folder", "choice", "switch", "secret"]
 
 
 @dataclass(frozen=True)
@@ -44,6 +55,30 @@ class Setting:
     scope: str | None = None
     entry_prefix: str | None = None
     held_as: str | None = None
+    # On the settings page: which section, the row's words, its control, and whether the control
+    # takes the whole width under the words. No section, not on the page.
+    section: str | None = None
+    label: str | None = None
+    hint: str | None = None
+    kind: Kind | None = None
+    # A choice's values and names, when the page draws them from here.
+    options: tuple[tuple[str, str], ...] = ()
+    wide: bool = False
+
+    def allowed(self) -> list[str]:
+        """The values a choice may take: its ``choices``, else its options' values."""
+        return list(self.choices()) if self.choices else [value for value, _ in self.options]
+
+    def described(self) -> dict:
+        """What the page draws this setting's row from."""
+        shown = {"key": self.key, "section": self.section, "label": self.label, "kind": self.kind}
+        if self.hint:
+            shown["hint"] = self.hint
+        if self.options:
+            shown["options"] = [{"value": v, "label": name} for v, name in self.options]
+        if self.wide:
+            shown["wide"] = True
+        return shown
 
     @property
     def editable(self) -> bool:
@@ -96,7 +131,7 @@ def flag(setting: Setting, value) -> bool:
 
 def _outside(setting: Setting, value) -> str | None:
     """The allowed values, spelled out, when ``value`` is not among the setting's choices."""
-    allowed = list(setting.choices())
+    allowed = setting.allowed()
     return None if value in allowed else ", ".join(allowed)
 
 
@@ -135,18 +170,49 @@ def preset(setting: Setting, value) -> str | None:
     return value
 
 
+# In the settings page's order: a section draws its settings in this order, a search lists them so.
 SETTINGS: tuple[Setting, ...] = (
-    # Where ComfyUI is.
-    Setting("comfy_host", "http://127.0.0.1:8188", url),
+    # Where ComfyUI is, and the folder of workflow templates.
+    Setting(
+        "comfy_host",
+        "http://127.0.0.1:8188",
+        url,
+        section="comfyui",
+        label="ComfyUI host",
+        hint="the address ComfyUI serves on",
+        kind="text",
+    ),
+    Setting(
+        "workflow_dir",
+        None,
+        folder,
+        section="comfyui",
+        label="workflow folder",
+        hint="where imported pipelines are kept",
+        kind="folder",
+        wide=True,
+    ),
     # Which LLM provider and endpoint the writer reaches, which model it serves, and its key.
     Setting(
         "llm_provider",
         providers.DEFAULT_PROVIDER,
         provider,
         choices=lambda: providers.PROVIDERS,
+        section="llm",
+        label="LLM provider",
+        hint="picking one fills the URL and a model",
+        kind="choice",
+        wide=True,
     ),
-    Setting("llm_base_url", "http://127.0.0.1:11434/v1", url),
-    Setting("llm_model", "", text),
+    Setting(
+        "llm_base_url",
+        "http://127.0.0.1:11434/v1",
+        url,
+        section="llm",
+        label="LLM base URL",
+        kind="text",
+    ),
+    Setting("llm_model", "", text, section="llm", label="LLM model", kind="text"),
     Setting(
         "llm_api_key",
         check=text,
@@ -154,36 +220,73 @@ SETTINGS: tuple[Setting, ...] = (
         scope="llm_provider",
         entry_prefix="llm",
         held_as="keys_set",
+        section="llm",
+        label="LLM API key",
+        hint="kept in the OS keyring, one per provider, never shown back",
+        kind="secret",
     ),
     # Seconds one request to the writer's model may take before it is called unreachable.
     # Left to the SDK it is ten minutes, which a wrong URL spends entirely with a spinner on.
     # Not in the settings form; edit settings.json to change it.
     Setting("llm_timeout", 120),
-    # Which model's formatting rules prompts are written for.
+    # Which model's formatting rules prompts are written for. The page names them from the list
+    # the prompts stage shares (TARGET_MODELS in ui/components.js).
     Setting(
         "target_model",
         "qwen",
         target,
         choices=lambda: sorted(TARGET_MODELS),
+        section="llm",
+        label="writes prompts for",
+        hint="the image model the prompts are shaped to",
+        kind="choice",
     ),
-    # The folder of workflow templates, and the library folder that collects kept images.
-    Setting("workflow_dir", None, folder),
-    Setting("library_path", None, folder),
+    # The library folder that collects kept images.
+    Setting(
+        "library_path",
+        None,
+        folder,
+        section="library",
+        label="library folder",
+        hint="where kept pictures land, for every game",
+        kind="folder",
+        wide=True,
+    ),
     # The pipeline that reads a picture (a "text" preset ref); unset, the first one found.
     Setting("describe_workflow", None, preset),
     # Whether a launched workbench opens a browser tab.
     Setting("open_browser", True, flag),
-    # The log dock's button in the title bar (settings › log); the trail is kept either way.
-    Setting("show_log", False, flag),
-    # How often the latest release is asked for (settings › updates): day, start or never.
+    # How often the latest release is asked for (settings › updates).
     Setting(
         "update_check",
         "day",
         update_check,
-        choices=lambda: UPDATE_CHECKS,
+        options=UPDATE_CHECK_OPTIONS,
+        section="updates",
+        label="check for a new version",
+        hint="asks GitHub for the latest release; nothing about you or your games is sent",
+        kind="choice",
+    ),
+    # The log dock's button in the title bar (settings › log); the trail is kept either way.
+    Setting(
+        "show_log",
+        False,
+        flag,
+        section="log",
+        label="log button in the title bar",
+        hint=(
+            "every change, each call to ComfyUI and the LLM, the renders and the server's"
+            " warnings; kept 30 days in audit.sqlite3 either way"
+        ),
+        kind="switch",
     ),
 )
 
 BY_KEY = {s.key: s for s in SETTINGS}
 IN_FILE = tuple(s for s in SETTINGS if s.store == "file")
 IN_KEYRING = tuple(s for s in SETTINGS if s.store == "keyring")
+
+
+def described() -> list[dict]:
+    """The settings on the settings page, in its order, as the page draws them."""
+    return [s.described() for s in SETTINGS if s.section]

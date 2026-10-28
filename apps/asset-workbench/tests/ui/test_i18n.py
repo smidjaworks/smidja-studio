@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import re
 
+from asset_workbench.settings_registry import described
 from asset_workbench.web.errors import CODES
 from asset_workbench.web.routes.static import STATIC
 
@@ -24,7 +25,8 @@ _IMPORTS_T = re.compile(
 _T = re.compile(r"(?<![\w.$])(t|tx|w)\(\s*(\S)")
 _T_LITERAL = re.compile(r"(?<![\w.$])(?:t|tx|w)\(\s*" + _STRING)
 _TN = re.compile(r"(?<![\w.$])tn\([^\"]*?" + _STRING + r"\s*,\s*" + _STRING)
-# Words a module draws with tw() from a file rather than a w() in the code: the rail's places.
+# Words a module draws with tw() from a file rather than a w() in the code: the rail's places,
+# and the settings rows the server's registry describes (settings.described).
 NAV = STATIC / "lib" / "nav.json"
 
 
@@ -87,6 +89,10 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
         for key in ("label", "title", "heading"):
             if item.get(key):
                 asked.setdefault(item[key], names(item[key]))
+    for row in described():
+        for words in [row["label"], row.get("hint"), *(o["label"] for o in row.get("options", []))]:
+            if words:
+                asked.setdefault(words, names(words))
     return asked, problems
 
 

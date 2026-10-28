@@ -49,7 +49,7 @@ class SettingsService:
         for setting in IN_KEYRING:
             answer[setting.held_as] = {
                 value: bool(self.key_store.get(setting.entry(value)))
-                for value in BY_KEY[setting.scope].choices()
+                for value in BY_KEY[setting.scope].allowed()
             }
         return answer
 

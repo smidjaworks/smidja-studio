@@ -239,8 +239,16 @@ palette's `/search.json`).
   check, `store` file or keyring, and for a secret the file setting that scopes it). The file's
   defaults, `SettingsService.update`'s checks and `POST /settings`'s body are read from it, and
   `SettingsService` owns both stores (the keyring rollback moved there from the route). Keyring
-  entries keep their names (`llm:<provider>`). The settings page is still drawn by hand; drawing
-  it from the registry would be a design first. Preferences stay a free key/value store.
+  entries keep their names (`llm:<provider>`). Preferences stay a free key/value store.
+- 2026-10-28: the settings page draws the server's settings from the registry, its look unchanged
+  (every section and search compared pixel for pixel before and after). `GET /settings.json` sends
+  `described` (key, section, label, hint, kind, options, wide, in the registry's order); a row's
+  control comes from its kind (text, folder, choice → SelectBox, switch). The rows drawn their own
+  way stay by id in `panels/settings.js`: the host with its test, the provider cards, the key, the
+  target model (named from the list the prompts stage shares), and the page's own rows (programs,
+  theme, language, check now), each placed after the row it follows. The registry's words are
+  English the page translates; `tests/ui/test_i18n.py` asks the Czech for them. The log switch is
+  named by its row, as the behaviour section's switches are.
 - 2026-10-22: the activity log moved into `catalog.sqlite3` (revision 0009: `activity_events`,
   `activity_counts`; `catalog/repository/activity.py`). Recording an event was two whole-file JSON
   rewrites with an fsync each; it is one insert, and the log is no longer capped (`/events.json` answers

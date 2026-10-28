@@ -57,6 +57,13 @@ Settings:
       description: For each provider id, whether the keyring holds a key for it.
       additionalProperties:
         type: boolean
+    described:
+      type: array
+      description: >
+        The settings the settings page draws a row for, in its order, from the server's
+        registry of settings. The page translates the words and keeps its own one-of-a-kind rows.
+      items:
+        $ref: '#/SettingDescribed'
   required:
     - comfy_host
     - llm_provider
@@ -71,6 +78,50 @@ Settings:
     - update_check
     - providers
     - keys_set
+    - described
+
+SettingDescribed:
+  type: object
+  description: How the settings page draws one setting's row.
+  properties:
+    key:
+      type: string
+      description: The setting, as `Settings` names it (or `llm_api_key`, kept in the keyring).
+    section:
+      type: string
+      enum: [comfyui, llm, library, log, updates]
+      description: The settings page's section the row is in.
+    label:
+      type: string
+      description: The row's name, in English.
+    hint:
+      type: string
+      description: A line on what it is for, in English.
+    kind:
+      type: string
+      enum: [text, folder, choice, switch, secret]
+      description: The shared control the row draws.
+    options:
+      type: array
+      description: A choice's values and their English names, when the page takes them from here.
+      items:
+        type: object
+        properties:
+          value:
+            type: string
+          label:
+            type: string
+        required:
+          - value
+          - label
+    wide:
+      type: boolean
+      description: The control goes under the words, across the row.
+  required:
+    - key
+    - section
+    - label
+    - kind
 
 Provider:
   type: object

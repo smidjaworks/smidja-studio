@@ -11,7 +11,7 @@ import yaml
 from asset_workbench import settings
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.services.settings_service import SettingsService
-from asset_workbench.settings_registry import IN_FILE, IN_KEYRING, SETTINGS
+from asset_workbench.settings_registry import IN_FILE, IN_KEYRING, SETTINGS, described
 
 SCHEMA = (
     Path(__file__).resolve().parents[2].parents[1]
@@ -29,9 +29,26 @@ def test_the_api_schema_names_every_setting_the_registry_holds():
         pytest.skip("the API schema is not beside this checkout")
     schema = yaml.safe_load(SCHEMA.read_text(encoding="utf-8"))
 
-    answered = {s.key for s in IN_FILE} | {s.held_as for s in IN_KEYRING} | {"providers"}
-    assert set(schema["Settings"]["properties"]) == answered
+    answered = {s.key for s in IN_FILE} | {s.held_as for s in IN_KEYRING}
+    assert set(schema["Settings"]["properties"]) == answered | {"providers", "described"}
     assert set(schema["SettingsBody"]["properties"]) == {s.key for s in SETTINGS if s.editable}
+
+    # What the page draws a row from: the schema's sections and kinds are the registry's.
+    shown = schema["SettingDescribed"]["properties"]
+    rows = described()
+    assert {r["section"] for r in rows} == set(shown["section"]["enum"])
+    assert {r["kind"] for r in rows} <= set(shown["kind"]["enum"])
+    for row in rows:
+        assert set(row) <= set(shown), row
+        assert all(row.get(field) for field in schema["SettingDescribed"]["required"]), row
+
+
+def test_a_row_on_the_page_is_a_setting_the_page_can_change():
+    for setting in SETTINGS:
+        if setting.section:
+            assert setting.editable and setting.label and setting.kind, setting.key
+        if setting.kind == "choice":
+            assert setting.allowed(), setting.key
 
 
 def test_a_secret_is_kept_in_the_keyring_under_the_provider_the_save_lands_on(tmp_path):
