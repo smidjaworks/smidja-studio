@@ -62,7 +62,7 @@ BoardMade:
     (`ref` its id), prompts written into a generate tab (`tab`), a palette handed to a tab (`tab`).
     The board does not check that it is still there.
   properties:
-    kind: {type: string, enum: [character, prompts, palette]}
+    kind: {type: string, enum: [character, asset, background, prompts, palette]}
     label: {type: string, maxLength: 80}
     ref: {type: string, maxLength: 64}
     tab: {type: string, maxLength: 8}

@@ -22,6 +22,13 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   directions (1, 2, 4, 8), template, variant of, standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
   A reference is written at once too, so its trash button asks first (the picture itself stays).
+  *From the board* (canvas A1, `FromBoard`) lists the boards it came from (`character_boards`,
+  alembic 0017): the board's name, the things it was made of as chips (or *the whole board*), *open
+  on the board →* (the board place opens that board with them selected and framed, `showOnBoard`)
+  and × to unlink; *link a board…* links one of the open game's boards, whole. A character made
+  on the board is linked to it and to the group or things it was made of. A board removed, gone or
+  of another game shows as such; `/catalog.json` names the open game's (`here`, `name`, `removed`,
+  `things`).
   Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
   A saved character's head has a *details / sheets n/total / scenes n / ▶ reel* switch (not remembered):
   - **sheets** (`sheets.js`): a card per anim type it requires or has rows for, a line per

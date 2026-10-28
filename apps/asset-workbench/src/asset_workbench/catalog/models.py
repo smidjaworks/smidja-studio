@@ -16,6 +16,14 @@ class Link(BaseModel):
     project: str | None = None
 
 
+class BoardLink(BaseModel):
+    # A board of a game (its folder; null is the game open now) and the things on it a character
+    # was made of; none names the whole board.
+    project: str | None = None
+    board_id: str = Field(min_length=1, max_length=16)
+    item_ids: list[str] = Field(default=[], max_length=200)
+
+
 class AnimTypeBody(BaseModel):
     id: str | None = None
     name: str | None = None
@@ -44,6 +52,8 @@ class CharacterBody(BaseModel):
     portrait: Link | None = None
     # The pictures the character is drawn from, in order; null leaves them as they are.
     references: list[Link] | None = None
+    # The boards it came from, in order; null leaves them as they are.
+    boards: list[BoardLink] | None = None
     artist: str | None = None
     license: str | None = None
     notes: str | None = None
@@ -67,6 +77,8 @@ class CharacterFromImagesBody(PicturesBody):
     name: str
     role: str | None = None
     description: str | None = None
+    # The board it is made on, and the things it is made of there.
+    board: BoardLink | None = None
 
 
 class AssetFromImagesBody(PicturesBody):

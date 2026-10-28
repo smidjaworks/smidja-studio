@@ -21,13 +21,13 @@ import { Loading } from "../../ui/empty.js";
 let wanted = null;
 export const showItem = (drawer) => { wanted = drawer; };
 
-export function CatalogView({ catalog, onOpenSet, onUseProject }) {
+export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard }) {
   const [drawer, setDrawer] = useState(() => { const first = wanted; wanted = null; return first; });
   const { data, matrix, tab, setTab, act, reload } = catalog;
   if (data === null || matrix === null) return html`<${Loading}>reading the catalog…<//>`;
 
   const go = (name) => { setTab(name); setDrawer(null); };
-  const ctx = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject };
+  const ctx = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject, onOpenBoard };
   const close = () => setDrawer(null);
 
   return html`<div class="cat-view">

@@ -5,10 +5,10 @@
 // live, so editing it in Setup changes every character that uses it. Template and requirement
 // changes are written at once; the other fields are written by save.
 
-import { useState } from "../../vendor/hooks.module.js";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox, TextField } from "../../ui/components.js";
-import { IconChecklist, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
+import { IconBoard, IconChecklist, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { RotateDialog } from "../../shared/rotate_dialog.js";
@@ -122,6 +122,44 @@ function References({ character, act }) {
   </div>`;
 }
 
+// The boards a character came from (catalog canvas 2026-10-28, A1): each board's name, the things on
+// it the character was made of (a group, pictures, notes) as chips, *open on the board* (the board
+// with those things selected), and a × to unlink it. A character made on the board is linked to it
+// at once; *link a board…* links one of the game's boards by hand, whole.
+function FromBoard({ character, act, onOpenBoard }) {
+  const [boards, setBoards] = useState(null);
+  useEffect(() => { api.board.boards().then((list) => setBoards(list.boards)).catch(() => setBoards([])); }, []);
+  const links = character.boards || [];
+  const write = (next, message) =>
+    act(api.catalog.characters.save({ id: character.id, boards: next.map(({ project, board_id, item_ids }) => ({ project, board_id, item_ids })) }), message);
+  const linkable = (boards || []).filter((b) => !links.some((l) => l.here && l.board_id === b.id));
+  return html`<div class="cat-section cat-boards">
+    <div class="cat-row"><h3>from the board</h3>
+      <span class="hint">${links.length === 0 ? "not linked to a board" : "the board it was made on, and its things there"}</span></div>
+    ${links.map((link) => {
+      const there = link.here && link.name != null;
+      return html`<div key=${link.project + link.board_id} class=${"cat-board" + (there ? "" : " gone")}>
+        <${IconBoard} size="md" />
+        <b>${there ? link.name : link.here ? "a board no longer there" : "a board of another game"}</b>
+        ${link.removed && html`<span class="hint">removed</span>`}
+        <span class="cat-chips">
+          ${link.item_ids.length === 0 ? html`<span class="hint">the whole board</span>`
+            : link.things.map((thing) => html`<${Chip} key=${thing.id} className="cat-board-thing" title=${thing.kind}>${thing.label}<//>`)}
+          ${there && link.things.length < link.item_ids.length && html`<span class="hint">${plural(link.item_ids.length - link.things.length, "thing")} gone</span>`}
+        </span>
+        <span class="grow"></span>
+        ${there && !link.removed && onOpenBoard && html`<button type="button" class="btn text small"
+          onClick=${() => onOpenBoard(link.board_id, link.item_ids)}>open on the board →</button>`}
+        <button type="button" class="icon-btn" aria-label="unlink this board" title="unlink this board"
+          onClick=${() => write(links.filter((other) => other !== link), "unlinked the board")}><${IconX} size="sm" /></button>
+      </div>`;
+    })}
+    ${linkable.length > 0 && html`<${SelectBox} label="link a board" placeholder="link a board…" value=""
+      options=${linkable.map((b) => ({ value: b.id, label: b.name, detail: plural(b.things, "thing") }))}
+      onChange=${(e) => write([...links, { project: null, board_id: e.currentTarget.value, item_ids: [] }], "linked the board")} />`}
+  </div>`;
+}
+
 // Set by the gallery's "make character", so the catalog opens on the character just made.
 let wanted = null;
 export const showCharacter = (id) => { wanted = id; };
@@ -135,7 +173,7 @@ function views(data, character, row) {
     ["scenes", html`scenes <span class="n">${scenes}</span>`], ["reel", "▶ reel"]];
 }
 
-function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onVariant, view, onView }) {
+function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard, onSaved, onVariant, view, onView }) {
   const [draft, setDraft] = useState(start);
   const set = (change) => setDraft((d) => ({ ...d, ...change }));
   const fresh = !draft.id;
@@ -218,12 +256,13 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onV
             onChange=${(e) => set({ template_id: e.currentTarget.value })} />
           <span class="hint">${draft.variant_of ? "a variant starts with its original's template unless you pick one" : "you can change what it requires once it is added"}</span></div></div>`
       : html`<${Requirements} data=${data} character=${live} act=${act} />
-        <${References} character=${live} act=${act} />`}
+        <${References} character=${live} act=${act} />
+        <${FromBoard} character=${live} act=${act} onOpenBoard=${onOpenBoard} />`}
     </div>`;
   }
 }
 
-export function CharactersTab({ data, matrix, act, open, onOpenSet }) {
+export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard }) {
   const { byId } = useLibrary();
   const [chosen, setChosen] = useState(() => {
     const first = data.characters.some((c) => c.id === wanted) ? wanted : data.characters[0]?.id ?? "new";
@@ -256,7 +295,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet }) {
         </button>`)}</div>`}
     </div>
     <${CharacterForm} key=${chosen + variantOf + (selected ? selected.updated : "")} data=${data} matrix=${matrix} start=${start} act=${act}
-      open=${open} onOpenSet=${onOpenSet}
+      open=${open} onOpenSet=${onOpenSet} onOpenBoard=${onOpenBoard}
       view=${view} onView=${setView}
       onSaved=${(id) => { setVariantOf(""); setChosen(id || data.characters.find((c) => c.id !== chosen)?.id || "new"); }}
       onVariant=${(id) => { setVariantOf(id); setChosen("new"); }} />

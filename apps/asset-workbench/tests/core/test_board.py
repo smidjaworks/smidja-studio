@@ -295,6 +295,7 @@ def test_what_a_thing_was_made_into_is_kept_on_it():
                     "made": [
                         {"kind": "character", "label": "character Ember", "ref": "c1"},
                         {"kind": "prompts", "label": "6 prompts", "tab": "2", "extra": 1},
+                        {"kind": "asset", "label": "asset Lantern", "ref": "a1"},
                         {"kind": "spell", "label": "?"},
                         "nope",
                     ],
@@ -312,6 +313,7 @@ def test_what_a_thing_was_made_into_is_kept_on_it():
     assert group["made"] == [
         {"kind": "character", "label": "character Ember", "ref": "c1"},
         {"kind": "prompts", "label": "6 prompts", "tab": "2"},
+        {"kind": "asset", "label": "asset Lantern", "ref": "a1"},
     ]
     assert len(note["made"]) == 12
     assert "made" not in clean({"items": [{"id": "s", "kind": "swatch", "made": []}]})["items"][0]
@@ -369,3 +371,61 @@ def test_a_character_made_from_board_pictures_keeps_them_in_the_library(workbenc
         )[0]
         == 404
     )
+
+
+def test_a_character_made_on_the_board_remembers_the_board_and_its_things(workbench):
+    _, picture = _upload(workbench.base)
+    group = {"id": "g", "kind": "group", "name": "Ember", "x": 0, "y": 0, "w": 300, "h": 200}
+    note = {
+        "id": "n",
+        "kind": "note",
+        "text": "shy\ncarries a lantern",
+        "group": "g",
+        "x": 10,
+        "y": 10,
+    }
+    shown = {
+        "id": "p",
+        "kind": "picture",
+        "source": picture["source"],
+        "group": "g",
+        "x": 20,
+        "y": 20,
+        "w": 12,
+        "h": 8,
+    }
+    put_json(workbench.base, "/board/board.json", {"items": [group, note, shown], "edges": []})
+
+    status, made = post_json(
+        workbench.base,
+        "/catalog/characters/from-images",
+        {
+            "name": "Ember",
+            "board_pictures": [picture["source"]["ref"]],
+            "board": {"board_id": "1", "item_ids": ["g", "n", "gone"]},
+        },
+    )
+
+    assert status == 200, made
+    (character,) = get_json(workbench.base, "/catalog.json")["characters"]
+    (link,) = character["boards"]
+    assert (link["board_id"], link["name"], link["here"], link["removed"]) == (
+        "1",
+        "ideas",
+        True,
+        False,
+    )
+    assert [(t["id"], t["label"]) for t in link["things"]] == [("g", "Ember"), ("n", "shy")]
+
+    # A save names the boards again; the open game is the one when none is said, and a board the
+    # game no longer has reads as gone.
+    post_json(
+        workbench.base,
+        "/catalog/characters/save",
+        {"id": made["id"], "boards": [{"board_id": "9"}, {"board_id": "1"}, {"board_id": "9"}]},
+    )
+    (character,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert [(b["board_id"], b["name"], b["item_ids"]) for b in character["boards"]] == [
+        ("9", None, []),
+        ("1", "ideas", []),
+    ]

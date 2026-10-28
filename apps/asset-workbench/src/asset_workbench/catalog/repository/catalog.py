@@ -27,6 +27,7 @@ from ..db import (
     AssetType,
     Background,
     Character,
+    CharacterBoard,
     CharacterRef,
     CharacterReq,
     LayerPreset,
@@ -51,6 +52,7 @@ TABLES: tuple[type[SQLModel], ...] = (
     TemplateAnim,
     Character,
     CharacterRef,
+    CharacterBoard,
     CharacterReq,
     Area,
     LayerPreset,
@@ -265,6 +267,15 @@ class CatalogRepository:
         references: dict[str, list[dict]] = defaultdict(list)
         for ref in s.exec(select(CharacterRef).order_by(col(CharacterRef.position))).all():
             references[ref.character_id].append(link_of(ref.kind, ref.ref, ref.project))
+        boards: dict[str, list[dict]] = defaultdict(list)
+        for board in s.exec(select(CharacterBoard).order_by(col(CharacterBoard.position))).all():
+            boards[board.character_id].append(
+                {
+                    "project": board.project,
+                    "board_id": board.board_id,
+                    "item_ids": json.loads(board.item_ids),
+                }
+            )
         template_ids: dict[str, list[str]] = defaultdict(list)
         for link in s.exec(select(TemplateAnim)).all():
             template_ids[link.template_id].append(link.anim_type_id)
@@ -295,6 +306,7 @@ class CatalogRepository:
                     tags=tags[("character", c.id)],
                     extras=dict(extras[c.id]),
                     references=references[c.id],
+                    boards=boards[c.id],
                     effective_height=heights.get(c.id),
                 )
                 for c in characters
@@ -465,7 +477,30 @@ class CatalogRepository:
         self._tags("character", item.id, data.get("tags"))
         if data.get("references") is not None:
             self._set_references(item.id, data["references"])
+        if data.get("boards") is not None:
+            self._set_boards(item.id, data["boards"])
         return {"id": item.id}
+
+    def _set_boards(self, character_id: str, links: list) -> None:
+        """Replace the boards a character came from, kept in the order sent; the same board
+        twice keeps the first."""
+        self._s.exec(delete(CharacterBoard).where(col(CharacterBoard.character_id) == character_id))
+        seen = set()
+        for link in links:
+            key = (link["project"], link["board_id"])
+            if key in seen:
+                continue
+            seen.add(key)
+            self._s.add(
+                CharacterBoard(
+                    character_id=character_id,
+                    position=len(seen) - 1,
+                    project=link["project"],
+                    board_id=link["board_id"],
+                    item_ids=json.dumps(list(dict.fromkeys(link.get("item_ids") or []))),
+                )
+            )
+        self._s.flush()
 
     def _set_references(self, character_id: str, links: list) -> None:
         """Replace the pictures a character is drawn from, kept in the order sent."""

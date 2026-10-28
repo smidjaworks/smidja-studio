@@ -598,6 +598,15 @@ def test_a_group_is_made_into_a_character_and_its_palette_handed_to_generate(wor
     page.locator(".bd-group .bd-made .chip").first.click()
     expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
 
+    # The character remembers the board it came from, and opens it on its group.
+    row = page.locator(".cat-board")
+    expect(row).to_contain_text("ideas")
+    expect(row.locator(".cat-board-thing")).to_have_text(["Ember"])
+    page.locator(".bd-group-title", has_text="Ember").wait_for(state="detached")
+    row.get_by_role("button", name="open on the board →").click()
+    expect(page.locator(".bd-group.on")).to_have_count(1)
+    expect(page.locator(".bd-group.on")).to_contain_text("Ember")
+
 
 def test_an_empty_board_starts_from_a_sentence(workbench, page):
     reply = json.dumps(
