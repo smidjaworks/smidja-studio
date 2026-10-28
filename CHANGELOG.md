@@ -99,6 +99,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The installed app missed the build step's page**: the setup's package left out
+  `ui/static/stages/build/` (hatchling skips what `.gitignore` names, and `build/` matched it), so
+  the page asked for `stages/build/build.js` and got 404. pyproject ships it as an artifact; a test
+  fails when a tracked source file is gitignored and not shipped.
 - **A press on the board closes its sheet**: a board page's or a swatch's sheet (`Drawer
   side="bottom"`) closes, sliding away, when the board around it is pressed, as Escape does; the
   press still reaches the board, and a press on the sheet's own menus and pickers does not close
