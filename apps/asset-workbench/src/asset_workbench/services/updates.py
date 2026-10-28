@@ -33,7 +33,8 @@ from pathlib import Path
 from sprite_workbench.web.errors import Conflict, Invalid
 from workbench_core.jsonstore import JsonFile
 
-from .settings_service import UPDATE_CHECKS, SettingsService
+from ..settings_registry import UPDATE_CHECKS
+from .settings_service import SettingsService
 
 FEED = "https://api.github.com/repos/ppincak/smidja-studio/releases/latest"
 FEED_ENV = "ASSET_WORKBENCH_RELEASES"

@@ -13,33 +13,11 @@ from pathlib import Path
 
 from workbench_core.jsonstore import JsonFile
 
-from .providers import DEFAULT_PROVIDER
+from .settings_registry import BY_KEY, IN_FILE
 
-# Only what a feature needs: where ComfyUI is, which LLM provider and endpoint
-# to reach and which model it serves, which model's formatting rules to prompt
-# for, the folder of workflow templates, the library folder that collects kept
-# images, and whether a launched workbench opens a browser
-# tab. The LLM key is not here -- it lives in the OS keyring (see keystore.py).
-DEFAULTS = {
-    "comfy_host": "http://127.0.0.1:8188",
-    "llm_provider": DEFAULT_PROVIDER,
-    "llm_base_url": "http://127.0.0.1:11434/v1",
-    "llm_model": "",
-    # Seconds one request to the writer's model may take before it is called unreachable.
-    # Left to the SDK it is ten minutes, which a wrong URL spends entirely with a spinner on.
-    # Not in the settings form; edit settings.json to change it.
-    "llm_timeout": 120,
-    "target_model": "qwen",
-    "workflow_dir": None,
-    "library_path": None,
-    # The pipeline that reads a picture (a "text" preset ref); unset, the first one found.
-    "describe_workflow": None,
-    "open_browser": True,
-    # The log dock's button in the title bar (settings › log); the trail is kept either way.
-    "show_log": False,
-    # How often the latest release is asked for (settings › updates): day, start or never.
-    "update_check": "day",
-}
+# The settings kept in settings.json and what each starts as (settings_registry.py
+# describes them; the LLM key is not here -- it lives in the OS keyring).
+DEFAULTS = {s.key: s.default for s in IN_FILE}
 
 
 def home() -> Path:
@@ -100,5 +78,5 @@ def migrate_legacy_key(path: Path, key_store) -> None:
     if not isinstance(legacy, str) or not legacy:
         return
     settings = load(path)  # known keys only -- the legacy key is already gone here
-    key_store.set(settings["llm_provider"], legacy)
+    key_store.set(BY_KEY["llm_api_key"].entry(settings["llm_provider"]), legacy)
     save(settings, path)

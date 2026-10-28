@@ -229,12 +229,18 @@ palette's `/search.json`).
 - `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
-  `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates}.py`
+  `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates}.py`
 - `desktop.py` (the installed app's tray entry), `installer/` (the bundled Python, launcher and
   setup exe; see its README)
 - Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons).
 
 ## Decisions and open
+- 2026-10-28: settings are described once, in `settings_registry.py` (a `Setting` each: default,
+  check, `store` file or keyring, and for a secret the file setting that scopes it). The file's
+  defaults, `SettingsService.update`'s checks and `POST /settings`'s body are read from it, and
+  `SettingsService` owns both stores (the keyring rollback moved there from the route). Keyring
+  entries keep their names (`llm:<provider>`). The settings page is still drawn by hand; drawing
+  it from the registry would be a design first. Preferences stay a free key/value store.
 - 2026-10-22: the activity log moved into `catalog.sqlite3` (revision 0009: `activity_events`,
   `activity_counts`; `catalog/repository/activity.py`). Recording an event was two whole-file JSON
   rewrites with an fsync each; it is one insert, and the log is no longer capped (`/events.json` answers

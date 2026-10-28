@@ -1,5 +1,6 @@
 """The workbench's settings: read them, change them.
 
+Which settings there are, and where each is kept, is ``settings_registry.py``.
 The LLM key never lands here on disk -- a key sent to ``POST /settings`` is
 stored in the OS keyring under the selected provider, not in ``settings.json``,
 and is never returned. The page is told only which providers hold a key
@@ -9,36 +10,25 @@ and is never returned. The page is told only which providers hold a key
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, create_model
 
 from sprite_workbench.web.errors import Invalid
 
 from ... import providers
-from ...keystore import KeyStore
 from ...services.llm_service import LlmService
 from ...services.settings_service import SettingsService
-from ..deps import get_keystore, get_llm, get_settings
+from ...settings_registry import SETTINGS
+from ..deps import get_llm, get_settings
 
 router = APIRouter()
 
-
-class SettingsBody(BaseModel):
-    """The settings the page can change. A field left out is left alone."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    comfy_host: str | None = None
-    llm_provider: str | None = None
-    llm_base_url: str | None = None
-    llm_model: str | None = None
-    llm_api_key: str | None = None
-    target_model: str | None = None
-    workflow_dir: str | None = None
-    library_path: str | None = None
-    describe_workflow: str | None = None
-    open_browser: bool | None = None
-    show_log: bool | None = None
-    update_check: str | None = None
+# The settings the page can change, one optional field each; a field left out is left alone.
+# Built from the registry so it cannot drift from it; checking each value is the service's.
+SettingsBody = create_model(
+    "SettingsBody",
+    __config__=ConfigDict(extra="forbid"),
+    **{s.key: (object | None, None) for s in SETTINGS if s.editable},
+)
 
 
 class TestBody(BaseModel):
@@ -63,50 +53,23 @@ class ClearKeyBody(BaseModel):
     provider: str
 
 
-def _payload(settings: dict, keystore: KeyStore) -> dict:
-    """The settings as the page sees them: no key, plus providers and who has one."""
-    shown = dict(settings)
-    shown["providers"] = providers.public_list()
-    shown["keys_set"] = {pid: bool(keystore.get(pid)) for pid in providers.PROVIDERS}
-    return shown
+def _payload(settings: SettingsService, shown: dict | None = None) -> dict:
+    """The settings as the page sees them: no secret, plus providers and which keys are held."""
+    return {**(shown or settings.get()), "providers": providers.public_list(), **settings.held()}
 
 
 @router.get("/settings.json")
-def read(
-    settings: SettingsService = Depends(get_settings),
-    keystore: KeyStore = Depends(get_keystore),
-) -> dict:
-    return _payload(settings.get(), keystore)
+def read(settings: SettingsService = Depends(get_settings)) -> dict:
+    return _payload(settings)
 
 
 @router.post("/settings")
-def change(
-    body: SettingsBody,
-    settings: SettingsService = Depends(get_settings),
-    keystore: KeyStore = Depends(get_keystore),
-) -> dict:
-    patch = body.model_dump(exclude_unset=True)
-    # The key is a secret, not a setting: pull it out before anything is written
-    # to disk, and store it against whichever provider the save lands on.
-    key = patch.pop("llm_api_key", None)
-    previous = settings.get()
-    updated = settings.update(patch)
-    if key:  # a blank/omitted key leaves the stored one alone
-        try:
-            keystore.set(updated["llm_provider"], key)
-        except Exception:
-            # Don't leave the other settings half-applied behind an error.
-            settings.restore(previous)
-            raise
-    return _payload(updated, keystore)
+def change(body: SettingsBody, settings: SettingsService = Depends(get_settings)) -> dict:
+    return _payload(settings, settings.update(body.model_dump(exclude_unset=True)))
 
 
 @router.post("/settings/clear-key")
-def clear_key(
-    body: ClearKeyBody,
-    settings: SettingsService = Depends(get_settings),
-    keystore: KeyStore = Depends(get_keystore),
-) -> dict:
+def clear_key(body: ClearKeyBody, settings: SettingsService = Depends(get_settings)) -> dict:
     """Forget one provider's stored key; a blank field can only keep or replace."""
     if not providers.is_known(body.provider):
         raise Invalid(
@@ -114,8 +77,8 @@ def clear_key(
             "provider must be one of {allowed}",
             allowed=", ".join(providers.PROVIDERS),
         )
-    keystore.delete(body.provider)
-    return _payload(settings.get(), keystore)
+    settings.forget("llm_api_key", body.provider)
+    return _payload(settings)
 
 
 @router.post("/settings/test")

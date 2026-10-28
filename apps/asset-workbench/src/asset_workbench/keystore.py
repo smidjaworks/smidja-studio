@@ -1,9 +1,10 @@
-"""Where the LLM keys live: the OS keyring, one entry per provider.
+"""Where the settings' secrets live: the OS keyring, one entry each.
 
-A key never touches ``settings.json`` -- it goes to the platform credential
+A secret never touches ``settings.json`` -- it goes to the platform credential
 store (Windows Credential Manager, macOS Keychain, the Secret Service on Linux)
-under this service, keyed by provider. The page can still set it; it just can't
-read it back, and a copied settings file carries no secret.
+under this service, by the entry name its setting gives (``llm:<provider>`` for
+the LLM key, see ``settings_registry.py``). The page can still set it; it just
+can't read it back, and a copied settings file carries no secret.
 
 :class:`KeyringStore` is the real thing; :class:`InMemoryKeyStore` is the fake
 the tests inject, so the suite stays off the OS store entirely. ``keyring`` is
@@ -18,50 +19,46 @@ from typing import Protocol
 SERVICE = "asset-workbench"
 
 
-def _username(provider: str) -> str:
-    return f"llm:{provider}"
-
-
 class KeyStore(Protocol):
-    """Get, set, and forget a provider's key."""
+    """Get, set, and forget one entry's secret."""
 
-    def get(self, provider: str) -> str | None: ...
-    def set(self, provider: str, key: str) -> None: ...
-    def delete(self, provider: str) -> None: ...
+    def get(self, entry: str) -> str | None: ...
+    def set(self, entry: str, secret: str) -> None: ...
+    def delete(self, entry: str) -> None: ...
 
 
 class KeyringStore:
     """The real store, backed by the operating system's credential vault.
 
     Where no backend is usable (a headless box, a stripped container) a read
-    answers "no key" so the settings page still loads, and a write raises a
+    answers "no secret" so the settings page still loads, and a write raises a
     ``ValueError`` the server turns into a readable 400 instead of a bare 500.
     """
 
-    def get(self, provider: str) -> str | None:
+    def get(self, entry: str) -> str | None:
         import keyring
         from keyring.errors import KeyringError
 
         try:
-            return keyring.get_password(SERVICE, _username(provider))
+            return keyring.get_password(SERVICE, entry)
         except KeyringError:
             return None
 
-    def set(self, provider: str, key: str) -> None:
+    def set(self, entry: str, secret: str) -> None:
         import keyring
         from keyring.errors import KeyringError
 
         try:
-            keyring.set_password(SERVICE, _username(provider), key)
+            keyring.set_password(SERVICE, entry, secret)
         except KeyringError as exc:
             raise ValueError(f"could not store the key in the OS keyring: {exc}") from exc
 
-    def delete(self, provider: str) -> None:
+    def delete(self, entry: str) -> None:
         import keyring
         from keyring.errors import KeyringError, PasswordDeleteError
 
         try:
-            keyring.delete_password(SERVICE, _username(provider))
+            keyring.delete_password(SERVICE, entry)
         except PasswordDeleteError:
             pass  # already absent is success enough
         except KeyringError as exc:
@@ -72,13 +69,13 @@ class InMemoryKeyStore:
     """A keyring stand-in for the tests: nothing leaves the process."""
 
     def __init__(self) -> None:
-        self._keys: dict[str, str] = {}
+        self._secrets: dict[str, str] = {}
 
-    def get(self, provider: str) -> str | None:
-        return self._keys.get(provider)
+    def get(self, entry: str) -> str | None:
+        return self._secrets.get(entry)
 
-    def set(self, provider: str, key: str) -> None:
-        self._keys[provider] = key
+    def set(self, entry: str, secret: str) -> None:
+        self._secrets[entry] = secret
 
-    def delete(self, provider: str) -> None:
-        self._keys.pop(provider, None)
+    def delete(self, entry: str) -> None:
+        self._secrets.pop(entry, None)

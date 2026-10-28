@@ -857,10 +857,19 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 | `describe_workflow` | the text pipeline describe and refine start on (a preset ref; unset = first)                                   |
 | `open_browser`      | whether a launched workbench opens a tab                                                                       |
 | `show_log`          | whether the title bar shows the log dock's button (settings › log); the trail is kept either way               |
+| `update_check`      | how often the latest release is asked for: `day`, `start` or `never`                                           |
 
-The LLM key is **not** a setting: it lives in the operating system's credential
-store (Windows Credential Manager, macOS Keychain, the Secret Service on Linux)
-under the `asset-workbench` service, one entry per provider, so `settings.json`
+Every setting is described once, in `src/asset_workbench/settings_registry.py`:
+its default, the check a change goes through, and where it is kept, `settings.json`
+or the OS keyring. Loading the file, validating `POST /settings` and the body that
+route accepts are all read from it. A new setting is one entry there plus its
+words in `schemas/workbench-api/.../settings.yaml` (a test fails until they agree)
+and, if the page shows it, its control in `panels/settings.js`.
+
+The LLM key is the one setting kept in the keyring: it lives in the operating
+system's credential store (Windows Credential Manager, macOS Keychain, the Secret
+Service on Linux) under the `asset-workbench` service, one entry per provider
+(`llm:<provider>`), so `settings.json`
 carries no secret and a screen-share or a copied response cannot leak one. The
 API never returns a key; the page is told only which providers have one set. Set
 or clear it from the page. An older install with a plaintext `llm_api_key` still in
