@@ -85,6 +85,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The board's swatch sheet, pick bar and reads chips look right**: a swatch's colours open in a
+  sheet as wide as a row needs (560px at most), centred at the board's foot and as tall as its
+  colours, a row under the other, where it spanned the window in 380px columns. The pick bar's
+  button says *done* alone (its keys, Enter and Escape, are in its tooltip), not *done enter esc*.
+  A chip with × (the sentence dialog's reads, the gallery's filters) lines its icon, name and a
+  bare × up on one line, where the × was a white browser button.
 - **A board page's sheet slides up smoothly**: its text took the focus as it opened and the
   board scrolled 312px to reach it, so the sheet jumped into place and the board under it
   moved; it now takes the focus without scrolling. A drawer with a scrim (a page, a swatch's
