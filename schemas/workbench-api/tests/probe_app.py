@@ -18,6 +18,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -127,6 +128,16 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/settings", body={"no_such_setting": 1})  # 400
     s.call("POST", "/settings/clear-key", body={"provider": "openai"})
     s.call("POST", "/settings/test", body={})
+    # The release feed is out of reach: the check says offline, and a checkout has no setup.
+    os.environ["ASSET_WORKBENCH_RELEASES"] = NOWHERE + "/latest"
+    s.call("GET", "/updates")
+    s.call("POST", "/updates/check")
+    s.call("POST", "/updates/skip", body={"version": "9.0.0"})
+    s.call("POST", "/updates/unskip")
+    s.call("POST", "/updates/seen-updated")
+    s.call("POST", "/updates/download")  # 409: nothing newer known
+    s.call("POST", "/updates/cancel")
+    s.call("POST", "/updates/install")  # 409: nothing downloaded
     s.call("GET", "/editors.json")
     s.call("POST", "/editors/{editor_id}/scan", "/editors/aseprite/scan")
     s.call("POST", "/editors/{editor_id}/shown", "/editors/aseprite/shown", body={"shown": False})

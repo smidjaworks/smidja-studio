@@ -1,0 +1,20 @@
+post:
+  tags:
+  - Updates
+  summary: Install the downloaded version
+  description: >-
+    Copies the home's databases to `backups/<this>-before-<new>/`, starts the downloaded setup on
+    its own (quiet, told to start the app again) and stops this server a moment after answering.
+    Refused while a render, a queued render or a refine loop runs in an open game.
+  operationId: installUpdate
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/updates.yaml#/UpdateInstalling
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/UpdateConflict

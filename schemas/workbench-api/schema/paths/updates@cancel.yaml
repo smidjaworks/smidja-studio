@@ -1,0 +1,12 @@
+post:
+  tags:
+  - Updates
+  summary: Stop the download, or forget a finished one
+  operationId: cancelUpdateDownload
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/updates.yaml#/UpdateStatus

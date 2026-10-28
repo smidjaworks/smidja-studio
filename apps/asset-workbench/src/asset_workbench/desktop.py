@@ -20,6 +20,7 @@ from PIL import Image
 
 from . import settings
 from .server import studio_server
+from .services import updates
 from .studio import Studio
 
 LOCK_FILENAME = "desktop.lock"
@@ -156,7 +157,8 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         desktop.stop()
         release(lock, desktop.port)
-    return 0
+    # Settings › updates asked to install: the launcher starts the setup once this has exited.
+    return updates.EXIT_UPDATE if updates.pending(home) else 0
 
 
 def tray(desktop: Desktop, home: Path) -> None:

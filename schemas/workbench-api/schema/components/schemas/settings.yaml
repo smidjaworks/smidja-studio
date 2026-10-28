@@ -44,6 +44,10 @@ Settings:
     show_log:
       type: boolean
       description: Whether the title bar shows the log dock's button. The audit trail is kept either way.
+    update_check:
+      type: string
+      enum: [day, start, never]
+      description: How often the latest release is asked for by itself (settings › updates).
     providers:
       type: array
       items:
@@ -64,6 +68,7 @@ Settings:
     - describe_workflow
     - open_browser
     - show_log
+    - update_check
     - providers
     - keys_set
 
@@ -120,6 +125,9 @@ SettingsBody:
       type: [boolean, 'null']
     show_log:
       type: [boolean, 'null']
+    update_check:
+      type: [string, 'null']
+      enum: [day, start, never, null]
 
 TestBody:
   type: object

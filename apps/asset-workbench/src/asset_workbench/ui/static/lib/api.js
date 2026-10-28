@@ -469,6 +469,27 @@ export const comfy = {
   health: (force = false) => getJson(`/comfy/health${force ? "?force=true" : ""}`),
 };
 
+// Which version this is and whether a newer one is out (state/updates.js); `auto` asks the
+// release feed first when the check setting says it is time.
+export const updates = {
+  /** @returns {Promise<Answer<"getUpdates">>} */
+  read: (auto = false) => getJson(`/updates${auto ? "?auto=true" : ""}`),
+  /** @returns {Promise<Answer<"checkForUpdates">>} */
+  check: () => postJson("/updates/check", {}),
+  /** @returns {Promise<Answer<"skipUpdate">>} */
+  skip: (version) => postJson("/updates/skip", { version }),
+  /** @returns {Promise<Answer<"unskipUpdate">>} */
+  unskip: () => postJson("/updates/unskip", {}),
+  /** @returns {Promise<Answer<"forgetUpdated">>} */
+  seenUpdated: () => postJson("/updates/seen-updated", {}),
+  /** @returns {Promise<Answer<"downloadUpdate">>} */
+  download: () => postJson("/updates/download", {}),
+  /** @returns {Promise<Answer<"cancelUpdateDownload">>} */
+  cancel: () => postJson("/updates/cancel", {}),
+  /** @returns {Promise<Answer<"installUpdate">>} */
+  install: () => postJson("/updates/install", {}),
+};
+
 export const settings = {
   /** @returns {Promise<Answer<"getSettings">>} */
   read: () => getJson("/settings.json"),

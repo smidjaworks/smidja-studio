@@ -49,6 +49,7 @@ AREAS = {
         "web/routes/sources",
         "web/routes/state",
         "web/routes/static",
+        "web/routes/updates",
     ],
     "catalog": [
         # The catalog's own exports: its finished sheets to a game, a level to Godot.
@@ -157,6 +158,8 @@ BASE = [
     "services/registry",
     "services/settings_service",
     "services/thumbs_cache",
+    # The update check: the desktop program asks it whether a setup waits for the launcher.
+    "services/updates",
     "web/__init__",
     "web/routes/__init__",
     "web/app",

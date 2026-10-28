@@ -512,6 +512,9 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("ASSET_WORKBENCH_HOME", str(home))
+    # The page asks for the latest release as it loads; no test reaches GitHub. A test that wants a
+    # release serves its own (tests/core/test_updates.py, Feed).
+    monkeypatch.setenv("ASSET_WORKBENCH_RELEASES", "http://127.0.0.1:9/latest")
 
     workflows_dir = tmp_path / "workflows"
     workflows_dir.mkdir()

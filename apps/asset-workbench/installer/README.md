@@ -92,13 +92,26 @@ line) is the cheapest certificate with immediate SmartScreen reputation; an OV c
 
 By hand, there is no CI: run `./build.ps1` (with `AW_SIGN_COMMAND` set to sign it), tag the
 commit `asset-workbench-v<version>` with the version in `pyproject.toml`, and attach
-`build\SmidjaStudio-Setup-<version>.exe` to that tag's release, e.g.
-`gh release create asset-workbench-v<version> build\SmidjaStudio-Setup-<version>.exe`.
+`build\SmidjaStudio-Setup-<version>.exe` and its `.sha256` to that tag's release, e.g.
+`gh release create asset-workbench-v<version> build\SmidjaStudio-Setup-<version>.exe build\SmidjaStudio-Setup-<version>.exe.sha256`.
+The app's update check reads the latest release (`ASSET_WORKBENCH_RELEASES` points it at another
+feed): the tag's version after its last `v`, the notes, and the setup, which it refuses to start
+without a `.sha256` that matches.
+
+## Updating
+
+Settings › updates downloads the setup into `<home>\updates\`, checks it, backs up the home's
+databases, writes the setup's name into `updates\pending.txt` and stops the server; `desktop.main`
+exits with 75. The launcher, seeing 75, starts that setup (only a plain `SmidjaStudio-Setup-*.exe`
+name in `updates\`) with `/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /relaunch=yes
+/LOG=...` and leaves; the setup's `[Run]` entry checked by `Relaunching` starts the app again. The
+setup is started by the launcher, not the server, because the server runs inside the launcher's
+kill-on-close job and a setup started from there would die with it. A server started without the
+launcher (`SMIDJA_LAUNCHER` unset) refuses to install.
 
 ## Not covered
 
 - macOS and Linux. The same shape (a standalone Python, the packages installed into it, a
   launcher) would carry over, with python-build-standalone in place of the embeddable zip.
-- An update check. Upgrading means installing a newer setup over the old one.
 - Opening a folder on a running copy: `Smidja Studio.exe <folder>` opens the folder only when it
   starts the server; with one running it only opens the browser.

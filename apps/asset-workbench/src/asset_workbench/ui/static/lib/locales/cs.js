@@ -9,9 +9,10 @@ import errors from "./cs/errors.js";
 import generate from "./cs/generate.js";
 import rotate from "./cs/rotate.js";
 import shell from "./cs/shell.js";
+import updates from "./cs/updates.js";
 
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...rotate, ...generate },
+  ui: { ...shell, ...board, ...rotate, ...generate, ...updates },
 };

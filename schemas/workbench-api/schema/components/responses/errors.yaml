@@ -59,6 +59,15 @@ StageConflict:
       schema:
         $ref: '../schemas/common.yaml#/Error'
 
+UpdateConflict:
+  description: >
+    Not now: this copy was not installed with the setup (`update.not_installed`), there is no
+    newer version or no setup in its release, nothing is downloaded yet, or something is running.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
 Upstream:
   description: >
     ComfyUI or the prompt writer's LLM failed: unreachable, refused the key, or

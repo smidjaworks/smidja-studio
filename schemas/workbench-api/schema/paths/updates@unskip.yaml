@@ -1,0 +1,12 @@
+post:
+  tags:
+  - Updates
+  summary: Offer the skipped version again
+  operationId: unskipUpdate
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/updates.yaml#/UpdateStatus

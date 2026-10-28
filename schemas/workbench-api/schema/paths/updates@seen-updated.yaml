@@ -1,0 +1,14 @@
+post:
+  tags:
+  - Updates
+  summary: The "updated to" note was read
+  description: >-
+    Neither it nor an install that did not finish is said again.
+  operationId: forgetUpdated
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/updates.yaml#/UpdateStatus
