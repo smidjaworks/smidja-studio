@@ -45,7 +45,8 @@ says how every view is laid out.
 
 ## A place
 
-A place (library, prompts, frame sets, catalog, game) is one column:
+A place (library, prompts, frame sets, catalog, levels, game) is one column (the
+board is a canvas, below):
 
 1. `PageHead`: title, count and what the page is on line one; its search
    (`QueryInput`), filters (`ChipGroup`, `Segmented`) and tools on line two,
@@ -130,6 +131,14 @@ count of hits), the open section on the right.
   asks through `ConfirmDialog`. **Keys** lists every scope's actions
   (`defineKeys`), each key a `KeyCapture`; a fixed key is shown locked; a clash is
   said on the row, not prevented.
+- The server's rows are drawn from one list, `settings_registry.py` (each setting's
+  name, hint, kind and where it is kept, a file or the keyring, sent as
+  `settings.described`); the page puts the rows only it keeps (programs, theme,
+  language, check now) after the row each follows, in the same `SettingRow`, so the
+  two look alike and the search reads both.
+- **Updates** says the version, what the feed said, and, when a newer one is out,
+  an info-washed panel with its notes and *get it*; until it is looked at, the
+  title bar's gear carries the brand `.bar-dot`, and the toast says so once.
 - Only what differs from a default is stored.
 
 ## A grid with a selection
@@ -209,6 +218,10 @@ the space, chrome floats over it.
 - Selection is marching ants or an `--accent-info` box; a selection bar per kind
   floats near it.
 - Right-click is the add and act menu; keys are in `KeyHints`.
+- Drawing (the board's *draw*) turns the floating dock into the pen's bar in place:
+  pen or eraser, size, colour, done; nothing else on the page moves. The plane's
+  cursor says the tool (crosshair, `cell` for the eraser). What is drawn becomes a
+  thing like any other, selected, moved and removed as one.
 - Text written on a canvas (a board page) sits in a darker well under a row of
   marks (`role=toolbar`, icon buttons in groups split by a hairline, a
   `MenuButton` and a `ColorBox` among them). The marks are put in at the caret or

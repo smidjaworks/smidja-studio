@@ -8,6 +8,44 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-29 · Drawing on the board is a thing, and the dock becomes the pen's bar
+Draw does not open a panel or a second toolbar: the dock at the canvas' foot turns into the pen's
+bar where it stands (pen, marker, highlighter, eraser; size; a `ColorBox`; done), so nothing on the
+page moves. Strokes drawn in one go are one drawing, a board kind of its own (`ink`) kept in its own
+box, so it moves, groups, relates and scales like any other thing. The plane's cursor says the tool.
+The bar is centred by its margins, not a transform, so its `ColorBox` list is placed from the page.
+
+## 2026-10-29 · A character's animations stand on one floor
+The reel puts every animation of a direction side by side on one floor strip at one zoom, each
+standing by its lowest opaque pixel, its height and fps under it, a dashed warn line at the set
+standing height, so a figure off by a tenth is seen, not read. A missing side shows its opposite
+mirrored at half opacity; a type not made is an empty slot. The sides page stands one animation
+from every direction where the game's camera sees it: one floor for a side view, a square from
+above for top-down, a diamond for isometric. The line-up gives the floor the room and stands the
+ruler's heights in a gutter clear of the sprites; its table keeps a reading width of 440px.
+
+## 2026-10-29 · Drawers slide alike
+The activity rail, the log dock and the sheets each had their own layer, scrim and leaving timer.
+They are one `Drawer` now (`open`, `scrimCloses`, `escape`, `autoFocus`, and `useExit` for what is
+not a drawer), so every one slides away however it is closed, keeps Escape while it leaves and
+fades under reduced motion. The board page's sheet is centred at min(820px), like the swatch's.
+
+## 2026-10-28 · A press on the board closes its sheet
+A bottom sheet is for the one thing it opened on; a press on its page outside it closes it, sliding
+away as from Escape, and still reaches the page. Its own menus and pickers are drawn inside it so
+pressing them does not close it. A side drawer stays and follows the tile picked. The rules for
+Escape, × and a press outside are in [`foundations/interaction.md`](foundations/interaction.md#closing-what-is-open).
+
+## 2026-10-28 · A newer version is told once, then waits on the gear
+A new version is said once by a toast (`updates.told`); after that the gear keeps a brand dot
+(`.bar-dot`) until settings › updates is opened (`updates.seen`). Nothing nags past that.
+
+## 2026-10-28 · Every setting is described once
+The server's settings are listed once, in `settings_registry.py` (name, hint, kind, where kept),
+and the page draws their rows from that list with the same `SettingRow` it uses for the rows only
+it keeps, so a setting added on the server shows in the dialog and its search without page code,
+and looks like the rest.
+
 ## 2026-10-27 · A board page is written in a sheet, over a layer of its own marks
 A page first opened in a wide drawer over the board's right (`size="wide"`). It now rises as a
 sheet from the board's foot (`Drawer side="bottom"`, the lower 68%, at most 760px), its text

@@ -175,7 +175,8 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 
 A few colours belong to something else and are not tokens:
 
-- the ComfyUI blue (`#172dd7`) on `.btn.comfy`'s hover, ComfyUI's own colour;
+- the ComfyUI blue (`#172dd7`, and its 12% wash `rgba(23, 45, 215, .12)`) on
+  `.btn.comfy`'s hover, ComfyUI's own colour;
 - the colours a picture or a swatch *is* (a palette chip, a board swatch, the
   colour picker), which are data;
 - white on a solid accent (`.btn.danger`, a checked switch's thumb);
