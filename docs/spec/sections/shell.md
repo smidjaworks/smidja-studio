@@ -67,7 +67,11 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   from the folders), who takes the catalog, and the counts that move. Applying backs up the home
   catalog first and leaves its rows in place.
 - **Activity rail** (`panels/activity.js`): closed until asked for; the title bar's button slides it in
-  from under the title bar over a light scrim (no blur). A pin docks it beside the stage. Timeline of
+  from under the title bar over a light scrim (no blur). Unpinned it is the shared `Drawer` (`open`,
+  `scrim`, `scrimCloses`, `escape={false}`, `autoFocus`, class `rail-drawer` for its 340px and its
+  46px head) in `.rail-layer`, which places it under the title bar: a click on the scrim, its ×,
+  Escape (the shell keymap's `closeActivity`) or a jump from a row closes it, and it slides away
+  each way. A pin docks it beside the stage (`.rail.docked`, a plain column). Timeline of
   what the project has done (prompts saved, batches rendered, images kept, picks, cutouts, packs...),
   grouped by day; a job running now is pinned above the history; counters double as the filter; a
   render row shows thumbnails and expands to its parameters (`batchview.js`); a click jumps to the
@@ -324,3 +328,7 @@ palette's `/search.json`).
   release page), C3 (download only). The setup is started by the launcher after the server exits
   with 75, since a child of the server dies with the launcher's job; the real upgrade from one
   setup to the next has only been run up to the launcher starting the setup.
+- 2026-10-29, drawer consistency: the rail's overlay was a hand-made layer, scrim and leaving timer
+  in `app.js`; it is the shared `Drawer`, which gained `open` (it shows and hides itself and slides
+  away however it is closed), `scrimCloses`, `escape` and `autoFocus`. The slide keyframes moved
+  next to the drawer's CSS.

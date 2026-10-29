@@ -577,9 +577,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     remember();
     const it = docRef.current.items.find((x) => x.id === id);
     if (it?.page || kindFor(it).opens) { setSelection(new Set([id])); setSelEdge(null); setPageOpen(id); }
-    // A swatch stays in sight above its sheet (style.css: .bd-swatch-drawer, min(46%, 420px)).
+    // A swatch stays in sight above its sheet. The sheet is as tall as its colours, so this keeps
+    // clear of the most it can be (style.css: .bd-swatch-drawer, max-height min(60%, 520px)).
     if (kindFor(it).opens) {
-      const room = size.h - Math.min(size.h * 0.46, 420) - 16;
+      const room = size.h - Math.min(size.h * 0.6, 520) - 16;
       setView((v) => {
         const foot = v.y + (it.y + it.h) * v.zoom;
         return foot > room ? { ...v, y: v.y - (foot - room) } : v;
