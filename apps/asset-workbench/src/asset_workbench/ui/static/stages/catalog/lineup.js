@@ -48,9 +48,13 @@ function pick(data, character, typeId, facing) {
   return any !== undefined ? { direction: any, mirrored: false, ref: has(any), asDrawn: true } : null;
 }
 
+// The middle pace: of an even count, halfway between the two middle ones, so of two characters at
+// 8 and 12 neither is said to be off, rather than always the slower one.
 const median = (values) => {
   const sorted = [...values].sort((a, b) => a - b);
-  return sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
+  const half = Math.floor(sorted.length / 2);
+  if (!sorted.length) return null;
+  return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
 };
 
 // Off by the line-up's two rules: a set standing height more than a tenth from the measured one,
@@ -268,7 +272,10 @@ function EveryAnimation({ grid, members, animOf, zoom, scaleOf, playback, onPlay
       cells: cells.map((c) => {
         const anim = animOf(c);
         const stands = standsOf(anim);
-        return { ...c, anim, stands, off: heightOff(stands, c.character.standing_height) || fpsOff(anim && anim.fps, middle) };
+        // A standing height is how tall a character stands, so only a looping type (idle, walk, run) is
+        // held to it: a jump's arc, a raised attack or a death is meant to be taller or shorter.
+        const tall = r.type.loops ? heightOff(stands, c.character.standing_height) : false;
+        return { ...c, anim, stands, off: tall || fpsOff(anim && anim.fps, middle) };
       }),
     };
   });
