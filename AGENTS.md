@@ -102,7 +102,9 @@ site/                     the public project page: static HTML + CSS, no build
   (`tests/test_style.py` in every project fails otherwise). Run both before committing; turn
   a rule off in `ruff.toml` with a reason, or `# noqa: CODE -- reason` for one line. A branch
   from before the reformat runs `ruff format` on its own changes before it rebases onto `main`.
-- A change to a section's behaviour updates its `docs/spec/sections/` file in the same commit.
+- A change to a section's behaviour updates its `docs/spec/sections/` file in the same commit,
+  and so does `python site/build-docs.py` (the user docs are built from the specs, tool READMEs
+  and examples; `affected-tests.py` fails while they are stale).
 - asset-workbench's Python is base plus areas (`catalog core frames gallery make refine`), listed
   in `tests/core/test_boundaries.py`: base never imports an area, an area imports another only
   along an `ALLOWED` edge with its reason, a route never imports another route, and nobody

@@ -3457,7 +3457,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 
 /* The reel (stages/catalog/reel.js): a floor strip per direction, every animation on it at one zoom. */
 .cat-reel { display: flex; flex-direction: column; gap: 12px; }
-.reel-off { color: var(--accent-warn); font-size: 12px; }
+.reel-off { color: var(--accent-warn); font-size: 12px; margin-left: auto; }
 .reel-floors { width: max-content; min-width: 100%; display: flex; flex-direction: column; gap: 12px; }
 .reel-strip { display: flex; align-items: stretch; }
 .reel-side { width: 64px; flex: none; display: flex; align-items: flex-end; font-size: 10.5px; letter-spacing: .07em;

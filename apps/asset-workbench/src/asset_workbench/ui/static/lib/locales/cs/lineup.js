@@ -34,7 +34,6 @@ export default {
   "{side}, mirrored": "{side}, zrcadleně",
   "only {side}": "jen {side}",
   "{what}: open the player": "{what}: otevřít přehrávač",
-  "set to stand {n} px": "nastaveno na výšku {n} px",
   "{name} stands {n} px now": "{name} je teď vysoká {n} px",
   "heights and pace": "výšky a tempo",
   "stands": "stojí",
@@ -51,7 +50,6 @@ export default {
   "{role} · set {n} px": "{role} · nastaveno {n} px",
   "{k} of {n}": "{k} z {n}",
   "{what}: open the slot": "{what}: otevřít slot",
-  "required": "vyžadováno",
   "not in template": "není v šabloně",
   "One floor per animation type in the cast's templates, at one zoom: a walk shorter than its own idle, or an imp that runs twice as fast as the rest, stands out down a column or across a row. A dashed cell is not made; a click opens the slot.": "Jedna podlaha na každý typ animace ze šablon sestavy, v jednom přiblížení: chůze nižší než vlastní stání nebo skřítek, který běží dvakrát rychleji než ostatní, vyčnívá ve sloupci či v řádku. Čárkovaná buňka ještě není hotová; kliknutí otevře slot.",
 };

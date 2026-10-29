@@ -19,7 +19,7 @@ import { IconFilm } from "../../ui/icons.js";
 import { usePref } from "../../lib/prefs.js";
 import { Segmented } from "../../ui/toggles.js";
 import { ChipGroup } from "../../ui/chip.js";
-import { PlayBar, Sprite, behindClass, fitZoom, standsOf, useAnims, usePlayback } from "../../shared/anim_play.js";
+import { HEIGHT_OFF, PlayBar, Sprite, behindClass, fitZoom, standsOf, useAnims, usePlayback } from "../../shared/anim_play.js";
 import { DIRECTIONS, MIRROR, useAssign } from "../../shared/assign_dialog.js";
 import { ROLES, directionLabel } from "../../shared/catalog_status.js";
 import { SlotPlayer, playsOf, slotOf } from "./slot_player.js";
@@ -31,7 +31,6 @@ const ORDERS = ["height", "name", "role"];
 const VIEWS = ["one", "every"];
 const FLOOR = 30; // px under the floor line, for the feet's shadow of room
 const ROW_FLOOR = 14; // the same under each floor of "every animation"
-const OFF = 0.1; // how far a measured height may be from the set one before it is said
 const ROOM = 300; // px the tallest file may stand at "fit"
 const ROW_ROOM = 110; // the same in a floor of "every animation"
 const HEAD = 120; // px of a floor's head in "every animation"
@@ -59,7 +58,7 @@ const median = (values) => {
 
 // Off by the line-up's two rules: a set standing height more than a tenth from the measured one,
 // and an fps 2 or more from the middle one.
-const heightOff = (stands, set) => !!(stands && set && Math.abs(stands - set) / set > OFF);
+const heightOff = (stands, set) => !!(stands && set && Math.abs(stands - set) / set > HEIGHT_OFF);
 const fpsOff = (fps, middle) => !!(fps && middle && Math.abs(fps - middle) >= 2);
 // A signed difference in px, with a real minus.
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
@@ -162,7 +161,7 @@ function HeightCheck({ data, cast, typeId, facing, size, animOf, zoom, scaleOf, 
   const lines = cast.map((c) => {
     const anim = animOf(c);
     const stands = standsOf(anim);
-    return { ...c, anim, stands, set: setOf(c), tall: heightOff(stands, setOf(c)), quick: fpsOff(anim && anim.fps, fpsMiddle) };
+    return { ...c, anim, stands, set: setOf(c), tall: !!(type && type.loops) && heightOff(stands, setOf(c)), quick: fpsOff(anim && anim.fps, fpsMiddle) };
   });
   const off = lines.filter((l) => l.tall || l.quick).length;
 

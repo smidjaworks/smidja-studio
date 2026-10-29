@@ -56,7 +56,7 @@ export function assetWhat(item, { seed = true } = {}) {
  */
 export function AssetTile({
   item, src, showSeed = true, showDate = false, focus = false, target = null, menu = [], onRemove = null,
-  overlay = null, ...card
+  overlay = null, className = "", ...card
 }) {
   const missing = item.exists === false;
   const what = assetWhat(item, { seed: showSeed });
@@ -64,7 +64,7 @@ export function AssetTile({
     ? html`<span class=${"kind-badge kind-" + item.kind}>${item.kind}</span>`
     : undefined;
   return html`<${ImageTile} ...${card} item=${item} src=${src}
-    className=${[missing && "missing", focus && "focus"].filter(Boolean).join(" ")}
+    className=${[className, missing && "missing", focus && "focus"].filter(Boolean).join(" ")}
     badge=${badge}
     overlay=${html`${overlay}${missing && html`<span class="missing-tag">${t("file missing")}</span>`}`}
     caption=${html`<span class="name" title=${item.project || undefined}>${what}</span>

@@ -154,10 +154,18 @@ FONTS = (
 class Ctx:
     """Where a markdown file sits, so its links and pictures resolve, and its heading ids."""
 
-    def __init__(self, src: str, site: Site, shift: int = 0, first_id: str | None = None):
+    def __init__(
+        self,
+        src: str,
+        site: Site,
+        shift: int = 0,
+        first_id: str | None = None,
+        ids: dict[str, int] | None = None,
+    ):
         self.src, self.site, self.shift, self.first_id = src, site, shift, first_id
         self.drop_columns: set[str] = set()
-        self.ids: dict[str, int] = {}
+        # Shared when several files make one page (the examples), so no two headings share an id.
+        self.ids: dict[str, int] = {} if ids is None else ids
         self.toc: list[tuple[int, str, str]] = []
 
     def slug(self, text: str) -> str:
@@ -420,7 +428,8 @@ def image(alt: str, src: str, ctx: Ctx | None) -> str:
 # --- what is kept of a spec ------------------------------------------------------------------
 
 PREF = re.compile(r",?\s*\bprefs?\s+`[^`]+`(?:\s*(?:,|and)\s*`[^`]+`)*")
-PAREN = re.compile(r"(?:[ ]|\n[ \t]*)?\(([^()]*)\)")
+# A code span inside may hold its own parentheses (`frame()`).
+PAREN = re.compile(r"(?:[ ]|\n[ \t]*)?\(((?:[^()`]|`[^`]*`)*)\)")
 SPAN = re.compile(r"`([^`]+)`")
 FILLER = {"via", "in", "by", "see", "and", "or", "from", "the", "on", "with"}
 NOT_KEYS = {"png", "gif", "webp", "jpg", "json", "tres", "meta", "mp4", "md", "txt", "svg", "yaml"}
@@ -629,9 +638,10 @@ class Site:
             "<code>bash examples/run.sh</code>.</p>",
         ]
         toc: list[tuple[int, str, str]] = []
+        ids = {"examples": 1}
         for tool, command, _ in TOOLS:
             src = f"tools/{tool}/examples/README.md"
-            ctx = Ctx(src, self, shift=1, first_id=f"ex-{tool}")
+            ctx = Ctx(src, self, shift=1, first_id=f"ex-{tool}", ids=ids)
             lines = self.read(src).splitlines()
             lines[0] = f"# {tool}"
             body = render(lines, ctx)

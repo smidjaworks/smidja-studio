@@ -52,8 +52,9 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     compass order, the direction named at its left. On a strip every anim type it requires or has
     a slot for stands side by side on one floor at one zoom (a file's pixel a game pixel), each by
     its lowest opaque pixel as in the line-up, the name under it and `N px · fps`, in the warn
-    colour when the opaque height is more than a tenth off the set standing height
-    (`standsOff`, `shared/anim_play.js`); a dashed line marks that height (`N px`). The shared
+    colour when a looping type's opaque height is more than a tenth off the set standing height
+    (`standsOff`, `shared/anim_play.js`, shared with the line-up; a jump or an attack is meant to
+    differ); a dashed line marks that height (`N px`). The shared
     `PlayBar` (play and step, speed, zoom with *fit*, behind) runs every sprite on one clock, and
     its row ends in what is off (*2 off: run stands 46 px, …*). A direction with no file shows
     the opposite one mirrored and dimmed (*mirror a missing side*), read *left, mirrored*; a
@@ -78,9 +79,9 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   speed, zoom, behind) with size and the role filter. View, anim type, facing, size and order are
   remembered (global prefs `catalog.lineup.*`); the role filter is not. What is off, in both views:
   a set standing height more than a tenth from the measured one, an fps 2 or more from the middle
-  one (of the floor's sprites; of an even count, halfway between the two middle ones). In *every
-  animation* the height is held only on a looping type (idle, walk, run): a jump, an attack or a
-  death is meant to stand taller or shorter.
+  one (of the floor's sprites; of an even count, halfway between the two middle ones). The height
+  is held only on a looping type (idle, walk, run), in both views as on the reel: a jump, an
+  attack or a death is meant to stand taller or shorter.
   - *one animation* (the height check): the floor on the left, sprites standing on it by their
     lowest opaque pixel, sorted by the order, names under them. *True scale* draws every file at one
     zoom with a ruler in its pixels; *same height* scales each to the tallest. A character with a

@@ -11,7 +11,8 @@ root environment, so run it with any Python 3.11+.
     python scripts/affected-tests.py --all      # every project, whole (before main)
 
 A path nothing maps runs its whole project; one outside every project is ignored
-when it is documentation or tooling, and reported otherwise. The tables below come
+when it is documentation or tooling, and reported otherwise. A changed section spec,
+tool README or example also checks that site/docs/ was regenerated from it. The tables below come
 from the "Tests:" and code-map lines of docs/spec/sections/ and the dependency
 graph in CLAUDE.md; keep them in step with both.
 """
@@ -255,6 +256,18 @@ def boundary_check(paths, runs):
     return [(WB, ["uv", "run", "pytest", "-q", BOUNDARIES])]
 
 
+DOCS_SOURCES = re.compile(
+    r"^(docs/spec/sections/|tools/[^/]+/README\.md$|tools/[^/]+/examples/|site/build-docs\.py$)"
+)
+
+
+def docs_check(paths):
+    """The user docs (site/docs/) against what they are built from, when that changed."""
+    if paths is not None and not any(DOCS_SOURCES.match(p) for p in paths):
+        return []
+    return [("site", [sys.executable, "build-docs.py", "--check"])]
+
+
 def command(project, wanted):
     cmd = ["uv", "run", "pytest", "-q"]
     if project == WB:
@@ -279,12 +292,12 @@ def main():
         }
         notes = []
         style = ruff_commands(None)
-        extra = []
+        extra = docs_check(None)
     else:
         paths = changed_files(args.base)
         runs, notes = plan(paths)
         style = ruff_commands(paths)
-        extra = boundary_check(paths, runs)
+        extra = boundary_check(paths, runs) + docs_check(paths)
 
     for note in notes:
         print(note)
