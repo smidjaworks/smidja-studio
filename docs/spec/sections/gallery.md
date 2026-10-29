@@ -18,7 +18,8 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
 - **Keys** (the `gallery` scope of the keymap, `lib/keymap.js`, rebound in settings › keys; the
   hints read it): arrows move, `k` keep, `s` star, `x` select, Del removes, click / shift-click select,
   Enter details, Esc clears, `-` / `=` tile size.
-- **Tiles** (`shared/imagetile.js`): a square picture on the checker (contain), then a caption row
+- **Tiles** (`shared/asset_tile.js`, `AssetTile` over `shared/imagetile.js`'s card; the library
+  draws the same tile): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
   image programs, then the ⋯ menu: rotate (a picture), add to the catalog, then a red *remove…* last; remove is offered
   only there). Kept and star state,
@@ -137,8 +138,14 @@ end is scrolled near, or when the viewer or a deep `item=` link goes past what i
 (kinds, missing, suggestions; the star and tag filter's counts within the other picks) come
 from `GET /library/facets`, each collection's from `/library-collections.json`. Selection and the
 bulk bar work on what is loaded.
-A tile's caption says what the image is (its size when known, else its seed, frames or kind) and
-the date; the project is in the tooltip and the drawer. Remove is the last line of the tile's ⋯
+A tile is the gallery's (`AssetTile`, the same card, caption row and icon row, at the library's
+tile size), with two differences passed as props: the seed is not shown (`showSeed` false; a
+kept picture's seed says nothing in the library, and it stays in the viewer's details), and the
+caption says what the image is (its size when known, else its frames, label or kind) with the
+date at its end (`showDate`) where the gallery has keep. A sheet or an animation wears its kind
+top left, a clip or a track the gallery's media badge. A click opens the drawer (the tile is
+outlined while it is open) and the tick on the picture selects, where the gallery's click
+selects. The project is in the tooltip and the drawer. Remove is the last line of the tile's ⋯
 menu, an entry whose file is missing included (its *open in* is not drawn). The tile size is remembered for the whole
 workbench (`library.tiles`, global), not per game.
 
@@ -170,7 +177,7 @@ it was used. `GET /lineage.json`.
 ## Code map
 - `static/stages/gallery.js`, `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`,
   `gallery_top.js`; `static/panels/library.js`
-- `static/shared/`: `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
+- `static/shared/`: `asset_tile.js` (both grids' tile), `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `make_dialog.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,looks,
@@ -194,6 +201,11 @@ it was used. `GET /lineage.json`.
   B1 (contain on the checker, in a square) and C1 (S / M / L segmented, `-` / `=`) built. A1, A2
   (actions on hover, info on the picture), B2 (the picture's edge colour behind it), B3 (cover),
   C2 (slider) and C3 (one view menu) were not picked.
+- 2026-10-29: the gallery and the library draw one tile, `AssetTile` (`shared/asset_tile.js`);
+  the library's had its own caption (`seed N` on every kept still, which has no size), a mono
+  name, text badges for clips and tracks and no hover. It takes the gallery's look at its width
+  and hides the seed. `tests/ui/test_no_hand_rolled.py` sends back a render or library card put
+  together from `ImageTile` by hand (the batch viewer's, which has no marks or menu, may).
 - Gallery item dialog tabs (22dfbfd) and the selection bar grouping (5181c7b) are the current shape.
 - 2026-10-22: saving the same kept renders again recorded each one again (500 kept, saved three
   times, left 1500 rows for 500 files; a save took about a minute, with nothing to say it was

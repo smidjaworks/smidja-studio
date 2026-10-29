@@ -71,10 +71,10 @@ def test_library_tiles_fit_their_column_and_offer_remove_once(workbench, page):
     expect(tiles).to_have_count(3)
 
     assert _overflowing(tiles) == 0
-    # The caption says what the image is, not the project every tile shares.
-    expect(tiles.first.locator(".cap .name")).to_have_text(
-        re.compile(r"^(seed \d+|\d+×\d+|still)$")
-    )
+    # The caption says what the image is, not the project every tile shares, nor its seed:
+    # the library draws the gallery's tile with the seed hidden (shared/asset_tile.js).
+    expect(tiles.first.locator(".cap .name")).to_have_text(re.compile(r"^(\d+×\d+|still)$"))
+    expect(tiles.first.locator(".cap .tile-date")).to_be_visible()
     tiles.first.locator(".item-menu button").click()
     expect(page.get_by_role("menuitem", name="remove…")).to_be_visible()
 

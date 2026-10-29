@@ -2158,7 +2158,8 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .lib-pick .dd { min-width: 10em; }
 .lib-pick .dd-box { height: 32px; }
 .lib-search input:focus { outline: 2px solid var(--accent-info); outline-offset: 1px; border-color: var(--border-input); }
-.lib-date { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
+/* A tile's date (the library's, shared/asset_tile.js) and a frame set's size line. */
+.lib-date, .gallery-tile .tile-date { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
 .lib-more { display: flex; justify-content: center; padding: 18px 0 4px; }
 /* The actions, icons only so the row fits the narrowest column: details on the left, the
    tile's menu (open in, delete) or its delete button on the right. */
