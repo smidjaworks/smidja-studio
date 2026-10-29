@@ -30,6 +30,7 @@ from ..db import (
     CharacterBoard,
     CharacterRef,
     CharacterReq,
+    GameInfo,
     LayerPreset,
     LayerPresetLayer,
     Level,
@@ -68,6 +69,7 @@ TABLES: tuple[type[SQLModel], ...] = (
     Tag,
     StatusLog,
     TagRule,
+    GameInfo,
 )
 
 CHARACTER_FIELDS = (
@@ -341,7 +343,29 @@ class CatalogRepository:
                 row(a, "source", tags=tags[("asset", a.id)])
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
             ],
+            "game": self.game(),
         }
+
+    def game(self) -> dict:
+        """How the game is seen; nothing set reads as null."""
+        info = self._s.get(GameInfo, 1)
+        return {"view": info.view if info else None}
+
+    def save_game(self, data: dict) -> dict:
+        """Sets what was sent of the game's own facts (its view; null forgets it)."""
+        info = self._s.get(GameInfo, 1) or GameInfo(id=1)
+        if "view" in data:
+            view = data["view"]
+            if view is not None and view not in vocab.VIEWS:
+                raise Invalid(
+                    "catalog.view_unknown",
+                    "the view must be one of {allowed}",
+                    allowed=", ".join(vocab.VIEWS),
+                )
+            info.view = view
+        self._s.add(info)
+        self._flush("game")
+        return {"view": info.view}
 
     def is_empty(self) -> bool:
         """True while nothing has been added: only the seeded lists exist."""

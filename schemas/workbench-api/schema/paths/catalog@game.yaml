@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Catalog
+  summary: Say how the game is seen
+  description: >-
+    Side view, top-down or isometric, for the whole game; null forgets it. A field left out
+    stays as it is.
+  operationId: saveGame
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/GameBody
+  responses:
+    '200':
+      description: The game as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Game
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

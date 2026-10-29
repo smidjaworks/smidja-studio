@@ -18,6 +18,8 @@ BACKGROUND_TYPES = ("parallax", "scene", "tileset", "skybox", "overlay")
 AREA_KINDS = ("level", "biome", "screen")
 LINK_KINDS = ("library", "frameset")
 DIRECTION_COUNTS = (1, 2, 4, 8)
+# How the game is seen: side (a platformer's camera, left and right), top-down or isometric.
+VIEWS = ("side", "top_down", "isometric")
 
 # The names a direction count means everywhere; 1 direction is the empty string. They are in compass
 # order, clockwise from up, which is the order a person reads them in.

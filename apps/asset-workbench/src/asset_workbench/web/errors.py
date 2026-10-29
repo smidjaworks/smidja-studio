@@ -296,6 +296,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "prompts.nothing_to_save": (),
     "llm.no_model_set": (),
     "catalog.directions_unknown": ("allowed",),
+    "catalog.view_unknown": ("allowed",),
     "export.sheet_no_pictures": (),
     "export.images_gone": (),
     "export.engine_unknown": ("allowed",),

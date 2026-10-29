@@ -21,6 +21,8 @@ import { linkThumb, useLibrary } from "./portrait.js";
 import { SheetsView } from "./sheets.js";
 import { ScenesView } from "./scenes.js";
 import { ReelView } from "./reel.js";
+import { SidesView } from "./sides.js";
+import { countsFor } from "../../shared/game_view.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
@@ -28,7 +30,6 @@ import { plural } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { ConfirmButton, Field, NotesField, TagsField, usedBy } from "./fields.js";
 
-const DIRECTIONS = [1, 2, 4, 8];
 const NO_TEMPLATE = "";
 
 function blank(variantOf) {
@@ -168,13 +169,13 @@ function FromBoard({ character, act, onOpenBoard }) {
 let wanted = null;
 export const showCharacter = (id) => { wanted = id; };
 
-// A character is seen four ways: its details (this form), its sheets, its scenes, and its reel
-// (every animation playing).
+// A character is seen five ways: its details (this form), its sheets, its scenes, its reel
+// (every animation playing) and its sides (every direction it faces, laid out as the game is seen).
 function views(data, character, row) {
   const slots = data.animations.filter((a) => a.character_id === character.id && (a.sheet_ref || a.anim_ref)).length;
   const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
   return [["details", "details"], ["sheets", html`sheets <span class="n">${slots}${row && row.total ? "/" + row.total : ""}</span>`],
-    ["scenes", html`scenes <span class="n">${scenes}</span>`], ["reel", "▶ reel"]];
+    ["scenes", html`scenes <span class="n">${scenes}</span>`], ["reel", "▶ reel"], ["sides", "◎ sides"]];
 }
 
 function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard, onSaved, onVariant, view, onView }) {
@@ -216,6 +217,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
     ${!fresh && view === "sheets" ? html`<${SheetsView} data=${data} matrix=${matrix} character=${live} act=${act} />`
       : !fresh && view === "scenes" ? html`<${ScenesView} data=${data} character=${live} act=${act} />`
       : !fresh && view === "reel" ? html`<${ReelView} data=${data} matrix=${matrix} character=${live} act=${act} open=${open} onOpenSet=${onOpenSet} />`
+      : !fresh && view === "sides" ? html`<${SidesView} data=${data} matrix=${matrix} character=${live} act=${act} open=${open} onOpenSet=${onOpenSet} />`
       : details()}
   </div>`;
 
@@ -237,7 +239,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
             <${SelectBox} label="role" value=${draft.role} options=${ROLES} onChange=${(e) => set({ role: e.currentTarget.value })} /><//>
           <${Field} label="directions">
             <${Segmented} wide label="directions" value=${draft.directions} onChange=${(n) => set({ directions: n })}
-              options=${DIRECTIONS.map((n) => [n, n])} /><//>
+              options=${countsFor(data.game && data.game.view, live.directions).map((n) => [n, n])} /><//>
         </div>
         <${SpriteSize} draft=${draft} set=${set} character=${live} inherited=${inherited} />
         <${NotesField} label="description" rows=${2} value=${draft.description} onChange=${(description) => set({ description })} />

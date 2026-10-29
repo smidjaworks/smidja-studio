@@ -157,6 +157,9 @@ class CatalogService:
     def reorder_anim_types(self, ids: list[str]) -> None:
         self._writer.reorder_anim_types(ids)
 
+    def save_game(self, data: dict) -> dict:
+        return self._writer.save_game(data)
+
     def save_template(self, data: dict) -> dict:
         return self._writer.save_template(data)
 

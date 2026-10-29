@@ -200,6 +200,18 @@ def test_the_export_is_a_download_in_the_format_asked_for(workbench):
         assert response.headers["Content-Disposition"] == 'attachment; filename="hand-off.md"'
 
 
+def test_the_game_says_how_it_is_seen_and_keeps_it_across_the_catalog(workbench):
+    assert get_json(workbench.base, "/catalog.json")["game"] == {"view": None}
+    status, saved = post_json(workbench.base, "/catalog/game", {"view": "isometric"})
+    assert (status, saved) == (200, {"view": "isometric"})
+    enemy(workbench)  # another write leaves it as it is
+    assert get_json(workbench.base, "/catalog.json")["game"] == {"view": "isometric"}
+    assert post_json(workbench.base, "/catalog/game", {})[1] == {"view": "isometric"}
+    status, refused = post_json(workbench.base, "/catalog/game", {"view": "sideways"})
+    assert (status, refused["code"]) == (400, "catalog.view_unknown")
+    assert post_json(workbench.base, "/catalog/game", {"view": None})[1] == {"view": None}
+
+
 def test_a_refused_save_says_why_in_the_one_error_shape(workbench):
     template, character, t = enemy(workbench)
     cases = [

@@ -40,6 +40,11 @@ class TemplateBody(BaseModel):
     anim_type_ids: list[str] | None = None
 
 
+class GameBody(BaseModel):
+    # side, top_down or isometric; null forgets it.
+    view: str | None = None
+
+
 class CharacterBody(BaseModel):
     id: str | None = None
     name: str | None = None

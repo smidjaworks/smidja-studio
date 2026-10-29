@@ -489,7 +489,9 @@ Catalog:
       description: Whether the project has a catalog file yet.
     summary:
       $ref: '#/Summary'
-  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, exists, summary]
+    game:
+      $ref: '#/Game'
+  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, exists, summary, game]
 
 Slot:
   type: object
@@ -1455,6 +1457,27 @@ AnimationsAnswer:
       type: array
       items: {$ref: '#/Animation'}
   required: [animations]
+
+Game:
+  type: object
+  description: The game's own facts, which hold for all of its catalog.
+  properties:
+    view:
+      type: [string, 'null']
+      enum: [side, top_down, isometric, null]
+      description: >-
+        How the game is seen: `side` (a platformer's camera: left and right), `top_down` or
+        `isometric`; null while not set. The sides page lays a character out by it.
+  required: [view]
+
+GameBody:
+  type: object
+  additionalProperties: false
+  properties:
+    view:
+      type: [string, 'null']
+      enum: [side, top_down, isometric, null]
+      description: Null forgets it.
 
 ReorderedTypes:
   type: object

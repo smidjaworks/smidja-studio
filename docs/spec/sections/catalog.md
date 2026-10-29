@@ -19,7 +19,9 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   among that animation's directions; a row ends in a ring of how much is approved; a linked cell shows
   five stage pips (frames, picked, cutouts, sheet, animation). A click opens the cell drawer.
 - **Characters** (`characters.js`): a list and a form for the one chosen: name, description, role,
-  directions (1, 2, 4, 8), template, variant of, standing height, artist, licence, tags, portrait,
+  directions (1, 2, 4, 8; the ones that fit how the game is seen, see [game](game.md): 1 or 2 for
+  a side view, 1, 4 or 8 from above, and always the character's own), template, variant of,
+  standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
   A reference is written at once too, so its trash button asks first (the picture itself stays).
   *Add references…* (canvas B2, `references_dialog.js`, `ReferencesDialog`) is the shared picker
@@ -66,7 +68,19 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     library sheet's lineage, else the slot's frame set; in its own project) on compose's scene
     step with the slot's sheet animation as the base (`openFrameSet` with `base`, which `PUT
     /build/compose/layers` before the step shows); a slot that is only an animation file has
-    no sheet animation for a scene, so it is disabled and says so. A slot plays its animation file (`anim_ref`) when it has one, else the animation its
+    no sheet animation for a scene, so it is disabled and says so.
+  - **sides** (`sides.js`, canvas 2026-10-29 sides A + P2): one animation (picked above when it
+    has several; a looping one first) from every direction the character faces, each placed
+    where it faces, on one clock with the shared `PlayBar`. The layout follows how the game is
+    seen (`game.view`, `shared/game_view.js` `layoutOf`): two directions or fewer stand on one
+    floor (a side view); from above, four stand in a cross and eight in a 3 by 3 square
+    (top-down) or round a 5 by 5 diamond (isometric), the ground drawn dashed behind them; no
+    view set reads as top-down. A side with no file shows the opposite one mirrored and dimmed
+    (*mirror a missing side*); a missing one is an `EmptySlot` with *assign animation…*. The bar
+    says *N sides missing* and *make the missing sides…* opens the cell, whose drawer makes them
+    (*Make N more*). Beside it, a line per side: made, *right, mirrored* or missing. A click
+    opens the player. Its words are in `cs/catalog_sides.js`.
+  A slot plays its animation file (`anim_ref`) when it has one, else the animation its
     sheet names: `GET /catalog.json` gives such a slot `draw` (`services/levels.py` `drawing`, what a
     level draws), and `shared/anim_play.js` cuts the frames from the sheet (`sheetAnimUrl`), so the
     reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
@@ -237,10 +251,13 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.js` and
   `views.js` (rotate, and the eight sides' words)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,
-  player and open in scene in `test_catalog_playing.py`), `tests/e2e/gallery/test_rotate.py` (rotate, from a portrait too); the game export's are
+  player, open in scene and the sides in `test_catalog_playing.py`), `tests/e2e/gallery/test_rotate.py` (rotate, from a portrait too); the game export's are
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
+- 2026-10-29, sides (same canvas, its *sides* row): A (each side where it faces) with P2 (the
+  game says how it is seen, side view, top-down or isometric, set once in game › about, not per
+  character). B (a turnaround floor) and C (directions by animations) were not picked.
 - 2026-10-29, reel canvas https://claude.ai/artifact/4BRtyJ7PBrVyhVkbZQGqRV: C (all on one floor)
   built with the shared play bar; open in scene added. The canvas's *rows / stage / floor* switch
   was not built: the floor is the only reel. The reel's words go through `t()` (`cs/catalog_play.js`);

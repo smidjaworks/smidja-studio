@@ -681,6 +681,9 @@ export const catalog = {
   dump: () => getJson("/catalog/dump"),
   restore: (document, overwrite = false) =>
     postJson("/catalog/restore", document, overwrite ? { "X-Overwrite": "1" } : undefined),
+  // How the game is seen: { view: "side" | "top_down" | "isometric" | null }.
+  /** @returns {Promise<Answer<"saveGame">>} */
+  game: (body) => postJson("/catalog/game", body),
   animTypes: { ...entity("anim-types"), reorder: (ids) => postJson("/catalog/anim-types/reorder", { ids }) },
   templates: entity("templates"),
   characters: {
