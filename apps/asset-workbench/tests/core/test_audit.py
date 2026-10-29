@@ -176,6 +176,7 @@ def test_the_log_button_is_off_until_settings_turn_it_on(workbench):
 def test_the_migrations_make_the_table_the_code_describes(tmp_path):
     log = AuditLog(tmp_path / "audit.sqlite3")
     try:
+        log.flush()  # the writer opens (and migrates) the file before it answers this
         engine = sa.create_engine(f"sqlite:///{tmp_path / 'audit.sqlite3'}")
         with engine.connect() as connection:
             context = MigrationContext.configure(

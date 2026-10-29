@@ -88,7 +88,9 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
     a count is never half-made. The counts outlive the 30 days the entries are kept.
   - It has its own Alembic history (`audit/migrations/`, version table `audit_version`).
   - It runs in WAL mode with `synchronous=NORMAL`.
-  - It is opened and migrated when the server starts. Entries older than 30 days are dropped then.
+  - The writer thread opens and migrates it as the server starts, so the server does not wait on
+    it (nor on importing Alembic); a read before then waits for it. Entries older than 30 days
+    are dropped then.
 - **`AuditLog`** (`audit/store.py`):
   - It is the sink the server installs.
   - `record` only queues. One writer thread inserts in batches (it waits up to 200 ms for company).

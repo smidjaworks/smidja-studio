@@ -11,9 +11,6 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from alembic import command
-from alembic.config import Config
-from alembic.util.exc import CommandError
 from sqlalchemy import Engine, event, exc
 from sqlmodel import create_engine
 
@@ -45,6 +42,12 @@ def open_engine(path: Path) -> Engine:
 
 def upgrade(engine: Engine, path: Path) -> None:
     """Run every migration the file has not had; ``CatalogUnreadable`` if it cannot."""
+    # Alembic (and the mako and pygments it brings) is a fifth of a second to import, so it
+    # is loaded when a file is first opened rather than on the server's way up.
+    from alembic import command
+    from alembic.config import Config
+    from alembic.util.exc import CommandError
+
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS))
     try:
