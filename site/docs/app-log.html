@@ -40,7 +40,7 @@
 <li><a href="app-disk.html">Disk</a></li>
 <li><a href="app-framesets.html">Frame sets</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
-<li><a href="app-log.html" aria-current="page">Log</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-log.html" aria-current="page">Log</a><ul class="toc"><li class="lvl2"><a href="#turning-it-on">Turning it on</a></li><li class="lvl2"><a href="#the-dock">The dock</a></li></ul></li>
 </ul>
 <p class="side-head">Make</p><ul class="side-list">
 <li><a href="app-board.html">Idea board</a></li>
@@ -76,48 +76,22 @@
     </nav>
   </details>
   <main class="doc">
-<h1 id="log-the-dock">Log (the dock)</h1>
-<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/log.md">section's spec</a>; how it is built and why is left there.</p>
-<h2 id="what-it-is-for">What it is for</h2>
-<p>The audit trail, along the bottom of the page like a terminal. It shows:</p>
+<h1 id="log">Log</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/log.md">the section spec</a>.</p>
+<p>A record of what happened, call by call, in a dock along the bottom of the page. The activity rail says what a game made; the log says how.</p>
+<p>It records every change, each call to ComfyUI and the LLM, background renders, and server warnings and errors. Plain reads are not logged.</p>
+<h2 id="turning-it-on">Turning it on</h2>
+<p>It is off by default. Turn on <strong>show the log button</strong> in settings › log. The trail is kept either way. While the dock is shut, the button counts new errors.</p>
+<h2 id="the-dock">The dock</h2>
 <ul>
-<li>every change made: each POST, PUT, PATCH and DELETE</li>
-<li>each call out to ComfyUI and to the writer's model</li>
-<li>the renders and refine steps running in the background</li>
-<li>the server's warnings and errors</li>
+<li>Filter by level (all, warn, error), by source (request, comfy, llm, job, server), by this game or all, and by search.</li>
+<li>The bar shows today's LLM tokens in and out.</li>
+<li>Each row has the time, level, source, action, target, status and duration. Warnings are amber and errors red.</li>
+<li>Click a row for details: ids, the body (secrets blanked), the error and traceback. You can copy it or filter to its request or job.</li>
+<li>New entries stream in. Scroll up or press <strong>hold</strong> to stop following; scroll to the top to load older ones.</li>
+<li>Drag the top edge to resize. Collapse it to a single line.</li>
 </ul>
-<p>The <a href="app-shell.html">activity rail</a> says what a project <em>made</em>. The log says what <em>happened</em>, call by call, with how long each step took and how it ended. Reads are not logged.</p>
-<h2 id="what-you-see">What you see</h2>
-<ul>
-<li><strong>Off by default.</strong> The title bar has no log button until <em>settings › log</em> turns on <em>show the log button in the title bar</em>. The switch saves as it is flipped; the dialog has no save button for that tab. The trail is kept either way.</li>
-<li><strong>The button</strong> (<code>&gt;_ log</code>) sits in the title bar after <em>activity</em>. It opens and closes the dock, which rises from the stage's foot as it opens and sinks back as it closes (the bottom sheet's slides, <code>sheet-in</code>/<code>sheet-out</code>; a fade under reduced motion). <code>LogDock</code> takes <code>open</code> and stays drawn for the 180ms it leaves. While the dock is shut, the button counts the errors written since then (a red badge, <code>9+</code> past nine). Opening the dock clears the count.</li>
-<li><strong>The dock</strong> sits under the stage in every place, as an inset terminal: a panel with a margin, a rounded border and a shadow, its rows on their own darker surface (<code>--bg-log</code>, per theme) under a raised bar with <code>&gt;_ log</code>. Collapsed, it is the bar alone.
-<ul>
-<li>The bar holds:
-<ul>
-<li><em>live</em> (green), <em>held</em> (amber) or <em>…</em> (connecting)</li>
-<li>the level, as <em>all / warn / error</em></li>
-<li>the sources as chips: request, comfy, llm, job, server, each with its own colour</li>
-<li><em>this project / all</em></li>
-<li>a search over the action, target, status, request and job ids and the detail</li>
-<li>today's tokens, <code>12.3k in · 4.1k out tokens today</code>, for this project or all as chosen, and the number of calls on hover</li>
-<li><em>hold / follow</em>, collapse, close</li>
-</ul></li>
-<li>The rows, in mono, are: time, level, source, the job's last six characters, action, target, status, and how long it took. A warning row is tinted amber and an error row red.</li>
-</ul></li>
-<li><strong>Opening a row</strong>, by clicking it, shows its detail in place:
-<ul>
-<li>the project, request id, job id and path</li>
-<li>for a call to the writer's model, the model and its tokens in and out</li>
-<li>the body, with any field that looks like a secret blanked out</li>
-<li>the error, and the traceback if there is one</li>
-<li>buttons for <em>all of &lt;request&gt;</em>, <em>all of job &lt;id&gt;</em> and <em>copy</em></li>
-</ul></li>
-<li><strong>The live tail.</strong> New entries stream in and the list follows the newest one. Scrolling up, or <em>hold</em>, stops following. A pill (<code>N new ↓</code>) counts what came in meanwhile and, when clicked, follows again. Scrolling to the top loads 200 older entries.</li>
-<li><strong>Resizing and collapsing.</strong> Dragging the top edge resizes the dock between 140 px and 75% of the window. Collapsing it leaves one line: the newest entry, the warning and error counts, and a chevron that opens it again.</li>
-<li><strong>The empty state.</strong> It reads "Nothing logged for this project yet" and offers <em>show all projects</em>.</li>
-</ul>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/log.md"><code>docs/spec/sections/log.md</code></a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-log.md"><code>site/docs-src/app-log.md</code></a>.</p>
   </main>
 </div>
 

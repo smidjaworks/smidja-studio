@@ -44,7 +44,7 @@
 </ul>
 <p class="side-head">Make</p><ul class="side-list">
 <li><a href="app-board.html">Idea board</a></li>
-<li><a href="app-prompts.html" aria-current="page">Prompts</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-prompts.html" aria-current="page">Prompts</a><ul class="toc"><li class="lvl2"><a href="#writing-a-batch">Writing a batch</a></li><li class="lvl2"><a href="#each-row">Each row</a></li><li class="lvl2"><a href="#the-library">The library</a></li><li class="lvl2"><a href="#other">Other</a></li></ul></li>
 <li><a href="app-generate.html">Generate</a></li>
 <li><a href="app-gallery.html">Gallery</a></li>
 </ul>
@@ -77,25 +77,34 @@
   </details>
   <main class="doc">
 <h1 id="prompts">Prompts</h1>
-<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/prompts.md">section's spec</a>; how it is built and why is left there.</p>
-<h2 id="what-it-is-for">What it is for</h2>
-<p>From an anchor (or an idea, a picture, or nothing but your own words) the LLM writes a batch of variation prompts the person edits and culls before saving; the batch is what generate renders. Prompts worth keeping go to the game's library. The step follows the chosen pipeline's kind: an image pipeline is written for in words; a video pipeline that starts from a picture is written for from pictures; a video pipeline without one takes words written for a clip.</p>
-<h2 id="what-you-see">What you see</h2>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/prompts.md">the section spec</a>.</p>
+<p>The LLM writes a batch of prompts from an anchor, a picture or an idea. You edit and cull them, and generate renders what is left. The prompts follow the pipeline: words for an image, a start picture for an image-to-video clip, lyrics and a caption for music.</p>
+<h2 id="writing-a-batch">Writing a batch</h2>
 <ul>
-<li><strong>Writer</strong>: anchor, count, target model (<code>qwen</code> for image, <code>h3</code> for video, <code>music</code> for audio, until another is picked), optional axes (comma-separated) and rules, and what generate does with a batch that exists: <em>add to batch</em>, <em>refill culled</em>, <em>replace all</em> (the only one that throws work away, so it alone leaves a 30-second undo). A row can be rewritten on its own, steered by a quick nudge (shorter, different pose, more detail, change the element) or a nudge typed in free words. The rewrite panel has two modes: <em>new variation</em> (the writer writes a fresh one, seeing the others) and <em>edit this one</em>: say what to change, see the prompt with only that changed as a word diff, keep asking, then <em>use this</em>; the row keeps the old text for <em>keep old</em>.</li>
-<li><strong>Rows</strong>: label, prompt text (edit in place), copy, save to the library, rewrite, refine, keep / cull, remove. A row shows <code>yours</code> (written by hand), <code>from library</code> (variations written from it are filed under it), and <code>refined · N rounds</code>. Rows write through <code>prompts.json</code> (<code>label</code>, <code>prompt</code>, <code>axes</code>, <code>yours</code>, <code>refine</code>, <code>source</code>, <code>from_library</code>); tags belong to the library, not the batch.</li>
-<li><strong>Your own prompts</strong>: a composer at the end of the list, or a pasted list split by blank line, one per line, or a numbered list (the mode is detected). No model involved.</li>
-<li><strong>From an image</strong>: pick a picture (the shared picker, <code>pickers.md</code>) and what to look for (labelled lines or free text, short / normal / long, temperature); the answer comes back as lines to tick and insert into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline.</li>
-<li><strong>Clip prompts</strong>: choose renders (<code>pickers.md</code>); each becomes one clip prompt written from the prompt that made it, keeping the render as the row's <code>source</code> so generate starts the clip from it. The pictures may also come from the library or disk: the picker's tabs (several files at once, kept in the order given), a drop on the panel, or a paste. They are kept in the project and sent by their <code>ref:</code> id with their names (<code>labels</code>); having no prompt, such a picture's clip is written from the base typed for it, else from what the describe pipeline reads off it. The row's <code>source</code> keeps the <code>ref:</code> id and its <code>label</code> ("from fox-run.png"); a row's "change picture" offers the same three places.</li>
-<li><strong>Library drawer</strong>: the game's saved prompts and styles, to search and put into this batch. It is the shared <code>Drawer</code>, floating over the step on a light scrim; Escape closes it. Each saved prompt is a <code>PromptRow</code> card: the newest image kept in the library with the same text (the search's <code>render</code>; an empty square without one), the text, tags, and a meta line with its actions. Applying a style adds its line after a prompt as one more clause. Variations are nested under the prompt they came from.</li>
-<li><strong>Refine panel</strong>: say what you want, then go round (render, describe, improve) until the render matches, in auto-run up to <code>MAX_AUTO = 5</code> rounds. It only proposes; "use ... prompt" changes the row and the stage keeps the old one for "keep old". A row can compare its rounds in a table and match a reference picture.</li>
-<li><strong>Export</strong>: download <code>prompts.json</code> for forge-prompts and comfy-batch.</li>
-<li><strong>Copy to tab ▾</strong> (canvas 2026-10-24, D), in the list's head: the kept prompts go after another generate tab's own, each row's second line saying what that tab's pipeline wants of them (a start picture, lyrics); or <em>a new tab with these prompts…</em>, which opens on its pipeline step. They stay in this tab too.</li>
-<li>The prompts <strong>place</strong> in the rail shows the library on its own, as a full-width page: the saved prompts as a list beside the one picked, with its text (edit in place), tags, versions with the diff and restore (an edit keeps the earlier text), and its variations. While the text is edited, <em>ask the writer</em> sits under the box (the same thread as a row's <em>edit this one</em>); <em>put in the text box</em> fills it, and save makes a version. Searches can be saved by name. Styles keep a narrow column. It is one list, the open game's (<em>saved in &lt;game&gt;</em>); <em>copy from another game…</em> picks a game, ticks its prompts and saves them here.</li>
-<li>Removing a saved prompt, a style, a saved search (its ×) or a describe preset is asked first with the shared <code>RemoveDialog</code> (canvas 2026-10-24, 1A). A describe question is saved as a preset by naming it in place (no browser prompt).</li>
-<li><strong>Songs</strong> (<code>music</code> target, MiniMax Music 3): <em>what the writer is given</em> (an idea / my lyrics / instrumental, sent as <code>song</code>). A prompt is a song's caption, and its <code>lyrics</code> travel beside it (prompts.json, the library, every render of it). Its row shows the caption on one line, then the sections as chips and how many lines are sung; editing opens caption | lyrics tabs, with a strip that puts a <code>[section]</code> tag on its own line at the cursor.</li>
+<li>Set the anchor, how many, the target model, and optional axes and rules.</li>
+<li>Choose what happens to an existing batch: add to it, refill the culled ones, or replace all (which can be undone for 30 seconds).</li>
+<li>Type or paste your own prompts. A pasted list is split by line, blank line or numbering.</li>
+<li><strong>From an image</strong>: pick a picture and the LLM describes it. Tick the lines to add to the anchor or the rules.</li>
+<li><strong>Clip prompts</strong>: pick renders or pictures, and each becomes a clip prompt that starts from that picture.</li>
 </ul>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/prompts.md"><code>docs/spec/sections/prompts.md</code></a>.</p>
+<h2 id="each-row">Each row</h2>
+<ul>
+<li>Edit the text in place, copy it, save it to the library, keep or cull it.</li>
+<li><strong>Rewrite</strong>: a nudge (shorter, different pose, more detail) or your own words. <strong>Edit this one</strong> shows only what changed before you use it. The old text stays for undo.</li>
+<li><strong>Refine</strong>: render, describe and improve in rounds (up to 5 automatic ones) until the render matches what you asked for, or a reference picture.</li>
+</ul>
+<h2 id="the-library">The library</h2>
+<ul>
+<li>A drawer of the game's saved prompts and styles. Search them and add them to the batch. A style adds one more clause to a prompt.</li>
+<li>The prompts place on the rail shows the library as a full page. Each prompt has tags, its versions with a diff and restore, and its variations. You can save searches and copy prompts from another game.</li>
+</ul>
+<h2 id="other">Other</h2>
+<ul>
+<li><strong>Copy to tab</strong> puts the kept prompts into another generate tab, or a new one.</li>
+<li><strong>Export</strong> downloads <code>prompts.json</code> for the <code>forge-prompts</code> and <code>batch-comfy</code> tools.</li>
+<li>For music, a prompt is a song's caption and its lyrics travel with it.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-prompts.md"><code>site/docs-src/app-prompts.md</code></a>.</p>
   </main>
 </div>
 

@@ -1,0 +1,36 @@
+# Gallery and library
+
+Go through what generate made. Keep the good renders, star and tag them, compare, and send them on to the build steps or the catalog. **Keep** saves a render to the library; a **star** just marks one you like.
+
+## Gallery
+
+- Layouts: a grid, grouped by prompt, grouped by look, or a table per sweep.
+- Filters: kept, generate tab, pipeline, run, text, stars and tags.
+- Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, rotate, build sprites, add to the catalog or remove.
+- Open a picture for its details, its history, and more like it. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …).
+- **Compare** shows two to four renders side by side or overlaid, with the words their prompts don't share marked.
+- **By look**: the LLM sorts renders into groups that each show one character. Groups can be renamed or merged and work as tags.
+
+## Clips and tracks
+
+- A clip plays frame by frame. Set a range to loop it or to build sprites from, or save the current frame as a picture.
+- A track shows its waveform. The viewer plays it and shows the song's caption and lyrics.
+
+## Sending work on
+
+- **Build sprites**: copies the chosen renders into a frame set and opens the build steps on it. **Check they match** asks whether they all show the same character.
+- **Add to the catalog**: makes a character, asset or background from the pictures.
+- **Rotate**: renders the character seen from up to eight sides, lets you pick one view per side, and makes a turnaround frame set.
+- **Export**: a zip, a folder copy or a contact sheet.
+
+## Library
+
+Every image kept in the game. Search by prompt, tag, project or label (`tag:`, `project:`, `-tag:`, `kind:`, `starred:yes`, quoted phrases), and save searches as collections. Sheets and animations can be assigned to a catalog character. **Copy from another game** brings in pictures from another game's library.
+
+## History
+
+Every render, library picture and frame set remembers what it was made from. The viewer's history tab shows the chain back to the first prompt and what was made from it since.
+
+## Keys
+
+Arrows move, **k** keeps, **s** stars, **x** selects, **Del** removes, **Enter** opens, **Esc** clears, **-** and **=** change the tile size.

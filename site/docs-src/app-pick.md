@@ -1,0 +1,13 @@
+# Pick
+
+Choose which frames of a set to keep. The page opens with suggested picks that group near-duplicate frames and keep one of each run. It uses the same method as the [`pick-frames`](tool-frame-picker.md) tool.
+
+## What you can do
+
+- Change the grouping settings (threshold, what to compare against, scene cuts, which frame of a run to keep). The suggestions follow until you change a pick by hand.
+- Click or press **space** to pick a frame, **shift**-click for a range, **l** or double-click to enlarge, **Ctrl+Z** to undo.
+- The tray at the bottom plays your picks as a loop and holds the save button.
+- **Size check**: flags picks where the character is taller or shorter than the rest, and can resize them on save.
+- **Likeness check**: the LLM looks at 3 to 32 frames and flags any that don't show the same character. For each one, keep it or unpick it.
+
+Saving writes the picks as a smaller set that edit, sheet and scene use next.

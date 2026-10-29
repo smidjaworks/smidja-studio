@@ -61,7 +61,7 @@
 <li><a href="app-level.html">Levels</a></li>
 </ul>
 <p class="side-head">Tools</p><ul class="side-list">
-<li><a href="tool-prompt-forge.html" aria-current="page">prompt-forge</a><ul class="toc"><li class="lvl2"><a href="#setup">Setup</a></li><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-decides">How it decides</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li><li class="lvl2"><a href="#as-a-library">As a library</a></li></ul></li>
+<li><a href="tool-prompt-forge.html" aria-current="page">prompt-forge</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-works">How it works</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
 <li><a href="tool-comfy-batch.html">comfy-batch</a></li>
 <li><a href="tool-contact-sheet.html">contact-sheet</a></li>
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
@@ -78,83 +78,44 @@
   <main class="doc">
 <h1 id="prompt-forge">prompt-forge</h1>
 <p class="note">Command: <code>forge-prompts</code></p>
-<p>Expand one game-asset prompt into a batch of distinct, model-tuned variation prompts, using any OpenAI-compatible LLM. Give it an anchor — "a 2D pixel art sprite of a deer, side view, flat white background" — and it returns eight variations (a fawn, an elder stag, a winter coat, a moss deer, a spirit form, and so on), each a complete prompt ready to paste into a generator.</p>
-<p>It is the runnable counterpart of the repo's <code>sprite-prompt-variations</code> skill: the same axis catalogue and method, but driven by a local or cloud model so it fits in a pipeline. The batch it writes (<code>prompts.json</code>) is exactly what <code>comfy-batch</code> reads to render each variation, and what <code>asset-workbench</code> drives from the browser.</p>
-<h2 id="setup">Setup</h2>
-<pre><code class="language-powershell">cd prompt-forge
-uv sync</code></pre>
-<p>The model is whatever OpenAI-compatible endpoint you point it at. For a local <a href="https://ollama.com">Ollama</a> that is nothing more than <code>ollama serve</code> and a pulled model; LM Studio and vLLM expose the same API shape. A cloud endpoint works too — pass <code>--base-url</code> and <code>--api-key</code> (or set <code>OPENAI_API_KEY</code>).</p>
+<p>Turns one prompt into a batch of variation prompts, using any OpenAI-compatible LLM (Ollama, LM Studio, vLLM or a cloud endpoint). Give it "a 2D pixel art sprite of a deer, side view" and it writes eight variations: a fawn, an elder stag, a winter coat, and so on. The <code>prompts.json</code> it writes is what <a href="tool-comfy-batch.html"><code>comfy-batch</code></a> renders.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-powershell"># preview the request without calling the model or writing anything
-uv run forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background" --dry-run
-
-# the real thing, against a local Ollama model
+<pre><code>uv sync
 uv run forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background" --model qwen2.5:14b
-
-# a rough idea instead of a finished prompt, read from a file, twelve of them
 uv run forge-prompts --idea "@idea.txt" -n 12 --model qwen2.5:14b
-
-# prioritise particular axes, and choose the output file
-uv run forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json --model qwen2.5:14b</code></pre>
-<p>The anchor (or <code>--idea</code>) accepts <code>@path</code> to read the text from a file, which keeps a long prompt out of the shell.</p>
-<p>See <a href="examples.html#ex-prompt-forge">examples/README.md</a> for a full worked run and its output.</p>
-<h2 id="how-it-decides">How it decides</h2>
+uv run forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json --model qwen2.5:14b
+uv run forge-prompts "a deer sprite" --dry-run</code></pre>
+<p><code>@path</code> reads the anchor from a file.</p>
+<h2 id="how-it-works">How it works</h2>
 <ul>
-<li><strong>It splits the anchor</strong> into <em>locked</em> parts (artifact type, framing, background, lighting, the style clause) copied verbatim into every variation, and the <em>variable</em> subject, which is what each variation rewrites — so the set reads as one game's assets.</li>
-<li><strong>It spreads across axes.</strong> A batch of eight touches at least five different axes from the catalogue (size, anatomy, season, biome, element, material, rarity, gear, undead, …), preferring changes that alter the silhouette over colour swaps, and ordering them from grounded to fantastical.</li>
-<li><strong>It formats to the target model.</strong> <code>--target-model qwen</code> (the default) produces 1–3 sentence prompts under the Qwen image family's rules — right clause order, no negation, tag-spam stripped. <code>--target-model h3</code> produces the structured video+audio documents MiniMax H3 expects. <code>--target-model music</code> writes songs for MiniMax Music 3: each variation is a caption plus lyrics with section tags (<code>"lyrics"</code> beside <code>"prompt"</code> in <code>prompts.json</code>), fanned out over music axes (game moment, energy, lead, vocals, length) instead of the sprite ones. The contracts are embedded, so the tool needs no access to the repo's skills at runtime. (Those skills remain the source of truth; the embedded copies can be re-synced if they drift.)</li>
+<li>The parts of the anchor that set the style (type, framing, background, lighting) are copied into every variation, and only the subject changes. That keeps the batch looking like one game's assets.</li>
+<li>Variations cover at least five different kinds of change (size, season, element, rarity, gear, …), preferring ones that change the silhouette.</li>
+<li><code>--target-model</code> sets the prompt format: <code>qwen</code> for images (default), <code>h3</code> for video, <code>music</code> for songs with lyrics.</li>
 </ul>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>anchor</code></td><td>anchor prompt to vary (or <code>@path</code> to read it from a file)</td></tr>
-<tr><td><code>--idea</code></td><td>a rough idea to build an anchor from first (or <code>@path</code>)</td></tr>
-<tr><td><code>-n</code>, <code>--count</code></td><td>how many variation prompts to produce (default: 8)</td></tr>
-<tr><td><code>--axis</code></td><td>prioritise a variation axis; repeatable</td></tr>
-<tr><td><code>--rules</code></td><td>rules for the writer: length, style, things to leave out (or <code>@path</code>)</td></tr>
-<tr><td><code>--avoid-existing</code></td><td>a prompts file the new prompts must differ from; only the new ones are written</td></tr>
-<tr><td><code>--target-model</code></td><td>formatting rules to follow: <code>qwen</code> (default), <code>h3</code> or <code>music</code></td></tr>
-<tr><td><code>--model</code></td><td>the model name the endpoint serves (required unless <code>--dry-run</code>)</td></tr>
-<tr><td><code>--base-url</code></td><td>OpenAI-compatible endpoint (default: <code>http://127.0.0.1:11434/v1</code>)</td></tr>
-<tr><td><code>--api-key</code></td><td>API key (default: the <code>OPENAI_API_KEY</code> env var, else none)</td></tr>
-<tr><td><code>--temperature</code></td><td>sampling temperature (default: 0.9)</td></tr>
-<tr><td><code>-o</code>, <code>--output</code></td><td>output file (default: <code>prompts/&lt;slug&gt;.json</code>)</td></tr>
-<tr><td><code>--dry-run</code></td><td>report the request without calling the model or writing</td></tr>
-<tr><td><code>--force</code></td><td>overwrite an existing output file</td></tr>
-<tr><td><code>-q</code>, <code>--quiet</code></td><td>suppress the summary</td></tr>
+<tr><td><code>anchor</code></td><td>the prompt to vary (or <code>@path</code>)</td></tr>
+<tr><td><code>--idea</code></td><td>a rough idea to build the anchor from first (or <code>@path</code>)</td></tr>
+<tr><td><code>-n, --count</code></td><td>how many prompts (default 8)</td></tr>
+<tr><td><code>--axis</code></td><td>prefer a kind of variation; repeatable</td></tr>
+<tr><td><code>--rules</code></td><td>extra rules: length, style, things to leave out (or <code>@path</code>)</td></tr>
+<tr><td><code>--avoid-existing</code></td><td>a prompts file the new prompts must differ from</td></tr>
+<tr><td><code>--target-model</code></td><td><code>qwen</code> (default), <code>h3</code> or <code>music</code></td></tr>
+<tr><td><code>--model</code></td><td>the model name (required unless <code>--dry-run</code>)</td></tr>
+<tr><td><code>--base-url</code></td><td>endpoint (default <code>http://127.0.0.1:11434/v1</code>)</td></tr>
+<tr><td><code>--api-key</code></td><td>API key (default <code>OPENAI_API_KEY</code>)</td></tr>
+<tr><td><code>--temperature</code></td><td>default 0.9</td></tr>
+<tr><td><code>-o, --output</code></td><td>output file (default <code>prompts/&lt;slug&gt;.json</code>)</td></tr>
+<tr><td><code>--dry-run</code></td><td>show the request; call nothing, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>overwrite the output file</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>no summary</td></tr>
 </tbody>
 </table></div>
-<p>Exit codes: <code>2</code> for a bad argument, a missing input file, or refusing to overwrite; <code>1</code> when the model call or parse failed; <code>0</code> on success.</p>
-<h2 id="output">Output</h2>
-<p>One file, <code>prompts.json</code> (the manifest), recording the source anchor, the settings, and one entry per prompt:</p>
-<pre><code class="language-json">{
-  "source": { "anchor": "a 2D pixel art sprite of a deer...", "idea": null },
-  "settings": {
-    "model": "qwen2.5:14b", "base_url": "http://127.0.0.1:11434/v1",
-    "temperature": 0.9, "count": 8, "axes": [], "target_model": "qwen", "rules": null
-  },
-  "generated_at": "2026-09-30T00:00:00+00:00",
-  "count": 8,
-  "prompts": [
-    { "index": 0, "label": "Fawn — young, small",
-      "prompt": "A 2D pixel art game sprite of a small spotted fawn ...",
-      "axes": ["size and age"] }
-  ]
-}</code></pre>
-<p>A <code>--dry-run</code> returns the same shape with an empty <code>prompts</code> list and a <code>planned_request</code> block (the model, the message sizes, a preview of the user turn) instead — enough to see what would be sent, nothing written.</p>
-<h2 id="as-a-library">As a library</h2>
-<pre><code class="language-python">from prompt_forge import Client, generate_variations, write_prompts
-
-client = Client(model="qwen2.5:14b", base_url="http://127.0.0.1:11434/v1")
-manifest = generate_variations(anchor="a 2D pixel art sprite of a deer", client=client)
-write_prompts(manifest, "prompts/deer.json")</code></pre>
-<p>After a call, <code>client.usage</code> holds its token counts (<code>{"prompt_tokens", "completion_tokens"}</code>, kept per thread), or <code>None</code> when the server sent none. A stream asks for them with <code>stream_options.include_usage</code> and has them once it is used up.</p>
-<p><code>Client</code> also takes <code>timeout</code> (seconds) and <code>max_retries</code>; left out, the OpenAI SDK's own defaults apply (a long timeout, two retries), which is right for a real generation and too patient for a quick reachability check.</p>
-<p><code>generate_variations</code> takes <code>rules=</code> too, the same free text as <code>--rules</code>, and <code>existing=</code>, a list of prompts the new ones must differ from (<code>--avoid-existing</code>).</p>
-<p>To watch a run, pass <code>on_partial</code>, <code>on_phase</code> or <code>should_stop</code> to <code>generate_variations</code>. <code>Client.stream(messages)</code> yields the reply as it arrives, so <code>on_partial(done, writing)</code> hears each prompt the moment it completes, and <code>should_stop</code> is asked after every chunk. A run that is stopped, or whose connection drops after some prompts arrived, returns those prompts with an <code>incomplete</code> block (<code>reason</code> and <code>error</code>) in the manifest rather than failing. A client with only <code>complete</code> still works; it just reports in one step.</p>
-<p>Any object with a <code>complete(messages) -&gt; str</code> method can stand in for <code>Client</code>, which is how the tests run without a model. <code>generate_variations(..., dry_run=True)</code> builds the request and manifest without calling anything.</p>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/prompt-forge/README.md"><code>tools/prompt-forge/README.md</code></a>.</p>
+<p>Exit codes: 2 for a bad argument or refusing to overwrite, 1 when the model call failed, 0 on success.</p>
+<p>It can also be used as a Python library (<code>generate_variations</code>, <code>write_prompts</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/prompt-forge/README.md">full README</a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-prompt-forge.md"><code>site/docs-src/tool-prompt-forge.md</code></a>.</p>
   </main>
 </div>
 

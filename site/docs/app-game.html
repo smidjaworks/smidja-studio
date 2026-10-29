@@ -36,7 +36,7 @@
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell</a></li>
-<li><a href="app-game.html" aria-current="page">Game</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-game.html" aria-current="page">Game</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li></ul></li>
 <li><a href="app-disk.html">Disk</a></li>
 <li><a href="app-framesets.html">Frame sets</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
@@ -76,23 +76,18 @@
     </nav>
   </details>
   <main class="doc">
-<h1 id="game-the-place">Game (the place)</h1>
-<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/game.md">section's spec</a>; how it is built and why is left there.</p>
-<h2 id="what-it-is-for">What it is for</h2>
-<p>The open game's plumbing in one place: what it takes on disk, the ComfyUI pipelines it can use and whose they are, the footage folders it reads. What holds for every game (ComfyUI host, the LLM, programs, the look, the log) stays in the title bar's settings.</p>
-<h2 id="what-you-see">What you see</h2>
+<h1 id="game">Game</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/game.md">the section spec</a>.</p>
+<p>The open game's own setup: disk use, ComfyUI pipelines and footage folders. Settings shared by every game stay in the title bar's settings.</p>
+<h2 id="tabs">Tabs</h2>
 <ul>
-<li>A <strong>place</strong> at the foot of the rail, apart from the making places (<em>game</em>, an item of <code>lib/nav.json</code> with <code>"group": "foot"</code>), route <code>#/game</code>, the tab in <code>?tab=</code> (<code>disk</code> is the default; the old <code>#/disk</code> lands here). <code>panels/game.js</code>: a <code>PageHead</code> and <code>Tabs</code>.</li>
-<li><strong>disk</strong>: the <a href="app-disk.html">disk</a> table and prune.</li>
-<li><strong>pipelines</strong> (canvas 2026-10-24 4A): one table, a row per preset: name, kind, <em>whose</em> (<code>this game</code>: its <code>pipelines/</code> folder; <code>everywhere</code>: the workflow folder in settings › comfyui; <code>starter</code>: bundled, read-only), whether this ComfyUI can run it, what it is <em>used for</em> (generate, when chosen; describe, for a text one). A row offers <em>copy into this game</em> / <em>copy everywhere</em> (a starter: <em>add to this game</em> / <em>add everywhere</em>; never into a scope that has one of that name), <em>treat as</em> (the kind by hand) and <em>remove…</em> (<a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/component-catalog.md">remove dialog</a>). The tool row filters by kind and imports into this game or everywhere. Generate's pipeline step only chooses, and its <em>manage pipelines…</em> opens this tab.
-<ul>
-<li><strong>Can this ComfyUI run it</strong> (<code>check_graph</code>): every node class against ComfyUI's node info, and every choice input set to a literal (a checkpoint, a LoRA, a VAE, a sampler) against the list that info offers, both spellings of a choice read (<code>combo_options</code>). The cell says <em>all N nodes</em>, or a <code>LacksBadge</code>: the one thing missing, or the counts (<em>missing 2 nodes · 1 file</em>), each named in its title. Offline, <em>not checked</em>, and nothing is claimed missing.</li>
-<li><strong>On import</strong> the answer carries the same check for the new file (<code>check</code>), and the toast says what this ComfyUI lacks (a warning; the file is imported either way), or that it was not checked because ComfyUI did not answer.</li>
-</ul></li>
-<li><strong>footage sources</strong>: the folders the game reads (<em>remove…</em> on a footage folder asks, the sets it stops listing as its table; the set bar's <em>+ add footage…</em> opens the same as a dialog).</li>
+<li><strong>disk</strong>: how much room each frame set takes, and what can be cleared. See <a href="app-disk.html">Disk</a>.</li>
+<li><strong>pipelines</strong>: every ComfyUI workflow the game can use: the game's own, the shared ones and the bundled starters. Each row says whether your ComfyUI has the nodes and model files it needs, and names what is missing. You can import, copy between the game and the shared folder, set the kind by hand, or remove.</li>
+<li><strong>footage sources</strong>: the footage folders the game reads. Removing one only stops listing it; nothing is deleted.</li>
 <li><strong>about</strong>: the game's name and folder.</li>
 </ul>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/game.md"><code>docs/spec/sections/game.md</code></a>.</p>
+<p>When you import a pipeline, a message says if your ComfyUI is missing anything. The file is imported either way.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-game.md"><code>site/docs-src/app-game.md</code></a>.</p>
   </main>
 </div>
 

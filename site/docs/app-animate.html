@@ -53,7 +53,7 @@
 <li><a href="app-pick.html">Pick</a></li>
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
-<li><a href="app-animate.html" aria-current="page">Animate</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-animate.html" aria-current="page">Animate</a><ul class="toc"><li class="lvl2"><a href="#what-you-can-do">What you can do</a></li></ul></li>
 <li><a href="app-compose.html">Compose</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
@@ -76,21 +76,19 @@
     </nav>
   </details>
   <main class="doc">
-<h1 id="animate-the-sheet-s-animations">Animate (the sheet's animations)</h1>
-<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/animate.md">section's spec</a>; how it is built and why is left there.</p>
-<h2 id="what-it-is-for">What it is for</h2>
-<p>A saved sheet carries many <strong>named animations</strong> (idle, run, attack), each its own frame list and timing, the way Godot's SpriteFrames and Aseprite's tags do. They are made in the <a href="app-pack.html">sheet step</a>'s <em>animations</em> view, on the sheet's own frames (cut out at their atlas boxes and put back at their offsets), so trim, snap and padding are what the game gets. An animation is stored by name in the sheet's atlas (<code>sheets/&lt;set&gt;.json</code>, <code>animations</code>), and the engine files beside the sheet are written again to carry every one. A gif, apng or webp of one is an optional <strong>preview file</strong>, <code>anims/&lt;set&gt;.&lt;name&gt;.&lt;ext&gt;</code> with a <code>.json</code> naming the sheet and the animation. Nothing is encoded to show it: the page plays the sheet's frames at the durations the atlas will store; the server mirrors <code>write_animation</code>'s arithmetic (gif's rounding included).</p>
-<h2 id="what-you-see">What you see</h2>
+<h1 id="animate">Animate</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/animate.md">the section spec</a>.</p>
+<p>A saved sheet holds named animations (idle, run, attack), each with its own frames and timing, like Godot's SpriteFrames or Aseprite's tags. They are stored in the sheet's atlas, and the engine files are rewritten to include them.</p>
+<h2 id="what-you-can-do">What you can do</h2>
 <ul>
-<li>With no saved sheet: <em>Animations are made on a sheet</em> and <em>back to the sheet</em>. Every route but <code>state.json</code> answers 409 (<code>no saved sheet yet; pack it first</code>).</li>
-<li><strong>List</strong> of the sheet's animations (name · frames · ms · loops), <em>+ new animation</em>, and <em>duplicate "X"</em>. An animation changed and left unsaved keeps its draft and shows <code>•</code>.</li>
-<li><strong>Editor</strong>: the <em>name</em> (letters, digits, space, <code>_ . -</code>, up to 64; a name another one has is refused), the summary (played · ms · loop), <em>play / pause</em>, <strong>save to sheet</strong>. Timing knobs: fps <em>or</em> a per-frame duration <em>or</em> <code>durations</code>, <code>holds</code> (<code>last=400</code>, <code>5-8=200</code>: positions in the animation, counted from 1 like every frame on the page; the builder counts from 0, so the page shifts a hold down when it sends it and up when it opens a saved one), loop (0 forever), reverse, boomerang.</li>
-<li><strong>Sheet strip</strong> under the player: every frame of the sheet; click puts a frame in or takes it out (at least one stays); an included frame's <code>+</code> / <code>-</code> sets how many times it plays where it stands (<code>--repeat</code>). The tile playing now is scrolled to.</li>
-<li><strong>Loop seam card</strong>, as before: <em>show the seam</em>, <em>play there and back</em>, <em>it is fine</em>.</li>
-<li><strong>Preview file</strong> (folded): format, scale, resize, resample, background, gif colours and dither, webp lossless and quality; <em>write gif file</em> once the animation is saved. These knobs are remembered and are not part of the animation.</li>
-<li><em>remove "X" from the sheet…</em>, asked first (the host's, through <code>api.askFirst</code>).</li>
+<li>Add, duplicate, rename and remove animations. Unsaved changes are marked with a •.</li>
+<li>Click frames in the sheet strip to put them in or take them out. <strong>+</strong> and <strong>-</strong> repeat a frame.</li>
+<li>Timing: fps or per-frame durations, holds (<code>last=400, 5-8=200</code>), loop count, reverse, boomerang.</li>
+<li>Check the loop seam by playing the join between the last frame and the first.</li>
+<li>Write a gif, apng or webp preview file of an animation.</li>
 </ul>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/animate.md"><code>docs/spec/sections/animate.md</code></a>.</p>
+<p>Nothing works here until the sheet has been saved once.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-animate.md"><code>site/docs-src/app-animate.md</code></a>.</p>
   </main>
 </div>
 

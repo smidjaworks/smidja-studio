@@ -1,0 +1,17 @@
+# Frame sets
+
+Every frame set in the open game, from its own folder and its footage folders: how big each one is, what was made from it, and what uses it.
+
+## What you can do
+
+- Browse the sets as cards. Filter by all / made from another / unused, search by name, pick a source, and sort by newest, largest or name.
+- Click a card for its details: history, the catalog entries that use it, and **remove…**.
+- Open the viewer to play the set's frames, at 1 to 60 fps.
+- Open a set in pick.
+- Tick several sets and remove them together. Remove first shows how many frames, picks, cutouts and sheets go with it.
+
+A folder opened as it is (an external set) is listed but can't be removed here.
+
+## Keys
+
+Arrows move, **x** selects, **Del** removes, **Enter** opens the details, **Esc** closes, **-** and **=** change the card size. In the viewer: arrows step, **space** plays, **[** and **]** go to the previous and next set.

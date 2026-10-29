@@ -11,8 +11,8 @@ root environment, so run it with any Python 3.11+.
     python scripts/affected-tests.py --all      # every project, whole (before main)
 
 A path nothing maps runs its whole project; one outside every project is ignored
-when it is documentation or tooling, and reported otherwise. A changed section spec,
-tool README or example also checks that site/docs/ was regenerated from it. The tables below come
+when it is documentation or tooling, and reported otherwise. A changed site/docs-src/
+page or tool example also checks that site/docs/ was regenerated from it. The tables below come
 from the "Tests:" and code-map lines of docs/spec/sections/ and the dependency
 graph in CLAUDE.md; keep them in step with both.
 """
@@ -256,9 +256,7 @@ def boundary_check(paths, runs):
     return [(WB, ["uv", "run", "pytest", "-q", BOUNDARIES])]
 
 
-DOCS_SOURCES = re.compile(
-    r"^(docs/spec/sections/|tools/[^/]+/README\.md$|tools/[^/]+/examples/|site/build-docs\.py$)"
-)
+DOCS_SOURCES = re.compile(r"^(site/docs-src/|tools/[^/]+/examples/|site/build-docs\.py$)")
 
 
 def docs_check(paths):
