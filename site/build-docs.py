@@ -621,7 +621,10 @@ GUIDE_SCRIPT = """<script>
         if (k !== i) flow.querySelector("video").pause();
       });
       flows[0].before(tabs);
-      show(Math.max(0, flows.findIndex((flow) => "#" + flow.querySelector("h2").id === location.hash)));
+      // The address names the run shown, so a link to a run (the side list's) opens its tab.
+      const fromHash = () => show(Math.max(0, flows.findIndex((flow) => "#" + flow.querySelector("h2").id === location.hash)));
+      window.addEventListener("hashchange", fromHash);
+      fromHash();
     }
     for (const flow of flows) {
       const video = flow.querySelector("video");
