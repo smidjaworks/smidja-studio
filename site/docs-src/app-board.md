@@ -12,6 +12,7 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, o
 - **Notes**: short markdown stickies. `[[name]]` links to another thing on the board.
 - **Pages**: longer markdown documents, written in a drawer with a preview.
 - **Swatches**: a row of up to 16 named colours. They can be picked from a picture on the board.
+- **Drawings**: drawn freehand with the mouse or a touchpad (see *Drawing*).
 - **Groups**: named frames that hold other things.
 - **Relations**: labelled arrows between two things, with an optional note.
 
@@ -21,6 +22,18 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, o
 - Drag on empty space to select. Drag the dot on a thing's right edge onto another thing to link them.
 - Paste a file to add a picture, or text to add a note.
 - Right-click a thing or a selection to move or copy it to another board.
+
+## Drawing
+
+**draw** in the dock at the foot of the board (or **P**) picks up the pen. While you hold it, the dock becomes the pen's bar: pen, marker, highlighter and eraser, a colour (the board's colours are offered beside the picker), and three widths. **done** or **Esc** puts it down.
+
+- Drag to draw; hold **shift** for a straight line. The wheel still zooms and **space** still pans.
+- Strokes drawn near each other while you hold the pen become one drawing. A stroke far away starts another.
+- The eraser takes off a whole stroke; with **alt** held it cuts only what it touches.
+- A drawing is a thing like any other: it moves, resizes (the strokes scale), groups and links. Selected, its bar has **draw into** (or **Enter**, or a double-click), a colour and a width for all its strokes, and remove.
+- **P**, **M**, **H** and **E** switch tools, **[** and **]** change the width, **Ctrl+Z** takes back a stroke.
+
+A markdown export writes each drawing as an SVG beside the page.
 
 ## Start from a sentence
 
@@ -39,4 +52,4 @@ What was made shows as a green chip on the board that opens it.
 
 ## Keys
 
-**Ctrl+Z** / **Ctrl+Shift+Z** undo and redo, **Ctrl+G** groups, **F** fits the board, **L** links the two selected things, **N** adds a note, **Delete** removes.
+**Ctrl+Z** / **Ctrl+Shift+Z** undo and redo, **Ctrl+G** groups, **F** fits the board, **L** links the two selected things, **N** adds a note, **P** picks up the pen, **Delete** removes.

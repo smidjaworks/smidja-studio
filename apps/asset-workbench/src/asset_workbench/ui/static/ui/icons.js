@@ -488,6 +488,13 @@ export function IconEraser(props) {
   <//>`;
 }
 
+export function IconHighlighter(props) {
+  return html`<${Icon} ...${props}>
+    <path d="m9 11-6 6v3h9l3-3" />
+    <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" />
+  <//>`;
+}
+
 export function IconPalette(props) {
   return html`<${Icon} ...${props}>
     <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />

@@ -3,7 +3,7 @@
 ## Purpose
 The game's idea boards, the first stage. A game has one or more boards (an *ideas* board, *the
 world*, a dropped *pixel look*), each a free canvas (PureRef-like) of reference pictures, notes
-written in markdown, colour swatches and groups, with named relations drawn between things ("Fox
+written in markdown, colour swatches, freehand drawings and groups, with named relations drawn between things ("Fox
 Girl → favourite weapon → Lantern blade"). It is where a game starts before anything is generated;
 what is on it is meant to be handed on to generate (step 2 of the canvas, *make…*, turns things on
 it into characters, prompts and palettes).
@@ -28,7 +28,7 @@ it into characters, prompts and palettes).
   right (`aside`).
 - **The dock** at the canvas' foot (`panels/board/dock.js`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.js`, each with its icon:
-  note, page, pictures…, colours), put in the middle of the view; *from a sentence…*; then the zoom:
+  note, page, pictures…, colours, draw), put in the middle of the view; *from a sentence…*; then the zoom:
   zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and *fit*. The empty board's
   buttons are the same adds (`AddButtons`) and *start from a sentence…*, the one filled button.
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
@@ -92,6 +92,33 @@ it into characters, prompts and palettes).
     picker opened), *the colours of* each picture on the board (up to eight; what it has not got
     already) and *shades of colour n* (a darker and a lighter either side of the chosen row). 16
     colours at most. The sheet is one undo step, as a page is; Escape closes a picker, then it, and a press on the board closes it;
+  - **drawings** (`ink`, `panels/board/ink.js`): *draw* in the dock (or P, the board menu's
+    *draw here*, the palette's *draw*) picks the pen up: the dock becomes the pen's bar (`PenBar`,
+    centred by its margins, not a transform, so its `ColorBox` list is placed from the page): a
+    `Segmented` of pen / marker / highlighter / eraser (icons, P M H E), a `ColorBox` (the swatches'
+    colours and those drawn with, under *on this board*), a `Segmented` of three widths (each pen
+    its own three, `SIZES`; [ and ] step them) and *done* (Escape). The pen's tool, colour and width
+    are a pref (`board.pen`). While it is held the selection bar, the relations panel, the handles,
+    the menus and the double-click are off and the hints are the `board.pen` scope's (drag draw,
+    shift drag a straight line, alt drag the eraser cuts, space pan, undo, esc done); a press
+    anywhere, a thing included, draws (crosshair; the eraser a cell); space and the middle button
+    still pan, the wheel still zooms. A stroke is drawn as it goes (`bd-wet`), thinned when let go
+    (Ramer-Douglas-Peucker at 0.6 screen px, to a tenth; a pen tablet's varying pressure keeps
+    every point and its pressure instead) and put by `putStroke`: into the drawing the pen is
+    drawing into when it lands within 160 board units of it (its box grows, the strokes shifted
+    when it grows up or left), else a new drawing, which the next strokes go into. A stroke past
+    4000 numbers is cut in overlapping pieces; a drawing of 500 strokes is followed by another; past
+    the board's 400 000 numbers of ink a warning says so and nothing is drawn. Each stroke is one
+    undo step. The eraser (8 screen px, sampled along the drag) takes a stroke off whole, or with alt
+    only its points in reach, leaving pieces; a drawing with none left goes, with its relations; one
+    sweep is one undo step. Putting the pen down leaves the drawing last drawn into selected.
+    A drawing is drawn as an SVG of its strokes in `vw` × `vh` stretched to its frame (smoothed
+    through midpoints; a highlighter at 35%, butt ends, under the rest; with pressure a segment per
+    step at its width), keeps its shape on a resize unless shift is held, and is selected by its
+    box. Its bar: *drawing · 3 strokes*, *draw into ⏎* (also Enter, a double-click and its menu's
+    *draw into*: the pen into it, however far a stroke lands), a `ColorBox` that recolours every
+    stroke (one picker drag is one undo step), a `Segmented` width for all (each stroke its pen's
+    size) and *remove*. make… reads nothing of it;
   - **groups**: a named frame; a thing belongs to the smallest group holding its centre;
   - **relations**: arrows with a label chip; a *loose* one is dashed. A relation may carry a **note**
     (markdown, up to 4000 characters: why the two are related); its chip then shows a note icon (a
@@ -152,7 +179,8 @@ it into characters, prompts and palettes).
   Enter (write a note, open a page), space held (pan, the canvas's own layer). The hints under the
   board, the bar's and menus' kbd read the scope. Paste: files become pictures, text a note. The
   palette offers *a note*, *a page*, *start from a sentence…* and *fit the board* under *on the
-  board*, with their keys.
+  board*, with their keys. P picks the pen up (`draw`); the pen's own keys are the `board.pen` scope
+  (P pen, M marker, H highlighter, E eraser, [ thinner, ] thicker), heard only while it is held.
 
 ## State
 - `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),
@@ -166,12 +194,17 @@ it into characters, prompts and palettes).
   and a new page's size, and the pause before the board is written; the zoom buttons' step is
   the `canvas` scope's.
 - Each board (`board.Board`): `items`
-  (`picture`, `note`, `swatch`, `group`; position and size in board units, `group` the id of the
+  (`picture`, `note`, `swatch`, `ink`, `group`; position and size in board units, `group` the id of the
   group holding it) and `edges` (`from`, `to`, `label`, `loose`, `note`; a blank note is left out). The server cleans what it is given
   (`board.clean`): unknown kinds, a group that does not exist, relations to nothing, to themselves or
   repeated in one direction are dropped; colours are lowercased hex. A swatch's `names` (40
   characters each) stand at their colours' places and go with them when a colour is dropped; they
-  are kept only when one is named. Any item may carry `made`
+  are kept only when one is named. A drawing (`ink`) keeps `vw`, `vh` (the box its points are in,
+  an SVG viewBox; a resize changes `w`, `h` only) and `strokes`: `{pen: pen|marker|highlighter,
+  colour, size (1-64), points: [x, y, …] to a tenth, pressure?}`. The cleaner drops a stroke with
+  an unknown pen, a bad colour, an odd count or more than 4000 numbers, keeps `pressure` only with
+  one value per point, keeps 500 strokes, drops a drawing with none, and leaves out a drawing past
+  the board's 400 000 numbers of ink (`MAX_INK_NUMBERS`), so a board rewritten whole stays small. Any item may carry `made`
   (at most 12, newest last): `{kind: character|prompts|palette, label, ref?, tab?}`; the board does
   not check that what a link points at is still there.
 - Pictures: a library entry is referenced (`source: {kind: "library", ref}`), never copied; a render
@@ -198,7 +231,9 @@ packed by `workbench_export.zip_files`):
 - **markdown** (`<name>-markdown.zip`): `board.md`, to read anywhere: the title, the things in no
   group in reading order (top to bottom, then left to right), then a `##` section per group, then
   `## Relations` (`- A — label → B`, *(loose)*, the note quoted under it). Notes as written,
-  pictures as `![name](pictures/…)`, swatches as `` Colours: `#hex` name, `#hex` ``. And `pictures/`.
+  pictures as `![name](pictures/…)`, swatches as `` Colours: `#hex` name, `#hex` ``, a drawing as
+  `![drawing](pictures/ink-<id>.svg)`, written there as polylines at its board size (`ink_svg`,
+  highlighters under, at 35%). And `pictures/`.
 - A picture whose file is gone is left out of both. SVG was not built: it would draw markdown and
   the layout a second time on the server, for little over these two.
 
@@ -223,20 +258,21 @@ packed by `workbench_export.zip_files`):
 - `static/panels/board/` (the rest of the page imports only `board.js`): `board.js` (`BoardPlace`
   holds the list and shows the active board in a `BoardEditor` keyed by its id: load, save, undo,
   keys, menus, hand-off, move / copy), `selection_bar.js` (`SelectionBar`, the bar over the
-  selection; `Relations`, the corner list), `picture_dialog.js` (`BoardPictureDialog`), `page.js` (`PageCard`, `PageEditor`), `swatch.js` (`SwatchSheet`,
+  selection; `Relations`, the corner list), `ink.js` (`Ink`, `PenBar`, `putStroke`, `erase`, `thin`), `picture_dialog.js` (`BoardPictureDialog`), `page.js` (`PageCard`, `PageEditor`), `swatch.js` (`SwatchSheet`,
   the add menu, `boardColours`), `dock.js` (`BoardDock`, `AddButtons`), `boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
   `parcel`), `canvas.js` (`BoardCanvas`, `Minimap`), `kinds.js` (`KINDS`:
   what each kind is, see *Kinds*), `model.js` (geometry, relation suggestions, colours
   of a picture), `make.js` (scope, the prompts, character and sentence dialogs, the
   palette hand-over), `lib/markdown.js`.
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/export/test_board_export.py`,
-  `tests/e2e/core/test_board_place.py` (`BOARD_SHOTS=<folder>` writes screenshots).
+  `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py` (`BOARD_SHOTS=<folder>`
+  writes screenshots).
 
 ## Kinds
 An item's kind is one entry in `KINDS` (`panels/board/kinds.js`) and one `@kind` cleaner in
 `board.py`. Outside these two, nothing asks what kind a thing is. The entry holds what the place
 needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
-`writes`; `opens`, changed in a sheet of its own, a swatch; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in
+`writes`; `opens`, changed in a sheet of its own, a swatch; `draws`, drawn into with the pen, a drawing; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in
 its frame, its `bar`, its own `menu` entries and `act`, and its `adds` (in the dock, the empty board
 and the board's menu, each with its `icon`). The board's own verbs (move, copy, group, relate, remove, bring to front) are the same for
 every kind. Relations are not kinds: a relation is `{from, to, label, loose}` between any two
@@ -331,3 +367,13 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   swatch's centred one; it is centred the same way (by its margins, no transform), min(820px,
   100% - 32px) wide, as tall as before. Opening a swatch keeps it above the most its sheet can
   take (60% of the board, at most 520px).
+- 2026-10-29, board drawing canvas (https://claude.ai/artifact/4hpN6EwL2RuUgRczx4c9aG): free drawing
+  with the mouse or a touchpad. Storage was settled first: a kind of its own (`ink`), one per pen
+  session, its strokes as vectors inside board.json, over a PNG (never erased or recoloured
+  again) or a file per drawing (undo, copy, the zip and pruning would each learn a second file;
+  worth it only if the caps bite). The user was unsure a drawing board fits the board at all, so it
+  is a tool, not a mode of the place: B (*draw* in the dock, the dock becoming the pen's bar)
+  picked over A and C (a tool rail on the left or right edge), with D (a drawing is a thing: its
+  bar, its menu, the eraser) and S (how it is saved). The canvas's quick colour chips are the
+  `ColorBox`'s board colours instead; its menu's *make it a picture…* was not built (make… reads
+  nothing of a drawing).

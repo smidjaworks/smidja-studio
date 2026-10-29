@@ -2,7 +2,7 @@ Board:
   type: object
   description: >
     The open game's board: its ideas before anything is made. Items are pictures, markdown notes,
-    colour swatches and groups, placed in board pixels; edges are the relations drawn between them.
+    colour swatches, drawings and groups, placed in board pixels; edges are the relations drawn between them.
     Read and written whole. On a write, what cannot be kept is left out: an unknown kind, an item id
     seen twice, a `group` that names no group, a relation to an item not on the board or a second
     relation between the same two items in the same direction.
@@ -25,10 +25,10 @@ BoardItem:
     One thing on the board: its frame (`x`, `y` its top left, `w`, `h`) and what it holds by its
     `kind`. A picture has `source` and `name`; a note `text` (markdown, 20 000 characters at most)
     and `page` when it is a long note; a swatch `colours` and, when any is named, `names` (one per
-    colour, "" for none); a group `name`. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
+    colour, "" for none); a drawing (`ink`) `vw`, `vh` and `strokes`; a group `name`. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
   properties:
     id: {type: string, pattern: '^[A-Za-z0-9_-]{1,24}$'}
-    kind: {type: string, enum: [picture, note, swatch, group]}
+    kind: {type: string, enum: [picture, note, swatch, ink, group]}
     x: {type: number}
     y: {type: number}
     w: {type: number, minimum: 8}
@@ -48,12 +48,49 @@ BoardItem:
       maxItems: 16
       description: A swatch's colours' names (coat, outline), at their colours' places.
       items: {type: string, maxLength: 40}
+    vw:
+      type: number
+      minimum: 1
+      description: >
+        A drawing's own width: the box its strokes' points are in, as an SVG viewBox. Drawn in its
+        frame (`w`), the strokes scale; a resize never rewrites them.
+    vh: {type: number, minimum: 1, description: A drawing's own height (see `vw`).}
+    strokes:
+      type: array
+      minItems: 1
+      maxItems: 500
+      description: >
+        A drawing's strokes, back to front. A drawing with none is left out, and so is one past the
+        board's ink (400 000 numbers of points in all).
+      items:
+        $ref: '#/BoardStroke'
     made:
       type: array
       maxItems: 12
       items:
         $ref: '#/BoardMade'
   required: [id, kind, x, y, w, h]
+
+BoardStroke:
+  type: object
+  description: >
+    One stroke of a drawing: the pen it was drawn with (a highlighter is see-through and drawn
+    under the rest), its colour, its width and its points, x and y pairs in the drawing's own box,
+    to a tenth. `pressure` (0-1, one per point) is there only when the pen sent one.
+  properties:
+    pen: {type: string, enum: [pen, marker, highlighter]}
+    colour: {type: string, pattern: '^#[0-9a-f]{6}$'}
+    size: {type: number, minimum: 1, maximum: 64}
+    points:
+      type: array
+      minItems: 2
+      maxItems: 4000
+      items: {type: number}
+    pressure:
+      type: array
+      maxItems: 2000
+      items: {type: number, minimum: 0, maximum: 1}
+  required: [pen, colour, size, points]
 
 BoardMade:
   type: object
