@@ -50,6 +50,17 @@ tasks:
       - task: lint
       - task: test
 
+  run:dev:
+    desc: Serve the workbench from its .venv, skipping uv's sync (arguments after --)
+    dir: apps/asset-workbench
+    vars:
+      EXE: '{{if eq OS "windows"}}.venv/Scripts/asset-workbench.exe{{else}}.venv/bin/asset-workbench{{end}}'
+    preconditions:
+      - sh: test -f {{.EXE}}
+        msg: "No .venv yet: run `task workbench:dev` (or `uv sync` in apps/asset-workbench) once"
+    cmds:
+      - "{{.EXE}} {{.CLI_ARGS}}"
+
   tool:test:
     desc: "Run one tool's tests: task tool:test TOOL=frame-picker"
     requires:
