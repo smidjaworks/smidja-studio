@@ -12,6 +12,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **The source pictures panel lays out again**: its heading shared a class with the clip
+  player's playhead, so on a picture-to-video tab it shrank to a 2 px orange line with its hint
+  running down one word a line.
 - **No stale refusal after a new set on edit**: removing the background (or resizing) on a big
   set could end with *the frames edit reads have changed since this page opened*, since the
   size survey went out for the old set before the new one's stage came back.

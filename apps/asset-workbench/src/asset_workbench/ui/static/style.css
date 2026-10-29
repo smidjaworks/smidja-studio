@@ -1860,13 +1860,13 @@ video.lbx-img { background: #000; }
 .clip-view:fullscreen .clip-video { max-width: 100%; max-height: 100%; width: auto !important; height: auto !important; }
 .clip-player { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--radius-sm);
   background: var(--bg-panel); border: 1px solid var(--border-strong); }
-.clip-strip { position: relative; display: flex; gap: 2px; height: 64px; cursor: pointer; touch-action: none; user-select: none; }
-.clip-strip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 3px; }
-.clip-strip img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; border-radius: 3px; image-rendering: pixelated; pointer-events: none; }
+.clip-frames { position: relative; display: flex; gap: 2px; height: 64px; cursor: pointer; touch-action: none; user-select: none; }
+.clip-frames:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 3px; }
+.clip-frames img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; border-radius: 3px; image-rendering: pixelated; pointer-events: none; }
 .clip-out { position: absolute; top: -3px; bottom: -3px; background: color-mix(in srgb, var(--bg-app) 65%, transparent); pointer-events: none; }
 .clip-end { position: absolute; top: -5px; bottom: -5px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--text-primary);
   cursor: ew-resize; box-shadow: 0 0 0 1px var(--bg-app); }
-.clip-head { position: absolute; top: -8px; bottom: -8px; width: 2px; margin-left: -1px; background: var(--accent-brand); pointer-events: none; }
+.clip-playhead { position: absolute; top: -8px; bottom: -8px; width: 2px; margin-left: -1px; background: var(--accent-brand); pointer-events: none; }
 .clip-bar { position: relative; height: 8px; border-radius: 4px; background: var(--border-strong); cursor: pointer; touch-action: none; }
 .clip-bar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent-brand); }
 .clip-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
