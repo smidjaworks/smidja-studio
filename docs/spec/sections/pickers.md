@@ -14,7 +14,7 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | compose: gallery tab of the source drawer      | `stages/build/compose_gallery.js` (`ComposeGallery`) | numbered in pick order; inline                               | several | renders, library                          |
 | catalog: portrait, references, item sources    | `stages/catalog/link_field.js` (`LinkDialog`)        | choose, then "use"; returns a pointer, not an image          | one     | library, frame sets                       |
 | catalog: assign a sheet to a slot              | `shared/assign_dialog.js` (`PickerBody inline`)      | picks a library sheet, then its animation; inline            | one     | library (sheets)                          |
-| board: a picture for the board                 | `panels/board.js` (`PicturePicker`)                  | choose, then use                                             | one     | renders, library, disk                    |
+| board: a picture for the board                 | `panels/board/picture_dialog.js` (`PicturePicker`)   | choose, then use                                             | one     | renders, library, disk                    |
 | levels: a picture for the level                | `panels/level_picture.js` (`PicturePicker`)          | choose, then use                                             | one     | renders, library, disk                    |
 | levels: the picture to split                   | `panels/level_split.js` (`PicturePicker`)            | choose, then use                                             | one     | renders, library, disk                    |
 

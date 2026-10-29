@@ -32,7 +32,7 @@ import { Thumb } from "../shared/thumb.js";
 import { plural } from "../lib/format.js";
 import { SONG_MODES } from "./prompt_song.js";
 import { CopyToTab } from "./prompt_copy.js";
-import { PromptRow, tagsOf } from "./prompt_row.js";
+import { BatchRow, tagsOf } from "./batch_row.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
 // work away, so it alone leaves an undo behind.
@@ -552,7 +552,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       .then((blob) => { saveBlob(blob, "prompts.json"); showBanner.done("exported prompts.json"); })
       .catch((e) => showBanner.error(e));
 
-  // What a row does, by name (prompt_row.js).
+  // What a row does, by name (batch_row.js).
   const rowActs = {
     variationsOf, openRefine, keepOld, toggle, editRow, tagRow, useEdited, rewrite, copyRow, saveToLibrary, removeRow, useLoopProposal,
     choosePicture: (i) => { loadImages(); setPicking(i); },
@@ -705,7 +705,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         <div class="stage-body">
           <${StaleNote} rr=${rr} />
           <div class="plist">
-            ${rows.map((row, i) => html`<${PromptRow} key=${row.index} row=${row} i=${i} rows=${rows}
+            ${rows.map((row, i) => html`<${BatchRow} key=${row.index} row=${row} i=${i} rows=${rows}
               loop=${refining[i]} loops=${loops} rr=${rr} music=${music} shape=${shape} writing=${writing}
               knownTags=${knownTags} target=${target} rules=${rules} onGallery=${onGallery} acts=${rowActs} />`)}
             ${composerOpen && html`<${Composer} nextLabel=${`Variation ${rows.length + 1}`} onAdd=${(item) => addOwn([item])}

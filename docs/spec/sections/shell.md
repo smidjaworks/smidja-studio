@@ -229,7 +229,7 @@ palette's `/search.json`).
 
 ## Code map
 - `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.js` the
-  palette, `places.js` the rail), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
+  palette, `places.js` the rail, `stepper.js` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
 - `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,

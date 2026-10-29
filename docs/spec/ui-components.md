@@ -51,8 +51,8 @@ the theme, the clipping fix and the tests the shared one already has.
 | a picture, clip or track at size                    | `Media` (`shared/media.js`)                                          | a local `<img>` / `<video>` switch           |
 | a render or library picture as a card               | `ImageTile` (`shared/imagetile.js`)                                  | `.gallery-tile` / `.rtile` markup per view   |
 | two to four views of the same thing                 | `Segmented`                                                          | a hand-written `.fseg`, tabs, radio inputs   |
-| the parts of a dialog, each its own panel           | `Tabs` (`ui/components.js`)                                          | a `.fseg`, a row of `.btn`s                  |
-| the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/components.js`), with `useGridCursor` for the cursor | a hand-written `.key-hints` div              |
+| the parts of a dialog, each its own panel           | `Tabs` (`ui/tabs.js`)                                                | a `.fseg`, a row of `.btn`s                  |
+| the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/key_hints.js`), with `useGridCursor` for the cursor  | a hand-written `.key-hints` div              |
 | a filter that is on or off                          | `Chip` with `on` (`ui/chip.js`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`          |
 | an icon                                             | an export of `ui/icons.js`, sized `xs`–`xl`                          | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font   |
 | telling the user anything                           | `useBanner()`                                                        | `alert()`, a stage-local message line        |
@@ -144,7 +144,7 @@ Every control works without a pointer, the way its native counterpart does:
 A list, menu or tooltip that floats over the page:
 
 - is `position: fixed` and placed from its trigger's `getBoundingClientRect()`
-  (`useAnchoredList` in `ui/components.js`), so a parent with `overflow: auto`, like
+  (`useAnchoredList` in `ui/anchored_list.js`), so a parent with `overflow: auto`, like
   a dialog body, cannot clip it;
 - opens under the trigger, or over it when there is more room above, and is capped
   to the room on that side (at most 320px) so it scrolls rather than leaving the
@@ -207,21 +207,22 @@ one layer, the innermost.
   selection tick is `PickTick` (`shared/marks.js`), so `SelectBox` means only the dropdown.
   Some modules still import it as `SelectBox as Dropdown`; that alias is harmless but
   needs no comment now.
-- Hooks a component needs and nothing else uses stay private in its module
-  (`useAnchoredList`, `useScrollToHighlight`). They are exported when a second
-  component outside the module needs them.
+- Hooks a component needs and nothing else uses stay private in its module. What
+  several list controls share (`useAnchoredList`, `useScrollToHighlight`, `Options`,
+  `normalize`, the `changed` event) is exported from `ui/anchored_list.js` for its
+  siblings; a page outside `ui/` takes only `useAnchoredList` from it.
 
 ## Adding a general component
 
-Add one when a **second** page needs the same control, not before (the rule
-`ui/components.js` opens with). The first page keeps its own until then; when the
-second arrives, the change that adds the component moves the first page onto it.
+Add one when a **second** page needs the same control, not before. The first page
+keeps its own until then; when the second arrives, the change that adds the component moves the first page onto it.
 
 1. **Check it is general**: describable without the words render, prompt, image,
    project or job. If not, it is a shared component and goes in `shared/`.
-2. **Put it in `ui/components.js`**, or in its own `ui/<name>.js` once it is a
-   concern of its own. `components.js` is already past the 300 lines
-   `preact-structure.md` asks for, so a large newcomer gets its own file.
+2. **Put it in its own `ui/<name>.js`**, named for what it exports, or beside its
+   family (`ui/select.js`, `ui/menus.js`, `ui/fields.js`) while that stays under the
+   300 lines `preact-structure.md` asks for. A control sprite-workbench shares gets a
+   same-named copy there and a line in `tests/ui/test_copies.py`.
 3. **Keep the contract above**: the props shape, the change event, `label`, tokens
    only, the keyboard, the roles, fixed popovers.
 4. **Convert every hand-rolled copy in the same change.** Search for the native
@@ -259,8 +260,9 @@ It is used everywhere, so a change ripples further than it looks.
 
 ## Where the browser tools differ
 
-sprite-workbench's general controls are a copy of `ui/components.js` (`controls.js`,
-kept the same by `tests/ui/test_copies.py`), re-exported from its `components.js`
+sprite-workbench's general controls are copies of the `ui/` control modules (`toggles.js`,
+`select.js`, `menus.js` and the rest, under the same names, kept the same by
+`tests/ui/test_copies.py`), re-exported from its `components.js`
 beside its own pieces. Its pages are embedded in asset-workbench's build half,
 so a prop a sprite-workbench page grows for asset-workbench (`marks`, `only`,
 `Toolbar` on pick) follows the same rule as an optional prop here: the page looks the

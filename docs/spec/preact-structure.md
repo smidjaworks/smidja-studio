@@ -67,8 +67,10 @@ first one has, it moves down to `shared/`.
 4. Otherwise it belongs to the one stage or panel that uses it. Keep it beside that
    stage; when a stage passes about 300 lines or three parts, make it a folder
    (`stages/build/` plus its parts) and let one entry file be the only one the
-   rest of the app imports (`build/build.js`, `catalog/catalog.js`). Generate's parts
-   predate the rule and sit flat as `stages/generate_*.js`.
+   rest of the app imports (`build/build.js`, `catalog/catalog.js`,
+   `panels/board/board.js`). Generate's, the prompts step's and the levels' parts
+   predate the rule and sit flat as `stages/generate_*.js`, `stages/prompt_*.js` (with
+   `batch_row.js`) and `panels/level_*.js`.
 
 ## Rules that keep it working without a build
 
@@ -82,7 +84,9 @@ first one has, it moves down to `shared/`.
   `utils.js` or `helpers.js` is a sign something has not found its home.
 - **One concern per module, and a comment block saying why** (as in
   `preact-conventions.md`). Components, their hooks and their small helpers may share
-  a file while it stays under about 300 lines.
+  a file while it stays under about 300 lines. The general controls are one family to
+  a file (`ui/toggles.js`, `ui/select.js`, `ui/menus.js`, `ui/fields.js`, …), never one
+  `components.js` of everything.
 - **CSS stays in one `style.css`** for now, grouped by the same names as the folders
   (a `/* ---- shared/lightbox ---- */` banner per section), because the design tokens
   are shared and a build step to bundle per-folder files is what we are avoiding.

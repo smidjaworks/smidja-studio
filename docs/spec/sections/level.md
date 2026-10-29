@@ -199,7 +199,8 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
 
 ## Code map
 - `static/panels/levels.js` (place, cards, new-level dialog), `static/panels/level_editor.js` (editor,
-  inspectors, slot drawer, undo, the menus' actions, restacking, ctrl+K), `static/panels/level_list.js`
+  undo, the menus' actions, restacking, ctrl+K), `static/panels/level_inspectors.js` (the inspectors,
+  `SeamCheck`, `SlotDrawer`), `static/panels/level_list.js`
   (`LevelList`), `static/panels/level_menus.js` (`addItems`, `levelMenu`, `thingMenu`, `layerMenu`),
   `static/panels/level_picture.js` (`LevelPictureDialog`), `static/panels/level_canvas.js`
   (`LevelCanvas`, `ScreenStrip`, `spriteScale`, `spriteRect`, `propRect`, painting), `static/panels/level_tiles.js` (`useTileset`, `seams`, the
@@ -207,7 +208,7 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   `static/panels/level_export.js` (`LevelExportDialog`, `exportFolder`), `static/panels/level_play.js`
   (`usePlay`, `slotFor`, `playable`, `findings`, `PlayPanel`), `static/panels/level_budget.js`
   (`useBudget`, `BudgetMain`, `BudgetPanel`), `static/panels/level_split.js` (`LevelSplitDialog`,
-  `placements`), `SeamCheck` in `level_editor.js`, `static/lib/api.js`
+  `placements`), `static/lib/api.js`
   (`levels`), `IconLevel`
 - `services/levels.py` (`drawing`, `picture`, `slot_info`, `layers`, `view`, `overview`),
   `exports/level.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`; the writing is

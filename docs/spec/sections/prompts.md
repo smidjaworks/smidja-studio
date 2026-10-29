@@ -94,7 +94,8 @@ remove, collections), `refine.py`, `describe.py`, `games.py` (another game's pro
 `POST /prompt-library/copy`, copy from another game).
 
 ## Code map
-- `static/stages/prompts.js`, `own_prompts.js`, `describe_dialog.js`, `clip_sources.js`,
+- `static/stages/prompts.js`, `batch_row.js` (`BatchRow`, one prompt of the batch), `prompt_copy.js`
+  (`CopyToTab`), `own_prompts.js`, `describe_dialog.js`, `clip_sources.js`,
   `prompt_library.js`, `prompt_song.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat,prompt_row}.js`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
 - `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
