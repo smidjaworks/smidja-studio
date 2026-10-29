@@ -12,6 +12,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **No stale refusal after a new set on edit**: removing the background (or resizing) on a big
+  set could end with *the frames edit reads have changed since this page opened*, since the
+  size survey went out for the old set before the new one's stage came back.
 - **Animate writes a preview file again**: *write gif file* (or apng, webp) refused every
   animation with *loop must be a number*, since only the file's settings were sent. The timing
   still comes from the sheet.

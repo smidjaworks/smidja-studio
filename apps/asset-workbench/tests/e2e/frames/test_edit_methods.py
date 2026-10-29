@@ -5,11 +5,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image
 import pytest
-from playwright.sync_api import expect
-
 from conftest import choose, chosen
+from PIL import Image
+from playwright.sync_api import expect
 
 from e2e.conftest import import_set, open_stage, painted_art
 
@@ -18,7 +17,9 @@ def files_of(folder: Path) -> dict[str, bytes]:
     return {p.name: p.read_bytes() for p in folder.iterdir()}
 
 
-def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new_set(workbench, page, tmp_path):
+def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new_set(
+    workbench, page, tmp_path
+):
     source = import_set(workbench, tmp_path, painted_art, count=2) / "deer"
     before = files_of(source)
     open_stage(page, workbench, "edit")
@@ -33,7 +34,9 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     expect(panel.get_by_text("pixel art: the same key with hard edges")).to_be_visible()
     panel.locator(".pills button", has_text="auto").last.click()
 
-    expect(panel.get_by_role("button", name="remove background")).to_contain_text("new set from this frame")
+    expect(panel.get_by_role("button", name="remove background")).to_contain_text(
+        "new set from this frame"
+    )
     with page.expect_response("**/build/frames/derive") as answer:
         panel.get_by_role("button", name="remove background").click()
     assert answer.value.status == 200
@@ -61,7 +64,9 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
 
 
 @pytest.mark.allow_problems
-def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(workbench, page, tmp_path):
+def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
+    workbench, page, tmp_path
+):
     import_set(workbench, tmp_path, painted_art, count=2)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
@@ -86,11 +91,16 @@ def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     compare.locator('[data-variant="halo"] .compare-view').hover()
     page.mouse.wheel(0, -200)
     expect(compare.locator(".zoom-label")).not_to_have_text(before)
-    styles = {compare.locator(f'[data-variant="{v}"] img').get_attribute("style") for v in ("smooth", "pixel", "halo")}
+    styles = {
+        compare.locator(f'[data-variant="{v}"] img').get_attribute("style")
+        for v in ("smooth", "pixel", "halo")
+    }
     assert len(styles) == 1
 
     with page.expect_response("**/build/frames/derive") as answer:
-        compare.locator('[data-variant="pixel-grid"]').get_by_role("button", name="use this").click()
+        compare.locator('[data-variant="pixel-grid"]').get_by_role(
+            "button", name="use this"
+        ).click()
     sent = answer.value.request.post_data_json
     assert sent["knobs"]["method"] == "pixel" and sent["knobs"]["grid"] == "auto"
     expect(compare).to_have_count(0)
@@ -106,3 +116,33 @@ def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     expect(compare).to_have_count(0)
     # The one refusal is the checkerboard key on a white sheet, named in the header.
     assert [p for p in page.problems if "method=checker" not in p] == []
+
+
+def test_the_new_set_a_removal_opens_is_measured_without_a_stale_refusal(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, painted_art, count=3)
+    refused, measured = [], []
+    page.on(
+        "response", lambda r: "/build/edit/" in r.url and r.status == 409 and refused.append(r.url)
+    )
+    page.on("response", lambda r: r.url.endswith("/build/edit/size") and measured.append(r.status))
+    open_stage(page, workbench, "edit")
+    panel = page.locator(".edit-panel")
+    page.get_by_role("group", name="batch").get_by_role("button", name="select all").click()
+    # A big set's stage comes back slowly: hold it past the survey's pause, as 26 large frames do.
+    slow = []
+
+    def late(route):
+        if slow:
+            page.wait_for_timeout(1500)
+        route.continue_()
+
+    page.route("**/build/state.json*", late)
+    page.on("response", lambda r: r.url.endswith("/build/frames/derive") and slow.append(r.status))
+    panel.get_by_role("button", name="remove background").click()
+    expect(page.locator(".setbar-from")).to_have_text("↩ from deer", timeout=15000)
+    # The survey of the new set goes out after a pause; it must carry the new set's revision.
+    measured.clear()
+    page.wait_for_timeout(2000)
+    assert refused == []
+    assert 200 in measured
+    expect(page.locator(".toast", has_text="have changed since this page opened")).to_have_count(0)
