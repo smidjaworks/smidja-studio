@@ -24,6 +24,7 @@ task check                           # ruff format, ruff check --fix, the affect
 task tool:test TOOL=sprite-packer    # one tool's suite
 task workbench:test AREA=frames      # one asset-workbench area, on two workers
 task workbench:dev                   # serve the workbench
+task run:dev                         # the same from its .venv, no uv sync (re-sync after a lockfile change)
 task schema:types                    # types/api.d.ts, skipped while schema/ is unchanged
 ```
 
