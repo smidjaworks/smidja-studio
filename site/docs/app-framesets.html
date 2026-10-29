@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame sets · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html" aria-current="page">Frame sets</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="frame-sets-the-place">Frame sets (the place)</h1>
+<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/framesets.md">section's spec</a>; how it is built and why is left there.</p>
+<h2 id="what-it-is-for">What it is for</h2>
+<p>See and manage the open game's frame sets, from its own folder and every footage folder it reads: how big a set is on disk, what was made from it, which catalog entries use it, and remove it. The build half still works on one open set (<a href="app-build.html">build</a>); this is the overview beside it.</p>
+<h2 id="what-you-see">What you see</h2>
+<ul>
+<li>A <strong>place</strong> on the rail (<em>frame sets</em>), laid out as the library is: the same toolbar, a grid of <code>ImageTile</code> cards, the key hints and a <code>lib-drawer</code> for the one in focus. Loading keeps the head; with no sets at all only the empty message shows.</li>
+<li><strong>Card</strong>: the set's first frame, its name on a line of its own and <code>N frames · size</code> under it (so sets sharing a long prefix stay apart; the full name, the source and the set it was made from in the tooltip), a badge top right (<code>↩ &lt;set&gt;</code> when made from another, <em>folder</em> for an external set), and a tick for selecting. The action row is icons only, as the library's: ↗ on the left opens the <strong>viewer</strong>, one <code>⋯</code> menu on the right with <em>show frames</em>, <em>open in pick</em> (through) and <em>remove…</em>, so remove is offered once. A click on the card opens the drawer.</li>
+<li><strong>Chips</strong> (all / made from another / unused), a <strong>search</strong> (plain words), a <strong>source</strong> select (only when the game has footage: <em>all sources</em>, the main folder, each footage folder), <strong>sort</strong> (newest first, largest first, name) and <strong>size</strong> (S / M / L, remembered for the workbench). The source is kept in the address (<code>#/framesets?project=&lt;id&gt;</code>); the set bar's <em>this set ▾ → manage sets…</em> opens the place, with a <em>← back to &lt;set&gt;</em> link.</li>
+<li><strong>Keys</strong> (the <code>framesets</code> scope of the keymap, as the library's <code>library</code> scope; rebound in settings › keys, the hints read it): arrows move, <code>x</code> selects, <code>del</code> removes (the selection, else the cursor's set, else the drawer's), <code>enter</code> opens the drawer, <code>esc</code> closes the drawer, then clears the selection, <code>- =</code> size. The key hints sit at the bottom of the view however few cards there are (shared with the library and gallery: a body holding <code>.key-hints</code> is a column and the bar takes the space left).</li>
+<li><strong>Viewer</strong>, the enlarge view's shape: every frame of the set at full size, a play button and its fps (1-60, 12 by default), <code>frame N / count</code>, and a filmstrip of every frame that follows the one shown. Beside it the drawer's facts, <code>History</code>, <em>used by</em>, <em>remove…</em> and <em>open in pick</em>. Keys: <code>← →</code> step, <code>home</code>/<code>end</code>, <code>space</code> plays, <code>[ ]</code> the set before / after in the grid's order, <code>esc</code> closes. Frames are the thumb route by <code>index</code> (640 px for the picture, 96 px for the strip), fetched up front so playing does not wait.</li>
+<li><strong>Drawer</strong> (as the library's): it floats over the grid's right edge on a light scrim that still takes clicks (a click on another card shows that one), Escape closes it. Head: name, <code>N frames · size</code>, <code>project · updated</code>; then the set's <code>History</code> (which says what it was made from), <em>used by</em> (the catalog entries linking to the set), and a foot: a red-text <em>remove…</em> at its start, then <em>show frames</em> and <em>open in pick</em>.</li>
+<li><strong>Remove</strong> asks first (the dialog the set bar uses too, built on the shared since canvas 2026-10-24, 1A): the counts of frames, picks, cutouts, sheets and animations, the size, and the sets made from it that stay; <em>remove set</em> / <em>remove N sets</em>, Enter removes. Several sets can be ticked and removed together, across sources; their bar ends with a red <em>remove N…</em> and floats above the key hints, as the gallery's, so ticking moves no card.</li>
+<li>A folder of frames opened as it is (an <em>external</em> set) is listed but cannot be removed here.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/framesets.md"><code>docs/spec/sections/framesets.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>

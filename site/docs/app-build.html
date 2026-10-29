@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html" aria-current="page">Build</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="build-frame-sets-and-the-host-of-the-build-steps">Build (frame sets and the host of the build steps)</h1>
+<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/build.md">section's spec</a>; how it is built and why is left there.</p>
+<h2 id="what-it-is-for">What it is for</h2>
+<p>A <strong>frame set</strong> is the unit the build half works on: a folder of frames plus a manifest saying where each came from. The host makes sets (from renders, a folder, a video), derives new ones (remove background, resize, normalise, mirror, duplicate), opens one at a time, removes them, and mounts the step pages on whichever is open.</p>
+<h2 id="what-you-see">What you see</h2>
+<ul>
+<li><strong>Set bar</strong> above every build step:
+<ul>
+<li>a select of the project's sets (<code>name · N frames</code>); <code>a folder of frames, not built from renders</code> for an external folder; <code>↩ from &lt;set&gt;</code> to open the set this one was made from;</li>
+<li>a chip <code>+N kept renders not in the set</code> that previews them and adds them in one click (<code>add N to &lt;set&gt;</code>) or sends the person to the gallery. Nothing changes until the click;</li>
+<li>the <strong>replace without asking</strong> switch (remembered), sent as an <code>X-Overwrite</code> header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question (keep the old one / replace);</li>
+<li><strong>+ import…</strong> (a folder of images, a video, your renders) and <strong>this set ▾</strong> (character size…, on edit only; duplicate; mirrored copy…; edit with Qwen…; manage sets…, which opens the <a href="app-framesets.html">frame sets place</a> on this project; on the sheet step, add to catalog…, the newest sheet saved from the set onto a character's anim type (<a href="app-catalog.html">catalog</a>; a set with none saved says to save first); remove set…). A set made from another shows <code>made from &lt;set&gt;</code> under its name in the select.</li>
+</ul></li>
+<li>With no set yet, a start page with the same three doors (folder, video, renders).</li>
+<li>Sheets: <code>framesource.js</code> (import: folder or video, with a range and a frame cap, new / add / replace), <code>mirror.js</code> (flip left-right or upside down, into a set of its own), <code>frame_edit.js</code> (edit with Qwen…, below), <code>shared/removeset.js</code> (says what goes, from the footprint routes, before a red delete; the frame sets place uses it too), <code>normalise.js</code> (see <a href="app-edit.html">edit</a>), <code>likeness.js</code> (see <a href="app-pick.html">pick</a>).</li>
+<li><strong>Edit with Qwen…</strong>: frames of the open set through an edit pipeline, with an instruction. The sheet shows the frame that goes in and a strip to choose another; a pipeline select of the image pipelines that take a picture (the last one used is kept); the workflow's Load Image slots, each <code>← the frame</code>; the instruction with preset chips (seen from behind / from the front / 3/4 view / recolour… / remove… / fix hands), each also suggesting the new set's name (<code>&lt;set&gt;-back</code>, …); this frame (with 1-8 seeds) or every frame (one seed for all, so they stay alike); snap to the set's colours (16, from the first frame sent); for a pipeline with a prompt enhancer, <em>skip the prompt enhancer (faster)</em>, which sends <code>skip_enhancer</code>. <code>render N</code> puts one <code>edit</code> render on the project's render line (so it pauses, stops and shows in the jobs pill), and the sheet turns into its results as they land. One frame: click the result to keep. Every frame: all of them, in order. <code>make &lt;name&gt;</code> builds a new set from them (<code>frames/build</code> with <code>from_set</code>), so it shows <code>↩ from &lt;set&gt;</code>; the source set is never touched, and every result stays in the gallery as a render labelled <code>&lt;set&gt; · frame N · edited</code>. Closing the sheet leaves the render running.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/build.md"><code>docs/spec/sections/build.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>

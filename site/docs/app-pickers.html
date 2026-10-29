@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pickers · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html" aria-current="page">Pickers</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#where-a-picture-is-chosen">Where a picture is chosen</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="pickers-choose-existing-pictures">Pickers (choose existing pictures)</h1>
+<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pickers.md">section's spec</a>; how it is built and why is left there.</p>
+<h2 id="what-it-is-for">What it is for</h2>
+<p>Every place a person picks a picture the workbench already holds (a render, a library file, a frame set, or a file from disk) is one component, <code>PickerBody</code>. Before it there were six hand-built pickers with four tile markups, three thumbnail sizes and three kinds of search.</p>
+<h2 id="where-a-picture-is-chosen">Where a picture is chosen</h2>
+<div class="table-box"><table>
+<thead><tr><th>place</th><th>what it does</th><th>picks</th><th>from</th></tr></thead>
+<tbody>
+<tr><td>describe an image, refine's "picture to match"</td><td>choose, then use; keeps the six used last</td><td>one</td><td>renders, library, disk</td></tr>
+<tr><td>generate: source image, prompt's start picture</td><td>a click picks and closes</td><td>one</td><td>renders, library, disk (palette: renders)</td></tr>
+<tr><td>prompts: clip sources</td><td>clicks numbered in order, shift-click a range; clips refused</td><td>several</td><td>renders, library, disk</td></tr>
+<tr><td>compose: gallery tab of the source drawer</td><td>numbered in pick order; inline</td><td>several</td><td>renders, library</td></tr>
+<tr><td>catalog: portrait, references, item sources</td><td>choose, then "use"; returns a pointer, not an image</td><td>one</td><td>library, frame sets</td></tr>
+<tr><td>catalog: assign a sheet to a slot</td><td>picks a library sheet, then its animation; inline</td><td>one</td><td>library (sheets)</td></tr>
+<tr><td>board: a picture for the board</td><td>choose, then use</td><td>one</td><td>renders, library, disk</td></tr>
+<tr><td>levels: a picture for the level</td><td>choose, then use</td><td>one</td><td>renders, library, disk</td></tr>
+<tr><td>levels: the picture to split</td><td>choose, then use</td><td>one</td><td>renders, library, disk</td></tr>
+</tbody>
+</table></div>
+<p>The gallery page's own selection is not a picker (it selects to act, with cards).</p>
+<h2 id="what-you-see">What you see</h2>
+<p>Chosen design: <strong>B</strong> (a dialog with a detail pane) for dialogs, <strong>C</strong> (the same grid, inline) for the filmstrip and compose.</p>
+<ul>
+<li><strong>Tabs</strong> for where the pictures are (the shared <code>Tabs</code>, with counts): renders, library, frame sets, from disk, only the ones the picker offers. It opens on the first with something in it unless the person chose.</li>
+<li><strong>Filters</strong>: the shared <code>FilterBar</code> (search, all / starred, tags) on every tab, and <code>ScopeBar</code> (pipeline, run) on renders. Renders sit under their run, newest first; the library can lead with its starred; frame sets sit under their project.</li>
+<li><strong>Tile</strong>: <code>ImageTile pick</code> (<code>.ptile</code>): a square picture, a caption (seed, label, or the frame set's name), a star, a number when several are chosen in order, a full-size button. A refused picture is greyed and says "not a picture". Click chooses, double click or Enter uses (pickers that choose first), space enlarges (<code>Lightbox</code>).</li>
+<li><strong>Size</strong>: S / M / L, remembered per place (<code>picker</code> for dialogs). At S a tile is its picture alone.</li>
+<li><strong>Pane</strong> (dialogs): <code>PickDetail</code> beside the grid, reading the picture, prompt and seed of the one pointed at (else the last clicked). The pane is why a tile's caption is short. Inline pickers have no pane.</li>
+<li><strong>Footer</strong> (dialogs): what is chosen, the keys, cancel and the action. A disk file is used once and is not remembered, except by generate's source image, which keeps it in the project (<code>generate.md</code>).</li>
+<li><strong>Files</strong>: <code>imageFilesOf</code>, <code>dragsFiles</code> and <code>readImageFile</code> read a drop or a paste for a caller that takes files outside the picker too (generate's source rows).</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pickers.md"><code>docs/spec/sections/pickers.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>

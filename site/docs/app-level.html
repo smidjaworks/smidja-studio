@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Levels · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html" aria-current="page">Levels</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="levels-the-place">Levels (the place)</h1>
+<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/level.md">section's spec</a>; how it is built and why is left there.</p>
+<h2 id="what-it-is-for">What it is for</h2>
+<p>Every area of the catalog drawn as a level of the game: its parallax layers (the area's backgrounds), the sprites placed in it (each a slot of the catalog, never a copy) and its markers. It is where boards 10 (worlds) and 6 (into the game) of the feature ideas meet: tiles, play mode, a memory budget and the Godot export are built on this page, step by step (see <em>Decisions and open</em>).</p>
+<p>A level is a catalog <strong>area</strong> ("a level, a biome or a screen"). The word <em>scene</em> stays with the catalog's Scene (sprites + sound cues, a sword swing); a level is never called a scene in the page.</p>
+<h2 id="what-you-see">What you see</h2>
+<ul>
+<li>A <strong>place</strong> on the rail (<em>levels</em>, route <code>#/levels</code>), under the catalog. The list is a card per area, its drawn layers stacked as the picture, its size and screens, chips for its layer count, missing layers and who stands in it. Its ⋯ menu has <em>open</em> and <em>remove…</em>, which asks with the shared <code>RemoveDialog</code> (the area, its backgrounds, placed sprites and markers go; the library's pictures and a scene already exported to Godot stay) and removes the catalog area. <code>+ level</code> opens a small <code>Dialog</code> (name, kind, layer preset, width, height, tile) that makes the area, applies the preset (one background per layer, status missing) and saves its level; the editor opens on it.</li>
+<li>The <strong>editor</strong> (<code>?level=&lt;area id&gt;</code>): a head (back to <em>levels</em>, the name, size, screens, tile, <em>saved</em> / <em>saving…</em> / <em>not saved</em>, a <code>Segmented</code> <em>edit</em> / <em>▶ play</em> / <em>budget</em>, and <em>export to Godot</em>, which reads <em>● live · Godot</em> in green while the live link is on, amber when its last write failed), then three columns.
+<ul>
+<li>Left: <strong>the list</strong>, a <code>Segmented</code> of three views with their counts, a bare <code>TextField</code> <em>find</em> (only rows whose name has it, every group open), a tree of foldable groups in draw order, front first, and a foot.
+<ul>
+<li><em>layers</em>: <strong>in front</strong> (layers drawn over the characters), a dashed <strong>play plane</strong> row (how many things and markers; it opens <em>things</em>), <strong>tiles</strong>, <strong>behind</strong>, and <strong>tilesets, not drawn</strong> (folded at first). A row: a drag handle, a thumbnail, an eye (hides it in the page only), its name, its scroll (or <em>no picture</em>, amber; a tile layer: <em>empty</em>, <em>solid</em>, <em>one way</em>, <em>none</em>).</li>
+<li><em>things</em>: <strong>props in front</strong> (when there are any), <strong>characters</strong> (sprites of one slot fold into one row, <em>slime ×3</em>, opened by a click or by selecting one of them), <strong>props</strong>.</li>
+<li><em>markers</em>: every marker, its x, y.</li>
+<li>Layers in their group, tile layers and props are dragged by the handle to restack: a layer's depth is rewritten (its background's), a tile layer or prop moves in the level's list. Sprites are restacked with <code>[</code> <code>]</code> or the menu.</li>
+<li>The foot: a <code>MenuButton</code> <em>+ add</em> (the add menu below, at the camera's centre near the ground) and, in <em>layers</em>, <em>⋯</em> with <em>split a picture into layers…</em> (the split dialog, below).</li>
+<li>An empty view says to right-click the level.</li>
+</ul></li>
+<li><strong>Right-click</strong> (the shared; canvas 2026-10-25). On the level itself, <em>add here · x, y</em>: <em>prop…</em>, <em>character or NPC…</em>, <em>background layer…</em>, <em>marker</em>, <em>tile layer</em>, then <em>move the camera here</em>. A prop is placed with its bottom middle on the point, a character on its pivot, a marker on the point. On a sprite, a prop or a marker (on the level or its row): <em>duplicate</em> (ctrl+d, a tile to the right), <em>bring forward</em> (<code>]</code>), <em>send back</em> (<code>[</code>), <em>flip</em> (<code>h</code>); a prop also <em>in front of the characters</em>, <em>solid: stood on</em>, <em>replace the picture…</em>; then <em>remove from the level</em> (del). On a layer row: <em>show</em> / <em>hide</em>, <em>move in front of / behind the play plane</em> (its type becomes overlay, or parallax), <em>replace the picture…</em> (or <em>choose…</em>); on a tile layer row, <em>remove the tile layer</em>.</li>
+<li><strong>Pictures</strong>: <em>prop…</em>, <em>background layer…</em> and every <em>replace the picture…</em> open a <code>Dialog</code> with the shared <code>PicturePicker</code> (a render of the open project, the library, or disk); <em>place it</em> (or a double click) answers it as a library entry. A prop starts at scale 1, or smaller when its picture is over twice <code>actor_h</code> tall (so a 1024 px render is not a wall), named after the file. A background layer is a new parallax background of the area at the front of those behind, repeating when narrower than the level. <em>character or NPC…</em> opens the <code>Drawer</code> of every slot with a sheet (its first frame, owner, animation, direction, a status chip).</li>
+<li><strong>ctrl+K</strong> offers <em>add a prop…</em>, <em>add a character…</em>, <em>add a background layer…</em>, <em>add a marker</em>, <em>add a tile layer</em> (at the camera's centre) and <em>split a picture into layers…</em>, under <em>in &lt;level&gt;</em>.</li>
+<li>A level with no drawn picture, no tiles and nothing placed says, in its middle, to right-click it.</li>
+<li>Middle: undo and redo, <code>Switch</code>es <em>grid</em>, <em>snap to tiles</em> (x to half a tile, y to a tile), <em>animate</em> (every sprite plays its animation, each a little out of step), <em>edge check</em> (once there is a tile layer), a <code>Segmented</code> zoom (fit, 1×, 2×, 4×); while a tile layer is selected, a <code>Segmented</code> paint tool (brush, box, fill, erase) takes the place of snap and animate; the level; a <strong>camera strip</strong> under it (the backmost picture, a cut per screen, the camera's frame dragged along it, arrows step a tile, shift a screen); <code>KeyHints</code> reading the <code>level</code> scope of the keymap (<code>lib/keymap.js</code>: undo and redo, the paint tools b r f e by their ids, nudge (fixed), [ ] back and forward, h flip, ctrl+D duplicate, del remove, Escape (fixed); rebound in settings › keys).</li>
+<li>Right: the inspector of what is selected. A <strong>sprite</strong>: its slot, name in the game, x, y, scale, flip (<code>Switch</code>), a warning when the slot is not approved or has no sheet, <em>remove from the level</em>. A <strong>prop</strong>: its picture and <em>replace the picture…</em>, name in the game, x, y, scale, flip, <em>drawn</em> (<code>Segmented</code> behind the characters / in front), <em>solid: stood on</em> (<code>Switch</code>), what it becomes in Godot, <em>remove from the level</em>. A <strong>marker</strong>: name, x, y, remove. A <strong>layer</strong>: its picture and <em>replace</em> / <em>choose a picture…</em>, <em>in front of the characters</em> (<code>Switch</code>, drawn types only), scroll (blank uses the suggested speed), <em>repeat across</em> (the background's <code>tileable</code>), and while it repeats <strong>wraps?</strong>: the right edge beside the left, the mean ΔE down the seam (wraps under 5), and when it does not, <em>strip</em> (px) and <em>mend the seam</em>, which blends that strip at each edge into the picture's middle, keeps the result as a new library picture and links the layer to it (the old one stays in the library; the layer's picture changes in place). A <strong>tile layer</strong>: name, tileset (of the area's tileset backgrounds; a warning when there is none, or it has no picture), the size of a tile in the tileset, the <strong>palette</strong> (the tileset cut into tiles: click a tile, drag for a block, the stamp; solid tiles hatched), <em>mark solid tiles</em> (a click then makes a tile solid or not), collision (<code>Segmented</code> solid, one way, none), how many edges don't meet, <em>remove the tile layer</em>. <strong>Nothing</strong>: the level's numbers (width, height, camera width and height, tile, how tall a character stands).</li>
+</ul></li>
+<li>On the level: layers are drawn at the level's height, each shifted for the camera by <code>cameraX × (1 − scroll)</code>, so a slow far layer lags; a sprite stands on its pivot at (x, y), a prop on its bottom middle; markers are yellow pins; the camera is an orange frame. From the back: layers behind, tile layers, props behind, sprites, props in front, layers in front (overlays), markers. Drag a sprite, a prop or a marker to move it; arrows nudge (shift a tile); Del removes; Esc deselects. A sprite whose slot has no sheet, or is gone, and a prop whose picture is gone, are dashed boxes.</li>
+<li><strong>Painting</strong> (a tile layer selected): tile layers are drawn over the parallax and under the sprites, which go faint and stop taking the pointer. The brush prints the stamp at each cell a drag passes (no gaps on a quick drag), the box repeats it over the rectangle dragged, the fill repeats it over every joined cell that held the same tile (or was empty), up to 20 000; erase clears a cell. A ghost shows where the stamp lands. Alt-click picks the tile under the pointer up as the stamp; B, R, F, E choose the tool. A stroke is saved when let go.</li>
+<li><strong>Edge check</strong>: where two painted neighbours meet, the pixels each has on that edge are compared: a step across the edge much bigger than the steps just inside either tile is a seam, outlined amber on the selected layer (on every layer when none is) and counted in the inspector. A tileset whose pixels cannot be read is painted without the check.</li>
+<li><strong>Export to Godot</strong> (a wide <code>Dialog</code> in the catalog game export's layout): the game folder (the level's own, else the catalog game export's), the scene it makes, the <strong>live link</strong> (<code>Switch</code>, shown once the folder is a Godot game), and <em>what will be written</em>: a row per file (path, size, <em>new</em>, <em>update</em>, <em>unchanged</em>, <em>changed in Godot</em>), the scene first. Files changed in Godot are said so with a <code>Segmented</code> <em>keep Godot's</em> / <em>replace</em>; <em>not going</em> lists what stays behind and why. <em>export N files</em> writes; <em>nothing to write</em> when all is unchanged. With the link on, every save writes the level, never over a file changed in Godot; a failed live write is a warning toast.</li>
+<li><strong>Play</strong> (<em>▶ play</em> in the head): the stage shows only the camera's view and follows a character run through the level; the parallax moves as in the game. It starts on the <em>spawn</em> marker (else the first marker, else the left), runs with ← → or A / D, jumps with space, ↑ or W, attacks with X (the scope of the keymap, held by action until let go); Esc goes back to edit (fixed; a switch just clicked keeps the keys; a number field being typed in does not). Solid tiles and solid props (their picture's box) stop it, one-way tiles only from above, the level's floor and sides hold it; its box is half a character's height wide and <code>actor_h</code> tall, feet on its point. Each state plays the character's slot for it, found by the slot's animation name (idle / stand, run / walk, jump / fall, attack / slash / swing / hit) and direction (left, else right or none, mirrored); a state with no slot plays idle. The right column: <em>as</em> (of every owner with a slot that has a sheet), run (px/s), jump (tiles), <em>boxes</em>, <em>slow ×0.25</em>, the state and position, and <strong>what playing found</strong>: a state with no slot, a slot not approved, left played mirrored, no standing height, how high the jump lifts. Nothing is saved; edit's tools, strip and grid are hidden.</li>
+<li><strong>Split a picture into layers</strong> (a <code>Dialog</code>): 1 of 2, a picture from the shared <code>PicturePicker</code> (a render of the open project, the library, or disk); 2 of 2, the workflow (of picture workflows that take a picture, those named for layers first; a hint to import Qwen-Image-Layered's when there is none) and <em>split</em>, on the activity line as <em>splitting into layers</em>. Every picture the workflow saves comes back as a library picture; each is then sent, back to front, to a drawn layer of the area (its picture replaced), <em>a new layer</em> (a parallax background named <em>split layer N</em>) or <em>leave out</em> (where an empty one starts), and <em>place N layers</em> links them.</li>
+<li><strong>Budget</strong> (<em>budget</em> in the head): what the level keeps in memory in the game, measured by the server each time the mode opens. The middle: the total against the budget (<em>fits · n left</em> or <em>over by n</em>), a bar by kind (sprite sheets, backgrounds, tilesets, props) with a mark where the budget ends when over, and <strong>biggest costs</strong>: each picture with its size and bytes. A picture costs four bytes a pixel (Godot keeps a 2D texture whole, no mipmaps); a background counts when drawn, a tileset once for the tile layers using it, a sheet once for the sprites playing it, a prop's picture once for the props showing it. The right column: the <em>budget</em> (MB, 1 to 65536, kept with the level, 32 until set) and <strong>to save room</strong>: each sheet drawn under half its packed size (its frames' height × the sprite's scale against <code>actor_h</code>), with what packing it at twice the game size would take.</li>
+<li><strong>Undo</strong>: Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) and the two buttons step through the level's changes, up to 100; typing in a field is one step, a drag or a stroke is one. A layer's scroll, repeat, depth, type and picture are its background's, saved at once, and not undone here.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/level.md"><code>docs/spec/sections/level.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html" aria-current="page">Game</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="game-the-place">Game (the place)</h1>
+<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/game.md">section's spec</a>; how it is built and why is left there.</p>
+<h2 id="what-it-is-for">What it is for</h2>
+<p>The open game's plumbing in one place: what it takes on disk, the ComfyUI pipelines it can use and whose they are, the footage folders it reads. What holds for every game (ComfyUI host, the LLM, programs, the look, the log) stays in the title bar's settings.</p>
+<h2 id="what-you-see">What you see</h2>
+<ul>
+<li>A <strong>place</strong> at the foot of the rail, apart from the making places (<em>game</em>, an item of <code>lib/nav.json</code> with <code>"group": "foot"</code>), route <code>#/game</code>, the tab in <code>?tab=</code> (<code>disk</code> is the default; the old <code>#/disk</code> lands here). <code>panels/game.js</code>: a <code>PageHead</code> and <code>Tabs</code>.</li>
+<li><strong>disk</strong>: the <a href="app-disk.html">disk</a> table and prune.</li>
+<li><strong>pipelines</strong> (canvas 2026-10-24 4A): one table, a row per preset: name, kind, <em>whose</em> (<code>this game</code>: its <code>pipelines/</code> folder; <code>everywhere</code>: the workflow folder in settings › comfyui; <code>starter</code>: bundled, read-only), whether this ComfyUI can run it, what it is <em>used for</em> (generate, when chosen; describe, for a text one). A row offers <em>copy into this game</em> / <em>copy everywhere</em> (a starter: <em>add to this game</em> / <em>add everywhere</em>; never into a scope that has one of that name), <em>treat as</em> (the kind by hand) and <em>remove…</em> (<a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/component-catalog.md">remove dialog</a>). The tool row filters by kind and imports into this game or everywhere. Generate's pipeline step only chooses, and its <em>manage pipelines…</em> opens this tab.
+<ul>
+<li><strong>Can this ComfyUI run it</strong> (<code>check_graph</code>): every node class against ComfyUI's node info, and every choice input set to a literal (a checkpoint, a LoRA, a VAE, a sampler) against the list that info offers, both spellings of a choice read (<code>combo_options</code>). The cell says <em>all N nodes</em>, or a <code>LacksBadge</code>: the one thing missing, or the counts (<em>missing 2 nodes · 1 file</em>), each named in its title. Offline, <em>not checked</em>, and nothing is claimed missing.</li>
+<li><strong>On import</strong> the answer carries the same check for the new file (<code>check</code>), and the toast says what this ComfyUI lacks (a warning; the file is imported either way), or that it was not checked because ComfyUI did not answer.</li>
+</ul></li>
+<li><strong>footage sources</strong>: the folders the game reads (<em>remove…</em> on a footage folder asks, the sets it stops listing as its table; the set bar's <em>+ add footage…</em> opens the same as a dialog).</li>
+<li><strong>about</strong>: the game's name and folder.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/game.md"><code>docs/spec/sections/game.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>
