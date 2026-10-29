@@ -154,6 +154,17 @@ def test_a_file_dropped_on_the_source_pictures_panel_is_added(workbench, page, t
     expect(panel.locator(".clip-cap")).to_have_text(["from disk · dropped.png"])
 
 
+def test_the_source_pictures_heading_reads_across_the_panel(workbench, page, tmp_path):
+    # The clip player once shared its playhead's class with this heading: a 2 px orange line.
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    open_stage(page, workbench, "prompts")
+    head = page.get_by_role("region", name="source pictures").locator(".clip-head")
+    expect(head).to_be_visible()
+    assert head.evaluate("e => getComputedStyle(e).position") == "static"
+    assert head.bounding_box()["width"] > 400
+
+
 def test_the_filmstrip_opens_the_picker_dialog_for_the_selected_prompt(workbench, page, tmp_path):
     _renders(workbench)
     _choose(workbench, tmp_path, "wan-i2v.json")

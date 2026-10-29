@@ -36,7 +36,7 @@ def _open(page, workbench):
 
 def test_a_clip_steps_by_frame_and_its_range_is_set_with_brackets(workbench, page, fox_clip):
     player = _open(page, workbench)
-    expect(player.locator(".clip-strip img")).to_have_count(10)
+    expect(player.locator(".clip-frames img")).to_have_count(10)
 
     for _ in range(3):
         player.get_by_role("button", name="next frame").click()

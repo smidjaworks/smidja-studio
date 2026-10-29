@@ -190,7 +190,7 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }) {
     </div>
     <section class="clip-player" aria-label="clip player">
       ${frames
-        ? html`<div class="clip-strip" ref=${strip} role="slider" tabindex="0" aria-label="frame"
+        ? html`<div class="clip-frames" ref=${strip} role="slider" tabindex="0" aria-label="frame"
             aria-valuemin="1" aria-valuemax=${frames} aria-valuenow=${frame + 1}
             onPointerDown=${stripDown} onPointerMove=${stripMove} onPointerUp=${() => setDragging(null)}>
             ${cells.map((n) => html`<img key=${n} src=${api.generate.frameUrl(id, n, 160)} alt="" draggable="false" />`)}
@@ -198,7 +198,7 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }) {
               <span class="clip-out" style=${`left: ${at(b)}%; right: 0`}></span>`}
             <span class="clip-end" data-end="a" style=${`left: ${at(a)}%`} title="range start ([)"></span>
             <span class="clip-end b" data-end="b" style=${`left: ${at(b)}%`} title="range end (])"></span>
-            <span class="clip-head" style=${`left: ${at(frame)}%`}></span>
+            <span class="clip-playhead" style=${`left: ${at(frame)}%`}></span>
           </div>`
         : html`<div class="clip-bar" role="slider" tabindex="0" aria-label="position in the clip"
             aria-valuemin="0" aria-valuemax=${Math.round(seconds) || 0} aria-valuenow=${Math.round(t)}
