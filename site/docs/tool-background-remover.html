@@ -66,7 +66,7 @@
 <li><a href="tool-contact-sheet.html">contact-sheet</a></li>
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
-<li><a href="tool-background-remover.html" aria-current="page">background-remover</a><ul class="toc"><li class="lvl2"><a href="#setup">Setup</a></li><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#examples">Examples</a></li><li class="lvl2"><a href="#how-it-decides">How it decides</a></li><li class="lvl2"><a href="#soft-edges">Soft edges</a></li><li class="lvl2"><a href="#pixel-art">Pixel art</a></li><li class="lvl2"><a href="#folders">Folders</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li><li class="lvl2"><a href="#as-a-library">As a library</a></li></ul></li>
+<li><a href="tool-background-remover.html" aria-current="page">background-remover</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-decides">How it decides</a></li><li class="lvl2"><a href="#soft-edges">Soft edges</a></li><li class="lvl2"><a href="#methods">Methods</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
 <li><a href="tool-sprite-packer.html">sprite-packer</a></li>
 <li><a href="tool-animation-builder.html">animation-builder</a></li>
 </ul>
@@ -78,140 +78,65 @@
   <main class="doc">
 <h1 id="background-remover">background-remover</h1>
 <p class="note">Command: <code>remove-background</code></p>
-<p>Erase a flat background colour from an image. Point it at a PNG, name the colour, get back a cutout with a real alpha channel.</p>
-<p>One of a set of four: <code>frame-extractor</code> pulls frames out of a capture, <code>frame-picker</code> thins them to the ones worth keeping, <code>background-remover</code> cuts those off their background, <code>sprite-packer</code> packs them into a sheet.</p>
-<pre><code class="language-powershell">uv run --project ../frame-extractor extract-frames run.mp4
-uv run --project ../frame-picker pick-frames frames/run --unique
-uv run remove-background picked/run "#00ff00" --soft 40 --despill -o clean/
-uv run --project ../sprite-packer pack-sprites clean --trim --layout packed</code></pre>
-<h2 id="setup">Setup</h2>
-<pre><code class="language-powershell">uv sync</code></pre>
-<p>Pillow and NumPy.</p>
+<p>Erases a flat background colour from an image and writes a cutout with real transparency. It works on one PNG or a whole folder.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-powershell">uv run remove-background hero.png white</code></pre>
-<p>Writes <code>cutouts/hero.png</code>. The colour can be a hex code, a name, or <code>r,g,b</code>:</p>
-<pre><code class="language-powershell">uv run remove-background hero.png "#2b8a3e"
-uv run remove-background hero.png 43,138,62</code></pre>
-<p>Leave it out and it is read off the border of the image — the commonest colour around the edge:</p>
-<pre><code class="language-powershell">uv run remove-background hero.png</code></pre>
-<p>That is a guess, so the summary line always says which colour it used. It is a good guess only when the border is one colour: a render with scenery running off its edge (grass along the bottom, a sky that shades) has a border the key can only partly clear. So a sampled run also measures how much of the border sits off its main colour, and when more than a quarter does a note names the worst image and the colour to give instead:</p>
-<pre><code>note: the border of 1 of 1 image is not one flat colour (a.png: 44% off
-      its main colour), so a sampled key leaves some background behind. Name the
-      colour and widen the match:
-        remove-background &lt;input&gt; '#ffffff' --tolerance 40</code></pre>
-<p>Pixel art wants a different key altogether, one that never fades a pixel:</p>
-<pre><code class="language-powershell">uv run remove-background render.png --method pixel --grid auto</code></pre>
-<p>See <a href="#pixel-art">Pixel art</a> for that and the other methods.</p>
-<h2 id="examples">Examples</h2>
-<p><a href="examples.html#ex-background-remover"><code>examples/</code></a> works through the flags above against <code>examples/input</code>, seven frames of the sample clip drawn on flat white — including what <code>--everywhere</code> does to the whites of the character's eyes. <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> runs the lot.</p>
+<pre><code>uv sync
+uv run remove-background hero.png white
+uv run remove-background hero.png "#2b8a3e"
+uv run remove-background hero.png
+uv run remove-background picked/run "#00ff00" --soft 40 --despill -o clean/
+uv run remove-background render.png --method pixel --grid auto</code></pre>
+<p>The colour can be a hex code, a name or <code>r,g,b</code>. Leave it out and the tool uses the most common colour around the image's edge, and says which one it used. If the edge isn't one flat colour, a note suggests the colour and tolerance to use instead.</p>
 <h2 id="how-it-decides">How it decides</h2>
-<p>A pixel goes when it <strong>matches the colour</strong> <em>and</em> <strong>can be reached from the edge of the image</strong> without crossing anything that does not.</p>
-<p>The second half is the point. Key white off a character drawn on a white sheet and the whites of their eyes stay: same colour, but the outline walls them off from the border. A plain colour replacement cannot tell the difference, and punches holes through the subject.</p>
-<pre><code>before                  edge-aware              --everywhere
-+------------+          +------------+          +------------+
-|WWWWWWWWWWWW|          |            |          |            |
-|WWW######WWW|          |   ######   |          |   ######   |
-|WWW#WW##WWW#|    -&gt;    |   #WW##   #|    -&gt;    |   #  ##   #|
-|WWW######WWW|          |   ######   |          |   ######   |
-|WWWWWWWWWWWW|          |            |          |            |
-+------------+          +------------+          +------------+
-                        eyes kept               eyes gone too</code></pre>
-<p>Pass <code>--everywhere</code> when you actually want every matching pixel, holes and all — useful when the background shows through a window in the subject.</p>
-<p>Already-transparent pixels count as background, so a fill travels through them. Running the tool twice, or over a sprite that was cut out badly once already, does the sensible thing.</p>
+<p>A pixel is removed when it matches the colour and can be reached from the image's edge without crossing anything else. White eyes on a character keyed off a white background stay, because the outline walls them off. Use <code>--everywhere</code> to remove every matching pixel.</p>
 <h2 id="soft-edges">Soft edges</h2>
-<p><code>--tolerance</code> (default 12) is how far a channel may stray from the colour and still be erased outright — enough to absorb JPEG noise or a gradient that is almost flat.</p>
-<p><code>--soft</code> extends that by a band in which pixels <strong>fade</strong> rather than vanish, in proportion to how close they are. An anti-aliased outline lives in exactly that band, so this is what keeps a cut edge smooth instead of turning it into a staircase:</p>
+<ul>
+<li><code>--tolerance</code> (default 12): how far a colour channel can be from the key and still be removed.</li>
+<li><code>--soft</code>: a further band where pixels fade instead of vanishing. This keeps anti-aliased edges smooth.</li>
+<li><code>--despill</code>: removes the key colour's tint from faded edge pixels.</li>
+<li><code>--defringe</code> (default 2): cleans the pale ring the key leaves on the edge.</li>
+</ul>
+<h2 id="methods">Methods</h2>
+<p><code>-m/--method</code> picks how background is told from sprite. All methods except <code>smooth</code> keep or clear each pixel, with nothing in between, which suits pixel art.</p>
 <div class="table-box"><table>
-<thead><tr><th></th><th>edge</th></tr></thead>
+<thead><tr><th>Method</th><th>What it removes</th></tr></thead>
 <tbody>
-<tr><td><code>-t 12</code></td><td>hard, jagged, keeps a rim of background</td></tr>
-<tr><td><code>-t 12 -s 40</code></td><td>smooth, still slightly tinted</td></tr>
-<tr><td><code>-t 12 -s 40 --despill</code></td><td>smooth and clean</td></tr>
+<tr><td><code>smooth</code></td><td>matching pixels, faded at the edge (default)</td></tr>
+<tr><td><code>pixel</code></td><td>the same match, with hard edges</td></tr>
+<tr><td><code>checker</code></td><td>a painted transparency checkerboard</td></tr>
+<tr><td><code>outline</code></td><td>everything outside the sprite's dark outline, any background</td></tr>
+<tr><td><code>halo</code></td><td><code>pixel</code>, then repaints the pale rim in the sprite's colours</td></tr>
 </tbody>
 </table></div>
-<p><code>--despill</code> finishes the job. A half-transparent edge pixel is a <em>blend</em> of the subject and whatever was behind it, so keying a strong background leaves a fringe in its colour — the green rim of a bad chroma key. Undoing the blend recovers the subject's own colour. It only touches the pixels that were faded.</p>
-<p><code>--defringe N</code> (default 2) handles the other half of the rim: pixels the key <em>kept</em>. A white sheet leaves a ring of opaque, pale grey-ish outline pixels that sit just beyond <code>--tolerance</code>. For the <code>N</code> rows of kept pixels along the cut, the subject's own colour is borrowed from the pixels just inside them, the blend <code>a*subject + (1-a)*white</code> is solved for <code>a</code>, and the pixel gets that coverage and that colour back. A colour too close to the key to tell blend from subject (a white eye) is left alone. <code>--defringe 0</code> turns it off.</p>
-<p>Distance is measured per channel: <code>--tolerance 8</code> means no channel is more than 8 away from the key colour, not a diagonal through colour space.</p>
-<h2 id="pixel-art">Pixel art</h2>
-<p>Everything above is the <code>smooth</code> method, the default. It is built for anti-aliased pictures, where an edge pixel really is part subject and part background, so fading it is right. Pixel art has no such pixels. An image model asked for pixel art still paints soft, blurred block edges, and the smooth key fades every one of them, so the sprite comes out with a smeared rim.</p>
-<p><code>-m/--method</code> picks another way to tell background from sprite. Each one keeps a pixel as it was or clears it, nothing in between:</p>
-<div class="table-box"><table>
-<thead><tr><th>method</th><th>what goes</th><th>reads</th></tr></thead>
-<tbody>
-<tr><td><code>smooth</code></td><td>the key above: matching, reachable pixels, faded at the edge</td><td>colour, <code>-t</code>, <code>-s</code>, <code>--despill</code>, <code>--defringe</code></td></tr>
-<tr><td><code>pixel</code></td><td>the same match, with hard edges</td><td>colour, <code>-t</code></td></tr>
-<tr><td><code>checker</code></td><td>both squares of a painted transparency checkerboard</td><td><code>-t</code> (the colours are sampled)</td></tr>
-<tr><td><code>outline</code></td><td>everything outside the sprite's dark outline, any background</td><td><code>--outline-dark</code>, <code>--outline-gap</code></td></tr>
-<tr><td><code>halo</code></td><td><code>pixel</code>, then the pale rim on the cut repainted in sprite colours</td><td>colour, <code>-t</code>, <code>--halo-width</code>, <code>--halo-tolerance</code></td></tr>
-</tbody>
-</table></div>
-<p>A flag the method does not read is refused rather than ignored: <code>--soft</code> with <code>--method pixel</code> is a usage error, not a silent no-op.</p>
-<p><strong><code>--grid</code></strong> goes with any of them but <code>smooth</code>. <code>--grid auto</code> finds the grid the art was drawn on, a block of N screen pixels per art pixel, and snaps the picture to it before the key: each block becomes the one colour most of its middle is, so the blur between blocks is gone before anything is keyed. The cut then follows the blocks, and the output is still the input's size. The detection is sprite-packer's <code>--pixel-snap auto</code>, copied, so a render keyed here and packed there is read as the same grid. When it finds none a note says so; <code>--grid 8</code> names the size instead.</p>
-<p><strong><code>halo</code></strong> is for the ring a hard key leaves: blurred outline pixels too far from the background to key, too pale to be the sprite. For <code>--halo-width</code> rows of kept pixels along the cut (default 2), any pixel within <code>--halo-tolerance</code> of the key (default 128) is halo. Innermost first, each takes the colour of its neighbour inside it that is furthest from the key. That is usually the outline, so the ring becomes a clean outline. The pixels stay opaque, and no blended colour appears: the palette stays the sprite's own.</p>
-<p><strong><code>checker</code></strong> samples the two commonest colours around the border and keys either, still only where the fill can reach from the edge. A border of one colour is refused, since that is not a checkerboard.</p>
-<p><strong><code>outline</code></strong> ignores colour. Pixels darker than <code>--outline-dark</code> (luma, default</p>
-<ol start="60">
-<li>are the wall, and everything the fill reaches from the edge without crossing it goes, so a gradient or a busy backdrop clears as readily as a flat one. Breaks in the outline up to twice <code>--outline-gap</code> wide (default 1) are bridged. It needs a closed dark outline, and it keeps background walled in by one, between legs or under an arm, as the colour key keeps the whites of the eyes.</li>
-</ol>
-<p>A <code>smooth</code> run that looks like upscaled pixel art says so:</p>
-<pre><code>note: this looks like upscaled pixel art (8px blocks), which the smooth key
-      fades at every block edge. Key it hard on its grid:
-        remove-background &lt;input&gt; --method pixel --grid auto</code></pre>
-<h2 id="folders">Folders</h2>
-<p>Point it at a directory to do the lot. Each image is keyed on <strong>its own</strong> sampled colour unless one is named, so a batch of mismatched captures still comes out right.</p>
-<pre><code class="language-powershell">uv run remove-background frames/run --recursive -o clean/</code></pre>
-<p><code>--recursive</code> keeps the subfolder structure, so <code>run/idle.png</code> and <code>walk/idle.png</code> do not land on each other.</p>
+<p><code>--grid auto</code> (or a size) snaps pixel art to its grid before keying.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
-<thead><tr><th>flag</th><th>default</th><th></th></tr></thead>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>input</code></td><td>—</td><td>image, or folder of images</td></tr>
-<tr><td><code>color</code></td><td>sampled</td><td>colour to remove: <code>#rrggbb</code>, a name, or <code>r,g,b</code></td></tr>
+<tr><td><code>input</code></td><td></td><td>image or folder</td></tr>
+<tr><td><code>color</code></td><td>sampled</td><td>colour to remove</td></tr>
 <tr><td><code>-o, --output</code></td><td><code>cutouts/&lt;name&gt;.png</code></td><td>output file or folder</td></tr>
-<tr><td><code>-t, --tolerance</code></td><td><code>12</code></td><td>how far a channel may stray and still be erased</td></tr>
-<tr><td><code>-s, --soft</code></td><td><code>0</code></td><td>fade, rather than erase, over this much further</td></tr>
-<tr><td><code>--despill</code></td><td>off</td><td>take the key colour out of faded edge pixels</td></tr>
-<tr><td><code>--defringe</code></td><td><code>2</code></td><td>rows of kept edge pixels to clear of key tint</td></tr>
-<tr><td><code>--everywhere</code></td><td>off</td><td>ignore reachability; take every matching pixel</td></tr>
-<tr><td><code>--border</code></td><td><code>1</code></td><td>how deep to sample the background from</td></tr>
-<tr><td><code>-m, --method</code></td><td><code>smooth</code></td><td><code>smooth</code>, <code>pixel</code>, <code>checker</code>, <code>outline</code> or <code>halo</code></td></tr>
-<tr><td><code>--grid</code></td><td>off</td><td>snap to the pixel grid first: <code>auto</code> or a size</td></tr>
-<tr><td><code>--halo-width</code></td><td><code>2</code></td><td><code>halo</code>: rows of kept pixels to repaint</td></tr>
-<tr><td><code>--halo-tolerance</code></td><td><code>128</code></td><td><code>halo</code>: how near the key a kept pixel is halo</td></tr>
-<tr><td><code>--outline-dark</code></td><td><code>60</code></td><td><code>outline</code>: how dark (luma) the outline is</td></tr>
-<tr><td><code>--outline-gap</code></td><td><code>1</code></td><td><code>outline</code>: bridge breaks up to twice this wide</td></tr>
+<tr><td><code>-t, --tolerance</code></td><td>12</td><td>match distance per channel</td></tr>
+<tr><td><code>-s, --soft</code></td><td>0</td><td>fade band beyond the tolerance</td></tr>
+<tr><td><code>--despill</code></td><td>off</td><td>remove key tint from faded pixels</td></tr>
+<tr><td><code>--defringe</code></td><td>2</td><td>rows of edge pixels to clean</td></tr>
+<tr><td><code>--everywhere</code></td><td>off</td><td>remove every matching pixel</td></tr>
+<tr><td><code>--border</code></td><td>1</td><td>how deep to sample the colour</td></tr>
+<tr><td><code>-m, --method</code></td><td><code>smooth</code></td><td><code>smooth</code>, <code>pixel</code>, <code>checker</code>, <code>outline</code>, <code>halo</code></td></tr>
+<tr><td><code>--grid</code></td><td>off</td><td><code>auto</code> or a block size</td></tr>
+<tr><td><code>--halo-width</code></td><td>2</td><td>halo: rows to repaint</td></tr>
+<tr><td><code>--halo-tolerance</code></td><td>128</td><td>halo: how close to the key counts</td></tr>
+<tr><td><code>--outline-dark</code></td><td>60</td><td>outline: how dark the outline is</td></tr>
+<tr><td><code>--outline-gap</code></td><td>1</td><td>outline: bridge small breaks</td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
-<tr><td><code>--dry-run</code></td><td>off</td><td>report what would go, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing output</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>report, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no per-image output</td></tr>
 </tbody>
 </table></div>
-<h2 id="output">Output</h2>
-<p>Always RGBA PNG, the same size as the input — nothing is cropped, so frames stay registered and <code>pack-sprites --trim</code> can decide what to do about the empty space later.</p>
-<p>The summary says what went:</p>
-<pre><code>512x512, #00ff00: 63% cleared (161284 pixels, 1902 faded)
-written to cutouts/hero.png</code></pre>
-<p>A method other than <code>smooth</code> names itself, the grid it snapped to, and for <code>halo</code> how many pixels it repainted:</p>
-<pre><code>256x256, #ffffff, pixel, 8px grid: 51% cleared (33600 pixels)</code></pre>
-<p>It speaks up when a key plainly missed, or took the subject with it.</p>
-<h2 id="as-a-library">As a library</h2>
-<pre><code class="language-python">from background_remover import remove_background, sample_background
-from PIL import Image
-
-image = Image.open("hero.png")
-cutout = remove_background(image, sample_background(image), soft=40, despill=True)
-cutout.image.save("hero-cut.png")
-print(cutout.removed, cutout.softened, cutout.cleared)</code></pre>
-<p>The other methods take the same call. <code>sample_key</code> gives the key each one wants (one colour, a checkerboard's two, or none for outline):</p>
-<pre><code class="language-python">from background_remover import remove_background, sample_key
-
-key = sample_key(image, "halo")
-cutout = remove_background(image, key, method="halo", grid="auto", tolerance=24)
-print(cutout.grid, cutout.repainted)</code></pre>
-<p><code>detect_grid</code>, <code>to_cells</code> and <code>from_cells</code> are the grid snap on its own, and <code>checker_mask</code>, <code>outline_mask</code> and <code>restroke</code> the pieces the methods are made of.</p>
-<p><code>border_flatness(image)</code> returns the share of the border that is its main colour, and the colour; <code>is_busy(image)</code> says whether that share is too low for a sampled key, and a sampled <code>Cutout</code> keeps it as <code>border_off</code>.</p>
-<p><code>background_mask</code> returns the per-pixel alpha multiplier on its own, for a different notion of what to do with it, and <code>edge_connected</code> is just a flood fill over a boolean array.</p>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/background-remover/README.md"><code>tools/background-remover/README.md</code></a>.</p>
+<p>The output is always an RGBA PNG the same size as the input, so frames stay aligned.</p>
+<p>It can also be used as a Python library (<code>remove_background</code>, <code>sample_key</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/background-remover/README.md">full README</a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-background-remover.md"><code>site/docs-src/tool-background-remover.md</code></a>.</p>
   </main>
 </div>
 

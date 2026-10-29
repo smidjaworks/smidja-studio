@@ -64,7 +64,7 @@
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
 <li><a href="tool-comfy-batch.html">comfy-batch</a></li>
 <li><a href="tool-contact-sheet.html">contact-sheet</a></li>
-<li><a href="tool-frame-extractor.html" aria-current="page">frame-extractor</a><ul class="toc"><li class="lvl2"><a href="#setup">Setup</a></li><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#examples">Examples</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li><li class="lvl2"><a href="#as-a-library">As a library</a></li></ul></li>
+<li><a href="tool-frame-extractor.html" aria-current="page">frame-extractor</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li></ul></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
 <li><a href="tool-background-remover.html">background-remover</a></li>
 <li><a href="tool-sprite-packer.html">sprite-packer</a></li>
@@ -78,52 +78,31 @@
   <main class="doc">
 <h1 id="frame-extractor">frame-extractor</h1>
 <p class="note">Command: <code>extract-frames</code></p>
-<p>Pull the frames out of a video and write them as PNGs. Points at an mp4, gives back a folder of frames plus a <code>manifest.json</code> recording which source frame and timestamp each one came from.</p>
-<p>Useful for harvesting reference stills from gameplay footage, or for pulling a specific stretch of an animation out of screen-capture video.</p>
-<h2 id="setup">Setup</h2>
-<pre><code class="language-powershell">uv sync</code></pre>
-<p>FFmpeg comes bundled inside the PyAV wheel, so there is nothing else to install.</p>
+<p>Writes the frames of a video as PNGs, with a <code>manifest.json</code> recording which source frame and timestamp each came from. FFmpeg comes inside the PyAV package, so there is nothing else to install.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-powershell">uv run extract-frames capture.mp4</code></pre>
-<p>Writes to <code>frames/capture/</code> by default. Some common variations:</p>
-<pre><code class="language-powershell"># How many frames is that? Writes nothing.
+<pre><code>uv sync
+uv run extract-frames capture.mp4
 uv run extract-frames capture.mp4 --dry-run
-
-# Just the 12s-18s stretch, somewhere else
 uv run extract-frames capture.mp4 --start 12 --end 18 -o out/clip
-
-# Stop after the first 50
 uv run extract-frames capture.mp4 --max-frames 50</code></pre>
-<p>Every decoded frame in range is written, so a minute of 60 fps footage is 3600 PNGs. Use <code>--dry-run</code> first if you are not sure what you are pointing at.</p>
-<h2 id="examples">Examples</h2>
-<p><a href="examples.html#ex-frame-extractor"><code>examples/</code></a> works through the flags above against <code>samples/fox-girl.mp4</code>, the clip in the root of the repository, with the output each command printed. <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> runs the lot.</p>
+<p>Output goes to <code>frames/&lt;name&gt;/</code> by default. Every frame in range is written, so a minute of 60 fps video is 3600 PNGs. Use <code>--dry-run</code> to count them first.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
-<thead><tr><th>flag</th><th>default</th><th></th></tr></thead>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>input</code></td><td>—</td><td>the video file</td></tr>
-<tr><td><code>-o, --output</code></td><td><code>frames/&lt;name&gt;/</code></td><td>output directory</td></tr>
-<tr><td><code>--start</code>, <code>--end</code></td><td>—</td><td>time range, in seconds</td></tr>
-<tr><td><code>--max-frames</code></td><td>—</td><td>stop after extracting this many</td></tr>
+<tr><td><code>input</code></td><td></td><td>the video file</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>frames/&lt;name&gt;/</code></td><td>output folder</td></tr>
+<tr><td><code>--start</code>, <code>--end</code></td><td></td><td>time range in seconds</td></tr>
+<tr><td><code>--max-frames</code></td><td></td><td>stop after this many</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>count frames, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>write into a non-empty output directory</td></tr>
-<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary output</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a non-empty folder</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no output</td></tr>
 </tbody>
 </table></div>
 <h2 id="output">Output</h2>
-<pre><code>frames/capture/
-  frame_000000_t0.000s.png
-  frame_000001_t0.033s.png
-  manifest.json</code></pre>
-<p>Filenames carry the source frame number and its timestamp, so any extracted frame can be traced back to its moment in the video. <code>manifest.json</code> records the source details, the settings used, and one entry per frame written.</p>
-<h2 id="as-a-library">As a library</h2>
-<pre><code class="language-python">from frame_extractor import iter_frames
-
-for extracted in iter_frames("capture.mp4", start=12, end=18):
-    print(extracted.index, extracted.time_s)
-    extracted.frame.to_image().save(f"{extracted.index}.png")</code></pre>
-<p><code>iter_frames</code> is a generator over <code>av.VideoFrame</code>s, so a long video is never held in memory all at once.</p>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/frame-extractor/README.md"><code>tools/frame-extractor/README.md</code></a>.</p>
+<p>File names carry the frame number and timestamp (<code>frame_000001_t0.033s.png</code>), so each frame can be traced back to the video.</p>
+<p>It can also be used as a Python library (<code>iter_frames</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/frame-extractor/README.md">full README</a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-frame-extractor.md"><code>site/docs-src/tool-frame-extractor.md</code></a>.</p>
   </main>
 </div>
 

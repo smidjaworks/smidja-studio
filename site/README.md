@@ -46,7 +46,7 @@ repository's remote (`origin`), as does the update check's feed in asset-workben
 
 `docs/` is the user documentation the page's docs and examples cards open: an overview, one
 page per section of the app, one per tool and one of examples. `build-docs.py` (stdlib only)
-writes every `docs/*.html` from markdown the repository already has, and copies the tracked
+writes every `docs/*.html` from markdown (`docs-src/` and the tools' examples), and copies the tracked
 pictures it shows into `assets/docs/`; `docs/docs.css` is written by hand. The pages are
 committed, since the site has no build step when it is served. After changing a source,
 regenerate and commit the result with it:
@@ -61,16 +61,17 @@ python site/build-docs.py --check   # exit 1 when a page is stale (also runs its
 | page                    | made from                                                          |
 | ----------------------- | ------------------------------------------------------------------ |
 | `docs/index.html`       | the generator itself (`GROUPS`, `TOOLS`)                           |
-| `docs/app-<name>.html`  | `docs/spec/sections/<name>.md`, the parts written for a user       |
-| `docs/tool-<name>.html` | `tools/<name>/README.md`, without `## Tests`                       |
+| `docs/app-<name>.html`  | `docs-src/app-<name>.md`                                           |
+| `docs/tool-<name>.html` | `docs-src/tool-<name>.md`                                          |
 | `docs/examples.html`    | every `tools/*/examples/README.md`, plus the pictures in `FIGURES` |
 
-A section spec is cut by its headings: `## Purpose`, `## What the person sees` and any other
-`##` about using the section are kept; the lead under the title, `State`, `Routes`,
-`Code map`, `Events`, `Kinds`, `Decisions and open`, `Adding a ...` and the other parts
-written for whoever changes the code are dropped (`DROP_SECTION` in the generator). In what is
-kept, source files, routes and preference keys come out of parentheses, and a table loses its
-`file` and `component` columns. The rule is the generator's docstring.
+The `docs-src/` pages are written for a user, by hand, and kept short: what the section or
+tool is for, what you can do there, its keys or options. The section's spec
+(`docs/spec/sections/`) and the tool's README hold the full detail, and each page links to
+them. A change a user would notice updates its `docs-src/` page in the same commit. Write them
+plainly: present tense, no superlatives, no design-board references, no code names (files,
+routes, components, preference keys). A new section in `GROUPS` or tool in `TOOLS` needs its
+page; the generator stops without one.
 
 Links to a markdown file with a page go to that page; every other link into the repository
 goes to GitHub, `blob/main` for a file and `tree/main` for a folder. A picture is copied only

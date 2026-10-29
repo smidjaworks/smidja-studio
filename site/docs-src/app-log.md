@@ -1,0 +1,18 @@
+# Log
+
+A record of what happened, call by call, in a dock along the bottom of the page. The activity rail says what a game made; the log says how.
+
+It records every change, each call to ComfyUI and the LLM, background renders, and server warnings and errors. Plain reads are not logged.
+
+## Turning it on
+
+It is off by default. Turn on **show the log button** in settings › log. The trail is kept either way. While the dock is shut, the button counts new errors.
+
+## The dock
+
+- Filter by level (all, warn, error), by source (request, comfy, llm, job, server), by this game or all, and by search.
+- The bar shows today's LLM tokens in and out.
+- Each row has the time, level, source, action, target, status and duration. Warnings are amber and errors red.
+- Click a row for details: ids, the body (secrets blanked), the error and traceback. You can copy it or filter to its request or job.
+- New entries stream in. Scroll up or press **hold** to stop following; scroll to the top to load older ones.
+- Drag the top edge to resize. Collapse it to a single line.

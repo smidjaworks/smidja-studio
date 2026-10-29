@@ -67,7 +67,7 @@
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
 <li><a href="tool-background-remover.html">background-remover</a></li>
-<li><a href="tool-sprite-packer.html" aria-current="page">sprite-packer</a><ul class="toc"><li class="lvl2"><a href="#setup">Setup</a></li><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#examples">Examples</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#frame-order">Frame order</a></li><li class="lvl2"><a href="#pixel-snap">Pixel snap</a></li><li class="lvl2"><a href="#engine-exports">Engine exports</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li><li class="lvl2"><a href="#as-a-library">As a library</a></li></ul></li>
+<li><a href="tool-sprite-packer.html" aria-current="page">sprite-packer</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#layouts">Layouts</a></li><li class="lvl2"><a href="#pixel-snap">Pixel snap</a></li><li class="lvl2"><a href="#engine-exports">Engine exports</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
 <li><a href="tool-animation-builder.html">animation-builder</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
@@ -78,146 +78,69 @@
   <main class="doc">
 <h1 id="sprite-packer">sprite-packer</h1>
 <p class="note">Command: <code>pack-sprites</code></p>
-<p>Pack a folder of images into a sprite sheet. Point it at a directory, get back one PNG plus a <code>.json</code> atlas recording where every frame landed and what it came from.</p>
-<p>The end of the chain that starts at <code>frame-extractor</code> — pull the frames out of a capture, thin them to the unique ones with <code>frame-picker</code>, then pack those into a sheet:</p>
-<pre><code class="language-powershell">uv run --project ../frame-extractor extract-frames run.mp4
-uv run --project ../frame-picker pick-frames frames/run --unique
-uv run pack-sprites picked/run</code></pre>
-<h2 id="setup">Setup</h2>
-<pre><code class="language-powershell">uv sync</code></pre>
-<p>Pillow is the only dependency.</p>
+<p>Packs a folder of images into one sprite sheet PNG and a <code>.json</code> atlas recording where each frame landed. It can also write Godot, Aseprite and Unity files beside the sheet.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-powershell">uv run pack-sprites frames/run</code></pre>
-<p>Writes <code>sheets/run.png</code> and <code>sheets/run.json</code>. Some common variations:</p>
-<pre><code class="language-powershell"># A single horizontal strip, 2px between frames
+<pre><code>uv sync
+uv run pack-sprites frames/run
 uv run pack-sprites frames/run -c 12 --padding 2
-
-# What would this look like? Writes nothing.
 uv run pack-sprites frames/run --dry-run
-
-# Icons of assorted sizes, packed tight and rounded to a power of two
-uv run pack-sprites icons --layout packed --trim --pot -o out/icons.png</code></pre>
-<h2 id="examples">Examples</h2>
-<p><a href="examples.html#ex-sprite-packer"><code>examples/</code></a> works through the flags above against <code>examples/input</code>, seven cutouts from the sample clip, and commits the sheet it builds as <code>examples/result/fox.png</code>. <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> runs the lot.</p>
-<h2 id="choosing-a-layout">Choosing a layout</h2>
-<p><code>--layout</code> picks between two genuinely different arrangements.</p>
-<p><strong><code>grid</code> (the default) puts every frame on the same lattice.</strong> Cells are the size of the largest source image unless <code>--cell</code> says otherwise, and smaller frames are centred in them. The sheet is then fully described by three numbers — columns, rows, cell size — so an engine can slice it without reading the atlas at all. This is what Godot's <code>AnimatedSprite2D</code>, Unity's grid slicer, and <code>hframes</code>/<code>vframes</code> all expect.</p>
-<p><strong><code>packed</code> sorts frames tallest-first onto shelves</strong>, wrapping at <code>--max-width</code>. Nothing lines up, so the atlas is the only way to find a frame — but on mismatched sizes it is dramatically smaller. One 64×64 icon plus eight 8×8 ones:</p>
-<div class="table-box"><table>
-<thead><tr><th>layout</th><th>sheet</th><th>used by frames</th></tr></thead>
-<tbody>
-<tr><td><code>grid</code></td><td>192×192</td><td>12%</td></tr>
-<tr><td><code>packed</code></td><td>128×64</td><td>56%</td></tr>
-</tbody>
-</table></div>
-<p>For animation frames, which are usually all one size, the grid wastes nothing and you should keep it. For an atlas of odds and ends, use <code>packed</code>.</p>
-<p>The summary line reports how much of the sheet the frames actually claim, and says so when a grid is mostly empty cells.</p>
-<h2 id="trimming">Trimming</h2>
-<p><code>--trim</code> crops each frame's transparent border before packing, and the atlas records the original size and the offset that was cropped away.</p>
-<p>In grid mode the frames stay <strong>registered</strong>: each one is drawn back at the offset it was cropped from, so a sprite that moves around inside its canvas still animates smoothly. Trimming a grid therefore saves no space by itself — the cells are still the size of the source canvas — it only shrinks what the atlas claims per frame. <code>--trim --layout packed</code> is where it pays off:</p>
-<div class="table-box"><table>
-<thead><tr><th></th><th>sheet</th></tr></thead>
-<tbody>
-<tr><td>grid</td><td>96×64</td></tr>
-<tr><td>grid + <code>--trim</code></td><td>96×64</td></tr>
-<tr><td>packed + <code>--trim</code></td><td>48×8</td></tr>
-</tbody>
-</table></div>
-<p>(Six frames of an 8×8 dot wandering around a 32×32 canvas.)</p>
-<p>Trimming judges emptiness by the alpha channel alone, so a transparent <em>white</em> border is cropped and an opaque black one is kept.</p>
-<h2 id="frame-order">Frame order</h2>
-<p>Frames are laid out in <strong>natural</strong> order by default: <code>frame_2</code> comes before <code>frame_10</code>, where plain lexicographic sorting would not. <code>--sort name</code> gives that plain order, <code>--sort mtime</code> uses modification time, and <code>--sort none</code> takes the directory as it comes.</p>
+uv run pack-sprites icons --layout packed --trim --pot -o out/icons.png
+uv run pack-sprites cutouts/run --export godot --export aseprite</code></pre>
+<p>The first command writes <code>sheets/run.png</code> and <code>sheets/run.json</code>.</p>
+<h2 id="layouts">Layouts</h2>
+<ul>
+<li><strong>grid</strong> (default): every frame in a cell of the same size. An engine can slice it from columns, rows and cell size alone. Best for animation frames.</li>
+<li><strong>packed</strong>: frames on shelves, tallest first. Much smaller when sizes differ; the atlas is the only way to find a frame. Best for icons and odds and ends.</li>
+</ul>
+<p><code>--trim</code> crops transparent borders and records the offset, so trimmed frames still line up. It saves the most space with <code>--layout packed</code>.</p>
 <h2 id="pixel-snap">Pixel snap</h2>
-<p>An image model asked for pixel art paints blocks of about N x N screen pixels, soft at the edges, with a few more colours than the art has. <code>--pixel-snap</code> puts it back on its own grid: it finds N from where colour changes (edges in pixel art fall on block boundaries, so their spacing repeats every N), then takes each block's median colour, leaving its soft rim out, so a 1024x1024 frame painted in 8 px blocks comes out 128x128. <code>--pixel-snap 8</code> gives the size instead of finding it; when none shows, the frames are left as they are and a note says so. Alpha is made fully on or off.</p>
-<p><code>--colors N</code> reduces every frame to one shared palette of at most N colours, without dithering, so the colours do not flicker from frame to frame; it works without <code>--pixel-snap</code> too. <code>--keep-size</code> scales the snapped frames back up by the block size, for a sheet at the old scale with clean square pixels. Snapping comes before <code>--trim</code>, so the crop lands on whole new pixels. The atlas records what was done under <code>pixel_snap</code>: the block size, whether it was found, the sizes before and after, and the palette.</p>
+<p><code>--pixel-snap</code> finds the block size an image model painted pixel art at and shrinks each block back to one pixel (<code>--pixel-snap 8</code> sets the size yourself). <code>--colors N</code> shares one palette of at most N colours across all frames. <code>--keep-size</code> scales the result back up.</p>
 <h2 id="engine-exports">Engine exports</h2>
-<p>The atlas is this tool's own format. <code>--export</code> also writes what an engine loads directly, beside the sheet, describing the sheet's animations:</p>
 <div class="table-box"><table>
-<thead><tr><th><code>--export</code></th><th>file</th><th>what it is</th></tr></thead>
+<thead><tr><th><code>--export</code></th><th>File</th><th>What it is</th></tr></thead>
 <tbody>
-<tr><td><code>godot</code></td><td><code>&lt;sheet&gt;.tres</code></td><td>a Godot 4 <code>SpriteFrames</code>: <code>AtlasTexture</code> regions of the sheet</td></tr>
-<tr><td><code>aseprite</code></td><td><code>&lt;sheet&gt;.aseprite.json</code></td><td>Aseprite's JSON export (array form), a frame tag per animation</td></tr>
-<tr><td><code>unity</code></td><td><code>&lt;sheet&gt;.png.meta</code></td><td>Unity's importer settings: a multiple-sprite sheet, rects named</td></tr>
+<tr><td><code>godot</code></td><td><code>&lt;sheet&gt;.tres</code></td><td>a Godot 4 SpriteFrames</td></tr>
+<tr><td><code>aseprite</code></td><td><code>&lt;sheet&gt;.aseprite.json</code></td><td>Aseprite JSON, a tag per animation</td></tr>
+<tr><td><code>unity</code></td><td><code>&lt;sheet&gt;.png.meta</code></td><td>Unity importer settings, rects named</td></tr>
 </tbody>
 </table></div>
-<p>Repeat the flag for several. Without <code>--animations</code>, the files describe one animation over every frame: <code>--animation</code> names it (default: the sheet's name), <code>--fps</code> sets its rate (default 12) and <code>--no-loop</code> plays it once.</p>
-<p><code>--animations FILE</code> gives the sheet any number of named animations instead, a JSON list of <code>{name, frames, durations, loop}</code>: frames are indices into the sheet in packing order (repeats allowed), durations are milliseconds per played frame, and loop counts plays (<code>0</code> is forever). Godot gets an entry per animation, playing at the speed of its most common frame; Aseprite a frame tag per animation over its own played frames.</p>
-<p>A trimmed frame stays registered in each export: Godot pads it back out with the atlas texture's margin, Aseprite records <code>spriteSourceSize</code>, and Unity's pivot sits where the untrimmed frame's centre was. The Godot file names the sheet by a path relative to itself, so keep the two together. The Unity <code>.meta</code> carries only the slicing (point filtering, no mipmaps); Unity fills in the rest of its importer settings the first time it imports the sheet, and its GUID is derived from the sheet's name, so writing it again keeps references.</p>
+<p>By default the export holds one animation over every frame (<code>--animation</code>, <code>--fps</code>, <code>--no-loop</code>). <code>--animations FILE</code> gives a JSON list of named animations instead.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
-<thead><tr><th>flag</th><th>default</th><th></th></tr></thead>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>input</code></td><td>—</td><td>folder of images</td></tr>
+<tr><td><code>input</code></td><td></td><td>folder of images</td></tr>
 <tr><td><code>-o, --output</code></td><td><code>sheets/&lt;folder&gt;.png</code></td><td>output sheet</td></tr>
 <tr><td><code>--layout</code></td><td><code>grid</code></td><td><code>grid</code> or <code>packed</code></td></tr>
 <tr><td><code>-c, --columns</code></td><td>near-square</td><td>grid columns</td></tr>
 <tr><td><code>-r, --rows</code></td><td>derived</td><td>grid rows</td></tr>
-<tr><td><code>--cell</code></td><td>largest image</td><td>force cell size, as <code>WxH</code></td></tr>
-<tr><td><code>-p, --padding</code></td><td><code>0</code></td><td>gap between sprites</td></tr>
-<tr><td><code>-m, --margin</code></td><td><code>0</code></td><td>border around the sheet</td></tr>
+<tr><td><code>--cell</code></td><td>largest image</td><td>cell size as <code>WxH</code></td></tr>
+<tr><td><code>-p, --padding</code></td><td>0</td><td>gap between sprites</td></tr>
+<tr><td><code>-m, --margin</code></td><td>0</td><td>border around the sheet</td></tr>
 <tr><td><code>--trim</code></td><td>off</td><td>crop transparent borders</td></tr>
-<tr><td><code>--max-width</code></td><td><code>2048</code></td><td>wrap width, packed layout</td></tr>
-<tr><td><code>--pot</code></td><td>off</td><td>round the sheet up to a power of two</td></tr>
+<tr><td><code>--max-width</code></td><td>2048</td><td>wrap width for <code>packed</code></td></tr>
+<tr><td><code>--pot</code></td><td>off</td><td>round up to a power of two</td></tr>
 <tr><td><code>--square</code></td><td>off</td><td>make the sheet square</td></tr>
-<tr><td><code>--background</code></td><td>transparent</td><td><code>none</code>, <code>#rrggbb[aa]</code>, a colour name, or <code>r,g,b[,a]</code></td></tr>
+<tr><td><code>--background</code></td><td>transparent</td><td>sheet background colour</td></tr>
 <tr><td><code>--sort</code></td><td><code>natural</code></td><td><code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--atlas</code></td><td><code>&lt;sheet&gt;.json</code></td><td>atlas path</td></tr>
 <tr><td><code>--no-atlas</code></td><td>off</td><td>write the sheet only</td></tr>
-<tr><td><code>--pixel-snap</code></td><td>off</td><td>snap pixel art to its grid; <code>N</code> gives the block size</td></tr>
-<tr><td><code>--colors</code></td><td>all</td><td>share one palette of at most N colours</td></tr>
-<tr><td><code>--keep-size</code></td><td>off</td><td>scale snapped frames back up to their old size</td></tr>
-<tr><td><code>--export</code></td><td>none</td><td><code>godot</code>, <code>aseprite</code>, <code>unity</code>; repeat for several</td></tr>
-<tr><td><code>--animation</code></td><td>the sheet's name</td><td>the exported animation's name</td></tr>
-<tr><td><code>--fps</code></td><td><code>12</code></td><td>the exported animation's frame rate</td></tr>
-<tr><td><code>--no-loop</code></td><td>off</td><td>the exported animation plays once</td></tr>
-<tr><td><code>--animations</code></td><td>none</td><td>a JSON file of the sheet's named animations</td></tr>
-<tr><td><code>--dry-run</code></td><td>off</td><td>report the sheet, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet</td></tr>
-<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary output</td></tr>
+<tr><td><code>--pixel-snap</code></td><td>off</td><td>snap pixel art to its grid</td></tr>
+<tr><td><code>--colors</code></td><td>all</td><td>shared palette size</td></tr>
+<tr><td><code>--keep-size</code></td><td>off</td><td>scale snapped frames back up</td></tr>
+<tr><td><code>--export</code></td><td>none</td><td><code>godot</code>, <code>aseprite</code>, <code>unity</code>; repeatable</td></tr>
+<tr><td><code>--animation</code></td><td>the sheet's name</td><td>exported animation name</td></tr>
+<tr><td><code>--fps</code></td><td>12</td><td>exported frame rate</td></tr>
+<tr><td><code>--no-loop</code></td><td>off</td><td>play once</td></tr>
+<tr><td><code>--animations</code></td><td>none</td><td>JSON file of named animations</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>report, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no output</td></tr>
 </tbody>
 </table></div>
-<h2 id="output">Output</h2>
-<pre><code>sheets/
-  run.png
-  run.json</code></pre>
-<pre><code class="language-json">{
-  "sheet": {
-    "file": "run.png",
-    "width": 384, "height": 256,
-    "layout": "grid",
-    "columns": 4, "rows": 4,
-    "cell": { "width": 96, "height": 64 }
-  },
-  "source": { "dir": "J:\\...\\frames\\run", "count": 16 },
-  "occupancy": 1.0,
-  "frames": [
-    {
-      "name": "frame_1", "file": "frame_1.png", "index": 0,
-      "x": 0, "y": 0, "w": 96, "h": 64,
-      "source": { "w": 96, "h": 64, "offset_x": 0, "offset_y": 0 }
-    }
-  ]
-}</code></pre>
-<p><code>x/y/w/h</code> is the rectangle on the sheet. <code>source</code> is the image it came from: its full size, and where the kept pixels sat inside it. Without <code>--trim</code> those are always the whole image; with it, they are what an engine needs to place the sprite as if it had never been cropped.</p>
-<p>With <code>--export</code>, the atlas also lists what was written beside it, and with <code>--export</code> or <code>--animations</code> the animations the sheet carries:</p>
-<pre><code class="language-json">"exports": [{ "engine": "godot", "file": "run.tres" }],
-"animations": [{ "name": "run", "frames": [0, 1, 2, 1], "durations": [83, 83, 83, 83], "loop": 0 }]</code></pre>
-<h2 id="as-a-library">As a library</h2>
-<pre><code class="language-python">from sprite_packer import compose, find_images, load, pack
-
-sources = [load(p, trim=True) for p in find_images("frames/run")]
-layout = pack(sources, mode="packed", max_width=1024)
-compose(sources, layout).save("sheet.png")
-
-for box in layout.boxes:
-    print(box.index, box.x, box.y, box.width, box.height)</code></pre>
-<p><code>write_sheet(..., pixel_size="auto", colors=16)</code> snaps while packing; <code>snap_frames(images)</code> does it to a list of images and says what it found, and <code>detect_grid(image)</code> only looks.</p>
-<p><code>write_sheet(..., animations=[...])</code> keeps named animations in the atlas; <code>set_animations("sheet.json", [...])</code> replaces them on a sheet already written and writes the exports it lists again, and <code>check_animations</code> says what is wrong with a list. <code>write_sheet(..., exports=["godot"], fps=10)</code> writes the exports with the sheet; <code>write_exports(atlas, "sheet.png", ["aseprite"])</code> writes them later from an atlas already on disk, and <code>godot_sprite_frames</code>, <code>aseprite_json</code> and <code>unity_meta</code> return the text without writing anything.</p>
-<p>A whole 2D level goes to Godot 4.3+ as text too, from plain dicts (nothing is read or written): <code>godot_tileset("res://tiles/woods.png", (16, 16), (6, 4), solid=[[0, 0]])</code> is a <code>TileSet</code> of one atlas, the <code>solid</code> tiles with a square collision shape (<code>one_way=True</code>: stood on from above only); <code>godot_level_scene({...})</code> is a <code>.tscn</code> of <code>Parallax2D</code> layers (back to front), <code>TileMapLayer</code>s, <code>AnimatedSprite2D</code>s (each with a SpriteFrames <code>.tres</code> above), <code>Marker2D</code>s and a <code>Camera2D</code> held inside the level. <code>tile_map_data(cells)</code> is the bytes a <code>TileMapLayer</code> keeps its cells in; the module's docstring has the dict's shape.</p>
-<p><code>write_sheet(..., frame_data={"walk_0": {...}})</code> keeps whatever you hand it for a frame (its file stem) in the atlas, under that frame's <code>data</code>: pivots, hit boxes, anything an engine loader wants.</p>
-<p><code>grid_layout</code> and <code>shelf_layout</code> take plain <code>Sprite(width, height, ...)</code> records and return rectangles, so a different source of images — or a different notion of what to pack — needs none of the file handling above.</p>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md"><code>tools/sprite-packer/README.md</code></a>.</p>
+<p>It can also be used as a Python library (<code>pack</code>, <code>compose</code>, <code>write_sheet</code>), including Godot level and tileset export. See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md">full README</a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-sprite-packer.md"><code>site/docs-src/tool-sprite-packer.md</code></a>.</p>
   </main>
 </div>
 

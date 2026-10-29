@@ -1,0 +1,32 @@
+# Catalog
+
+What the game needs and how far along each part is: characters and their animations, backgrounds per area, props and other assets. Each game keeps its own catalog.
+
+## Tabs
+
+- **Coverage**: characters down the side and animations across the top. Each cell shows its status per direction and how far it has got through the build steps (frames, picked, cutouts, sheet, animation). Click a cell to edit it.
+- **Characters**: name, description, role, directions (1, 2, 4 or 8), standing height, portrait, references and tags. A character made on the idea board links back to it. Its views:
+  - **sheets**: each animation type and direction, with the sheet or file it plays.
+  - **scenes**: composed scenes with their layers.
+  - **reel**: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.
+- **Line-up**: every character side by side, to check heights and pace. Show one animation with a height ruler and a table, or every animation in a grid. **set from file** saves the measured height as the character's standing height.
+- **Backgrounds**: areas down the side, layers across the top. Variants (night, rain) get their own rows.
+- **Assets**: everything else, in an editable tree of types (Sprite > Prop > Furniture).
+- **Gaps**: everything not approved yet, blockers first. Copy it as Markdown or CSV to hand to an artist.
+- **Setup**: animation types, requirement templates, layer presets, auto-tag rules, and backup and restore.
+
+## Working on a character
+
+- **Add references** from the board, renders, the library, frame sets or a file. A star makes one the portrait.
+- **Rotate** renders the portrait from other sides and adds the views you pick as references.
+- **Make the missing directions**: mirror an existing direction, or render a new view and a clip from it.
+- **Assign to the catalog**: put a library sheet's animation on a character's animation type for the chosen directions.
+- Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. **open in scene** opens it in compose.
+
+## Game export
+
+Writes the approved animations into your game's folder for Godot, Unity or plain files, with an optional `assets.json` manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.
+
+## Auto-tag rules
+
+Rules like "prompt contains fox → tag fox" run when a render is kept to the library. They only add tags.

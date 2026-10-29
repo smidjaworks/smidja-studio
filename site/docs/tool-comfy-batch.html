@@ -62,7 +62,7 @@
 </ul>
 <p class="side-head">Tools</p><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
-<li><a href="tool-comfy-batch.html" aria-current="page">comfy-batch</a><ul class="toc"><li class="lvl2"><a href="#setup">Setup</a></li><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-maps-a-workflow">How it maps a workflow</a></li><li class="lvl2"><a href="#seeds">Seeds</a></li><li class="lvl2"><a href="#render-knobs">Render knobs</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li><li class="lvl2"><a href="#as-a-library">As a library</a></li></ul></li>
+<li><a href="tool-comfy-batch.html" aria-current="page">comfy-batch</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-reads-a-workflow">How it reads a workflow</a></li><li class="lvl2"><a href="#seeds">Seeds</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li></ul></li>
 <li><a href="tool-contact-sheet.html">contact-sheet</a></li>
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
@@ -78,126 +78,47 @@
   <main class="doc">
 <h1 id="comfy-batch">comfy-batch</h1>
 <p class="note">Command: <code>batch-comfy</code></p>
-<p>Render a batch of prompts through a running <a href="https://github.com/comfyanonymous/ComfyUI">ComfyUI</a> and collect what it makes (images, and video clips and audio tracks too), with a manifest tying each file back to its prompt and seed. Hand it a workflow you exported from ComfyUI and a list of prompts — a <code>prompts.json</code> from <a href="tool-prompt-forge.html"><code>prompt-forge</code></a>, or your own — and it queues each one, waits for it, and saves the results.</p>
-<p>It finds where to inject the prompt on its own: given an API-format graph it traces the sampler's <em>positive</em> wire to the right text encoder, locates the seed widget, and finds the latent-size node, so you do not hand-edit JSON. Unusual graphs can pin any node by hand.</p>
-<h2 id="setup">Setup</h2>
-<pre><code class="language-powershell">cd comfy-batch
-uv sync</code></pre>
-<p>You also need ComfyUI running (<code>python main.py</code> in its own checkout, by default on <code>http://127.0.0.1:8188</code>) with the models your workflow references. comfy-batch talks to it over its HTTP + websocket API; for a localhost server the corporate proxy is bypassed automatically.</p>
+<p>Renders a batch of prompts through a running ComfyUI and saves the images, clips and audio it makes, with a manifest that ties each file to its prompt and seed. The prompts come from a <a href="tool-prompt-forge.html"><code>prompt-forge</code></a> <code>prompts.json</code>, a JSON list, or the command line.</p>
 <h2 id="usage">Usage</h2>
-<p>Export your workflow from ComfyUI with <strong>Save (API Format)</strong> (not the plain Save — that writes a UI graph comfy-batch can't read). Then:</p>
-<pre><code class="language-powershell"># render every prompt in a prompts.json through one workflow
+<p>Export the workflow from ComfyUI with <strong>Save (API Format)</strong>, then:</p>
+<pre><code>uv sync
 uv run batch-comfy prompts/deer.json --workflow flux.json
-
-# four images per prompt at a set size
 uv run batch-comfy prompts/deer.json --workflow sdxl.json --size 768x768 --images-per-prompt 4
-
-# a couple of prompts inline, no file
 uv run batch-comfy --workflow flux.json --prompt "a red potion" --prompt "a blue potion"
-
-# override the workflow's saved steps, cfg, sampler and negative prompt
-uv run batch-comfy prompts/deer.json --workflow sdxl.json --steps 30 --cfg 6.5 --sampler euler
-
-# see the plan without touching ComfyUI
 uv run batch-comfy prompts/deer.json --workflow flux.json --dry-run</code></pre>
-<p>See <a href="examples.html#ex-comfy-batch">examples/README.md</a> for a worked run and its output.</p>
-<h2 id="how-it-maps-a-workflow">How it maps a workflow</h2>
-<p>An API-format workflow is a flat map of node id to <code>{class_type, inputs}</code>, where an input is a literal or a link <code>[source_id, index]</code>. comfy-batch:</p>
-<ul>
-<li><strong>finds the sampler</strong> — a <code>KSampler</code> and friends; when there are several, the one whose output reaches a <code>SaveImage</code>.</li>
-<li><strong>finds the positive prompt node</strong> by following the sampler's <code>positive</code> link back through any conditioning nodes to the encoder that owns the <code>text</code> widget. This is wiring, not string-matching, so it tells positive from negative even though both are <code>CLIPTextEncode</code>. A custom sampler (<code>SamplerCustomAdvanced</code>) has no <code>positive</code> input, so its guider is followed instead (<code>BasicGuider.conditioning</code>, <code>CFGGuider.positive</code>). The prompt may sit in a <code>prompt</code> widget rather than <code>text</code>, as on MiniMax H3's <code>MiniMaxH3ImageToVideo</code>, or in <code>caption</code>, as on MiniMax Music 3's <code>MiniMaxMusic3TextEncode</code>; the manifest's <code>auto_map.positive_widget</code> says which.</li>
-<li><strong>finds the lyrics</strong> of a music model: when the prompt node also has a <code>lyrics</code> widget (Music 3's encoder does), each prompt's lyrics go there (<code>auto_map.lyrics_widget</code>). A negative made by zeroing the positive (<code>ConditioningZeroOut</code>) is no negative to set.</li>
-<li><strong>finds the seed</strong> on the sampler (<code>seed</code>, or <code>noise_seed</code>), following a link out to an external seed node if there is one. A custom sampler's seed is on its noise node (<code>RandomNoise</code>), and when that is wired from a seed node (<code>SeedNode</code>), it is set there.</li>
-<li><strong>finds the latent size</strong> by tracing <code>latent_image</code> back to an <code>EmptyLatentImage</code>. An img2img graph (the latent comes from a <code>VAEEncode</code>) has no size to set, and nor does one whose width and height are wired from another node (a resolution selector); the manifest says so.</li>
-<li><strong>finds the render knobs</strong> on the sampler; for a custom sampler, on the nodes wired into it, <code>KSamplerSelect</code> (<code>sampler_name</code>) and <code>BasicScheduler</code> (<code>steps</code>, <code>scheduler</code>, <code>denoise</code>).</li>
-</ul>
-<p>When a graph is exotic, pin nodes yourself and your choice wins:</p>
-<pre><code class="language-powershell">uv run batch-comfy prompts/deer.json --workflow custom.json --node-map positive=6,seed=3,latent=5</code></pre>
+<p>ComfyUI must be running (default <code>http://127.0.0.1:8188</code>) with the models the workflow uses.</p>
+<h2 id="how-it-reads-a-workflow">How it reads a workflow</h2>
+<p>It follows the graph's wiring to find the sampler, the positive prompt node, the seed and the latent size, so you don't edit the JSON by hand. It also finds the lyrics field of a music model. When a graph is unusual, pin nodes yourself: <code>--node-map positive=6,seed=3,latent=5</code>.</p>
+<p>The render settings (<code>--steps</code>, <code>--cfg</code>, <code>--sampler</code>, <code>--scheduler</code>, <code>--denoise</code>, <code>--negative</code>) override the workflow's saved values for the whole batch. A setting the graph has no field for is reported and left alone.</p>
 <h2 id="seeds">Seeds</h2>
-<p><code>--seed</code> sets the base. <code>--seed-strategy</code> is <code>fixed</code>, <code>increment</code> (default), or <code>random</code>. <code>--seed-scope</code> decides how often it changes: <code>image</code> (a fresh seed per image, the default), <code>prompt</code> (one per prompt, so its images vary only by any batch node), or <code>batch</code> (one seed for the whole run). A <code>random</code> run is reproducible from its base seed, which the manifest records.</p>
-<h2 id="render-knobs">Render knobs</h2>
-<p>A workflow renders with whatever values it was saved with. To override them for a whole batch without editing the JSON:</p>
-<ul>
-<li><code>--steps</code>, <code>--cfg</code>, <code>--sampler</code>, <code>--scheduler</code>, <code>--denoise</code> patch the matching widgets on the mapped sampler node.</li>
-<li><code>--negative</code> patches the negative prompt node's text.</li>
-</ul>
-<p>A music workflow also takes the words to sing. A prompts file item carries them as <code>{"prompt": "...", "lyrics": "[verse]\n..."}</code>; <code>--lyrics</code> gives them to every prompt that has none of its own. Each entry in the manifest records the lyrics it was sung with.</p>
-<p>Each is left alone when not given. A knob the mapped sampler has no widget for — <code>--denoise</code> on a <code>KSamplerAdvanced</code>, say, or <code>--negative</code> on a graph with no negative node — is reported in a <code>note:</code> and left unchanged, never silently dropped; the manifest records both what was applied and what was skipped. When the wrong node is being mapped, pin it with <code>--node-map</code> and the override follows.</p>
+<p><code>--seed</code> sets the base. <code>--seed-strategy</code> is <code>fixed</code>, <code>increment</code> (default) or <code>random</code>. <code>--seed-scope</code> changes it per <code>image</code> (default), per <code>prompt</code>, or once per <code>batch</code>. A random run can be repeated from its base seed.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>prompts_file</code></td><td>a <code>prompts.json</code>, or a JSON list of prompt strings</td></tr>
-<tr><td><code>--workflow</code></td><td>a ComfyUI API-format workflow JSON (required)</td></tr>
-<tr><td><code>--prompt</code></td><td>a prompt to render; repeatable, instead of a file</td></tr>
-<tr><td><code>--host</code></td><td>ComfyUI address (default: <code>http://127.0.0.1:8188</code>)</td></tr>
+<tr><td><code>prompts_file</code></td><td>a <code>prompts.json</code>, or a JSON list of strings</td></tr>
+<tr><td><code>--workflow</code></td><td>API-format workflow JSON (required)</td></tr>
+<tr><td><code>--prompt</code></td><td>a prompt to render; repeatable</td></tr>
+<tr><td><code>--host</code></td><td>ComfyUI address</td></tr>
 <tr><td><code>--size</code></td><td>latent size as <code>WxH</code></td></tr>
-<tr><td><code>--seed</code></td><td>base seed (default: 0)</td></tr>
-<tr><td><code>--seed-strategy</code></td><td><code>fixed</code>, <code>increment</code> (default), or <code>random</code></td></tr>
-<tr><td><code>--seed-scope</code></td><td><code>image</code> (default), <code>prompt</code>, or <code>batch</code></td></tr>
-<tr><td><code>--images-per-prompt</code></td><td>images to render per prompt (default: 1)</td></tr>
-<tr><td><code>--node-map</code></td><td>pin nodes, e.g. <code>positive=6,seed=3,latent=5</code></td></tr>
-<tr><td><code>--steps</code></td><td>override sampler steps</td></tr>
-<tr><td><code>--cfg</code></td><td>override the cfg scale</td></tr>
-<tr><td><code>--sampler</code></td><td>override the sampler (<code>sampler_name</code>)</td></tr>
-<tr><td><code>--scheduler</code></td><td>override the scheduler</td></tr>
-<tr><td><code>--denoise</code></td><td>override the denoise strength</td></tr>
-<tr><td><code>--negative</code></td><td>override the negative prompt text</td></tr>
-<tr><td><code>--lyrics</code></td><td>the words to sing, for a prompt without lyrics of its own</td></tr>
-<tr><td><code>-o</code>, <code>--output</code></td><td>folder for the images and manifest (default: <code>renders/</code>)</td></tr>
-<tr><td><code>--dry-run</code></td><td>report what it would queue without contacting ComfyUI or writing</td></tr>
-<tr><td><code>--force</code></td><td>overwrite an existing render folder</td></tr>
-<tr><td><code>-q</code>, <code>--quiet</code></td><td>suppress progress output</td></tr>
+<tr><td><code>--seed</code></td><td>base seed (default 0)</td></tr>
+<tr><td><code>--seed-strategy</code></td><td><code>fixed</code>, <code>increment</code>, <code>random</code></td></tr>
+<tr><td><code>--seed-scope</code></td><td><code>image</code>, <code>prompt</code>, <code>batch</code></td></tr>
+<tr><td><code>--images-per-prompt</code></td><td>default 1</td></tr>
+<tr><td><code>--node-map</code></td><td>pin nodes by id</td></tr>
+<tr><td><code>--steps</code> <code>--cfg</code> <code>--sampler</code> <code>--scheduler</code> <code>--denoise</code> <code>--negative</code></td><td>override the workflow</td></tr>
+<tr><td><code>--lyrics</code></td><td>words to sing, for prompts without their own</td></tr>
+<tr><td><code>-o, --output</code></td><td>output folder (default <code>renders/</code>)</td></tr>
+<tr><td><code>--dry-run</code></td><td>show the plan; contact nothing, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>overwrite an existing folder</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>no progress output</td></tr>
 </tbody>
 </table></div>
-<p>Exit codes: <code>2</code> for a bad argument, a missing/wrong-format file, an unmappable workflow, or refusing to overwrite; <code>1</code> when ComfyUI failed; <code>0</code> on success.</p>
+<p>Exit codes: 2 for a bad argument, file or workflow, 1 when ComfyUI failed, 0 on success.</p>
 <h2 id="output">Output</h2>
-<p>A folder of the rendered files plus <code>manifest.json</code>, recording the workflow and settings, the detected node map, and one entry per file (prompt, seed, size, the ComfyUI prompt id and filename, what it is, and where it was saved).</p>
-<p>A file is collected from wherever its node reports it: <code>images</code> (SaveImage, and ComfyUI's own SaveVideo), <code>gifs</code> (Video Helper Suite's VHS_VideoCombine, whatever format it writes), <code>audio</code> (SaveAudio) and <code>video</code> / <code>videos</code> (some custom nodes). Each entry's <code>media</code> says <code>image</code>, <code>video</code> or <code>audio</code>, from the file's extension; an animated GIF or WebP stays <code>image</code>, since it is shown like one. The key stays <code>images</code> for all of them, so an older reader keeps working. The summary counts them by kind:</p>
-<pre><code>2 videos, 2 audio tracks from 2 prompts</code></pre>
-<pre><code class="language-json">{
-  "source": { "workflow": "flux.json", "prompts_file": "prompts/deer.json", "prompt_count": 8 },
-  "settings": { "host": "http://127.0.0.1:8188", "seed_strategy": "increment",
-                "seed_scope": "image", "base_seed": 0, "images_per_prompt": 1,
-                "size": null, "node_map_overrides": {},
-                "overrides": { "3": { "steps": 30 } }, "overrides_skipped": [] },
-  "auto_map": { "sampler": "3", "positive": "6", "positive_widget": "text", "negative": "7",
-                "seed_node": "3", "seed_widget": "seed", "latent": "5" },
-  "count": 8,
-  "images": [
-    { "index": 0, "prompt_index": 0, "prompt": "A 2D pixel art sprite of a fawn ...",
-      "seed": 0, "width": null, "height": null, "prompt_id": "…",
-      "node_id": "9", "filename": "ComfyUI_00001_.png", "subfolder": "", "type": "output",
-      "media": "image", "saved_as": "renders/prompt-000_0.png", "queued_at": "…", "completed_at": "…" }
-  ]
-}</code></pre>
-<p>A <code>--dry-run</code> returns the same shape with the auto-map and each planned generation (<code>would_queue: true</code>, prompt, seed, size), and writes nothing.</p>
-<h2 id="as-a-library">As a library</h2>
-<pre><code class="language-python">from comfy_batch import ComfyClient, auto_map, load_workflow, run_batch
-
-graph = load_workflow("flux.json")
-client = ComfyClient("http://127.0.0.1:8188")
-manifest = run_batch(graph=graph, prompts=["a red fox", "a blue fox"], client=client)</code></pre>
-<p>Any object with <code>queue</code>, <code>await_prompt</code>, and <code>fetch_image</code> can stand in for <code>ComfyClient</code>, which is how the tests run without a server. <code>fetch_image</code> downloads any output file, whatever its media. <code>collect_outputs(history_entry)</code> lists what a finished job saved, each with its <code>media</code>, and <code>media_of(filename)</code> is the rule it uses. <code>run_batch(..., dry_run=True)</code> plans the batch without one.</p>
-<p>To watch a batch, pass <code>on_event</code>: it hears each generation queue, reach ComfyUI (<code>submitted</code>), start a node (<code>class_type</code> of the node ComfyUI is running), advance a sampler step, finish (with the files it saved), fail, or be <code>aborted</code> or <code>skipped</code>, each tagged with its prompt and image index. <code>continue_on_error=True</code> records a failed generation under <code>failures</code> and carries on instead of losing the images after it (a failure before anything has succeeded is still raised, since that is nearly always the setup). <code>should_stop</code> is asked before each generation and a True ends the batch early with <code>stopped</code> set.</p>
-<p><code>gate(prompt_index)</code> is the finer control: asked before each generation, it answers <code>"go"</code>, <code>"hold"</code> (leave this prompt for later; the batch goes on with the others and waits, asking again, if only held ones are left), <code>"skip"</code> (drop this generation, reported as a <code>skipped</code> event and counted under <code>skipped</code> in the manifest) or <code>"stop"</code>. <code>client.interrupt(prompt_id)</code> stops one ComfyUI prompt: it is interrupted if it is the one running and taken off ComfyUI's queue if it is pending, and a prompt another client is running is never touched, since <code>/interrupt</code> alone stops whatever runs. The wait for that prompt then raises <code>Interrupted</code> (a <code>ComfyError</code>), which <code>run_batch</code> records as an <code>aborted</code> event and an <code>aborted</code> count, not a failure. A <code>submitted</code> event carries each generation's <code>prompt_id</code> once ComfyUI has it, for a caller that wants to interrupt it. The CLI uses none of these and behaves as before.</p>
-<p>While it waits on a prompt, the client asks ComfyUI every few seconds where that prompt is (its history, then its queue), so a wait never outlives the prompt:</p>
-<div class="table-box"><table>
-<thead><tr><th>what happened</th><th>the wait raises</th></tr></thead>
-<tbody>
-<tr><td>stopped by <code>interrupt</code>, or cancelled in ComfyUI's UI</td><td><code>Interrupted</code> (an <code>aborted</code> event)</td></tr>
-<tr><td>failed in ComfyUI</td><td><code>ComfyError("generation failed …")</code></td></tr>
-<tr><td>removed from ComfyUI's queue, or ComfyUI restarted</td><td><code>Gone</code></td></tr>
-<tr><td>ComfyUI did not answer for 15 s (crashed, closed)</td><td><code>Unreachable</code></td></tr>
-<tr><td>no sign of the prompt for the client's <code>timeout</code></td><td><code>TimeoutError</code></td></tr>
-</tbody>
-</table></div>
-<p>All but the last are <code>ComfyError</code>s. The <code>timeout</code> counts time without a sign of the prompt (a message about it, or its place in the queue), so a long job still running is not cut off. <code>run_batch</code> records a <code>Gone</code> as one failed generation, like any other, but re-raises <code>Unreachable</code> even with <code>continue_on_error</code>: every generation after it would fail the same way.</p>
-<p><code>client.system_stats(timeout=3)</code> asks ComfyUI's <code>/system_stats</code> (its version and devices) with a timeout of its own, so a caller can check that ComfyUI is up in seconds instead of the client's generation-long wait; an unreachable or wrong host raises <code>ComfyError("could not reach ComfyUI at …")</code>.</p>
-<p>A workflow that starts from a picture (an img2img graph with a <code>LoadImage</code> node) needs that picture to be in ComfyUI's input folder. <code>find_source_images(graph)</code> lists the <code>LoadImage</code> nodes (<code>node</code>, <code>label</code>, the file saved in the workflow); <code>client.upload_image(bytes, "name.png")</code> puts an image there and returns the name ComfyUI gave it; passing <code>overrides={node: {"image": name}}</code> to <code>run_batch</code> points the node at it for the whole batch, and <code>prompt_overrides=[...]</code> (one map per prompt) gives each prompt its own. The command line renders such a workflow with the file it was saved with.</p>
-<p>Some workflows rewrite the prompt with an LLM before the sampler sees it (ComfyUI's Qwen-Image 2.1 edit template: <code>TextGenerate</code> behind an if/else switch whose other branch is a literal text). The prompt is then mapped into the enhancer. <code>find_prompt_enhancer(graph, node_map)</code> finds that switch and answers <code>{node, widget, bypass, text}</code>; to skip the enhancer, pass <code>overrides={node: {"switch": bypass, text: prompt}}</code>, which sends the prompt straight on.</p>
-<p>A workflow can also <em>read</em> a picture instead of drawing one: <code>LoadImage -&gt; TextGenerate (a vision-language model such as Qwen3-VL) -&gt; PreviewAny</code>. It has no sampler or image output, so <code>run_batch</code> does not apply; <code>describe_image(client, graph, image_bytes, "fox.png", "list the palette")</code> uploads the picture, sets the question and the sampling (<code>sampling_mode.seed</code>, <code>sampling_mode.temperature</code>, <code>max_length</code>, only where the node has them), runs it and returns the text, which ComfyUI reports as <code>outputs[node]["text"]</code> (<code>collect_text(entry)</code> reads it). <code>patch_describe</code> does the patching alone, and <code>describe_workflow_ok(graph)</code> says why a graph cannot do this.</p>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/comfy-batch/README.md"><code>tools/comfy-batch/README.md</code></a>.</p>
+<p>The rendered files plus <code>manifest.json</code>: the workflow, settings, the nodes it found, and one entry per file (prompt, seed, size, media type, where it was saved).</p>
+<p>It can also be used as a Python library (<code>run_batch</code>, <code>ComfyClient</code>), with progress events, stopping, and image-to-text describe workflows. See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/comfy-batch/README.md">full README</a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-comfy-batch.md"><code>site/docs-src/tool-comfy-batch.md</code></a>.</p>
   </main>
 </div>
 

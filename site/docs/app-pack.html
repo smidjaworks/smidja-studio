@@ -52,7 +52,7 @@
 <li><a href="app-build.html">Build</a></li>
 <li><a href="app-pick.html">Pick</a></li>
 <li><a href="app-edit.html">Edit</a></li>
-<li><a href="app-pack.html" aria-current="page">Sheet</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-pack.html" aria-current="page">Sheet</a><ul class="toc"><li class="lvl2"><a href="#settings">Settings</a></li><li class="lvl2"><a href="#preview">Preview</a></li></ul></li>
 <li><a href="app-animate.html">Animate</a></li>
 <li><a href="app-compose.html">Compose</a></li>
 </ul>
@@ -76,21 +76,24 @@
     </nav>
   </details>
   <main class="doc">
-<h1 id="pack-the-sheet-step">Pack (the sheet step)</h1>
-<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pack.md">section's spec</a>; how it is built and why is left there.</p>
-<h2 id="what-it-is-for">What it is for</h2>
-<p>The <strong>sheet</strong> step: <code>pack-sprites</code>' knobs in a settings card, the sheet drawn in a preview card beside it, and the saved sheet's named animations made in the same card (see <a href="app-animate.html">animate</a>). The layout is recomputed as the knobs turn; Save runs the real writer, so the sheet and atlas are exactly what the command writes, plus the engine files when an engine is ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and writes <code>sheets/&lt;set&gt;.png</code> and <code>.json</code>. The step bar names it <em>sheet</em>; its id stays <code>pack</code>.</p>
-<h2 id="what-you-see">What you see</h2>
+<h1 id="sheet">Sheet</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pack.md">the section spec</a>.</p>
+<p>Pack the set's frames into a sprite sheet and atlas, using the same packer as the <a href="tool-sprite-packer.html"><code>pack-sprites</code></a> tool. The preview updates as you change settings. Saving writes <code>sheets/&lt;set&gt;.png</code> and <code>.json</code>.</p>
+<h2 id="settings">Settings</h2>
 <ul>
-<li><strong>Settings card</strong>: layout (<code>grid</code> or <code>packed</code>) with columns / rows / cell for a grid or max width for packed; padding, margin, background; power-of-two and square (packed only); <em>trim</em> (crop transparent borders before packing).</li>
-<li><strong>Pixel snap</strong> (<em>snap to the art's grid</em>): pixel size (a number or <code>auto</code>), a shared palette of at most N colours, and <em>keep size</em> (scale the clean pixels back up). A before/after preview of one frame (<code>snap-preview</code>) shows the new pixels as squares; the palette is drawn as swatches.</li>
-<li><strong>Exports</strong>: Godot <code>.tres</code> (a SpriteFrames of AtlasTexture regions, one entry per animation), Aseprite <code>.aseprite.json</code> (one frame tag per animation), Unity <code>.png.meta</code>, each beside the sheet; the button reads <code>save sheet + N exports</code>. A sheet with no animations yet exports the whole sheet as one, named after the set, at 12 fps.</li>
-<li><strong>Animations line</strong>: the saved sheet's animation names (<code>animations: idle, run</code>), with <em>edit →</em> (or <em>make one →</em>) opening the animations view. Before the first save it says to save first.</li>
-<li><strong>Frame data</strong>: write each frame's pivot, boxes and points (the anchors saved in edit) into the atlas under <code>data</code>. A pivot is written for every frame. It cannot share a save with pixel snap (snap resizes the frames the anchors sit on); the server refuses the combination.</li>
-<li><strong>Preview card</strong> with four views: <em>sheet</em> (the composed sheet, shown at most 1280 wide, with an occupancy bar and <code>% used</code>), <em>play</em> (the sheet played as an animation through the atlas: each frame cut at its box and put back at its offset in its source frame, so a wrong order, a box off by a pixel or a trimmed frame that jumps shows before saving), <em>data</em> (per frame, where it sits on the sheet and its pivot, boxes and points; offers to turn frame data on), and <em>animations</em> (the saved sheet's animations, see <a href="app-animate.html">animate</a>).</li>
-<li>With frame data on, the atlas also carries <code>drift</code>: frames whose character height is off the set's median, which game export uses to hold a sheet back.</li>
+<li><strong>Layout</strong>: a grid (columns, rows, cell size) or packed (max width, power of two, square). Padding, margin, background, trim.</li>
+<li><strong>Pixel snap</strong>: snap to the art's pixel grid, share a palette of up to N colours, optionally scale back up. A before/after preview shows the result.</li>
+<li><strong>Exports</strong>: Godot <code>.tres</code>, Aseprite <code>.aseprite.json</code>, Unity <code>.png.meta</code>, written beside the sheet.</li>
+<li><strong>Frame data</strong>: writes each frame's pivot, boxes and points (set in edit) into the atlas. It can't be combined with pixel snap.</li>
 </ul>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pack.md"><code>docs/spec/sections/pack.md</code></a>.</p>
+<h2 id="preview">Preview</h2>
+<ul>
+<li><strong>sheet</strong>: the packed sheet and how much of it is used.</li>
+<li><strong>play</strong>: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving.</li>
+<li><strong>data</strong>: where each frame sits, with its pivot and points.</li>
+<li><strong>animations</strong>: the sheet's named animations. See <a href="app-animate.html">Animate</a>.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-pack.md"><code>site/docs-src/app-pack.md</code></a>.</p>
   </main>
 </div>
 

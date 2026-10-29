@@ -1,0 +1,17 @@
+# Sheet
+
+Pack the set's frames into a sprite sheet and atlas, using the same packer as the [`pack-sprites`](tool-sprite-packer.md) tool. The preview updates as you change settings. Saving writes `sheets/<set>.png` and `.json`.
+
+## Settings
+
+- **Layout**: a grid (columns, rows, cell size) or packed (max width, power of two, square). Padding, margin, background, trim.
+- **Pixel snap**: snap to the art's pixel grid, share a palette of up to N colours, optionally scale back up. A before/after preview shows the result.
+- **Exports**: Godot `.tres`, Aseprite `.aseprite.json`, Unity `.png.meta`, written beside the sheet.
+- **Frame data**: writes each frame's pivot, boxes and points (set in edit) into the atlas. It can't be combined with pixel snap.
+
+## Preview
+
+- **sheet**: the packed sheet and how much of it is used.
+- **play**: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving.
+- **data**: where each frame sits, with its pivot and points.
+- **animations**: the sheet's named animations. See [Animate](app-animate.md).

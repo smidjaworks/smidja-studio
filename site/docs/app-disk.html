@@ -37,7 +37,7 @@
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell</a></li>
 <li><a href="app-game.html">Game</a></li>
-<li><a href="app-disk.html" aria-current="page">Disk</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-disk.html" aria-current="page">Disk</a><ul class="toc"><li class="lvl2"><a href="#the-table">The table</a></li><li class="lvl2"><a href="#prune">Prune</a></li></ul></li>
 <li><a href="app-framesets.html">Frame sets</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
@@ -76,17 +76,18 @@
     </nav>
   </details>
   <main class="doc">
-<h1 id="disk-the-game-place-s-first-tab">Disk (the game place's first tab)</h1>
-<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/disk.md">section's spec</a>; how it is built and why is left there.</p>
-<h2 id="what-it-is-for">What it is for</h2>
-<p>See what the open game and its footage folders take on disk, by frame set and by what holds the bytes, and free what can be made again. The <a href="app-framesets.html">frame sets place</a> says what one set is; this one says where the room went.</p>
-<h2 id="what-you-see">What you see</h2>
+<h1 id="disk">Disk</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/disk.md">the section spec</a>.</p>
+<p>The first tab of the game place. It shows what the game and its footage folders take on disk, and frees what can be made again.</p>
+<h2 id="the-table">The table</h2>
 <ul>
-<li>The first tab of the <a href="app-game.html">game place</a> (<code>#/game</code>; the old <code>#/disk</code> lands there), one table. A source (the game's folder, each footage folder) is a raised row with its total and a <code>prune N MB…</code> button; its sets sit under it, largest first, one column each for <em>frames</em>, <em>picks</em>, <em>cutouts</em>, <em>sheet</em> (sheets and animations), <em>total</em>, then <em>can be made again</em>. A set that holds nothing in a column shows <code>–</code>; a folder opened as it is shows <code>a folder</code>. A last row, <em>caches the stages keep</em>, holds what belongs to no set.</li>
-<li><strong>Can be made again</strong>: in the warning colour what a prune would tick for you (safe and costly rules); <code>+ N MB source, not ticked</code> for what is only the way back to something.</li>
-<li><strong>prune…</strong> (the tab's tool row) opens a sheet of one row per rule that found something: label, hint (what redoing it costs), item count, size, a tick. Rules whose risk is <code>way-back</code> start unticked and dashed. The solid red button ("remove 3 MB") says what it frees and removes only what is ticked; afterwards a banner says how much went and the table re-reads. The sheet is scoped to one source when opened from that source's row.</li>
+<li>One row per source (the game's folder and each footage folder) with its total, and its frame sets under it, largest first.</li>
+<li>Columns: frames, picks, cutouts, sheets, total, and what can be made again.</li>
+<li>A last row holds caches that belong to no set.</li>
 </ul>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/disk.md"><code>docs/spec/sections/disk.md</code></a>.</p>
+<h2 id="prune">Prune</h2>
+<p><strong>prune…</strong> lists what can be removed, one row per kind, with its size and what it costs to make again. Safe items start ticked. Items that are the only way back to something start unticked. The red button says how much it frees and removes only what is ticked.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-disk.md"><code>site/docs-src/app-disk.md</code></a>.</p>
   </main>
 </div>
 

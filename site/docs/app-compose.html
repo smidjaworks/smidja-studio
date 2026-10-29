@@ -54,7 +54,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html" aria-current="page">Compose</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+<li><a href="app-compose.html" aria-current="page">Compose</a><ul class="toc"><li class="lvl2"><a href="#what-you-can-do">What you can do</a></li></ul></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,23 +76,21 @@
     </nav>
   </details>
   <main class="doc">
-<h1 id="compose-the-scene-step">Compose (the scene step)</h1>
-<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/compose.md">section's spec</a>; how it is built and why is left there.</p>
-<h2 id="what-it-is-for">What it is for</h2>
-<p>Sprites attached to one animation of the open set's saved sheet (a weapon on a hand), each moving on its own frames, and the animation they make together. The <strong>base</strong> is a sheet animation (<code>fox-run › run</code>): its frames in its played order, at its own milliseconds and loop. A layer rides a <strong>point</strong> of the base (the <code>hand</code> placed in edit's anchors tool) by its own <strong>grip</strong> (its pivot, or a point of its own). The server works out where every layer stands on every played position; the page only draws it, so what is drawn is what a save encodes. Compose borrows animate's plan and encoder. The base's frames are the ones the sheet is packed from (where the anchors are), served by played position (<code>compose/base/{i}</code>, <code>compose/base-thumb/{i}</code>).</p>
-<h2 id="what-you-see">What you see</h2>
+<h1 id="compose">Compose</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/compose.md">the section spec</a>.</p>
+<p>Attach sprites to one of the sheet's animations (a sword on a hand) and see how they move together. The base is a sheet animation with its own frames and timing. Each layer rides a point placed in edit's anchors tool.</p>
+<h2 id="what-you-can-do">What you can do</h2>
 <ul>
-<li><strong>Opened from the catalog with a base</strong>: the catalog's <em>open in scene →</em> (a reel sprite's menu and hover action, the slot player) opens the set the slot's sheet was saved from, in its project, and lands here with the slot's sheet animation as the base. The host chooses it as the header would, with <code>PUT /compose/layers</code> (the layers and holds as they were, <code>base</code> the animation) before the step shows, so undo here does not reach it; a name the sheet does not carry leaves the base as it was.</li>
-<li><strong>No sheet yet</strong>: "Compose is made on a sheet" with <em>back to the sheet</em>. Every route but the state is refused (409) until the sheet is saved.</li>
-<li><strong>Header</strong>: <em>on <code>&lt;sheet&gt;</code> ›</em> picks the base among the sheet's animations (each with its frames and pace); the count reads positions · ms · size · layers.</li>
-<li>Knobs: format, scale, resample (<code>nearest</code>, <code>bilinear</code>, <code>bicubic</code>), background. The timing is the base animation's own (<em>run's own · 7 · 12 fps · loops</em>, with <em>change it on the sheet →</em>); fps, loop, reverse and boomerang come back only when the sheet has no animation and the base is every frame of it (<em>make an animation on the sheet →</em>). With holds it adds <em>N positions held here</em>.</li>
-<li><strong>Layer list</strong>: each layer has a visibility check, a thumbnail and a name (up to 8 layers, at most 96 played positions). A layer whose set is gone stays in the document, shown as gone.</li>
-<li><strong>Source drawer</strong> (<em>+ add layer</em>, or <em>replace</em> in the inspector): tabs <em>sheets</em> (first: every saved sheet's animations, grouped by sheet, each with its frames and pace; a layer from one plays at its own timing, mode <code>time</code>), <em>gallery</em> (the host's renders and library through the shared inline picker, <code>pickers.md</code>; several pictures numbered in pick order become one layer), <em>frame sets</em> (first frame shown; a strip picks the window of frames, click starts it, shift-click ends it) and <em>file</em>; <em>ride</em> picks the point. Picture files dropped on the preview, or the drawer, add a layer.</li>
-<li><strong>Player</strong>: base and layers drawn where the server says. Tools: <em>move</em> (drag the selected layer on the frame in view) and <em>turn</em> (rotate clockwise about the grip). Arrows nudge (shift = 5 px), Del lets it follow the hand again, ctrl+d copies the previous frame's key. <em>Show the point</em> draws the point it rides. <em>position k plays [ms]</em> holds the position in view longer (empty plays it as the base does; the base's ms is the placeholder), <em>×2</em> doubles it; <code>h</code> doubles it too and shift+h lets it go, with or without a layer selected.</li>
-<li><strong>Inspector</strong>: duplicate / replace / remove, the layer's set and its frame window, the point and grip, its place on the frame in view, and how its frames line up with the base (see modes). A change applies to <strong>this frame</strong>, <strong>from here</strong>, or <strong>all frames</strong> (<code>SCOPES</code>).</li>
-<li><strong>Timeline</strong>: one column per composed position; rows for the base frame, how long it plays (held ones in the accent), the layer frame, where it was moved (a key), and in front or behind. Frames and positions are numbered from 1, like everywhere else on the page.</li>
+<li>Pick the base animation from the sheet.</li>
+<li>Add up to 8 layers from another sheet's animations, renders and library pictures, a frame set, or a file. You can also drop a picture on the preview.</li>
+<li>For each layer, choose the point it rides and its own grip point.</li>
+<li><strong>move</strong> and <strong>turn</strong> a layer on the frame shown. Arrow keys nudge it (<strong>shift</strong> for 5 px). Apply the change to this frame, from here on, or all frames.</li>
+<li>Hold a frame longer: <strong>h</strong> doubles it, <strong>shift+h</strong> releases it.</li>
+<li>The timeline shows every frame: base frame, duration, layer frame, keys, and whether the layer is in front or behind.</li>
+<li>Set the output format, scale and background.</li>
 </ul>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/compose.md"><code>docs/spec/sections/compose.md</code></a>.</p>
+<p>The catalog's <strong>open in scene</strong> opens the right set here with its animation as the base. Compose needs a saved sheet.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-compose.md"><code>site/docs-src/app-compose.md</code></a>.</p>
   </main>
 </div>
 

@@ -50,7 +50,7 @@
 </ul>
 <p class="side-head">Build</p><ul class="side-list">
 <li><a href="app-build.html">Build</a></li>
-<li><a href="app-pick.html" aria-current="page">Pick</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li><li class="lvl2"><a href="#likeness-the-odd-one-out-check">Likeness (the odd-one-out check)</a></li></ul></li>
+<li><a href="app-pick.html" aria-current="page">Pick</a><ul class="toc"><li class="lvl2"><a href="#what-you-can-do">What you can do</a></li></ul></li>
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
@@ -77,21 +77,18 @@
   </details>
   <main class="doc">
 <h1 id="pick">Pick</h1>
-<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pick.md">section's spec</a>; how it is built and why is left there.</p>
-<h2 id="what-it-is-for">What it is for</h2>
-<p>The folder of frames arrives measured; the selection leaves as a list of indices. It opens with the suggested frames picked (<code>pick-frames</code>' grouping), and while the person has not changed the picks by hand they follow the knobs. Saving writes the picks as a thinned set that edit, pack and animate read next.</p>
-<h2 id="what-you-see">What you see</h2>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pick.md">the section spec</a>.</p>
+<p>Choose which frames of a set to keep. The page opens with suggested picks that group near-duplicate frames and keep one of each run. It uses the same method as the <a href="tool-frame-picker.html"><code>pick-frames</code></a> tool.</p>
+<h2 id="what-you-can-do">What you can do</h2>
 <ul>
-<li>A grid of frames; runs alternate two tones along the tiles' feet so where one ends shows without a badge. A folded <strong>runs</strong> line says the grouping knobs (<code>runs: t 5 · vs last · no cuts</code>).</li>
-<li>Knobs (all sent together on every change): <code>unique</code>, <code>threshold</code>, <code>compare</code> (<code>last</code>, ...), <code>scenes</code>, <code>scene_threshold</code>, <code>pick</code> (<code>first</code>, ...). Remembered between visits.</li>
-<li>Keys (the <code>pick</code> scope of the keymap, rebound in settings › keys; arrows, space, Enter and Escape fixed): arrows move, space or click picks, shift-click takes a range, <code>l</code> or double-click enlarges, ctrl+z undoes.</li>
-<li><strong>Picks tray</strong> along the foot: picks in frame order (the play order), played as a loop at 8 fps, past a cap the rest are counted. Click a pick to find it in the grid, x unpicks. The save button is here.</li>
-<li><strong>Size advisory</strong>: how tall the character is in each frame, measured after the grid is up. Picks off the set's height are flagged; the line says which are taller or shorter and the spread, against the median or, with <code>standing</code>, the catalog character's height. Controls: show only off-size picks, and <em>normalise on save</em> (arms edit's normalise dialog once, for the picks just saved). The zoom is remembered for every project, not per project.</li>
-<li>Host extras (props, set by the build host): a <strong>likeness</strong> toolbar and tags (frames marked "odd"), a <code>only</code> filter, and <code>CellAction</code> (the open-in-program icon on each frame).</li>
+<li>Change the grouping settings (threshold, what to compare against, scene cuts, which frame of a run to keep). The suggestions follow until you change a pick by hand.</li>
+<li>Click or press <strong>space</strong> to pick a frame, <strong>shift</strong>-click for a range, <strong>l</strong> or double-click to enlarge, <strong>Ctrl+Z</strong> to undo.</li>
+<li>The tray at the bottom plays your picks as a loop and holds the save button.</li>
+<li><strong>Size check</strong>: flags picks where the character is taller or shorter than the rest, and can resize them on save.</li>
+<li><strong>Likeness check</strong>: the LLM looks at 3 to 32 frames and flags any that don't show the same character. For each one, keep it or unpick it.</li>
 </ul>
-<h2 id="likeness-the-odd-one-out-check">Likeness (the odd-one-out check)</h2>
-<p>The describe pipeline describes each checked frame, the writer's model compares the descriptions, and frames that do not look like the same character are tagged <code>odd</code> with what differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watchable and stoppable; the state lives in the build host so a re-mount keeps it.</p>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pick.md"><code>docs/spec/sections/pick.md</code></a>.</p>
+<p>Saving writes the picks as a smaller set that edit, sheet and scene use next.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-pick.md"><code>site/docs-src/app-pick.md</code></a>.</p>
   </main>
 </div>
 

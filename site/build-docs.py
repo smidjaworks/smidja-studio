@@ -1,4 +1,4 @@
-"""Write the user docs under site/docs/ from markdown the repository already has.
+"""Write the user docs under site/docs/ from markdown.
 
     python site/build-docs.py           write site/docs/*.html and site/assets/docs/*
     python site/build-docs.py --check   write nothing; exit 1 when a page is stale
@@ -7,14 +7,9 @@ Stdlib only, run from anywhere. The pages are committed, since the site has no b
 when it is served. What each page is made from:
 
 - index.html: written here (GROUPS, TOOLS).
-- app-<section>.html: docs/spec/sections/<section>.md, the parts a user needs. A spec's
-  `##` sections are kept unless their heading starts with one of DROP_SECTION (state,
-  routes, code map, decisions...: the parts written for whoever changes the code); a `###`
-  goes with its `##`, and the lead under the title (how the code is split) goes too.
-  Inside a kept part, a parenthesis loses the code names in it (source files, routes,
-  preference keys, component and function names; see `internal`) and goes when nothing
-  else is left in it, and a table loses its DROP_COLUMNS (file, component...).
-- tool-<tool>.html: tools/<tool>/README.md, without its DROP_TOOL sections.
+- app-<section>.html and tool-<tool>.html: site/docs-src/<page>.md, short pages written for
+  a user. The section's spec (docs/spec/sections/) and the tool's README hold the rest; the
+  page links to them. Every section in GROUPS and tool in TOOLS needs one.
 - examples.html: every tools/<tool>/examples/README.md, their quoted output as committed,
   with the tracked pictures in FIGURES shown under each tool's heading.
 
@@ -28,8 +23,6 @@ fenced code, tables, block quotes, links, images, code spans, bold and italics.
 
 >>> inline("**`grid`** is *the* default, see [x](https://a.b)", None)
 '<strong><code>grid</code></strong> is <em>the</em> default, see <a href="https://a.b">x</a>'
->>> strip_internal("Saved (`pick.knobs`) and asked (`ReplaceAsk`: keep / replace).")
-'Saved and asked (keep / replace).'
 >>> render(["- a", "  - b", "- c"], None)
 '<ul>\\n<li>a\\n<ul>\\n<li>b</li>\\n</ul></li>\\n<li>c</li>\\n</ul>'
 """
@@ -48,6 +41,7 @@ from pathlib import Path
 SITE = Path(__file__).resolve().parent
 REPO = SITE.parent
 OUT = SITE / "docs"
+SRC = SITE / "docs-src"
 ASSETS = SITE / "assets" / "docs"
 GITHUB = "https://github.com/ppincak/smidja-studio"
 
@@ -109,25 +103,6 @@ TOOLS = [
     ("animation-builder", "build-animation", "gif, apng or animated webp"),
 ]
 
-DROP_SECTION = (
-    "state",
-    "routes",
-    "code map",
-    "events",
-    "kinds",
-    "decisions",
-    "open",
-    "adding ",
-    "document",
-    "what is recorded",
-    "prune rules",
-    "rules that are not obvious",
-    "export",  # board.md's export is the file format, for code
-)
-DROP_TOOL = ("tests",)
-DROP_COLUMNS = {"file", "files", "code", "component", "route", "routes"}  # of a spec's tables
-RENAME = {"purpose": "What it is for", "what the person sees": "What you see"}
-
 # Tracked pictures shown under each tool on the examples page: (repo path, caption).
 FIGURES = {
     "frame-extractor": [("site/assets/stage-frame.png", "a frame of samples/fox-girl.mp4")],
@@ -163,7 +138,6 @@ class Ctx:
         ids: dict[str, int] | None = None,
     ):
         self.src, self.site, self.shift, self.first_id = src, site, shift, first_id
-        self.drop_columns: set[str] = set()
         # Shared when several files make one page (the examples), so no two headings share an id.
         self.ids: dict[str, int] = {} if ids is None else ids
         self.toc: list[tuple[int, str, str]] = []
@@ -332,13 +306,6 @@ def table(rows: list[str], ctx: Ctx | None) -> str:
     for spec in cells(rows[1]):
         left, right = spec.startswith(":"), spec.endswith(":")
         aligns.append("center" if left and right else "right" if right else "")
-    drop = ctx.drop_columns if ctx else set()
-    keep = [k for k, name in enumerate(head) if name.lower() not in drop]
-
-    def pick(values: list[str]) -> list[str]:
-        return [values[k] for k in keep if k < len(values)]
-
-    head, aligns = pick(head), pick(aligns)
 
     def row_html(tag: str, values: list[str]) -> str:
         tds = []
@@ -348,7 +315,7 @@ def table(rows: list[str], ctx: Ctx | None) -> str:
             tds.append(f"<{tag}{style}>{inline(value, ctx)}</{tag}>")
         return "<tr>" + "".join(tds) + "</tr>"
 
-    body = "\n".join(row_html("td", pick(cells(r))) for r in rows[2:])
+    body = "\n".join(row_html("td", cells(r)) for r in rows[2:])
     return (
         f'<div class="table-box"><table>\n<thead>{row_html("th", head)}</thead>\n'
         f"<tbody>\n{body}\n</tbody>\n</table></div>"
@@ -425,100 +392,6 @@ def image(alt: str, src: str, ctx: Ctx | None) -> str:
     return f'<img src="{ctx.site.asset(path)}" alt="{esc(alt, True)}">'
 
 
-# --- what is kept of a spec ------------------------------------------------------------------
-
-PREF = re.compile(r",?\s*\bprefs?\s+`[^`]+`(?:\s*(?:,|and)\s*`[^`]+`)*")
-# A code span inside may hold its own parentheses (`frame()`).
-PAREN = re.compile(r"(?:[ ]|\n[ \t]*)?\(((?:[^()`]|`[^`]*`)*)\)")
-SPAN = re.compile(r"`([^`]+)`")
-FILLER = {"via", "in", "by", "see", "and", "or", "from", "the", "on", "with"}
-NOT_KEYS = {"png", "gif", "webp", "jpg", "json", "tres", "meta", "mp4", "md", "txt", "svg", "yaml"}
-
-
-def internal(code: str) -> bool:
-    """A code name a user does not need: a source file, route, pref key, component or function."""
-    code = code.strip()
-    return bool(
-        re.search(r"\.(js|py|css|ts)$", code)
-        or re.match(r"(GET|POST|PUT|PATCH|DELETE)\s", code)
-        or code.startswith(("/", "@"))
-        or (re.fullmatch(r"[A-Za-z_]+\.[a-z_]+", code) and code.rsplit(".", 1)[1] not in NOT_KEYS)
-        or re.fullmatch(r"[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+", code)
-        or re.fullmatch(r"[a-z]+(?:[A-Z][a-z0-9]*)+", code)
-        or re.fullmatch(r"[\w.]+\(\)", code)
-    )
-
-
-def tidy(content: str) -> str:
-    """What is left in a parenthesis once its code names are out."""
-    parts = re.split(r"(\s*[,;]\s*)", content)
-    words = [p for k, p in enumerate(parts) if k % 2 == 0]
-    seps = [p.strip() for k, p in enumerate(parts) if k % 2 == 1]
-    kept: list[str] = []
-    for k, word in enumerate(words):
-        word = re.sub(r"\s+", " ", word).strip(" :")
-        while word.split() and word.split()[-1].lower() in FILLER:
-            word = " ".join(word.split()[:-1])
-        if word and word.lower() not in FILLER:
-            if kept:
-                kept.append(seps[k - 1] + " ")
-            kept.append(word)
-    return "".join(kept)
-
-
-def strip_internal(text: str) -> str:
-    """Code names out of parentheses; a parenthesis that held only those goes too."""
-
-    def paren(m: re.Match) -> str:
-        content = m[1]
-        if not any(internal(s) for s in SPAN.findall(content)) and not PREF.search(content):
-            return m[0]
-        content = PREF.sub("", content)
-        content = SPAN.sub(lambda s: "" if internal(s[1]) else s[0], content)
-        left = tidy(content)
-        return f" ({left})" if left else ""
-
-    return PAREN.sub(paren, text)
-
-
-def keep_sections(text: str, drop: tuple[str, ...], lead: bool = True) -> list[str]:
-    """The markdown's lines, without the `##` sections whose heading starts with `drop` (and,
-    with `lead` false, without what stands between the title and the first `##`)."""
-    kept, skipping, fenced = [], False, False
-    for line in text.splitlines():
-        if line.startswith("# ") and not lead:
-            kept.append(line)
-            skipping = True
-            continue
-        if FENCE.match(line):
-            fenced = not fenced
-        if not fenced and (m := re.match(r"^##\s+(.*)", line)):
-            title = re.sub(r"[`*]", "", m[1]).strip().lower()
-            skipping = title.startswith(drop)
-            if not skipping and title in RENAME:
-                line = f"## {RENAME[title]}"
-        if not skipping:
-            kept.append(line)
-    return kept
-
-
-def without_code_names(lines: list[str]) -> list[str]:
-    """strip_internal over every stretch of prose, never inside fenced code."""
-    out, prose, fenced = [], [], False
-    for line in [*lines, "```"]:
-        if FENCE.match(line):
-            if not fenced:
-                out.extend(strip_internal("\n".join(prose)).split("\n") if prose else [])
-                prose = []
-            fenced = not fenced
-            out.append(line)
-        elif fenced:
-            out.append(line)
-        else:
-            prose.append(line)
-    return out[:-1]
-
-
 # --- the pages -------------------------------------------------------------------------------
 
 
@@ -532,6 +405,8 @@ class Site:
         for _, sections in GROUPS:
             for key, _, _ in sections:
                 self.pages[f"docs/spec/sections/{key}.md"] = f"app-{key}.html"
+        for page in SRC.glob("*.md"):
+            self.pages[f"site/docs-src/{page.name}"] = f"{page.stem}.html"
         for tool, _, _ in TOOLS:
             self.pages[f"tools/{tool}/README.md"] = f"tool-{tool}.html"
             self.pages[f"tools/{tool}"] = f"tool-{tool}.html"
@@ -600,29 +475,28 @@ class Site:
             files[OUT / name] = text.encode("utf-8")
 
         put("index.html", self.page("index.html", "Docs", index_body(), []))
+
+        def written(name: str, title: str, note: str) -> None:
+            src = f"site/docs-src/{name}.md"
+            if not (REPO / src).is_file():
+                raise SystemExit(
+                    f"missing: {src} (every page is written there; see site/README.md)"
+                )
+            ctx = Ctx(src, self)
+            body = render(self.read(src).splitlines(), ctx)
+            body = body.replace("</h1>", f'</h1>\n<p class="note">{note}</p>', 1)
+            put(f"{name}.html", self.page(f"{name}.html", title, body, ctx.toc, src))
+
         for _, sections in GROUPS:
             for key, label, _ in sections:
-                src = f"docs/spec/sections/{key}.md"
-                ctx = Ctx(src, self)
-                ctx.drop_columns = DROP_COLUMNS
-                text = self.read(src)
-                lines = without_code_names(keep_sections(text, DROP_SECTION, lead=False))
-                spec = f"{GITHUB}/blob/main/{src}"
-                note = (
-                    f'<p class="note">This page is the user\'s part of the <a href="{spec}">section\'s '
-                    "spec</a>; how it is built and why is left there.</p>"
+                spec = f"{GITHUB}/blob/main/docs/spec/sections/{key}.md"
+                written(
+                    f"app-{key}",
+                    label,
+                    f'Full detail: <a href="{spec}">the section spec</a>.',
                 )
-                body = render(lines, ctx)
-                body = body.replace("</h1>", "</h1>\n" + note, 1)
-                put(f"app-{key}.html", self.page(f"app-{key}.html", label, body, ctx.toc, src))
         for tool, command, _ in TOOLS:
-            src = f"tools/{tool}/README.md"
-            ctx = Ctx(src, self)
-            body = render(keep_sections(self.read(src), DROP_TOOL), ctx)
-            body = body.replace(
-                "</h1>", f'</h1>\n<p class="note">Command: <code>{command}</code></p>', 1
-            )
-            put(f"tool-{tool}.html", self.page(f"tool-{tool}.html", tool, body, ctx.toc, src))
+            written(f"tool-{tool}", tool, f"Command: <code>{command}</code>")
         put("examples.html", self.examples())
         for name, path in sorted(self.copies.items()):
             files[ASSETS / name] = (REPO / path).read_bytes()
@@ -631,11 +505,9 @@ class Site:
     def examples(self) -> str:
         parts = [
             '<h1 id="examples">Examples</h1>',
-            '<p class="lede">Every tool has an <code>examples/</code> folder with real runs on '
-            "frames of <code>samples/fox-girl.mp4</code>. What each command printed is pasted as "
-            "it came out, and rerun whenever a flag changes. To run them yourself, clone the "
-            "repository and, in a tool's folder, <code>pwsh examples/run.ps1</code> or "
-            "<code>bash examples/run.sh</code>.</p>",
+            '<p class="lede">Each tool run on frames of <code>samples/fox-girl.mp4</code>, with '
+            "what it printed. To run them, use <code>pwsh examples/run.ps1</code> or "
+            "<code>bash examples/run.sh</code> in a tool's folder.</p>",
         ]
         toc: list[tuple[int, str, str]] = []
         ids = {"examples": 1}
@@ -679,17 +551,16 @@ def index_body() -> str:
         for tool, command, what in TOOLS
     )
     return f"""<h1 id="docs">Docs</h1>
-<p class="lede">How to use Smidja Studio: each section of the app, each command-line tool, and
-real runs on the sample clip. The app is one page on 127.0.0.1; a game is a folder you add from
-it. The top half makes pictures, clips and music; the build half turns them into sheets,
-animations and levels.</p>
+<p class="lede">How to use Smidja Studio. The app is a local web page; each game is a folder you
+add to it. Make pictures, clips and music, then build them into sprite sheets, animations and
+levels.</p>
 <pre class="terminal"><span class="p">&gt;</span> git clone {GITHUB}
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
 <span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
 {chr(10).join(groups)}
 <h2>Tools</h2>
-<p>Eight command-line tools, each usable without the app, from a script or as a Python library.</p>
+<p>Eight command-line tools. Each works without the app, from a script or as a Python library.</p>
 <div class="table-box"><table><tbody>{rows}</tbody></table></div>
 <h2>Examples</h2>
 <div class="cards"><a class="card open" href="examples.html"><span class="pixel">examples</span>
