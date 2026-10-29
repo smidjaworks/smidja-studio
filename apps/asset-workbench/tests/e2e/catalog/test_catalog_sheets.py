@@ -207,11 +207,11 @@ def test_a_sheet_assigned_by_hand_plays_in_the_reel(workbench, page):
     goblin, kinds = built(workbench)
     open_view(workbench, page, "reel")
 
-    # Attack is required but nothing is linked yet: its tile says so and offers to assign one.
+    # Attack is required but nothing is linked yet: its slot says so and offers to assign one.
     reel = page.locator(".cat-reel")
-    empty = reel.locator(".anim-tile.empty")
+    empty = reel.locator(".reel-empty")
     expect(empty).to_have_count(1)
-    expect(empty).to_contain_text("required, not made yet")
+    expect(empty).to_contain_text("not made")
     empty.get_by_role("button", name="assign animation…").click()
     dialog = page.get_by_role("dialog", name="assign to the catalog")
     dialog.locator(".ptile").first.locator(".ptile-pick").click()
@@ -222,5 +222,5 @@ def test_a_sheet_assigned_by_hand_plays_in_the_reel(workbench, page):
     attack = slots(workbench, goblin, kinds["attack"])[0]
     assert attack.get("anim_ref") is None
     assert len(attack["draw"]["frames"]) == 3 and attack["draw"]["loop"] is True
-    expect(reel.locator(".anim-tile.empty")).to_have_count(0)
+    expect(reel.locator(".reel-empty")).to_have_count(0)
     expect(reel.locator("canvas.anim-sprite")).to_have_count(2)

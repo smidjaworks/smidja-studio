@@ -118,22 +118,49 @@ def drawn(locator):
     return locator.evaluate("c => c.toDataURL()")
 
 
-def test_the_reel_plays_every_animation_mirrors_a_missing_side_and_steps_together(
+def test_the_reel_stands_every_animation_on_a_floor_per_direction_and_steps_together(
     workbench, page, tmp_path
 ):
     cast(workbench, tmp_path)
     open_reel(workbench, page)
 
-    tiles = page.locator(".anim-tile:not(.empty)")
-    # idle left and right, walk left, and walk right shown as left mirrored
-    expect(tiles).to_have_count(4)
-    expect(tiles.locator("canvas")).to_have_count(4)
-    expect(page.get_by_role("button", name="Fox Girl walk right")).to_contain_text("left, mirrored")
-    expect(page.get_by_role("button", name="Fox Girl walk left")).to_contain_text("4 f · 8 fps")
-    expect(page.locator(".anim-tile.empty")).to_have_count(2)  # attack, both sides
+    # A floor per direction, in compass order, each with every anim type side by side.
+    strips = page.locator(".reel-strip")
+    expect(strips).to_have_count(2)
+    left, right = strips.nth(0), strips.nth(1)
+    expect(left).to_have_attribute("aria-label", "left")
+    expect(right).to_have_attribute("aria-label", "right")
+    # idle and walk on the left; idle, and walk shown as left's mirrored, on the right
+    expect(left.locator(".reel-sprite canvas")).to_have_count(2)
+    expect(right.locator(".reel-sprite canvas")).to_have_count(2)
+    walk = left.locator(".reel-col").filter(has_text="walk")
+    expect(walk.locator(".reel-read")).to_have_text("20 px · 8 fps")
+    # Fox Girl is set to stand 40 px: her 20 px animations are off, said in the bar too.
+    expect(walk.locator(".reel-read")).to_have_class(re.compile(r"\bwarn\b"))
+    expect(page.locator(".reel-off")).to_have_text("2 off: idle stands 20 px, walk stands 20 px")
+    expect(left.locator(".reel-standing")).to_have_text("40 px")
+    mirrored = right.locator(".reel-col.mirrored")
+    expect(mirrored).to_have_count(1)
+    expect(mirrored).to_contain_text("walk")
+    expect(mirrored.locator(".reel-read")).to_have_text("left, mirrored")
+    # Attack is required and not made, on both sides; it offers to assign one.
+    empty = page.locator(".reel-empty")
+    expect(empty).to_have_count(2)
+    expect(empty.first).to_contain_text("not made")
+    expect(empty.first.get_by_role("button", name="assign animation…")).to_be_visible()
+
+    # Every sprite stands on the floor: walk's four clear rows go under the line.
+    page.get_by_role("group", name="zoom").get_by_role("button", name="2×").click()
+    page.wait_for_timeout(200)
+    floor = left.locator(".anim-floor").evaluate("f => f.getBoundingClientRect().bottom")
+    feet = left.locator(".reel-sprite canvas").evaluate_all(
+        "cs => cs.map(c => c.getBoundingClientRect().bottom)"
+    )
+    assert [round(b - floor) for b in feet] == [8, 8]
 
     page.get_by_text("mirror a missing side").click()
-    expect(page.locator(".anim-tile.empty")).to_have_count(3)
+    expect(page.locator(".reel-empty")).to_have_count(3)
+    expect(right.locator(".reel-col.mirrored")).to_have_count(0)
 
     # Paused, a step moves every tile on by a frame.
     bar = page.get_by_role("toolbar", name="playback")
@@ -174,8 +201,75 @@ def test_a_tile_opens_the_player_which_steps_frame_by_frame_and_goes_to_the_slot
     player.get_by_role("radio", name="idle").click()
     expect(page.get_by_role("dialog", name="Fox Girl · idle · left: player")).to_be_visible()
 
+    # Its sheet names an animation, so it can be the base of a scene.
+    idle = page.get_by_role("dialog", name="Fox Girl · idle · left: player")
+    expect(idle.get_by_role("button", name="open in scene →")).to_be_enabled()
     page.get_by_role("button", name="open the slot").click()
     expect(page.get_by_role("dialog", name="Fox Girl idle")).to_be_visible()
+
+
+def test_open_in_scene_lands_on_compose_with_the_animation_as_the_base(workbench, page, tmp_path):
+    made, kinds = cast(workbench, tmp_path)
+    # fox-walk's sheet gets a second animation, and the walk on the left plays it.
+    assert post_json(workbench.base, "/build/frames/open", {"name": "fox-walk"})[0] == 200
+    status, stored = post_json(
+        workbench.base,
+        "/build/animate/save",
+        {"name": "wave", "knobs": {"fps": 6, "frames": [0, 1]}},
+    )
+    assert status == 200, stored
+    slot = next(
+        a
+        for a in get_json(workbench.base, "/catalog.json")["animations"]
+        if a["character_id"] == made["Fox Girl"] and a["anim_type_id"] == kinds["walk"]
+    )
+    post_json(
+        workbench.base,
+        "/catalog/animations/save",
+        {
+            "character_id": made["Fox Girl"],
+            "anim_type_id": kinds["walk"],
+            "directions": ["left"],
+            "anim_name": "wave",
+        },
+    )
+    # The walk on the right is only an animation file: no sheet animation for a scene to ride.
+    post_json(
+        workbench.base,
+        "/catalog/animations/save",
+        {
+            "character_id": made["Fox Girl"],
+            "anim_type_id": kinds["walk"],
+            "directions": ["right"],
+            "anim_ref": slot["anim_ref"],
+            "sheet_ref": "",
+        },
+    )
+    # Another set is the open one.
+    assert post_json(workbench.base, "/build/frames/open", {"name": "tinker-walk"})[0] == 200
+    open_reel(workbench, page)
+
+    right = page.locator(".reel-strip").nth(1).locator(".reel-col").filter(has_text="walk")
+    right.hover()
+    scene = right.get_by_role("button", name="open in scene →")
+    expect(scene).to_be_disabled()
+    expect(scene).to_have_attribute("title", re.compile("only an animation file"))
+
+    # The sprite's menu offers it too.
+    left = page.locator(".reel-strip").nth(0).locator(".reel-col").filter(has_text="walk")
+    left.locator(".reel-sprite").click(button="right")
+    menu = page.get_by_role("menu", name="Fox Girl walk left")
+    expect(menu.get_by_role("menuitem", name="open in scene →")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+
+    left.hover()
+    left.get_by_role("button", name="open in scene →").click()
+    base = page.get_by_role("combobox", name=re.compile(r"^on .*fox-walk.* ›"))
+    expect(base).to_contain_text("wave")
+    expect(page.locator(".cl-item.base")).to_contain_text("› wave · 2")
+    state = get_json(workbench.base, "/build/compose/state.json")
+    assert state["base"]["animation"] == "wave" and "fox-walk" in state["sheet"]
 
 
 def test_the_line_up_stands_every_character_on_one_floor_and_checks_heights_and_pace(

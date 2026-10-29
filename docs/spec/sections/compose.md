@@ -14,6 +14,12 @@ and encoder. The base's frames are the ones the sheet is packed from (where the 
 served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
 
 ## What the person sees
+- **Opened from the catalog with a base**: the catalog's *open in scene →* (a reel sprite's menu
+  and hover action, the slot player) opens the set the slot's sheet was saved from, in its project,
+  and lands here with the slot's sheet animation as the base. The host chooses it as the header
+  would, with `PUT /compose/layers` (the layers and holds as they were, `base` the animation)
+  before the step shows (`app.js`, `openFrameSet` with `lineage.base`), so undo here does not
+  reach it; a name the sheet does not carry leaves the base as it was.
 - **No sheet yet**: "Compose is made on a sheet" with *back to the sheet*. Every route but the
   state is refused (409) until the sheet is saved.
 - **Header**: *on `<sheet>` ›* picks the base among the sheet's animations (each with its frames
@@ -101,9 +107,14 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
 - Layer sets come from the host's frame sets (`get_layers` in sprite-workbench's `web/deps.py`);
   other sets' sheets from its `sheet(name)` (asset-workbench's `services/layers.py`).
 - Tests: `libs/sprite-workbench/tests/{test_compose,test_compose_routes}.py`;
-  `tests/e2e/frames/test_compose_sheet.py`.
+  `tests/e2e/frames/test_compose_sheet.py`; opened from the catalog with a base,
+  `tests/e2e/catalog/test_catalog_playing.py`.
 
 ## Decisions and open
+- 2026-10-29, reel canvas https://claude.ai/artifact/4BRtyJ7PBrVyhVkbZQGqRV: the catalog's reel
+  opens an animation here as the base (*open in scene*). The base is written to the document
+  before landing rather than passed in the address, so a reload keeps it and the page needs no
+  new parameter.
 - 2026-10-23, canvas *pack · animate · compose*, board D (redrawn on 9527a2f): compose rides a
   sheet animation, and a sheet animation is a layer source at its own timing. A layer is sampled
   at the base's positions, so a frame of it shorter than a base frame can be skipped.

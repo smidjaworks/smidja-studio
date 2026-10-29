@@ -556,13 +556,26 @@ function App() {
 
   // From the library: back to the frame set an output was built from, or to the
   // renders behind it, in the project that made it (found, or added, by path).
+  // `lineage.base`, with the scene step, is the sheet animation the scene rides (the catalog's
+  // *open in scene*): chosen as compose's own header would, before the step is shown.
   function openFrameSet(lineage, step = "pick") {
     api.projects
       .openPath(lineage.project_path)
       .then(([, id]) =>
-        api.build.open(lineage.set).then(() => api.state()).then((data) => landOn(data, id, step))
+        api.build.open(lineage.set)
+          .then(() => (step === "compose" && lineage.base ? chooseSceneBase(lineage.base) : null))
+          .then(() => api.state()).then((data) => landOn(data, id, step))
       )
       .catch((e) => showBanner.error(e));
+  }
+
+  // The open set's scene rides `base`, when its saved sheet carries an animation of that name;
+  // its layers and holds stay as they are.
+  function chooseSceneBase(base) {
+    return api.build.composeState().then((now) => {
+      if (!now.sheet || now.base.animation === base || !now.base.animations.some((a) => a.name === base)) return null;
+      return api.build.composeLayers(now.document.layers, base, now.document.holds || {});
+    });
   }
 
   // The project at `path` made the open one, without leaving the place shown: the catalog's

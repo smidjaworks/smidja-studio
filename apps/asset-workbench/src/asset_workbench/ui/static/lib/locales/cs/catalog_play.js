@@ -1,0 +1,35 @@
+// @ts-check
+"use strict";
+
+// Playing the catalog's animations in Czech: a character's reel (stages/catalog/reel.js) and the
+// ways on from the player of a slot (stages/catalog/slot_player.js).
+// One entry per line.
+
+/** @type {Record<string, import("../../i18n.js").Words>} */
+export default {
+  // ---- the reel -----------------------------------------------------------------------
+  "mirror a missing side": "zrcadlit chybějící stranu",
+  "{n} off: {list}": { one: "{n} mimo: {list}", few: "{n} mimo: {list}", other: "{n} mimo: {list}" },
+  "{type} stands {n} px": "{type} stojí {n} px",
+  "one direction": "jeden směr",
+  "{name}: open the player": "{name}: otevřít přehrávač",
+  "{side}, mirrored": "{side}, zrcadleně",
+  "set to stand {n} px": "nastavená výška postoje {n} px",
+  "not made": "nevytvořeno",
+  "nothing linked": "nic nepropojeno",
+  "required": "povinné",
+  "no file": "bez souboru",
+  "assign animation…": "přiřadit animaci…",
+  "open the player": "otevřít přehrávač",
+  "It requires no animation yet: give it a template under details.": "Zatím nevyžaduje žádnou animaci: dej jí šablonu v podrobnostech.",
+  "Every animation of the character on one floor at one zoom, standing by its lowest opaque pixel, on one clock. A click opens the player.": "Všechny animace postavy na jedné podlaze v jednom zvětšení, každá stojí na svém nejnižším neprůhledném pixelu, na jedněch hodinách. Kliknutí otevře přehrávač.",
+
+  // ---- the ways on --------------------------------------------------------------------
+  "open the slot": "otevřít slot",
+  "assign another file…": "přiřadit jiný soubor…",
+  "open its animations": "otevřít její animace",
+  "open in scene →": "otevřít ve scéně →",
+  "open its sheet's set in the scene step, with this animation as the base": "otevřít sadu jejího archu v kroku scény, s touto animací jako základem",
+  "only an animation file: a scene rides an animation of a sheet": "jen soubor animace: scéna stojí na animaci archu",
+  "the frame set its sheet was made from is not known": "sada snímků, ze které byl její arch udělán, není známá",
+};
