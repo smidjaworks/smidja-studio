@@ -10,7 +10,7 @@ import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
-import { IconBoard, IconChecklist, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
+import { IconBoard, IconChecklist, IconPlay, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { RotateDialog } from "../../shared/rotate_dialog.js";
@@ -175,7 +175,7 @@ function views(data, character, row) {
   const slots = data.animations.filter((a) => a.character_id === character.id && (a.sheet_ref || a.anim_ref)).length;
   const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
   return [["details", "details"], ["sheets", html`sheets <span class="n">${slots}${row && row.total ? "/" + row.total : ""}</span>`],
-    ["scenes", html`scenes <span class="n">${scenes}</span>`], ["reel", "▶ reel"], ["sides", "◎ sides"]];
+    ["scenes", html`scenes <span class="n">${scenes}</span>`], ["reel", html`<${IconPlay} size="sm" /> reel`], ["sides", "sides"]];
 }
 
 function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard, onSaved, onVariant, view, onView }) {

@@ -6,7 +6,7 @@
 
 import { useEffect } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
-import { IconPause, IconPlay } from "../icons.js";
+import { IconPause, IconPlay, IconX } from "../icons.js";
 import * as api from "../api.js";
 import { usePlayer } from "../hooks.js";
 import { plural } from "../format.js";
@@ -45,7 +45,7 @@ export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, s
             ${drifts[i] && html`<span class="size-chip warn pick-drift" title="off the picks' median height">${drifts[i]}</span>`}
           </button>
           <button type="button" class="pick-drop" title="unpick it" aria-label=${`unpick frame ${i + 1}`}
-            onClick=${() => onUnpick(i)}>×</button>
+            onClick=${() => onUnpick(i)}><${IconX} size="xs" /></button>
         </div>`)}
         ${picks.length > SHOWN && html`<span class="count">+${picks.length - SHOWN} more</span>`}
       </div>

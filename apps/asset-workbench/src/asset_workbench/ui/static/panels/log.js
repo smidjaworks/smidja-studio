@@ -16,7 +16,7 @@ import { usePref } from "../lib/prefs.js";
 import { Segmented } from "../ui/toggles.js";
 import { TextField } from "../ui/fields.js";
 import { ChipGroup } from "../ui/chip.js";
-import { IconChevronDown, IconCopy, IconPause, IconPlay, IconTerminal, IconX } from "../ui/icons.js";
+import { IconArrowDown, IconChevronDown, IconCopy, IconPause, IconPlay, IconTerminal, IconX } from "../ui/icons.js";
 import { clamp, folderName, msText, timeText } from "../lib/format.js";
 import { copyText } from "../lib/download.js";
 import { EmptyState } from "../ui/empty.js";
@@ -311,6 +311,6 @@ function Dock({ project, onClose, leaving, still }) {
             onToggle=${() => setOpenId(openId === entry.id ? null : entry.id)}
             onFind=${(text) => { setTyped(text); setQ(text); }} />`)}
     </div>
-    ${held && waiting > 0 && html`<button type="button" class="log-more" onClick=${resume}>${waiting} new ↓</button>`}
+    ${held && waiting > 0 && html`<button type="button" class="log-more" onClick=${resume}>${waiting} new <${IconArrowDown} size="sm" /></button>`}
   </section>`;
 }

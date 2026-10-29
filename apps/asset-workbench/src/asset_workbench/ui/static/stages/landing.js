@@ -75,7 +75,7 @@ function Activity({ days, picked, onPick }) {
         ${day && html`<div class="activity-day-head">
           <div>${dayLabel(day.date)} <span>· ${day.total} events in
             ${plural(day.projects.length, "project")}</span></div>
-          <button type="button" onClick=${() => onPick(null)}>clear</button>
+          <button type="button" class="btn text small" onClick=${() => onPick(null)}>clear</button>
         </div>`}
         <${KindBar} kinds=${kinds} />
       </div>

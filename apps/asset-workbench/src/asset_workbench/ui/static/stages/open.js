@@ -41,7 +41,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
             ? html`<p class="hint">${t("a project closed from its tab shows here, to bring back")}</p>`
             : html`<ul class="browse-list">
                 ${closed.map((entry) => html`<li key=${entry.path}>
-                  <button title=${entry.path} onClick=${() => onReopen(entry)}>
+                  <button type="button" class="browse-row" title=${entry.path} onClick=${() => onReopen(entry)}>
                     <${IconFolder} size="md" /> ${entry.label}
                   </button>
                 </li>`)}

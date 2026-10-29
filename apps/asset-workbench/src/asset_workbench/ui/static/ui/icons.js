@@ -139,6 +139,13 @@ export function IconArrowUp(props) {
   <//>`;
 }
 
+export function IconArrowDown(props) {
+  return html`<${Icon} ...${props}>
+    <path d="m19 12-7 7-7-7" />
+    <path d="M12 5v14" />
+  <//>`;
+}
+
 // Lucide "target": aim a prompt at what you want.
 export function IconRefine(props) {
   return html`<${Icon} ...${props}>

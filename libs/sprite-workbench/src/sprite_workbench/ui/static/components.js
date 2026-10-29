@@ -6,6 +6,7 @@
 
 import { html } from "./html.js";
 import { useKeys } from "./keys.js";
+import { IconMinus, IconPlus } from "./icons.js";
 
 // ---- the knob row ----------------------------------------------------------
 
@@ -43,9 +44,9 @@ export function Slider({ label, title, min, max, step, value, unit = "", onInput
 // the edit page's - and + in the titles; `children` follow (fit, 1:1, the grid).
 export function ZoomBox({ zoom, onZoom, keys = false, className = "", onPointerDown, children }) {
   return html`<span class=${"zoom-box" + (className ? " " + className : "")} onPointerDown=${onPointerDown}>
-    <button title=${keys ? "zoom out (-)" : "zoom out"} onClick=${() => onZoom(1 / 1.5)}>−</button>
+    <button type="button" class="zoom-step" title=${keys ? "zoom out (-)" : "zoom out"} aria-label="zoom out" onClick=${() => onZoom(1 / 1.5)}><${IconMinus} size="sm" /></button>
     <span class="zoom-label">${Math.round(zoom * 100)}%</span>
-    <button title=${keys ? "zoom in (+)" : "zoom in"} onClick=${() => onZoom(1.5)}>+</button>
+    <button type="button" class="zoom-step" title=${keys ? "zoom in (+)" : "zoom in"} aria-label="zoom in" onClick=${() => onZoom(1.5)}><${IconPlus} size="sm" /></button>
     ${children}
   </span>`;
 }

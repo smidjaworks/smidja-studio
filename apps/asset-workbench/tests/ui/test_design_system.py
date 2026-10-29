@@ -78,3 +78,38 @@ def test_typography_lists_every_font_size():
         for size in re.findall(r"\bfont:\s*(?:\d+\s+)?(\d+(?:\.\d+)?px)", _css(name))
     }
     assert sorted(used - listed, key=lambda s: float(s[:-2])) == []
+
+
+# The odd spacings drift.md counts (Spacing): a 1px hairline, the 2px grid and 18 are the scale.
+ODD_SPACING = {"3", "5", "7", "9", "11", "13", "15", "17", "19", "21", "22", "23", "25", "26", "27"}
+
+
+def _odd_spacings(css: str) -> dict[str, int]:
+    body = re.sub(r":root[^{]*\{[^}]*\}", "", css)
+    found: dict[str, int] = {}
+    for value in re.findall(
+        r"\b(?:gap|row-gap|column-gap|padding[\w-]*|margin[\w-]*)\s*:\s*([^;}]+)", body
+    ):
+        for n in re.findall(r"(?<![\d.])(\d+)px", value):
+            if n in ODD_SPACING:
+                found[n] = found.get(n, 0) + 1
+    return found
+
+
+def test_odd_spacings_do_not_grow():
+    """drift.md's spacing table is a ceiling: a count may fall (lower it there), never rise."""
+    drift = (DESIGN / "drift.md").read_text(encoding="utf-8").split("## Spacing", 1)[1]
+    drift = drift.split("\n## ", 1)[0]
+    counted = {
+        (sheet, size): int(n)
+        for size, cell in re.findall(r"^\| (\d+)px\s*\| ([^|]+)\|", drift, re.M)
+        for sheet, n in re.findall(r"(aw|sw) (\d+)", cell)
+    }
+    grown = []
+    for name, sheet in (("app", "aw"), ("sprite", "sw")):
+        for size, n in sorted(_odd_spacings(_css(name)).items(), key=lambda kv: int(kv[0])):
+            if n > counted.get((sheet, size), 0):
+                grown.append(
+                    f"{sheet} {size}px: {n}, drift.md says {counted.get((sheet, size), 0)}"
+                )
+    assert grown == []

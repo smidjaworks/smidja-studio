@@ -1148,7 +1148,7 @@ def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(
     # Named in place, not in a browser prompt.
     dialog.get_by_label("preset name").fill("hex colours")
     dialog.get_by_role("button", name="save preset").click()
-    expect(dialog.get_by_role("radio", name="★ hex colours")).to_be_visible()
+    expect(dialog.get_by_role("radio", name="hex colours")).to_be_visible()
     assert any(
         p["name"] == "hex colours" for p in get_json(workbench.base, "/describe.json")["presets"]
     )

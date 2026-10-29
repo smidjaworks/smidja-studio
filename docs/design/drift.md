@@ -13,23 +13,24 @@ move with every edit, so search for the selector.
 
 ## Colour
 
-| what                                                                                                             | where                                        | do                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| light text on a dark wash over a picture: `#e6e6e8` on `rgba(20, 22, 26, .66–.78)` or `rgba(0, 0, 0, .45)`       | aw 842, 2000, 3046, 3048, 3340; sw 741       | a token pair `--on-media-text` / `--on-media-bg`, the same in every theme (a picture is not themed) |
-| `#fff` on `rgba(0, 0, 0, .55–.6)` over a picture: compare's A / B tag (`.cmp-tag`), a clip's drop (`.clip-drop`) | aw 2702, 3143                                | the same `--on-media-*` pair                                                                        |
-| a tile's tick box (`.sel-box`): a `#9a9ea8` ring and a `#fff` tick over the picture                              | aw 2003                                      | the same `--on-media-*` pair                                                                        |
-| `#c7cad1` (dark's `--text-body`) written out                                                                     | sw 652, 690, 729, 1066, 1512 (edit's HUD)    | the HUD is always dark: the same `--on-media-*` pair                                                |
-| `#9aa0aa`, `#17181c`, `#00aaff`, `#8fd3ff` on edit's HUD                                                         | sw 707, 735, 736, 1255, 1513                 | `--on-media-*`, and `--accent-info` for the selected chip                                           |
-| level markers `#f6e27a` / `#1d1a14`, boxes `#4ad0e5`                                                             | aw 3662, 3663, 3703                          | marker colours are data-like; name them `--mark-*` in every theme                                   |
-| `#e5675a` as the fallback of `--accent-danger`                                                                   | aw 2523                                      | the token is always defined in aw: drop the fallback                                                |
-| `#101012` behind an animation's "dark" backdrop                                                                  | aw 3454 (and `#f1f1ee` 3455)                 | a chosen backdrop is data, keep; say so in a comment                                                |
-| `#fff` on a solid accent (danger button, switch thumb, a round mark's initials on `--id-*`)                      | aw 9, sw 14                                  | allowed (see colour.md); a `--on-accent` token would make it themable                               |
-| `var(--accent-warn, #e0a93b)` and other fallbacks                                                                | sw, 30 in 21 rules                           | allowed: the fallbacks keep the standalone sprite-workbench page whole                              |
-| `rgba(229, 176, 74, .15)`, a warn wash written out on a level's missing sprite or prop                           | aw 3654, 3658, 3696                          | `--accent-warn-bg`                                                                                  |
-| `rgba(0, 0, 0, .18)` behind `.md code` and a code block                                                          | aw 4012, 4014                                | `--bg-panel-raised`, or a token for a code well                                                     |
-| the selection's ants and the anchors' handles in fixed black and white                                           | sw 702–704, 1526–1539                        | on a picture, so the same `--on-media-*` pair                                                       |
-| light theme: white on brand orange is 3.0:1                                                                      | `.btn.filled` and other brand fills in light | dark text on it, or a darker light-theme brand (`#b8541f`, light's `--rail-on-fg`, reaches 4.9:1)   |
-| dark theme: `--accent-info` text on a panel is 3.7:1                                                             | links, the pin, info text in dark            | fine for rings and borders; for text, a lighter info in dark only                                   |
+| what                                                                                                             | where                                        | do                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| light text on a dark wash over a picture: `#e6e6e8` on `rgba(20, 22, 26, .66–.78)` or `rgba(0, 0, 0, .45)`       | aw 836, 1994, 3040, 3042, 3334; sw 744       | a token pair `--on-media-text` / `--on-media-bg`, the same in every theme (a picture is not themed)       |
+| `#fff` on `rgba(0, 0, 0, .55–.6)` over a picture: compare's A / B tag (`.cmp-tag`), a clip's drop (`.clip-drop`) | aw 2696, 3137                                | the same `--on-media-*` pair                                                                              |
+| a tile's tick box (`.sel-box`): a `#9a9ea8` ring and a `#fff` tick over the picture                              | aw 1997                                      | the same `--on-media-*` pair                                                                              |
+| `#c7cad1` (dark's `--text-body`) written out                                                                     | sw 652, 690, 732, 1072, 1523 (edit's HUD)    | the HUD is always dark: the same `--on-media-*` pair                                                      |
+| `#9aa0aa`, `#17181c`, `#00aaff`, `#8fd3ff` on edit's HUD                                                         | sw 707, 738, 739, 1264, 1524                 | `--on-media-*`, and `--accent-info` for the selected chip                                                 |
+| level markers `#f6e27a` / `#1d1a14`, boxes `#4ad0e5`                                                             | aw 3656, 3657, 3697                          | marker colours are data-like; name them `--mark-*` in every theme                                         |
+| `#e5675a` as the fallback of `--accent-danger`                                                                   | aw 2517                                      | the token is always defined in aw: drop the fallback                                                      |
+| `#101012` behind an animation's "dark" backdrop                                                                  | aw 3448 (and `#f1f1ee` 3449)                 | a chosen backdrop is data, keep; say so in a comment                                                      |
+| `#fff` on a solid accent (danger button, switch thumb, a round mark's initials on `--id-*`)                      | aw 9, sw 14                                  | allowed (see colour.md); a `--on-accent` token would make it themable                                     |
+| `var(--accent-warn, #e0a93b)` and other fallbacks                                                                | sw, 30 in 21 rules                           | allowed: the fallbacks keep the standalone sprite-workbench page whole                                    |
+| `rgba(229, 176, 74, .15)`, a warn wash written out on a level's missing sprite or prop                           | aw 3648, 3652, 3690                          | `--accent-warn-bg`                                                                                        |
+| `rgba(0, 0, 0, .18)` behind `.md code` and a code block                                                          | aw 4006, 4008                                | `--bg-panel-raised`, or a token for a code well                                                           |
+| the animation player's pixel grid drawn on its canvas in `rgba(128, 128, 128, .25)` (`shared/anim_play.js`)      | aw JS                                        | on a picture: the `--on-media-*` pair, read from the stylesheet as the level's seams read `--accent-warn` |
+| the selection's ants and the anchors' handles in fixed black and white                                           | sw 702–704, 1537–1550                        | on a picture, so the same `--on-media-*` pair                                                             |
+| light theme: white on brand orange is 3.0:1                                                                      | `.btn.filled` and other brand fills in light | dark text on it, or a darker light-theme brand (`#b8541f`, light's `--rail-on-fg`, reaches 4.9:1)         |
+| dark theme: `--accent-info` text on a panel is 3.7:1                                                             | links, the pin, info text in dark            | fine for rings and borders; for text, a lighter info in dark only                                         |
 
 ## Type
 
@@ -71,19 +72,19 @@ The stylesheets use 6 and 10 as often as 8 and 12, so the scale in
 | 7px   | aw 23, sw 8  | 6 or 8 (a pill's side padding is 8)                        |
 | 9px   | aw 16, sw 3  | 8 or 10                                                    |
 | 11px  | aw 2         | 10 or 12                                                   |
-| 13px  | aw 3         | 12 or 14 (`.prow`, 587)                                    |
+| 13px  | aw 3         | 12 or 14 (`.prow`, 581)                                    |
 | 21px  | aw 1         | 20                                                         |
 | 22px  | aw 10        | 20 or 24                                                   |
 | 26px  | aw 2         | 24 or 28                                                   |
 
 ## Stacking and motion
 
-- `.newer-pop` (aw 2633) takes z 20, the drawer's rung; `.jobs-pop` shares 32 with
+- `.newer-pop` (aw 2627) takes z 20, the drawer's rung; `.jobs-pop` shares 32 with
   the ctrl+K palette, which never shows with it; sw `.cp-point` takes 99, on no
   rung: 6, inside its component.
 - sw's selection ants march at .6s, the one loop under .7s.
-- The same `jspin` turn runs at .8s on a job's spinner (`.jspin`, aw 1234) and
-  1.1s on the jobs ring and the loading ring (aw 1166, 2140): one speed.
+- The same `jspin` turn runs at .8s on a job's spinner (`.jspin`, aw 1228) and
+  1.1s on the jobs ring and the loading ring (aw 1160, 2134): one speed.
 
 ## Elsewhere
 
@@ -92,7 +93,7 @@ The stylesheets use 6 and 10 as often as 8 and 12, so the scale in
   their washes, but not `--bg-log`, `--kind-*` or `--rail-scrim`, which no
   stage uses; a stage that takes one gives it a fallback. The host's tokens win inside
   asset-workbench (`web/scopecss.py`), so the copy only matters standalone.
-- **Glyphs.** The rail's flow arrow (`.place.flow::after`, "▾", aw 553) is a text
+- **Glyphs.** The rail's flow arrow (`.place.flow::after`, "▾", aw 547) is a text
   glyph, which [`foundations/icons.md`](foundations/icons.md) rules out.
 - **The project site** (`site/style.css`) is a hand copy of plum dusk, not checked
   by any test; see [`README.md`](README.md#the-project-site).

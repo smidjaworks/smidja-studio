@@ -12,7 +12,7 @@ import { useBanner } from "../ui/banner.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { Select } from "../ui/select.js";
 import { TextField } from "../ui/fields.js";
-import { IconCheck } from "../ui/icons.js";
+import { IconCheck, IconStar } from "../ui/icons.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
 import { describeOption } from "../shared/pipeline_kind.js";
@@ -189,7 +189,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
           <div class="dsc-lbl">start from</div>
           <${ChipGroup} className="tag-row" label="question presets" value=${presetId}
             onChange=${(id) => choose(presets.find((p) => p.id === id))}
-            options=${presets.map((p) => [p.id, (p.builtin ? "" : "★ ") + p.name])} />
+            options=${presets.map((p) => [p.id, p.builtin ? p.name : html`<${IconStar} size="xs" filled /> ${p.name}`])} />
           <label class="field"><span>what should it look for?</span>
             <textarea rows="6" value=${question} onInput=${(e) => setQuestion(e.currentTarget.value)}></textarea></label>
           ${presetName === null

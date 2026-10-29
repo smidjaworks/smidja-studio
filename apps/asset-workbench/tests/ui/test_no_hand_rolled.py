@@ -11,6 +11,9 @@ import sprite_workbench
 from asset_workbench.web.routes.static import STATIC
 
 SPRITE = Path(sprite_workbench.__file__).parent / "ui" / "static"
+CATALOGUE = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-catalog.md"
+# the rest of a tag after its name: anything but its closing >, a ${…} (with one level of braces) whole
+_TAG = r"(?:[^>$]|\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*"
 
 # what is hand-rolled -> (the pattern, the files allowed to hold it: "app:" or "sprite:" + path)
 PATTERNS = {
@@ -45,6 +48,36 @@ PATTERNS = {
     # a fold's ▾ ▴ ▸, a menu's ⋯, a drag handle's ⋮, a close's ✕, a mark's ⌖ ◆ outside a comment;
     # ×, …, → and › stay text (sizes, counts, waiting, a path through menus)
     "a text glyph for an icon (ui/icons.js)": (r"(?m)^(?!\s*(//|\*)).*[▾▴▸⋯⋮✕✖⌖◆▭⬚]", set()),
+    # the glyphs that are also words stand for an icon when they are all a button or tag holds, lead a
+    # label, or close one: ‹ › × ✓ # alone, "▶ play", "★ name", "merge ↓", "nodes ✓", an unsaved •.
+    # Arrows in a hint's or a key's words ("← → step") and × in a size or a count stay text.
+    "a glyph standing for an icon (ui/icons.js)": (
+        r"(?m)^(?!\s*(//|\*)).*(>\s*[‹›×✓★●▶◎•#]\s*</|<button[^>]*>\s*[←→]|[↑↓✓•]\s*</button>"
+        r"|[\"'`>]\s*[✓★●▶◎] |[\"'`]\s*[✓•]\s*[\"'`]| [✓•][`\"])",
+        set(),
+    ),
+    "a − or + button of its own (IconMinus, IconPlus)": (r">\s*[−+]\s*</button>", set()),
+    "a tick box of its own (Check, Switch)": (
+        r'type="checkbox"',
+        {
+            "app:ui/toggles.js",
+            "sprite:toggles.js",
+            "app:lib/markdown.js",  # a to-do's tick inside rendered markdown: lib/ sits under ui/ in the layers
+        },
+    ),
+    # a button is one of .btn's weights, .icon-btn, .square-btn or a component's own class
+    "a button with no class (.btn, .icon-btn)": (
+        r"<button(?![\w-])(?!" + _TAG + r"\bclass=)" + _TAG + ">",
+        {
+            "app:ui/chip.js",  # the bare × inside a chip, styled by the chip
+            "app:ui/query_input.js",
+            "sprite:query_input.js",
+        },
+    ),
+    "a .btn with no weight (filled, tonal, text, danger)": (
+        r'class="btn((?: (?!(?:filled|tonal|text|danger)\b)[\w-]+)*)"',
+        set(),
+    ),
     "an icon at a size off the scale (ICON: xs sm md lg xl)": (
         r"<\$\{(Icon\w*|PipelineIcon|StarButton|action\.icon|tool\.Icon|t\.Icon)\}[^>]*size=\$\{(9|1\d)\}",
         set(),
@@ -178,6 +211,21 @@ def test_every_allowed_file_still_exists():
         name for _, allowed in PATTERNS.values() for name in allowed if name not in names
     )
     assert not stale, f"allowlist names files that are gone: {stale}"
+
+
+def test_every_shared_component_is_in_the_catalogue():
+    """A component in ui/ or shared/ that the catalogue does not name is one nobody will reach for
+    (component-catalog.md, Keeping this page true). The icons are listed in ui/icons.js itself."""
+    named = set(re.findall(r"`([A-Za-z]\w*)", CATALOGUE.read_text(encoding="utf-8")))
+    missing = sorted(
+        f"{path.relative_to(STATIC).as_posix()}: {name}"
+        for folder in ("ui", "shared")
+        for path in (STATIC / folder).glob("*.js")
+        if path.name != "icons.js"
+        for name in EXPORTS.findall(path.read_text(encoding="utf-8"))
+        if name not in named
+    )
+    assert not missing, "not in docs/spec/component-catalog.md:\n" + "\n".join(missing)
 
 
 # The general controls: sprite-workbench's copies of asset-workbench's ui/ modules (test_copies.py).

@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import { Segmented } from "../ui/toggles.js";
 import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
-import { IconArrowRight, IconCheck, IconChevronDown, IconImage, IconStar, IconX } from "../ui/icons.js";
+import { ICON, IconArrowRight, IconCheck, IconChevronDown, IconImage, IconStar, IconX } from "../ui/icons.js";
 import { Chip, TagChip } from "../ui/chip.js";
 import { NoMatch as Hidden } from "../ui/empty.js";
 
@@ -57,7 +57,7 @@ export function StarButton({ on, onClick, size = "md", inline = false, readOnly 
   if (readOnly) {
     return on
       ? html`<span class="star-mark" role="img" aria-label="starred" title="starred"><${IconStar} size=${size} filled=${true} /></span>`
-      : html`<span class="star-mark" style=${{ width: size + "px" }}></span>`;
+      : html`<span class="star-mark" style=${{ width: (ICON[size] || size) + "px" }}></span>`;
   }
   return html`<button type="button" class=${"star-btn" + (inline ? " inline" : "") + (on ? " on" : "")} aria-pressed=${on}
     aria-label=${(on ? "unstar " : "star ") + label}

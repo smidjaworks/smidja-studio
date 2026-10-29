@@ -10,7 +10,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
-import { IconFilm, IconStepBack, IconStepForward } from "../icons.js";
+import { IconFilm, IconMinus, IconPlus, IconStepBack, IconStepForward } from "../icons.js";
 import { EmptySlot, EmptyState, Loading } from "../empty.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
@@ -152,13 +152,13 @@ function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, v }) {
         ${inside && countOf(src) > 1 ? html`<span class="times">×${countOf(src)}</span>` : null}
         <div class="bar">
           ${inside
-            ? html`<button class="step-btn" title="play this frame less often" disabled=${countOf(src) <= 1}
-                  onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) - 1); }}>−</button>`
+            ? html`<button type="button" class="step-btn" title="play this frame less often" aria-label="less often" disabled=${countOf(src) <= 1}
+                  onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) - 1); }}><${IconMinus} size="xs" /></button>`
             : null}
           <span class="src">${src + 1}</span>
           ${inside
-            ? html`<button class="step-btn" title="play this frame more often"
-                  onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) + 1); }}>+</button>`
+            ? html`<button type="button" class="step-btn" title="play this frame more often" aria-label="more often"
+                  onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) + 1); }}><${IconPlus} size="xs" /></button>`
             : null}
         </div>
       </div>`;
@@ -488,12 +488,12 @@ export function SheetAnimations({ version, onSaved, onPack }) {
       ${sheet.animations.map((a) => html`<button type="button" key=${a.name} role="option"
         aria-selected=${a.name === chosen} class=${"anim-item" + (a.name === chosen ? " on" : "")}
         onClick=${() => open(a.name)}>
-        <span class="anim-name">${a.name}${drafts[a.name] ? html`<span class="unsaved"> •</span>` : null}</span>
+        <span class="anim-name">${a.name}${drafts[a.name] ? html`<span class="unsaved-dot" title="not saved yet" aria-label="not saved yet"></span>` : null}</span>
         <span class="anim-meta">${summary(a)}</span>
       </button>`)}
       <button type="button" role="option" aria-selected=${chosen === "+new"}
         class=${"anim-item new" + (chosen === "+new" ? " on" : "")} onClick=${() => open("+new")}>
-        + new animation${drafts["+new"] ? html`<span class="unsaved"> •</span>` : null}</button>
+        + new animation${drafts["+new"] ? html`<span class="unsaved-dot" title="not saved yet" aria-label="not saved yet"></span>` : null}</button>
       ${item && html`<button type="button" class="btn text" onClick=${copy}>duplicate "${item.name}"</button>`}
       <p class="anim-hint">Frames are the sheet's (1–${sheet.count}); one frame can play in many animations.</p>
     </div>
