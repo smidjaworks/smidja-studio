@@ -270,6 +270,11 @@ export function ActivityRail({ version, pinned, open = true, onPin, onClose, onJ
     else if (shape.stage) onJump(shape.stage);
   };
 
+  // Each opening starts as the last one did before the rail stayed drawn: every kind, nothing open.
+  useEffect(() => {
+    if (open && !pinned) { setFilter("all"); setExpanded(null); }
+  }, [open, pinned]);
+
   // Closed, it reads nothing; opened again, it reads what happened meanwhile.
   useEffect(() => {
     if (!showing) { setBatch(null); return; }
@@ -331,7 +336,7 @@ export function ActivityRail({ version, pinned, open = true, onPin, onClose, onJ
     ${batch && html`<${BatchView} event=${batch} onClose=${() => setBatch(null)} />`}`;
 
   if (!pinned) {
-    return html`<${Drawer} open=${open} scrim scrimCloses escape=${false} autoFocus className="rail rail-drawer"
+    return html`<${Drawer} open=${open} scrim scrimCloses escape=${false} autoFocus closeLabel="close activity" className="rail rail-drawer"
       label="recent activity" title=${html`<span class="rail-title">activity</span>${count}`} actions=${pin} onClose=${onClose}>
       ${body}
     <//>`;
