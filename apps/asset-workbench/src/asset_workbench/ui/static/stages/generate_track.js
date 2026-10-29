@@ -8,7 +8,8 @@
 // may end it sooner, so "fit the lyrics" is the cap at its highest, and a chip a shorter one.
 
 import { html } from "../lib/html.js";
-import { NumberField, Segmented, Switch } from "../ui/components.js";
+import { Segmented, Switch } from "../ui/toggles.js";
+import { NumberField } from "../ui/fields.js";
 
 // The chips besides "fit the lyrics", in seconds.
 const LENGTHS = [30, 60, 120];

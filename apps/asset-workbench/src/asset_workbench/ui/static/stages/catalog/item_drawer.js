@@ -6,7 +6,9 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { NumberField, SelectBox, Switch, TextField } from "../../ui/components.js";
+import { Switch } from "../../ui/toggles.js";
+import { SelectBox } from "../../ui/select.js";
+import { NumberField, TextField } from "../../ui/fields.js";
 import { LAYER_TYPES, StatusTag } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";

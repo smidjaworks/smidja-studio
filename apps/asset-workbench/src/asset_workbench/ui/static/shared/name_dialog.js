@@ -5,7 +5,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
 import { t } from "../lib/i18n.js";

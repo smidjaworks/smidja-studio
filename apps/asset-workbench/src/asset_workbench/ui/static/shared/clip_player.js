@@ -14,7 +14,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
-import { Segmented } from "../ui/components.js";
+import { Segmented } from "../ui/toggles.js";
 import { IconFirst, IconFullscreen, IconLast, IconMute, IconPause, IconPlay, IconRepeat, IconStepBack,
   IconStepForward, IconVolume } from "../ui/icons.js";
 import { usePlayerKeys } from "./player_keys.js";

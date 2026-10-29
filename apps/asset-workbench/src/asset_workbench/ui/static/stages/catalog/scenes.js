@@ -7,7 +7,8 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { SelectBox, TextField } from "../../ui/components.js";
+import { SelectBox } from "../../ui/select.js";
+import { TextField } from "../../ui/fields.js";
 import { IconAudio, IconPlus, IconTrash } from "../../ui/icons.js";
 import { EmptySlot, EmptyState } from "../../ui/empty.js";
 import { Drawer } from "../../ui/drawer.js";

@@ -14,7 +14,8 @@ import { keyOf } from "../lib/keymap.js";
 import { pref, setPref } from "../lib/prefs.js";
 import * as api from "../lib/api.js";
 import { Dialog } from "../ui/dialog.js";
-import { KeyHints, TextField } from "../ui/components.js";
+import { KeyHints } from "../ui/key_hints.js";
+import { TextField } from "../ui/fields.js";
 import { t, tw } from "../lib/i18n.js";
 
 const RECENT_PREF = "command.recent";

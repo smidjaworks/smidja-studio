@@ -6,7 +6,9 @@
 
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { NumberField, SelectBox, Switch, TextField } from "../../ui/components.js";
+import { Switch } from "../../ui/toggles.js";
+import { SelectBox } from "../../ui/select.js";
+import { NumberField, TextField } from "../../ui/fields.js";
 import { IconArrowUp, IconPlus, IconTrash } from "../../ui/icons.js";
 import { saveBlob } from "../../lib/download.js";
 import { TagRules } from "./tag_rules.js";

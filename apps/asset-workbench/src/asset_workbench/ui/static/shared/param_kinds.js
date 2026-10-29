@@ -9,7 +9,8 @@
 //   number(n)                                for a sweepable kind, a typed number made fit (int rounds)
 
 import { html } from "../lib/html.js";
-import { NumberField, Select, TextField } from "../ui/components.js";
+import { Select } from "../ui/select.js";
+import { NumberField, TextField } from "../ui/fields.js";
 
 const same = (raw) => raw;
 const parsed = (read) => (raw) => {

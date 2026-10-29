@@ -5,7 +5,8 @@
 // work on the image list the stage already holds; `ScopeBar` draws the controls.
 
 import { html } from "../lib/html.js";
-import { Segmented, SelectBox } from "../ui/components.js";
+import { Segmented } from "../ui/toggles.js";
+import { SelectBox } from "../ui/select.js";
 import { Chip } from "../ui/chip.js";
 
 // `busy` narrows to renders whose border is not one flat colour (they key badly in edit).

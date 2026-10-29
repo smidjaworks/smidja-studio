@@ -6,7 +6,7 @@
 // puts at the strip's end. What a tab is and what its menu does stay with the place.
 
 import { html } from "../lib/html.js";
-import { MenuButton } from "./components.js";
+import { MenuButton } from "./menus.js";
 import { IconChevronDown, IconPlus, IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
 

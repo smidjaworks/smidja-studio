@@ -7,7 +7,7 @@
 
 import { html } from "../lib/html.js";
 import { useRef, useState } from "../vendor/hooks.module.js";
-import { Segmented } from "../ui/components.js";
+import { Segmented } from "../ui/toggles.js";
 import { sectionsOf, sungLines } from "../shared/song.js";
 import { plural } from "../lib/format.js";
 

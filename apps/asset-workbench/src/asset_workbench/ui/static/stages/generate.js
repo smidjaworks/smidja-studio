@@ -21,7 +21,9 @@ import { ClipKnobs, VIDEO_SIZES, clipLength, initialValues, knobKeys, knobOverri
 import { TrackKnobs, trackEach } from "./generate_track.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
-import { Combo, NumberField, Select, Switch } from "../ui/components.js";
+import { Switch } from "../ui/toggles.js";
+import { Combo, Select } from "../ui/select.js";
+import { NumberField } from "../ui/fields.js";
 import { IconArrowRight, IconComfy, IconDice } from "../ui/icons.js";
 import { KindTag, PipelineIcon, UNITS, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";

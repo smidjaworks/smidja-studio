@@ -13,7 +13,7 @@ import { plural } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { SelectBox } from "../ui/components.js";
+import { SelectBox } from "../ui/select.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useProgress } from "../state/progress.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";

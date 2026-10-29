@@ -20,7 +20,7 @@ import {
   IconActivity, IconImage, IconLibrary, IconPencil, IconPin, IconStop, IconTrash, IconX,
 } from "../ui/icons.js";
 import { Thumb, renderRef } from "../shared/thumb.js";
-import { Segmented } from "../ui/components.js";
+import { Segmented } from "../ui/toggles.js";
 import { EmptyState } from "../ui/empty.js";
 import { Facts } from "../ui/facts.js";
 import { Drawer } from "../ui/drawer.js";

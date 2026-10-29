@@ -7,7 +7,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Chip } from "../ui/chip.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 import { IconX } from "../ui/icons.js";
 import { RemoveDialog } from "./remove_dialog.js";
 

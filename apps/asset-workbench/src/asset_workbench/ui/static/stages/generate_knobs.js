@@ -8,7 +8,8 @@
 // track's knobs (generate_track.js), under `track`.
 
 import { html } from "../lib/html.js";
-import { NumberField, Select } from "../ui/components.js";
+import { Select } from "../ui/select.js";
+import { NumberField } from "../ui/fields.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { trackOverrides, trackValues } from "./generate_track.js";

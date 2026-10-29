@@ -8,7 +8,7 @@
 
 import { html } from "../lib/html.js";
 import { setHashParams, useHashParam } from "../lib/route.js";
-import { Tabs } from "../ui/components.js";
+import { Tabs } from "../ui/tabs.js";
 import { PageHead } from "../ui/page_head.js";
 import { Facts } from "../ui/facts.js";
 import { EmptyState } from "../ui/empty.js";

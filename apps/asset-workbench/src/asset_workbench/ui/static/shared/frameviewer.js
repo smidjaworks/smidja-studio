@@ -15,7 +15,7 @@ defineKeys("viewer", {
   nextSet: { keys: ["]"], label: "next set" },
 });
 import { bytesText, clamp } from "../lib/format.js";
-import { NumberField } from "../ui/components.js";
+import { NumberField } from "../ui/fields.js";
 import { IconArrowRight, IconChecklist, IconPause, IconPlay } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 import { History } from "./history.js";

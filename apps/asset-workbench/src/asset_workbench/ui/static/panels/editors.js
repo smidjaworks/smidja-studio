@@ -9,7 +9,8 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { MenuButton, Switch } from "../ui/components.js";
+import { Switch } from "../ui/toggles.js";
+import { MenuButton } from "../ui/menus.js";
 import { IconFolder, IconMore, IconRefresh } from "../ui/icons.js";
 import { editorsChanged, editorsInfo, markOf, useEditors } from "../shared/open_in.js";
 import { FolderField, useFolder } from "../shared/folder_browser.js";

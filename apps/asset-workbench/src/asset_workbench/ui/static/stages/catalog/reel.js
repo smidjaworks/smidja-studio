@@ -9,7 +9,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
-import { Switch } from "../../ui/components.js";
+import { Switch } from "../../ui/toggles.js";
 import { PlayBar, Sprite, behindClass, fitZoom, useAnim, useAnims, usePlayback } from "../../shared/anim_play.js";
 import { DIRECTIONS, MIRROR, useAssign } from "../../shared/assign_dialog.js";
 import { StatusTag, directionLabel } from "../../shared/catalog_status.js";

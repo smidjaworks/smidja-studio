@@ -11,7 +11,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
-import { Check } from "../ui/components.js";
+import { Check } from "../ui/toggles.js";
 import { useAction } from "../ui/action.js";
 import { bytesText, plural } from "../lib/format.js";
 import * as api from "../lib/api.js";

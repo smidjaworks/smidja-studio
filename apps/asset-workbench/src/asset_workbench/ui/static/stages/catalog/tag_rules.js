@@ -5,7 +5,8 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { SelectBox, TextField } from "../../ui/components.js";
+import { SelectBox } from "../../ui/select.js";
+import { TextField } from "../../ui/fields.js";
 import * as api from "../../lib/api.js";
 import { plural } from "../../lib/format.js";
 import { ConfirmButton, EditableList, Field, FormActions } from "./fields.js";

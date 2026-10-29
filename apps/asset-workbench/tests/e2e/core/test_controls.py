@@ -1,4 +1,4 @@
-"""The shared dropdown (ui/components.js SelectBox) where it is hard on it: a long list, a
+"""The shared dropdown (ui/select.js SelectBox) where it is hard on it: a long list, a
 list inside a dialog that scrolls, and the ways it closes."""
 
 from __future__ import annotations

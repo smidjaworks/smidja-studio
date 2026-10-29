@@ -13,7 +13,7 @@ import { bytesText, plural } from "../lib/format.js";
 import { pref } from "../lib/prefs.js";
 import * as api from "../lib/api.js";
 import { useAction } from "../ui/action.js";
-import { Segmented, Switch } from "../ui/components.js";
+import { Segmented, Switch } from "../ui/toggles.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { conflictChoices } from "../shared/exportdialog.js";

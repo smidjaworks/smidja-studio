@@ -5,7 +5,8 @@
 
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Segmented, SelectBox } from "../../ui/components.js";
+import { Segmented } from "../../ui/toggles.js";
+import { SelectBox } from "../../ui/select.js";
 import { TagEditor } from "../../shared/marks.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
 import { IconChecklist, IconPlus } from "../../ui/icons.js";

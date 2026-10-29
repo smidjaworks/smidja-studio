@@ -12,7 +12,7 @@ import { html } from "../lib/html.js";
 import { RenderLightbox } from "./lightbox.js";
 import { clock } from "../state/progress.js";
 import { ImageTile } from "./imagetile.js";
-import { MenuButton } from "../ui/components.js";
+import { MenuButton } from "../ui/menus.js";
 import { IconAlert, IconCheck, IconChevronDown, IconPause, IconPlay, IconSpinner, IconStop, IconX } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 import { pad, plural } from "../lib/format.js";

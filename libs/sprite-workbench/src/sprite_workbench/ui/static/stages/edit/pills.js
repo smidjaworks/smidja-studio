@@ -4,7 +4,7 @@
 // when it has a label, as the panel's rows are.
 
 import { html } from "../../html.js";
-import { Segmented } from "../../controls.js";
+import { Segmented } from "../../toggles.js";
 
 export function Pills({ label, value, options, onPick }) {
   const pills = html`<${Segmented} className="pills" label=${label || ""} value=${value} options=${options} onChange=${onPick} />`;

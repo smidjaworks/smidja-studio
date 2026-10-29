@@ -6,7 +6,7 @@
 // is the project's and is remembered, so a batch of renders for one character is one pick.
 
 import { html } from "../lib/html.js";
-import { SelectBox } from "../ui/components.js";
+import { SelectBox } from "../ui/select.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";

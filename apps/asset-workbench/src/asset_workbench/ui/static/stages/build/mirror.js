@@ -7,7 +7,8 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { Segmented, Switch, TextField } from "../../ui/components.js";
+import { Segmented, Switch } from "../../ui/toggles.js";
+import { TextField } from "../../ui/fields.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
 import { useAction } from "../../ui/action.js";

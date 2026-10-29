@@ -8,7 +8,7 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Segmented } from "../../ui/components.js";
+import { Segmented } from "../../ui/toggles.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { AnimPlayer } from "../../shared/anim_player.js";
 import { sheetAnimUrl } from "../../shared/anim_play.js";

@@ -7,7 +7,8 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { SelectBox, TextField } from "../../ui/components.js";
+import { SelectBox } from "../../ui/select.js";
+import { TextField } from "../../ui/fields.js";
 import { IconPlus } from "../../ui/icons.js";
 import { Avatar, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";

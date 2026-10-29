@@ -16,7 +16,7 @@ defineKeys("viewer", {
   grid: { keys: ["g"], label: "grid" },
 });
 import { usePref } from "../lib/prefs.js";
-import { Segmented, Switch } from "../ui/components.js";
+import { Segmented, Switch } from "../ui/toggles.js";
 import { BEHIND, Sprite, Transport, behindClass, drawFrame, sequence, standsOf, useAnim } from "./anim_play.js";
 import { FrameStrip, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Loading } from "../ui/empty.js";

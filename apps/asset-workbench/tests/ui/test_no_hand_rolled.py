@@ -59,8 +59,8 @@ PATTERNS = {
         r'class="tag-chip live"',
         {
             "app:ui/chip.js",
-            "app:ui/components.js",  # QueryInput's chips, copied to sprite-workbench with it
-            "sprite:controls.js",
+            "app:ui/query_input.js",  # QueryInput's chips, copied to sprite-workbench with it
+            "sprite:query_input.js",
         },
     ),
     "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/marks.js"}),
@@ -129,8 +129,8 @@ PATTERNS = {
             "app:lib/format.js",
             "sprite:format.js",
             # the controls keep their own clamp: they are copied to sprite-workbench, whose format.js has none
-            "app:ui/components.js",
-            "sprite:controls.js",
+            "app:ui/color_box.js",
+            "sprite:color_box.js",
         },
     ),
     "a plural of its own (plural)": (
@@ -179,19 +179,34 @@ def test_every_allowed_file_still_exists():
     assert not stale, f"allowlist names files that are gone: {stale}"
 
 
-# The controls: the components controls.js exports (its hooks and constants are its own business).
+# The general controls: sprite-workbench's copies of asset-workbench's ui/ modules (test_copies.py).
+CONTROLS = (
+    "toggles.js",
+    "tabs.js",
+    "key_hints.js",
+    "select.js",
+    "query_input.js",
+    "menus.js",
+    "fields.js",
+    "color_box.js",
+)
+# the components each exports (their hooks and constants are their own business)
 EXPORTS = re.compile(r"^export function ([A-Z]\w*)", re.M)
+RE_EXPORT = re.compile(r'^export \{([^}]*)\} from "\./(\w+\.js)";', re.M)
 
 
 def test_sprite_components_re_exports_every_general_control():
-    controls = set(EXPORTS.findall((SPRITE / "controls.js").read_text(encoding="utf-8")))
-    block = re.search(
-        r'export \{([^}]*)\} from "\./controls\.js"',
-        (SPRITE / "components.js").read_text(encoding="utf-8"),
+    components = (SPRITE / "components.js").read_text(encoding="utf-8")
+    shared = {
+        (module, name.strip())
+        for names, module in RE_EXPORT.findall(components)
+        for name in names.split(",")
+        if name.strip()
+    }
+    missing = sorted(
+        f"{name} ({module})"
+        for module in CONTROLS
+        for name in EXPORTS.findall((SPRITE / module).read_text(encoding="utf-8"))
+        if (module, name) not in shared
     )
-    assert block, "components.js no longer re-exports controls.js"
-    shared = {name.strip() for name in block.group(1).split(",") if name.strip()}
-    missing = sorted(controls - shared)
-    assert not missing, (
-        f"sprite-workbench's components.js does not re-export {missing} from controls.js"
-    )
+    assert not missing, f"sprite-workbench's components.js does not re-export {missing}"

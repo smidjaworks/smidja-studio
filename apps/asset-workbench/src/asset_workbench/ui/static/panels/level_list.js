@@ -17,7 +17,9 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { MenuButton, Segmented, TextField } from "../ui/components.js";
+import { Segmented } from "../ui/toggles.js";
+import { MenuButton } from "../ui/menus.js";
+import { TextField } from "../ui/fields.js";
 import { IconChevronDown, IconChevronRight, IconGrip, IconLevel, IconMore } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 

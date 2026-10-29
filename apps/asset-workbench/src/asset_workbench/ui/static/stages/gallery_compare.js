@@ -8,7 +8,8 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { KeyHints, Segmented } from "../ui/components.js";
+import { Segmented } from "../ui/toggles.js";
+import { KeyHints } from "../ui/key_hints.js";
 import { IconCheck } from "../ui/icons.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import { Media } from "../shared/media.js";

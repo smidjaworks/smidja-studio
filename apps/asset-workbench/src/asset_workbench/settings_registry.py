@@ -230,7 +230,7 @@ SETTINGS: tuple[Setting, ...] = (
     # Not in the settings form; edit settings.json to change it.
     Setting("llm_timeout", 120),
     # Which model's formatting rules prompts are written for. The page names them from the list
-    # the prompts stage shares (TARGET_MODELS in ui/components.js).
+    # the prompts stage shares (TARGET_MODELS in ui/static/lib/target_models.js).
     Setting(
         "target_model",
         "qwen",

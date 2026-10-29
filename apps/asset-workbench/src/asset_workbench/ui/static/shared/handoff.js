@@ -21,7 +21,7 @@ import { ChipGroup } from "../ui/chip.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { useAction } from "../ui/action.js";
 import { pad, plural } from "../lib/format.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 import { StarButton } from "./marks.js";
 
 export const CHECK_MIN = 3;
