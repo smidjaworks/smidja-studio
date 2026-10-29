@@ -65,7 +65,9 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   speed, zoom, behind) with size and the role filter. View, anim type, facing, size and order are
   remembered (global prefs `catalog.lineup.*`); the role filter is not. What is off, in both views:
   a set standing height more than a tenth from the measured one, an fps 2 or more from the middle
-  one (of the floor's sprites).
+  one (of the floor's sprites; of an even count, halfway between the two middle ones). In *every
+  animation* the height is held only on a looping type (idle, walk, run): a jump, an attack or a
+  death is meant to stand taller or shorter.
   - *one animation* (the height check): the floor on the left, sprites standing on it by their
     lowest opaque pixel, sorted by the order, names under them. *True scale* draws every file at one
     zoom with a ruler in its pixels; *same height* scales each to the tallest. A character with a
