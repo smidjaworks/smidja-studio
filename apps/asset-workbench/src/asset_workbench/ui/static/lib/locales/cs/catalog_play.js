@@ -14,7 +14,7 @@ export default {
   "one direction": "jeden směr",
   "{name}: open the player": "{name}: otevřít přehrávač",
   "{side}, mirrored": "{side}, zrcadleně",
-  "set to stand {n} px": "nastavená výška postoje {n} px",
+  "set to stand {n} px": "nastaveno na výšku {n} px",
   "not made": "nevytvořeno",
   "nothing linked": "nic nepropojeno",
   "required": "povinné",

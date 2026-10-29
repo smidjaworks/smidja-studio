@@ -56,6 +56,8 @@ python site/build-docs.py           # rewrite what changed
 python site/build-docs.py --check   # exit 1 when a page is stale (also runs its doctests)
 ```
 
+`scripts/affected-tests.py` runs the check when one of the sources changed, and always with `--all`.
+
 | page                    | made from                                                          |
 | ----------------------- | ------------------------------------------------------------------ |
 | `docs/index.html`       | the generator itself (`GROUPS`, `TOOLS`)                           |

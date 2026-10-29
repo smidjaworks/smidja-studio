@@ -63,9 +63,10 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }) {
   const wide = Object.fromEntries(types.map((a) => [a.id, Math.max(NARROW, ...strips.flatMap((s) => s.shows
     .filter((x) => x.type.id === a.id && x.url && anims[x.url]).map((x) => anims[x.url].width * zoom + 16)))]));
 
-  // What stands off its set height, once per anim type: "run stands 46 px".
+  // What stands off its set height, once per anim type: "run stands 46 px". Only a looping type
+  // (idle, walk, run) is held to it: a jump's arc, a raised attack or a death is meant to differ.
   const off = [];
-  for (const a of types) {
+  for (const a of types.filter((type) => type.loops)) {
     const shown = strips.flatMap((s) => s.shows).find((x) => x.type.id === a.id && x.url && standsOff(anims[x.url], standing));
     if (shown) off.push(t("{type} stands {n} px", { type: a.name, n: standsOf(anims[shown.url]) }));
   }
@@ -94,7 +95,7 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }) {
     const label = labelOf(x.type, d);
     // Stands on the floor by its lowest opaque pixel: the clear rows under it go below the line.
     const under = anim && anim.box ? (anim.height - 1 - anim.box.bottom) * zoom : 0;
-    const warn = !x.mirrored && standsOff(anim, standing);
+    const warn = !x.mirrored && !!x.type.loops && standsOff(anim, standing);
     const scene = x.mirrored ? null : sceneOf(x.slot, byId);
     return html`<div key=${x.type.id} class=${"reel-col" + (x.mirrored ? " mirrored" : "")} style=${{ width: `${wide[x.type.id]}px` }}>
       <button type="button" class="reel-sprite" aria-label=${label} title=${t("{name}: open the player", { name: label })}
