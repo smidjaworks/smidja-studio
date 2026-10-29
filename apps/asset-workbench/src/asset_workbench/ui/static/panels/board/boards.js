@@ -6,15 +6,15 @@
 // relations, links and made chips: what is carried to another board takes the relations among
 // itself, and those to things left behind stay behind.
 
-import { useState } from "../vendor/hooks.module.js";
-import { html } from "../lib/html.js";
-import { TextField } from "../ui/fields.js";
-import { TabStrip } from "../ui/tab_strip.js";
-import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { useAction } from "../ui/action.js";
-import { bounds } from "./board_model.js";
-import { newId } from "./board_kinds.js";
-import { t, tn } from "../lib/i18n.js";
+import { useState } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import { TextField } from "../../ui/fields.js";
+import { TabStrip } from "../../ui/tab_strip.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { useAction } from "../../ui/action.js";
+import { bounds } from "./model.js";
+import { newId } from "./kinds.js";
+import { t, tn } from "../../lib/i18n.js";
 
 const GAP = 120;
 

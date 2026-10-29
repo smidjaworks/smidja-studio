@@ -41,7 +41,7 @@ HINTS_WITH_SCOPE = [
     "app:stages/gallery.js",
     "app:panels/library.js",
     "app:panels/frame_sets.js",
-    "app:panels/board.js",
+    "app:panels/board/board.js",
     "app:panels/level_editor.js",
     "app:stages/gallery_compare.js",
 ]

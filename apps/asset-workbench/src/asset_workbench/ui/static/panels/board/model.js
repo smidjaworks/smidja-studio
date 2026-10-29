@@ -3,13 +3,13 @@
 // The board's document and what can be worked out from it, with no drawing: which group an item
 // falls in, the frames of a selection, where a relation's line meets two frames, and the colours
 // of a picture. The board place (board.js) holds the document; the
-// canvas (board_canvas.js) draws it.
+// canvas (canvas.js) draws it.
 //
 // A document is {items, edges}, as the server keeps it (board.py). Items are drawn in their order,
-// containers (groups) always behind the rest. What each kind of item is lives in board_kinds.js.
+// containers (groups) always behind the rest. What each kind of item is lives in kinds.js.
 
-import { isContainer } from "./board_kinds.js";
-import { t } from "../lib/i18n.js";
+import { isContainer } from "./kinds.js";
+import { t } from "../../lib/i18n.js";
 
 export const RELATIONS = ["wields", "wears", "lives in", "enemy of", "friend of", "variant of", "favourite weapon", "made from"];
 

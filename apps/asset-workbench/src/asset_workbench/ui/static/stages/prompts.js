@@ -11,30 +11,28 @@ import { useBanner } from "../ui/banner.js";
 import { takeOfferedPrompt } from "../state/prompt_offer.js";
 import { Segmented } from "../ui/toggles.js";
 import { Select } from "../ui/select.js";
-import { MenuButton } from "../ui/menus.js";
 import { NumberField, TextField } from "../ui/fields.js";
 import { TARGET_MODELS } from "../lib/target_models.js";
-import { IconBookmark, IconCheck, IconChevronDown, IconCopy, IconImage, IconPencil, IconPlus, IconRefine, IconRefresh, IconTrash } from "../ui/icons.js";
-import { TagEditor } from "../shared/marks.js";
-import { RowRender, RowTakes, StaleNote, useRowRender } from "../shared/row_render.js";
+import { IconBookmark, IconImage, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
+import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { DescribeDialog } from "./describe_dialog.js";
 import { Composer, PasteDialog } from "./own_prompts.js";
-import { RefineOnRow, RefinePanel } from "./refine_panel.js";
-import { isBusy, recordOf, useRefineLoops } from "../state/refine.js";
+import { RefinePanel } from "./refine_panel.js";
+import { recordOf, useRefineLoops } from "../state/refine.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
-import { AskField, PromptChat } from "../shared/prompt_chat.js";
-import { ClipPanel, KindChip, RowSource, TARGET_FOR_KIND, picturesOf, usePipelineShape } from "./clip_sources.js";
+import { ClipPanel, KindChip, TARGET_FOR_KIND, picturesOf, usePipelineShape } from "./clip_sources.js";
 import { SourcesPicker } from "../shared/sourcespicker.js";
 import { isKeptId, useKeptSources } from "../shared/kept_sources.js";
 import { ImagePicker } from "../shared/imagepicker.js";
-import { PipelineIcon, isPicture } from "../shared/pipeline_kind.js";
-import { tabNames } from "./generate_tabs.js";
+import { isPicture } from "../shared/pipeline_kind.js";
 import { copyText, saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { Thumb } from "../shared/thumb.js";
-import { pad, plural } from "../lib/format.js";
-import { SONG_MODES, SongEditor, SongLine } from "./prompt_song.js";
+import { plural } from "../lib/format.js";
+import { SONG_MODES } from "./prompt_song.js";
+import { CopyToTab } from "./prompt_copy.js";
+import { PromptRow, tagsOf } from "./prompt_row.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
 // work away, so it alone leaves an undo behind.
@@ -43,7 +41,6 @@ const MODES = [
   ["refill", "refill culled", IconRefresh],
   ["replace", "replace all", IconTrash],
 ];
-const QUICK_NUDGES = ["shorter", "different pose", "more detail", "change the element"];
 const UNDO_MS = 30000;
 let rewriteSeq = 0;
 let rowSeq = 0;
@@ -55,7 +52,6 @@ let rowSeq = 0;
 // `lyrics` are what a song's caption is sung with (prompt_song.js).
 const plain = ({ label, prompt, lyrics, axes, yours, refine, source, from_library }) =>
   ({ label, prompt, lyrics: lyrics || undefined, axes, yours, refine, source, from_library });
-const tagsOf = (row) => row.tags || [];
 
 export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, onChanged, onContinue, onGallery }) {
   const track = useProgress();
@@ -556,6 +552,11 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       .then((blob) => { saveBlob(blob, "prompts.json"); showBanner.done("exported prompts.json"); })
       .catch((e) => showBanner.error(e));
 
+  // What a row does, by name (prompt_row.js).
+  const rowActs = {
+    variationsOf, openRefine, keepOld, toggle, editRow, tagRow, useEdited, rewrite, copyRow, saveToLibrary, removeRow, useLoopProposal,
+    choosePicture: (i) => { loadImages(); setPicking(i); },
+  };
   return html`
     <div class="stage prompts-stage">
       <div class="stage-head">
@@ -704,96 +705,9 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         <div class="stage-body">
           <${StaleNote} rr=${rr} />
           <div class="plist">
-            ${rows.map(
-              (row, i) => html`<div
-                class=${"prow" + (row.editing ? " editing" : "") + (row.culled ? " culled" : "")
-                  + (row.fresh ? " fresh" : "") + (row.rewriting ? " rewriting" : "")}
-                key=${row.index}>
-                <div class="pidx">${pad(i + 1)}</div>
-                <div class="pbody">
-                  <div class="phead"><span class="plabel">${row.label}</span>
-                    ${row.yours && html`<span class="yourtag">yours</span>`}
-                    ${row.from_library && html`<span class="yourtag" title="from the prompt library; variations written from it are filed under it">from library</span>`}
-                    ${(row.yours || row.from_library) && html`<button class="btn text small" disabled=${writing}
-                      onClick=${() => variationsOf(i)}>write variations of this one</button>`}
-                    ${!(refining[i] && (isBusy(refining[i]) || refining[i].unseen)) && row.refine && row.refine.rounds.length > 0 && html`<button class="btn text small"
-                      title="open the refine panel for this prompt" onClick=${() => openRefine(i)}>refined · ${plural(row.refine.rounds.length, "round")}</button>`}
-                    ${row.rewriting && html`<span class="hint">rewriting…</span>`}
-                    ${row.fresh && !row.rewriting && html`<span class="newtag">${row.rewritten ? "rewritten" : "new"}</span>`}
-                    ${row.rewritten && row.old && html`<button class="btn text small"
-                      onClick=${() => keepOld(i)}>keep old</button>`}</div>
-                  <div class=${"ptext" + (music || row.lyrics ? " song-caption" : "")}
-                    onClick=${() => !row.culled && toggle(i, "editing")}>${row.prompt}</div>
-                  ${(music || row.lyrics) && !row.editing && html`<${SongLine} lyrics=${row.lyrics} />`}
-                  ${row.source && !row.editing && html`<${RowSource} source=${row.source} rows=${rows}
-                    used=${shape.needsPicture} pipelineName=${shape.preset && shape.preset.name.replace(/\.json$/, "")}
-                    disabled=${writing} onChange=${() => { loadImages(); setPicking(i); }} />`}
-                  ${!row.editing && tagsOf(row).length > 0 && html`<div class="tag-row">
-                    ${tagsOf(row).map((tag) => html`<span class="tag-chip" key=${tag}>${tag}</span>`)}</div>`}
-                  ${refining[i] && !row.editing && html`<${RefineOnRow} s=${refining[i]} job=${loops.jobOf(refining[i])}
-                    onOpen=${() => openRefine(i)} onStop=${() => loops.stop(refining[i])}
-                    onDismiss=${() => loops.update(refining[i], { unseen: false })}
-                    onResume=${() => loops.resume(refining[i])} onDiscard=${() => loops.discard(refining[i])}
-                    onUse=${(text) => useLoopProposal(i, text)} />`}
-                  ${!row.editing && html`<${RowTakes} rr=${rr} at=${i} onOpen=${onGallery} />`}
-                  <div class="peditor">
-                    ${music || row.lyrics
-                      ? html`<${SongEditor} caption=${row.prompt} lyrics=${row.lyrics}
-                          onCaption=${(text) => editRow(i, text)} onLyrics=${(lyrics) => editRow(i, row.prompt, { lyrics })} />`
-                      : html`<textarea value=${row.prompt} onInput=${(e) => editRow(i, e.target.value)}></textarea>`}
-                    <${TagEditor} tags=${tagsOf(row)} suggestions=${knownTags}
-                      onAdd=${(tag) => tagRow(i, (tags) => [...tags, tag])}
-                      onRemove=${(tag) => tagRow(i, (tags) => tags.filter((t) => t !== tag))} />
-                    <div class="peditor-foot">
-                      <span class="mono">${row.prompt.length} chars</span>
-                      <span class="grow"></span>
-                      <button class="btn tonal small" onClick=${() => toggle(i, "editing")}>done</button>
-                    </div>
-                  </div>
-                  ${row.regen && html`<div class="regen">
-                    <${Segmented} label="how to rewrite" value=${row.regenMode || "variation"}
-                      options=${[["variation", "new variation"], ["edit", "edit this one"]]}
-                      onChange=${(mode) => editRow(i, row.prompt, { regenMode: mode })} />
-                    ${row.regenMode === "edit"
-                      ? html`<${PromptChat} key=${row.rid} prompt=${row.prompt} target=${target} rules=${rules.trim()}
-                          quick=${QUICK_NUDGES} onUse=${(text) => useEdited(i, text)}>
-                          <button type="button" class="btn text small" onClick=${() => toggle(i, "regen")}>cancel</button>
-                        <//>
-                        <span class="hint">Keeps your wording and changes only what you ask. Keep asking until it is right, then use it.</span>`
-                      : html`<${AskField} label="what should change? (optional)" value=${row.nudge || ""}
-                      placeholder="no wings, a calmer pose" onInput=${(nudge) => editRow(i, row.prompt, { nudge })}
-                      quick=${QUICK_NUDGES} onQuick=${(nudge) => editRow(i, row.prompt, { nudge })}>
-                      <button type="button" class="btn text small" onClick=${() => toggle(i, "regen")}>cancel</button>
-                      <button type="button" class="btn filled small" disabled=${writing}
-                        onClick=${() => rewrite(i)}>rewrite this one</button>
-                    <//>
-                    <span class="hint">Only this prompt changes. The writer sees the others so the new one stays distinct.</span>`}
-                  </div>`}
-                  ${row.axes?.length
-                    ? html`<div class="paxes">${row.axes.map((a) => html`<span class="chip">${a}</span>`)}</div>`
-                    : ""}
-                </div>
-                <div class="rowacts">
-                  <${RowRender} rr=${rr} at=${i} />
-                  <button class="icon-btn" title="edit" onClick=${() => toggle(i, "editing")}>
-                    <${IconPencil} size="md" /></button>
-                  <button class="icon-btn" title="copy" onClick=${() => copyRow(row.prompt)}>
-                    <${IconCopy} size="md" /></button>
-                  <button class="icon-btn" title="save to the library" aria-label="save to the library"
-                    onClick=${() => saveToLibrary([row])}><${IconBookmark} size="md" /></button>
-                  <button class="icon-btn" title="rewrite this prompt" disabled=${writing}
-                    onClick=${() => toggle(i, "regen")}><${IconRefresh} size="md" /></button>
-                  ${!(music || row.lyrics) && html`<button class="icon-btn" title="refine this prompt: render it, see what came out, improve it"
-                    aria-label="refine this prompt" disabled=${writing || !rr.ready || rr.states[i].slot == null}
-                    onClick=${() => openRefine(i)}><${IconRefine} size="md" /></button>`}
-                  <button class=${"keep" + (row.culled ? " off" : "")} title="keep / cull"
-                    onClick=${() => toggle(i, "culled")}>
-                    <${IconCheck} size="sm" /><span>${row.culled ? "culled" : "keep"}</span></button>
-                  <button class="icon-btn" title="remove this prompt" aria-label="remove this prompt" onClick=${() => removeRow(i)}>
-                    <${IconTrash} size="md" /></button>
-                </div>
-              </div>`
-            )}
+            ${rows.map((row, i) => html`<${PromptRow} key=${row.index} row=${row} i=${i} rows=${rows}
+              loop=${refining[i]} loops=${loops} rr=${rr} music=${music} shape=${shape} writing=${writing}
+              knownTags=${knownTags} target=${target} rules=${rules} onGallery=${onGallery} acts=${rowActs} />`)}
             ${composerOpen && html`<${Composer} nextLabel=${`Variation ${rows.length + 1}`} onAdd=${(item) => addOwn([item])}
               onPaste=${() => setPasteOpen(true)} onClose=${() => setComposerOpen(false)} />`}
           </div>
@@ -831,36 +745,4 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
 
     </div>
   `;
-}
-
-// What a pipeline of each kind wants of a prompt copied to it, beside the tab's name.
-const WANTS = { image: "", video: "needs a start picture each", audio: "needs lyrics" };
-
-// "copy to tab ▾" (canvas 2026-10-24, D): this tab's kept prompts go after another tab's own,
-// or start a new tab, which opens on its pipeline step. The prompts stay here too.
-function CopyToTab({ tabs, workflows, prompts, onDone }) {
-  const showBanner = useBanner();
-  const names = tabNames(tabs.tabs, workflows);
-  const others = tabs.tabs.filter((t) => t.id !== tabs.active);
-  const n = prompts.length;
-  const items = [
-    ...others.map((t) => ({
-      id: t.id, label: names[t.id].name, desc: WANTS[names[t.id].kind] || plural(t.prompts, "prompt"),
-      icon: names[t.id].kind && html`<span class=${"k-icon k-" + names[t.id].kind}><${PipelineIcon} type=${names[t.id].kind} size="sm" /></span>`,
-    })),
-    ...(others.length ? ["divider"] : []),
-    { id: "new", label: "a new tab with these prompts…", desc: "choose its pipeline next" },
-  ];
-  const copy = (prompts) => prompts.map(({ prompt, label, axes, lyrics, source }) => ({ prompt, label, axes, lyrics, source }));
-  const pick = (id) => {
-    if (id === "new") {
-      api.generate.newTab("blank", { prompts: copy(prompts) }).then((d) => onDone(d, "pipeline")).catch((e) => showBanner.error(e));
-      return;
-    }
-    api.generate.copyPrompts(id, copy(prompts))
-      .then((d) => { onDone(d); showBanner.done(`copied ${plural(n, "prompt")} to ${names[id].name}`); })
-      .catch((e) => showBanner.error(e));
-  };
-  return html`<${MenuButton} title=${`copy ${n < 1 ? "the" : "these " + n} prompts to another tab`} disabled=${n === 0}
-    label=${html`copy to tab <${IconChevronDown} size="sm" />`} items=${items} onPick=${pick} />`;
 }

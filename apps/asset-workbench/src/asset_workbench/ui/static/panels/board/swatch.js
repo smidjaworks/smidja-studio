@@ -4,18 +4,18 @@
 // the bar's "colours…" opens them in a sheet over the board's foot, as a page opens: a row per
 // colour (a grip to drag it by, its colour and picker, its hex, a name such as coat or outline, ×).
 // The names stand at the colours' places in `names` and go with them; the writer reads them with
-// the colours (board_make.js). + adds a colour (D3): a new one with its picker open, the colours
+// the colours (make.js). + adds a colour (D3): a new one with its picker open, the colours
 // of a picture on the board, or shades of the chosen one. The sheet is one step of undo, as a
 // page is; Escape closes it.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { html } from "../lib/html.js";
-import { MenuButton } from "../ui/menus.js";
-import { TextField } from "../ui/fields.js";
-import { ColorBox } from "../ui/color_box.js";
-import { Drawer } from "../ui/drawer.js";
-import { IconGrip, IconPalette, IconPlus, IconX } from "../ui/icons.js";
-import { t, tn } from "../lib/i18n.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import { MenuButton } from "../../ui/menus.js";
+import { TextField } from "../../ui/fields.js";
+import { ColorBox } from "../../ui/color_box.js";
+import { Drawer } from "../../ui/drawer.js";
+import { IconGrip, IconPalette, IconPlus, IconX } from "../../ui/icons.js";
+import { t, tn } from "../../lib/i18n.js";
 
 export const MAX_COLOURS = 16;
 export const FIRST_COLOUR = "#f08a4b";

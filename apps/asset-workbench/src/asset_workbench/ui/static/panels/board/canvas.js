@@ -11,21 +11,21 @@
 // to whatever it is let go over.
 //
 // What is drawn in a thing's frame, and what a double-click on it does, is its kind's
-// (board_kinds.js: Body, writes, named, keepsShape); a container (a group) is drawn here, behind.
+// (kinds.js: Body, writes, named, keepsShape); a container (a group) is drawn here, behind.
 //
 // The place (board.js) holds the document and hears every change: `onBegin()` before a drag or a
 // stroke changes anything (for undo), `onItems(map)` with the frames that moved, `onDone()` when
 // let go.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { html } from "../lib/html.js";
-import { useKeymap } from "../lib/keymap.js";
-import { clamp } from "../lib/format.js";
-import { Markdown } from "../lib/markdown.js";
-import { IconNote } from "../ui/icons.js";
-import { edgeLine, inside, membersOf, overlaps } from "./board_model.js";
-import { isContainer, kindFor } from "./board_kinds.js";
-import { t, tw, w } from "../lib/i18n.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import { useKeymap } from "../../lib/keymap.js";
+import { clamp } from "../../lib/format.js";
+import { Markdown } from "../../lib/markdown.js";
+import { IconNote } from "../../ui/icons.js";
+import { edgeLine, inside, membersOf, overlaps } from "./model.js";
+import { isContainer, kindFor } from "./kinds.js";
+import { t, tw, w } from "../../lib/i18n.js";
 
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 4;
@@ -211,7 +211,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   const groups = doc.items.filter(isContainer);
   const things = doc.items.filter((it) => !isContainer(it));
   const frame = (it) => `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
-  // What a thing was made into (board_make.js), each a link to it.
+  // What a thing was made into (make.js), each a link to it.
   const chips = (it) => (it.made || []).length > 0 && html`<span class="bd-made" onPointerDown=${(e) => e.stopPropagation()}>
     ${it.made.map((m, i) => html`<button type="button" key=${i} class="chip ok" title=${tw(MADE_TITLE[m.kind])}
       onClick=${() => onMade(it, m)}>→ ${m.label}</button>`)}</span>`;

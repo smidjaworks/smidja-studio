@@ -133,8 +133,8 @@ def test_what_cannot_be_kept_is_left_out():
 
 
 def test_every_kind_is_known_to_the_page_and_the_schema():
-    # board.py's @kind cleaners, the page's KINDS (board_kinds.js) and the schema's enum name the same kinds.
-    page = (STATIC / "panels" / "board_kinds.js").read_text(encoding="utf-8")
+    # board.py's @kind cleaners, the page's KINDS (board/kinds.js) and the schema's enum name the same kinds.
+    page = (STATIC / "panels" / "board" / "kinds.js").read_text(encoding="utf-8")
     entries = re.findall(r"(?m)^  (\w+): \{$", page[page.index("export const KINDS = {") :])
     containers = {
         name

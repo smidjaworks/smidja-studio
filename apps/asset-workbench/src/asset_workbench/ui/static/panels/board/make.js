@@ -10,26 +10,26 @@
 // is a "reminds me of" and is left out, as its switch says). The sentence dialog reads the same of
 // the things chosen for it.
 
-import { useRef, useState } from "../vendor/hooks.module.js";
-import { html } from "../lib/html.js";
-import * as api from "../lib/api.js";
-import { plural } from "../lib/format.js";
-import { pref, setPref, tabKey } from "../lib/prefs.js";
-import { defineKeys, keyOf, useKeymap } from "../lib/keymap.js";
-import { titleOf } from "../lib/markdown.js";
-import { useAction } from "../ui/action.js";
-import { Check } from "../ui/toggles.js";
-import { SelectBox } from "../ui/select.js";
-import { NumberField } from "../ui/fields.js";
-import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { Chip } from "../ui/chip.js";
-import { IconNote, IconPage, IconPalette, IconRectDashed } from "../ui/icons.js";
-import { useProgress } from "../state/progress.js";
-import { MakeDialog } from "../shared/make_dialog.js";
-import { TARGET_FOR_KIND, kindOf } from "../shared/pipeline_kind.js";
-import { membersOf } from "./board_model.js";
-import { isContainer, kindFor, nameOf, pictureUrl, reading } from "./board_kinds.js";
-import { t, tn, w } from "../lib/i18n.js";
+import { useRef, useState } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import * as api from "../../lib/api.js";
+import { plural } from "../../lib/format.js";
+import { pref, setPref, tabKey } from "../../lib/prefs.js";
+import { defineKeys, keyOf, useKeymap } from "../../lib/keymap.js";
+import { titleOf } from "../../lib/markdown.js";
+import { useAction } from "../../ui/action.js";
+import { Check } from "../../ui/toggles.js";
+import { SelectBox } from "../../ui/select.js";
+import { NumberField } from "../../ui/fields.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { Chip } from "../../ui/chip.js";
+import { IconNote, IconPage, IconPalette, IconRectDashed } from "../../ui/icons.js";
+import { useProgress } from "../../state/progress.js";
+import { MakeDialog } from "../../shared/make_dialog.js";
+import { TARGET_FOR_KIND, kindOf } from "../../shared/pipeline_kind.js";
+import { membersOf } from "./model.js";
+import { isContainer, kindFor, nameOf, pictureUrl, reading } from "./kinds.js";
+import { t, tn, w } from "../../lib/i18n.js";
 
 const DESCRIBE = "Describe this picture for an image prompt: the subject, its look, colours and art style. " +
   "One short paragraph. Leave out the background unless it is the subject.";

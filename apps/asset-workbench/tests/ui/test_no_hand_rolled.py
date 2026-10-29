@@ -38,7 +38,7 @@ PATTERNS = {
             "app:shared/track_player.js",  # a track's waveform, a chart
             "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
             "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
-            "app:panels/board_canvas.js",  # the relations drawn between the board's things
+            "app:panels/board/canvas.js",  # the relations drawn between the board's things
         },
     ),
     # a fold's ▾ ▴ ▸, a menu's ⋯, a drag handle's ⋮, a close's ✕, a mark's ⌖ ◆ outside a comment;
@@ -85,7 +85,7 @@ PATTERNS = {
     "an empty sentence as a hint line (EmptyState inline)": (
         r'<(p|div|span) class="[^"]*hint[^"]*">\s*(No |Nothing |nothing |None |no \w+ yet)',
         {
-            "app:panels/board_kinds.js",  # a colours thing with none: its value, not a section
+            "app:panels/board/kinds.js",  # a colours thing with none: its value, not a section
         },
     ),
     "an empty sentence of its own (EmptyState: a title, then the line)": (
