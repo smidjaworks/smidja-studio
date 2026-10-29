@@ -12,6 +12,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Animate writes a preview file again**: *write gif file* (or apng, webp) refused every
+  animation with *loop must be a number*, since only the file's settings were sent. The timing
+  still comes from the sheet.
 - **The catalog's reel plays a sheet assigned by hand**: a slot linked to a sheet and one of its
   animations, with no animation file of its own, showed under *sheets* but read *nothing linked*
   in the reel, the line-up and the player. They now cut the named animation from the sheet. An

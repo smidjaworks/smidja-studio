@@ -294,7 +294,8 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   };
   const writeFile = async () => {
     try {
-      const data = await api.animate.export({ name: item.name, knobs: payload(pickFile(knobs)) });
+      // The timing comes from the atlas; the defaults only fill the fields the server reads.
+      const data = await api.animate.export({ name: item.name, knobs: payload({ ...TIMING, ...pickFile(knobs) }) });
       showBanner.done(`written to ${data.output}` + (data.note ? ` (${data.note})` : ""));
     } catch (error) {
       showBanner.error(error);

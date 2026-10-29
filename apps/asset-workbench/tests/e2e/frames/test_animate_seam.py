@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import re
 
+from conftest import get_json, post_json
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json
 from e2e.conftest import import_set, open_stage
 
 
@@ -27,7 +27,9 @@ def dot_sheet(workbench, tmp_path, xs, name):
     assert post_json(workbench.base, "/build/pack/save", {"mode": "grid"})[0] == 200
 
 
-def test_a_loop_that_jumps_is_marked_and_playing_it_there_and_back_closes_it(workbench, page, tmp_path):
+def test_a_loop_that_jumps_is_marked_and_playing_it_there_and_back_closes_it(
+    workbench, page, tmp_path
+):
     dot_sheet(workbench, tmp_path, [14 + 9 * i for i in range(8)], "slide")
     open_stage(page, workbench, "animate")
     card = page.get_by_role("group", name="loop seam")
@@ -87,7 +89,10 @@ def test_two_animations_saved_on_one_sheet_land_in_its_atlas(workbench, page, tm
     expect(page.get_by_role("option", name=re.compile("^run"))).to_be_visible()
 
     animations = get_json(workbench.base, "/build/animate/state.json")["animations"]
-    assert [(a["name"], a["frames"]) for a in animations] == [("idle", [0, 1, 2, 3]), ("run", [0, 1, 2, 3, 4, 5])]
+    assert [(a["name"], a["frames"]) for a in animations] == [
+        ("idle", [0, 1, 2, 3]),
+        ("run", [0, 1, 2, 3, 4, 5]),
+    ]
 
 
 def test_frames_count_from_1_and_a_typed_hold_is_kept_from_0(workbench, page, tmp_path):
@@ -108,3 +113,16 @@ def test_frames_count_from_1_and_a_typed_hold_is_kept_from_0(workbench, page, tm
     page.get_by_role("option", name=re.compile("new animation")).click()
     page.get_by_role("option", name=re.compile("^idle")).click()
     expect(page.get_by_label("holds")).to_have_value("1=300, 3-4=200")
+
+
+def test_a_saved_animation_is_written_as_a_gif(workbench, page, tmp_path):
+    dot_sheet(workbench, tmp_path, [48, 56, 64, 56], "sway")
+    open_stage(page, workbench, "animate")
+    expect(page.locator(".sheet-strip .tile")).to_have_count(4)
+    page.get_by_label("name").fill("idle")
+    page.get_by_role("button", name="save to sheet").click()
+    expect(page.get_by_role("option", name=re.compile("^idle"))).to_be_visible()
+
+    page.locator(".anim-file summary").click()
+    page.get_by_role("button", name="write gif file").click()
+    expect(page.get_by_text(re.compile(r"written to .*idle\.gif"))).to_be_visible()
