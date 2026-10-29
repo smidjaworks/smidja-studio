@@ -21,8 +21,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import sqlalchemy as sa
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import Engine, event
 from sqlalchemy.dialects.sqlite import insert
 
@@ -57,6 +55,9 @@ def open_engine(path: Path) -> Engine:
 
 
 def upgrade(engine: Engine) -> None:
+    from alembic import command  # loaded here, off the server's way up (see catalog.db.database)
+    from alembic.config import Config
+
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS))
     with MIGRATING, engine.begin() as connection:
@@ -122,8 +123,8 @@ class AuditLog:
         self._written = threading.Condition()
         self._last_id = 0
         self.closed = False
-        # Opened (and migrated) now, before the server answers anything.
-        self._open()
+        # Opened (migrated, and its old entries dropped) by the writer as it starts, off the
+        # server's way up; a read before then waits on the lock in ``_open``.
         self._thread = threading.Thread(target=self._work, name="audit-writer", daemon=True)
         self._thread.start()
 
@@ -161,6 +162,10 @@ class AuditLog:
         self._queue.put(entry)
 
     def _work(self) -> None:
+        try:
+            self._open()
+        except Exception:  # noqa: BLE001 -- said again by the first read or write that needs it
+            pass
         while True:
             batch, marks, closing = [], [], False
             item = self._queue.get()
@@ -219,6 +224,10 @@ class AuditLog:
 
     @property
     def last_id(self) -> int:
+        try:
+            self._open()  # the newest id is read when the file is opened
+        except Exception:  # noqa: BLE001 -- the trail answers what it has
+            pass
         return self._last_id
 
     def tail(self, after_id: int) -> list[dict]:

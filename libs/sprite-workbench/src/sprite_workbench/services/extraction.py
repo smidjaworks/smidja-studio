@@ -5,8 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from frame_extractor.extract import write_frames
-
 from ..refusals import Exists, Invalid
 
 # Recognized as something `extract_frames` can decode, wherever a host browses
@@ -32,6 +30,9 @@ def extract_frames(
     can answer it as a bad request rather than a crash. `on_progress` hears
     `(decoded, kept)` as the video goes by, as frame-extractor reports it.
     """
+    # PyAV is loaded with the first video, not with every host that mounts the stages.
+    from frame_extractor.extract import write_frames
+
     video = Path(video_str)
     if not video.is_file():
         raise Invalid("extract.no_video", "no such file: {path}", path=video_str)

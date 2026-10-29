@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -131,6 +132,31 @@ NOT_CHANGES = (
 )
 
 
+def warm_up(app: FastAPI) -> None:
+    """Do now, while the browser starts, what the page's first requests would wait on.
+
+    FastAPI builds an included router's routes (their dependencies and body models) the first
+    time a request is matched against them, which is every route on the way to static's
+    catch-all, so the page's first request paid a fifth of a second for all of them. Matching
+    a path no route has does the same work, and nothing is answered. And the OS keyring:
+    finding its backend is another fifth of a second, which settings.json paid.
+    """
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/.warm-routes",
+        "root_path": "",
+        "headers": [],
+        "query_string": b"",
+    }
+    try:
+        for route in app.router.routes:
+            route.matches(scope)
+        app.state.settings.held()
+    except Exception:  # noqa: BLE001 -- only an early start; the first request does it otherwise
+        pass
+
+
 def create_app(
     *,
     registry: Registry,
@@ -153,7 +179,9 @@ def create_app(
     logging.getLogger().addHandler(log_lines)
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI):
+    async def lifespan(app: FastAPI):
+        # While the browser starts, not on the page's first request.
+        threading.Thread(target=warm_up, args=(app,), name="warm-up", daemon=True).start()
         yield
         # Windows will not delete a folder whose SQLite file is still open.
         registry.close_all()
