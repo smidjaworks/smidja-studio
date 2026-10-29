@@ -107,6 +107,85 @@
 .figures img { max-height: 144px; image-rendering: pixelated; }
 .figures figcaption { padding: 8px 10px; border-top: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 11px; }
 
+/* The index's map: make, build and game as columns of linked boxes */
+
+.map { display: flex; flex-direction: column; gap: 14px; }
+.map-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.map-head { margin-right: 4px; font-family: var(--font-pixel); font-size: 11px; color: var(--text-secondary); }
+.doc .map a { text-decoration: none; }
+.doc .map-in, .map-out {
+  padding: 4px 12px; border-radius: var(--radius-sm);
+  color: var(--text-primary); font-family: var(--font-mono); font-size: 12px;
+}
+.doc .map-in { border: 1px solid var(--accent-info); }
+.doc .map-in:hover { color: var(--accent-info); }
+.map-out { border: 1px solid var(--accent-ok); }
+.map-outs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.map-cols { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.map-col {
+  flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column;
+  padding: 14px; border: 1px dashed var(--border-input); border-radius: var(--radius-md);
+}
+.doc .map-col h3 { margin: 0 0 10px; font-family: var(--font-pixel); font-size: 14px; color: var(--accent-brand); }
+.doc .map-box {
+  display: block; padding: 8px 12px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-panel); box-shadow: 3px 3px 0 var(--shadow-ink);
+  color: var(--text-primary); font-size: 14px; font-weight: 600;
+}
+.doc .map-box:hover { border-color: var(--accent-brand); color: var(--text-primary); }
+.map-box small { display: block; color: var(--text-secondary); font-size: 12px; font-weight: 400; line-height: 1.35; }
+.map-down, .map-right { align-self: center; color: var(--border-input); font-family: var(--font-mono); line-height: 20px; }
+.map-right { font-size: 22px; }
+.doc .map-chip {
+  padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-bar); color: var(--text-body); font-size: 13px;
+}
+.doc .map-chip:hover { border-color: var(--accent-brand); color: var(--text-primary); }
+
+/* The guide: a run is a video and its steps. Without the script each step's still stands
+   beside its words; with it (.guide-js) the runs are tabs and the steps a strip that plays
+   the video from where the step starts. */
+
+.flow-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.flow-tabs button {
+  min-height: 44px; padding: 0 18px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-panel); color: var(--text-body);
+  font-family: var(--font-pixel); font-size: 13px; cursor: pointer;
+}
+.flow-tabs button.on {
+  border-color: var(--accent-brand); background: var(--accent-brand); color: var(--accent-brand-text);
+  box-shadow: 4px 4px 0 var(--shadow-ink);
+}
+.flow-tabs ~ .flow h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.flow-tabs ~ .flow { margin-top: 16px; }
+.flow > * + * { margin-top: 14px; }
+.flow-video {
+  overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  background: var(--shadow-ink); box-shadow: 4px 4px 0 var(--shadow-ink);
+}
+.flow-video video { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 860; }
+.doc .steps { padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
+.doc .steps li { margin: 0; display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.steps img { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.step-t { margin-right: 4px; font-family: var(--font-pixel); font-size: 12px; color: var(--accent-brand); }
+.doc.guide-js .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.doc.guide-js .steps li {
+  display: flex; flex-direction: column; gap: 6px; padding: 10px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-panel); font-size: 13px; line-height: 1.45;
+}
+.doc.guide-js .steps li.on { border-color: var(--accent-brand); background: var(--bg-panel-raised); color: var(--text-primary); }
+.guide-js .steps img, .guide-js .step-t { display: none; }
+.step-go {
+  align-self: flex-start; min-height: 32px; padding: 0 10px;
+  border: 1px solid var(--border-input); border-radius: var(--radius-sm);
+  background: var(--bg-bar); color: var(--accent-brand);
+  font-family: var(--font-pixel); font-size: 11px; cursor: pointer;
+}
+.step-go:hover, li.on .step-go { border-color: var(--accent-brand); }
+
 /* A phone: the side list folds above the page */
 
 @media (max-width: 899px) {
@@ -119,4 +198,6 @@
   }
   .side summary { display: block; }
   .side[open] nav { margin-top: 4px; }
+  .doc .steps li { grid-template-columns: minmax(0, 1fr); }
+  .map-right { width: 100%; text-align: center; transform: rotate(90deg); }
 }

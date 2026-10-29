@@ -20,6 +20,7 @@
     <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
     <div class="links">
       <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
       <a href="examples.html">Examples</a>
     </div>
     <div class="spacer"></div>
@@ -33,6 +34,7 @@
     <nav aria-label="Docs">
 <ul class="side-list">
 <li><a href="index.html" aria-current="page">Overview</a></li>
+<li><a href="guide.html">Guide <small>start here</small></a></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell</a></li>
@@ -80,6 +82,17 @@
 <p class="lede">How to use Smidja Studio. The app is a local web page; each game is a folder you
 add to it. Make pictures, clips and music, then build them into sprite sheets, animations and
 levels.</p>
+<div class="cards"><a class="card open" href="guide.html"><span class="pixel">guide</span>
+<span>Start a game, step by step, with a video of each run.</span></a></div>
+<h2>How it connects</h2>
+<p>Click a box for its page.</p>
+<div class="map">
+<div class="map-row"><span class="map-head">you start with</span><a class="map-in" href="app-prompts.html">a prompt → Prompts</a><a class="map-in" href="app-board.html">a picture → Idea board</a><a class="map-in" href="app-pick.html">a video clip → Pick</a></div>
+<div class="map-cols"><section class="map-col"><h3>make</h3><a class="map-box" href="app-board.html">Idea board<small>pictures, notes, groups and links for a game</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-prompts.html">Prompts<small>a batch written by an LLM, the prompt library, refine</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-generate.html">Generate<small>pipelines and the render line: images, clips, music</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-gallery.html">Gallery<small>keep, compare and group renders; the library; history</small></a></section><span class="map-right" aria-hidden="true">→</span><section class="map-col"><h3>build</h3><a class="map-box" href="app-build.html">Build<small>frame sets and the bar above every build step</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-pick.html">Pick<small>choose the frames worth keeping</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-edit.html">Edit<small>paint, remove the background, resize, anchors</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-pack.html">Sheet<small>a sprite sheet, its atlas and engine files</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-animate.html">Animate<small>the sheet's named animations and their timing</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-compose.html">Compose<small>layers riding one of the sheet's animations</small></a></section><span class="map-right" aria-hidden="true">→</span><section class="map-col"><h3>game</h3><a class="map-box" href="app-catalog.html">Catalog<small>what the game needs, and exporting it to the game</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-level.html">Levels<small>each area as a level, exported as a Godot scene</small></a><span class="map-down" aria-hidden="true">↓</span><div class="map-outs"><span class="map-out">sprite sheets</span><span class="map-out">gifs</span><span class="map-out">Godot scenes</span></div></section></div>
+<div class="map-row"><span class="map-head">around the app</span><a class="map-chip" href="app-shell.html">Shell</a><a class="map-chip" href="app-game.html">Game</a><a class="map-chip" href="app-disk.html">Disk</a><a class="map-chip" href="app-framesets.html">Frame sets</a><a class="map-chip" href="app-pickers.html">Pickers</a><a class="map-chip" href="app-log.html">Log</a></div>
+<div class="map-row"><span class="map-head">under it, on the command line</span><a class="map-chip" href="tool-prompt-forge.html">prompt-forge</a><a class="map-chip" href="tool-comfy-batch.html">comfy-batch</a><a class="map-chip" href="tool-contact-sheet.html">contact-sheet</a><a class="map-chip" href="tool-frame-extractor.html">frame-extractor</a><a class="map-chip" href="tool-frame-picker.html">frame-picker</a><a class="map-chip" href="tool-background-remover.html">background-remover</a><a class="map-chip" href="tool-sprite-packer.html">sprite-packer</a><a class="map-chip" href="tool-animation-builder.html">animation-builder</a></div>
+</div>
+<h2>Install</h2>
 <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/smidja-studio
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
