@@ -1,0 +1,57 @@
+# What scripts/git-hooks/pre-push and `task secrets` look for: gitleaks' own secret rules,
+# plus the personal things a secret scanner misses. gitleaks is pinned in CONTRIBUTING.md.
+# A one-off false positive goes in .gitleaksignore by its fingerprint, not here.
+
+title = "smidja-studio"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "windows-home-path"
+description = "A Windows home folder, which names the person whose machine it is"
+regex = '''(?i)\b[a-z]:(?:\\{1,2}|/)users(?:\\{1,2}|/)([a-z0-9._-]+)'''
+secretGroup = 1
+keywords = ["users"]
+
+[[rules.allowlists]]
+description = "Folders that name nobody, and placeholders in docs"
+regexTarget = "secret"
+regexes = ['''(?i)^(public|default|all users|you|your-?name|name|me|user|username)$''']
+
+[[rules]]
+id = "posix-home-path"
+description = "A home folder as Git Bash or WSL spells it"
+regex = '''(?i)/(?:mnt/)?c/users/([a-z0-9._-]+)'''
+secretGroup = 1
+keywords = ["/users/"]
+
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = ['''(?i)^(public|default|you|your-?name|name|me|user|username)$''']
+
+[[rules]]
+id = "email-address"
+description = "An email address"
+regex = '''\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b'''
+keywords = ["@"]
+
+[[rules.allowlists]]
+description = "The published author address, bot addresses, examples, and route@file.yaml names"
+regexTarget = "match"
+regexes = [
+    '''^peter\.pincak@hotmail\.com$''',
+    '''^noreply@anthropic\.com$''',
+    '''@users\.noreply\.github\.com$''',
+    '''@example\.(com|org|net)$''',
+    '''(?i)\.(ya?ml|json|toml|py|js|ts|md|html|css|png|webp)$''',
+    '''^git@github\.com$''',
+]
+
+[[allowlists]]
+description = "Lockfiles hold hashes, not secrets; media are binary"
+paths = [
+    '''(^|/)uv\.lock$''',
+    '''(^|/)runtime\.lock$''',
+    '''\.(mp4|webm|png|jpe?g|webp|gif|ico|ttf|woff2?)$''',
+]

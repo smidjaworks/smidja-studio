@@ -51,6 +51,14 @@ Write-Host "Smidja Studio $version"
 $lock = @{}
 Get-Content (Join-Path $here "runtime.lock") | Where-Object { $_ -match '^(\w+)=(.+)$' } | ForEach-Object { $lock[$Matches[1]] = $Matches[2].Trim() }
 
+Step "secret scan (gitleaks, .gitleaks.toml)"
+# Nothing ships from a history that holds a secret or personal information; `task secrets` is the same scan.
+if (-not (Get-Command gitleaks -ErrorAction SilentlyContinue)) { throw "gitleaks is not installed (CONTRIBUTING.md, Secrets)" }
+$repo = (& git -C $here rev-parse --show-toplevel)
+Native gitleaks git $repo --no-banner --redact
+Native gitleaks git $repo --no-banner --redact --staged
+Native gitleaks git $repo --no-banner --redact --pre-commit
+
 Step "fresh stage"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $runtime, (Join-Path $build "cache"), (Join-Path $build "launcher") | Out-Null

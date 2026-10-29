@@ -34,7 +34,7 @@ library, catalog, audit trail) and the game folders stay.
 
 ## Build
 
-Needs [uv](https://docs.astral.sh/uv/), [zig](https://ziglang.org/) (compiles the launcher and its
+Needs [gitleaks](https://github.com/gitleaks/gitleaks) (see `CONTRIBUTING.md`, Secrets), [uv](https://docs.astral.sh/uv/), [zig](https://ziglang.org/) (compiles the launcher and its
 resources; no MSVC) and, for the setup exe, [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 (`winget install JRSoftware.InnoSetup`).
 
@@ -46,6 +46,8 @@ cd apps/asset-workbench/installer
 
 It runs, into `build\` (gitignored):
 
+0. Scans the repo's history and uncommitted changes with gitleaks (`.gitleaks.toml`, the same
+   scan as `task secrets`) and stops on any secret or personal information.
 1. Downloads the Python pinned in `runtime.lock` (once, into `build\cache\`), checks its SHA256
    and that `python.exe` is validly signed, and writes the `._pth`.
 2. `uv export --frozen --no-dev --no-editable` from `uv.lock`, then `uv pip install --no-sources
