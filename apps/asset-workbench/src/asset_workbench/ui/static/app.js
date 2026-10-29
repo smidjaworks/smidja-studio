@@ -222,10 +222,8 @@ function App() {
   const inProjects = place === "projects";
   const setLibraryOpen = (on) => setPlace(on ? "library" : "projects");
   // Closed until asked for: `activityOpen` shows it over the stage, `pinned` docks it beside.
+  // Closed, the drawer slides out by itself (the shared Drawer's `open`).
   const [activityOpen, setActivityOpen] = useState(false);
-  // The drawer slides out before it goes: `leaving` holds it on screen for that while.
-  const [leaving, setLeaving] = useState(false);
-  const leaveTimer = useRef(null);
   const [pinned, setPinned] = useState(() => pref(PIN_PREF, stored(PIN_KEY) === "1"));
   const [logOpen, setLogOpenNow] = useState(() => pref(LOG_PREF, false) === true);
   const setLogOpen = (next) => { setLogOpenNow(next); setPref(LOG_PREF, next, { scope: "global" }); };
@@ -256,16 +254,7 @@ function App() {
     setPinned(next);
     setPref(PIN_PREF, next, { scope: "global" });
   };
-  const hideActivity = () => {
-    if (leaveTimer.current) return;
-    setLeaving(true);
-    leaveTimer.current = setTimeout(() => {
-      leaveTimer.current = null;
-      setLeaving(false);
-      setActivityOpen(false);
-    }, 180);
-  };
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  const hideActivity = () => setActivityOpen(false);
   // Pinned, the button un-docks it; otherwise it opens and closes the drawer.
   const toggleActivity = () => {
     if (pinned) { setPin(false); setActivityOpen(false); } else if (activityOpen) hideActivity(); else setActivityOpen(true);
@@ -1059,13 +1048,12 @@ function App() {
             onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
             onJump=${(stageName) => jumpFromActivity(stageName)} />`}
       </main>
-      ${showLog && logOpen && html`<${LogDock} project=${studio?.folder ?? null} onClose=${() => setLogOpen(false)} />`}
+      ${showLog && html`<${LogDock} open=${logOpen} project=${studio?.folder ?? null} onClose=${() => setLogOpen(false)} />`}
       </div>
       </div>
-      ${showProject && !pinned && activityOpen && html`
-        <div class=${"rail-layer" + (leaving ? " leaving" : "")}>
-          <div class="rail-scrim" onClick=${closeActivity}></div>
-          <${ActivityRail} version=${version} pinned=${pinned}
+      ${showProject && !pinned && html`
+        <div class="rail-layer">
+          <${ActivityRail} version=${version} pinned=${pinned} open=${activityOpen}
             onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
             onJump=${(stageName) => jumpFromActivity(stageName)} />
         </div>`}

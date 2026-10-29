@@ -51,7 +51,8 @@ it into characters, prompts and palettes).
     page*; its words), the rendered text fading out at the foot, a foot of counts (*1 / 3 to-dos*,
     *2 links*, *double-click to open*); empty, an `EmptySlot` says *nothing written yet*; below 45%
     zoom only its title. A page is written in its **drawer** (`PageEditor`, the shared `Drawer` at
-    `side="bottom"`: a sheet over the board's foot, 68% of it, rising from below, with a scrim the
+    `side="bottom"`: a sheet over the board's foot, 68% of it, centred and min(820px) wide as the
+    swatch's sheet is, rising from below, with a scrim the
     board above still takes clicks through; a press on the board closes it, as Escape does). Its head is the
     title, a bare field that rewrites the first heading (`withTitle`), with *board · words · to-dos
     · saved* under it and *write | side by side | preview* as icons beside × (`Segmented` in the
@@ -325,3 +326,7 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   picture, shades) over D1 (copy the last) and D2 (new, picker open), whose new colour is D3's
   first entry. Names reach the writer (*Palette: coat #c84b2c, …*) and the markdown export;
   generate's palette stays hexes, since whether Qwen follows names is untested.
+- 2026-10-29, drawer consistency: the page's sheet spanned the board's whole width, unlike the
+  swatch's centred one; it is centred the same way (by its margins, no transform), min(820px,
+  100% - 32px) wide, as tall as before. Opening a swatch keeps it above the most its sheet can
+  take (60% of the board, at most 520px).

@@ -1369,25 +1369,16 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   border-left: 1px solid var(--border-subtle); background: var(--bg-bar);
 }
 .rail:focus { outline: none; }
-/* Opened as a drawer it hangs from the title bar's foot down the window's right edge, over the
-   tabs, the places and the stage, which a light scrim dims. It slides in and out. */
-.rail-layer { position: absolute; top: 44px; right: 0; bottom: 0; left: 0; z-index: 24; overflow: hidden; overflow: clip; }
-.rail.overlay { position: absolute; top: 0; right: 0; bottom: 0; z-index: 25;
-  box-shadow: var(--shadow-snackbar); animation: rail-in .22s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
-.rail-scrim { position: absolute; inset: 0; background: var(--rail-scrim); animation: scrim-in .2s ease-out; }
-.rail-layer.leaving .rail.overlay { animation: rail-out .18s ease-in forwards; }
-.rail-layer.leaving .rail-scrim { animation: scrim-out .18s ease-in forwards; }
-@keyframes rail-in { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes rail-out { from { transform: none; } to { transform: translateX(100%); } }
-@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes scrim-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes rail-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rail-fade-out { from { opacity: 1; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .rail.overlay { animation-name: rail-fade-in; }
-  .rail-layer.leaving .rail.overlay { animation-name: rail-fade-out; }
-}
+/* Opened as a drawer (the shared Drawer, with a scrim that closes it) it hangs from the title
+   bar's foot down the window's right edge, over the tabs, the places and the stage. The layer
+   only places and clips it; it takes no clicks itself, so it stays drawn while the rail is shut. */
+.rail-layer { position: absolute; top: 44px; right: 0; bottom: 0; left: 0; z-index: 24; overflow: hidden; overflow: clip;
+  pointer-events: none; }
+.rail-layer > * { pointer-events: auto; }
+.cat-drawer.rail-drawer { width: min(340px, 92%); border-left-color: var(--border-subtle); }
+.rail-drawer .cat-drawer-head { height: 46px; box-sizing: border-box; gap: 8px; padding: 0 8px 0 16px; }
+.rail-drawer .drawer-title h2 { display: flex; align-items: center; gap: 8px; }
+.rail-drawer .cat-drawer-body { padding: 0; gap: 0; overflow: hidden; }
 .rail-pin.on { color: var(--accent-info); }
 .activity-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; font: inherit; font-size: 12.5px;
   color: var(--text-secondary); background: transparent; border: none; border-radius: var(--radius-sm); cursor: pointer; }
@@ -1408,6 +1399,14 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   margin: 4px 12px 12px; overflow: hidden; background: var(--bg-log);
   border: 1px solid var(--border-input); border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar); }
 .log-dock.collapsed { height: 30px; background: var(--bg-panel); }
+/* It rises from the stage's foot as it opens and sinks back as it closes (panels/log.js keeps it
+   drawn that long), on the bottom sheet's timings. */
+.log-dock { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
+.log-dock.leaving { animation: sheet-out .18s ease-in forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .log-dock { animation-name: rail-fade-in; }
+  .log-dock.leaving { animation-name: rail-fade-out; }
+}
 .log-grip { flex: none; height: 6px; cursor: ns-resize; display: flex; justify-content: center; align-items: center;
   background: var(--bg-panel); }
 .log-grip::after { content: ""; width: 40px; height: 2px; border-radius: 1px; background: var(--border-input); }
@@ -1587,7 +1586,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rl-open:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .activity-btn .jdot, .progress-bar span.indeterminate, .rail.overlay { animation: none; }
+  .activity-btn .jdot, .progress-bar span.indeterminate { animation: none; }
 }
 
 /* Narrow: the button keeps its icon and badge, and a docked bar would squeeze the stage, so it floats. */
@@ -2939,13 +2938,14 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 /* The drawer an editor opens in, over the right of the catalog. */
 .cat-drawer { position: absolute; top: 0; right: 0; bottom: 0; z-index: 4; width: min(440px, 100%); display: flex; flex-direction: column;
   background: var(--bg-bar); border-left: 1px solid var(--border-strong); box-shadow: var(--shadow-snackbar); }
-.cat-drawer.wide { width: min(760px, 100%); }
 .cat-drawer-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
 .drawer-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .drawer-title h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* With `scrim` the page under it dims lightly, as under the activity rail, but still takes clicks,
    and the drawer slides in over it. */
 .drawer-scrim { position: absolute; inset: 0; z-index: 19; background: var(--rail-scrim); pointer-events: none; animation: scrim-in .2s ease-out; }
+/* `scrimCloses`: a click on the dimming closes the drawer (the activity rail). */
+.drawer-scrim.closes { pointer-events: auto; }
 .drawer-scrim + .cat-drawer { z-index: 20; animation: rail-in .22s cubic-bezier(.2, .8, .2, 1); }
 /* side="bottom": a sheet over the foot of its page, as tall as most of it, rising from below. */
 .cat-drawer.bottom { top: auto; left: 0; width: auto; height: min(68%, 760px); border-left: 0; border-top: 1px solid var(--border-strong);
@@ -2955,7 +2955,16 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .drawer-scrim.leaving { animation: scrim-out .18s ease-in forwards; }
 .drawer-scrim.leaving + .cat-drawer.leaving { animation: rail-out .18s ease-in forwards; }
 .drawer-scrim.leaving + .cat-drawer.bottom.leaving { animation: sheet-out .18s ease-in forwards; }
+/* What slides in and out: drawers and sheets, the log dock; the fades stand in under reduced
+   motion (and for a toast). */
+@keyframes rail-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes rail-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scrim-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rail-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rail-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .drawer-scrim + .cat-drawer, .drawer-scrim + .cat-drawer.bottom { animation-name: rail-fade-in; }
   .drawer-scrim.leaving + .cat-drawer.leaving, .drawer-scrim.leaving + .cat-drawer.bottom.leaving { animation-name: rail-fade-out; }
@@ -3705,7 +3714,10 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   font-size: 32px; font-weight: 600; color: var(--text-primary); text-align: center; }
 /* The page's editor (page editor canvas 2026-10-27, A): a sheet rising from the board's foot. The
    title is the head, the facts under it, the views beside close; a row of marks; the text in a
-   darker well under it, a layer of toned-down marks behind a textarea that draws only the caret. */
+   darker well under it, a layer of toned-down marks behind a textarea that draws only the caret.
+   Centred like the swatch's sheet, by its margins, and as wide as a page reads well. */
+.cat-drawer.bottom.bd-page-drawer { right: 0; margin-inline: auto; width: min(820px, calc(100% - 32px));
+  border-inline: 1px solid var(--border-strong); }
 .bd-page-drawer .cat-drawer-head { padding: 14px 14px 12px 20px; border-bottom: 0; }
 .bd-page-drawer .cat-drawer-body { padding: 0; gap: 0; overflow: hidden; }
 .bd-page-drawer .drawer-title h2 { overflow: visible; }

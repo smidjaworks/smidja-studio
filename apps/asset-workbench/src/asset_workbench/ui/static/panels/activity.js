@@ -6,9 +6,9 @@
 // history, the counters double as the filter, a render row shows thumbnails
 // and expands to its parameters, and a click jumps back to the stage that
 // produced it. It is closed until asked for: the title bar's activity button opens
-// it over the stage, and a pin docks it beside the stage instead.
+// it over the stage (the shared Drawer), and a pin docks it beside the stage instead.
 
-import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
+import { useEffect, useMemo, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { agoText, bytesText, dayText, plural, timeText } from "../lib/format.js";
@@ -23,6 +23,7 @@ import { Thumb, renderRef } from "../shared/thumb.js";
 import { Segmented } from "../ui/components.js";
 import { EmptyState } from "../ui/empty.js";
 import { Facts } from "../ui/facts.js";
+import { Drawer } from "../ui/drawer.js";
 
 const THUMBS = 4;
 
@@ -251,28 +252,29 @@ function Row({ event, last, expanded, onToggle, onActivate }) {
   </div>`;
 }
 
-export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
-  const railRef = useRef(null);
+// Pinned, it is a column of the page (`.rail.docked`). Otherwise it is the shared Drawer over the
+// right edge, drawn all along and shown while `open`, so it slides away however it is closed (its
+// ×, Escape, the scrim, a jump from a row). Opened, it takes focus, so the keyboard works at once.
+export function ActivityRail({ version, pinned, open = true, onPin, onClose, onJump }) {
   const [events, setEvents] = useState([]);
-  const [open, setOpen] = useState(null);
+  const [batch, setBatch] = useState(null);
   const [filter, setFilter] = useState("all");
   const [expanded, setExpanded] = useState(null);
   const { job: live, cancel } = useLiveJob();
+  const showing = pinned || open;
 
   // A render row that recorded its images opens them; every other row (and
   // renders logged before ids were kept) jumps back to the stage as before.
   const activate = (event, shape) => {
-    if (event.kind === "rendered" && Array.isArray(event.image_ids)) setOpen(event);
+    if (event.kind === "rendered" && Array.isArray(event.image_ids)) setBatch(event);
     else if (shape.stage) onJump(shape.stage);
   };
 
-  // Opened over the stage, it takes focus, so Escape and the keyboard work at once. Without
-  // preventScroll the browser scrolls the clipped layer to the rail while it is still off screen.
-  useEffect(() => { if (!pinned && railRef.current) railRef.current.focus({ preventScroll: true }); }, []);
-
+  // Closed, it reads nothing; opened again, it reads what happened meanwhile.
   useEffect(() => {
+    if (!showing) { setBatch(null); return; }
     api.events().then((data) => setEvents(data.events)).catch(() => {});
-  }, [version]);
+  }, [version, showing]);
 
   const counts = useMemo(() => {
     const tally = { all: events.length, prompts: 0, rendered: 0, build: 0, kept: 0 };
@@ -292,19 +294,12 @@ export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
     groups[groups.length - 1].events.push(event);
   }
 
-  return html`<aside class=${"rail " + (pinned ? "docked" : "overlay")} aria-label="recent activity"
-      ref=${railRef} tabIndex="-1">
-    <div class="rail-head">
-      <span class="rail-title">activity</span>
-      ${events.length > 0 && html`<span class="rail-count mono">${events.length}</span>`}
-      <span class="grow"></span>
-      <button class=${"icon-btn rail-pin" + (pinned ? " on" : "")} aria-pressed=${pinned}
+  const count = events.length > 0 && html`<span class="rail-count mono">${events.length}</span>`;
+  const pin = html`<button class=${"icon-btn rail-pin" + (pinned ? " on" : "")} aria-pressed=${pinned}
         title=${pinned ? "unpin: show it only when opened" : "pin beside the page"}
         aria-label=${pinned ? "unpin activity" : "pin activity beside the page"} onClick=${onPin}>
-        <${IconPin} size="md" filled=${pinned} /></button>
-      <button class="icon-btn" title="close activity" aria-label="close activity" onClick=${onClose}>
-        <${IconX} size="md" /></button>
-    </div>
+        <${IconPin} size="md" filled=${pinned} /></button>`;
+  const body = html`
         ${events.length > 0 && html`<${Segmented} className="rl-filter" label="filter activity" value=${filter} onChange=${setFilter}
           options=${FILTERS.map((f) => ({ value: f.id, className: "rl-count", label: html`
             <span class=${"mono" + (f.id === "kept" ? " ok" : "")}>${counts[f.id]}</span>
@@ -333,6 +328,23 @@ export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
           <${IconClock} size="sm" />
           <span>this session · kept items live in the library</span>
         </div>
-    ${open && html`<${BatchView} event=${open} onClose=${() => setOpen(null)} />`}
+    ${batch && html`<${BatchView} event=${batch} onClose=${() => setBatch(null)} />`}`;
+
+  if (!pinned) {
+    return html`<${Drawer} open=${open} scrim scrimCloses escape=${false} autoFocus className="rail rail-drawer"
+      label="recent activity" title=${html`<span class="rail-title">activity</span>${count}`} actions=${pin} onClose=${onClose}>
+      ${body}
+    <//>`;
+  }
+  return html`<aside class="rail docked" aria-label="recent activity">
+    <div class="rail-head">
+      <span class="rail-title">activity</span>
+      ${count}
+      <span class="grow"></span>
+      ${pin}
+      <button class="icon-btn" title="close activity" aria-label="close activity" onClick=${onClose}>
+        <${IconX} size="md" /></button>
+    </div>
+    ${body}
   </aside>`;
 }

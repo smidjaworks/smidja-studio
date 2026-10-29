@@ -14,7 +14,10 @@ call, with how long each step took and how it ended. Reads are not logged.
 - **Off by default.** The title bar has no log button until *settings › log* turns on
   *show the log button in the title bar*. The switch saves as it is flipped; the dialog has no
   save button for that tab. The trail is kept either way.
-- **The button** (`>_ log`) sits in the title bar after *activity*. It opens and closes the dock.
+- **The button** (`>_ log`) sits in the title bar after *activity*. It opens and closes the dock,
+  which rises from the stage's foot as it opens and sinks back as it closes (the bottom sheet's
+  slides, `sheet-in`/`sheet-out`; a fade under reduced motion). `LogDock` takes `open` and stays
+  drawn for the 180ms it leaves (`useExit` from `ui/drawer.js`).
   While the dock is shut, the button counts the errors written since then (a red badge, `9+`
   past nine). Opening the dock clears the count.
 - **The dock** (`panels/log.js`) sits under the stage in every place, as an inset terminal: a
@@ -143,3 +146,5 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
 - 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV), 2B: the dock had the title bar's colour and only a
   1px rule at its top, so where it began was unclear; it became an inset panel with `--bg-log`
   (2A, a new surface only, and 2C, a stronger rule and a tab, not picked).
+- 2026-10-29, drawer consistency: the dock came and went at once while the activity rail and the
+  sheets slide; it slides up and down on the sheets' timings now.
