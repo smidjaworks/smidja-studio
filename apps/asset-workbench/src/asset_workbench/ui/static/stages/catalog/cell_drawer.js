@@ -7,7 +7,7 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { NumberField } from "../../ui/components.js";
+import { NumberField } from "../../ui/fields.js";
 import { Avatar, STAGES, directionLabel, nextStage, stagesOf, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";

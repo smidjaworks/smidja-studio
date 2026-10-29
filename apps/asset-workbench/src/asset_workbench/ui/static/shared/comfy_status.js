@@ -5,7 +5,7 @@
 // Both read the one check (state/comfy.js), and both can ask again at once.
 
 import { html } from "../lib/html.js";
-import { MenuButton } from "../ui/components.js";
+import { MenuButton } from "../ui/menus.js";
 import { IconAlert, IconChevronDown, IconRefresh } from "../ui/icons.js";
 import { useComfyHealth } from "../state/comfy.js";
 import { t, tx } from "../lib/i18n.js";

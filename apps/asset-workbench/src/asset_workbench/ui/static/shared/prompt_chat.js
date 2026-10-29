@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useProgress } from "../state/progress.js";
 import { useBanner } from "../ui/banner.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 import { PromptDiff } from "./prompt_diff.js";
 
 // What should change in a prompt, said in words: a captioned line, then the `quick` nudges, each one

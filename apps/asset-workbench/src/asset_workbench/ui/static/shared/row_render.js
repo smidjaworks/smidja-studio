@@ -8,7 +8,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
-import { SelectBox } from "../ui/components.js";
+import { SelectBox } from "../ui/select.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { plural } from "../lib/format.js";

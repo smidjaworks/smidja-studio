@@ -8,7 +8,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
-import { Segmented } from "../ui/components.js";
+import { Segmented } from "../ui/toggles.js";
 import { StylesPane } from "../shared/prompt_panes.js";
 import { CopyFromGame } from "../shared/copy_from_game.js";
 import { PromptsBrowser } from "./prompts_browser.js";

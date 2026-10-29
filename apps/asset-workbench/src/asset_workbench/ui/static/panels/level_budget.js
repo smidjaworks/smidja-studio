@@ -10,7 +10,7 @@
 import { html } from "../lib/html.js";
 import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
-import { NumberField } from "../ui/components.js";
+import { NumberField } from "../ui/fields.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { IconImage } from "../ui/icons.js";
 import { useAnswer } from "../lib/hooks.js";

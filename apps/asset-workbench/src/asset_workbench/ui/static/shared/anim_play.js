@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { usePref } from "../lib/prefs.js";
-import { Segmented } from "../ui/components.js";
+import { Segmented } from "../ui/toggles.js";
 import { IconPause, IconPlay, IconStepBack, IconStepForward } from "../ui/icons.js";
 
 // ---- decoding ---------------------------------------------------------------------------------------

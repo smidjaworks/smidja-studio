@@ -7,7 +7,7 @@
 // in another program is OpenIn's, beside it.
 
 import { html } from "../lib/html.js";
-import { MenuButton } from "../ui/components.js";
+import { MenuButton } from "../ui/menus.js";
 import { IconMore, IconTrash } from "../ui/icons.js";
 
 export const REMOVE = "remove…";

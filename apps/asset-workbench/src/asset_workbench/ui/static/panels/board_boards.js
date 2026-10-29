@@ -8,7 +8,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 import { TabStrip } from "../ui/tab_strip.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";

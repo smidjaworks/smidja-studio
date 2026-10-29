@@ -24,7 +24,9 @@ defineKeys("level.play", {
   attack: { keys: ["x"], label: "attack" },
   exit: { keys: ["escape"], label: "back to edit", fixed: true },
 });
-import { NumberField, SelectBox, Switch } from "../ui/components.js";
+import { Switch } from "../ui/toggles.js";
+import { SelectBox } from "../ui/select.js";
+import { NumberField } from "../ui/fields.js";
 
 const GRAVITY = 2400; // game px / s²
 const STATES = ["idle", "run", "jump", "attack"];

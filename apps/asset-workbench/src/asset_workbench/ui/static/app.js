@@ -20,7 +20,7 @@ import { offered, UPDATE_SEEN_PREF, UPDATE_TOLD_PREF, UpdatesProvider, useUpdate
 import { ServerHealthProvider } from "./state/server.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
-import { MenuButton } from "./ui/components.js";
+import { MenuButton } from "./ui/menus.js";
 import { IconCheck, IconChevronDown, IconClock, IconGear, IconLayers, IconMoon, IconPause, IconPlay, IconPlus, IconTerminal, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";

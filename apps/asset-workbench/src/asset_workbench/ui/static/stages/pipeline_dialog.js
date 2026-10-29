@@ -16,7 +16,7 @@ import { plural } from "../lib/format.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 import { KINDS, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import { LacksBadge, WHOSE, runsHere } from "../shared/pipelines_table.js";
 

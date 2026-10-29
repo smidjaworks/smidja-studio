@@ -7,7 +7,8 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { SelectBox, TextField } from "../ui/components.js";
+import { SelectBox } from "../ui/select.js";
+import { TextField } from "../ui/fields.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";

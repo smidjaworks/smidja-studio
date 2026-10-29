@@ -11,7 +11,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { TabStrip } from "../ui/tab_strip.js";
-import { ContextMenu } from "../ui/components.js";
+import { ContextMenu } from "../ui/menus.js";
 import { IconRing } from "../ui/icons.js";
 import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import { NameDialog } from "../shared/name_dialog.js";

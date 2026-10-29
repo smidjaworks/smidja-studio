@@ -7,7 +7,9 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { NumberField, Segmented, SelectBox, TextField } from "../../ui/components.js";
+import { Segmented } from "../../ui/toggles.js";
+import { SelectBox } from "../../ui/select.js";
+import { NumberField, TextField } from "../../ui/fields.js";
 import { IconBoard, IconChecklist, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";

@@ -12,7 +12,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
-import { MenuButton } from "../ui/components.js";
+import { MenuButton } from "../ui/menus.js";
 import { IconExternal } from "../ui/icons.js";
 
 const LAST = "editor.last";

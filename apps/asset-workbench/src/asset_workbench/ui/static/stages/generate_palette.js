@@ -7,7 +7,9 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Check, ColorBox, Switch, useAnchoredList } from "../ui/components.js";
+import { Check, Switch } from "../ui/toggles.js";
+import { useAnchoredList } from "../ui/anchored_list.js";
+import { ColorBox } from "../ui/color_box.js";
 import { IconChevronDown, IconPlus, IconX } from "../ui/icons.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { useBanner } from "../ui/banner.js";

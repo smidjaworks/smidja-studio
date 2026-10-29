@@ -6,7 +6,8 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { SelectBox, TextField } from "../../ui/components.js";
+import { SelectBox } from "../../ui/select.js";
+import { TextField } from "../../ui/fields.js";
 import { IconPlus } from "../../ui/icons.js";
 import { Avatar, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
 import { typePath } from "./item_drawer.js";

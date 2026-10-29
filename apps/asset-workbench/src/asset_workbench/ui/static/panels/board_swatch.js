@@ -10,7 +10,9 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { ColorBox, MenuButton, TextField } from "../ui/components.js";
+import { MenuButton } from "../ui/menus.js";
+import { TextField } from "../ui/fields.js";
+import { ColorBox } from "../ui/color_box.js";
 import { Drawer } from "../ui/drawer.js";
 import { IconGrip, IconPalette, IconPlus, IconX } from "../ui/icons.js";
 import { t, tn } from "../lib/i18n.js";

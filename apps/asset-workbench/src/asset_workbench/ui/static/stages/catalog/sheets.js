@@ -10,7 +10,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
-import { Segmented } from "../../ui/components.js";
+import { Segmented } from "../../ui/toggles.js";
 import { StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
 import { useAssign } from "../../shared/assign_dialog.js";
 import { useLibrary } from "./portrait.js";

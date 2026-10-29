@@ -10,7 +10,7 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
-import { QueryInput } from "../ui/components.js";
+import { QueryInput } from "../ui/query_input.js";
 import { PromptChat } from "./prompt_chat.js";
 import { dayText } from "../lib/format.js";
 import { SavedQueries, suggestionsOf } from "./saved_queries.js";

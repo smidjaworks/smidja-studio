@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Select } from "../ui/components.js";
+import { Select } from "../ui/select.js";
 import { describeOption } from "./pipeline_kind.js";
 import * as api from "../lib/api.js";
 

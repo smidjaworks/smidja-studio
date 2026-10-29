@@ -6,7 +6,7 @@
 import { useRef, useState } from "../../../vendor/hooks.module.js";
 import { html } from "../../../html.js";
 import { Slider } from "../../../components.js";
-import { useAnchoredList } from "../../../controls.js";
+import { useAnchoredList } from "../../../anchored_list.js";
 import { IconChevronDown, IconChevronUp, IconPipette } from "../../../icons.js";
 import { Swatch } from "./options.js";
 

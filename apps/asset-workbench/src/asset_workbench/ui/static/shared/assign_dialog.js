@@ -11,7 +11,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { SelectBox } from "../ui/components.js";
+import { SelectBox } from "../ui/select.js";
 import { ChipGroup } from "../ui/chip.js";
 import { useAction } from "../ui/action.js";
 import { PickerBody } from "./picker.js";

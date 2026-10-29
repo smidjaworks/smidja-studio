@@ -5,7 +5,7 @@
 
 import { html } from "../../lib/html.js";
 import { TABS } from "./state.js";
-import { Tabs } from "../../ui/components.js";
+import { Tabs } from "../../ui/tabs.js";
 
 export function CatalogTabs({ catalog }) {
   const { data, tab, setTab } = catalog;

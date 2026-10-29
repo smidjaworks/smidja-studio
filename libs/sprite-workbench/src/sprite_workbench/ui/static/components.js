@@ -9,12 +9,17 @@ import { useKeys } from "./keys.js";
 
 // ---- the knob row ----------------------------------------------------------
 
-// The general controls are asset-workbench's (controls.js is a copy of its ui/components.js,
-// compared by its tests/ui/test_copies.py); a stage imports them from here or from there.
-export {
-  Check, ColorBox, Combo, ComboBox, ContextMenu, KeyHints, MenuButton, NumberField, QueryInput, Segmented, Select, SelectBox, Switch, Tabs,
-  TextField,
-} from "./controls.js";
+// The general controls are asset-workbench's (toggles.js, select.js and the rest are copies of
+// the modules of its ui/ folder, compared by its tests/ui/test_copies.py); a stage imports them
+// from here or from there.
+export { Check, Segmented, Switch } from "./toggles.js";
+export { Tabs } from "./tabs.js";
+export { KeyHints } from "./key_hints.js";
+export { Combo, ComboBox, Select, SelectBox } from "./select.js";
+export { QueryInput } from "./query_input.js";
+export { ContextMenu, MenuButton } from "./menus.js";
+export { NumberField, TextField } from "./fields.js";
+export { ColorBox } from "./color_box.js";
 
 // A slider with its value, in one of the three rows it sits in: `knob` (pick's knob row),
 // `option` (the edit options bar, the value in a chip) and `row` (a panel row: label, track,

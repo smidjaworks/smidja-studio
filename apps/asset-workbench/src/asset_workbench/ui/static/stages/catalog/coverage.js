@@ -7,7 +7,8 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { MenuButton, Segmented } from "../../ui/components.js";
+import { Segmented } from "../../ui/toggles.js";
+import { MenuButton } from "../../ui/menus.js";
 import { Avatar, DirectionSquares, Ring, ROLES, StagePips, stagesOf, STATUSES, statusMeta, StatusTag } from "../../shared/catalog_status.js";
 import { IconChevronDown, IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps.js";

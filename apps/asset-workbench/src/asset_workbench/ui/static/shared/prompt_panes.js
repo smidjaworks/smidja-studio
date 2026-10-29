@@ -10,7 +10,7 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip, TagChip } from "../ui/chip.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { IconChevronDown, IconChevronRight, IconText, IconTrash } from "../ui/icons.js";
 import {

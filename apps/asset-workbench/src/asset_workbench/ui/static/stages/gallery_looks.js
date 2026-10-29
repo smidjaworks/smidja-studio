@@ -16,7 +16,7 @@ import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "../s
 import { isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { plural } from "../lib/format.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 
 const MIN = 3;
 const MAX = 32;

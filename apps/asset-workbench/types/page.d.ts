@@ -4,3 +4,19 @@
 type Children = import("../src/asset_workbench/ui/static/vendor/preact.module.js").ComponentChildren;
 type AnyRef = import("../src/asset_workbench/ui/static/vendor/preact.module.js").Ref<any>;
 type StateSetter<T> = import("../src/asset_workbench/ui/static/vendor/hooks.module.js").StateUpdater<T>;
+
+// The general controls' shapes, which ui/select.js, ui/menus.js, ui/fields.js and the rest share.
+// What a field's onInput hears: the input's event, or `changed(value)` from a stepper or a pick.
+type InputHandler = (event: { target: { value: string }; currentTarget: { value: string } }) => void;
+// A choice in a list: a value, [value, label, desc?] or { value, label, desc, detail, search, group, action, disabled }.
+type Choice =
+  | string
+  | number
+  | [any, Children?, string?]
+  | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; disabled?: boolean; title?: string; className?: string };
+// A Segmented option: [value, label] or { value, label, disabled, title, className }.
+type Segment = [any, Children] | { value: any; label: Children; disabled?: boolean; title?: string; className?: string };
+// A MenuButton or ContextMenu row: an action, or "divider".
+type MenuItem =
+  | "divider"
+  | { id: string; label: Children; desc?: string; danger?: boolean; disabled?: boolean; mark?: string; icon?: any; on?: boolean; key?: string };

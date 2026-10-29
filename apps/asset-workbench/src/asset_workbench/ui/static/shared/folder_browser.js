@@ -13,7 +13,7 @@ import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowUp, IconFolder } from "../ui/icons.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 
 // The folder being shown and how to move. Only the newest listing counts: an older one landing
 // late would put the path back, and typing counts as newer, so a listing in flight never wipes

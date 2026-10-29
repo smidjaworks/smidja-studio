@@ -9,7 +9,7 @@
 import { html } from "../lib/html.js";
 import { NO_SCOPE, runLabel } from "../shared/gallery_scope.js";
 import { Chip } from "../ui/chip.js";
-import { TextField } from "../ui/components.js";
+import { TextField } from "../ui/fields.js";
 
 const KEPT_WORDS = { kept: "kept", not: "not kept" };
 

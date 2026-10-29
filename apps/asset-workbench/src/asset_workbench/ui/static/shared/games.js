@@ -10,7 +10,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { SelectBox } from "../ui/components.js";
+import { SelectBox } from "../ui/select.js";
 import { IconFilm, IconFolder } from "../ui/icons.js";
 import { FolderField, useFolder } from "./folder_browser.js";
 import { useAction } from "../ui/action.js";

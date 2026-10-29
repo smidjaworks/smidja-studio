@@ -11,7 +11,7 @@ import { html } from "../../lib/html.js";
 import { EmptySlot, EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { usePref } from "../../lib/prefs.js";
-import { Segmented } from "../../ui/components.js";
+import { Segmented } from "../../ui/toggles.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { PlayBar, Sprite, behindClass, fitZoom, standsOf, useAnims, usePlayback } from "../../shared/anim_play.js";
 import { DIRECTIONS, MIRROR, useAssign } from "../../shared/assign_dialog.js";

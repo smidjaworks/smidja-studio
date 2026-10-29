@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { EmptyState } from "../ui/empty.js";
 import { IconText } from "../ui/icons.js";
-import { Segmented, Switch, TextField } from "../ui/components.js";
+import { Segmented, Switch } from "../ui/toggles.js";
+import { TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { plural } from "../lib/format.js";
 

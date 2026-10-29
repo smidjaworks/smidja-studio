@@ -8,7 +8,7 @@
 
 import { html } from "../lib/html.js";
 import { usePref } from "../lib/prefs.js";
-import { Segmented } from "../ui/components.js";
+import { Segmented } from "../ui/toggles.js";
 import { clamp } from "../lib/format.js";
 
 const SIZES = [["s", "S"], ["m", "M"], ["l", "L"]];
