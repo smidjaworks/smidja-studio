@@ -57,12 +57,32 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     level draws), and `shared/anim_play.js` cuts the frames from the sheet (`sheetAnimUrl`), so the
     reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
     `anim_ref` only, and a sheet assigned by hand showed under *sheets* but never in the reel.
-- **Line-up** (`lineup.js`): one anim type, every character doing it side by side on one floor,
-  facing a way (a character with only the other side is mirrored, one with neither shows the one
-  it has). *True scale* draws every file at one zoom with a ruler in its pixels; *same height*
-  scales each to the tallest. A sprite stands on the floor by its lowest opaque pixel. Under each:
-  status, opaque height, fps, frames, and what is off: an fps 2 or more from the middle one, a set
-  standing height more than a tenth from the measured one, no standing height, mirrored.
+- **Line-up** (`lineup.js`): does every character stand as tall as it should and move at the same
+  pace. The tool row: *one animation / every animation*, the anim type (one animation only), facing
+  (a character with only the other side is mirrored, one with neither shows the one it has), order
+  (*by height*, tallest first, those with nothing measured last; *by name*; *by role* in the
+  catalog's role order), and at the right *N off* in warn. Under it the play bar (play, step,
+  speed, zoom, behind) with size and the role filter. View, anim type, facing, size and order are
+  remembered (global prefs `catalog.lineup.*`); the role filter is not. What is off, in both views:
+  a set standing height more than a tenth from the measured one, an fps 2 or more from the middle
+  one (of the floor's sprites).
+  - *one animation* (the height check): the floor on the left, sprites standing on it by their
+    lowest opaque pixel, sorted by the order, names under them. *True scale* draws every file at one
+    zoom with a ruler in its pixels; *same height* scales each to the tallest. A character with a
+    set standing height has a dashed line at that height across its sprite and a bracket from its
+    measured top with the signed difference in px (*−20*), in warn when off. On the right a table
+    (`disk-table`): character (with *left, mirrored*, *only left*, *no walk yet* under it), stands
+    (the measured opaque px), set (or *not set*), fps, frames, and *set from file*, which saves the
+    measured height as the character's `standing_height` through `characters/save`; a note says
+    the middle pace and what stands and set are. A character with no file is an `EmptySlot` on the
+    floor offering *assign…*.
+  - *every animation*: a floor per anim type the cast requires or has (the matrix's columns), the
+    cast's names across the top (role, and the set height), sorted by the order (by height, the
+    tallest of its animations). Each cell is the character's sprite for that type facing the way,
+    all at one zoom, with *N px · fps* in its corner (warn when off); where there is none, a
+    dashed `EmptySlot` saying *required* or *not in template*. A row's head says *k of n* made (n:
+    the cast characters it is required of or made for; danger at none). The anim type picker hides.
+  A click on a sprite opens the player; on an empty cell of *every animation*, the slot's drawer.
 - **Backgrounds** (`backgrounds.js`): areas down the side, layers across the top, each cell the
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
@@ -267,3 +287,8 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   *nothing linked* are `EmptySlot`s; directions' missing pipelines are needs notes going to the
   pipelines tab, and it says *looking at the open project…* as a `Loading`; gaps reads *reading the
   gaps…* and its preview waits in a slot.
+- 2026-10-29, line-up canvas https://claude.ai/artifact/4BRtyJ7PBrVyhVkbZQGqRV, B (height check) +
+  C (every animation) built, as the line-up's two views; reel A-C not picked. *Set from file* uses
+  `characters/save` with `standing_height` alone (an update keeps what it does not send), so no new
+  route. The status tag under each sprite is gone (coverage and the reel show it); the notes under
+  the floor went to the table's rows.

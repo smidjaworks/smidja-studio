@@ -3485,6 +3485,33 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .anim-actor:hover .anim-sprite { outline: 1px dashed var(--accent-info); outline-offset: 4px; }
 .anim-actor.none.empty-slot { cursor: default; padding: 8px; border: 1px dashed var(--border-input); }
 .anim-name { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 0 6px; }
+/* The line-up's height check: the floor beside its table; a set height's dashed line, the bracket to it. */
+.lineup-off { color: var(--accent-warn); font-size: 12.5px; }
+.lineup-check { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.lineup-floor { flex: 0 1 auto; max-width: 100%; min-width: 0; }
+.lineup-side { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.lineup-check .anim-actor { position: relative; }
+.lineup-set { position: absolute; left: 8px; right: 8px; border-top: 2px dashed var(--text-secondary); pointer-events: none; }
+.lineup-gap { position: absolute; width: 0; border-right: 2px solid var(--text-secondary); pointer-events: none; }
+.lineup-set.off { border-top-color: var(--accent-warn); }
+.lineup-gap.off { border-right-color: var(--accent-warn); }
+.lineup-delta { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.lineup-gap.off .lineup-delta { color: var(--accent-warn); }
+.lineup-note { display: block; margin-top: 2px; font-size: 11px; }
+.lineup-table td.off { color: var(--accent-warn); }
+/* The line-up's every animation: a floor per anim type, a column per character. */
+.lineup-grid { width: max-content; min-width: 100%; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
+.lineup-grid-head { display: grid; padding: 8px 0 6px; background: var(--bg-panel); }
+.lineup-row { position: relative; display: grid; border-top: 1px solid var(--border-subtle); }
+.lineup-row-head { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 0 12px 18px; background: var(--bg-panel); }
+.lineup-none { color: var(--accent-danger); }
+.lineup-cell { position: relative; display: flex; align-items: flex-end; justify-content: center; border-left: 1px solid var(--border-subtle); }
+.lineup-cell .anim-actor { width: 100%; height: 100%; }
+.lineup-say { position: absolute; right: 8px; top: 6px; font-size: 10.5px; color: var(--text-secondary); }
+.lineup-say.off { color: var(--accent-warn); }
+.lineup-ghost { align-self: stretch; flex: 1; display: flex; padding: 8px 10px 20px; background: none; border: 0; cursor: pointer; color: inherit; font: inherit; }
+.lineup-ghost .empty-slot { flex: 1; }
+.lineup-ghost:hover .empty-slot { border-color: var(--accent-info); }
 
 /* ---- levels place (panels/levels.js, stages/levels/) ---------------------------------- */
 .lv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
