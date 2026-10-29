@@ -6,7 +6,9 @@
 Stdlib only, run from anywhere. The pages are committed, since the site has no build step
 when it is served. What each page is made from:
 
-- index.html: written here (GROUPS, TOOLS).
+- index.html: written here (GROUPS, TOOLS, the map's MAP_IN and MAP_OUT).
+- guide.html: site/docs-src/guide.md, in its own shape (see Site.guide): each `##` is a run
+  with its video and numbered steps, each step's still beside it. guide-media.py makes them.
 - app-<section>.html and tool-<tool>.html: site/docs-src/<page>.md, short pages written for
   a user. The section's spec (docs/spec/sections/) and the tool's README hold the rest; the
   page links to them. Every section in GROUPS and tool in TOOLS needs one.
@@ -116,6 +118,11 @@ FIGURES = {
     "sprite-packer": [("tools/sprite-packer/examples/result/fox.png", "result/fox.png")],
     "animation-builder": [("tools/animation-builder/examples/result/fox.gif", "result/fox.gif")],
 }
+
+# The map on the index: where a person starts (what they hold, the section it goes into) and
+# what comes out at the end.
+MAP_IN = [("a prompt", "prompts"), ("a picture", "board"), ("a video clip", "pick")]
+MAP_OUT = ["sprite sheets", "gifs", "Godot scenes"]
 
 FONTS = (
     "https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700"
@@ -439,7 +446,8 @@ class Site:
                 entry += f'<ul class="toc">{inner}</ul>' if inner else ""
             return entry + "</li>"
 
-        parts = ['<ul class="side-list">', link("index.html", "Overview"), "</ul>"]
+        parts = ['<ul class="side-list">', link("index.html", "Overview")]
+        parts += [link("guide.html", "Guide", "start here"), "</ul>"]
         for title, sections in GROUPS:
             parts.append(f'<p class="side-head">{esc(title)}</p><ul class="side-list">')
             parts += [link(f"app-{key}.html", label) for key, label, _ in sections]
@@ -475,6 +483,7 @@ class Site:
             files[OUT / name] = text.encode("utf-8")
 
         put("index.html", self.page("index.html", "Docs", index_body(), []))
+        put("guide.html", self.guide())
 
         def written(name: str, title: str, note: str) -> None:
             src = f"site/docs-src/{name}.md"
@@ -501,6 +510,51 @@ class Site:
         for name, path in sorted(self.copies.items()):
             files[ASSETS / name] = (REPO / path).read_bytes()
         return files
+
+    def guide(self) -> str:
+        """The guide: an intro, then one section per run, each a video and its steps.
+
+        A run is `## title`, a line `![what it shows](<video>.mp4)` and steps written
+        ``1. `m:ss` text``, the time the step starts in the video. Step n shows
+        `<video>-<n>.jpg`. Anything else in a run stops the build, so a slip shows."""
+        src = "site/docs-src/guide.md"
+        ctx = Ctx(src, self)
+        lines = self.read(src).splitlines()
+        starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+        body = [render(lines[: starts[0] if starts else len(lines)], ctx)]
+        for at, end in zip(starts, [*starts[1:], len(lines)]):
+            run = [line for line in lines[at + 1 : end] if line.strip()]
+            video = VIDEO.match(run[0]) if run else None
+            if not video:
+                raise SystemExit(f"{src}: {lines[at]!r} needs its video on the next line")
+            path = self.media(repo_path(video[2], ctx), src)
+            stem = path.removesuffix(".mp4")
+            steps = []
+            for n, line in enumerate(run[1:], 1):
+                step = STEP.match(line)
+                if not step:
+                    raise SystemExit(f"{src}: not a step (n. `m:ss` text): {line!r}")
+                still = self.asset(self.media(f"{stem}-{n}.jpg", src))
+                seconds = int(step[1]) * 60 + int(step[2])
+                steps.append(
+                    f'<li data-t="{seconds}"><img src="{still}" alt="" loading="lazy">'
+                    f'<p><span class="step-t">{step[1]}:{step[2]}</span> {inline(step[3], ctx)}</p></li>'
+                )
+            body.append(
+                f'<section class="flow">\n{heading(2, lines[at][3:], ctx)}\n'
+                f'<div class="flow-video"><video controls muted playsinline preload="metadata" '
+                f'poster="{self.asset(stem + "-1.jpg")}" src="{self.asset(path)}" '
+                f'aria-label="{esc(video[1], True)}"></video></div>\n'
+                f'<ol class="steps">\n' + "\n".join(steps) + "\n</ol>\n</section>"
+            )
+        body.append(GUIDE_SCRIPT)
+        return self.page("guide.html", "Guide", "\n".join(body), ctx.toc, src)
+
+    def media(self, path: str, src: str) -> str:
+        """A guide picture or video, which git must hold (the site serves only what it does)."""
+        if path not in self.tracked:
+            raise SystemExit(f"{src}: {path} is missing or not added to git (see guide-media.py)")
+        return path
 
     def examples(self) -> str:
         parts = [
@@ -536,6 +590,107 @@ class Site:
         return self.page("examples.html", "Examples", "\n".join(parts), toc)
 
 
+VIDEO = re.compile(r"^!\[([^\]]*)\]\(([^)\s]+\.mp4)\)$")
+STEP = re.compile(r"^\d+\.\s+`(\d+):(\d\d)`\s+(.*)$")
+
+# Tabs for the runs, and a step plays the video from where it starts. Without the script the
+# runs stand one under the other, each step's still beside its words.
+GUIDE_SCRIPT = """<script>
+  (() => {
+    const flows = [...document.querySelectorAll(".flow")];
+    document.querySelector(".doc").classList.add("guide-js");
+    if (flows.length > 1) {
+      const tabs = document.createElement("div");
+      tabs.className = "flow-tabs";
+      tabs.setAttribute("role", "tablist");
+      tabs.setAttribute("aria-label", "ways in");
+      const buttons = flows.map((flow, i) => {
+        const heading = flow.querySelector("h2");
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.setAttribute("role", "tab");
+        tab.textContent = heading.textContent;
+        tab.onclick = () => { show(i); history.replaceState(null, "", "#" + heading.id); };
+        tabs.append(tab);
+        return tab;
+      });
+      const show = (i) => flows.forEach((flow, k) => {
+        flow.hidden = k !== i;
+        buttons[k].setAttribute("aria-selected", String(k === i));
+        buttons[k].classList.toggle("on", k === i);
+        if (k !== i) flow.querySelector("video").pause();
+      });
+      flows[0].before(tabs);
+      show(Math.max(0, flows.findIndex((flow) => "#" + flow.querySelector("h2").id === location.hash)));
+    }
+    for (const flow of flows) {
+      const video = flow.querySelector("video");
+      const steps = [...flow.querySelectorAll(".steps li")];
+      const mark = (i) => steps.forEach((step, k) => step.classList.toggle("on", k === i));
+      steps.forEach((step, i) => {
+        const go = document.createElement("button");
+        go.type = "button";
+        go.className = "step-go";
+        go.textContent = `${i + 1} · ${step.querySelector(".step-t").textContent}`;
+        go.setAttribute("aria-label", `play from step ${i + 1}`);
+        go.onclick = () => {
+          video.currentTime = Number(step.dataset.t);
+          mark(i);
+          video.play();
+        };
+        step.prepend(go);
+      });
+      video.addEventListener("timeupdate", () => {
+        mark(steps.findLastIndex((step) => video.currentTime >= Number(step.dataset.t)));
+      });
+      mark(0);
+    }
+  })();
+</script>"""
+
+
+def map_body() -> str:
+    """The places as a flow: what a person starts with, make, build and game, what comes out."""
+    around, *stages = GROUPS  # the first group is the frame around the app, not a stage
+
+    def box(key: str, label: str, blurb: str) -> str:
+        return (
+            f'<a class="map-box" href="app-{key}.html">{esc(label)}<small>{esc(blurb)}</small></a>'
+        )
+
+    def chips(head: str, links: list[tuple[str, str]]) -> str:
+        inner = "".join(
+            f'<a class="map-chip" href="{href}">{esc(text)}</a>' for href, text in links
+        )
+        return f'<div class="map-row"><span class="map-head">{esc(head)}</span>{inner}</div>'
+
+    down = '<span class="map-down" aria-hidden="true">↓</span>'
+    right = '<span class="map-right" aria-hidden="true">→</span>'
+    outs = "".join(f'<span class="map-out">{esc(out)}</span>' for out in MAP_OUT)
+    cols = [
+        f'<section class="map-col"><h3>{esc(title.lower())}</h3>'
+        + down.join(box(*section) for section in sections)
+        + (f'{down}<div class="map-outs">{outs}</div>' if n == len(stages) - 1 else "")
+        + "</section>"
+        for n, (title, sections) in enumerate(stages)
+    ]
+    labels = {key: label for _, sections in GROUPS for key, label, _ in sections}
+    ins = "".join(
+        f'<a class="map-in" href="app-{key}.html">{esc(what)} → {esc(labels[key])}</a>'
+        for what, key in MAP_IN
+    )
+    return "\n".join(
+        [
+            '<div class="map">',
+            f'<div class="map-row"><span class="map-head">you start with</span>{ins}</div>',
+            f'<div class="map-cols">{right.join(cols)}</div>',
+            chips(around[0].lower(), [(f"app-{key}.html", label) for key, label, _ in around[1]]),
+            chips("under it, on the command line", [(f"tool-{t}.html", t) for t, _, _ in TOOLS]),
+            "</div>",
+        ]
+    )
+
+
 def index_body() -> str:
     groups = []
     for title, sections in GROUPS:
@@ -554,6 +709,12 @@ def index_body() -> str:
 <p class="lede">How to use Smidja Studio. The app is a local web page; each game is a folder you
 add to it. Make pictures, clips and music, then build them into sprite sheets, animations and
 levels.</p>
+<div class="cards"><a class="card open" href="guide.html"><span class="pixel">guide</span>
+<span>Start a game, step by step, with a video of each run.</span></a></div>
+<h2>How it connects</h2>
+<p>Click a box for its page.</p>
+{map_body()}
+<h2>Install</h2>
 <pre class="terminal"><span class="p">&gt;</span> git clone {GITHUB}
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
@@ -590,6 +751,7 @@ PAGE = """<!doctype html>
     <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
     <div class="links">
       <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
       <a href="examples.html">Examples</a>
     </div>
     <div class="spacer"></div>

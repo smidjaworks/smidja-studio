@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+<li><a href="guide.html" aria-current="page">Guide <small>start here</small></a><ul class="toc"><li class="lvl2"><a href="#from-a-clip-to-an-animation">From a clip to an animation</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="guide">Guide</h1>
+<p>A game is a folder: open one from <strong>+ open</strong> in the title bar, or from the landing page. Then pick a way in. Each run is a short video; a step plays it from there.</p>
+<section class="flow">
+<h2 id="from-a-clip-to-an-animation">From a clip to an animation</h2>
+<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/clip-to-animation-1.jpg" src="../assets/guide/clip-to-animation.mp4" aria-label="The whole run, 35 seconds"></video></div>
+<ol class="steps">
+<li data-t="0"><img src="../assets/guide/clip-to-animation-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>Import the clip.</strong> On pick, <strong>from a video</strong> decodes it into a frame set. Set how many frames to take. See <a href="app-pick.html">Pick</a>.</p></li>
+<li data-t="4"><img src="../assets/guide/clip-to-animation-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:04</span> <strong>Pick frames.</strong> Suggestions come ready; click a frame to change them, then save the picks.</p></li>
+<li data-t="11"><img src="../assets/guide/clip-to-animation-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:11</span> <strong>Cut them out.</strong> On edit, select all frames and remove the background. The pixel method keeps hard edges. See <a href="app-edit.html">Edit</a>.</p></li>
+<li data-t="17"><img src="../assets/guide/clip-to-animation-4.jpg" alt="" loading="lazy"><p><span class="step-t">0:17</span> <strong>Save the sheet.</strong> The frames are packed into a sprite sheet and its atlas. See <a href="app-pack.html">Sheet</a>.</p></li>
+<li data-t="24"><img src="../assets/guide/clip-to-animation-5.jpg" alt="" loading="lazy"><p><span class="step-t">0:24</span> <strong>Animate.</strong> Name an animation, save it to the sheet, and write a gif of it. See <a href="app-animate.html">Animate</a>.</p></li>
+</ol>
+</section>
+<script>
+  (() => {
+    const flows = [...document.querySelectorAll(".flow")];
+    document.querySelector(".doc").classList.add("guide-js");
+    if (flows.length > 1) {
+      const tabs = document.createElement("div");
+      tabs.className = "flow-tabs";
+      tabs.setAttribute("role", "tablist");
+      tabs.setAttribute("aria-label", "ways in");
+      const buttons = flows.map((flow, i) => {
+        const heading = flow.querySelector("h2");
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.setAttribute("role", "tab");
+        tab.textContent = heading.textContent;
+        tab.onclick = () => { show(i); history.replaceState(null, "", "#" + heading.id); };
+        tabs.append(tab);
+        return tab;
+      });
+      const show = (i) => flows.forEach((flow, k) => {
+        flow.hidden = k !== i;
+        buttons[k].setAttribute("aria-selected", String(k === i));
+        buttons[k].classList.toggle("on", k === i);
+        if (k !== i) flow.querySelector("video").pause();
+      });
+      flows[0].before(tabs);
+      show(Math.max(0, flows.findIndex((flow) => "#" + flow.querySelector("h2").id === location.hash)));
+    }
+    for (const flow of flows) {
+      const video = flow.querySelector("video");
+      const steps = [...flow.querySelectorAll(".steps li")];
+      const mark = (i) => steps.forEach((step, k) => step.classList.toggle("on", k === i));
+      steps.forEach((step, i) => {
+        const go = document.createElement("button");
+        go.type = "button";
+        go.className = "step-go";
+        go.textContent = `${i + 1} · ${step.querySelector(".step-t").textContent}`;
+        go.setAttribute("aria-label", `play from step ${i + 1}`);
+        go.onclick = () => {
+          video.currentTime = Number(step.dataset.t);
+          mark(i);
+          video.play();
+        };
+        step.prepend(go);
+      });
+      video.addEventListener("timeupdate", () => {
+        mark(steps.findLastIndex((step) => video.currentTime >= Number(step.dataset.t)));
+      });
+      mark(0);
+    }
+  })();
+</script>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/guide.md"><code>site/docs-src/guide.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>

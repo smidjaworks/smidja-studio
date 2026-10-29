@@ -36,6 +36,20 @@ copies. Replace a copy when its source changes.
 
 The `out/` files are what each tool's `examples/run.ps1` writes; run it to make them.
 
+The guide's media in `assets/guide/` are one run each: `<run>.mp4` and a still per step,
+`<run>-<n>.jpg`. Record the run's scenario (`guide-runs/<run>/scenario.yaml`) with the
+`demo-record` skill, then copy it in; the script prints each step's start time for
+`docs-src/guide.md`:
+
+```powershell
+uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/clip site/guide-runs/clip-to-animation/scenario.yaml
+python site/guide-media.py J:/smidja-demo/clip clip-to-animation
+```
+
+Record into a short folder outside the repository (`-o`): the page's toasts show where files
+were written, and that path ends up in the video. A new file there needs `git add` before
+`build-docs.py` will use it.
+
 ## The GitHub address
 
 Every link to the repository spells out `https://github.com/ppincak/smidja-studio`, the
@@ -60,7 +74,8 @@ python site/build-docs.py --check   # exit 1 when a page is stale (also runs its
 
 | page                    | made from                                                          |
 | ----------------------- | ------------------------------------------------------------------ |
-| `docs/index.html`       | the generator itself (`GROUPS`, `TOOLS`)                           |
+| `docs/index.html`       | the generator itself (`GROUPS`, `TOOLS`, the map's `MAP_IN`/`OUT`) |
+| `docs/guide.html`       | `docs-src/guide.md` and the media in `assets/guide/`               |
 | `docs/app-<name>.html`  | `docs-src/app-<name>.md`                                           |
 | `docs/tool-<name>.html` | `docs-src/tool-<name>.md`                                          |
 | `docs/examples.html`    | every `tools/*/examples/README.md`, plus the pictures in `FIGURES` |
@@ -77,7 +92,8 @@ Links to a markdown file with a page go to that page; every other link into the 
 goes to GitHub, `blob/main` for a file and `tree/main` for a folder. A picture is copied only
 when git tracks it, so the docs never point into an untracked `out/`.
 
-## Later
-
-Guidelines is the one locked card left. It is meant to be filled the same way, from
-`CONTRIBUTING.md` and `docs/spec/`.
+The guide is written in its own shape: a short intro, then per run a `##` heading, the run's
+video as `![what it shows](../assets/guide/<run>.mp4)`, and numbered steps that start with
+their time in the video, ``1. `0:04` **Pick frames.** ...``. Without its script the runs
+stand one under the other with each step's still; with it they are tabs, and a step plays the
+video from its time. A line out of that shape stops the generator.

@@ -256,7 +256,9 @@ def boundary_check(paths, runs):
     return [(WB, ["uv", "run", "pytest", "-q", BOUNDARIES])]
 
 
-DOCS_SOURCES = re.compile(r"^(site/docs-src/|tools/[^/]+/examples/|site/build-docs\.py$)")
+DOCS_SOURCES = re.compile(
+    r"^(site/docs-src/|site/assets/guide/|tools/[^/]+/examples/|site/build-docs\.py$)"
+)
 
 
 def docs_check(paths):

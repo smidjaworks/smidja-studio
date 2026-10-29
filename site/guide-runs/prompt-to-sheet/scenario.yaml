@@ -1,0 +1,74 @@
+title: "Smidja Studio guide: from a prompt to a sprite sheet"
+covers: the site guide, site/docs-src/guide.md (made into media by site/guide-media.py)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: true
+# A new, empty game folder; generate opens on the pipeline with the chooser up.
+project: empty
+stage: pipeline
+# Each caption scene is one step on the guide page; its start time is the step's timestamp.
+scenes:
+  - caption: "Choose a ComfyUI pipeline for the game"
+    actions:
+      - wait_for: {css: ".dialog[aria-label='choose a pipeline']", timeout: 60}
+      - pause: 0.8
+      - click: {role: button, name_re: "Qwen-Image", within: {css: ".dialog[aria-label='choose a pipeline']"}}
+      - pause: 0.6
+      - click: {role: button, name: "use this pipeline"}
+      - pause: 0.6
+      - click: {role: button, name_re: "continue to prompts"}
+      - pause: 0.8
+    hold: 2.5
+
+  - caption: "Describe the character; the LLM writes the variations"
+    speed: 4
+    actions:
+      - type: {label: "anchor prompt (or a rough idea)", text: "a fox girl in a red dress, 2D pixel art, side view, white background", delay: 25}
+      - fill: {label: "how many", text: "4"}
+      - pause: 0.6
+      - click: {role: button, name: generate, exact: true, within: {role: main}}
+      - wait_for: {css: ".prow", nth: 3, timeout: 600}
+      - pause: 1
+      - click: {role: button, name: "save prompts"}
+      - pause: 0.8
+    hold: 3
+
+  - caption: "Render every prompt through ComfyUI"
+    speed: 8
+    actions:
+      - click: {css: ".step", has_text: "render"}
+      - pause: 0.8
+      - click: {role: button, name_re: "^render \\d+ images?$", within: {role: main}}
+      - wait_for: {css: ".rbox img", nth: 3, timeout: 900}
+      - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 900}
+    hold: 16
+
+  - caption: "Keep the good ones and build sprites from them"
+    actions:
+      - click: {css: ".step", has_text: "gallery"}
+      - wait_for: {css: ".gallery-grid .gallery-tile", nth: 3, timeout: 60}
+      - pause: 1
+      - click: {css: ".gallery-tile .thumb img", nth: 0}
+      - pause: 0.3
+      - click: {css: ".gallery-tile .thumb img", nth: 1}
+      - pause: 0.3
+      - click: {css: ".gallery-tile .thumb img", nth: 2}
+      - pause: 0.6
+      - click: {css: ".bulk-build"}
+      - pause: 0.8
+      - fill: {label: "frame set name", text: "fox-girl", within: {css: ".dialog.medium"}}
+      - pause: 0.6
+      - click: {css: ".dialog.medium .dialog-footer .btn.filled"}
+      - wait_for: {css: ".build-scope img[src*='/build/pick/thumb/']", nth: 0, timeout: 60}
+      - pause: 0.8
+    hold: 2.5
+
+  - caption: "Pack them into a sprite sheet and save it"
+    actions:
+      - click: {css: ".step", has_text: "sheet"}
+      - wait_for: {role: button, name: "save sheet", timeout: 60}
+      - pause: 1
+      - click: {role: button, name: "save sheet"}
+      - wait_for: {css: ".anim-line .btn", timeout: 60}
+      - pause: 1
+    hold: 3
