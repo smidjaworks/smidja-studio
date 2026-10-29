@@ -135,12 +135,15 @@ function Row({ entry, open, onToggle, onFind }) {
 
 // The dock is drawn while `open` and slides up from the stage's foot as it opens; closed, it
 // slides back down before it goes (the shared Drawer's timing, `useExit`).
+// Open when the page loads (it was left open), it is simply there: only an opening slides.
 export function LogDock({ open = true, project, onClose }) {
   const { shown, leaving } = useExit(open);
-  return shown ? html`<${Dock} project=${project} onClose=${onClose} leaving=${leaving} />` : null;
+  const loaded = useRef(open);
+  if (!open) loaded.current = false;
+  return shown ? html`<${Dock} project=${project} onClose=${onClose} leaving=${leaving} still=${loaded.current} />` : null;
 }
 
-function Dock({ project, onClose, leaving }) {
+function Dock({ project, onClose, leaving, still }) {
   const [height, setHeight] = usePref("log.height", 300, { scope: "global", valid: (v) => typeof v === "number" });
   const [collapsed, setCollapsed] = usePref("log.collapsed", false, { scope: "global" });
   const [level, setLevel] = usePref("log.level", "info", { scope: "global", valid: (v) => v in RANK });
@@ -251,7 +254,7 @@ function Dock({ project, onClose, leaving }) {
   const newest = rows[rows.length - 1];
 
   if (collapsed) {
-    return html`<section class=${"log-dock collapsed" + (leaving ? " leaving" : "")} aria-label="log">
+    return html`<section class=${"log-dock collapsed" + (leaving ? " leaving" : "") + (still ? " still" : "")} aria-label="log">
       <button type="button" class="log-strip" aria-label="open the log" onClick=${() => setCollapsed(false)}>
         <span class="log-title">log</span>
         <span class=${"log-live" + (live ? " on" : "")}></span>
@@ -267,7 +270,7 @@ function Dock({ project, onClose, leaving }) {
     </section>`;
   }
 
-  return html`<section class=${"log-dock" + (leaving ? " leaving" : "")} aria-label="log" style=${{ height: height + "px" }}>
+  return html`<section class=${"log-dock" + (leaving ? " leaving" : "") + (still ? " still" : "")} aria-label="log" style=${{ height: height + "px" }}>
     <div class="log-grip" role="separator" aria-orientation="horizontal" aria-label="resize the log" onPointerDown=${drag}></div>
     <div class="log-bar">
       <span class="log-title"><${IconTerminal} size="sm" />log</span>

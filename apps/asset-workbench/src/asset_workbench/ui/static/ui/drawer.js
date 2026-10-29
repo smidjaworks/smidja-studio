@@ -67,8 +67,9 @@ export function useExit(open, ms = EXIT_MS) {
 // scrimCloses  a click on the scrim closes it (with `scrim`)
 // escape  false leaves Escape to the caller's keymap (the activity rail's is the shell's)
 // autoFocus  takes the focus when it opens, so the keyboard works in it at once
+// closeLabel  close's name and tooltip ("close")
 export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false,
-  scrimCloses = false, escape = true, autoFocus = false, open, side = "right", className = "", children }) {
+  scrimCloses = false, escape = true, autoFocus = false, closeLabel = "", open, side = "right", className = "", children }) {
   const controlled = open !== undefined;
   const exit = useExit(controlled ? !!open : true);
   const shown = !controlled || (scrim ? exit.shown : !!open);
@@ -76,13 +77,16 @@ export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions 
   const leaving = controlled ? scrim && exit.leaving : selfLeaving;
   const latest = useRef(onClose);
   latest.current = onClose;
+  const away = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
+  useEffect(() => () => clearTimeout(away.current), []);
   const close = () => {
     if (controlled || !scrim) { onClose(); return; }
     if (selfLeaving) return;
     setSelfLeaving(true);
-    setTimeout(() => latest.current(), EXIT_MS);
+    away.current = setTimeout(() => latest.current(), EXIT_MS);
   };
-  useKeys((event, key) => key === "escape" && (close(), true), { typing: "escape", active: shown && escape && !leaving });
+  // Still Escape's while it slides away, so a second press does not fall through to the page.
+  useKeys((event, key) => key === "escape" && (close(), true), { typing: "escape", active: shown && escape });
   // A sheet: a press on its page, outside it, closes it. Its menus and pickers are drawn inside it.
   const aside = useRef(/** @type {HTMLElement | null} */ (null));
   const closer = useRef(close);
@@ -108,7 +112,7 @@ export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions 
       <div class="grow drawer-title"><h2 title=${titleTip}>${title}</h2>${hint && html`<div class="hint">${hint}</div>`}
         ${meta.filter(Boolean).map((line, i) => html`<div class="hint" key=${i}>${line}</div>`)}</div>
       ${actions}
-      <button type="button" class="icon-btn" title=${t("close")} aria-label=${t("close")} onClick=${close}><${IconX} size="md" /></button>
+      <button type="button" class="icon-btn" title=${closeLabel || t("close")} aria-label=${closeLabel || t("close")} onClick=${close}><${IconX} size="md" /></button>
     </div>
     <div class="cat-drawer-body">${children}</div>
     ${foot && html`<div class="cat-drawer-foot">${foot}</div>`}

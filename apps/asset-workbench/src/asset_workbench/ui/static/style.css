@@ -140,7 +140,8 @@ a { color: var(--accent-info); }
 
 /* The shell: a full-height column -- fixed bars on top, one scrolling area
    beneath -- so the app fills the window instead of a centered strip. */
-.shell { position: relative; height: 100vh; display: flex; flex-direction: column; }
+/* Clipped: the log dock slides in from below the window and must not grow a scrollbar meanwhile. */
+.shell { position: relative; height: 100vh; display: flex; flex-direction: column; overflow: clip; }
 /* Below the bars: the scrolling stage, with the activity rail beside it. */
 main { flex: 1; min-height: 0; display: flex; position: relative; }
 .work-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
@@ -1403,6 +1404,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
    drawn that long), on the bottom sheet's timings. */
 .log-dock { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 .log-dock.leaving { animation: sheet-out .18s ease-in forwards; }
+.log-dock.still { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .log-dock { animation-name: rail-fade-in; }
   .log-dock.leaving { animation-name: rail-fade-out; }
