@@ -9,6 +9,7 @@ What the game needs and how far along each part is: characters and their animati
   - **sheets**: each animation type and direction, with the sheet or file it plays.
   - **scenes**: composed scenes with their layers.
   - **reel**: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.
+  - **sides**: one animation from every direction the character faces, each placed where it faces: one floor for a side view, a square from above for top-down, a diamond for isometric (set under game › about). A missing side shows the opposite one mirrored, or offers **assign animation…**; **make the missing sides…** opens the slot that makes them.
 - **Line-up**: every character side by side, to check heights and pace. Show one animation with a height ruler and a table, or every animation in a grid. **set from file** saves the measured height as the character's standing height.
 - **Backgrounds**: areas down the side, layers across the top. Variants (night, rain) get their own rows.
 - **Assets**: everything else, in an editable tree of types (Sprite > Prop > Furniture).

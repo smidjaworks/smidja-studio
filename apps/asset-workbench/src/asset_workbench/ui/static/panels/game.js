@@ -2,7 +2,7 @@
 
 // The game place (canvas 2026-10-24, 2A), at the foot of the rail: the open game's plumbing, a
 // tab each. disk (what it takes, and prune), pipelines (the ComfyUI presets it can use, and
-// whose they are), footage sources (the folders it reads) and about (its name and folder). What
+// whose they are), footage sources (the folders it reads) and about (its name, folder and view). What
 // holds for every game (ComfyUI, the LLM, programs, the look) stays in the title bar's settings.
 // The tab is the address's `?tab=`, so a link can open one (generate's "manage pipelines…").
 
@@ -10,12 +10,12 @@ import { html } from "../lib/html.js";
 import { setHashParams, useHashParam } from "../lib/route.js";
 import { Tabs } from "../ui/tabs.js";
 import { PageHead } from "../ui/page_head.js";
-import { Facts } from "../ui/facts.js";
 import { EmptyState } from "../ui/empty.js";
 import { IconSliders } from "../ui/icons.js";
 import { DiskTab } from "./disk.js";
 import { PipelinesTab } from "../shared/pipelines_table.js";
 import { SourcesPanel } from "../shared/games.js";
+import { AboutTab } from "./game_about.js";
 
 export const GAME_TABS = [
   ["disk", "disk"],
@@ -39,10 +39,7 @@ export function GamePlace({ game, folder, version, onChanged, pipeline, onPipeli
           ${tab === "disk" && html`<${DiskTab} game=${game} version=${version} onChanged=${onChanged} />`}
           ${tab === "pipelines" && html`<${PipelinesTab} current=${pipeline} onCleared=${onPipelineCleared} onChanged=${onChanged} />`}
           ${tab === "sources" && html`<${SourcesPanel} onChanged=${onChanged} />`}
-          ${tab === "about" && html`<${Facts} label="the game" columns=${1} items=${[
-            ["name", game],
-            ["folder", folder, { mono: true }],
-          ]} />`}`}
+          ${tab === "about" && html`<${AboutTab} game=${game} folder=${folder} />`}`}
     </div>
   </div>`;
 }

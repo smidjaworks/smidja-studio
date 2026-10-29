@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
-from e2e.conftest import import_set
+from e2e.conftest import import_set, open_stage
 
 
 def figure(tall, clear_below=0, width=12):
@@ -370,3 +370,77 @@ def test_every_animation_is_a_floor_per_anim_type_with_the_missing_ones_dashed(
 
     page.get_by_role("button", name="Moss Imp idle: open the slot").click()
     expect(page.get_by_role("dialog", name="Moss Imp idle")).to_be_visible()
+
+
+def test_the_sides_lay_a_character_out_as_the_game_is_seen(workbench, page, tmp_path):
+    made, kinds = cast(workbench, tmp_path)
+    _, knight = post_json(
+        workbench.base,
+        "/catalog/characters/save",
+        {"name": "Moss Knight", "role": "enemy", "directions": 8, "template_id": None},
+    )
+    post_json(
+        workbench.base,
+        "/catalog/requirements/set",
+        {"character_id": knight["id"], "anim_type_id": kinds["idle"], "mode": "add"},
+    )
+    animated(
+        workbench,
+        tmp_path,
+        knight["id"],
+        kinds["idle"],
+        ["right", "down"],
+        "knight-idle",
+        figure(16),
+    )
+
+    # Game › about says how the game is seen; nothing is set at first.
+    open_stage(page, workbench, "gallery")
+    page.locator(".place-game").click()
+    page.get_by_role("tab", name="about").click()
+    view = page.get_by_role("group", name="view")
+    expect(view.get_by_role("button", name="not set")).to_have_attribute("aria-pressed", "true")
+    view.get_by_role("button", name="isometric").click()
+    expect(page.locator(".field-saved")).to_be_visible()
+    assert get_json(workbench.base, "/catalog.json")["game"] == {"view": "isometric"}
+
+    # An isometric game's 8-direction character stands round a diamond.
+    open_catalog(workbench, page, "Characters")
+    page.locator(".cat-item").filter(has_text="Moss Knight").click()
+    page.locator(".cat-views").get_by_role("button", name=re.compile("sides")).click()
+    expect(page.locator(".sides-compass.diamond")).to_be_visible()
+    cells = page.locator(".sides-cell")
+    expect(cells).to_have_count(8)
+    expect(page.get_by_role("group", name="right", exact=True).locator("canvas")).to_have_count(1)
+    left = page.get_by_role("group", name="left", exact=True)
+    expect(left).to_have_class(re.compile(r"\bmirrored\b"))
+    expect(left.locator(".sides-read")).to_have_text("right, mirrored")
+    # up, the two up diagonals, and down left (down right has no file to mirror) are missing.
+    expect(page.locator(".sides-missing")).to_have_text("5 sides missing")
+    expect(
+        page.get_by_role("group", name="up", exact=True).get_by_role(
+            "button", name="assign animation…"
+        )
+    ).to_be_visible()
+
+    # Mirroring off, left is missing too.
+    page.get_by_text("mirror a missing side").click()
+    expect(page.locator(".sides-missing")).to_have_text("6 sides missing")
+
+    # A click on a side opens the player on it.
+    page.get_by_role("group", name="down", exact=True).locator(".sides-sprite").click()
+    expect(
+        page.get_by_role("dialog", name=re.compile(r"^Moss Knight · idle · down"))
+    ).to_be_visible()
+    page.keyboard.press("Escape")
+
+    # The details offer only the direction counts an isometric game has (and the knight's own).
+    page.locator(".cat-views").get_by_role("button", name="details").click()
+    counts = page.get_by_role("group", name="directions").get_by_role("button")
+    expect(counts).to_have_text(["1", "4", "8"])
+
+    # A 2-direction character is a side view whatever the game: one floor, left and right.
+    page.locator(".cat-item").filter(has_text="Fox Girl").click()
+    page.locator(".cat-views").get_by_role("button", name=re.compile("sides")).click()
+    expect(page.locator(".sides-floor")).to_be_visible()
+    expect(page.locator(".sides-cell")).to_have_count(2)

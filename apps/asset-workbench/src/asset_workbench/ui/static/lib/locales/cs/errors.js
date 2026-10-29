@@ -121,6 +121,7 @@ export default {
   "catalog.cue_gain_range": "gain_db zvuku je mezi {low} a {high}",
   "catalog.cue_not_number": "at_ms a frame zvuku jsou celá čísla, jeho gain_db číslo",
   "catalog.directions_unknown": "directions musí být jedno z: {allowed}",
+  "catalog.view_unknown": "pohled musí být jeden z: {allowed}",
   "catalog.dump.bad_row": "řádek {table} ve výpisu je chybný: {reason}",
   "catalog.dump.no_tables": "ten výpis nemá žádné tabulky",
   "catalog.dump.not_a_dump": "to není výpis katalogu",

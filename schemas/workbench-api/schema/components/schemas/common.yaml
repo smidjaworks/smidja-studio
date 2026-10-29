@@ -472,6 +472,7 @@ ErrorCode:
     - prompts.nothing_to_save
     - llm.no_model_set
     - catalog.directions_unknown
+    - catalog.view_unknown
     - export.sheet_no_pictures
     - export.images_gone
     - export.engine_unknown

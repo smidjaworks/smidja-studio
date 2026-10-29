@@ -94,4 +94,5 @@ def empty_catalog() -> dict:
         "tag_rules": [],
         "asset_types": asset_types(),
         "assets": [],
+        "game": {"view": None},
     }

@@ -4,6 +4,7 @@ from .anim import AnimType, Template, TemplateAnim  # noqa: F401
 from .asset import Asset, AssetType  # noqa: F401
 from .character import Animation, Character, CharacterBoard, CharacterRef, CharacterReq  # noqa: F401
 from .database import MIGRATIONS, CatalogUnreadable, open_engine, upgrade  # noqa: F401
+from .game import GameInfo  # noqa: F401
 from .level import Level  # noqa: F401
 from .library import LibraryEntry, LibraryTag  # noqa: F401
 from .lineage import LineageItem, LineageLink  # noqa: F401

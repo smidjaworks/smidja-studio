@@ -30,18 +30,29 @@ programs, the look, the log) stays in the title bar's settings.
 - **footage sources**: the folders the game reads (`shared/games.js` `SourcesPanel`; *remove…* on a
   footage folder asks with the `RemoveDialog`, the sets it stops listing as its table; the set bar's
   *+ add footage…* opens the same as a dialog).
-- **about**: the game's name and folder.
+- **about** (`panels/game_about.js`): the game's name and folder, and **view**, how the game is
+  seen: *not set*, *side view* (a platformer's camera: left and right), *top-down* or
+  *isometric*, a `Segmented` in a `SettingRow` that keeps it at once (*saved*). It is the game's
+  own, kept in its catalog (`game_info`, one row; `POST /catalog/game`, and `game` in
+  `GET /catalog.json`): the catalog's [sides](catalog.md) lay a character out by it, and a
+  character is offered the direction counts that fit it.
 
 ## State
-Nothing of its own: the tab is the address's. Pipelines are `GET /generate/workflows`; copying is
+Nothing of its own but the view, which is the catalog's: the tab is the address's. Pipelines are `GET /generate/workflows`; copying is
 `POST /generate/import` with the row's file and the other scope.
 
 ## Code map
-- `static/panels/game.js`, `static/panels/disk.js`, `static/shared/pipelines_table.js`,
+- `static/panels/game.js`, `static/panels/game_about.js`, `static/panels/disk.js`,
+  `static/shared/pipelines_table.js`, `static/shared/game_view.js` (which counts and layout a
+  view means), `catalog/db/game.py`,
   `static/shared/games.js`, `static/stages/pipeline_dialog.js`
-- Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`
+- Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`; the view in
+  `tests/catalog/test_catalog_routes.py` and `tests/e2e/catalog/test_catalog_playing.py`
 
 ## Decisions and open
+- 2026-10-29: how the game is seen is the game's, not each character's (one camera per game;
+  an override can come when a real case asks). Not yet read by the rotate dialog's words or the
+  level grid.
 - Canvas 2026-10-24 (https://claude.ai/artifact/6Vo81qc9LfrKQFgZKnW61G): 2A (a place at the rail's foot) over a dialog off the
   game tab (2B) or a split settings dialog (2C); 4A (one table, scope a column) over two shelves
   (4B) or badges on the chooser (4C).

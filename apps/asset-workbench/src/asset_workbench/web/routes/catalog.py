@@ -34,6 +34,7 @@ from ...catalog.models import (
     CharacterFromImagesBody,
     CharacterReferencesBody,
     DumpBody,
+    GameBody,
     LayerPresetBody,
     PicturesBody,
     RequirementBody,
@@ -311,6 +312,12 @@ def reorder_anim_types(
 ) -> dict:
     service.reorder_anim_types(body.ids)
     return {"ids": body.ids}
+
+
+@router.post("/catalog/game")
+def save_game(body: GameBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """How the game is seen (side, top_down, isometric; null forgets it)."""
+    return service.save_game(_sent(body))
 
 
 @router.post("/catalog/templates/save")
