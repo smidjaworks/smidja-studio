@@ -82,9 +82,10 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   one (of the floor's sprites; of an even count, halfway between the two middle ones). The height
   is held only on a looping type (idle, walk, run), in both views as on the reel: a jump, an
   attack or a death is meant to stand taller or shorter.
-  - *one animation* (the height check): the floor on the left, sprites standing on it by their
-    lowest opaque pixel, sorted by the order, names under them. *True scale* draws every file at one
-    zoom with a ruler in its pixels; *same height* scales each to the tallest. A character with a
+  - *one animation* (the height check): the floor on the left taking the room, the table beside it
+    at a reading width (stacked when narrow), sprites standing on the floor by their lowest opaque
+    pixel, centred, sorted by the order, names under them. *True scale* draws every file at one
+    zoom with a ruler in its pixels, the heights in a gutter left of the sprites; *same height* scales each to the tallest. A character with a
     set standing height has a dashed line at that height across its sprite and a bracket from its
     measured top with the signed difference in px (*−20*), in warn when off. On the right a table
     (`disk-table`): character (with *left, mirrored*, *only left*, *no walk yet* under it), stands
