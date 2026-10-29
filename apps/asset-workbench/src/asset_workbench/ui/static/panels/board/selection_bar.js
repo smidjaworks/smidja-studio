@@ -15,7 +15,8 @@ import { kindFor, nameOf, pictureUrl, reading } from "./kinds.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
 // What can be done to the one thing selected, or to a relation, in a bar over the board.
-export function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAction }) {
+// `boardColours()` the colours a picker offers (a drawing's: the swatches' and those drawn with).
+export function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAction, boardColours }) {
   useKeymapVersion();
   // Naming asked for (a new group, a new relation, a double-click on a name): its field takes the keys.
   const field = useRef(null);
@@ -56,7 +57,8 @@ export function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdg
     <${TextField} bare ariaLabel=${t("name")} value=${it.name || ""} placeholder=${tw(kind.namePlaceholder) || t("name it")}
       maxLength=${120} onInput=${(e) => onItem(it.id, { name: e.currentTarget.value })}
       onEnter=${(e) => e.currentTarget.blur()} /></span>`;
-  const ctx = { nameField, patch: (patch) => onItem(it.id, patch), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
+  const ctx = { nameField, patch: (patch, opts) => onItem(it.id, patch, opts), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
+    draw: () => onAction("draw"), remove: () => onAction("remove"), boardColours: boardColours ? boardColours() : [],
     count: (id) => membersOf(doc.items, id).length, pictures: reading(doc.items, "pictures"), colours: (p) => coloursOf(pictureUrl(p, 200)) };
   return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
     ${kind.bar ? kind.bar(it, ctx) : html`<span class="hint">${tw(kind.label)}</span>`}

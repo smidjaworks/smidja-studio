@@ -45,7 +45,7 @@
 <li><a href="app-log.html">Log</a></li>
 </ul>
 <p class="side-head">Make</p><ul class="side-list">
-<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#start-from-a-sentence">Start from a sentence</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#start-from-a-sentence">Start from a sentence</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
 <li><a href="app-prompts.html">Prompts</a></li>
 <li><a href="app-generate.html">Generate</a></li>
 <li><a href="app-gallery.html">Gallery</a></li>
@@ -89,6 +89,7 @@
 <li><strong>Notes</strong>: short markdown stickies. <code>[[name]]</code> links to another thing on the board.</li>
 <li><strong>Pages</strong>: longer markdown documents, written in a drawer with a preview.</li>
 <li><strong>Swatches</strong>: a row of up to 16 named colours. They can be picked from a picture on the board.</li>
+<li><strong>Drawings</strong>: drawn freehand with the mouse or a touchpad (see <em>Drawing</em>).</li>
 <li><strong>Groups</strong>: named frames that hold other things.</li>
 <li><strong>Relations</strong>: labelled arrows between two things, with an optional note.</li>
 </ul>
@@ -99,6 +100,16 @@
 <li>Paste a file to add a picture, or text to add a note.</li>
 <li>Right-click a thing or a selection to move or copy it to another board.</li>
 </ul>
+<h2 id="drawing">Drawing</h2>
+<p><strong>draw</strong> in the dock at the foot of the board (or <strong>P</strong>) picks up the pen. While you hold it, the dock becomes the pen's bar: pen, marker, highlighter and eraser, a colour (the board's colours are offered beside the picker), and three widths. <strong>done</strong> or <strong>Esc</strong> puts it down.</p>
+<ul>
+<li>Drag to draw; hold <strong>shift</strong> for a straight line. The wheel still zooms and <strong>space</strong> still pans.</li>
+<li>Strokes drawn near each other while you hold the pen become one drawing. A stroke far away starts another.</li>
+<li>The eraser takes off a whole stroke; with <strong>alt</strong> held it cuts only what it touches.</li>
+<li>A drawing is a thing like any other: it moves, resizes (the strokes scale), groups and links. Selected, its bar has <strong>draw into</strong> (or <strong>Enter</strong>, or a double-click), a colour and a width for all its strokes, and remove.</li>
+<li><strong>P</strong>, <strong>M</strong>, <strong>H</strong> and <strong>E</strong> switch tools, <strong>[</strong> and <strong>]</strong> change the width, <strong>Ctrl+Z</strong> takes back a stroke.</li>
+</ul>
+<p>A markdown export writes each drawing as an SVG beside the page.</p>
 <h2 id="start-from-a-sentence">Start from a sentence</h2>
 <p>Write one line about the game and the LLM writes up to six notes and a palette. You tick what to keep before anything lands. On a full board it also reads the things you select.</p>
 <h2 id="make">Make…</h2>
@@ -111,7 +122,7 @@
 </ul>
 <p>What was made shows as a green chip on the board that opens it.</p>
 <h2 id="keys">Keys</h2>
-<p><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong> undo and redo, <strong>Ctrl+G</strong> groups, <strong>F</strong> fits the board, <strong>L</strong> links the two selected things, <strong>N</strong> adds a note, <strong>Delete</strong> removes.</p>
+<p><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong> undo and redo, <strong>Ctrl+G</strong> groups, <strong>F</strong> fits the board, <strong>L</strong> links the two selected things, <strong>N</strong> adds a note, <strong>P</strong> picks up the pen, <strong>Delete</strong> removes.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-board.md"><code>site/docs-src/app-board.md</code></a>.</p>
   </main>
 </div>

@@ -13,6 +13,11 @@
 // What is drawn in a thing's frame, and what a double-click on it does, is its kind's
 // (kinds.js: Body, writes, named, keepsShape); a container (a group) is drawn here, behind.
 //
+// While the pen is held (`pen`, ink.js) a press anywhere draws instead: a stroke goes to
+// `onStroke(points, pressure)` when let go (shift: a straight line), and the eraser calls
+// `onErase(point, reach, cut, first)` as it goes (alt: cut). Space and the middle button still pan,
+// the wheel still zooms; nothing is selected, moved, opened or has a menu.
+//
 // The place (board.js) holds the document and hears every change: `onBegin()` before a drag or a
 // stroke changes anything (for undo), `onItems(map)` with the frames that moved, `onDone()` when
 // let go.
@@ -25,6 +30,7 @@ import { Markdown } from "../../lib/markdown.js";
 import { IconNote } from "../../ui/icons.js";
 import { edgeLine, inside, membersOf, overlaps } from "./model.js";
 import { isContainer, kindFor } from "./kinds.js";
+import { SIZES, Stroke, thin } from "./ink.js";
 import { t, tw, w } from "../../lib/i18n.js";
 
 export const ZOOM_MIN = 0.1;
@@ -36,11 +42,13 @@ const MADE_TITLE = { character: w("open the character in the catalog"), asset: w
 // click ticks or unticks one, a box adds what it touches, and nothing moves, opens or relates.
 export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, editing, onEdit, onNoteText, mdFor,
   onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, onMade, noteEdit, onNoteEdit, onEdgeNote,
-  ticking = false }) {
+  ticking = false, pen = null, onStroke, onErase, onDraw }) {
   const stage = useRef(null);
   const drag = useRef(null);
   const [box, setBox] = useState(null);
   const [ghost, setGhost] = useState(null);
+  // The stroke being drawn, in board units, until it is let go.
+  const [wet, setWet] = useState(null);
   const [space, setSpace] = useState(false);
   const live = useRef({ view, onView });
   live.current = { view, onView };
@@ -92,6 +100,16 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
       return;
     }
     const p = point(e);
+    if (pen?.tool === "eraser") {
+      drag.current = { mode: "erase", last: p };
+      onErase(p, 8 / view.zoom, e.altKey, true);
+      return;
+    }
+    if (pen) {
+      drag.current = { mode: "ink", points: [p.x, p.y], pressure: e.pointerType === "pen" ? [e.pressure] : null };
+      setWet({ pen: pen.tool, colour: pen.colour, size: SIZES[pen.tool][pen.size], points: [p.x, p.y] });
+      return;
+    }
     const adding = e.shiftKey || ticking;
     drag.current = { mode: "box", p, add: adding, before: adding ? selection : new Set() };
     if (!adding) onSelect(new Set(), null);
@@ -101,7 +119,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   const pressItem = (item) => (e) => {
     if (e.button === 2 || editing === item.id) return;
     e.stopPropagation();
-    if (space || e.button === 1) { pressPlane(e); return; }
+    if (space || e.button === 1 || pen) { pressPlane(e); return; }
     capture(e);
     let chosen = selection;
     if (e.shiftKey || ticking) {
@@ -140,6 +158,31 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
       return;
     }
     const p = point(e);
+    if (d.mode === "ink") {
+      const steps = e.getCoalescedEvents?.() || [];
+      for (const c of steps.length ? steps : [e]) {
+        const q = point(c);
+        const n = d.points.length;
+        if (Math.hypot(q.x - d.points[n - 2], q.y - d.points[n - 1]) * view.zoom < 1) continue;
+        d.points.push(q.x, q.y);
+        if (d.pressure) d.pressure.push(c.pressure);
+      }
+      // Shift draws a straight line from where it started.
+      d.straight = e.shiftKey;
+      const shown = d.straight ? [d.points[0], d.points[1], p.x, p.y] : d.points.slice();
+      setWet((w) => w && { ...w, points: shown });
+      return;
+    }
+    if (d.mode === "erase") {
+      // Along the way from the last point, so a quick swipe misses nothing.
+      const r = 8 / view.zoom;
+      const steps = Math.max(1, Math.ceil(Math.hypot(p.x - d.last.x, p.y - d.last.y) / r));
+      for (let i = 1; i <= steps; i++) {
+        onErase({ x: d.last.x + ((p.x - d.last.x) * i) / steps, y: d.last.y + ((p.y - d.last.y) * i) / steps }, r, e.altKey, false);
+      }
+      d.last = p;
+      return;
+    }
     if (d.mode === "box") {
       const b = { x: Math.min(d.p.x, p.x), y: Math.min(d.p.y, p.y), w: Math.abs(p.x - d.p.x), h: Math.abs(p.y - d.p.y) };
       setBox(b);
@@ -168,6 +211,18 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     const d = drag.current;
     drag.current = null;
     if (!d) return;
+    if (d.mode === "ink") {
+      setWet(null);
+      const p = point(e);
+      const raw = d.straight ? [d.points[0], d.points[1], p.x, p.y] : d.points;
+      const pressure = d.straight ? null : d.pressure;
+      // Pressure is kept only when it moved (a pen tablet's); thinned strokes keep none of it.
+      const varies = pressure && pressure.some((v) => Math.abs(v - pressure[0]) > 0.05);
+      onStroke(varies ? raw.map((v) => Math.round(v * 10) / 10) : thin(raw, 0.6 / view.zoom),
+        varies ? pressure.map((v) => Math.round(v * 100) / 100) : null);
+      return;
+    }
+    if (d.mode === "erase") return;
     if (d.mode === "box") setBox(null);
     if (d.mode === "relate") {
       setGhost(null);
@@ -180,7 +235,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   const menu = (kind, id) => (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (ticking) return;
+    if (ticking || pen) return;
     if (kind === "item" && !selection.has(id)) onSelect(new Set([id]), null);
     if (kind === "edge") onSelect(new Set(), id);
     onMenu({ kind, id, point: point(e), at: { x: e.clientX, y: e.clientY } });
@@ -191,12 +246,13 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
   // is written (a page: opened) or named, a group's title or a relation's name chip named, and the
   // plane (or a group's frame) gets a note.
   const dblClick = (e) => {
-    if (ticking) return;
+    if (ticking || pen) return;
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const item = under?.closest(".bd-item");
     if (item) {
       const kind = kindFor(byId.get(item.dataset.id));
-      if (kind.writes || kind.opens) onEdit(item.dataset.id);
+      if (kind.draws) onDraw(item.dataset.id);
+      else if (kind.writes || kind.opens) onEdit(item.dataset.id);
       else if (kind.named) onRename(item.dataset.id);
       return;
     }
@@ -216,7 +272,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     ${it.made.map((m, i) => html`<button type="button" key=${i} class="chip ok" title=${tw(MADE_TITLE[m.kind])}
       onClick=${() => onMade(it, m)}>→ ${m.label}</button>`)}</span>`;
 
-  return html`<div ref=${stage} class=${"bd-stage" + (space ? " panning" : "") + (ticking ? " ticking" : "")} tabindex="-1"
+  return html`<div ref=${stage} class=${"bd-stage" + (space ? " panning" : "") + (ticking ? " ticking" : "") + (pen ? " drawing " + pen.tool : "")} tabindex="-1"
     style=${`background-position:${view.x}px ${view.y}px;background-size:${24 * view.zoom}px ${24 * view.zoom}px`}
     onPointerDown=${pressPlane} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
     onDblClick=${dblClick} onContextMenu=${menu("board", null)}>
@@ -279,7 +335,8 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
           ${chips(it)}
         </div>`;
       })}
-      ${one && editing !== one.id && html`
+      ${wet && html`<svg class="bd-wet" aria-hidden="true"><${Stroke} s=${wet} /></svg>`}
+      ${one && editing !== one.id && !pen && html`
         <span class="bd-resize" style=${`left:${one.x + one.w}px;top:${one.y + one.h}px;--z:${1 / view.zoom}`}
           title=${t("drag to resize (shift: free)")} onPointerDown=${pressResize(one)}></span>
         <span class="bd-relate" style=${`left:${one.x + one.w}px;top:${one.y + one.h / 2}px;--z:${1 / view.zoom}`}

@@ -12,7 +12,8 @@
 // looked at from is remembered per board. The canvas (canvas.js) draws it and takes
 // the pointer; this file holds the document, the menus and the keys; the bar over the selection
 // is selection_bar.js.
-// What can be put on it, and the zoom, are in the dock at its foot (dock.js).
+// What can be put on it, and the zoom, are in the dock at its foot (dock.js); while the pen is
+// held the dock is the pen's bar, and what is drawn becomes drawings (ink.js).
 // "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.
 // A group or a selection is made into things from its right-click menu (make.js, canvas M):
 // a character, prompts in a generate tab, a tab's palette; each is kept on it as a link.
@@ -41,6 +42,7 @@ import { AddButtons, BoardDock } from "./dock.js";
 import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./kinds.js";
 import { PageEditor } from "./page.js";
 import { SwatchSheet, boardColours } from "./swatch.js";
+import { PenBar, SIZES, erase, putStroke } from "./ink.js";
 import { CatalogDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./make.js";
 import { BoardTabs, SendDialog, carried, parcel } from "./boards.js";
 import { BoardPictureDialog } from "./picture_dialog.js";
@@ -81,7 +83,22 @@ defineKeys("board", {
   deselect: { keys: ["escape"], label: w("deselect"), fixed: true, hint: false },
   pan: { keys: ["space"], label: w("pan"), fixed: true },
   fit: { keys: ["f"], label: w("fit") },
+  draw: { keys: ["p"], label: w("draw") },
 });
+
+// The pen's keys while it is held (settings › keys, board pen); Escape puts it down.
+defineKeys("board.pen", {
+  pen: { keys: ["p"], label: w("pen") },
+  marker: { keys: ["m"], label: w("marker") },
+  highlighter: { keys: ["h"], label: w("highlighter") },
+  eraser: { keys: ["e"], label: w("eraser") },
+  thinner: { keys: ["["], label: w("thinner") },
+  thicker: { keys: ["]"], label: w("thicker") },
+});
+// What the pen was last held as: its tool, colour and width (0-2), kept between visits.
+const PEN = { tool: "pen", colour: "#e8e2d6", size: 1 };
+const penPref = () => pref("board.pen", PEN,
+  (v) => v && (v.tool === "eraser" || !!SIZES[v.tool]) && typeof v.colour === "string" && [0, 1, 2].includes(v.size));
 
 // Each item's group, from where it now sits: the smallest group holding its centre.
 function regroup(items) {
@@ -139,6 +156,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const [pageOpen, setPageOpen] = useState(null);
   // The relation whose note is being written, or null.
   const [noteEdit, setNoteEdit] = useState(null);
+  // The pen while it is held: {tool, colour, size, into, forced}; `into` the drawing its strokes
+  // go to (`forced` when chosen with *draw into*, else while they land near it), or null.
+  const [pen, setPen] = useState(null);
+  const erasing = useRef(false);
   const [menu, setMenu] = useState(null);
   const [tabMenu, setTabMenu] = useState(null);
   const [picking, setPicking] = useState(null);
@@ -241,7 +262,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const addNote = (p, page = false) => add(KINDS.note.create(p, { page }), { write: true });
   const addPicture = (answer, p) => add(KINDS.picture.create(p, { ...fitted(answer.w, answer.h), source: answer.source, name: answer.name || "" }));
   // What the dock, the empty board and the board's menu put at a point (kinds.js, `adds`).
-  const putAt = (id, p) => ADDS.find((a) => a.id === id)?.put(p, { add, pick: setPicking });
+  const putAt = (id, p) => ADDS.find((a) => a.id === id)?.put(p, { add, pick: setPicking, draw: () => startPen() });
   const upload = (files, p) => {
     files.filter((f) => f.type.startsWith("image/")).forEach((file, i) => {
       readImageFile(file)
@@ -498,6 +519,47 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     }
     else setEditing(id);
   };
+  // ---- the pen ----
+  const startPen = (into = null) => {
+    setPen({ ...penPref(), into, forced: !!into });
+    setSelection(new Set()); setSelEdge(null); setEditing(null); setPageOpen(null); setNoteEdit(null);
+  };
+  // Put down, the drawing last drawn into is left selected.
+  const stopPen = () => {
+    const last = pen?.into && docRef.current.items.find((it) => it.id === pen.into);
+    setPen(null);
+    if (last) setSelection(new Set([last.id]));
+  };
+  const penWith = (patch) => setPen((p) => {
+    const next = { ...p, ...patch };
+    setPref("board.pen", { tool: next.tool, colour: next.colour, size: next.size });
+    return next;
+  });
+  const widthBy = (d) => penWith({ size: Math.max(0, Math.min(2, pen.size + d)) });
+  const drawn = (points, pressure) => {
+    const tool = pen.tool === "eraser" ? "pen" : pen.tool;
+    const stroke = { pen: tool, colour: pen.colour, size: SIZES[tool][pen.size], points, ...(pressure ? { pressure } : {}) };
+    const put = putStroke(docRef.current.items, stroke, pen.into, pen.forced);
+    if (!put) { showBanner.warn(t("the board holds all the drawing it can; remove a drawing to draw more")); return; }
+    remember();
+    setDoc((d) => ({ ...d, items: regroup(put.items) }));
+    setPen((p) => p && { ...p, into: put.into });
+  };
+  // One sweep of the eraser is one step of undo, taken when it first takes something off.
+  const rubbed = (p, r, cut, first) => {
+    if (first) erasing.current = true;
+    if (erasing.current && erase(docRef.current.items, p, r, cut) !== docRef.current.items) { remember(); erasing.current = false; }
+    setDoc((d) => {
+      const items = erase(d.items, p, r, cut);
+      if (items === d.items) return d;
+      const left = new Set(items.map((it) => it.id));
+      return { ...d, items, edges: d.edges.filter((e) => left.has(e.from) && left.has(e.to)) };
+    });
+  };
+  // The colours the pen is offered: the swatches', then those drawn with already.
+  const penColours = () => [...new Set([...boardColours(docRef.current.items).map((c) => c.hex),
+    ...docRef.current.items.flatMap((it) => (it.kind === "ink" ? it.strokes.map((s) => s.colour) : []))])].slice(0, 16);
+
   const zoomBy = (f) => setView((v) => {
     const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v.zoom * f));
     return { zoom, x: size.w / 2 - ((size.w / 2 - v.x) * zoom) / v.zoom, y: size.h / 2 - ((size.h / 2 - v.y) * zoom) / v.zoom };
@@ -512,6 +574,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     else if (what === "note" && selEdge) startEdgeNote(selEdge);
     else if (what === "colours" && kindFor(one).reads === "pictures") coloursFrom(one);
     else if (what === "edit" && (kindFor(one).writes || kindFor(one).opens)) startEdit(one.id);
+    else if (what === "draw" && kindFor(one).draws) startPen(one.id);
   };
 
   // ---- keys, paste, drop ----
@@ -531,16 +594,34 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     ungroup: act((one) => (isContainer(one) ? ungroup(one.id) : false)),
     selectAll: act(() => setSelection(new Set(docRef.current.items.map((it) => it.id)))),
     remove: act(() => removeSelected()),
-    deselect: act(() => { if (!(selection.size || selEdge)) return false; setSelection(new Set()); setSelEdge(null); return true; }),
-    write: act((one) => (kindFor(one).writes || kindFor(one).opens ? startEdit(one.id) : false)),
+    deselect: act(() => {
+      if (pen) { stopPen(); return true; }
+      if (!(selection.size || selEdge)) return false;
+      setSelection(new Set()); setSelEdge(null); return true;
+    }),
+    write: act((one) => {
+      if (pen) return false;
+      if (kindFor(one).draws) return startPen(one.id);
+      return kindFor(one).writes || kindFor(one).opens ? startEdit(one.id) : false;
+    }),
+    draw: act(() => (pen ? false : startPen())),
     fit: act(() => fit()),
     relate: act(() => (selection.size === 2 ? action("relate") : false)),
     note: act(() => addNote(centreOfView())),
   });
+  useKeymap("board.pen", {
+    pen: act(() => penWith({ tool: "pen" })),
+    marker: act(() => penWith({ tool: "marker" })),
+    highlighter: act(() => penWith({ tool: "highlighter" })),
+    eraser: act(() => penWith({ tool: "eraser" })),
+    thinner: act(() => widthBy(-1)),
+    thicker: act(() => widthBy(1)),
+  }, { active: !!pen });
   // The palette (ctrl+K) offers the board's own doings, with their keys.
   useCommands(t("on the board"), doc ? [
     { id: "note", label: t("a note"), key: "board.note", run: () => addNote(centreOfView()) },
     { id: "page", label: t("a page"), run: () => addNote(centreOfView(), true) },
+    { id: "draw", label: t("draw"), key: "board.draw", run: () => startPen() },
     { id: "sentence", label: t("start from a sentence…"), run: () => startSentence() },
     { id: "fit", label: t("fit the board"), key: "board.fit", disabled: !doc.items.length, run: fit },
   ] : []);
@@ -647,7 +728,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     }
     if (m.kind === "item") {
       const it = doc.items.find((x) => x.id === m.id);
-      if (kindFor(it).act?.(id, it, { patch: (patch) => patchItem(m.id, patch), coloursFrom: () => coloursFrom(it) })) return;
+      if (kindFor(it).act?.(id, it, { patch: (patch) => patchItem(m.id, patch), coloursFrom: () => coloursFrom(it), draw: () => startPen(m.id) })) return;
       if (id === "move" || id === "copy") setAsking({ what: "send", copy: id === "copy", ids: selection.size > 1 ? selection : new Set([m.id]) });
       else if (id === "edit") startEdit(m.id);
       else if (id === "rename") setFocusTick((n) => n + 1);
@@ -722,17 +803,21 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         onEdgeLabel=${(id) => { setSelection(new Set()); setSelEdge(id); setFocusTick((n) => n + 1); }}
         noteEdit=${noteEdit} onNoteEdit=${startEdgeNote}
         onEdgeNote=${(id, note) => patchEdge(id, { note: note.slice(0, 4000) }, { history: false })}
-        onMade=${followMade} />
+        onMade=${followMade}
+        pen=${pen} onStroke=${drawn} onErase=${rubbed} onDraw=${(id) => startPen(id)} />
       ${!doc.items.length && html`<${EmptyState} className="bd-empty" icon=${IconBoard} title=${t("What is the game about?")}
         action=${html`<${AddButtons} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => startSentence()} />
           <span class="hint">${t("start from a sentence: the writer turns one line into a few notes and a palette to begin with")}</span>`}>
         ${t("Drop pictures here, paste one, or double-click anywhere to write a note.")}<br />
         ${t("Nothing here is a prompt yet; any of it can become one later.")}<//>`}
-      ${!ticking && html`<${SelectionBar} doc=${doc} selection=${selection} selEdge=${selEdge} focusTick=${focusTick}
-        onItem=${(id, patch) => patchItem(id, patch)} onEdge=${patchEdge} onAction=${action} />`}
-      ${one && !ticking && html`<${Relations} doc=${doc} item=${one} onPick=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
-      <${BoardDock} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => startSentence()}
-        zoom=${view.zoom} onZoom=${zoomBy} onFit=${fit} canFit=${doc.items.length > 0} />
+      ${!ticking && !pen && html`<${SelectionBar} doc=${doc} selection=${selection} selEdge=${selEdge} focusTick=${focusTick}
+        onItem=${(id, patch, opts) => patchItem(id, patch, opts)} onEdge=${patchEdge} onAction=${action}
+        boardColours=${penColours} />`}
+      ${one && !ticking && !pen && html`<${Relations} doc=${doc} item=${one} onPick=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
+      ${pen
+        ? html`<${PenBar} pen=${pen} colours=${penColours} onPen=${penWith} onDone=${stopPen} />`
+        : html`<${BoardDock} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => startSentence()}
+          zoom=${view.zoom} onZoom=${zoomBy} onFit=${fit} canFit=${doc.items.length > 0} />`}
       <${Minimap} doc=${doc} view=${view} size=${size} onView=${setView} />
       ${openPage && html`<${PageEditor} item=${openPage} mdOpts=${mdFor(openPage)} where=${boardRow(boardId)?.name || ""}
         names=${[...named.values()].filter((it) => it.id !== openPage.id).map((it) => nameOf(it).trim())}
@@ -747,7 +832,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         <span class="bd-handoff-title">${t("on to generate →")}</span><span class="hint">${handoff}</span>
       </button>`}
     </div>
-    <${KeyHints} scope="board" lead=${[["dbl-click", t("note")], ["ctrl V", t("paste")]]} keys=${[["drag ●", t("relate")]]} />
+    ${pen
+      ? html`<${KeyHints} scope="board.pen" lead=${[["drag", t("draw")], ["shift drag", t("a straight line")], ["alt drag", t("the eraser cuts")]]}
+          keys=${[["space", t("pan")], [keyOf("board", "undo"), t("undo")], ["esc", t("done")]]} />`
+      : html`<${KeyHints} scope="board" lead=${[["dbl-click", t("note")], ["ctrl V", t("paste")]]} keys=${[["drag ●", t("relate")]]} />`}
     ${menu && html`<${ContextMenu} at=${menu.at} label=${t("the board")} items=${menuItems()} onPick=${pickMenu} onClose=${() => setMenu(null)} />`}
     ${making?.what === "prompts" && html`<${PromptsDialog} doc=${doc} scope=${making.scope} tabs=${tabs} workflows=${workflows}
       onMade=${made(making.scope)} onClose=${() => setMaking(null)} />`}

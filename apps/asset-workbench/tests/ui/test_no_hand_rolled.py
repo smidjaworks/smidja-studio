@@ -39,6 +39,7 @@ PATTERNS = {
             "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
             "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
             "app:panels/board/canvas.js",  # the relations drawn between the board's things
+            "app:panels/board/ink.js",  # a drawing's strokes
         },
     ),
     # a fold's ▾ ▴ ▸, a menu's ⋯, a drag handle's ⋮, a close's ✕, a mark's ⌖ ◆ outside a comment;

@@ -107,7 +107,7 @@ The prompt formats, `TARGET_MODELS`, are data in `lib/target_models.js`. Icons a
 StepBack, StepForward, Stop, Check, ArrowRight, Trash, Folder, ArrowUp, Refine, Moon, Clock, Pencil,
 Copy, Activity, Alert, Ring, Spinner, Info, Warn, Image, Text, Film, Audio, Search, Comfy, ChevronDown, ChevronUp,
 ChevronLeft, ChevronRight, Minus, Expand, External, Download, More, Grip, Refresh, Dice, Star, Pin, Bookmark, Checklist,
-Disk, Board, Level, Sliders, Sparkles, Layers, Terminal, Library, and for the edit stage Hand, Brush, Eraser,
+Disk, Board, Level, Sliders, Sparkles, Layers, Terminal, Library, and for the edit stage Hand, Brush, Eraser, Highlighter (the board's pen too),
 Palette, Wand, Lasso, Pipette, Undo, Redo, Contrast, Grid, Anchor, and its marks Crosshair, Rect,
 RectDashed, Diamond, and for the players Repeat, Volume, Mute, Fullscreen, First, Last, and for the layers strip Eye, EyeOff, Lock, and for the board's dock Note, Page, ZoomIn, ZoomOut, and for settings › keys Keyboard, and for a board page's marks Bold, Italic, Heading, List, Todo, Quote, Link, Help, Columns, and for add to the catalog User, Box
 (`tests/ui/test_spec_icons.py` keeps this list whole). sprite-workbench's `icons.js` is a copy of

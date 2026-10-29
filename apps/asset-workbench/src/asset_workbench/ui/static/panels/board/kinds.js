@@ -14,6 +14,8 @@
 //               can point at it
 //   opens       is changed in a sheet of its own: a double-click, Enter or "colours…" opens it (a
 //               swatch's colours, swatch.js)
+//   draws       is drawn with the pen: a double-click, Enter or "draw into" picks the pen up to
+//               draw into it (a drawing, ink.js)
 //   keepsShape  a resize keeps its shape unless shift is held
 //   reads       what make… reads of it: "pictures" (its `source`), "notes" (its `text`) or
 //               "colours" (its `colours`)
@@ -26,9 +28,9 @@
 //   adds                its entries in the board's dock, the empty board and the board's menu:
 //                       {id, label, here, icon, key?, desc, put(point, ctx)}
 //
-// `ctx` is the place's: patch(patch), edit(), coloursFrom(), count(id) (what a container holds),
+// `ctx` is the place's: patch(patch, opts), edit(), draw() (the pen, into it), remove(), coloursFrom(), count(id) (what a container holds),
 // nameField (the bar's), add(item, {write?}), pick(point) (the picture dialog, for there),
-// pictures (the board's), colours(picture) (a picture's colours).
+// pictures (the board's), colours(picture) (a picture's colours), boardColours (the swatches').
 
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
@@ -36,8 +38,10 @@ import * as api from "../../lib/api.js";
 import { Markdown, titleOf } from "../../lib/markdown.js";
 import { Segmented } from "../../ui/toggles.js";
 import { MenuButton } from "../../ui/menus.js";
-import { IconImage, IconNote, IconPage, IconPalette, IconPlus } from "../../ui/icons.js";
+import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconPlus } from "../../ui/icons.js";
 import { PageCard } from "./page.js";
+import { Ink, SIZES } from "./ink.js";
+import { ColorBox } from "../../ui/color_box.js";
 import { FIRST_COLOUR, MAX_COLOURS, addItems, addTo, swatchWidth } from "./swatch.js";
 import { keyOf } from "../../lib/keymap.js";
 import { knob } from "../../lib/knobs.js";
@@ -83,6 +87,21 @@ function Picture({ item, zoom }) {
   return html`<img src=${pictureUrl(item, item.w * zoom > 300 ? 0 : 400)} alt=${item.name || "picture"} draggable="false" />
     ${item.name && html`<span class="bd-caption">${item.name}</span>`}`;
 }
+
+// A drawing's colour and width are changed for all its strokes at once; the changes one picker
+// drag makes are one step of undo.
+let recolouring = { id: null, at: 0 };
+const quietly = (id) => {
+  const now = Date.now();
+  const quiet = recolouring.id === id && now - recolouring.at < 1500;
+  recolouring = { id, at: now };
+  return { history: !quiet };
+};
+const widthOf = (it) => {
+  const s = it.strokes[0];
+  const at = SIZES[s.pen].indexOf(s.size);
+  return at >= 0 && it.strokes.every((x) => x.size === SIZES[x.pen][at]) ? at : null;
+};
 
 export const KINDS = {
   note: {
@@ -150,6 +169,34 @@ export const KINDS = {
     adds: [
       { id: "swatch", label: w("colours"), here: w("colours here"), icon: IconPalette, desc: w("a swatch of colours"),
         put: (p, ctx) => ctx.add(KINDS.swatch.create(p, { colours: [FIRST_COLOUR] })) },
+    ],
+  },
+  ink: {
+    label: w("drawing"),
+    draws: true,
+    keepsShape: true,
+    nameOf: () => t("drawing"),
+    Body: Ink,
+    bar: (it, ctx) => html`<span class="hint">${t("drawing")} · ${tn(it.strokes.length, "{n} stroke", "{n} strokes")}</span>
+      <button type="button" class="btn tonal small" onClick=${ctx.draw}>${t("draw into")} <kbd>${keyOf("board", "write")}</kbd></button>
+      <${ColorBox} label=${t("the colour of all its strokes")} value=${it.strokes.find((s) => s.pen !== "highlighter")?.colour || it.strokes[0].colour}
+        palette=${() => ctx.boardColours} paletteLabel=${t("on this board")}
+        onInput=${(e) => { const colour = e.currentTarget.value.toLowerCase();
+          ctx.patch({ strokes: it.strokes.map((s) => ({ ...s, colour })) }, quietly(it.id)); }} />
+      <${Segmented} label=${t("width")} value=${widthOf(it)}
+        options=${[[0, t("thin")], [1, t("medium")], [2, t("thick")]].map(([value, title], i) => ({ value, title,
+          label: html`<span class="bd-pen-dot" style=${`width:${4 + i * 4}px;height:${4 + i * 4}px`}></span>` }))}
+        onChange=${(at) => ctx.patch({ strokes: it.strokes.map((s) => ({ ...s, size: SIZES[s.pen][at] })) })} />
+      <button type="button" class="btn text small danger" onClick=${ctx.remove}>${t("remove")}</button>`,
+    menu: () => [{ id: "draw", label: t("draw into") }],
+    act: (id, it, ctx) => {
+      if (id !== "draw") return false;
+      ctx.draw();
+      return true;
+    },
+    adds: [
+      { id: "draw", label: w("draw"), here: w("draw here"), icon: IconPencil, desc: w("a pen, a marker or a highlighter, with the mouse or a touchpad"),
+        put: (p, ctx) => ctx.draw() },
     ],
   },
   group: {

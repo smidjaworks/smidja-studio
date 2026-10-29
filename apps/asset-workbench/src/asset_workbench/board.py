@@ -2,7 +2,7 @@
 
 A game has one or more boards (multiple boards canvas 2026-10-26, B + D-F), listed in
 ``boards.json`` (:class:`Boards`). A board is the items placed on it (pictures, markdown notes,
-colour swatches, groups) and the relations drawn between them. The page reads and writes one
+colour swatches, drawings, groups) and the relations drawn between them. The page reads and writes one
 whole, as the levels place does a level; nothing queries inside it.
 
 A picture is a library entry, pointed at and never copied, or a file of the board's own under
@@ -47,6 +47,12 @@ MAX_TEXT = 20000
 # A relation's note, in markdown: a few lines about why, not a page.
 MAX_EDGE_NOTE = 4000
 MAX_COLOURS = 16
+# A drawing (ink): its strokes are points inside its own box. The caps keep a board, rewritten
+# whole a moment after each change, at a few MB however much is drawn on it.
+PENS = ("pen", "marker", "highlighter")
+MAX_STROKES = 500
+MAX_STROKE_NUMBERS = 4000
+MAX_INK_NUMBERS = 400_000
 HEX = re.compile(r"^#[0-9a-f]{6}$")
 ITEM_ID = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 MADE_KINDS = ("character", "asset", "background", "prompts", "palette")
@@ -147,6 +153,43 @@ def _swatch(raw: dict, item: dict) -> dict:
     return item
 
 
+def _stroke(raw) -> dict | None:
+    """One stroke as kept: its pen, colour, size and points (x, y pairs, to a tenth)."""
+    if not isinstance(raw, dict) or raw.get("pen") not in PENS:
+        return None
+    colour = str(raw.get("colour", "")).lower()
+    points = raw.get("points")
+    if not HEX.match(colour) or not isinstance(points, list):
+        return None
+    if not 2 <= len(points) <= MAX_STROKE_NUMBERS or len(points) % 2:
+        return None
+    if not all(isinstance(n, int | float) and not isinstance(n, bool) for n in points):
+        return None
+    stroke = {
+        "pen": raw["pen"],
+        "colour": colour,
+        "size": _num(raw.get("size"), 3, 1, 64),
+        "points": [round(_num(n, 0, -1e5, 1e5), 1) for n in points],
+    }
+    # Pressure is kept only when there is one for each point (a pen tablet's; a mouse has none).
+    pressure = raw.get("pressure")
+    if isinstance(pressure, list) and len(pressure) == len(points) // 2:
+        stroke["pressure"] = [round(_num(p, 0.5, 0, 1), 2) for p in pressure]
+    return stroke
+
+
+@kind("ink")
+def _ink(raw: dict, item: dict) -> dict | None:
+    # The box its strokes were drawn in, as an SVG viewBox: a resize scales them, never rewrites them.
+    item["vw"] = _num(raw.get("vw"), item["w"], 1, 20000)
+    item["vh"] = _num(raw.get("vh"), item["h"], 1, 20000)
+    strokes = [s for s in map(_stroke, (raw.get("strokes") or [])[:MAX_STROKES]) if s]
+    if not strokes:
+        return None
+    item["strokes"] = strokes
+    return item
+
+
 @kind("group", container=True)
 def _group(raw: dict, item: dict) -> dict:
     item["name"] = _text(raw.get("name"), 120)
@@ -189,9 +232,14 @@ def _item(raw) -> dict | None:
 def clean(data) -> dict:
     """The board as it may be kept: unknown items, broken relations and stray fields left out."""
     data = data if isinstance(data, dict) else {}
-    items, seen = [], set()
+    items, seen, ink = [], set(), 0
     for raw in data.get("items") or []:
         item = _item(raw)
+        if item is not None and item["kind"] == "ink":
+            # Past the board's ink, a drawing is left out whole.
+            ink += sum(len(s["points"]) for s in item["strokes"])
+            if ink > MAX_INK_NUMBERS:
+                continue
         if item is not None and item["id"] not in seen:
             seen.add(item["id"])
             items.append(item)

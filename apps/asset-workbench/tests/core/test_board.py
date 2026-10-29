@@ -132,6 +132,50 @@ def test_what_cannot_be_kept_is_left_out():
     assert kept["edges"] == [{"id": "e1", "from": "a", "to": "d", "label": "x", "loose": True}]
 
 
+def _ink(**strokes_and_box):
+    return {"id": "k", "kind": "ink", "x": 10, "y": 20, "w": 100, "h": 50, **strokes_and_box}
+
+
+def test_a_drawing_keeps_its_strokes_in_its_own_box():
+    stroke = {"pen": "pen", "colour": "#E8E2D6", "size": 3, "points": [0, 1.234, 40, 20.06]}
+    (kept,) = clean({"items": [_ink(vw=200, vh=100, strokes=[stroke])]})["items"]
+    assert (kept["vw"], kept["vh"]) == (200, 100)
+    assert kept["strokes"] == [
+        {"pen": "pen", "colour": "#e8e2d6", "size": 3, "points": [0, 1.2, 40, 20.1]}
+    ]
+    # No box of its own: the one it is drawn in.
+    (boxless,) = clean({"items": [_ink(strokes=[stroke])]})["items"]
+    assert (boxless["vw"], boxless["vh"]) == (100, 50)
+
+
+def test_a_stroke_that_cannot_be_drawn_is_left_out_and_an_empty_drawing_with_it():
+    good = {"pen": "highlighter", "colour": "#f0c05a", "size": 99, "points": [1, 2]}
+    bad = [
+        {**good, "pen": "spray"},
+        {**good, "colour": "yellow"},
+        {**good, "points": [1, 2, 3]},
+        {**good, "points": []},
+        {**good, "points": [1, "x"]},
+        {**good, "points": [0] * 4002},
+    ]
+    (kept,) = clean({"items": [_ink(strokes=[*bad, good])]})["items"]
+    assert len(kept["strokes"]) == 1 and kept["strokes"][0]["size"] == 64
+    assert clean({"items": [_ink(strokes=bad)]})["items"] == []
+    # Pressure stays only with one value for each point.
+    pressed = {**good, "points": [1, 2, 3, 4], "pressure": [0.2, 1.5]}
+    (kept,) = clean({"items": [_ink(strokes=[pressed, {**pressed, "pressure": [0.2]}])]})["items"]
+    assert kept["strokes"][0]["pressure"] == [0.2, 1] and "pressure" not in kept["strokes"][1]
+
+
+def test_a_board_holds_so_much_ink_and_leaves_the_rest_out(monkeypatch):
+    monkeypatch.setattr("asset_workbench.board.MAX_INK_NUMBERS", 10)
+    stroke = {"pen": "pen", "colour": "#000000", "size": 2, "points": [0, 0, 1, 1]}
+    items = [{**_ink(strokes=[stroke, stroke]), "id": f"k{i}"} for i in range(3)]
+    items.append({"id": "n", "kind": "note", "text": "still here"})
+    kept = clean({"items": items})["items"]
+    assert [i["id"] for i in kept] == ["k0", "n"]
+
+
 def test_every_kind_is_known_to_the_page_and_the_schema():
     # board.py's @kind cleaners, the page's KINDS (board/kinds.js) and the schema's enum name the same kinds.
     page = (STATIC / "panels" / "board" / "kinds.js").read_text(encoding="utf-8")

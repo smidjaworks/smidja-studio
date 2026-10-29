@@ -235,6 +235,37 @@ def test_a_zip_picture_that_climbs_out_or_is_missing_is_left_out():
     assert name == "x" and [it["id"] for it in doc["items"]] == ["c"]
 
 
+def test_a_drawing_goes_into_markdown_as_an_svg_of_its_own():
+    doc = clean(
+        {
+            "items": [
+                {
+                    "id": "k1",
+                    "kind": "ink",
+                    "x": 0,
+                    "y": 0,
+                    "w": 200,
+                    "h": 100,
+                    "vw": 100,
+                    "vh": 50,
+                    "strokes": [
+                        {"pen": "pen", "colour": "#e8e2d6", "size": 3, "points": [0, 0, 10, 5]},
+                        {"pen": "highlighter", "colour": "#f0c05a", "size": 12, "points": [1, 1]},
+                    ],
+                }
+            ],
+            "edges": [],
+        }
+    )
+    files = board_files(doc, "ideas", lambda source: None, "markdown")
+    assert "![drawing](pictures/ink-k1.svg)" in files.files["board.md"].decode()
+    svg = files.files["pictures/ink-k1.svg"].decode()
+    assert 'width="200" height="100" viewBox="0 0 100 50"' in svg
+    # The highlighter is drawn first, under the pen.
+    assert svg.index("#f0c05a") < svg.index('points="0,0 10,5"')
+    assert 'stroke-opacity="0.35"' in svg
+
+
 def test_markdown_says_a_loose_relation_and_an_empty_group():
     doc = {
         "items": [
