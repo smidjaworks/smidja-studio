@@ -160,6 +160,7 @@ export function CellDrawer({ data, drawer, act, reload, onClose, onOpenSet, onUs
       <${NotesField} value=${form.notes} onChange=${(notes) => set({ notes })} />
       ${history.length > 0 && html`<div class="hint">history · ${history.slice(0, 4).map((h) => `${h.at.slice(5, 10)} ${statusMeta(h.from_status).label} to ${statusMeta(h.to_status).label}`).join(" · ")}</div>`}
     ${making && html`<${DirectionsDialog} owner=${owner} type=${type} rows=${rows} directions=${directions}
+      view=${data.game ? data.game.view : null}
       act=${act} reload=${reload} onUseProject=${onUseProject} onClose=${() => setMaking(false)} />`}
     ${resetting && html`<${ConfirmDialog} title=${`reset ${owner.name} · ${type.name} to missing?`}
       body=${`The saved animation for ${plural(picked.filter((d) => rows[d]).length, "direction")} is removed: its status, notes and linked files. It cannot be undone.`}

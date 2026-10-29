@@ -137,3 +137,17 @@ def test_a_library_picture_rotated_from_its_menu_makes_a_set_of_the_picked_views
 
     expect(dialog).to_have_count(0)
     expect(page.get_by_text(re.compile(r"built .*-turnaround: 1 frame$"))).to_be_visible()
+
+
+def test_the_views_are_asked_from_the_games_camera(workbench, page, tmp_path):
+    post_json(workbench.base, "/catalog/game", {"view": "isometric"})
+    _img2img(workbench, tmp_path)
+    _gallery(workbench, page)
+    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
+    page.get_by_role("menuitem", name="rotate…").click()
+
+    dialog = page.get_by_role("dialog", name="rotate")
+    _ask(dialog, ["back"])
+    expect(dialog.get_by_role("textbox", name="back view")).to_have_value(
+        re.compile(r"seen from behind, in an isometric view, the camera above")
+    )

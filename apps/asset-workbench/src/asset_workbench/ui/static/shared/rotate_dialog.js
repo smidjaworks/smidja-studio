@@ -21,6 +21,7 @@ import { useProgress } from "../state/progress.js";
 import { EditTiles, forgetEdit, startEdit, useEditRun } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
 import { SIDES, viewOf, viewText } from "./views.js";
+import { cameraOf, useGameView } from "./game_view.js";
 import { usePref } from "../lib/prefs.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
@@ -46,6 +47,8 @@ const sessions = new Map();
 export function RotateDialog({ source, character = null, onClose, onBuilt = null, onAdded = null }) {
   const track = useProgress();
   const showBanner = useBanner();
+  // How the game is seen goes into every view's words (the camera), unless one was written by hand.
+  const camera = cameraOf(useGameView());
   const { busy, problem, run } = useAction({ inline: true });
   const [session, setSession] = useState(() => sessions.get(source.key) || {
     phase: "ask", faces: "front", chosen: [], focus: null, instructions: {}, other: "",
@@ -92,11 +95,11 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
   <//>`;
 
   if (session.phase === "ask") {
-    const instruction = (id) => session.instructions[id] ?? viewText(viewOf(id));
+    const instruction = (id) => session.instructions[id] ?? viewText(viewOf(id), undefined, camera);
     const other = session.other.trim();
     const asked = [
       ...SIDES.filter((s) => session.chosen.includes(s.id)).map((s) => ({ id: s.id, instruction: instruction(s.id).trim() })),
-      ...(other ? [{ id: OTHER, instruction: viewText(other) }] : []),
+      ...(other ? [{ id: OTHER, instruction: viewText(other, undefined, camera) }] : []),
     ];
     const total = asked.length * seeds;
     const hasSeed = source.seed != null;

@@ -19,6 +19,7 @@ import { useProgress } from "../../state/progress.js";
 import { EditTiles, forgetEdit, startEdit, useEditRun } from "../../shared/edit_render.js";
 import { directionLabel } from "../../shared/catalog_status.js";
 import { viewOf, viewText } from "../../shared/views.js";
+import { cameraOf } from "../../shared/game_view.js";
 import { usePref } from "../../lib/prefs.js";
 import { folderName, plural } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
@@ -33,7 +34,7 @@ const MOVES = {
 };
 const SEEDS = 4;
 const SNAP_COLOURS = 16;
-const viewFor = (d) => viewText(viewOf(d), "colours and pixel size");
+const viewFor = (d, camera) => viewText(viewOf(d), "colours and pixel size", camera);
 const moveNote = (type, d) => `${type.name}, ${MOVES[d]}, in place${type.loops ? ", a steady loop" : ""}; static camera, plain white background`;
 
 // What the dialog had reached, by owner and anim type: it outlives the dialog, not a reload.
@@ -42,8 +43,10 @@ const sessions = new Map();
 const usable = (kind) => (w) => w.type === kind && (w.needs || []).length > 0;
 const pipelineOptions = (list) => list.map((w) => ({ value: w.ref, label: `${w.name.replace(/\.json$/, "")} · ${w.scope}` }));
 
-// `owner` and `type` are the cell's; `rows` its slots by direction, `directions` all it should have.
-export function DirectionsDialog({ owner, type, rows, directions, act, reload, onUseProject, onClose }) {
+// `owner` and `type` are the cell's; `rows` its slots by direction, `directions` all it should have;
+// `view` how the game is seen, whose camera goes into each view's words.
+export function DirectionsDialog({ owner, type, rows, directions, view = null, act, reload, onUseProject, onClose }) {
+  const camera = cameraOf(view);
   const track = useProgress();
   const sessionKey = `${owner.id}:${type.id}`;
   const linked = (d) => rows[d] && rows[d].source && rows[d].source.kind === "frameset" ? rows[d].source : null;
@@ -54,7 +57,7 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
     phase: "ask",
     rows: Object.fromEntries(missing.map((d) => [d, {
       choice: OPPOSITE[d] && linked(OPPOSITE[d]) ? "mirror" : "edit",
-      instruction: viewFor(d), motion: `${owner.description || owner.name}, ${moveNote(type, d)}`, pick: null,
+      instruction: viewFor(d, camera), motion: `${owner.description || owner.name}, ${moveNote(type, d)}`, pick: null,
     }])),
   });
   const update = (change) => setSession((now) => {
@@ -161,7 +164,7 @@ export function DirectionsDialog({ owner, type, rows, directions, act, reload, o
 
   const draft = (d) => {
     setDrafting(d);
-    api.prompts.motion({ still: `${owner.description || owner.name}, ${viewOf(d)}`, note: moveNote(type, d) })
+    api.prompts.motion({ still: `${owner.description || owner.name}, ${viewOf(d)}${camera ? ", " + camera : ""}`, note: moveNote(type, d) })
       .then((made) => setRow(d, { motion: made.prompt }))
       .catch((e) => setProblem(errorText(e)))
       .finally(() => setDrafting(null));

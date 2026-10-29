@@ -95,7 +95,9 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
     eight sides (`shared/views.js`), the one it faces (*this picture faces*, front unless changed)
     greyed. Each side chosen is an `edit` render of the picture (`images: [id]`) through an image
     pipeline that takes one (pref `rotate.workflow`), its instruction ("the same character seen from
-    behind, same pose, same outfit, colours and proportions, plain white background") editable for
+    behind, same pose, same outfit, colours and proportions, plain white background"; with the
+    game's view set, its camera follows the side, "seen from behind, in an isometric view, the
+    camera above at a 30 degree angle", `shared/game_view.js` `cameraOf`) editable for
     the side chosen last; *other direction* adds one written by hand. Seeds each 1 / 2 / 4 / 8
     (`rotate.seeds`); *start from this picture's seed* (`rotate.same_seed`, on; shown when the
     picture has a seed, the others following it, off when seed + seeds would pass 2³¹), since the
