@@ -1,7 +1,7 @@
 "use strict";
 
 // What each kind of thing on a board is: one entry per kind, holding all that the place (board.js),
-// the canvas (board_canvas.js) and make… (board_make.js) need to know of it, so that nothing else
+// the canvas (canvas.js) and make… (make.js) need to know of it, so that nothing else
 // asks what kind a thing is. A new kind is an entry here and a `@kind` cleaner in board.py.
 //
 // An entry has:
@@ -13,7 +13,7 @@
 //   writes      has markdown text: a double-click or Enter writes it (a page: opens it); [[name]]
 //               can point at it
 //   opens       is changed in a sheet of its own: a double-click, Enter or "colours…" opens it (a
-//               swatch's colours, board_swatch.js)
+//               swatch's colours, swatch.js)
 //   keepsShape  a resize keeps its shape unless shift is held
 //   reads       what make… reads of it: "pictures" (its `source`), "notes" (its `text`) or
 //               "colours" (its `colours`)
@@ -30,18 +30,18 @@
 // nameField (the bar's), add(item, {write?}), pick(point) (the picture dialog, for there),
 // pictures (the board's), colours(picture) (a picture's colours).
 
-import { useEffect, useRef } from "../vendor/hooks.module.js";
-import { html } from "../lib/html.js";
-import * as api from "../lib/api.js";
-import { Markdown, titleOf } from "../lib/markdown.js";
-import { Segmented } from "../ui/toggles.js";
-import { MenuButton } from "../ui/menus.js";
-import { IconImage, IconNote, IconPage, IconPalette, IconPlus } from "../ui/icons.js";
-import { PageCard } from "./board_page.js";
-import { FIRST_COLOUR, MAX_COLOURS, addItems, addTo, swatchWidth } from "./board_swatch.js";
-import { keyOf } from "../lib/keymap.js";
-import { knob } from "../lib/knobs.js";
-import { t, tn, w } from "../lib/i18n.js";
+import { useEffect, useRef } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import * as api from "../../lib/api.js";
+import { Markdown, titleOf } from "../../lib/markdown.js";
+import { Segmented } from "../../ui/toggles.js";
+import { MenuButton } from "../../ui/menus.js";
+import { IconImage, IconNote, IconPage, IconPalette, IconPlus } from "../../ui/icons.js";
+import { PageCard } from "./page.js";
+import { FIRST_COLOUR, MAX_COLOURS, addItems, addTo, swatchWidth } from "./swatch.js";
+import { keyOf } from "../../lib/keymap.js";
+import { knob } from "../../lib/knobs.js";
+import { t, tn, w } from "../../lib/i18n.js";
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -59,7 +59,7 @@ const asPage = (item, on) => {
   return { page: on || undefined, ...(on && item.w < w * 0.8 ? { w, h } : {}) };
 };
 
-// A sticky is written in place; a page is a card here and is written in its drawer (board_page.js).
+// A sticky is written in place; a page is a card here and is written in its drawer (page.js).
 function Note({ item, editing, zoom, onText, onDone, mdOpts }) {
   const ref = useRef(null);
   useEffect(() => { if (editing && ref.current) ref.current.focus(); }, [editing]);

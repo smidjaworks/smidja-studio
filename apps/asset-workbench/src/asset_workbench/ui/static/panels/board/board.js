@@ -6,50 +6,47 @@
 // named relations drawn between them (Fox Girl → favourite weapon → the sword).
 //
 // A game has one or more boards (multiple boards canvas 2026-10-26, A + D-F), a tab each on a
-// strip like generate's (board_boards.js); things are moved or copied between them. A board is
+// strip like generate's (boards.js); things are moved or copied between them. A board is
 // read once and kept whole as it changes (`PUT /board/boards/{id}.json`, a moment after the last
 // change); undo and redo go back through the changes made since it was opened. Where a board is
-// looked at from is remembered per board. The canvas (board_canvas.js) draws it and takes
-// the pointer; this file holds the document, the menus, the keys and the bar over the selection.
-// What can be put on it, and the zoom, are in the dock at its foot (board_dock.js).
+// looked at from is remembered per board. The canvas (canvas.js) draws it and takes
+// the pointer; this file holds the document, the menus and the keys; the bar over the selection
+// is selection_bar.js.
+// What can be put on it, and the zoom, are in the dock at its foot (dock.js).
 // "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.
-// A group or a selection is made into things from its right-click menu (board_make.js, canvas M):
+// A group or a selection is made into things from its right-click menu (make.js, canvas M):
 // a character, prompts in a generate tab, a tab's palette; each is kept on it as a link.
 
-import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
-import { html } from "../lib/html.js";
-import * as api from "../lib/api.js";
-import { defineKeys, keyOf, useKeymap, useKeymapVersion } from "../lib/keymap.js";
-import { useCommands } from "../lib/commands.js";
-import { defineKnobs, knob } from "../lib/knobs.js";
-import { pref, setPref } from "../lib/prefs.js";
-import { toggleTodo } from "../lib/markdown.js";
-import { useBanner } from "../ui/banner.js";
-import { useProgress } from "../state/progress.js";
-import { Switch } from "../ui/toggles.js";
-import { KeyHints } from "../ui/key_hints.js";
-import { ComboBox } from "../ui/select.js";
-import { ContextMenu } from "../ui/menus.js";
-import { TextField } from "../ui/fields.js";
-import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { EmptyState, Loading } from "../ui/empty.js";
-import { PageHead } from "../ui/page_head.js";
-import { IconBoard } from "../ui/icons.js";
-import { readImageFile } from "../shared/picker.js";
-import { saveBlob } from "../lib/download.js";
-import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
-import { RemoveDialog } from "../shared/remove_dialog.js";
-import { isSendable, sourceOf } from "../shared/sources.js";
-import { BoardCanvas, Minimap, ZOOM_MAX, ZOOM_MIN } from "./board_canvas.js";
-import { RELATIONS, bounds, coloursOf, fitted, groupAt, membersOf } from "./board_model.js";
-import { AddButtons, BoardDock } from "./board_dock.js";
-import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./board_kinds.js";
-import { PageEditor } from "./board_page.js";
-import { SwatchSheet, boardColours } from "./board_swatch.js";
-import { CatalogDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./board_make.js";
-import { BoardTabs, SendDialog, carried, parcel } from "./board_boards.js";
-import { NameDialog } from "../shared/name_dialog.js";
-import { errorText, t, tn, tw, w } from "../lib/i18n.js";
+import { useEffect, useMemo, useRef, useState } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import * as api from "../../lib/api.js";
+import { defineKeys, keyOf, useKeymap } from "../../lib/keymap.js";
+import { useCommands } from "../../lib/commands.js";
+import { defineKnobs, knob } from "../../lib/knobs.js";
+import { pref, setPref } from "../../lib/prefs.js";
+import { toggleTodo } from "../../lib/markdown.js";
+import { useBanner } from "../../ui/banner.js";
+import { useProgress } from "../../state/progress.js";
+import { KeyHints } from "../../ui/key_hints.js";
+import { ContextMenu } from "../../ui/menus.js";
+import { EmptyState, Loading } from "../../ui/empty.js";
+import { PageHead } from "../../ui/page_head.js";
+import { IconBoard } from "../../ui/icons.js";
+import { readImageFile } from "../../shared/picker.js";
+import { saveBlob } from "../../lib/download.js";
+import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { BoardCanvas, Minimap, ZOOM_MAX, ZOOM_MIN } from "./canvas.js";
+import { bounds, coloursOf, fitted, groupAt } from "./model.js";
+import { AddButtons, BoardDock } from "./dock.js";
+import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./kinds.js";
+import { PageEditor } from "./page.js";
+import { SwatchSheet, boardColours } from "./swatch.js";
+import { CatalogDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./make.js";
+import { BoardTabs, SendDialog, carried, parcel } from "./boards.js";
+import { BoardPictureDialog } from "./picture_dialog.js";
+import { Relations, SelectionBar } from "./selection_bar.js";
+import { NameDialog } from "../../shared/name_dialog.js";
+import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
 
 // The first board's view is `board.view`, as it was before there were several; another's `board.view.<id>`.
 const viewPref = (id) => (id === "1" ? "board.view" : `board.view.${id}`);
@@ -97,97 +94,6 @@ function regroup(items) {
   });
 }
 
-// The picture dialog: the shared picker; `onPicked(answer)` once the board has the picture.
-function BoardPictureDialog({ onPicked, onClose }) {
-  const showBanner = useBanner();
-  const [picked, setPicked] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const put = (choice) => {
-    if (!choice || busy) return;
-    setBusy(true);
-    const body = isSendable(choice.kind) ? { [sourceOf(choice).field]: choice.id } : { upload: { name: choice.name, data: choice.data } };
-    api.board.picture(body)
-      .then((answer) => { rememberPicture(choice); onPicked(answer); })
-      .catch((e) => { showBanner.error(e); setBusy(false); });
-  };
-  return html`<${Dialog} size="large" className="bd-picture" label=${t("a picture for the board")} locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title=${t("a picture for the board")} disabled=${busy} onClose=${onClose} />
-    <div class="dialog-body">
-      <${PicturePicker} picked=${picked} onPick=${setPicked} onUse=${(p) => { setPicked(p); put(p); }} />
-    </div>
-    <div class="dialog-footer">
-      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
-      <button type="button" class="btn filled" disabled=${!picked || busy} onClick=${() => put(picked)}>
-        ${busy ? t("putting it on…") : t("put it on the board")}</button>
-    </div>
-  <//>`;
-}
-
-// What can be done to the one thing selected, or to a relation, in a bar over the board.
-function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdge, onAction }) {
-  useKeymapVersion();
-  // Naming asked for (a new group, a new relation, a double-click on a name): its field takes the keys.
-  const field = useRef(null);
-  useEffect(() => { if (focusTick > 0) field.current?.querySelector("input")?.focus(); }, [focusTick]);
-  const byId = new Map(doc.items.map((it) => [it.id, it]));
-  const edge = selEdge ? doc.edges.find((e) => e.id === selEdge) : null;
-  if (edge) {
-    const from = byId.get(edge.from);
-    const to = byId.get(edge.to);
-    return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
-      <span class="hint">${nameOf(from)} →</span>
-      <span class="bd-bar-field" ref=${field}>
-        <${ComboBox} label=${t("what it is to it")} value=${edge.label} placeholder=${t("name it: favourite weapon, lives in…")}
-          options=${RELATIONS} onInput=${(e) => onEdge(edge.id, { label: e.currentTarget.value.slice(0, 80) })} />
-      </span>
-      <span class="hint">→ ${nameOf(to)}</span>
-      <${Switch} label=${t("loose")} title=${t("dashed: reminds me of, left out when making")} checked=${!!edge.loose}
-        onChange=${() => onEdge(edge.id, { loose: !edge.loose })} />
-      <button type="button" class="btn tonal small" title=${edge.note ? t("edit its note") : t("write why the two are related, in markdown")}
-        onClick=${() => onAction("note")}>${t("note")}</button>
-      <button type="button" class="btn text small" onClick=${() => onAction("reverse")}>${t("reverse")}</button>
-      <button type="button" class="btn text small danger" onClick=${() => onAction("remove")}>${t("remove")}</button>
-    </div>`;
-  }
-  if (selection.size > 1) {
-    const two = selection.size === 2;
-    return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
-      <span class="hint">${t("{n} selected", { n: selection.size })}</span>
-      <button type="button" class="btn tonal small" onClick=${() => onAction("group")}>${t("group them")} <kbd>${keyOf("board", "group")}</kbd></button>
-      ${two && html`<button type="button" class="btn tonal small" onClick=${() => onAction("relate")}>${t("relate them")} <kbd>${keyOf("board", "relate")}</kbd></button>`}
-      <button type="button" class="btn text small danger" onClick=${() => onAction("remove")}>${t("remove")}</button>
-    </div>`;
-  }
-  const it = selection.size === 1 ? byId.get([...selection][0]) : null;
-  if (!it) return null;
-  const kind = kindFor(it);
-  const nameField = html`<span class="bd-bar-field" ref=${field}>
-    <${TextField} bare ariaLabel=${t("name")} value=${it.name || ""} placeholder=${tw(kind.namePlaceholder) || t("name it")}
-      maxLength=${120} onInput=${(e) => onItem(it.id, { name: e.currentTarget.value })}
-      onEnter=${(e) => e.currentTarget.blur()} /></span>`;
-  const ctx = { nameField, patch: (patch) => onItem(it.id, patch), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
-    count: (id) => membersOf(doc.items, id).length, pictures: reading(doc.items, "pictures"), colours: (p) => coloursOf(pictureUrl(p, 200)) };
-  return html`<div class="bd-bar" onPointerDown=${(e) => e.stopPropagation()}>
-    ${kind.bar ? kind.bar(it, ctx) : html`<span class="hint">${tw(kind.label)}</span>`}
-  </div>`;
-}
-
-// The relations of the one thing selected, both ways, in the board's corner.
-function Relations({ doc, item, onPick }) {
-  const byId = new Map(doc.items.map((it) => [it.id, it]));
-  const mine = doc.edges.filter((e) => e.from === item.id || e.to === item.id);
-  if (!mine.length) return null;
-  return html`<div class="bd-relations" onPointerDown=${(e) => e.stopPropagation()}>
-    <div class="bd-relations-head"><b>${nameOf(item)}</b> <span class="hint">${tn(mine.length, "{n} relation", "{n} relations")}</span></div>
-    ${mine.map((e) => {
-      const out = e.from === item.id;
-      const other = byId.get(out ? e.to : e.from);
-      return html`<button type="button" key=${e.id} class=${"bd-relation" + (e.loose ? " loose" : "")} onClick=${() => onPick(e.id)}>
-        <span class="hint">${out ? "" : "← "}${e.label || t("related")}${out ? " →" : ""}</span><span>${nameOf(other)}</span>
-      </button>`;
-    })}
-  </div>`;
-}
 
 // Set where the catalog opens a character's board, so the place opens on it with its things selected.
 let wanted = null;
@@ -228,7 +134,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const [selection, setSelection] = useState(new Set());
   const [selEdge, setSelEdge] = useState(null);
   const [editing, setEditing] = useState(null);
-  // The page or swatch open in its sheet (board_page.js, board_swatch.js), or null; a sticky is
+  // The page or swatch open in its sheet (page.js, swatch.js), or null; a sticky is
   // `editing` in place instead.
   const [pageOpen, setPageOpen] = useState(null);
   // The relation whose note is being written, or null.
@@ -334,7 +240,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   };
   const addNote = (p, page = false) => add(KINDS.note.create(p, { page }), { write: true });
   const addPicture = (answer, p) => add(KINDS.picture.create(p, { ...fitted(answer.w, answer.h), source: answer.source, name: answer.name || "" }));
-  // What the dock, the empty board and the board's menu put at a point (board_kinds.js, `adds`).
+  // What the dock, the empty board and the board's menu put at a point (kinds.js, `adds`).
   const putAt = (id, p) => ADDS.find((a) => a.id === id)?.put(p, { add, pick: setPicking });
   const upload = (files, p) => {
     files.filter((f) => f.type.startsWith("image/")).forEach((file, i) => {

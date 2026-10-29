@@ -210,7 +210,7 @@ def test_the_dock_adds_and_zooms_and_the_empty_board_offers_the_same(workbench, 
 
 
 def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, page):
-    # What board_kinds.js gives each kind: its dock and board-menu entries, its bar, its own menu entries.
+    # What board/kinds.js gives each kind: its dock and board-menu entries, its bar, its own menu entries.
     page.goto(workbench.base + "/#/board")
     expect(page.get_by_text("What is the game about?")).to_be_visible()
     page.get_by_role("toolbar", name="add to the board").get_by_role(

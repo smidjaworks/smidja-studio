@@ -21,7 +21,7 @@ import { ServerHealthProvider } from "./state/server.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
 import { MenuButton } from "./ui/menus.js";
-import { IconCheck, IconChevronDown, IconClock, IconGear, IconLayers, IconMoon, IconPause, IconPlay, IconPlus, IconTerminal, IconX } from "./ui/icons.js";
+import { IconChevronDown, IconClock, IconGear, IconMoon, IconPause, IconPlay, IconPlus, IconTerminal, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { LogDock, useLogErrors } from "./panels/log.js";
@@ -38,10 +38,11 @@ import { GalleryStage } from "./stages/gallery.js";
 import { LibraryView } from "./panels/library.js";
 import { OPEN_ITEM_EVENT } from "./shared/history.js";
 import { PLACES, PlacesRail } from "./panels/places.js";
+import { Stepper } from "./panels/stepper.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { GamePlace } from "./panels/game.js";
 import { LevelsPlace } from "./panels/levels.js";
-import { BoardPlace, showOnBoard } from "./panels/board.js";
+import { BoardPlace, showOnBoard } from "./panels/board/board.js";
 import { FrameSetsPlace } from "./panels/frame_sets.js";
 import { BuildStage } from "./stages/build/build.js";
 import { CatalogView, showItem } from "./stages/catalog/catalog.js";
@@ -167,42 +168,6 @@ export function resumeStage({ studio, pipeline, buildOnly }) {
   if ((stages.generate?.count || 0) > 0) return "gallery";
   if (pipeline && (stages.prompts?.count || 0) > 0) return "generate";
   return pipeline ? "prompts" : "pipeline";
-}
-
-// One half of the chain, the steps of the place shown, as numbered steps joined by hairlines:
-// the current one filled, a step that has left evidence ticked, the rest numbers. `disabled`
-// names steps that cannot be visited yet. Generate ends on a hand-off to compose (`handoff`:
-// what waits there), so the two places still read as one chain.
-function Stepper({ half, active, done, disabled, onStep, why, notes = {}, attention = new Set(), handoff = null }) {
-  const steps = half === "make" ? MAKE_STEPS : BUILD_STEPS;
-  return html`<nav class="stepper" aria-label=${t("stages")}>
-    <span class=${"step-group " + half}><i></i>${tw(PLACE_OF[half])}</span>
-    ${steps.map(
-      (s, i) => html`<div class="step-slot" key=${s.id}>
-        <button class=${"step" + (s.id === active ? " on" : "") + (done.has(s.id) ? " done" : "") + (attention.has(s.id) ? " attention" : "")}
-          aria-current=${s.id === active ? "step" : undefined}
-          title=${disabled.has(s.id) ? (why && why[s.id]) || "" : ""}
-          disabled=${disabled.has(s.id)} onClick=${() => onStep(s.id)}>
-          <span class="step-dot">
-            ${attention.has(s.id) ? "!" : done.has(s.id) && s.id !== active ? html`<${IconCheck} size="sm" />` : i + 1}
-          </span>
-          <span class="step-text">
-            <span class="step-name">${tw(s.name)}</span>
-            ${notes[s.id] && html`<span class="step-note">${notes[s.id]}</span>`}
-          </span>
-        </button>
-        ${i < steps.length - 1 && html`<span class="step-link"></span>`}
-      </div>`
-    )}
-    ${handoff && html`<span class="step-link handoff-link"></span>
-      <button class="step-handoff" title=${t("go on to compose")} onClick=${handoff.onClick}>
-        <${IconLayers} size="md" />
-        <span class="step-text">
-          <span class="step-name">${t("on to compose")}</span>
-          <span class="step-note">${handoff.note}</span>
-        </span>
-      </button>`}
-  </nav>`;
 }
 
 function App() {
@@ -1016,7 +981,8 @@ function App() {
         onManage=${() => { setEveryAsk(false); visitGame("pipelines"); }}
         onUse=${(ref) => { setEveryAsk(false); newGenTab("blank", { pipeline: ref }); }} />`}
       ${inProjects && showProject &&
-      html`<${Stepper} half=${half || "make"} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
+      html`<${Stepper} half=${half || "make"} place=${PLACE_OF[half || "make"]} steps=${half === "build" ? BUILD_STEPS : MAKE_STEPS}
+        active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
         handoff=${half === "build" ? null : handoff} onStep=${(name) => setStage(activeId, name)} />`}
       ${catalogOpen && showProject && html`<nav class="cat-nav" aria-label=${t("catalog")}><${CatalogTabs} catalog=${catalog} /></nav>`}
 

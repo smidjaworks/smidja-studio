@@ -1,14 +1,14 @@
 "use strict";
 
 // The board's dock (board add canvas 2026-10-26, D): one bar floating at the canvas' foot with what
-// can be put on the board (each kind's adds, board_kinds.js), "from a sentence…", then the zoom.
+// can be put on the board (each kind's adds, kinds.js), "from a sentence…", then the zoom.
 // The empty board's buttons are the same adds (AddButtons).
 
-import { html } from "../lib/html.js";
-import { IconSparkles, IconZoomIn, IconZoomOut } from "../ui/icons.js";
-import { knob } from "../lib/knobs.js";
-import { ADDS } from "./board_kinds.js";
-import { t, tw } from "../lib/i18n.js";
+import { html } from "../../lib/html.js";
+import { IconSparkles, IconZoomIn, IconZoomOut } from "../../ui/icons.js";
+import { knob } from "../../lib/knobs.js";
+import { ADDS } from "./kinds.js";
+import { t, tw } from "../../lib/i18n.js";
 
 const tip = (a) => tw(a.desc) + (a.key ? ` · ${a.key}` : "");
 

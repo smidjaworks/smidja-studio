@@ -255,7 +255,7 @@ export default {
   "a new page is": "nová stránka má",
   "save after": "uložit po",
   "the pause after a change before the board is written": "prodleva po změně, než se nástěnka zapíše",
-  // ---- a page: the card and its drawer (board_page.js) ----
+  // ---- a page: the card and its drawer (board/page.js) ----
   "untitled page": "stránka bez názvu",
   "{n} words": { one: "{n} slovo", few: "{n} slova", other: "{n} slov" },
   "nothing written yet": "zatím nic napsáno",

@@ -11,7 +11,7 @@ A board file no item names any more is left on disk until the disk place prunes 
 the page can bring the item back.
 
 What an item of each kind keeps of its own is its ``@kind`` cleaner below; the page knows the
-same kinds in ui/static/panels/board_kinds.js.
+same kinds in ui/static/panels/board/kinds.js.
 
 An item belongs to a group by its ``group`` field; the page sets it when the item is dropped inside
 the group's frame and moves a group's items with it.
@@ -94,7 +94,7 @@ def _made(value) -> list[dict]:
 
 
 # What each kind of item keeps of its own, beside the fields every item has. Adding a kind is one
-# ``@kind`` function here and its entry in the page's ui/static/panels/board_kinds.js.
+# ``@kind`` function here and its entry in the page's ui/static/panels/board/kinds.js.
 Cleaner = Callable[[dict, dict], dict | None]
 _KINDS: dict[str, Cleaner] = {}
 # Kinds that hold others (a group): an item's ``group`` names one, and one is never in another.

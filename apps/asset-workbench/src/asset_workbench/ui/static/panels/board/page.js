@@ -14,20 +14,20 @@
 // [[link]] in the preview shows the thing it names. Escape closes it; the text is written into the
 // board as typed.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { html } from "../lib/html.js";
-import { defineKeys, handle, keyOf, useKeymapVersion } from "../lib/keymap.js";
-import { HEX, Markdown, countsOf, titleOf, withTitle } from "../lib/markdown.js";
-import { Segmented } from "../ui/toggles.js";
-import { MenuButton } from "../ui/menus.js";
-import { TextField } from "../ui/fields.js";
-import { ColorBox } from "../ui/color_box.js";
-import { Drawer } from "../ui/drawer.js";
-import { EmptySlot } from "../ui/empty.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import { defineKeys, handle, keyOf, useKeymapVersion } from "../../lib/keymap.js";
+import { HEX, Markdown, countsOf, titleOf, withTitle } from "../../lib/markdown.js";
+import { Segmented } from "../../ui/toggles.js";
+import { MenuButton } from "../../ui/menus.js";
+import { TextField } from "../../ui/fields.js";
+import { ColorBox } from "../../ui/color_box.js";
+import { Drawer } from "../../ui/drawer.js";
+import { EmptySlot } from "../../ui/empty.js";
 import {
   IconBold, IconColumns, IconEye, IconHeading, IconHelp, IconItalic, IconLink, IconList, IconPage, IconPencil, IconQuote, IconTodo,
-} from "../ui/icons.js";
-import { t, tn, w } from "../lib/i18n.js";
+} from "../../ui/icons.js";
+import { t, tn, w } from "../../lib/i18n.js";
 
 // The page's keys while its text is written (settings › keys, board page).
 defineKeys("board.page", {

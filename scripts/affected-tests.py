@@ -89,7 +89,7 @@ SOURCE_AREAS = [
         r"|services/(registry|settings_service|progress|fsbrowse|editors)\.py"
         r"|web/routes/(projects|board|state|events|progress|settings|preferences|editors|browse|quit|static)\.py"
         r"|ui/static/(app\.js|index\.html|style\.css|lib/|state/|vendor/|ui/)"
-        r"|ui/static/panels/(activity|settings|editors|places|board\w*)\.js",
+        r"|ui/static/panels/(activity|settings|editors|places|stepper)\.js|ui/static/panels/board/",
         {"core"},
     ),
 ]
