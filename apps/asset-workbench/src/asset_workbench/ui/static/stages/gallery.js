@@ -10,12 +10,10 @@ import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconChevronDown, IconChevronRight, IconImage } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
-import { ImageTile } from "../shared/imagetile.js";
+import { AssetTile } from "../shared/asset_tile.js";
 import { toggleTrack } from "../shared/track_player.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { offerPrompt } from "../state/prompt_offer.js";
-import { OpenIn } from "../shared/open_in.js";
-import { ItemMenu } from "../shared/item_menu.js";
 import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
@@ -398,7 +396,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
   };
 
   // One render, with its place in what is on screen so the keyboard cursor and the viewer agree.
-  const tile = (img, at) => html`<${ImageTile} key=${img.id} item=${img} src=${api.generate.thumbUrl(img.id, 320)} at=${at}
+  const tile = (img, at) => html`<${AssetTile} key=${img.id} item=${img} src=${api.generate.thumbUrl(img.id, 320)} at=${at}
     playSrc=${api.generate.imageUrl(img.id)}
     kept=${kept.has(img.id)} selected=${renders.selected.has(img.id)} cursor=${at === cursor}
     onClick=${(e) => clickTile(e, img, at)}
@@ -407,8 +405,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
       title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}`}
     onStar=${() => renders.apply([img.id], { starred: !img.starred })}
     onOpen=${() => setOpen(ordered.indexOf(img))}
-    tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} />
-      <${ItemMenu} label=${`more for seed ${img.seed ?? ""}`.trim()} items=${alsoFor([img])} onRemove=${() => setDeleting([img])} />`}
+    target=${{ kind: "render", id: img.id }} menu=${alsoFor([img])} onRemove=${() => setDeleting([img])}
     onKeep=${() => toggle(img.id)} />`;
 
   // The selection bar floats over the grid, docked above the key hints, so selecting never moves a tile.

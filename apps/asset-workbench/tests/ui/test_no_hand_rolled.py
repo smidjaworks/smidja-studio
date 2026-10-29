@@ -106,6 +106,15 @@ PATTERNS = {
         r'class=\$?\{?"(ptile-pick|ptile-mini|copy-tile|mc-thumb|char-ref)',
         {"app:shared/imagetile.js"},
     ),
+    # the gallery's and the library's tiles are one (shared/asset_tile.js), seed shown or not
+    "a render or library card of its own (AssetTile)": (
+        r"<\$\{ImageTile\}(?![^>]*\b(pick|compact)\b)[^>]*api\.(generate|library)\.thumbUrl"
+        r'|class=\$?\{?"(kind-badge kind-|missing-tag|(mono )?tile-date)',
+        {
+            "app:shared/asset_tile.js",
+            "app:panels/batchview.js",  # a run's renders to look through: no marks, menu or keep
+        },
+    ),
     "a thumbnail drawn as a bare <img> (Thumb)": (
         r"<img\b[^>]*src=\$\{api\.(generate|library|games|projects)\.(thumbUrl|libraryThumb|previewUrl)\(",
         set(),

@@ -13,10 +13,8 @@ import { dropHashParam, hashParams, setHashParams, useHashParam } from "../lib/r
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconLibrary } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
-import { OpenIn } from "../shared/open_in.js";
-import { ItemMenu } from "../shared/item_menu.js";
 import { History } from "../shared/history.js";
-import { ImageTile } from "../shared/imagetile.js";
+import { AssetTile, assetWhat } from "../shared/asset_tile.js";
 import { KeyHints, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
 import { gridActions, useGridCursor } from "../lib/gridcursor.js";
 import { defineKeys } from "../lib/keymap.js";
@@ -58,14 +56,10 @@ defineKeys("library", gridActions({
   ...TILE_SIZE_ACTIONS,
 }));
 
-// What a tile's caption says of an entry: its size when known, else its seed, else its frames
-// or kind. The project, the same on most tiles, is in the caption's tooltip and the drawer.
-function tileWhat(entry) {
-  if (entry.width) return sizeText(entry.width, entry.height);
-  if (entry.seed != null) return `seed ${entry.seed}`;
-  if (entry.count) return `${entry.count} frames`;
-  return kindOf(entry);
-}
+// What a tile's caption says of an entry (shared/asset_tile.js): its size when known, else its
+// frames, its label or its kind, never its seed. The project, the same on most tiles, is in the
+// caption's tooltip and the drawer.
+const tileWhat = (entry) => assetWhat({ ...entry, kind: kindOf(entry) }, { seed: false });
 
 // What a library entry is, for the filter and the badge: stills, clips and tracks are
 // the kept renders; sheets and animations come out of the build steps.
@@ -399,22 +393,17 @@ export function LibraryView({ game, onOpenSet, onOpenRenders, onCatalog = null, 
             ? counts.total > 0 && pages.entries !== null && html`${bulkBar}<${NoMatch} filter=${marked.filter} total=${counts.total}
                 narrowing=${narrowingAny} onClear=${clearAll} />`
             : html`<div class=${"gallery-grid " + tileClass(tiles)} ref=${gridRef}>
-                ${shown.map((entry, at) => html`<${ImageTile} key=${entry.id} item=${entry} at=${at} cursor=${at === cursor}
+                ${shown.map((entry, at) => html`<${AssetTile} key=${entry.id} item=${entry} at=${at} cursor=${at === cursor}
                   src=${api.library.thumbUrl(entry.id, 320)} playSrc=${api.library.imageUrl(entry.id)}
-                  className=${"static" + (entry.exists === false ? " missing" : "") + (focus === entry.id ? " focus" : "")}
+                  showSeed=${false} showDate=${true} focus=${focus === entry.id}
                   selected=${marked.selected.has(entry.id)}
                   onClick=${() => setFocus(focus === entry.id ? null : entry.id)}
-                  badge=${kindOf(entry) !== "still" && html`<span class=${"kind-badge kind-" + kindOf(entry)}>${kindOf(entry)}</span>`}
-                  overlay=${entry.exists === false && html`<span class="missing-tag">file missing</span>`}
-                  caption=${html`<span class="name mono" title=${entry.project || ""}>${tileWhat(entry)}</span>
-                    <span class="mono lib-date">${dayText(entry.created)}</span>`}
                   onSelect=${() => marked.toggleSelected(entry.id)}
                   onStar=${() => marked.apply([entry.id], { starred: !entry.starred })}
                   onOpen=${() => setOpen(shown.indexOf(entry))} dblOpen=${false}
-                  tools=${html`${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} />`}
-                    <${ItemMenu} label=${"more for " + tileWhat(entry)} onRemove=${() => setRemoving([entry])}
-                      items=${[...alsoFor([entry]), ...(entry.exists !== false && (entry.kind === "sheet" || entry.kind === "animation")
-                        ? [{ id: "assign", label: "add to catalog…", onPick: () => setAssigning(entry) }] : [])]} />`} />`)}
+                  target=${{ kind: "library", id: entry.id }} onRemove=${() => setRemoving([entry])}
+                  menu=${[...alsoFor([entry]), ...(entry.exists !== false && (entry.kind === "sheet" || entry.kind === "animation")
+                    ? [{ id: "assign", label: "add to catalog…", onPick: () => setAssigning(entry) }] : [])]} />`)}
               </div>
               ${pages.hasMore && html`<div class="lib-more" ref=${sentinelRef}>
                 <span class="hint">showing ${all.length} of ${pages.total}</span>
