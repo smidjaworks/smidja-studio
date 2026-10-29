@@ -43,8 +43,9 @@ export const viewOf = (id) => {
 };
 
 /** The instruction for one view: `view` is viewOf's phrase or one written by hand; `keep` says what
- * stays as it was besides the pose and the outfit.
+ * stays as it was besides the pose and the outfit; `camera` how the game is seen (cameraOf).
  * @param {string} view
- * @param {string} [keep] */
-export const viewText = (view, keep = "colours and proportions") =>
-  `the same character ${view}, same pose, same outfit, ${keep}, plain white background`;
+ * @param {string} [keep]
+ * @param {string} [camera] */
+export const viewText = (view, keep = "colours and proportions", camera = "") =>
+  `the same character ${view}${camera ? ", " + camera : ""}, same pose, same outfit, ${keep}, plain white background`;

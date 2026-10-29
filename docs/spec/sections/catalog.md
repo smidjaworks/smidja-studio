@@ -153,7 +153,8 @@ a direction linked to a frame set and others with none (and not approved), its d
 *make N more ▸*. The dialog lists every direction: the ones it has, then each missing one made by
 **mirror** (its opposite flipped, `frames/mirror` with `source`; only when the opposite has a set),
 **edit + clip**, or **skip**. Edit + clip has a view instruction (`seen from behind`, `seen from the
-front`, side and three-quarter views by direction, in the words rotate uses: `shared/views.js`) and a clip prompt (prefilled from the character's
+front`, side and three-quarter views by direction, in the words rotate uses: `shared/views.js`,
+with the game's camera when its view is set) and a clip prompt (prefilled from the character's
 description, the anim type and which way it moves; *draft with the writer* asks `POST
 /prompts/motion`), an edit pipeline (image, takes a picture; shared with edit with Qwen's pref) and a
 clip pipeline (video, takes a picture; pref `directions.clip_workflow`), a start frame (frame 1 by

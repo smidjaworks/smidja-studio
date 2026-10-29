@@ -34,8 +34,10 @@ programs, the look, the log) stays in the title bar's settings.
   seen: *not set*, *side view* (a platformer's camera: left and right), *top-down* or
   *isometric*, a `Segmented` in a `SettingRow` that keeps it at once (*saved*). It is the game's
   own, kept in its catalog (`game_info`, one row; `POST /catalog/game`, and `game` in
-  `GET /catalog.json`): the catalog's [sides](catalog.md) lay a character out by it, and a
-  character is offered the direction counts that fit it.
+  `GET /catalog.json`): the catalog's [sides](catalog.md) lay a character out by it, a
+  character is offered the direction counts that fit it, and rotate and the catalog's missing
+  directions ask an edit pipeline for each side from its camera (*in an isometric view, the
+  camera above at a 30 degree angle*).
 
 ## State
 Nothing of its own but the view, which is the catalog's: the tab is the address's. Pipelines are `GET /generate/workflows`; copying is
@@ -51,8 +53,8 @@ Nothing of its own but the view, which is the catalog's: the tab is the address'
 
 ## Decisions and open
 - 2026-10-29: how the game is seen is the game's, not each character's (one camera per game;
-  an override can come when a real case asks). Not yet read by the rotate dialog's words or the
-  level grid.
+  an override can come when a real case asks). The level editor stays a side view (parallax,
+  one-way platforms, gravity in play): a top-down or isometric level is a design of its own.
 - Canvas 2026-10-24 (https://claude.ai/artifact/6Vo81qc9LfrKQFgZKnW61G): 2A (a place at the rail's foot) over a dialog off the
   game tab (2B) or a split settings dialog (2C); 4A (one table, scope a column) over two shelves
   (4B) or badges on the chooser (4C).
