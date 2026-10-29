@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalog · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html" aria-current="page">Catalog</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li><li class="lvl2"><a href="#game-export">Game export</a></li><li class="lvl2"><a href="#auto-tag-rules">Auto-tag rules</a></li></ul></li>
+<li><a href="app-level.html">Levels</a></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="catalog-the-page">Catalog (the page)</h1>
+<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/catalog.md">section's spec</a>; how it is built and why is left there.</p>
+<h2 id="what-it-is-for">What it is for</h2>
+<p>Say what the game needs and what is done about it: characters and their animations, backgrounds per area, props and other assets, what is still to do, and a way to hand the work on. Each game keeps its own: <code>catalog.sqlite3</code> in the game's <code>.asset-workbench/</code> (since 2026-10-24; global in v6.0), a place in the rail. With no game open it reads and writes the home's file.</p>
+<h2 id="what-you-see">What you see</h2>
+<p>A row of tabs with counts where a project's steps would be, and a <code>to do</code> chip that opens the gap list. The tab is remembered and is in the address (<code>#/catalog/&lt;tab&gt;</code>). Tabs, in order (<code>TABS</code>):</p>
+<ul>
+<li><strong>Coverage</strong>: the matrix, characters down the side and animations across the top. Every row is the same height and every cell the same size with its direction squares always drawn, so a one-direction boss lines up with an eight-direction player. A cell is the lowest status among that animation's directions; a row ends in a ring of how much is approved; a linked cell shows five stage pips (frames, picked, cutouts, sheet, animation). A click opens the cell drawer.</li>
+<li><strong>Characters</strong>: a list and a form for the one chosen: name, description, role, directions (1, 2, 4, 8), template, variant of, standing height, artist, licence, tags, portrait, references. Template and requirement changes are written at once; the other fields by <em>save</em>. A reference is written at once too, so its trash button asks first (the picture itself stays). <em>Add references…</em> (canvas B2) is the shared picker in three columns: where to look on the left (for the character: its board's pictures and the references it has; then renders, library, frame sets, every board's pictures and a file from disk, which is kept as a board picture), the pictures in the middle (click picks, shift-click a range, one it has is greyed <em>already a reference</em>), and the picked column on the right, in order, where ★ makes one the new portrait. <code>POST /catalog/characters/add-references</code> takes them as <code>pictures</code> (render, library, board or frame set links) and <code>portrait</code>, the index of the new one; renders and board pictures are kept in the library first. <em>From the board</em> (canvas A1) lists the boards it came from (<code>character_boards</code>, alembic 0017): the board's name, the things it was made of as chips (or <em>the whole board</em>), <em>open on the board →</em> (the board place opens that board with them selected and framed) and × to unlink; <em>link a board…</em> links one of the open game's boards, whole. A character made on the board is linked to it and to the group or things it was made of. A board removed, gone or of another game shows as such; <code>/catalog.json</code> names the open game's (<code>here</code>, <code>name</code>, <code>removed</code>, <code>things</code>). Per-character measured heights come from <code>GET /catalog/characters/{id}/sizes.json</code>. A saved character's head has a <em>details / sheets n/total / scenes n / ▶ reel</em> switch (not remembered):
+<ul>
+<li><strong>sheets</strong>: a card per anim type it requires or has rows for, a line per direction with the file it plays (<em>play</em>) or its sheet (<em>sheet</em>), what it points at (<code>fox-run.png › idle</code>: the sheet and which of its animations; a slot from before names shows its file names) and status. A named animation the sheet no longer carries says so. A line with no file offers <em>assign animation…</em>; <em>+ assign to any anim type</em> adds an extra one.</li>
+<li><strong>scenes</strong>: a card per scene (its file, layers, sound chips, cues on a ruler), an add-by-name row, and a drawer: name, status, priority, the composed file (an animation), layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (compose writes them, step 3), notes.</li>
+<li><strong>reel</strong>: every animation it has playing, anim types across and directions down, all on one clock (paused, a step moves every tile a frame). A direction with no file shows the opposite one mirrored and dimmed (<em>mirror a missing side</em>), or offers <em>assign animation…</em> (the tile says <em>required, not made yet</em> when the character requires that type, else <em>nothing linked</em>). A slot plays its animation file (<code>anim_ref</code>) when it has one, else the animation its sheet names: <code>GET /catalog.json</code> gives such a slot <code>draw</code> (<code>drawing</code>, what a level draws), and <code>shared/anim_play.js</code> cuts the frames from the sheet, so the reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played <code>anim_ref</code> only, and a sheet assigned by hand showed under <em>sheets</em> but never in the reel.</li>
+</ul></li>
+<li><strong>Line-up</strong>: one anim type, every character doing it side by side on one floor, facing a way (a character with only the other side is mirrored, one with neither shows the one it has). <em>True scale</em> draws every file at one zoom with a ruler in its pixels; <em>same height</em> scales each to the tallest. A sprite stands on the floor by its lowest opaque pixel. Under each: status, opaque height, fps, frames, and what is off: an fps 2 or more from the middle one, a set standing height more than a tenth from the measured one, no standing height, mirrored.</li>
+<li><strong>Backgrounds</strong>: areas down the side, layers across the top, each cell the status of that layer in that area, in the same grid as the matrix. A layer preset applied to an area makes one background to draw per layer; layers can be added one by one; variants (night, rain) are rows of their own and a cell shows the lowest.</li>
+<li><strong>Assets</strong>: everything that is not a character or a background. Asset types are an editable tree (Sprite &gt; Prop &gt; Furniture), each with the status a new asset of that type starts as.</li>
+<li><strong>Gaps</strong>: every slot, background and asset not approved, grouped by who it is for, blockers first; each group has a ring, directions in compass order, slots of one animation with one status folded into one line (<code>left, right</code>, <code>all 8</code>); a line with linked slots says <code>next: cutout</code>. The same list is the <strong>hand-off for an artist</strong>: Markdown or CSV.</li>
+<li><strong>Setup</strong>: the lists the rest is built from (animation types, requirement templates, layer presets), auto-tag rules, and a backup of the whole catalog (dump / restore).</li>
+</ul>
+<p>Drawers (each a <code>Drawer</code>): <code>cell_drawer.js</code> edits one animation of one owner for the directions picked on a compass (what is typed applies to the picked directions; nothing is written until save), with a stage strip, <em>open in pick / edit / pack / animate</em>, and once every stage is reached <em>mark approved</em>. <code>item_drawer.js</code> does the same for a background or an asset. <code>link_field.js</code> attaches a file the workbench already holds, by pointer only: a library entry or a frame set of a known project; choosing is the shared picker (<code>pickers.md</code>) with library and frame sets, starred first, and nothing is linked until <em>use</em>; a target that is gone shows as broken, never dropped. <code>portrait.js</code> reads the library once so a star shows everywhere. The cell drawer also has a <em>sheet</em> and an <em>animation</em> link (<code>kinds</code> narrows the picker to that library kind); with directions that differ it says so, and a link is sent only once changed, so saving several directions keeps each one's own.</p>
+<p><strong>Rotate</strong> (<code>shared/rotate_dialog.js</code>, as in the <a href="app-gallery.html">gallery</a>): a character whose portrait is a library picture has <em>rotate…</em> beside the portrait's <em>change</em>. The portrait is copied into the open project's <code>references/</code> and each side chosen on the compass is an <code>edit</code> render of it, labelled <code>&lt;name&gt; · &lt;side&gt;</code> and tagged <code>rotate</code>, the side and the name. The picks are <em>add N to &lt;name&gt;'s references</em>: <code>POST /catalog/characters/add-references</code> keeps each render in the library (one already kept is reused) and puts it after the references the character has, leaving one it has where it is.</p>
+<p><strong>Make the missing directions</strong>: when a character's cell has a direction linked to a frame set and others with none (and not approved), its drawer offers <em>make N more ▸</em>. The dialog lists every direction: the ones it has, then each missing one made by <strong>mirror</strong> (its opposite flipped, <code>frames/mirror</code> with <code>source</code>; only when the opposite has a set), <strong>edit + clip</strong>, or <strong>skip</strong>. Edit + clip has a view instruction (<code>seen from behind</code>, <code>seen from the front</code>, side and three-quarter views by direction, in the words rotate uses) and a clip prompt (prefilled from the character's description, the anim type and which way it moves; <em>draft with the writer</em> asks), an edit pipeline (image, takes a picture; shared with edit with Qwen's pref) and a clip pipeline (video, takes a picture), a start frame (frame 1 by default), snap the views to the set's colours, and tag the clips. The steps:</p>
+<ol>
+<li><em>make right, render the views</em>: each mirror is made at once and linked into its slot as <code>needs_review</code>; each edit + clip direction puts an <code>edit</code> render on the line (the start frame, 4 seeds, labelled <code>&lt;owner&gt; · &lt;type&gt; · &lt;direction&gt; · view</code>).</li>
+<li><em>you pick</em>: each direction's four views as they land; click one.</li>
+<li><em>render N clips</em>: an <code>edit</code> render of the picked view through the clip pipeline, labelled <code>&lt;owner&gt; · &lt;type&gt; · &lt;direction&gt;</code> and tagged with the three, linked to the view as its start frame; the slot is set to <code>in_progress</code>.</li>
+<li>From the clip on it is the build steps by hand (build sprites, pick, cut out, the sheet onto the slot), which is where the slot gets its frame set.</li>
+</ol>
+<p>The renders go on the line of the project the linked set is in: when another project (or none) is open, the dialog first offers <em>open &lt;project&gt;</em>, which makes it the open one and leaves the catalog shown. Closed between steps, the dialog opens again where it was (kept by owner and anim type, keeps each render by a key); a reload forgets the steps, while the renders stay in the gallery.</p>
+<p><strong>Playing</strong>: the browser decodes a gif, apng or webp into frames with their own durations and measures the opaque box; a view's sprites share one clock (play, step, speed, zoom with <em>fit</em>, what is behind, remembered). Where the browser cannot decode, a sprite is the file in an <code>&lt;img&gt;</code>, on its own clock. A click on a reel tile or a line-up sprite opens the <strong>player</strong> (wrapped for a slot): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of the frames with their ms that scrolls to keep the one shown in view, <em>try a speed</em> (preview only), the character's other animations and directions, and <em>open the slot</em>, <em>assign another file…</em>, <em>open in animate</em>. It is built on <code>shared/viewer_shell.js</code>, as the lightbox and the frame set viewer are.</p>
+<p><strong>Assign to the catalog</strong>: a library sheet, and one of its animations, becomes a character's (or an asset's) anim type, for the directions chosen. Opened from a library tile's menu, from the sheet page's <em>this set ▾</em> (the newest sheet saved from the set), and from the sheets view. What the opener does not know is chosen there: the sheet (an inline picker of the library's sheets only; a gif is a preview of one of their animations, not a choice), then its animation (chips <code>run · 4 · 12 fps</code>; the one called like the anim type, else the first, is picked, and who else uses it is said), the owner, the anim type (each with its status), the directions. The button says <em>assign run</em>. An animation file handed in by a library tile is still assigned as the slot's animation file. A direction already pointing at another file, or another animation of the sheet, is named, and the button becomes <em>replace and assign</em>. <em>make another on this sheet →</em> (drawn on E2) is not built.</p>
+<h2 id="game-export">Game export</h2>
+<p>Packs the catalog's approved animations into the game's folder. Left column: engine (Godot, Unity or plain), game folder, an id pattern (<code>{character}/{animation}_{direction}</code>), <em>which sheets</em> (approved,</p>
+<ul>
+<li>review, all), frame data (pivots, boxes, points), an <code>assets.json</code> manifest and <em>hold back sets whose height drifts</em>. Right: exactly what would be written, a row per sheet with a state badge, and the manifest. A sheet is held back (unticked, and says why) when its frames' height drifts from the character's or its set is gone; any row can be ticked anyway. With a folder chosen, a sheet whose file was changed in the game since it was exported says <em>changed in game</em>, one whose file the workbench never wrote <em>not written here</em>; the dialog then counts them and asks <em>keep the game's</em> (the default) or <em>replace</em>, as the level's export to Godot does. The foot counts the ticked files: new, to update, changed. A sheet whose bytes are the same is not written again. Nothing outside the game folder is written (an id is <code>a-z 0-9 _ -</code> parts). Plan and write both run on the server. A slot that names one of its sheet's animations exports that animation (its frames in its order, its milliseconds and loop, read from the library sheet's atlas), and <code>assets.json</code> names it (<code>"animation": "walk"</code>); one that names none plays every frame at the slot's fps. Each exported sheet carries one animation, named after its id.</li>
+</ul>
+<h2 id="auto-tag-rules">Auto-tag rules</h2>
+<p><code>prompt contains fox -&gt; tag fox</code>, on prompt, label, project, kind or size. A rule runs when a render is kept to the library; <em>run on the library</em> runs them again over what is there. Tags are only ever added.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/catalog.md"><code>docs/spec/sections/catalog.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>

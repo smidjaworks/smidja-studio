@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>animation-builder · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html" aria-current="page">animation-builder</a><ul class="toc"><li class="lvl2"><a href="#setup">Setup</a></li><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#examples">Examples</a></li><li class="lvl2"><a href="#timing">Timing</a></li><li class="lvl2"><a href="#formats">Formats</a></li><li class="lvl2"><a href="#frame-order">Frame order</a></li><li class="lvl3"><a href="#the-loop-seam">The loop seam</a></li><li class="lvl2"><a href="#from-a-packed-sheet">From a packed sheet</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li><li class="lvl2"><a href="#as-a-library">As a library</a></li></ul></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="animation-builder">animation-builder</h1>
+<p class="note">Command: <code>build-animation</code></p>
+<p>Build an animation from a folder of frames, or from a sheet <code>sprite-packer</code> packed. Point it at a directory or a sheet, get back one GIF, APNG or animated WebP plus a <code>.json</code> manifest recording how long every frame lasts and which file it came from.</p>
+<p>The other end of the chain that starts at <code>frame-extractor</code>. <code>sprite-packer</code> makes the sheet an engine slices; this makes the file you can actually look at:</p>
+<pre><code class="language-powershell">uv run --project ../frame-extractor extract-frames run.mp4
+uv run --project ../frame-picker pick-frames frames/run --unique
+uv run build-animation picked/run</code></pre>
+<h2 id="setup">Setup</h2>
+<pre><code class="language-powershell">uv sync</code></pre>
+<p>Pillow is the only dependency.</p>
+<h2 id="usage">Usage</h2>
+<pre><code class="language-powershell">uv run build-animation cutouts</code></pre>
+<p>Writes <code>anims/cutouts.gif</code> and <code>anims/cutouts.json</code>:</p>
+<pre><code>7 frames, 560ms, gif 640x640, loops forever
+written to anims\cutouts.gif and anims\cutouts.json
+
+note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and the
+      animation runs 560ms rather than 581ms. For exact timing:
+        build-animation &lt;folder&gt; --format webp</code></pre>
+<p>Some common variations:</p>
+<pre><code class="language-powershell"># Slower, with the last pose held
+uv run build-animation cutouts --fps 8 --hold last=400
+
+# A ping-pong loop, small enough to paste anywhere
+uv run build-animation cutouts --format webp --boomerang --lossy
+
+# Four quick frames, one long one, two quick
+uv run build-animation picked/run --durations 60x4,300,60x2
+
+# A pose that needs to land twice in the sequence
+uv run build-animation cutouts --repeat 3=2
+
+# What would this look like? Writes nothing.
+uv run build-animation cutouts --dry-run</code></pre>
+<h2 id="examples">Examples</h2>
+<p><a href="examples.html#ex-animation-builder"><code>examples/</code></a> works through the flags above against <code>examples/input</code>, seven cutouts from the sample clip, and commits the animation it builds as <code>examples/result/fox.gif</code>. <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> runs the lot.</p>
+<h2 id="timing">Timing</h2>
+<p>Every frame lasts <code>1000 / --fps</code> milliseconds, twelve a second by default. <code>--duration</code> sets the same span directly in milliseconds. <code>--durations</code> spells the whole sequence out:</p>
+<pre><code>100x3,500,100x2     -&gt;  100 100 100 500 100 100</code></pre>
+<p>The three are mutually exclusive — they all answer the same question, so asking twice is an error rather than a silent winner. A <code>--durations</code> list either matches the frame count or divides evenly into it, tiling a whole number of times: <code>--durations 80,200</code> alternates across eight frames, and is refused across seven. A pattern that does not fit is a miscount far more often than it is a deliberate partial cycle.</p>
+<p><code>--hold</code> overrides individual frames afterwards and repeats:</p>
+<pre><code class="language-powershell">uv run build-animation cutouts --hold 3=200 --hold 4-7=500 --hold last=1000</code></pre>
+<p>The target is a frame index counting from zero, an inclusive range, or the words <code>first</code> and <code>last</code>. Later holds win, so a range can be set and then one frame inside it overridden. Prefer <code>last</code> to a negative index: argparse reads <code>--hold -1=500</code> as an unknown flag, and it only works spelled <code>--hold=-1=500</code>.</p>
+<p>Indices are positions in the sorted folder. Holds are applied before <code>--reverse</code> and <code>--boomerang</code> and travel with the frames they name, so on a boomerang <code>last</code> is the turn itself.</p>
+<p><code>--repeat</code> puts a frame in the sequence more than once, and repeats:</p>
+<pre><code class="language-powershell">uv run build-animation cutouts --repeat 3=2 --repeat 4-7=2</code></pre>
+<p>The count is total plays: <code>3=2</code> puts frame 3 in the sequence twice, each copy at the duration the timing knobs gave it — a hold stretches one frame's time, a repeat plays the frame again. Indices follow the same rules as holds. GIF and WebP merge a copy identical to its twin back into one longer frame, and the summary says they did; APNG stores every copy.</p>
+<p>In order: the base rate, then the holds, then a floor of 10ms that nothing gets under, then the repeats expanding the timed sequence, then whatever the format can actually store.</p>
+<h2 id="formats">Formats</h2>
+<div class="table-box"><table>
+<thead><tr><th></th><th>alpha</th><th>delays</th><th>chosen by</th></tr></thead>
+<tbody>
+<tr><td><code>gif</code></td><td>on or off</td><td>hundredths of a second</td><td><code>.gif</code></td></tr>
+<tr><td><code>apng</code></td><td>full</td><td>exact milliseconds</td><td><code>.png</code> or <code>.apng</code></td></tr>
+<tr><td><code>webp</code></td><td>full</td><td>exact milliseconds</td><td><code>.webp</code></td></tr>
+</tbody>
+</table></div>
+<p>The suffix on <code>-o</code> decides. <code>--format</code> fills in when there is no suffix to read, and contradicting one is an error rather than an override: a <code>.gif</code> asked to hold WebP is a typo in one place or the other.</p>
+<p><strong>GIF is the awkward one.</strong> It stores a delay in hundredths of a second, so 83ms becomes 80ms and the summary says by how much. It carries 256 colours and one bit of transparency, so a soft edge is cut hard at 50% alpha. And it is large: the seven frames above are 912 KB as a GIF and 473 KB as a lossy WebP, with twice as many frames.</p>
+<p>Quantising each GIF frame on its own would give every frame its own idea of the colours and the animation would visibly shimmer, so one palette is worked out across the whole sequence and every frame answers to it. <code>--colors</code> sets how many entries it gets, and <code>--no-dither</code> trades gradients for flat bands.</p>
+<p><strong>APNG and WebP keep full alpha and exact timing.</strong> WebP is lossless by default, which suits sprites and is enormous for anything photographic; <code>--lossy</code> with <code>--quality</code> is the other end.</p>
+<h2 id="frame-order">Frame order</h2>
+<p>Frames play in <strong>natural</strong> order by default: <code>frame_2</code> comes before <code>frame_10</code>, where plain lexicographic sorting would not. <code>--sort name</code> gives that plain order, <code>--sort mtime</code> uses modification time, and <code>--sort none</code> takes the directory as it comes.</p>
+<p><code>--reverse</code> plays the sequence backwards, durations and all. <code>--boomerang</code> appends the return leg and leaves out both endpoints, so four frames become <code>0 1 2 3 2 1</code>. Repeating them would make the loop sit still for two frame-times at each turn, which reads as a stutter rather than a bounce — and if that pause is what you want, <code>--hold first=</code> and <code>--hold last=</code> ask for it directly.</p>
+<h3 id="the-loop-seam">The loop seam</h3>
+<p>A looping animation plays its last frame and then its first. When those two are much further apart than its frames are from each other everywhere else, the loop visibly jumps there: a frame too many, or a cycle that only goes one way. Every step is measured on small copies of the frames (the mean colour difference, transparency counted), steps between copies of one repeated frame are left out, and the seam counts as a jump when it is at least twice the typical step and not trivially small. Then a note names the two frames and the fix that closes it, playing it there and back:</p>
+<pre><code>note: the loop jumps from f_7 back to f_0 (0.03 against
+      0.01 for a typical step). Leave the last frame out of the folder if it is
+      a step too many, or play it there and back so it closes:
+        build-animation &lt;folder&gt; --boomerang</code></pre>
+<h2 id="from-a-packed-sheet">From a packed sheet</h2>
+<p>The input may be a sheet with its atlas beside it (<code>fox.png</code> and <code>fox.json</code>, as <code>sprite-packer</code> writes them). Each frame is cut at its box and put back at its offset on a canvas of its original size, so a trimmed sheet plays without jumping. Without more, every frame plays in atlas order, timed by the flags as for a folder.</p>
+<p>An atlas may name animations: which of its frames play (repeats allowed), for how many milliseconds each, and how many times it loops. <code>--animation NAME</code> plays one of them as it is timed there. The timing flags are refused beside it (the atlas is where its timing lives); <code>--reverse</code>, <code>--boomerang</code> and the size and encoding flags still apply. The default output is <code>anims/&lt;sheet&gt;.&lt;name&gt;.gif</code>, and the manifest says which sheet and animation it came from under <code>sheet</code>.</p>
+<pre><code class="language-powershell">uv run build-animation sheets/fox.png --animation run --format webp</code></pre>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>flag</th><th>default</th><th></th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td>—</td><td>folder of frames, or a packed sheet</td></tr>
+<tr><td><code>--animation</code></td><td>—</td><td>play one of the sheet's named animations</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>anims/&lt;folder&gt;.gif</code></td><td>output animation</td></tr>
+<tr><td><code>--format</code></td><td>from the suffix</td><td><code>gif</code>, <code>apng</code> or <code>webp</code></td></tr>
+<tr><td><code>--fps</code></td><td><code>12</code></td><td>frames per second</td></tr>
+<tr><td><code>-d, --duration</code></td><td>—</td><td>milliseconds per frame</td></tr>
+<tr><td><code>--durations</code></td><td>—</td><td>milliseconds per frame, as <code>100x3,500,100x2</code></td></tr>
+<tr><td><code>--hold</code></td><td>—</td><td><code>3=200</code>, <code>4-7=200</code>, <code>first=200</code>, <code>last=200</code>; repeats</td></tr>
+<tr><td><code>--repeat</code></td><td>—</td><td><code>3=2</code>, <code>4-7=2</code>, <code>first=2</code>, <code>last=3</code>; repeats</td></tr>
+<tr><td><code>--loop</code></td><td><code>0</code></td><td>times to repeat, 0 for forever</td></tr>
+<tr><td><code>--reverse</code></td><td>off</td><td>play the frames backwards</td></tr>
+<tr><td><code>--boomerang</code></td><td>off</td><td>append the return leg</td></tr>
+<tr><td><code>--scale</code></td><td>—</td><td>resize by a factor</td></tr>
+<tr><td><code>--resize</code></td><td>—</td><td>resize to an exact <code>WxH</code></td></tr>
+<tr><td><code>--resample</code></td><td><code>nearest</code></td><td><code>nearest</code>, <code>bilinear</code>, <code>bicubic</code>, <code>lanczos</code></td></tr>
+<tr><td><code>--background</code></td><td>transparent</td><td><code>none</code>, <code>#rrggbb[aa]</code>, a colour name, or <code>r,g,b[,a]</code></td></tr>
+<tr><td><code>--colors</code></td><td><code>256</code></td><td>gif palette size, 2 to 256</td></tr>
+<tr><td><code>--no-dither</code></td><td>off</td><td>gif: flat bands instead of dithering</td></tr>
+<tr><td><code>--lossy</code></td><td>off</td><td>webp: compress lossily</td></tr>
+<tr><td><code>--quality</code></td><td><code>80</code></td><td>webp quality when <code>--lossy</code></td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td><code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>report the animation, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing animation</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary output</td></tr>
+</tbody>
+</table></div>
+<h2 id="output">Output</h2>
+<pre><code>anims/
+  cutouts.gif
+  cutouts.json</code></pre>
+<pre><code class="language-json">{
+  "animation": {
+    "file": "cutouts.gif",
+    "format": "gif",
+    "width": 640, "height": 640,
+    "frames": 7,
+    "stored_frames": 7,
+    "duration_ms": 1180,
+    "loop": 0
+  },
+  "source": { "dir": "J:\\...\\frame-extractor\\cutouts", "count": 7 },
+  "frames": [
+    {
+      "name": "frame_000004_t0.167s", "file": "frame_000004_t0.167s.png",
+      "index": 0, "source_index": 0,
+      "duration_ms": 125, "effective_ms": 130, "start_ms": 0
+    }
+  ]
+}</code></pre>
+<p><code>duration_ms</code> is what was asked for and <code>effective_ms</code> is what the file holds; on APNG and WebP they are always the same, and on GIF they are the rounding. The animation's own <code>duration_ms</code> is the sum of the effective values, so it is the length the thing actually plays for.</p>
+<p><code>index</code> is the position in the animation and <code>source_index</code> the position in the sorted folder. They differ under <code>--reverse</code> and <code>--boomerang</code>, which is the point: a frame that plays twice in a ping-pong still traces back to the one file it came from.</p>
+<p><code>loop_seam</code> measures the step from the last played frame back to the first (<code>from</code> and <code>to</code> are source indices): its <code>difference</code>, the <code>typical</code> step, and whether it <code>jumps</code>. It is null when there are too few frames to judge.</p>
+<p><code>stored_frames</code> is how many frames reached the file, read back after writing. It is normally the same as <code>frames</code>, and lower when the encoder merged frames identical to the one before them.</p>
+<h2 id="as-a-library">As a library</h2>
+<pre><code class="language-python">from animation_builder import find_images, frame_durations, load, parse_hold, write_animation
+
+write_animation("cutouts", "out/run.webp", fps=8, holds=[parse_hold("last=400")])</code></pre>
+<pre><code class="language-python">frames = [load(p, i) for i, p in enumerate(find_images("cutouts"))]
+durations = frame_durations(len(frames), fps=8, holds=[parse_hold("last=400")])</code></pre>
+<p><code>write_animation("sheets/fox.png", "out/run.webp", animation="run")</code> plays one of a sheet's animations; <code>cut_frames(sheet)</code> returns its frames, put back at their source size, and <code>read_atlas</code> and <code>find_animation</code> read what it names.</p>
+<p><code>loop_seam(images, sources)</code> measures any list of frames in played order the same way, without writing anything.</p>
+<p><code>frame_durations</code>, <code>quantize_gif</code> and <code>timeline</code> are plain arithmetic over a frame count, so working out a schedule needs none of the file handling. <code>encode</code> takes a list of RGBA images and writes any of the three formats.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/animation-builder/README.md"><code>tools/animation-builder/README.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>

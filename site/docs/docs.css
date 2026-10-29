@@ -1,0 +1,122 @@
+/* The docs pages, on top of ../style.css (its tokens, bar, buttons, cards, terminal and
+   footer). Written by hand; build-docs.py writes only the pages. */
+
+.docs {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 40px;
+  padding-top: 32px;
+  padding-bottom: 72px;
+  align-items: start;
+}
+
+/* The side list */
+
+.side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 13px; }
+.side summary {
+  display: none;
+  font-family: var(--font-pixel); font-size: 13px; color: var(--text-primary);
+  cursor: pointer; list-style: none;
+}
+.side:not([open]) summary { display: block; }  /* no script: the list still opens */
+.side summary::-webkit-details-marker { display: none; }
+.side summary::after { content: " ▾"; color: var(--text-secondary); }
+.side[open] summary::after { content: " ▴"; }
+.side-head {
+  margin: 18px 0 6px;
+  font-family: var(--font-pixel); font-size: 11px; color: var(--text-secondary);
+  text-transform: lowercase;
+}
+.side-list { margin: 0; padding: 0; list-style: none; }
+.side-list > li > a {
+  display: block; padding: 4px 10px; border-left: 2px solid transparent;
+  color: var(--text-body);
+}
+.side-list > li > a:hover { color: var(--accent-brand); }
+.side-list > li > a[aria-current="page"] {
+  border-left-color: var(--accent-brand); background: var(--bg-panel); color: var(--text-primary);
+}
+.side-list small { color: var(--text-secondary); font-size: 11px; }
+.toc { margin: 2px 0 8px; padding: 0 0 0 12px; list-style: none; border-left: 2px solid var(--border-subtle); }
+.toc a { display: block; padding: 2px 10px; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
+.toc a:hover { color: var(--accent-brand); }
+.toc .lvl3 a { padding-left: 22px; }
+
+/* The page */
+
+.doc { min-width: 0; max-width: 820px; }
+.doc > * + *, .example > * + * { margin-top: 14px; }
+.doc h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.15; }
+.doc h2 { margin-top: 36px; font-size: 22px; line-height: 1.25; }
+.doc h3 { margin-top: 26px; font-family: var(--font-ui); font-size: 17px; font-weight: 600; }
+.doc h4, .doc h5 { margin-top: 20px; color: var(--text-primary); font-size: 15px; font-weight: 600; }
+.doc h2 code, .doc h3 code { font-size: 0.85em; }
+.doc a { color: var(--accent-brand); }
+.doc a:hover { text-decoration: underline; }
+.doc ul, .doc ol { padding-left: 22px; }
+.doc li + li { margin-top: 6px; }
+.doc li > ul, .doc li > ol { margin-top: 6px; }
+.doc strong { color: var(--text-primary); font-weight: 600; }
+.doc .lede { font-size: 16px; max-width: none; }
+.doc .note, .doc .source { font-size: 13px; color: var(--text-secondary); }
+.doc .source { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+.doc hr { border: 0; border-top: 1px solid var(--border-subtle); }
+.doc blockquote { margin: 14px 0; padding: 4px 16px; border-left: 3px solid var(--border-strong); color: var(--text-secondary); }
+
+.doc code {
+  padding: 1px 5px; border-radius: 4px;
+  background: var(--bg-panel-raised); color: var(--text-primary);
+  font-size: 0.88em; overflow-wrap: anywhere;
+}
+.doc pre {
+  margin: 14px 0 0; padding: 14px 16px; overflow-x: auto;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  background: var(--bg-bar); box-shadow: 4px 4px 0 var(--shadow-ink);
+  font-size: 13px; line-height: 1.6;
+}
+.doc pre code { padding: 0; background: none; color: var(--text-body); font-size: inherit; overflow-wrap: normal; }
+.doc .terminal { box-shadow: 4px 4px 0 var(--shadow-ink); }
+
+.doc .table-box { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.doc table { width: 100%; border-collapse: collapse; background: var(--bg-panel); font-size: 13px; }
+.doc th, .doc td { padding: 8px 12px; border-bottom: 1px solid var(--border-subtle); text-align: left; vertical-align: top; }
+.doc th { background: var(--bg-panel-raised); color: var(--text-primary); font-weight: 600; }
+.doc tr:last-child td { border-bottom: 0; }
+.doc td.cmd a { font-family: var(--font-mono); }
+
+.doc img { max-width: 100%; }
+
+/* The index's cards */
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.doc .cards a { color: var(--text-body); text-decoration: none; }
+.doc .cards a:hover { border-color: var(--accent-brand); }
+.doc .cards .pixel { color: var(--text-primary); }
+
+/* The examples page */
+
+.example { padding-top: 8px; }
+.example + .example { margin-top: 40px; border-top: 1px dashed var(--border-input); }
+.figures { display: flex; flex-wrap: wrap; gap: 12px; }
+.figures figure {
+  margin: 0; flex: 0 1 200px; min-width: 0;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden;
+  background: var(--bg-panel); box-shadow: 4px 4px 0 var(--shadow-ink);
+}
+.figures .checker { height: 160px; padding: 8px; }
+.figures img { max-height: 144px; image-rendering: pixelated; }
+.figures figcaption { padding: 8px 10px; border-top: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 11px; }
+
+/* A phone: the side list folds above the page */
+
+@media (max-width: 899px) {
+  .docs { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 16px; }
+  .wrap.docs, .bar .wrap, .foot .wrap { padding-left: 16px; padding-right: 16px; }
+  .side {
+    position: static; max-height: none;
+    padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--bg-panel);
+  }
+  .side summary { display: block; }
+  .side[open] nav { margin-top: 4px; }
+}

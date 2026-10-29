@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>contact-sheet · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html" aria-current="page">contact-sheet</a><ul class="toc"><li class="lvl2"><a href="#setup">Setup</a></li><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#examples">Examples</a></li><li class="lvl2"><a href="#how-it-lays-them-out">How it lays them out</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li><li class="lvl2"><a href="#as-a-library">As a library</a></li></ul></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="contact-sheet">contact-sheet</h1>
+<p class="note">Command: <code>contact-sheet</code></p>
+<p>Lays a folder of images out on one page, each with what made it written underneath: its prompt and seed when a manifest beside the images says them, else its file name. It is for looking at a batch of renders all at once, sharing one, or keeping a record of which seed gave which picture. It is not a sprite sheet (that is <code>pack-sprites</code>): the images are scaled to fit, and nothing tells an engine where they landed.</p>
+<h2 id="setup">Setup</h2>
+<pre><code class="language-powershell">cd contact-sheet
+uv sync</code></pre>
+<p>Python 3.11 and <a href="https://docs.astral.sh/uv/">uv</a>. Pillow is the only dependency.</p>
+<h2 id="usage">Usage</h2>
+<pre><code class="language-powershell">uv run contact-sheet renders/run-20261012-162200</code></pre>
+<p>writes <code>sheets/run-20261012-162200-contact.png</code> and its <code>.json</code> sidecar. Some variations:</p>
+<pre><code class="language-powershell"># six across, smaller tiles, only the seeds
+uv run contact-sheet exported -c 6 --tile 192 --caption seed
+
+# how big would it be? Writes nothing.
+uv run contact-sheet frames/deer-walk --dry-run</code></pre>
+<h2 id="examples">Examples</h2>
+<p><a href="examples.html#ex-contact-sheet"><code>examples/</code></a> runs commands like these on the fox-girl frames and shows what each printed and wrote.</p>
+<h2 id="how-it-lays-them-out">How it lays them out</h2>
+<p>Each image is scaled down to fit a square tile (<code>--tile</code>, 256 px by default) and centred on a light ground. One smaller than the tile stays at its own size, so pixel art is never blurred up. Transparency shows as the ground, so a cutout reads as the shape it is. Tiles run in rows of <code>--columns</code> (4), 16 px apart.</p>
+<p>Under each tile goes the caption <code>--caption</code> names:</p>
+<div class="table-box"><table>
+<thead><tr><th>caption</th><th>under each image</th></tr></thead>
+<tbody>
+<tr><td><code>auto</code></td><td><code>prompt</code> when the manifest gives any prompt, else <code>name</code> (the default)</td></tr>
+<tr><td><code>prompt</code></td><td>the prompt, wrapped to the tile in up to three lines ("…" if it runs on), the seed</td></tr>
+<tr><td><code>seed</code></td><td>the seed alone</td></tr>
+<tr><td><code>name</code></td><td>the file name</td></tr>
+<tr><td><code>none</code></td><td>nothing</td></tr>
+</tbody>
+</table></div>
+<p>Prompts and seeds come from a manifest beside the images: the <code>manifest.json</code> asset-workbench's export writes, or a frame set's <code>frameset.json</code>. An image the manifest does not mention gets no prompt. <code>--manifest</code> points at one kept elsewhere. With <code>auto</code> and no manifest at all, a note says so and how to give one.</p>
+<p>A file that does not open as an image is left out, and a note names it.</p>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>flag</th><th>default</th><th></th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td>—</td><td>folder of images</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>sheets/&lt;folder&gt;-contact.png</code></td><td>output sheet</td></tr>
+<tr><td><code>-c, --columns</code></td><td><code>4</code></td><td>images per row, 1 to 12</td></tr>
+<tr><td><code>--tile</code></td><td><code>256</code></td><td>tile size in pixels, 64 to 1024</td></tr>
+<tr><td><code>--caption</code></td><td><code>auto</code></td><td><code>auto</code>, <code>prompt</code>, <code>seed</code>, <code>name</code>, <code>none</code></td></tr>
+<tr><td><code>--manifest</code></td><td>beside the images</td><td>where the prompts and seeds are</td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td><code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>report the sheet, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary output</td></tr>
+</tbody>
+</table></div>
+<h2 id="output">Output</h2>
+<pre><code>sheets/
+  exported-contact.png
+  exported-contact.json</code></pre>
+<pre><code class="language-json">{
+  "sheet": { "file": "exported-contact.png", "width": 560, "height": 704 },
+  "source": "J:\\...\\exported",
+  "settings": { "columns": 2, "tile": 256, "caption": "prompt",
+                "captions_from": "exported\\manifest.json", "sort": "natural" },
+  "count": 4,
+  "skipped": [],
+  "images": [
+    { "tile": 1, "file": "001_fox-girl.png", "prompt": "a 2D game sprite of a fox girl, ...", "seed": 81241 }
+  ]
+}</code></pre>
+<p><code>tile</code> is the image's place on the sheet, counted along each row; <code>skipped</code> names the files that would not open.</p>
+<h2 id="as-a-library">As a library</h2>
+<pre><code class="language-python">from pathlib import Path
+
+from contact_sheet import Tile, compose, write_contact_sheet
+
+write_contact_sheet("exported", "sheets/exported.png", columns=3)
+
+tiles = [Tile(Path("a.png"), prompt="a deer", seed=7), Tile(Path("b.png"), seed=8)]
+compose(tiles, columns=2, tile=192, caption="prompt").save("two.png")</code></pre>
+<p><code>compose</code> draws from records already in hand (asset-workbench calls it with its renders' prompts and seeds), <code>readable</code> sorts out the files that will not open, and <code>sheet_size</code> says how big a sheet would be without drawing it.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/contact-sheet/README.md"><code>tools/contact-sheet/README.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>

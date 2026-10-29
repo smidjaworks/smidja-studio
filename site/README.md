@@ -42,9 +42,39 @@ Every link to the repository spells out `https://github.com/ppincak/smidja-studi
 repository's remote (`origin`), as does the update check's feed in asset-workbench's
 `services/updates.py`. A rename changes all of them.
 
+## Docs
+
+`docs/` is the user documentation the page's docs and examples cards open: an overview, one
+page per section of the app, one per tool and one of examples. `build-docs.py` (stdlib only)
+writes every `docs/*.html` from markdown the repository already has, and copies the tracked
+pictures it shows into `assets/docs/`; `docs/docs.css` is written by hand. The pages are
+committed, since the site has no build step when it is served. After changing a source,
+regenerate and commit the result with it:
+
+```powershell
+python site/build-docs.py           # rewrite what changed
+python site/build-docs.py --check   # exit 1 when a page is stale (also runs its doctests)
+```
+
+| page                    | made from                                                          |
+| ----------------------- | ------------------------------------------------------------------ |
+| `docs/index.html`       | the generator itself (`GROUPS`, `TOOLS`)                           |
+| `docs/app-<name>.html`  | `docs/spec/sections/<name>.md`, the parts written for a user       |
+| `docs/tool-<name>.html` | `tools/<name>/README.md`, without `## Tests`                       |
+| `docs/examples.html`    | every `tools/*/examples/README.md`, plus the pictures in `FIGURES` |
+
+A section spec is cut by its headings: `## Purpose`, `## What the person sees` and any other
+`##` about using the section are kept; the lead under the title, `State`, `Routes`,
+`Code map`, `Events`, `Kinds`, `Decisions and open`, `Adding a ...` and the other parts
+written for whoever changes the code are dropped (`DROP_SECTION` in the generator). In what is
+kept, source files, routes and preference keys come out of parentheses, and a table loses its
+`file` and `component` columns. The rule is the generator's docstring.
+
+Links to a markdown file with a page go to that page; every other link into the repository
+goes to GitHub, `blob/main` for a file and `tree/main` for a folder. A picture is copied only
+when git tracks it, so the docs never point into an untracked `out/`.
+
 ## Later
 
-Docs, examples and guidelines are the locked cards at the bottom of the page. They are
-meant to be filled from files the repository already has: `docs/spec/sections/*.md`,
-`tools/*/README.md`, `tools/*/examples/`, `CONTRIBUTING.md` and `docs/spec/`. If they are
-generated from that markdown, the generator lives here, stdlib only.
+Guidelines is the one locked card left. It is meant to be filled the same way, from
+`CONTRIBUTING.md` and `docs/spec/`.

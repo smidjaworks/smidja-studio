@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compose · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html" aria-current="page">Compose</a><ul class="toc"><li class="lvl2"><a href="#what-it-is-for">What it is for</a></li><li class="lvl2"><a href="#what-you-see">What you see</a></li></ul></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="compose-the-scene-step">Compose (the scene step)</h1>
+<p class="note">This page is the user's part of the <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/compose.md">section's spec</a>; how it is built and why is left there.</p>
+<h2 id="what-it-is-for">What it is for</h2>
+<p>Sprites attached to one animation of the open set's saved sheet (a weapon on a hand), each moving on its own frames, and the animation they make together. The <strong>base</strong> is a sheet animation (<code>fox-run › run</code>): its frames in its played order, at its own milliseconds and loop. A layer rides a <strong>point</strong> of the base (the <code>hand</code> placed in edit's anchors tool) by its own <strong>grip</strong> (its pivot, or a point of its own). The server works out where every layer stands on every played position; the page only draws it, so what is drawn is what a save encodes. Compose borrows animate's plan and encoder. The base's frames are the ones the sheet is packed from (where the anchors are), served by played position (<code>compose/base/{i}</code>, <code>compose/base-thumb/{i}</code>).</p>
+<h2 id="what-you-see">What you see</h2>
+<ul>
+<li><strong>No sheet yet</strong>: "Compose is made on a sheet" with <em>back to the sheet</em>. Every route but the state is refused (409) until the sheet is saved.</li>
+<li><strong>Header</strong>: <em>on <code>&lt;sheet&gt;</code> ›</em> picks the base among the sheet's animations (each with its frames and pace); the count reads positions · ms · size · layers.</li>
+<li>Knobs: format, scale, resample (<code>nearest</code>, <code>bilinear</code>, <code>bicubic</code>), background. The timing is the base animation's own (<em>run's own · 7 · 12 fps · loops</em>, with <em>change it on the sheet →</em>); fps, loop, reverse and boomerang come back only when the sheet has no animation and the base is every frame of it (<em>make an animation on the sheet →</em>). With holds it adds <em>N positions held here</em>.</li>
+<li><strong>Layer list</strong>: each layer has a visibility check, a thumbnail and a name (up to 8 layers, at most 96 played positions). A layer whose set is gone stays in the document, shown as gone.</li>
+<li><strong>Source drawer</strong> (<em>+ add layer</em>, or <em>replace</em> in the inspector): tabs <em>sheets</em> (first: every saved sheet's animations, grouped by sheet, each with its frames and pace; a layer from one plays at its own timing, mode <code>time</code>), <em>gallery</em> (the host's renders and library through the shared inline picker, <code>pickers.md</code>; several pictures numbered in pick order become one layer), <em>frame sets</em> (first frame shown; a strip picks the window of frames, click starts it, shift-click ends it) and <em>file</em>; <em>ride</em> picks the point. Picture files dropped on the preview, or the drawer, add a layer.</li>
+<li><strong>Player</strong>: base and layers drawn where the server says. Tools: <em>move</em> (drag the selected layer on the frame in view) and <em>turn</em> (rotate clockwise about the grip). Arrows nudge (shift = 5 px), Del lets it follow the hand again, ctrl+d copies the previous frame's key. <em>Show the point</em> draws the point it rides. <em>position k plays [ms]</em> holds the position in view longer (empty plays it as the base does; the base's ms is the placeholder), <em>×2</em> doubles it; <code>h</code> doubles it too and shift+h lets it go, with or without a layer selected.</li>
+<li><strong>Inspector</strong>: duplicate / replace / remove, the layer's set and its frame window, the point and grip, its place on the frame in view, and how its frames line up with the base (see modes). A change applies to <strong>this frame</strong>, <strong>from here</strong>, or <strong>all frames</strong> (<code>SCOPES</code>).</li>
+<li><strong>Timeline</strong>: one column per composed position; rows for the base frame, how long it plays (held ones in the accent), the layer frame, where it was moved (a key), and in front or behind. Frames and positions are numbered from 1, like everywhere else on the page.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/compose.md"><code>docs/spec/sections/compose.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>
