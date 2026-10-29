@@ -16,7 +16,7 @@ import { useBanner } from "../ui/banner.js";
 import { KeyHints } from "../ui/key_hints.js";
 import { SelectBox as Dropdown } from "../ui/select.js";
 import { QueryInput } from "../ui/query_input.js";
-import { IconArrowRight, IconChecklist, IconExpand, IconFilm } from "../ui/icons.js";
+import { IconArrowRight, IconChecklist, IconChevronLeft, IconExpand, IconFilm } from "../ui/icons.js";
 import { ItemMenu } from "../shared/item_menu.js";
 import { History } from "../shared/history.js";
 import { FrameSetViewer } from "../shared/frameviewer.js";
@@ -190,7 +190,7 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
     <${PageHead} title="frame sets" hint=${`the sets of ${game || "this game"}, from every source`}
       count=${data !== null && `${plural(all.length, "set")}${bytes > 0 ? ` · ${bytesText(bytes)}` : ""}${!narrowed && projects.length > 1
         ? ` · ${plural(projects.length, "source")}` : ""}`}>
-      ${data && data.active && data.active.set && html`<button type="button" class="btn text small" onClick=${onBack}>← back to ${data.active.set}</button>`}
+      ${data && data.active && data.active.set && html`<button type="button" class="btn text small" onClick=${onBack}><${IconChevronLeft} size="md" /> back to ${data.active.set}</button>`}
     <//>
     <div class="lib-split">
     <div class="stage-body">

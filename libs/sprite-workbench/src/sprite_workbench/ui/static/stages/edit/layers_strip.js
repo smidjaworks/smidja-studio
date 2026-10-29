@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
 import { Slider, TextField } from "../../components.js";
-import { IconEye, IconEyeOff, IconLock, IconMore, IconPlus } from "../../icons.js";
+import { IconArrowDown, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconLock, IconMore, IconPlus } from "../../icons.js";
 
 // One layer of the frame on the canvas, small: a mask white on black for what stays, pixels as
 // they are, the source as it is. Drawn again when `stamp` moves.
@@ -52,7 +52,7 @@ export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, na
   }, [nameAsk]);
   if (!open) {
     return html`<div class="layers-strip folded">
-      <button type="button" class="square-btn" title="layers" aria-label="show the layers" onClick=${() => onOpen(true)}>›</button>
+      <button type="button" class="square-btn" title="layers" aria-label="show the layers" onClick=${() => onOpen(true)}><${IconChevronRight} size="md" /></button>
     </div>`;
   }
   const active = layout.layers.find((l) => l.id === layout.active) || null;
@@ -71,7 +71,7 @@ export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, na
       <button type="button" class="layers-icon" title="new paint layer (shift+N)" aria-label="new paint layer" onClick=${() => acts.add("pixels")}>
         <${IconPlus} size="md" />
       </button>
-      <button type="button" class="layers-icon" title="fold the layers" aria-label="fold the layers" onClick=${() => onOpen(false)}>‹</button>
+      <button type="button" class="layers-icon" title="fold the layers" aria-label="fold the layers" onClick=${() => onOpen(false)}><${IconChevronLeft} size="md" /></button>
     </div>
     <ul class="layers-list">
       ${rows.map(({ slot, at }) => {
@@ -124,7 +124,7 @@ export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, na
       <div class="layers-buttons">
         <button type="button" class="btn tonal small" onClick=${() => acts.add("mask")}>+ mask</button>
         <button type="button" class="btn tonal small" disabled=${!active || !acts.canMerge(active.id)}
-                title="lay this layer onto the one under it (ctrl+E)" onClick=${() => active && acts.mergeDown(active.id)}>merge ↓</button>
+                title="lay this layer onto the one under it (ctrl+E)" onClick=${() => active && acts.mergeDown(active.id)}>merge <${IconArrowDown} size="sm" /></button>
         <button type="button" class="layers-icon" aria-label="more layer actions" title="more layer actions"
                 onClick=${(event) => active && acts.onMenu(active.id, { x: event.clientX, y: event.clientY })}>
           <${IconMore} size="md" />

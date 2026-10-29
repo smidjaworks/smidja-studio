@@ -92,17 +92,20 @@ the knob row: smaller type, a chip readout, range inputs at 70px.
 One button element, three weights. Only one `.filled` per stage — the action
 that matters (save the picks, the sheet, the animation).
 
-| class           | role                                     | look                                          |
-| --------------- | ---------------------------------------- | --------------------------------------------- |
-| `.btn.filled`   | the one primary action per stage         | `--accent-brand` fill, `--accent-brand-text`  |
-| `.btn.tonal`    | secondary action                         | raised surface, `--border-strong`, weight 500 |
-| `.btn.text`     | tertiary action                          | transparent, secondary text                   |
-| `.btn.stacked`  | a button with a `<small>` second line    | column layout, e.g. a labelled save           |
-| `.btn.small`    | a tighter square-ish button              | 6px padding, centred                          |
-| `.btn.tonal.on` | a tonal button in a pressed/active state | brand border, primary text                    |
-| `.btn:disabled` | any disabled button                      | `opacity: .4`                                 |
+| class              | role                                     | look                                          |
+| ------------------ | ---------------------------------------- | --------------------------------------------- |
+| `.btn.filled`      | the one primary action per stage         | `--accent-brand` fill, `--accent-brand-text`  |
+| `.btn.tonal`       | secondary action                         | raised surface, `--border-strong`, weight 500 |
+| `.btn.text`        | tertiary action                          | transparent, secondary text                   |
+| `.btn.stacked`     | a button with a `<small>` second line    | column layout, e.g. a labelled save           |
+| `.btn.small`       | a tighter square-ish button              | 6px padding, centred                          |
+| `.btn.tonal.on`    | a tonal button in a pressed/active state | brand border, primary text                    |
+| `.btn:disabled`    | any disabled button                      | `opacity: .4`                                 |
+| `.btn.tonal.comfy` | open in ComfyUI                          | tonal, warming to the ComfyUI blue on hover   |
 
-Related single-purpose buttons: `.icon-btn` (a bare icon), `.square-btn` (a
+A `.btn` always takes a weight (filled, tonal, text, or `.danger`); `test_no_hand_rolled.py` fails on one without, and on a `<button>` with no class at all.
+
+Related single-purpose buttons: `.icon-btn` (a bare icon), `.browse-row` (a row of a folder or project list), `.square-btn` (a
 26px bordered icon button), `.color-box` (`ColorBox`'s swatch; its picker is a
 `.dd-list.color-pop`), and `.pills` (sprite-workbench's `Pills`, a `Segmented` with a caption row).
 
@@ -197,37 +200,37 @@ The layout the extract stage and settings use: panels laid side by side.
 The densest surface: `.edit-page` holds an `.edit-options` bar, an `.edit-body`
 of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 
-| class                                                        | what it is                                                                                                                                                                                                   |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `.edit-options`                                              | the options bar that follows the current tool                                                                                                                                                                |
-| `.tool-name` / `.tool-glyph`                                 | the active tool's name and its accented glyph                                                                                                                                                                |
-| `.tool-rail` / `.tool`                                       | the vertical tool rail; `.tool.on` is active, `.tool-key` shows its shortcut; `.rail-sep` divides groups                                                                                                     |
-| `.edit-viewport`                                             | the checkerboard canvas area; `.hand` sets the grab cursor                                                                                                                                                   |
-| `.frame-wrap` / `canvas.pixels`                              | the frame, drawn pixel-perfect (`image-rendering: pixelated`)                                                                                                                                                |
-| `.brush-cursor`                                              | a ring showing the brush at its real size                                                                                                                                                                    |
-| `.hud` / `.hud-chip`                                         | corner overlays: frame name, size, `batch · N` (`.hud-chip.batch`); `.saved-size` is a button opening panel's size                                                                                           |
-| `.brush-cursor.pixel`                                        | the pencil's and picker's pointer: a square on the pixel it acts on                                                                                                                                          |
-| `.pixel-grid` / `--grid-line`                                | the lines between pixels over the frame, drawn from 8× zoom; the token is stage-only, one value a theme                                                                                                      |
-| `.hud-chip.readout` / `.readout-swatch`                      | the pixel under the pointer: x, y and its colour                                                                                                                                                             |
-| `.zoom-box`                                                  | the zoom stepper with `.fit` and `1:1` buttons, a `.gridtoggle` (`.on` when the grid shows) and `.zoom-label`                                                                                                |
-| `.edit-panel`                                                | the right properties panel: `.panel-section`, `.panel-head` (+ `.panel-meta`), `.panel-body`, a sticky `.panel-foot`                                                                                         |
-| `.fold` / `.fold-head` / `.fold-sum`                         | a panel section that folds: the head is a button, its summary says what the section is set to; one open at a time                                                                                            |
-| `.fold-more`                                                 | the disclosure for a section's seldom-touched knobs, naming them                                                                                                                                             |
-| `.knob-row`                                                  | a panel knob on one row: `.row-label`, the control, `.row-value`; `.pill-row` for a label and its `.pills`                                                                                                   |
-| `.action-row` / `.btn.square`                                | a section's main button with icon buttons beside it                                                                                                                                                          |
-| `.history` / `.history-item`                                 | the op list; `.on` is current, `.undone` is dimmed, `.dot` marks each                                                                                                                                        |
-| `.filmstrip` / `.film-tile`                                  | the frame strip; `.on` outlines the current, `.dim` fades others                                                                                                                                             |
-| `.height-bars` / `.hb-bar`                                   | the character section's bars: one per frame against the dashed median and its band; `.off` is amber, `.hb-active` outlines the frame in view                                                                 |
-| `.size-guides` / `.guide` / `.guide-box`                     | the lines over the canvas with *guides* on: the set's median, the foot line and the frame's character box                                                                                                    |
-| `.size-strip` / `.size-bars`                                 | the set's character heights over the filmstrip (`.warn` with frames off size, `.off` for a set that is not a character): the bars, median and count chips, guides / measure checks, report and normalise     |
-| `.film-height`                                               | a frame's character height on its film tile; `.film-tile.off` makes it amber                                                                                                                                 |
-| `.anchor-layer` / `.anchor-chips`                            | the anchors tool's marks over the frame: `.mark-box.hurt` solid green (can be hit), `.hit` dashed amber (hits), a white crosshair for the pivot, amber diamonds for points; chips beside them placed by zoom |
-| `.mark-handle` / `.mark-ring` / `.mark-lasso` / `.lasso-pop` | polygon corners, the ring that closes it, the dotted freehand loop, and the popover with the simplify slider                                                                                                 |
-| `.film-marks`                                                | ◆ on a film tile whose frame carries anchors (`.on` green), ◇ when it does not                                                                                                                               |
-| `.mark-list` / `.mark-row` / `.mark-pick` / `.mark-x`        | the anchors fold's list of the frame's marks, the selected row (`.on`) lit as on the canvas, a dimmed `.ghost` row for a named point not placed here                                                         |
-| `.mark-block` / `.mark-fields`                               | the inspector under the list: the fields of the selected mark only                                                                                                                                           |
-| `.data-table` / `.frame-data`                                | pack's data view: a row per frame of rect, pivot, boxes and points                                                                                                                                           |
-| `.keyed-mark` / `.tile-check` / `.tile-num`                  | a keyed ✓, a batch checkbox, and the index on each film tile                                                                                                                                                 |
+| class                                                        | what it is                                                                                                                                                                                                                  |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.edit-options`                                              | the options bar that follows the current tool                                                                                                                                                                               |
+| `.tool-name` / `.tool-glyph`                                 | the active tool's name and its accented glyph                                                                                                                                                                               |
+| `.tool-rail` / `.tool`                                       | the vertical tool rail; `.tool.on` is active, `.tool-key` shows its shortcut; `.rail-sep` divides groups                                                                                                                    |
+| `.edit-viewport`                                             | the checkerboard canvas area; `.hand` sets the grab cursor                                                                                                                                                                  |
+| `.frame-wrap` / `canvas.pixels`                              | the frame, drawn pixel-perfect (`image-rendering: pixelated`)                                                                                                                                                               |
+| `.brush-cursor`                                              | a ring showing the brush at its real size                                                                                                                                                                                   |
+| `.hud` / `.hud-chip`                                         | corner overlays: frame name, size, `batch · N` (`.hud-chip.batch`); `.saved-size` is a button opening panel's size; `.hud-chip.selected` the pixels selected (`.sel-count`, opening the selection section) and its deselect |
+| `.brush-cursor.pixel`                                        | the pencil's and picker's pointer: a square on the pixel it acts on                                                                                                                                                         |
+| `.pixel-grid` / `--grid-line`                                | the lines between pixels over the frame, drawn from 8× zoom; the token is stage-only, one value a theme                                                                                                                     |
+| `.hud-chip.readout` / `.readout-swatch`                      | the pixel under the pointer: x, y and its colour                                                                                                                                                                            |
+| `.zoom-box`                                                  | the zoom stepper: `.zoom-step` − and + icon buttons, `.fit` and `1:1` buttons, a `.gridtoggle` (`.on` when the grid shows) and `.zoom-label`                                                                                |
+| `.edit-panel`                                                | the right properties panel: `.panel-section`, `.panel-head` (+ `.panel-meta`), `.panel-body`, a sticky `.panel-foot`                                                                                                        |
+| `.fold` / `.fold-head` / `.fold-sum`                         | a panel section that folds: the head is a button, its summary says what the section is set to; one open at a time                                                                                                           |
+| `.fold-more`                                                 | the disclosure for a section's seldom-touched knobs, naming them                                                                                                                                                            |
+| `.knob-row`                                                  | a panel knob on one row: `.row-label`, the control, `.row-value`; `.pill-row` for a label and its `.pills`                                                                                                                  |
+| `.action-row` / `.btn.square`                                | a section's main button with icon buttons beside it                                                                                                                                                                         |
+| `.history` / `.history-item`                                 | the op list; `.on` is current, `.undone` is dimmed, `.dot` marks each                                                                                                                                                       |
+| `.filmstrip` / `.film-tile`                                  | the frame strip; `.on` outlines the current, `.dim` fades others                                                                                                                                                            |
+| `.height-bars` / `.hb-bar`                                   | the character section's bars: one per frame against the dashed median and its band; `.off` is amber, `.hb-active` outlines the frame in view                                                                                |
+| `.size-guides` / `.guide` / `.guide-box`                     | the lines over the canvas with *guides* on: the set's median, the foot line and the frame's character box                                                                                                                   |
+| `.size-strip` / `.size-bars`                                 | the set's character heights over the filmstrip (`.warn` with frames off size, `.off` for a set that is not a character): the bars, median and count chips, guides / measure checks, report and normalise                    |
+| `.film-height`                                               | a frame's character height on its film tile; `.film-tile.off` makes it amber                                                                                                                                                |
+| `.anchor-layer` / `.anchor-chips`                            | the anchors tool's marks over the frame: `.mark-box.hurt` solid green (can be hit), `.hit` dashed amber (hits), a white crosshair for the pivot, amber diamonds for points; chips beside them placed by zoom                |
+| `.mark-handle` / `.mark-ring` / `.mark-lasso` / `.lasso-pop` | polygon corners, the ring that closes it, the dotted freehand loop, and the popover with the simplify slider                                                                                                                |
+| `.film-marks`                                                | ◆ on a film tile whose frame carries anchors (`.on` green), ◇ when it does not                                                                                                                                              |
+| `.mark-list` / `.mark-row` / `.mark-pick` / `.mark-x`        | the anchors fold's list of the frame's marks, the selected row (`.on`) lit as on the canvas, a dimmed `.ghost` row for a named point not placed here                                                                        |
+| `.mark-block` / `.mark-fields`                               | the inspector under the list: the fields of the selected mark only                                                                                                                                                          |
+| `.data-table` / `.frame-data`                                | pack's data view: a row per frame of rect, pivot, boxes and points                                                                                                                                                          |
+| `.keyed-mark` / `.tile-check` / `.tile-num`                  | a keyed ✓, a batch checkbox, and the index on each film tile                                                                                                                                                                |
 
 ### pack — the sheet preview
 
@@ -239,13 +242,14 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 
 ### animate — the player and sequence strip
 
-| class                      | what it is                                                   |
-| -------------------------- | ------------------------------------------------------------ |
-| `.player`                  | the playback frame and its `.controls` (prev / count / next) |
-| `.strip`                   | the sequence strip: one tile per played position             |
-| `.tile`                    | a played position; `.now` is where the player is             |
-| `.tile .times`             | the `×N` repeat badge (brand)                                |
-| `.tile .bar` / `.step-btn` | the −/+ that set a source frame's repeat count               |
+| class                      | what it is                                                         |
+| -------------------------- | ------------------------------------------------------------------ |
+| `.player`                  | the playback frame and its `.controls` (prev / count / next)       |
+| `.strip`                   | the sequence strip: one tile per played position                   |
+| `.tile`                    | a played position; `.now` is where the player is                   |
+| `.tile .times`             | the `×N` repeat badge (brand)                                      |
+| `.tile .bar` / `.step-btn` | the − / + icons that set a source frame's repeat count             |
+| `.unsaved-dot`             | a brand dot after an animation's name while it has edits not saved |
 
 ## Overlays and feedback
 

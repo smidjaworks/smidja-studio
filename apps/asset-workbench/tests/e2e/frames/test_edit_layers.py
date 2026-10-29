@@ -87,7 +87,7 @@ def test_solo_merge_down_and_delete(workbench, page, tmp_path):
     page.locator(".hud-chip.layer-note").get_by_role("button", name="show all").click()
     assert pixel(page, 8, 8) == BLUE
 
-    page.get_by_role("button", name="merge ↓").click()
+    page.get_by_role("button", name="merge").click()
     rows(page, "paint", "cut", "source")
     assert pixel(page, 3, 3) == RED
     page.keyboard.press("Control+z")

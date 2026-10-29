@@ -132,7 +132,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
         <span class="stage-title">choose a pipeline</span>
         <span class="grow"></span>
         <div class="actions">
-          <button class="btn comfy" disabled=${!comfyHost} onClick=${openInComfy}
+          <button type="button" class="btn tonal comfy" disabled=${!comfyHost} onClick=${openInComfy}
             title=${comfyHost
               ? "open ComfyUI and copy the selected preset's path"
               : "set the ComfyUI host in settings first"}>

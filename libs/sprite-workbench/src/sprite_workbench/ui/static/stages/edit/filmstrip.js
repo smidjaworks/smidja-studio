@@ -8,7 +8,7 @@
 
 import { html } from "../../html.js";
 import * as api from "../../api.js";
-import { IconDiamond } from "../../icons.js";
+import { IconCheck, IconDiamond } from "../../icons.js";
 
 // `held` is the store's map of loaded frames, read for thumbs and key marks.
 // `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
@@ -38,7 +38,7 @@ export function Filmstrip({ frames, held, revision, active, checked, sizes = nul
       >
         <img src=${loaded && loaded.thumb ? loaded.thumb : api.edit.sourceUrl(f.index, 128, revision)}
              alt=${f.name} draggable="false" loading="lazy" />
-        ${loaded && loaded.sourceOp && html`<span class="keyed-mark">✓</span>`}
+        ${loaded && loaded.sourceOp && html`<span class="keyed-mark" title="keyed"><${IconCheck} size="xs" /></span>`}
         ${sizes && sizes[f.index] && sizes[f.index].height > 0 &&
           html`<span class="film-height" title="the character's height in this frame">${sizes[f.index].height}</span>`}
         ${marks && html`<span class=${"film-marks" + (marks.has(f.index) ? " on" : "")}
@@ -46,12 +46,13 @@ export function Filmstrip({ frames, held, revision, active, checked, sizes = nul
         <button
           class=${"tile-check" + (isChecked ? " on" : "")}
           title=${isChecked ? "uncheck" : "check for a batch"}
+          aria-pressed=${isChecked}
           onClick=${(event) => {
             event.stopPropagation();
             onToggleChecked(f.index);
           }}
         >
-          ${isChecked ? "✓" : ""}
+          ${isChecked && html`<${IconCheck} size="xs" />`}
         </button>
         <span class="tile-num">${String(f.index + 1).padStart(3, "0")}</span>
         ${painted && painted.frames.has(f.index) &&

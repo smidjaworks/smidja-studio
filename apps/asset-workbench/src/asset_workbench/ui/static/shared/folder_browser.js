@@ -78,12 +78,12 @@ export function FolderField({
   return html`<div class="folder-field">
     ${label ? html`<label class="field"><span>${label}</span>${bar}</label>` : bar}
     ${open && html`<ul class=${"browse-list" + (className ? " " + className : "")}>
-      <li class="browse-up"><button type="button" title=${t("up one folder")} disabled=${parent == null} onClick=${() => browse(parent)}>
+      <li class="browse-up"><button type="button" class="browse-row" title=${t("up one folder")} disabled=${parent == null} onClick=${() => browse(parent)}>
         <${IconArrowUp} size="md" /> ${t("up")}</button></li>
       ${entries.map((entry) => {
         const dir = entry.kind !== "file";
         return html`<li key=${entry.path} class=${!dir && chosen === entry.path ? "on" : ""}>
-          <button type="button" onClick=${() => (dir ? browse(entry.path) : onFile && onFile(entry.path))}>
+          <button type="button" class="browse-row" onClick=${() => (dir ? browse(entry.path) : onFile && onFile(entry.path))}>
             ${dir ? html`<${IconFolder} size="md" />` : FileIcon && html`<${FileIcon} size="md" />`} ${entry.name}
             ${badge && badge(entry)}
           </button>

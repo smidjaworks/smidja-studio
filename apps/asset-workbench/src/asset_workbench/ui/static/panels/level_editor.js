@@ -24,7 +24,7 @@ import { useBanner } from "../ui/banner.js";
 import { Segmented, Switch } from "../ui/toggles.js";
 import { KeyHints } from "../ui/key_hints.js";
 import { ContextMenu } from "../ui/menus.js";
-import { IconChevronLeft, IconLevel, IconRedo, IconUndo } from "../ui/icons.js";
+import { IconChevronLeft, IconLevel, IconPlay, IconRedo, IconUndo } from "../ui/icons.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import * as api from "../lib/api.js";
 import { LevelCanvas, ScreenStrip } from "./level_canvas.js";
@@ -442,11 +442,11 @@ export function LevelEditor({ areaId, version, onBack }) {
       <h1 class="lv-title">${data.area.name}</h1>
       <span class="hint">${data.area.kind} · ${level.w} × ${level.h} · ${plural(screens, "screen")} · ${level.tile} px tiles</span>
       <span class=${"hint lv-saved" + (saved === "not saved" ? " warn" : "")} role="status">${saved}</span>
-      <${Segmented} label="mode" value=${mode} options=${[["edit", "edit"], ["play", "▶ play"], ["budget", "budget"]]}
+      <${Segmented} label="mode" value=${mode} options=${[["edit", "edit"], ["play", html`<${IconPlay} size="sm" /> play`], ["budget", "budget"]]}
         onChange=${(next) => { setMode(next); if (next === "play") { setSelection(null); document.activeElement?.blur?.(); } }} />
-      <button type="button" class=${"btn small" + (level.export.live ? " lv-live" + (written?.error ? " warn" : "") : "")}
+      <button type="button" class=${"btn tonal small" + (level.export.live ? " lv-live" + (written?.error ? " warn" : "") : "")}
         title=${level.export.live ? (written?.error ? `not written: ${errorText(written.error)}` : `every save is written into ${level.export.folder}`) : ""}
-        onClick=${() => setExporting(true)}>${level.export.live ? "● live · Godot" : "export to Godot"}</button>
+        onClick=${() => setExporting(true)}>${level.export.live ? "live · Godot" : "export to Godot"}</button>
     </div>
     <div class="lv-body">
       <${LevelList} view=${view} onView=${setView} layers=${layers} level=${level} slotOf=${slotOf} selection=${selection}

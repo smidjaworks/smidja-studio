@@ -121,7 +121,7 @@ function FromCheckout({ status, onSkip }) {
   return html`<p class="upd-state">${t("This copy runs from a checkout at {folder}. Update it there, then start it again:", { folder: status.checkout })}</p>
     <div class="upd-steps">
       <pre>${STEPS.join("\n")}</pre>
-      <button type="button" class="btn small" onClick=${copy}>${t("copy")}</button>
+      <button type="button" class="btn tonal small" onClick=${copy}>${t("copy")}</button>
     </div>
     <div class="upd-foot"><button type="button" class="btn text" onClick=${onSkip}>${t("skip this version")}</button></div>`;
 }

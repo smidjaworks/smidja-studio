@@ -68,7 +68,7 @@ import { EditPanel } from "./panel.js";
 import { Filmstrip } from "./filmstrip.js";
 import { CompareView, VARIANTS } from "./compare.js";
 import { ResizedView } from "./resized.js";
-import { IconX } from "../../icons.js";
+import { IconGrid, IconX } from "../../icons.js";
 import { Loading } from "../../empty.js";
 
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
@@ -729,7 +729,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           </span>`}
           ${frame && frame.selection &&
           html`<span class="hud-chip selected" onPointerDown=${(event) => event.stopPropagation()}>
-            <button type="button" title="pixels selected on this frame; click for the selection section"
+            <button type="button" class="sel-count" title="pixels selected on this frame; click for the selection section"
                     onClick=${() => setSettings({ section: "selection" })}>${frame.selectionCount} px selected</button>
             <button type="button" class="deselect" title="deselect (ctrl+d)" aria-label="deselect" onClick=${dropSelection}><${IconX} size="xs" /></button>
           </span>`}
@@ -746,11 +746,11 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         </div>
         <${ZoomBox} className="hud bottom-right" zoom=${zoom} onZoom=${zoomBy} keys onPointerDown=${(event) => event.stopPropagation()}>
           <span class="vsep"></span>
-          <button class="fit" title="real size (1)" onClick=${() => actualSize(frame)}>1:1</button>
-          <button class="fit" title="fit (0)" onClick=${() => fit(frame)}>fit</button>
+          <button type="button" class="fit" title="real size (1)" onClick=${() => actualSize(frame)}>1:1</button>
+          <button type="button" class="fit" title="fit (0)" onClick=${() => fit(frame)}>fit</button>
           <span class="vsep"></span>
-          <button class=${"gridtoggle" + (settings.pixelGrid ? " on" : "")} title="pixel grid, from 8× (#)" aria-pressed=${settings.pixelGrid}
-                  onClick=${() => setSettings({ pixelGrid: !settings.pixelGrid })}>#</button>
+          <button type="button" class=${"gridtoggle" + (settings.pixelGrid ? " on" : "")} title="pixel grid, from 8× (#)" aria-pressed=${settings.pixelGrid}
+                  onClick=${() => setSettings({ pixelGrid: !settings.pixelGrid })}><${IconGrid} size="sm" /></button>
         <//>
         <div class="hud bottom-left hud-hint">${currentTool.hint}${frame && frame.selection && !/ctrl\+d/.test(currentTool.hint) ? " · inside the selection · ctrl+d deselects" : ""}</div>
         ${!frame && html`<${Loading} inline className="hud centre">reading the frame…<//>`}

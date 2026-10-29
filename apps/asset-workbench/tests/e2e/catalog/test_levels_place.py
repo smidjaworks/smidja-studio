@@ -158,7 +158,7 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(
     # The live link writes each save straight into the game.
     page.get_by_role("button", name="export to Godot").click()
     dialog.get_by_text("write every save into the game").click()
-    expect(page.locator(".lv-head").get_by_role("button", name="● live · Godot")).to_be_visible()
+    expect(page.locator(".lv-head").get_by_role("button", name="live · Godot")).to_be_visible()
     dialog.get_by_role("button", name="cancel").click()
     add(page, "marker")
     expect(page.locator(".lv-saved")).to_have_text("saved")
@@ -193,7 +193,7 @@ def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_f
         },
     )
     page.goto(workbench.base + f"/#/levels?level={area_id}")
-    page.get_by_role("group", name="mode").get_by_role("button", name="▶ play").click()
+    page.get_by_role("group", name="mode").get_by_role("button", name="play").click()
     status = page.locator(".lv-inspect [role=status]")
     # It falls from the spawn onto the solid row, 8 tiles down.
     expect(status).to_have_text("idle · 100, 256")

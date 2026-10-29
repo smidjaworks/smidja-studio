@@ -25,7 +25,7 @@ const OFFERED = ["image", "video", "audio"];
 
 // What a row's second line says about the ComfyUI check: nothing until it answers.
 function nodesLine(compat, wf) {
-  return runsHere(compat, wf) ? `${wf.class_types.length} nodes ✓` : "";
+  return runsHere(compat, wf) ? `${wf.class_types.length} nodes, all here` : "";
 }
 
 // Whether a preset answers the filter: every word somewhere in its name, model, kind or place.

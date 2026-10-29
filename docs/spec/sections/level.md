@@ -21,7 +21,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
 - The **editor** (`panels/level_editor.js`, `?level=<area id>`): a head (back to *levels*, the name,
   size, screens, tile, *saved* / *saving…* / *not saved*, a `Segmented` *edit* / *▶ play* / *budget*, and
   *export to Godot*, which reads
-  *● live · Godot* in green while the live link is on, amber when its last write failed), then three
+  *live · Godot* (a tonal button) in green while the live link is on, amber when its last write failed), then three
   columns.
   - Left: **the list** (`panels/level_list.js`), a `Segmented` of three views with their counts, a
     bare `TextField` *find* (only rows whose name has it, every group open), a tree of foldable groups

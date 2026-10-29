@@ -199,7 +199,7 @@ export function TileLayerCanvas({ layer, level, image, showSeams }) {
       g.drawImage(set.img, tx * set.src, ty * set.src, set.src, set.src, x * t, y * t, t, t);
     }
     if (!found.length) return;
-    g.strokeStyle = "#e5b04a";
+    g.strokeStyle = getComputedStyle(canvas).getPropertyValue("--accent-warn").trim(); // a seam, in the theme's warn
     g.lineWidth = Math.max(1.5, t / 8);
     g.beginPath();
     for (const s of found) {

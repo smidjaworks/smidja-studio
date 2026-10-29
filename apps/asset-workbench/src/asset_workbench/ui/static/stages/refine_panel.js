@@ -276,7 +276,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
           <div class="dsc-lbl">keep these</div>
           <div class="tag-row" aria-label="lines to keep">
             ${keep.map((line) => html`<${Chip} key=${line} on=${true} title="stop keeping this"
-              disabled=${busy} onClick=${() => toggleKeep(line)}>✓ ${line.length > 40 ? line.slice(0, 40) + "…" : line}<//>`)}
+              disabled=${busy} onClick=${() => toggleKeep(line)}><${IconCheck} size="xs" /> ${line.length > 40 ? line.slice(0, 40) + "…" : line}<//>`)}
             ${keep.length === 0 && html`<${EmptyState} inline icon=${IconCheck} title="nothing kept yet">Press keep on a line the model saw, or type one below.<//>`}
           </div>
           <${TextField} bare label="add a line to keep" placeholder="type one and press Enter, or press keep on a line the model saw"
