@@ -250,6 +250,19 @@ def test_token_counts_add_up_and_outlive_the_entries(tmp_path):
         again.close()
 
 
+def test_a_file_that_cannot_be_opened_is_said_once_and_not_tried_again(tmp_path, capsys):
+    path = tmp_path / "audit.sqlite3"
+    path.write_bytes(b"not a database, " * 64)
+    log = AuditLog(path)
+    for n in range(3):
+        log.record(AuditEntry(source="request", action=f"POST /{n}"))
+        log.flush()
+    assert log.last_id == 0
+    assert capsys.readouterr().err.count("audit trail: could not open") == 1
+    log.close()
+    assert log.last_id == 0
+
+
 def test_closing_writes_what_was_still_queued(tmp_path):
     path = tmp_path / "audit.sqlite3"
     log = AuditLog(path)
