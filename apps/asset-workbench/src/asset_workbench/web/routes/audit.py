@@ -8,6 +8,7 @@ import time
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 
 from sprite_workbench.web.errors import Invalid
 from workbench_audit import LEVELS, SOURCES
@@ -70,7 +71,8 @@ async def stream(
 ):
     """Server-sent events: one ``entry`` event per entry written after ``after_id`` (by default,
     from now on), and a comment line now and then so a quiet stream is not taken for dead."""
-    last = audit.last_id if after_id is None else after_id
+    # Off the event loop: the writer may still be opening (migrating) the file at start-up.
+    last = await run_in_threadpool(lambda: audit.last_id) if after_id is None else after_id
 
     async def events():
         nonlocal last

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import queue
+import sys
 import threading
 from collections import deque
 from datetime import UTC, datetime, timedelta
@@ -119,6 +120,7 @@ class AuditLog:
         self._queue: queue.SimpleQueue = queue.SimpleQueue()
         self._engine: Engine | None = None
         self._open_lock = threading.Lock()
+        self._broken: Exception | None = None  # why the file could not be opened, said once
         self._ring: deque[dict] = deque(maxlen=RING)
         self._written = threading.Condition()
         self._last_id = 0
@@ -132,16 +134,29 @@ class AuditLog:
 
     def _open(self) -> Engine:
         with self._open_lock:
+            if self._broken is not None:
+                raise self._broken
             if self._engine is None:
-                self.path.parent.mkdir(parents=True, exist_ok=True)
-                engine = open_engine(self.path)
-                upgrade(engine)
-                cutoff = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).isoformat()
-                with engine.begin() as connection:
-                    connection.execute(entries.delete().where(entries.c.at < cutoff))
-                    self._last_id = (
-                        connection.execute(sa.select(sa.func.max(entries.c.id))).scalar() or 0
-                    )
+                engine = None
+                try:
+                    self.path.parent.mkdir(parents=True, exist_ok=True)
+                    engine = open_engine(self.path)
+                    upgrade(engine)
+                    cutoff = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).isoformat()
+                    with engine.begin() as connection:
+                        connection.execute(entries.delete().where(entries.c.at < cutoff))
+                        self._last_id = (
+                            connection.execute(sa.select(sa.func.max(entries.c.id))).scalar() or 0
+                        )
+                except Exception as error:
+                    # Opened on the writer, so nothing would say it: say it once, on stderr (not
+                    # through logging, whose handler feeds this very queue), and stop trying, so a
+                    # newer build's file or a locked one is not migrated again on every batch.
+                    if engine is not None:
+                        engine.dispose()
+                    self._broken = error
+                    print(f"audit trail: could not open {self.path}: {error}", file=sys.stderr)
+                    raise
                 self._engine = engine
             return self._engine
 
@@ -164,7 +179,7 @@ class AuditLog:
     def _work(self) -> None:
         try:
             self._open()
-        except Exception:  # noqa: BLE001 -- said again by the first read or write that needs it
+        except Exception:  # noqa: BLE001 -- said once by _open; reads then answer the error
             pass
         while True:
             batch, marks, closing = [], [], False
@@ -224,6 +239,8 @@ class AuditLog:
 
     @property
     def last_id(self) -> int:
+        if self.closed:
+            return self._last_id  # never opened again once let go of
         try:
             self._open()  # the newest id is read when the file is opened
         except Exception:  # noqa: BLE001 -- the trail answers what it has
