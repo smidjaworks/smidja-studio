@@ -34,7 +34,7 @@
     <nav aria-label="Docs">
 <ul class="side-list">
 <li><a href="index.html">Overview</a></li>
-<li><a href="guide.html" aria-current="page">Guide <small>start here</small></a><ul class="toc"><li class="lvl2"><a href="#from-a-clip-to-an-animation">From a clip to an animation</a></li></ul></li>
+<li><a href="guide.html" aria-current="page">Guide <small>start here</small></a><ul class="toc"><li class="lvl2"><a href="#from-a-prompt-to-a-sprite-sheet">From a prompt to a sprite sheet</a></li><li class="lvl2"><a href="#from-a-clip-to-an-animation">From a clip to an animation</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell</a></li>
@@ -81,6 +81,17 @@
 <h1 id="guide">Guide</h1>
 <p>A game is a folder: open one from <strong>+ open</strong> in the title bar, or from the landing page. Then pick a way in. Each run is a short video; a step plays it from there.</p>
 <section class="flow">
+<h2 id="from-a-prompt-to-a-sprite-sheet">From a prompt to a sprite sheet</h2>
+<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/prompt-to-sheet-1.jpg" src="../assets/guide/prompt-to-sheet.mp4" aria-label="The whole run, 65 seconds; the render is sped up"></video></div>
+<ol class="steps">
+<li data-t="0"><img src="../assets/guide/prompt-to-sheet-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>Choose a pipeline.</strong> A new game opens on generate with the pipeline chooser. Pick a ComfyUI workflow; it says whether your ComfyUI has what it needs. See <a href="app-generate.html">Generate</a>.</p></li>
+<li data-t="6"><img src="../assets/guide/prompt-to-sheet-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:06</span> <strong>Write the prompts.</strong> Describe the character in a line, set how many, and the LLM writes the variations. Edit or cull them, then save. See <a href="app-prompts.html">Prompts</a>.</p></li>
+<li data-t="11"><img src="../assets/guide/prompt-to-sheet-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:11</span> <strong>Render.</strong> Every prompt renders through ComfyUI, and each picture shows up as it finishes.</p></li>
+<li data-t="46"><img src="../assets/guide/prompt-to-sheet-4.jpg" alt="" loading="lazy"><p><span class="step-t">0:46</span> <strong>Keep the good ones.</strong> In the gallery, select the renders worth keeping and build sprites from them: they become a frame set on pick. See <a href="app-gallery.html">Gallery</a>.</p></li>
+<li data-t="58"><img src="../assets/guide/prompt-to-sheet-5.jpg" alt="" loading="lazy"><p><span class="step-t">0:58</span> <strong>Save the sheet.</strong> The frames are packed into a sprite sheet and its atlas. See <a href="app-pack.html">Sheet</a>.</p></li>
+</ol>
+</section>
+<section class="flow">
 <h2 id="from-a-clip-to-an-animation">From a clip to an animation</h2>
 <div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/clip-to-animation-1.jpg" src="../assets/guide/clip-to-animation.mp4" aria-label="The whole run, 35 seconds"></video></div>
 <ol class="steps">
@@ -117,7 +128,10 @@
         if (k !== i) flow.querySelector("video").pause();
       });
       flows[0].before(tabs);
-      show(Math.max(0, flows.findIndex((flow) => "#" + flow.querySelector("h2").id === location.hash)));
+      // The address names the run shown, so a link to a run (the side list's) opens its tab.
+      const fromHash = () => show(Math.max(0, flows.findIndex((flow) => "#" + flow.querySelector("h2").id === location.hash)));
+      window.addEventListener("hashchange", fromHash);
+      fromHash();
     }
     for (const flow of flows) {
       const video = flow.querySelector("video");

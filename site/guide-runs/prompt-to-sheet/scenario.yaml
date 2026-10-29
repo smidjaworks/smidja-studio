@@ -15,27 +15,29 @@ scenes:
       - click: {role: button, name_re: "Qwen-Image", within: {css: ".dialog[aria-label='choose a pipeline']"}}
       - pause: 0.6
       - click: {role: button, name: "use this pipeline"}
-      - pause: 0.6
-      - click: {role: button, name_re: "continue to prompts"}
-      - pause: 0.8
+      - pause: 1
     hold: 2.5
 
   - caption: "Describe the character; the LLM writes the variations"
     speed: 4
     actions:
-      - type: {label: "anchor prompt (or a rough idea)", text: "a fox girl in a red dress, 2D pixel art, side view, white background", delay: 25}
+      - click: {role: button, name_re: "continue to prompts"}
+      - pause: 0.8
+      - type: {label: "anchor prompt (or a rough idea)", text: "chibi fox girl, long black hair, red fox ears, yellow eyes, red and gold dress, big red fox tail with a cream tip, black stockings, 2D pixel art, full body, white background", delay: 20}
       - fill: {label: "how many", text: "4"}
       - pause: 0.6
       - click: {role: button, name: generate, exact: true, within: {role: main}}
       - wait_for: {css: ".prow", nth: 3, timeout: 600}
+      - scroll: {css: ".prow", nth: 3}
       - pause: 1
-      - click: {role: button, name: "save prompts"}
-      - pause: 0.8
-    hold: 3
+    # The hold plays at the scene's speed too: 12 s here is 3 s on the written prompts.
+    hold: 12
 
   - caption: "Render every prompt through ComfyUI"
     speed: 8
     actions:
+      - click: {role: button, name: "save prompts"}
+      - pause: 0.8
       - click: {css: ".step", has_text: "render"}
       - pause: 0.8
       - click: {role: button, name_re: "^render \\d+ images?$", within: {role: main}}
