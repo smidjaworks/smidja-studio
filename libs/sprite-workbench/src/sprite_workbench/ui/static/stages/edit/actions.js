@@ -39,7 +39,8 @@ export function makeActions(env) {
   }
 
   // A new set made from this one by the host; this page is made again on it,
-  // so nothing here changes.
+  // so nothing here changes. It stays busy until then: the new set's stage comes a
+  // moment later, and a look sent before it carries this set's revision (a 409).
   async function derive(body) {
     setBusy(true);
     try {
@@ -47,7 +48,6 @@ export function makeActions(env) {
       await onDerive({ ...body, frames: exportStore(store), revision: stage.revision });
     } catch (error) {
       showBanner.error(error);
-    } finally {
       setBusy(false);
     }
   }
