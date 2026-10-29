@@ -75,6 +75,25 @@ a comment saying why, never file by file; a single exception is `# noqa: CODE --
 To move to a newer ruff, change `required-version` in `ruff.toml` and the version above,
 then run `format` and `check --fix` over the repo in a commit of their own.
 
+## Secrets: gitleaks
+
+Nothing leaves the machine holding a secret or personal information. [gitleaks](https://github.com/gitleaks/gitleaks)
+checks for it with its own secret rules plus the repo's, in `.gitleaks.toml`: Windows and
+Git Bash home folders, and email addresses other than the published author one. It runs
+before a push and before a release, never at commit time. It is pinned to 8.30.1:
+
+```powershell
+go install github.com/zricethezav/gitleaks/v8@v8.30.1   # or: winget install Gitleaks.Gitleaks
+task hooks:push        # once per clone: the pre-push hook only, not the ruff pre-commit one
+task secrets           # by hand: all history, then staged and unstaged changes
+```
+
+The hook (`scripts/git-hooks/pre-push`) scans only the commits being pushed and stops the push
+on a finding. `core.hooksPath` turns it on along with the ruff hook. `installer/build.ps1` runs
+the `task secrets` scan before it stages anything. A real secret is rotated first, then taken out of
+history. A finding that is looked at and allowed to stay goes in `.gitleaksignore` by its fingerprint,
+with a comment saying why.
+
 ## How a tool is put together
 
 All eight have the same shape:

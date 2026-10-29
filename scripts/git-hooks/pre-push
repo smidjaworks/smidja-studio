@@ -1,0 +1,33 @@
+#!/bin/sh
+# Scans the commits about to be pushed for secrets and personal information (.gitleaks.toml)
+# and stops the push on a finding. Nothing runs at commit time for this. Opt in once per
+# clone, without the ruff pre-commit hook (every worktree shares it):
+#   task hooks:push
+# or take both hooks with `git config core.hooksPath scripts/git-hooks`.
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+[ -f .gitleaks.toml ] || exit 0
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "pre-push: gitleaks is not installed, so the push is not scanned; install it"
+    echo "  (CONTRIBUTING.md, Secrets) or push with --no-verify to skip the scan once"
+    exit 1
+fi
+
+zero=0000000000000000000000000000000000000000
+status=0
+# git hands one line per ref: <local ref> <local sha> <remote ref> <remote sha>
+while read -r _ local _ remote; do
+    case "$local" in *[!0]*) ;; *) continue ;; esac # a deleted ref sends nothing
+    if [ "$remote" = "$zero" ]; then
+        # A new branch: what is not already on the remote.
+        range="$local --not --remotes"
+    else
+        range="$remote..$local"
+    fi
+    gitleaks git . --no-banner --redact --log-opts="$range" || status=1
+done
+
+[ $status -eq 0 ] || echo "pre-push: gitleaks found the above; remove it, or let a false positive stand in .gitleaksignore"
+exit $status

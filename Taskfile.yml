@@ -50,6 +50,23 @@ tasks:
       - task: lint
       - task: test
 
+  secrets:
+    desc: Scan all history and uncommitted changes for secrets and personal info (gitleaks)
+    cmds:
+      # The commits, then what is staged and what is not; ignored folders are never read.
+      - gitleaks git . --no-banner --redact
+      - gitleaks git . --no-banner --redact --staged
+      - gitleaks git . --no-banner --redact --pre-commit
+
+  hooks:push:
+    desc: Install the pre-push secret scan into this clone, without the ruff pre-commit hook
+    vars:
+      HOOKS:
+        sh: echo "$(git rev-parse --git-common-dir)/hooks"
+    cmds:
+      - cp scripts/git-hooks/pre-push "{{.HOOKS}}/pre-push"
+      - chmod +x "{{.HOOKS}}/pre-push"
+
   run:dev:
     desc: Serve the workbench from its .venv, skipping uv's sync (arguments after --)
     dir: apps/asset-workbench
