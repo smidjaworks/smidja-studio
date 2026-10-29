@@ -178,22 +178,39 @@ def test_a_tile_opens_the_player_which_steps_frame_by_frame_and_goes_to_the_slot
     expect(page.get_by_role("dialog", name="Fox Girl idle")).to_be_visible()
 
 
-def test_the_line_up_stands_every_character_on_one_floor_and_says_what_is_off(
+def test_the_line_up_stands_every_character_on_one_floor_and_checks_heights_and_pace(
     workbench, page, tmp_path
 ):
-    cast(workbench, tmp_path)
+    made, _ = cast(workbench, tmp_path)
     open_catalog(workbench, page, "Line-up")
 
     actors = page.locator(".anim-actor:not(.none)")
     expect(actors).to_have_count(3)
     expect(actors.locator("canvas")).to_have_count(3)
-    names = page.locator(".anim-name")
-    # Fox Girl faces left only: shown mirrored. Moss Imp plays faster than the rest.
-    expect(names.filter(has_text="Fox Girl")).to_contain_text("left, mirrored")
-    expect(names.filter(has_text="Fox Girl")).to_contain_text("set to stand 40 px")
-    expect(names.filter(has_text="Fox Girl")).to_contain_text("20 px")
-    expect(names.filter(has_text="Moss Imp")).to_contain_text("faster than most (8 fps)")
-    expect(names.filter(has_text="Old Tinker")).to_contain_text("no standing height set")
+    # By height, tallest first: Fox Girl 20 px, Old Tinker 18, Moss Imp 12.
+    names = page.locator(".anim-names .anim-name")
+    expect(names).to_have_text(["Fox Girl", "Old Tinker", "Moss Imp"])
+    table = page.get_by_role("table", name="heights and pace")
+    rows = table.locator("tbody tr")
+    expect(rows.locator("th")).to_contain_text(["Fox Girl", "Old Tinker", "Moss Imp"])
+    # Fox Girl faces left only: shown mirrored; she measures 20 px, set to stand 40.
+    fox = rows.filter(has_text="Fox Girl")
+    expect(fox).to_contain_text("left, mirrored")
+    expect(fox.locator("td").nth(0)).to_have_text("20 px")
+    expect(fox.locator("td.off")).to_have_text(["40 px"])
+    # Moss Imp plays faster than the middle pace; Old Tinker has no height set.
+    expect(rows.filter(has_text="Moss Imp").locator("td.off")).to_have_text(["14"])
+    expect(rows.filter(has_text="Old Tinker")).to_contain_text("not set")
+    expect(page.locator(".lineup-off")).to_have_text("2 off")
+    # The set height's line over Fox Girl, and the bracket to it from her top.
+    expect(page.locator(".lineup-set")).to_have_count(1)
+    expect(page.locator(".lineup-delta")).to_have_text("−20")
+
+    page.get_by_role("group", name="order").get_by_role("button", name="by role").click()
+    expect(names).to_have_text(["Fox Girl", "Old Tinker", "Moss Imp"])  # player, npc, enemy
+    page.get_by_role("group", name="order").get_by_role("button", name="by name").click()
+    expect(names).to_have_text(["Fox Girl", "Moss Imp", "Old Tinker"])
+    page.get_by_role("group", name="order").get_by_role("button", name="by height").click()
 
     # Feet on one line: Fox Girl's file has four clear rows under her, drawn at 2x under the floor.
     page.get_by_role("group", name="zoom").get_by_role("button", name="2×").click()
@@ -201,15 +218,61 @@ def test_the_line_up_stands_every_character_on_one_floor_and_says_what_is_off(
     bottoms = actors.locator("canvas").evaluate_all(
         "cs => cs.map(c => c.getBoundingClientRect().bottom)"
     )
-    assert round(bottoms[0] - bottoms[2]) == 8 and round(bottoms[1] - bottoms[2]) == 0
+    assert round(bottoms[0] - bottoms[1]) == 8 and round(bottoms[2] - bottoms[1]) == 0
 
     page.get_by_role("group", name="size").get_by_role("button", name="same height").click()
     expect(page.locator(".anim-ruler")).to_have_count(0)
     # Every one scaled to stand as tall as the tallest (Fox Girl, 20 px at 2x).
     page.wait_for_function("""() => {
       const stands = [...document.querySelectorAll('.anim-actor canvas')].map(c => c.getBoundingClientRect().height);
-      return stands.length === 3 && Math.round(stands[1]) === Math.round(14 * 40 / 12);
+      return stands.length === 3 && Math.round(stands[2]) === Math.round(14 * 40 / 12);
     }""")
 
-    actors.nth(1).click()
+    actors.nth(2).click()
     expect(page.get_by_role("dialog", name="Moss Imp · walk · right: player")).to_be_visible()
+    page.keyboard.press("Escape")
+
+    # Set from file: Fox Girl's standing height becomes what her file measures.
+    page.get_by_role("button", name="set Fox Girl's standing height from the file").click()
+    expect(page.locator(".lineup-off")).to_have_text("1 off")
+    expect(page.locator(".lineup-delta")).to_have_count(0)
+    fox_now = next(
+        c
+        for c in get_json(workbench.base, "/catalog.json")["characters"]
+        if c["id"] == made["Fox Girl"]
+    )
+    assert fox_now["standing_height"] == 20
+
+
+def test_every_animation_is_a_floor_per_anim_type_with_the_missing_ones_dashed(
+    workbench, page, tmp_path
+):
+    cast(workbench, tmp_path)
+    open_catalog(workbench, page, "Line-up")
+    page.get_by_role("group", name="view").get_by_role("button", name="every animation").click()
+    expect(page.get_by_role("group", name="animation")).to_have_count(0)
+
+    grid = page.get_by_role("table", name="every animation")
+    # The template's three anim types, a floor each; columns tallest first.
+    expect(grid.get_by_role("rowheader")).to_contain_text(["idle", "walk", "attack"])
+    expect(grid.get_by_role("columnheader")).to_contain_text(
+        ["", "Fox Girl", "Old Tinker", "Moss Imp"]
+    )
+    expect(grid.get_by_role("columnheader").nth(1)).to_contain_text("player · set 40 px")
+    walk = grid.get_by_role("row", name="walk")
+    expect(walk).to_contain_text("3 of 3")
+    expect(walk.locator("canvas")).to_have_count(3)
+    expect(walk.locator(".lineup-say.off")).to_have_text(["20 px · 8", "12 px · 14"])
+    attack = grid.get_by_role("row", name="attack")
+    expect(attack).to_contain_text("0 of 3")
+    expect(attack.locator(".lineup-ghost")).to_have_text(["required"] * 3)
+    idle = grid.get_by_role("row", name="idle")
+    expect(idle).to_contain_text("1 of 3")
+    expect(page.locator(".lineup-off")).to_have_text("3 off")
+
+    # The view is remembered.
+    page.reload()
+    expect(page.get_by_role("table", name="every animation")).to_be_visible()
+
+    page.get_by_role("button", name="Moss Imp idle: open the slot").click()
+    expect(page.get_by_role("dialog", name="Moss Imp idle")).to_be_visible()
