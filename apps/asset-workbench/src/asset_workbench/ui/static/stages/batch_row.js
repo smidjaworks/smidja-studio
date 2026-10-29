@@ -1,7 +1,8 @@
 "use strict";
 
-// One prompt of the prompts step (prompts.js): its label and tags, its text (a click edits it), what
-// it was made from, its refine loop and renders, the rewrite box, and the actions down its right.
+// One prompt of the batch the prompts step writes (prompts.js): its label and tags, its text (a
+// click edits it), what it was made from, its refine loop and renders, the rewrite box, and the
+// actions down its right.
 // What it does is the step's: `acts` hands over the step's handlers by name.
 
 import { html } from "../lib/html.js";
@@ -19,7 +20,7 @@ import { SongEditor, SongLine } from "./prompt_song.js";
 const QUICK_NUDGES = ["shorter", "different pose", "more detail", "change the element"];
 export const tagsOf = (row) => row.tags || [];
 
-export function PromptRow({ row, i, rows, loop, loops, rr, music, shape, writing, knownTags, target, rules, onGallery, acts }) {
+export function BatchRow({ row, i, rows, loop, loops, rr, music, shape, writing, knownTags, target, rules, onGallery, acts }) {
   const { variationsOf, openRefine, keepOld, toggle, editRow, tagRow, useEdited, rewrite, copyRow, saveToLibrary, removeRow, useLoopProposal, choosePicture } = acts;
   return html`<div
     class=${"prow" + (row.editing ? " editing" : "") + (row.culled ? " culled" : "")

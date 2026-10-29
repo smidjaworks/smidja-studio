@@ -33,8 +33,8 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
    title bar reads *ComfyUI offline*; retake them with it running.
 7. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
    Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
-8. **Copies kept by hand**: `ui/components.js` and sprite-workbench's `controls.js`, and the two
-   `icons.js`, are near-copies; a test that holds them together, or one source.
+8. **Copies kept by hand**: the `ui/` controls (`toggles.js`, `select.js`, …) and sprite-workbench's
+   same-named copies, and the two `icons.js`, are near-copies; a test that holds them together, or one source.
 9. **"replace?" on save** (§1, item 1).
 10. **Fold** `## Unreleased` of the CHANGELOG into 1.0.0 and give it its date when tagged
     (`asset-workbench-v1.0.0`).

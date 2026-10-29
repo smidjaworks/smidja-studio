@@ -43,12 +43,14 @@ none. `tests/ui/test_types.py` runs the check (skipped without `npx`).
 
 - **Opt in per module.** A module is checked once its first line is `// @ts-check`;
   the rest are read for their types but not checked. `lib/api.js`, `lib/html.js`,
-  `lib/hooks.js`, `lib/format.js`, `ui/components.js`, `ui/dialog.js`, `ui/banner.js` and
+  `lib/hooks.js`, `lib/format.js`, the controls of `ui/` (`toggles.js`, `select.js`, `menus.js`, `fields.js` and
+  the rest), `ui/dialog.js`, `ui/banner.js` and
   `ui/nav_rail.js` are. A new
   module in `lib/` or `ui/` starts with it.
 - **Types are JSDoc.** A component's props are one `@param {{ ... }} props` after its
   prose comment; a hook or helper gets `@param` / `@returns`. Short global names
-  (`Children`, `AnyRef`, `StateSetter<T>`) live in `types/page.d.ts`, so no comment
+  (`Children`, `AnyRef`, `StateSetter<T>`, the controls' `Choice`, `InputHandler`, `Segment`,
+  `MenuItem`) live in `types/page.d.ts`, so no comment
   carries an import path (sprite-workbench's copies must read the same).
 - **API answers come from the schema.** `types/api.d.ts` is generated from
   `schemas/workbench-api` (`sh schemas/workbench-api/generate-types.sh`, untracked;

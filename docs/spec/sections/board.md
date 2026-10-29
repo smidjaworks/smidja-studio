@@ -14,7 +14,7 @@ it into characters, prompts and palettes).
   An existing game opens where it left off; only a game opened *by idea* with nothing made yet lands
   on the board (`app.js`, the open dialog's `onOpened`).
 - **Board tabs** under the project tabs, generate's strip (`ui/tab_strip.js` `TabStrip`;
-  `panels/board_boards.js` `BoardTabs`): a tab per board with how many things it holds, the one
+  `panels/board/boards.js` `BoardTabs`): a tab per board with how many things it holds, the one
   shown underlined in `--accent-info`. A double-click on a tab, or *rename…* on its right-click
   menu, renames it (a name dialog; refused for a name another board has); the right-click menu also
   has *duplicate*, *export as a board zip* / *export as markdown* (a download, see *Export*) and
@@ -26,8 +26,8 @@ it into characters, prompts and palettes).
   back as a new board), and *bring back <name>* for each removed board.
 - A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
   right (`aside`).
-- **The dock** at the canvas' foot (`panels/board_dock.js`, `BoardDock`), centred between the
-  relations panel and the minimap: each kind's adds (`adds` in `board_kinds.js`, each with its icon:
+- **The dock** at the canvas' foot (`panels/board/dock.js`, `BoardDock`), centred between the
+  relations panel and the minimap: each kind's adds (`adds` in `board/kinds.js`, each with its icon:
   note, page, pictures…, colours), put in the middle of the view; *from a sentence…*; then the zoom:
   zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and *fit*. The empty board's
   buttons are the same adds (`AddButtons`) and *start from a sentence…*, the one filled button.
@@ -36,7 +36,7 @@ it into characters, prompts and palettes).
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:
   it goes). It lands to the right of what the board holds, under new ids. A toast says
   "moved 2 things to the world" with *undo* (takes them off there and, moved, puts them back).
-- **The canvas** (`panels/board_canvas.js`), a dotted plane drawn at the view's zoom (10%–400%):
+- **The canvas** (`panels/board/canvas.js`), a dotted plane drawn at the view's zoom (10%–400%):
   - the wheel zooms at the pointer; space held or the middle button pans;
   - a press on the plane draws a box that selects; shift adds; a drag moves the selection and what
     selected groups hold; a group is dragged by its title;
@@ -46,7 +46,7 @@ it into characters, prompts and palettes).
   - **notes** drawn as markdown (`lib/markdown.js`: headings, lists, to-dos that tick in place,
     quotes, code, a rule, bold, italic, struck, links, `#hex` shown with its colour, and `[[name]]`
     that selects and shows the thing of that name, dim when nothing has it). A note is a sticky,
-    written in place: double-click or Enter writes, Escape stops. A **page** (`panels/board_page.js`)
+    written in place: double-click or Enter writes, Escape stops. A **page** (`panels/board/page.js`)
     is a document card: a head (page icon, its title, that is its first heading, else *untitled
     page*; its words), the rendered text fading out at the foot, a foot of counts (*1 / 3 to-dos*,
     *2 links*, *double-click to open*); empty, an `EmptySlot` says *nothing written yet*; below 45%
@@ -125,7 +125,7 @@ it into characters, prompts and palettes).
   again*), the swatches' colours with their names and the firm relations touching them, written by `ideaOf` and
   sent as `context` (12000 characters at most). The writer is told to build on it and never repeat a note, and a
   colour the context names is dropped from its palette on the server.
-- **Make…** (canvas M, `panels/board_make.js`): a thing's or a selection's menu opens with what can
+- **Make…** (canvas M, `panels/board/make.js`): a thing's or a selection's menu opens with what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
   things selected (a selected group counts as its things); what is made is kept on the group, or on
   each thing selected, as `made`, drawn as green chips (→ character Ember, → 6 prompts · tab 2,
@@ -220,19 +220,20 @@ packed by `workbench_export.zip_files`):
 - `board.py` (clean, `Board`, the `@kind` cleaners), `exports/board.py` (`board_files`, `to_markdown`,
   `read_board_zip`), `studio.py` (`studio.boards`), `services/prune.py` (`board-pictures`),
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
-- `static/panels/board.js` (`BoardPlace` holds the list and shows the active board in a
-  `BoardEditor` keyed by its id: load, save, undo, keys, menus, the bar, relations, hand-off, move /
-  copy), `panels/board_page.js` (`PageCard`, `PageEditor`), `panels/board_swatch.js` (`SwatchSheet`,
-  the add menu, `boardColours`), `panels/board_dock.js` (`BoardDock`, `AddButtons`), `panels/board_boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
-  `parcel`), `panels/board_canvas.js` (`BoardCanvas`, `Minimap`), `panels/board_kinds.js` (`KINDS`:
-  what each kind is, see *Kinds*), `panels/board_model.js` (geometry, relation suggestions, colours
-  of a picture), `panels/board_make.js` (scope, the prompts, character and sentence dialogs, the
+- `static/panels/board/` (the rest of the page imports only `board.js`): `board.js` (`BoardPlace`
+  holds the list and shows the active board in a `BoardEditor` keyed by its id: load, save, undo,
+  keys, menus, hand-off, move / copy), `selection_bar.js` (`SelectionBar`, the bar over the
+  selection; `Relations`, the corner list), `picture_dialog.js` (`BoardPictureDialog`), `page.js` (`PageCard`, `PageEditor`), `swatch.js` (`SwatchSheet`,
+  the add menu, `boardColours`), `dock.js` (`BoardDock`, `AddButtons`), `boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
+  `parcel`), `canvas.js` (`BoardCanvas`, `Minimap`), `kinds.js` (`KINDS`:
+  what each kind is, see *Kinds*), `model.js` (geometry, relation suggestions, colours
+  of a picture), `make.js` (scope, the prompts, character and sentence dialogs, the
   palette hand-over), `lib/markdown.js`.
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py` (`BOARD_SHOTS=<folder>` writes screenshots).
 
 ## Kinds
-An item's kind is one entry in `KINDS` (`panels/board_kinds.js`) and one `@kind` cleaner in
+An item's kind is one entry in `KINDS` (`panels/board/kinds.js`) and one `@kind` cleaner in
 `board.py`. Outside these two, nothing asks what kind a thing is. The entry holds what the place
 needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
 `writes`; `opens`, changed in a sheet of its own, a swatch; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in
@@ -274,7 +275,7 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
 - Kept per game in JSON files, not the catalog: a board is a sketch, its pictures are references,
   and it needs no migration. `[[links]]` name things on the board only; linking to catalog things
   is open.
-- 2026-10-26: the four kinds became one registry (`board_kinds.js`, `@kind`), so a new kind (vary's
+- 2026-10-26: the four kinds became one registry (`board/kinds.js`, `@kind`), so a new kind (vary's
   drafts, a character card) is one entry rather than a branch in every file. Nothing the person
   sees changed, nor did `board.json` or the schema.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
