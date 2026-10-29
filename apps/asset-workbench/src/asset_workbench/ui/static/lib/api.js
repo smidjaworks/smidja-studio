@@ -536,6 +536,11 @@ export const build = {
   // Which frames of the open set do not look like the same character as the rest.
   /** @returns {Promise<Answer<"checkFrameLikeness">>} */
   likeness: (body, progressId) => postJson("/build/likeness", body, watching(progressId)),
+  // The open set's scene (compose): its state, and its layers with the sheet animation they ride.
+  /** @returns {Promise<Answer<"getComposeState">>} */
+  composeState: () => getJson("/build/compose/state.json"),
+  /** @returns {Promise<Answer<"putComposeLayers">>} */
+  composeLayers: (layers, base, holds) => sendJson("PUT", "/build/compose/layers", { layers, base, holds }),
 };
 
 // The catalog: what the game needs and which of it exists. Each kind of thing has a save (an id

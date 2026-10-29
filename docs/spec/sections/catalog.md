@@ -48,11 +48,24 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     add-by-name row, and a drawer: name, status, priority, the composed file (an animation),
     layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (compose
     writes them, step 3), notes.
-  - **reel** (`reel.js`): every animation it has playing, anim types across and directions down,
-    all on one clock (paused, a step moves every tile a frame). A direction with no file shows the
-    opposite one mirrored and dimmed (*mirror a missing side*), or offers *assign animation…* (the
-    tile says *required, not made yet* when the character requires that type, else *nothing
-    linked*). A slot plays its animation file (`anim_ref`) when it has one, else the animation its
+  - **reel** (`reel.js`, canvas C *all on one floor*): a floor strip per direction it has, in
+    compass order, the direction named at its left. On a strip every anim type it requires or has
+    a slot for stands side by side on one floor at one zoom (a file's pixel a game pixel), each by
+    its lowest opaque pixel as in the line-up, the name under it and `N px · fps`, in the warn
+    colour when the opaque height is more than a tenth off the set standing height
+    (`standsOff`, `shared/anim_play.js`); a dashed line marks that height (`N px`). The shared
+    `PlayBar` (play and step, speed, zoom with *fit*, behind) runs every sprite on one clock, and
+    its row ends in what is off (*2 off: run stands 46 px, …*). A direction with no file shows
+    the opposite one mirrored and dimmed (*mirror a missing side*), read *left, mirrored*; a
+    required type not made in it is a dashed `EmptySlot` *not made* offering *assign animation…*
+    (one with a slot and no file says *nothing linked*); a type with neither does not show. A click
+    opens the player; the sprite's context menu has *open the player*, *open in scene →*, *open
+    the slot* and *assign another file…*, and *open in scene →* is also a text button under the
+    name on hover or focus. **Open in scene** opens the set the slot's sheet was saved from (the
+    library sheet's lineage, else the slot's frame set; in its own project) on compose's scene
+    step with the slot's sheet animation as the base (`openFrameSet` with `base`, which `PUT
+    /build/compose/layers` before the step shows); a slot that is only an animation file has
+    no sheet animation for a scene, so it is disabled and says so. A slot plays its animation file (`anim_ref`) when it has one, else the animation its
     sheet names: `GET /catalog.json` gives such a slot `draw` (`services/levels.py` `drawing`, what a
     level draws), and `shared/anim_play.js` cuts the frames from the sheet (`sheetAnimUrl`), so the
     reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
@@ -149,10 +162,11 @@ steps, while the renders stay in the gallery.
 into frames with their own durations and measures the opaque box; a view's sprites share one
 clock (`usePlayback`, `PlayBar`: play, step, speed, zoom with *fit*, what is behind, remembered).
 Where the browser cannot decode, a sprite is the file in an `<img>`, on its own clock. A click on a
-reel tile or a line-up sprite opens the **player** (`shared/anim_player.js`, wrapped for a slot by
+reel or line-up sprite opens the **player** (`shared/anim_player.js`, wrapped for a slot by
 `slot_player.js`): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of
 the frames with their ms that scrolls to keep the one shown in view, *try a speed* (preview only), the character's other animations and
-directions, and *open the slot*, *assign another file…*, *open in animate*. It is built on
+directions, and *open the slot*, *assign another file…*, *open in scene →* (as the reel's, disabled
+for a slot that is only an animation file), *open its animations* (animate). It is built on
 `shared/viewer_shell.js`, as the lightbox and the frame set viewer are.
 
 **Assign to the catalog** (`shared/assign_dialog.js`, `AssignDialog`): a library sheet, and one of
@@ -220,10 +234,15 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
 - `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.js`
   (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.js` and
   `views.js` (rotate, and the eight sides' words)
-- Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`), `tests/e2e/gallery/test_rotate.py` (rotate, from a portrait too); the game export's are
+- Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,
+  player and open in scene in `test_catalog_playing.py`), `tests/e2e/gallery/test_rotate.py` (rotate, from a portrait too); the game export's are
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
+- 2026-10-29, reel canvas https://claude.ai/artifact/4BRtyJ7PBrVyhVkbZQGqRV: C (all on one floor)
+  built with the shared play bar; open in scene added. The canvas's *rows / stage / floor* switch
+  was not built: the floor is the only reel. The reel's words go through `t()` (`cs/catalog_play.js`);
+  the rest of the catalog still reads in English.
 - Add to the catalog (2026-10-28, canvas C4): one dialog makes a character, an asset of a type or
   a background from pictures, wherever *make character…* was offered (`shared/make_dialog.js`, see
   [gallery](gallery.md)). An asset or a background links one picture, its `source`, so

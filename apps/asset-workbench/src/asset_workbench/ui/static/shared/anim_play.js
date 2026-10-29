@@ -138,6 +138,13 @@ export function useAnims(urls) {
 
 // How tall the opaque part stands, in the file's pixels, or null when it is all clear.
 export const standsOf = (anim) => (anim && anim.box ? anim.box.bottom - anim.box.top + 1 : null);
+// How far a measured height may be from a character's set standing height before it is said.
+export const HEIGHT_OFF = 0.1;
+// Whether an animation stands off its character's set standing height (false when either is unknown).
+export const standsOff = (anim, standing) => {
+  const stands = standsOf(anim);
+  return !!(stands && standing && Math.abs(stands - standing) / standing > HEIGHT_OFF);
+};
 
 // ---- time -------------------------------------------------------------------------------------------
 
