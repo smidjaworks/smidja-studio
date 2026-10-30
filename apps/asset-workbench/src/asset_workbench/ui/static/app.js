@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { folderName } from "./lib/format.js";
 import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
-import { loadPrefs, pref, prefStore, setPref } from "./lib/prefs.js";
+import { loadPrefs, pref, setPref } from "./lib/prefs.js";
 import { applyRememberedLanguage } from "./lib/language.js";
 import { formatRoute, hashPath, parseRoute, setHashParams } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
@@ -1042,8 +1042,6 @@ function App() {
   `;
 }
 
-// The build steps (sprite-workbench's pages) remember their knobs through the same store.
-window.SPRITE_PREF_STORE = prefStore;
 await loadPrefs();
 loadKeymap();
 applyRememberedTheme();

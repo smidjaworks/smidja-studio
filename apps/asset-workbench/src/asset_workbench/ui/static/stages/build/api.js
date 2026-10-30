@@ -35,17 +35,22 @@ export async function getBlob(url) {
   return response.blob();
 }
 
-// Headers a host page wants on every write (say an overwrite switch), read
-// per request from window.SPRITE_EXTRA_HEADERS.
-function extraHeaders() {
-  return (typeof window !== "undefined" && window.SPRITE_EXTRA_HEADERS) || {};
+// Headers the host wants on every write (the "replace without asking" switch sets
+// X-Overwrite through setExtraHeaders; see stages/build/build.js).
+let extraHeaders = () => ({});
+export function setExtraHeaders(headers) {
+  extraHeaders = () => headers || {};
 }
 
-// A host that can ask the person sets window.SPRITE_ON_EXISTS(message): it is
-// handed the server's "... already exists" refusal of a save and returns a promise
-// of true (send the same save again, allowed to overwrite) or false (write
-// nothing; the save fails with "kept the earlier file"). Without it a refusal
-// is shown as it is.
+// The host's "replace?" question, set with onExists(fn): fn is handed the server's
+// "... already exists" refusal of a save and returns a promise of true (send the
+// same save again, allowed to overwrite) or false (write nothing; the save fails
+// with "kept the earlier file"). Without one a refusal is shown as it is.
+let exists = null;
+export function onExists(fn) {
+  exists = fn;
+  return () => { if (exists === fn) exists = null; };
+}
 async function post(url, payload, headers = {}) {
   const send = (more) =>
     fetch(url, {
@@ -56,7 +61,7 @@ async function post(url, payload, headers = {}) {
   let response = await send({});
   if (response.ok) return response;
   const refusal = await failure(response);
-  const ask = typeof window !== "undefined" && window.SPRITE_ON_EXISTS;
+  const ask = exists;
   if (response.status === 409 && ask && /already exists/.test(refusal.message)) {
     if (!(await ask(refusal.message))) throw new Error("kept the earlier file; nothing was written");
     response = await send({ "X-Overwrite": "1" });
@@ -66,11 +71,16 @@ async function post(url, payload, headers = {}) {
   throw refusal;
 }
 
-// Before something that cannot be undone. A host that can ask sets
-// window.SPRITE_CONFIRM({ title, body, action }), a promise of true (go on) or false;
-// without it the step goes ahead, as it always did.
+// Before something that cannot be undone. The host's question, set with
+// onConfirm(fn): fn({ title, body, action }) is a promise of true (go on) or false;
+// without one the step goes ahead, as it always did.
+let confirm = null;
+export function onConfirm(fn) {
+  confirm = fn;
+  return () => { if (confirm === fn) confirm = null; };
+}
 export function askFirst(question) {
-  const ask = typeof window !== "undefined" && window.SPRITE_CONFIRM;
+  const ask = confirm;
   return ask ? Promise.resolve(ask(question)) : Promise.resolve(true);
 }
 
@@ -104,10 +114,8 @@ function query(params) {
 
 // ---- the routes ------------------------------------------------------------
 
-// Where the stage routes (pick, edit, pack, animate) are mounted in the host
-// app: window.SPRITE_BUILD_BASE (say "/build"), set before this module is
-// imported, or the root when the host mounts them there.
-const BUILD = (typeof window !== "undefined" && window.SPRITE_BUILD_BASE) || "";
+// Where the stage routes (pick, edit, pack, animate, compose) are mounted (web/app.py).
+const BUILD = "/build";
 
 export const pick = {
   frames: () => getJson(BUILD + "/pick/frames.json"),

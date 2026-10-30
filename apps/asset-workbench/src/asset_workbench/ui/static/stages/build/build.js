@@ -15,6 +15,7 @@ import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { MenuButton } from "../../ui/menus.js";
 import * as api from "../../lib/api.js";
+import { onConfirm, onExists, setExtraHeaders } from "./api.js";
 import { ImportSheet } from "./framesource.js";
 import { LikenessBar, LikenessProvider, useLikeness } from "./likeness.js";
 import { OpenIn } from "../../shared/open_in.js";
@@ -65,11 +66,11 @@ function loadPage(name) {
   return loading[name];
 }
 
-// The "replace without asking" switch rides on every write sprite-workbench's
-// pages make, as a header its api.js reads (and the server turns into an
-// overwrite). Off whenever no build page is on screen.
+// The "replace without asking" switch rides on every write the build pages make,
+// as a header their api.js sends (and the server turns into an overwrite). Off
+// whenever no build page is on screen.
 function sendOverwrite(on) {
-  window.SPRITE_EXTRA_HEADERS = on ? { "X-Overwrite": "1" } : {};
+  setExtraHeaders(on ? { "X-Overwrite": "1" } : {});
 }
 
 // The refusal of a save that would overwrite, as a question: "<file> already
@@ -257,19 +258,17 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
     return () => sendOverwrite(false);
   }, [replace]);
 
-  // sprite-workbench's api.js asks this before giving up on a refused overwrite;
-  // the save it holds is sent again, allowed to replace, if the answer is yes.
-  useEffect(() => {
-    window.SPRITE_ON_EXISTS = (message) =>
-      new Promise((resolve) => setAsking({ message, resolve }));
-    return () => { delete window.SPRITE_ON_EXISTS; };
-  }, []);
+  // The pages' api.js asks this before giving up on a refused overwrite; the save
+  // it holds is sent again, allowed to replace, if the answer is yes.
+  useEffect(
+    () => onExists((message) => new Promise((resolve) => setAsking({ message, resolve }))),
+    [],
+  );
   // ... and this before a step it cannot undo, such as removing an animation from the sheet.
-  useEffect(() => {
-    window.SPRITE_CONFIRM = (question) =>
-      new Promise((resolve) => setConfirming({ ...question, resolve }));
-    return () => { delete window.SPRITE_CONFIRM; };
-  }, []);
+  useEffect(
+    () => onConfirm((question) => new Promise((resolve) => setConfirming({ ...question, resolve }))),
+    [],
+  );
   const confirmed = (yes) => {
     if (confirming) confirming.resolve(yes);
     setConfirming(null);
