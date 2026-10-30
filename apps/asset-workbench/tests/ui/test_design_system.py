@@ -10,13 +10,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-import sprite_workbench
 from asset_workbench.web.routes.static import STATIC
 
 REPO = Path(__file__).resolve().parents[4]
 DESIGN = REPO / "docs" / "design"
-SPRITE_CSS = Path(sprite_workbench.__file__).parent / "ui" / "static" / "style.css"
-SHEETS = {"app": STATIC / "style.css", "sprite": SPRITE_CSS}
+SHEETS = {"app": STATIC / "style.css", "sprite": STATIC / "build.css"}
 
 
 def _css(name: str) -> str:

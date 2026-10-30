@@ -19,13 +19,15 @@ SELECTED = re.compile(r"\bselected\b")
 def history_run(page, script: str):
     """Run `script` with `createHistory` from the stages' shared hooks in scope; its value comes back."""
     return page.evaluate(
-        "async (script) => { const { createHistory } = await import('/build-ui/hooks.js');"
+        "async (script) => { const { createHistory } = await import('/stages/build/stage_hooks.js');"
         " return new Function('createHistory', script)(createHistory); }",
         script,
     )
 
 
-def test_the_history_keeps_no_more_states_than_its_limit_and_drops_the_oldest(workbench, page, tmp_path):
+def test_the_history_keeps_no_more_states_than_its_limit_and_drops_the_oldest(
+    workbench, page, tmp_path
+):
     open_pick(workbench, page, tmp_path)
     result = history_run(
         page,
@@ -60,7 +62,9 @@ def test_a_change_after_an_undo_drops_what_could_be_redone(workbench, page, tmp_
     assert result == {"before": True, "after": False, "size": {"past": 2, "future": 0}}
 
 
-def test_changes_in_one_group_close_together_are_one_step_and_an_undo_ends_the_group(workbench, page, tmp_path):
+def test_changes_in_one_group_close_together_are_one_step_and_an_undo_ends_the_group(
+    workbench, page, tmp_path
+):
     open_pick(workbench, page, tmp_path)
     result = history_run(
         page,
@@ -78,7 +82,9 @@ def test_changes_in_one_group_close_together_are_one_step_and_an_undo_ends_the_g
     assert result == {"merged": 1, "other": 2, "back": "x", "last": 2}
 
 
-def test_ctrl_z_on_pick_steps_back_through_the_picks_to_the_suggestions_and_ctrl_shift_z_forward(workbench, page, tmp_path):
+def test_ctrl_z_on_pick_steps_back_through_the_picks_to_the_suggestions_and_ctrl_shift_z_forward(
+    workbench, page, tmp_path
+):
     open_pick(workbench, page, tmp_path)
     cells = page.locator(".grid .cell")
     back = page.get_by_role("button", name="back to suggestions")
@@ -103,7 +109,9 @@ def test_ctrl_z_on_pick_steps_back_through_the_picks_to_the_suggestions_and_ctrl
     expect(picked(page)).to_have_count(0)
 
 
-def test_a_pick_step_that_followed_the_suggestions_comes_back_following_the_knobs_as_they_are(workbench, page, tmp_path):
+def test_a_pick_step_that_followed_the_suggestions_comes_back_following_the_knobs_as_they_are(
+    workbench, page, tmp_path
+):
     open_pick(workbench, page, tmp_path)
     cells = page.locator(".grid .cell")
     choose(page, "keep", "middle")

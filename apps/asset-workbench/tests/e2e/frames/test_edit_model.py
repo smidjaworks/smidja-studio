@@ -11,9 +11,9 @@ def model_run(page, script: str):
     """Run `script` with the model's modules in scope as `layers`, `history` and `layout`; its value comes back."""
     return page.evaluate(
         "async (script) => {"
-        " const layers = await import('/build-ui/stages/edit/model/layers.js');"
-        " const history = await import('/build-ui/stages/edit/model/history.js');"
-        " const layout = await import('/build-ui/stages/edit/model/layout.js');"
+        " const layers = await import('/stages/build/edit/model/layers.js');"
+        " const history = await import('/stages/build/edit/model/history.js');"
+        " const layout = await import('/stages/build/edit/model/layout.js');"
         " return await new Function('layers', 'history', 'layout', script)(layers, history, layout); }",
         script,
     )
@@ -40,7 +40,10 @@ FRAME = """
 
 def test_the_stack_composites_as_base_mask_and_paint_always_did(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
-    same = model_run(page, FRAME + """
+    same = model_run(
+        page,
+        FRAME
+        + """
       // The formula pixels.js used before the stack, for every pixel.
       const base = frame.source, mask = frame.layers[0].data, out = new Uint8ClampedArray(n * 4);
       for (let i = 0; i < n; i++) {
@@ -50,13 +53,17 @@ def test_the_stack_composites_as_base_mask_and_paint_always_did(workbench, page,
         out.set([0, 1, 2].map((c) => (paint[j + c] * sa + base[j + c] * ba) / oa).concat([oa * 255]), j);
       }
       return JSON.stringify(drawn()) === JSON.stringify(Array.from(out));
-    """)
+    """,
+    )
     assert same is True
 
 
 def test_a_hidden_layer_counts_for_nothing_and_a_faded_one_for_part(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
-    result = model_run(page, FRAME + """
+    result = model_run(
+        page,
+        FRAME
+        + """
       const all = drawn();
       frame.layers[1].visible = false;
       const noPaint = drawn();
@@ -71,13 +78,17 @@ def test_a_hidden_layer_counts_for_nothing_and_a_faded_one_for_part(workbench, p
         sourceShows: JSON.stringify(source) === JSON.stringify(Array.from(frame.source)),
         halfAlpha: Math.abs(half[3] - (a + (m - a) * 0.5)) <= 1,
       };
-    """)
+    """,
+    )
     assert result == {"changed": True, "sourceShows": True, "halfAlpha": True}
 
 
 def test_a_patch_and_a_swap_undo_and_redo_any_layer(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
-    result = model_run(page, FRAME + """
+    result = model_run(
+        page,
+        FRAME
+        + """
       history.startHistory(frame);
       const start = drawn();
       const before = history.layersNow(frame, ["paint"]);
@@ -95,15 +106,23 @@ def test_a_patch_and_a_swap_undo_and_redo_any_layer(workbench, page, tmp_path):
         redone: JSON.stringify(drawn()) === JSON.stringify(swapped),
         moved: JSON.stringify(painted) !== JSON.stringify(start),
       };
-    """)
-    assert result == {"steps": ["open", "patch", "swap"], "undone": True, "redone": True, "moved": True}
+    """,
+    )
+    assert result == {
+        "steps": ["open", "patch", "swap"],
+        "undone": True,
+        "redone": True,
+        "moved": True,
+    }
 
 
 def test_the_sets_layout_lays_every_frame_out_and_its_steps_undo(workbench, page, tmp_path):
     """Adding, moving, merging and deleting a layer changes every frame held, and each is one step
     that undoes and redoes; the seq tells a layout step from a frame's."""
     open_edit(workbench, page, tmp_path)
-    found = model_run(page, """
+    found = model_run(
+        page,
+        """
       const make = (index) => {
         const f = { index, width: 2, height: 1, source: new Uint8ClampedArray([9, 9, 9, 255, 9, 9, 9, 255]), sourceOp: null, layers: [] };
         f.orig = f.source.slice();
@@ -141,7 +160,8 @@ def test_the_sets_layout_lays_every_frame_out_and_its_steps_undo(workbench, page
       out.later = f.ops[1].seq > seqLayout;
       out.canRemoveOnlyMask = layout.canRemove(lay, "mask");
       return out;
-    """)
+    """,
+    )
     assert found == {
         "start": "mask,paint",
         "added": "mask,paint,paint-2",

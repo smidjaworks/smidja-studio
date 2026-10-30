@@ -1,0 +1,387 @@
+"use strict";
+
+// The sheet page: pack-sprites' knobs in a settings card, the sheet drawn
+// in a preview card beside it. The layout is recomputed as the knobs turn;
+// Save runs the real writer, so the sheet and atlas land exactly as the
+// command would have written them -- and, when an engine is ticked, the
+// file that engine loads directly beside them (pack-sprites --export).
+// The saved sheet's named animations are made in the same card ("animations"):
+// they live in its atlas, and the engine files carry every one of them.
+// Other frame sets may join the sheet after the open set's frames (a character's idle, run
+// and attack on one atlas, canvas C2), each bringing an animation named in its row.
+
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import { EmptySlot } from "../../ui/empty.js";
+import { IconGrid, IconX } from "../../ui/icons.js";
+import * as api from "./api.js";
+import { useBanner } from "../../ui/banner.js";
+import { useKnobs } from "./stage_hooks.js";
+import { StageHead } from "./chrome.js";
+import { MenuButton, NumberField, Segmented, Select, Switch, TextField } from "./components.js";
+import { SheetPlayer } from "./pack_play.js";
+import { FrameData } from "./pack_data.js";
+import { SheetAnimations } from "./animate.js";
+import { folderName } from "../../lib/format.js";
+
+const DEFAULTS = {
+  mode: "grid",
+  columns: "",
+  rows: "",
+  cell: "",
+  padding: 0,
+  margin: 0,
+  max_width: 2048,
+  trim: false,
+  pot: false,
+  square: false,
+  background: "none",
+  exports: [],
+  pixel_snap: false,
+  pixel_size: "",
+  colors: "",
+  keep_size: false,
+  frame_data: false,
+};
+
+// What each engine export writes beside the sheet, as pack-sprites names it.
+const ENGINES = [
+  ["godot", "Godot", ".tres", "a Godot 4 SpriteFrames: AtlasTexture regions of the sheet, one entry per animation"],
+  ["aseprite", "Aseprite", ".aseprite.json", "Aseprite's JSON export, which most engine loaders read; one tag per animation"],
+  ["unity", "Unity", ".png.meta", "Unity's importer settings: the sheet as named sprites"],
+];
+
+// A set's tint on the sheet preview and its row, by its place on the sheet (the open set's
+// first): the identity colours, in an order that keeps neighbours apart (0 and 1 are both warm).
+const TINTS = [0, 3, 2, 4, 5, 1];
+const tint = (at) => `--tint: var(--id-${TINTS[at % TINTS.length]}, var(--text-tertiary))`;
+
+// The sets joining the open one as the server takes them: a name left empty is the set's own.
+const joinedBody = (joined, own) => ({
+  sets: joined.map((row) => ({ set: row.set, ...(row.animation.trim() ? { animation: row.animation.trim() } : {}) })),
+  ...(joined.length && own.trim() ? { own_animation: own.trim() } : {}),
+});
+
+// animation, fps and loop were the one exported animation's, before a sheet carried its own;
+// knobs remembered from then are dropped.
+function payload({ animation, fps, loop, ...knobs }) {
+  return {
+    ...knobs,
+    columns: knobs.columns === "" ? null : Number(knobs.columns),
+    rows: knobs.rows === "" ? null : Number(knobs.rows),
+    padding: Number(knobs.padding),
+    margin: Number(knobs.margin),
+    max_width: Number(knobs.max_width),
+    pixel_size: knobs.pixel_size === "" || knobs.pixel_size === "auto" ? "auto" : Number(knobs.pixel_size),
+    colors: knobs.colors === "" ? null : Number(knobs.colors),
+  };
+}
+
+export function PackStage({ stage, onSaved, startView = "sheet" }) {
+  const [layout, setLayout] = useState(null);
+  const [preview, setPreview] = useState(null);
+  // The preview card shows the sheet, plays it through its atlas, lists its frame data,
+  // or makes the saved sheet's animations.
+  const [view, setView] = useState(startView);
+  // Counts the saves, so the animations read the sheet anew after each one.
+  const [saves, setSaves] = useState(0);
+  // The saved sheet's animation names; null while there is no saved sheet.
+  const [animations, setAnimations] = useState(null);
+  // One frame before and after pixel snap, while it is on.
+  const [snapPair, setSnapPair] = useState(null);
+  // The other sets on the sheet ({set, animation, count}), the open set's own animation name,
+  // and the sets that may join (null until read). Kept with the sheet, not with the knobs,
+  // which every set shares; the layout reads them through the ref.
+  const [joined, setJoinedState] = useState([]);
+  const [ownAnimation, setOwnAnimationState] = useState("");
+  const [offered, setOffered] = useState(null);
+  const joining = useRef({ joined: [], own: "" });
+  const showBanner = useBanner();
+
+  const { knobs, set, notify } = useKnobs(
+    DEFAULTS,
+    async (next) => {
+      const body = { ...payload(next), ...joinedBody(joining.current.joined, joining.current.own) };
+      try {
+        setLayout(await api.pack.layout(body));
+      } catch (error) {
+        setLayout(null);
+        showBanner.error(error);
+        return;
+      }
+      try {
+        const url = await api.pack.preview(body);
+        setPreview((old) => {
+          if (old) URL.revokeObjectURL(old);
+          return url;
+        });
+      } catch (error) {
+        showBanner.error(error);
+      }
+      if (!next.pixel_snap) { setSnapPair(null); return; }
+      try {
+        const url = await api.pack.snapPreview(body);
+        setSnapPair((old) => {
+          if (old) URL.revokeObjectURL(old);
+          return url;
+        });
+      } catch (error) {
+        showBanner.error(error);
+      }
+    },
+    { initial: true, key: "pack.knobs" }
+  );
+
+  const readAnimations = () =>
+    api.animate.state()
+      .then((data) => setAnimations(data.sheet ? data.animations.map((a) => a.name) : null))
+      .catch(() => setAnimations(null));
+  useEffect(() => { readAnimations(); }, [saves]);
+
+  // The sets the saved sheet carries come back with it; a sheet saved again keeps what it holds.
+  useEffect(() => {
+    api.pack.sets()
+      .then((data) => {
+        const counts = new Map(data.offered.map((o) => [o.name, o.count]));
+        setOffered(data.offered);
+        if (saves === 0) {
+          joining.current = {
+            joined: data.joined.map((row) => ({ set: row.set, animation: row.animation, count: counts.get(row.set) ?? row.count })),
+            own: data.own_animation || "",
+          };
+          setJoinedState(joining.current.joined);
+          setOwnAnimationState(joining.current.own);
+          if (data.joined.length) notify(knobs);
+        }
+      })
+      .catch(() => setOffered([]));
+  }, [saves]);
+  const changeJoined = (rows, own = joining.current.own) => {
+    joining.current = { joined: rows, own };
+    setJoinedState(rows);
+    setOwnAnimationState(own);
+    notify(knobs);
+  };
+  const addSet = (name) => {
+    const found = (offered || []).find((o) => o.name === name);
+    if (found) changeJoined([...joined, { set: name, animation: "", count: found.count }]);
+  };
+
+  const save = async () => {
+    try {
+      const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joined, ownAnimation) });
+      const also = (data.exports || []).map((e) => e.file);
+      const changed = data.changed || [];
+      showBanner(`written to ${data.output} and ${data.atlas}` +
+        (also.length ? `, with ${also.join(", ")}` : "") +
+        (changed.length ? `; frames these animations played are gone, check them: ${changed.join(", ")}` : ""),
+        { kind: changed.length ? "error" : "done" });
+      setSaves((n) => n + 1);
+      if (onSaved) onSaved();
+    } catch (error) {
+      showBanner.error(error);
+    }
+  };
+
+  const toggleExport = (engine, on) =>
+    set("exports", on ? [...knobs.exports.filter((e) => e !== engine), engine]
+      : knobs.exports.filter((e) => e !== engine));
+  const exporting = knobs.exports.length;
+  const name = folderName(stage.input) || "sheet";
+
+  const snapped = layout && layout.pixel_snap;
+
+  const sheet = layout && layout.sheet;
+  // A snapped sheet is small; it is drawn a whole number of times larger, so its pixels show.
+  const zoom = snapped && snapped.size > 1 && sheet
+    ? Math.max(1, Math.floor(Math.min(600 / sheet.width, 240 / sheet.height))) : 1;
+  const used = layout ? Math.round(layout.occupancy * 100) : 0;
+  const count = layout ? layout.source.count : stage.count;
+  // Each joined set's frames on the preview, tinted as its row, while other sets are on the sheet.
+  const regions = sheet && joined.length > 0 && layout.sets
+    ? layout.frames.map((frame, i) => ({ frame, at: layout.sets.findIndex((span) => i >= span.first && i < span.first + span.count) }))
+    : [];
+  const available = (offered || []).filter((o) => !joined.some((row) => row.set === o.name));
+  // What a save gives an animation: every set the sheet has none for (by its name).
+  const toMake = joined.length > 0 && animations !== null
+    ? [ownAnimation.trim() || name, ...joined.map((row) => row.animation.trim() || row.set)].filter((a) => !animations.includes(a))
+    : [];
+
+  return html`<div class="stage">
+    <${StageHead} title="sheet" count=${`${count} sprites`} folder=${stage.input} />
+    <div class="cards">
+      <div class="card">
+        <div class="card-label" id="pack-sets">sets on this sheet</div>
+        <div class="pack-sets" role="list" aria-labelledby="pack-sets">
+          <div class="pack-set" role="listitem" style=${tint(0)}>
+            <span class="pack-set-tint"></span>
+            <span class="pack-set-name" title=${name}>${name}</span>
+            <span class="pack-set-count">${stage.count}</span>
+            ${joined.length > 0 && html`<${TextField} bare label=${`animation ${name} brings`} className="select text pack-set-anim"
+              value=${ownAnimation} placeholder=${name} maxLength=${64}
+              onInput=${(e) => changeJoined(joined, e.currentTarget.value)} />
+              <span class="pack-set-gap" aria-hidden="true"></span>`}
+          </div>
+          ${joined.map((row, at) => html`<div class="pack-set" role="listitem" key=${row.set} style=${tint(at + 1)}>
+            <span class="pack-set-tint"></span>
+            <span class="pack-set-name" title=${row.set}>${row.set}</span>
+            <span class="pack-set-count">${row.count}</span>
+            <${TextField} bare label=${`animation ${row.set} brings`} className="select text pack-set-anim"
+              value=${row.animation} placeholder=${row.set} maxLength=${64}
+              onInput=${(e) => changeJoined(joined.map((r) => (r.set === row.set ? { ...r, animation: e.currentTarget.value } : r)))} />
+            <button type="button" class="icon-btn" aria-label=${`take ${row.set} off the sheet`} title="take it off the sheet"
+              onClick=${() => changeJoined(joined.filter((r) => r.set !== row.set))}><${IconX} size="sm" /></button>
+          </div>`)}
+        </div>
+        <div class="pack-sets-foot">
+          <${MenuButton} label="+ add a set" caret disabled=${!available.length}
+            title=${offered && !available.length ? "every other set is on the sheet already, or there is none" : "another frame set's frames after these, with an animation of its own: a character's idle, run and attack on one sheet"}
+            items=${available.map((o) => ({ id: o.name, label: o.name, desc: `${o.count} frames` }))} onPick=${addSet} />
+          ${joined.length > 0 && html`<span class="hint">${count} frames · one sheet, one ${knobs.exports.length ? "set of engine files" : "atlas"}</span>`}
+        </div>
+        <div class="card-label">atlas settings</div>
+        <div class="fields">
+          <${Select} label="layout" title="uniform grid, or shelf-packed by size"
+            value=${knobs.mode} options=${["grid", "packed"]}
+            onChange=${(e) => set("mode", e.currentTarget.value)} />
+          ${knobs.mode === "grid"
+            ? html`<${NumberField} label="columns"
+                  title="grid columns; empty aims for a near-square sheet"
+                  min="1" value=${knobs.columns} placeholder="auto"
+                  onInput=${(e) => set("columns", e.currentTarget.value)} />
+                <${NumberField} label="rows" title="grid rows; empty derives it"
+                  min="1" value=${knobs.rows} placeholder="auto"
+                  onInput=${(e) => set("rows", e.currentTarget.value)} />
+                <${TextField} label="cell"
+                  title="force the cell size as WxH; empty takes the largest image"
+                  value=${knobs.cell} placeholder="auto"
+                  onInput=${(e) => set("cell", e.currentTarget.value)} />`
+            : html`<${NumberField} label="max width"
+                  title="packed layout wraps at this width" min="1"
+                  value=${knobs.max_width}
+                  onInput=${(e) => set("max_width", e.currentTarget.value)} />`}
+          <${NumberField} label="padding" title="pixels of gap between sprites"
+            min="0" value=${knobs.padding}
+            onInput=${(e) => set("padding", e.currentTarget.value)} />
+          <${NumberField} label="margin" title="pixels of border around the sheet"
+            min="0" value=${knobs.margin}
+            onInput=${(e) => set("margin", e.currentTarget.value)} />
+          <${TextField} label="background"
+            title="fill colour: none, #rrggbb[aa], a colour name, or r,g,b[,a]"
+            value=${knobs.background}
+            onInput=${(e) => set("background", e.currentTarget.value)} />
+        </div>
+        <div class="fields">
+          ${knobs.mode === "grid"
+            ? html`<${Switch} label="power-of-two" title="round the sheet up to a power of two"
+                  checked=${knobs.pot}
+                  onChange=${(e) => set("pot", e.currentTarget.checked)} />
+                <${Switch} label="square" title="make the sheet square"
+                  checked=${knobs.square}
+                  onChange=${(e) => set("square", e.currentTarget.checked)} />`
+            : null}
+          <${Switch} label="trim" title="crop transparent borders before packing"
+            checked=${knobs.trim}
+            onChange=${(e) => set("trim", e.currentTarget.checked)} />
+        </div>
+        <div class="card-label sub">pixel snap</div>
+        <div class="fields">
+          <${Switch} label="snap to the art's grid"
+            title="put pixel art back on its own pixels: one colour per block, at its true size"
+            checked=${knobs.pixel_snap}
+            onChange=${(e) => set("pixel_snap", e.currentTarget.checked)} />
+          ${knobs.pixel_snap && html`<${TextField} label="pixel size"
+              title="the block size the art was painted at; empty finds it"
+              value=${knobs.pixel_size} placeholder="auto"
+              onInput=${(e) => set("pixel_size", e.currentTarget.value)} />
+            <${NumberField} label="colours" title="share one palette of at most this many colours; empty keeps them all"
+              min="1" max="256" value=${knobs.colors} placeholder="all"
+              onInput=${(e) => set("colors", e.currentTarget.value)} />
+            <${Switch} label="keep size" title="scale the clean pixels back up to about the old size"
+              checked=${knobs.keep_size}
+              onChange=${(e) => set("keep_size", e.currentTarget.checked)} />`}
+        </div>
+        ${snapped && html`<div class="snap-info">
+          ${snapped.size > 1
+            ? `${snapped.detected ? "found" : "given"} ${snapped.size} px blocks · ${snapped.from.join("×")} → ${snapped.to.join("×")}`
+            : "no pixel grid found; frames left as they are (give a pixel size if they have one)"}
+          ${snapped.palette.length > 0 && html`<span class="swatches" aria-label=${`${snapped.palette.length} colours`}>
+            ${snapped.palette.map((c) => html`<span key=${c} class="swatch" title=${c} style=${`background: ${c}`}></span>`)}</span>`}
+        </div>`}
+        <div class="card-label sub" id="pack-exports">also write, for</div>
+        <div class="fields exports" role="group" aria-labelledby="pack-exports">
+          ${ENGINES.map(([engine, label, suffix, title]) => html`<${Switch} key=${engine}
+            label=${`${label} ${suffix}`} title=${title}
+            checked=${knobs.exports.includes(engine)}
+            onChange=${(e) => toggleExport(engine, e.currentTarget.checked)} />`)}
+        </div>
+        <div class="fields">
+          <${Switch} label="frame data" title="write each frame's pivot, boxes and points (from the anchors saved in edit) into the atlas"
+            checked=${knobs.frame_data}
+            onChange=${(e) => set("frame_data", e.currentTarget.checked)} />
+        </div>
+        <div class="anim-line" title="the engine files carry every animation the saved sheet has">
+          <span>${animations === null
+            ? "animations: save the sheet, then make them on it"
+            : animations.length
+            ? `animations: ${animations.join(", ")}`
+            : `animations: none yet; the engine files play the whole sheet as "${name}"`}${toMake.length
+            ? ` · saving adds ${toMake.join(", ")}` : ""}</span>
+          ${animations !== null && view !== "animations" && html`<button type="button" class="btn text"
+            onClick=${() => setView("animations")}>${animations.length ? "edit" : "make one"} →</button>`}
+        </div>
+        <button class="btn filled" disabled=${!layout} onClick=${save}>
+          ${exporting ? `save sheet + ${exporting} export${exporting > 1 ? "s" : ""}` : "save sheet"}
+        </button>
+      </div>
+      <div class="card wide">
+        <div class="card-head">
+          <div class="card-label">
+            ${view === "animations" ? "the saved sheet's animations"
+              : `sheet preview${sheet ? ` · ${sheet.width}×${sheet.height}` : ""}`}
+          </div>
+          <${Segmented} label="preview" value=${view} onChange=${setView} options=${[
+            { value: "sheet", label: "sheet" },
+            { value: "play", label: "play", disabled: !(preview && layout), title: "play the sheet through the atlas the save would write" },
+            { value: "data", label: "data", disabled: !layout, title: "each frame's rect, pivot, boxes and points, as the atlas will carry them" },
+            { value: "animations", label: "animations", title: "the animations the saved sheet carries: idle, run, attack" },
+          ]} />
+        </div>
+        ${view === "animations"
+          ? html`<${SheetAnimations} version=${saves}
+              onSaved=${() => { readAnimations(); if (onSaved) onSaved(); }}
+              onPack=${() => setView("sheet")} />`
+          : html`${sheet
+              ? html`<div class="stats">
+                  ${sheet.layout === "grid"
+                    ? `grid, ${sheet.columns}×${sheet.rows} of ` +
+                      `${sheet.cell.width}×${sheet.cell.height} cells`
+                    : "packed"}
+                  <span class="occupancy" title="fraction of the sheet covered by sprites">
+                    <span style=${`width: ${used}%`}></span>
+                  </span>
+                  ${used}% used
+                </div>`
+              : html`<div class="stats">turn the knobs to see a sheet</div>`}
+            ${view === "data" && layout
+              ? html`<${FrameData} layout=${layout} on=${knobs.frame_data} name=${name} onTurnOn=${() => set("frame_data", true)} />`
+              : view === "play" && preview && layout
+              ? html`<${SheetPlayer} src=${preview} layout=${layout} fps=${12}
+                  pixelated=${!!(snapped && snapped.size > 1)} />`
+              : !preview
+              ? html`<${EmptySlot} className="stage-slot" icon=${IconGrid}>the sheet shows here<//>`
+              : html`<div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
+                  <div class="pack-sheet">
+                    <img src=${preview} alt="sheet preview" style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
+                    ${regions.map(({ frame, at }) => at >= 0 && html`<span key=${frame.index} class="pack-region" aria-hidden="true"
+                      style=${`${tint(at)}; left: ${(frame.x / sheet.width) * 100}%; top: ${(frame.y / sheet.height) * 100}%; ` +
+                        `width: ${(frame.w / sheet.width) * 100}%; height: ${(frame.h / sheet.height) * 100}%`}></span>`)}
+                  </div>
+                </div>
+                ${zoom > 1 && html`<div class="stats">drawn ${zoom}× larger</div>`}`}
+            ${snapPair && html`<div class="card-label sub">first frame · before and after</div>
+              <div class="checker snap-pair"><img src=${snapPair} alt="the first frame before and after pixel snap" /></div>`}`}
+      </div>
+    </div>
+  </div>`;
+}

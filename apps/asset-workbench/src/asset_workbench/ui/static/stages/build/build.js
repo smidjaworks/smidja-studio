@@ -1,9 +1,8 @@
 "use strict";
 
-// The build half's page: sprite-workbench's own pick, edit, sheet and compose
-// pages (the sheet page packs the frames and makes the sheet's animations), mounted here rather than copied. Their code is served from its package
-// under /build-ui/ (see web/routes/build_ui.py) and loaded the first time a
-// build step is opened, so a session that only makes images never pays for it.
+// The build half's page: the pick, edit, sheet and compose pages beside this module
+// (the sheet page packs the frames and makes the sheet's animations), each loaded the
+// first time a build step is opened, so a session that only makes images never pays for it.
 // They take a stage ({input, count, ...}), and call back when something is
 // saved; this module supplies those from /build/state.json and keeps a bar of
 // frame sets above them.
@@ -49,10 +48,10 @@ const HostMenuButton = island(MenuButton);
 const HostGallery = island(ComposeGallery);
 
 const PAGES = {
-  pick: ["/build-ui/stages/pick.js", "PickStage"],
-  edit: ["/build-ui/stages/edit/index.js", "EditStage"],
-  pack: ["/build-ui/stages/pack.js", "PackStage"],
-  compose: ["/build-ui/stages/compose.js", "ComposeStage"],
+  pick: ["./pick.js", "PickStage"],
+  edit: ["./edit/index.js", "EditStage"],
+  pack: ["./pack.js", "PackStage"],
+  compose: ["./compose.js", "ComposeStage"],
 };
 
 // One import per page for the life of the session.

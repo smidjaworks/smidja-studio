@@ -9,9 +9,9 @@ import { installOverrides, nameScopes } from "./keymap.js";
 import { defineKnobs, installKnobs, nameKnobScopes } from "./knobs.js";
 import { pref, setPref } from "./prefs.js";
 import { w } from "./i18n.js";
-// The build stages' keys and knobs, declared before any stage is shown (sprite-workbench's pages
-// are served under /build-ui/ and load the first time one is opened).
-import "/build-ui/stage_keys.js";
+// The build stages' keys and knobs, declared before any stage is shown (the stage pages
+// load the first time one is opened).
+import "../stages/build/stage_keys.js";
 
 const PREF = "keymap";
 const KNOBS_PREF = "knobs";
