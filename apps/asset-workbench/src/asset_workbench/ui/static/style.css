@@ -2552,6 +2552,24 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .import-job { margin: 0 14px 12px; padding: 10px 12px; border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px;
   background: var(--accent-info-bg); border: 1px solid var(--border-subtle); }
 .import-job-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+/* The clip lane (stages/build/clip_lane.js, canvas C7): the steps a clip runs through to a sheet. */
+.lane { display: flex; flex-direction: column; }
+.lane-head { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 4px; }
+.lane-steps { list-style: none; margin: 0; padding: 4px 16px 12px; display: flex; flex-direction: column; }
+.lane-step { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border-subtle); }
+.lane-step:first-child { border-top: 0; }
+.lane-num { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  font: 600 12px var(--font-mono); background: var(--bg-panel-raised); color: var(--text-secondary); }
+.lane-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.lane-text b { font-weight: 600; color: var(--text-primary); }
+.lane-status { font: 12px var(--font-mono); color: var(--text-tertiary); }
+.lane-step.done .lane-num { background: var(--accent-ok-bg); color: var(--accent-ok); }
+.lane-step.done .lane-status { color: var(--accent-ok); }
+.lane-step.running .lane-num { background: var(--accent-info-bg); color: var(--accent-info); }
+.lane-step.running .lane-status { color: var(--accent-info); }
+.lane-step.stopped .lane-num { background: var(--accent-warn-bg); color: var(--accent-warn); }
+.lane-step.stopped .lane-status, .lane-step.stopped .lane-text .hint { color: var(--accent-warn); }
+.lane-step.waiting .lane-text b { color: var(--text-secondary); }
 
 /* A save refused for overwriting: asked inline, under the set bar, until answered. */
 .replace-ask { flex: none; display: flex; align-items: center; gap: 12px; margin: 12px 20px 0; padding: 10px 14px;

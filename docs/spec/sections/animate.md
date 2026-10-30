@@ -29,11 +29,23 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   webp lossless and quality; *write gif file* once the animation is saved. These knobs are
   remembered (`animate.file`) and are not part of the animation.
 - *remove "X" from the sheet…*, asked first (the host's `ConfirmDialog`, through `api.askFirst`).
+- **Flips** (canvas C6): *+ flip of "X"* under the list makes `X_left` (or `X_up`), a flip of `X`.
+  Its editor has the name, *mirror* (left – right / up – down), the line *timing, holds and loop
+  follow "X"*, and a player that plays `X`'s frames mirrored; no knobs and no strip. The list row
+  reads *flip of X · left – right*. A flip of a flip is not offered; removing `X` removes its flips.
 
 ## State
 - Stored in the atlas: `{name, frames: [sheet index per position], durations: [ms per position],
   loop, knobs}`; `knobs` (frames, fps, holds, repeats, ...) lets the page open it again as it was
   made. An animation stored by another tool (no `knobs`) opens frame by frame.
+- A flip is `{name, flip_of, flip: "h" | "v", frames, durations, loop}`: its frames are mirrored
+  copies (`sprite_packer.mirror_frames`) put on the sheet under the packed frames, its durations
+  and loop its source's. `animate.reflipped` makes every flip again whenever the animations are
+  stored (a source stored, renamed or removed) and when the sheet is packed again
+  (`PackStage.save`, which packs without the flips and adds them after); the copies no flip plays
+  are taken off. `SheetStage.count` (the strip, `state.json`'s `count`) is the packed frames only.
+  Engines get plain frames; the atlas's `flip_of` and `flip` are there for one that flips at play.
+  Refusals: `animate.flip_of_flip`, `animate.bad_flip`, `animate.flip_of_itself`.
 - Page state: the drafts, repeats (by sheet frame; sent as positions), waved-through seams. Undo /
   redo step through knobs, frames, repeats and seams.
 - The animate revision stamps the sheet image only: storing an animation does not remount the
@@ -46,7 +58,8 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
 ## Routes
 `libs/sprite-workbench/.../web/routes/animate.py` (under `/build`): `animate/state.json`,
 `animate/thumb/{i}`, `animate/frame/{i}`, `animate/plan` (knobs incl. `frames`; answers `base`
-too), `animate/save` (`{name, previous, knobs}`), `animate/remove` (`{name}`),
+too), `animate/save` (`{name, previous, knobs}`, or `{name, previous, flip_of, flip}` for a flip),
+`animate/remove` (`{name}`),
 `animate/export` (`{name, knobs}`).
 
 ## Code map
@@ -73,3 +86,9 @@ too), `animate/save` (`{name, previous, knobs}`), `animate/remove` (`{name}`),
   (I2, S2, N2, L2): a set with no saved sheet is an `EmptyState needs` page (*animations are made on
   a sheet*, *back to the sheet*); the preview before the knobs is an `EmptySlot`, and the sheet is
   read in a `Loading` slot.
+- 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7),
+  board C6: a flip is an animation, not a mirrored set, so it cannot go out of date. Its timing
+  always follows its source; the board's "unless changed here" (a flip with timing of its own) was
+  left out. Mirrored copies go on the sheet because Godot's SpriteFrames and Aseprite's tags cannot
+  flip a frame. Compose does not ride a flip, and game export does not pack one (the row says to
+  give the slot its source: the game mirrors it).

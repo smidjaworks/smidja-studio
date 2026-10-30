@@ -282,3 +282,59 @@ def test_an_animation_of_frames_another_set_brought_plays_them_from_that_set(tmp
 
     assert files == [run / "frame_1.png", run / "frame_0.png", own / "frame_0.png"]
     assert durations == [80, 80, 80]
+
+
+def test_a_layer_laid_on_by_add_lightens_and_by_multiply_darkens(world):
+    # The base is (200, 80, 40); the blade (180, 190, 210) covers it at (18, 10) in front.
+    spot = (18, 10)
+    seen = {}
+    for blend in ("normal", "add", "multiply"):
+        world.set_document({"layers": [layer(blend=blend)]})
+        world.plan({})
+        seen[blend] = (
+            Image.open(sorted(world.cache.glob("*.png"))[0]).convert("RGBA").getpixel(spot)
+        )
+    assert seen["normal"] == (180, 190, 210, 255)
+    assert seen["add"] == (255, 255, 250, 255)
+    assert seen["multiply"] == (141, 60, 33, 255)
+    sockets = compose.layers_file(world.document(), world.base(), world.state()["plan"])
+    assert sockets["layers"][0]["blend"] == "multiply"
+
+
+def test_opacity_is_keyed_like_a_place_and_worked_out_between_keys(world):
+    keys = {"f_1": {"opacity": 100}, "f_3": {"opacity": 0}}
+    rows = world.set_document({"layers": [layer(opacity=40, frames=keys)]})["plan"]["layers"]
+    assert [row["opacity"] for row in rows["sword"]] == [40, 100, 50, 0, 40, 40]
+    world.plan({})
+    drawn = sorted(world.cache.glob("*.png"))
+    # Unseen on the fourth position, the base shows through where the blade was.
+    assert Image.open(drawn[3]).convert("RGBA").getpixel((18, 10)) == (200, 80, 40, 255)
+    with pytest.raises(ValueError):
+        world.set_document({"layers": [layer(opacity=120)]})
+
+
+def test_a_shadow_stands_under_the_feet_and_shrinks_as_they_rise(tmp_path):
+    base = tmp_path / "base"
+    base.mkdir()
+    # A 10 px wide figure standing on y=40, then jumping 20 px.
+    for n, lift in enumerate((0, 20)):
+        frame = Image.new("RGBA", (40, 60), (0, 0, 0, 0))
+        frame.paste((90, 90, 200, 255), (15, 20 - lift, 25, 40 - lift))
+        frame.save(base / f"f_{n}.png")
+    stage = compose.ComposeStage(base, tmp_path / "c.json", tmp_path / "cache", Sets())
+    shadow = {"id": "shadow", "set": compose.SHADOW, "order": "behind", "softness": 0}
+    rows = stage.set_document({"layers": [shadow]})["plan"]["layers"]["shadow"]
+    # Two thirds of the figure's 10 px, on the ground line of the lowest frame, centred under it.
+    assert rows[0]["shadow"]["width"] == 7 and rows[0]["hand"] == [20.0, 40.0]
+    assert (
+        rows[0]["x"] + rows[0]["size"][0] / 2 == 20 and rows[0]["y"] + rows[0]["size"][1] / 2 == 40
+    )
+    assert rows[1]["hand"] == [20.0, 40.0] and rows[1]["shadow"]["width"] < 7
+    still = stage.set_document({"layers": [{**shadow, "shrink": False}]})["plan"]
+    assert still["layers"]["shadow"][1]["shadow"]["width"] == 7
+    stage.plan({})
+    drawn = Image.open(sorted(stage.cache.glob("*.png"))[0]).convert("RGBA")
+    ox, oy = still["canvas"]["origin"]
+    # Dark and see-through under the feet, clear beside them.
+    assert drawn.getpixel((20 + ox, 40 + oy))[3] == compose.SHADOW_ALPHA
+    assert drawn.getpixel((5 + ox, 40 + oy))[3] == 0

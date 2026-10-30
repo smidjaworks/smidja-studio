@@ -10,6 +10,13 @@ sheet's, cut out of it at their boxes, and saving one stores it in the sheet's
 atlas by name, beside the sheet's other animations, where the engine exports
 read it. Encoding a gif, apng or webp of one is a separate, optional preview.
 ``AnimateStage`` itself plays a folder of frames, which compose's drawn frames are.
+
+An animation may be a **flip** of another (``flip_of``, ``flip``: ``h`` left-right or ``v``
+up-down): ``run_left`` is ``run`` mirrored. It plays mirrored copies of its source's frames,
+which are put on the sheet under the packed ones (``sprite_packer.mirror``), so every engine
+gets plain frames; its order, timing and loop are its source's, made again whenever the source
+is stored, renamed or the sheet packed again. A flip of a flip is refused; one whose source is
+removed goes with it.
 """
 
 from __future__ import annotations
@@ -43,6 +50,7 @@ from animation_builder.frames import RESAMPLES
 from animation_builder.seam import loop_seam, small
 from animation_builder.sheet import cut_frames, read_atlas
 from sprite_packer import set_animations
+from sprite_packer.mirror import FLIPS, mirror_frames, packed_count
 
 from .pack import _whole, parse_color
 from .positions import at
@@ -191,6 +199,35 @@ def animation_args(knobs: dict) -> dict:
         "lossless": bool(knobs.get("lossless", True)),
         "quality": quality,
     }
+
+
+def reflipped(atlas_file: Path, animations: list[dict]) -> list[dict]:
+    """``animations`` with every flip playing mirrored copies of its source's frames, at its
+    source's timing; the copies are put on the sheet (and the ones no flip plays any more taken
+    off). A flip whose source is gone, or is itself a flip, goes."""
+    plain = {a["name"]: a for a in animations if not a.get("flip_of")}
+    flips = [a for a in animations if a.get("flip_of") in plain]
+    if not flips and "mirrored" not in read_atlas(atlas_file.with_suffix(".png")):
+        return [a for a in animations if not a.get("flip_of")]
+    wanted = {(i, flip["flip"]) for flip in flips for i in plain[flip["flip_of"]]["frames"]}
+    copies = mirror_frames(atlas_file, wanted).get("mirrored", {})
+    kept = []
+    for animation in animations:
+        source = plain.get(animation.get("flip_of"))
+        if not animation.get("flip_of"):
+            kept.append(animation)
+        elif source is not None:
+            kept.append(
+                {
+                    "name": animation["name"],
+                    "flip_of": source["name"],
+                    "flip": animation["flip"],
+                    "frames": [copies[f"{i}~{animation['flip']}"] for i in source["frames"]],
+                    "durations": list(source["durations"]),
+                    "loop": source.get("loop", 0),
+                }
+            )
+    return kept
 
 
 class AnimateStage:
@@ -407,17 +444,41 @@ class SheetStage(AnimateStage):
     def __init__(self, sheet: str | Path, *, force: bool = False) -> None:
         self.sheet = Path(sheet)
         self.atlas_file = self.sheet.with_suffix(".json")
-        cut = cut_frames(self.sheet, read_atlas(self.sheet))
-        self._images = [frame.image for frame in cut]
         self.folder = self.sheet
         self.recursive = False
         self.sort = "natural"
         self.force = force
+        self._lock = threading.Lock()
+        self._cut()
+
+    def _cut(self) -> None:
+        """Cut the frames out of the sheet as it is now on disk."""
+        atlas = read_atlas(self.sheet)
+        cut = cut_frames(self.sheet, atlas)
+        self._images = [frame.image for frame in cut]
         self.paths = [frame.path for frame in cut]
         self.sizes = [image.size for image in self._images]
-        self._lock = threading.Lock()
+        self.packed = packed_count(atlas)
         self._thumbs: OrderedDict[tuple[int, int], bytes] = OrderedDict()
         self._small: dict[int, Image.Image] = {}
+
+    @property
+    def count(self) -> int:
+        """The frames an animation is made of: the packed ones, not the mirrored copies the
+        sheet carries for its flips."""
+        return self.packed
+
+    def _stored(self, animations: list[dict]) -> list[dict]:
+        """Keep ``animations`` in the atlas, their flips played on fresh copies; the sheet's
+        animations afterwards. The frames are cut again when the copies changed the sheet."""
+        before = len(self.paths)
+        had_copies = before != self.packed
+        animations = reflipped(self.atlas_file, animations)
+        stored = set_animations(self.atlas_file, animations)["animations"]
+        if had_copies or len(read_atlas(self.sheet)["frames"]) != before:
+            with self._lock:
+                self._cut()
+        return stored
 
     def _open(self, index: int) -> Image.Image:
         return at(self._images, index).copy()
@@ -457,17 +518,59 @@ class SheetStage(AnimateStage):
             animations[names.index(place)] = item
         else:
             animations.append(item)
-        return set_animations(self.atlas_file, animations)["animations"]
+        if previous and previous != name:
+            # Its flips follow it under its new name.
+            animations = [
+                {**a, "flip_of": name} if a.get("flip_of") == previous else a for a in animations
+            ]
+        return self._stored(animations)
+
+    def store_flip(
+        self, name: str, of: str, flip: str = "h", *, previous: str | None = None
+    ) -> list[dict]:
+        """Keep ``name`` as ``of`` mirrored (``flip``: ``h`` or ``v``), in ``previous``'s place
+        when it is renamed; the sheet's animations afterwards."""
+        name = clean_name(name)
+        animations = self.animations
+        source = next((a for a in animations if a["name"] == of), None)
+        if source is None:
+            raise Invalid(
+                "animate.no_such_animation", "the sheet has no animation called {name!r}", name=of
+            )
+        if source.get("flip_of"):
+            raise Invalid(
+                "animate.flip_of_flip",
+                "{name!r} is a flip itself; flip {source!r} instead",
+                name=of,
+                source=source["flip_of"],
+            )
+        if flip not in FLIPS:
+            raise Invalid("animate.bad_flip", "flip is h (left-right) or v (up-down)")
+        if name == of:
+            raise Invalid("animate.flip_of_itself", "a flip needs a name of its own")
+        names = [a["name"] for a in animations]
+        if name != previous and name in names:
+            raise Invalid(
+                "animate.name_taken",
+                "the sheet already has an animation called {name!r}",
+                name=name,
+            )
+        item = {"name": name, "flip_of": of, "flip": flip, "frames": [], "durations": []}
+        place = previous if previous in names else name
+        if place in names:
+            animations[names.index(place)] = item
+        else:
+            animations.append(item)
+        return self._stored(animations)
 
     def remove(self, name: str) -> list[dict]:
+        """Take ``name`` off the sheet, and the flips of it with it."""
         animations = self.animations
         if name not in [a["name"] for a in animations]:
             raise Invalid(
                 "animate.no_such_animation", "the sheet has no animation called {name!r}", name=name
             )
-        return set_animations(self.atlas_file, [a for a in animations if a["name"] != name])[
-            "animations"
-        ]
+        return self._stored([a for a in animations if a["name"] != name])
 
     def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
         """Encode the stored animation ``knobs`` name (``name``) as a preview file: its frames

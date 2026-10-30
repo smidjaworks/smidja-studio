@@ -148,6 +148,9 @@ ErrorCode:
     - animate.no_frame
     - animate.sizes_differ
     - animate.webp_too_large
+    - animate.bad_flip
+    - animate.flip_of_flip
+    - animate.flip_of_itself
     - animate.name_taken
     - animate.no_such_animation
     - animate.unsaved

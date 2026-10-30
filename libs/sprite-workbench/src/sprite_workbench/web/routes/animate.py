@@ -20,11 +20,14 @@ router = APIRouter()
 
 
 class AnimationBody(BaseModel):
-    """One of the sheet's animations: its name, the name it had (to rename it), its knobs."""
+    """One of the sheet's animations: its name, the name it had (to rename it), its knobs; or,
+    with ``flip_of``, a flip of another animation (``flip``: ``h`` or ``v``), which takes no knobs."""
 
     name: str
     previous: str | None = None
     knobs: dict = Field(default_factory=dict)
+    flip_of: str | None = None
+    flip: str = "h"
 
 
 class AnimationName(BaseModel):
@@ -74,7 +77,14 @@ def save(
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
-    return flow.animate(workbench, body.name, body.knobs, previous=body.previous)
+    return flow.animate(
+        workbench,
+        body.name,
+        body.knobs,
+        previous=body.previous,
+        flip_of=body.flip_of,
+        flip=body.flip,
+    )
 
 
 @router.post("/animate/remove")

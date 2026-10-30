@@ -44,6 +44,14 @@ How the layer's own frames line up with the base's positions is its ``mode``:
 - ``time``: it plays at its own milliseconds (a sheet animation's) against the base's, from
   ``start`` and ``speed`` times as fast; each position shows the frame playing as it begins.
   Without both timings it runs one frame a position.
+
+How a layer is laid on what is under it: ``blend`` (``normal``; ``add``, light added the way a
+glow or a spark gives it; ``multiply``, darkening) and ``opacity`` (0 to 100), which a key may
+change frame by frame like a place. ``set`` ``shadow:`` is drawn, not a picture: a soft ellipse
+under the base's feet (its pivot, else the bottom of what is drawn), ``size`` percent of the
+base's drawn width, blurred ``softness`` pixels, and with ``shrink`` smaller as the feet rise
+above the lowest frame's. It stays on that ground line; its keys nudge it. Blend and opacity are
+written to the layers file too, for an engine that puts the layers together itself.
 """
 
 from __future__ import annotations
@@ -56,7 +64,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+from sprite_packer.mirror import packed_count
 
 from . import anchors as anchor_marks
 from .atomic import write_json
@@ -65,6 +76,8 @@ from .refusals import Exists, Invalid
 FILE = "compose.json"
 IMAGE = "image:"
 ANIM = "anim:"
+# A drawn shadow under the base: no frames of its own.
+SHADOW = "shadow:"
 MAX_IMAGE_BYTES = 32 * 1024 * 1024
 MAX_IMAGE_SIDE = 4096
 VERSION = 1
@@ -75,6 +88,13 @@ MODES = ("runs", "fit", "once", "pin", "time")
 BETWEEN = ("hold", "linear", "ease")
 MISSING = ("hold", "interpolate", "hide")
 ORDERS = ("front", "behind")
+BLENDS = ("normal", "add", "multiply")
+# How dark a shadow is at its middle, out of 255, before its opacity.
+SHADOW_ALPHA = 128
+# How flat a shadow's ellipse is: its height against its width.
+SHADOW_FLAT = 0.28
+# The smallest a shadow shrinks to as the feet rise.
+SHADOW_LEAST = 0.35
 BEFORE = ("first", "hidden")
 AFTER = ("last", "first", "hidden")
 TURNS = {
@@ -181,15 +201,18 @@ def _host_sheet(host: Layers, name: str) -> Path:
 
 
 def sheet_animations(sheet: Path | None) -> list[dict]:
-    """The animations a saved sheet's atlas carries; none when there is no sheet to read."""
+    """The animations a saved sheet's atlas carries; none when there is no sheet to read. A flip
+    is left out: it plays mirrored copies on the sheet, which no frame on disk is (a layer's
+    ``flip`` mirrors one here)."""
     if sheet is None:
         return []
     from animation_builder.sheet import read_atlas
 
     try:
-        return read_atlas(sheet).get("animations") or []
+        animations = read_atlas(sheet).get("animations") or []
     except (OSError, ValueError, KeyError):
         return []
+    return [a for a in animations if not a.get("flip_of")]
 
 
 def played(
@@ -201,13 +224,13 @@ def played(
     from animation_builder.sheet import read_atlas
 
     atlas = read_atlas(sheet)
-    homes = [folder] * len(atlas["frames"])
+    # The mirrored copies a sheet carries for its flips have no file of their own.
+    packed = atlas["frames"][: packed_count(atlas)]
+    homes = [folder] * len(packed)
     for span in (atlas.get("sets") or [])[1:]:
         for i in range(span["first"], min(span["first"] + span["count"], len(homes))):
             homes[i] = Path(span["folder"])
-    files = [
-        home / (frame.get("file") or frame["name"]) for home, frame in zip(homes, atlas["frames"])
-    ]
+    files = [home / (frame.get("file") or frame["name"]) for home, frame in zip(homes, packed)]
     if any(not path.is_file() for path in files):
         raise Invalid(
             "compose.sheet_frames_gone",
@@ -438,15 +461,16 @@ def clean(
             raise Invalid("compose.layer_duplicate", "two layers are called {id}", id=name)
         who = f"layer {name}"
         source = entry.get("set")
-        if source not in sets:
+        shadow = source == SHADOW
+        if not shadow and source not in sets:
             raise Invalid(
                 "compose.layer_no_set",
                 "layer {id}: there is no frame set {set!r} to attach",
                 id=name,
                 set=source,
             )
-        use = _window(entry.get("use"), f"layer {name} use", sets[source])
-        count = use[1] - use[0] + 1 if use else sets[source]
+        use = None if shadow else _window(entry.get("use"), f"layer {name} use", sets[source])
+        count = 1 if shadow else use[1] - use[0] + 1 if use else sets[source]
         layer: dict = {
             "id": name,
             "set": source,
@@ -469,12 +493,24 @@ def clean(
             "dx": _number(entry.get("dx", 0), f"{who} dx", -512, 512),
             "dy": _number(entry.get("dy", 0), f"{who} dy", -512, 512),
             "rot": _number(entry.get("rot", 0), f"{who} rot", -360, 360),
+            "blend": _choice(entry.get("blend", "normal"), f"{who} blend", BLENDS),
+            "opacity": _number(entry.get("opacity", 100), f"{who} opacity", 0, 100),
             "pin": {},
             "frames": {},
         }
         if use:
             layer["use"] = use
-        if not layer["to"] or not anchor_marks._POINT.match(layer["to"]):
+        if shadow:
+            # It stands under the feet; the point and grip are not its own to choose.
+            layer.update(
+                to="pivot",
+                grip="pivot",
+                mode="fit",
+                size=_number(entry.get("size", 66), f"{who} size", 10, 400),
+                softness=_number(entry.get("softness", 4), f"{who} softness", 0, 64),
+                shrink=bool(entry.get("shrink", True)),
+            )
+        elif not layer["to"] or not anchor_marks._POINT.match(layer["to"]):
             raise Invalid(
                 "compose.layer_no_point", "layer {id}: name the point of the base it rides", id=name
             )
@@ -511,7 +547,12 @@ def clean(
                     frame=stem,
                 )
             kept: dict = {}
-            for field, low, high in (("dx", -512, 512), ("dy", -512, 512), ("rot", -360, 360)):
+            for field, low, high in (
+                ("dx", -512, 512),
+                ("dy", -512, 512),
+                ("rot", -360, 360),
+                ("opacity", 0, 100),
+            ):
                 if key.get(field) is not None:
                     kept[field] = _number(key[field], f"{who} {stem} {field}", low, high)
             if key.get("z") is not None:
@@ -528,6 +569,89 @@ def clean(
     if holds:
         document["holds"] = holds
     return document
+
+
+KEYED = ("dx", "dy", "rot", "opacity")
+
+
+def _values(layer: dict, keys: dict[str, dict[int, float]], b: int) -> dict[str, float]:
+    """A layer's place, turn and opacity on base frame ``b``: keyed, worked out between keys,
+    else the layer's own."""
+    values = {}
+    for field in KEYED:
+        across = _across(keys[field], b, layer["between"])
+        values[field] = layer[field] if across is None else across
+    return values
+
+
+def _feet(base: Sheet) -> list[tuple[float, float, int]]:
+    """Where each base frame stands and how wide what it draws is: its pivot when edit marked
+    one on the set, else the bottom middle of its pixels."""
+    marked = any(entry.get("pivot") for entry in base.anchors["frames"].values())
+    drawn: dict[Path, tuple[float, float, int]] = {}
+    feet = []
+    for i, path in enumerate(base.paths):
+        if path not in drawn:
+            with Image.open(path) as opened:
+                box = opened.convert("RGBA").getchannel("A").getbbox()
+            width, height = base.sizes[i]
+            box = box or (0, 0, width, height)
+            drawn[path] = ((box[0] + box[2]) / 2, float(box[3]), box[2] - box[0])
+        x, y, wide = drawn[path]
+        if marked:
+            x, y = base.grip(i, "pivot")
+        feet.append((x, y, wide))
+    return feet
+
+
+def _shadow_rows(
+    layer: dict,
+    base: Sheet,
+    feet: list[tuple[float, float, int]],
+    length: int,
+    keys: dict[str, dict[int, float]],
+) -> list[dict | None]:
+    """A shadow's place on every composed position: under the feet, on the lowest frame's
+    ground line, smaller as the feet rise when it shrinks."""
+    n = len(base)
+    ground = max(y for _, y, _ in feet)
+    tall = max(h for _, h in base.sizes) or 1
+    widths = sorted(wide for _, _, wide in feet)
+    middle = widths[len(widths) // 2]
+    pad = math.ceil(2 * layer["softness"])
+    rows: list[dict | None] = []
+    for p in range(length):
+        b = p % n
+        if not layer["visible"]:
+            rows.append(None)
+            continue
+        x, y, _ = feet[b]
+        smaller = max(SHADOW_LEAST, 1 - (ground - y) / tall) if layer["shrink"] else 1
+        wide = max(2, round(middle * layer["size"] / 100 * smaller))
+        high = max(1, round(wide * SHADOW_FLAT))
+        size = (wide + 2 * pad, high + 2 * pad)
+        values = _values(layer, keys, b)
+        key = layer["frames"].get(base.stems[b], {})
+        rows.append(
+            {
+                "child": 0,
+                "file": 0,
+                "x": x + values["dx"] - size[0] / 2,
+                "y": ground + values["dy"] - size[1] / 2,
+                "rot": values["rot"],
+                "grip": [size[0] / 2, size[1] / 2],
+                "size": [size[0], size[1]],
+                "flip": False,
+                "z": key.get("z", layer["order"]),
+                "hand": [x, ground],
+                "keyed": any(f in key for f in ("dx", "dy", "rot")),
+                "missing": False,
+                "opacity": round(values["opacity"], 1),
+                "blend": layer["blend"],
+                "shadow": {"width": wide, "height": high, "softness": layer["softness"]},
+            }
+        )
+    return rows
 
 
 # ---- which of a layer's frames is shown where ---------------------------------------------
@@ -667,8 +791,11 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
     lengths = []
     plans = []
     for layer in document["layers"]:
-        child = children[layer["set"]].window(layer.get("use"))
-        shown, length = schedule(layer, n, len(child), base.durations, child.durations)
+        if layer["set"] == SHADOW:
+            shown, length = [0] * n, n
+        else:
+            child = children[layer["set"]].window(layer.get("use"))
+            shown, length = schedule(layer, n, len(child), base.durations, child.durations)
         lengths.append(length)
         plans.append(shown)
     length = max(lengths, default=n)
@@ -678,7 +805,28 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
     length = min(max(length, n), MAX_LENGTH)
     result_layers: dict[str, list[dict | None]] = {}
     lo_x, lo_y, hi_x, hi_y = 0.0, 0.0, 0.0, 0.0
+    feet = _feet(base) if any(layer["set"] == SHADOW for layer in document["layers"]) else []
+
+    def keys_of(layer: dict, fields: tuple[str, ...]) -> dict[str, dict[int, float]]:
+        return {
+            field: {
+                i: layer["frames"][base.stems[i]][field]
+                for i in range(n)
+                if field in layer["frames"].get(base.stems[i], {})
+            }
+            for field in fields
+        }
+
     for layer, shown in zip(document["layers"], plans):
+        if layer["set"] == SHADOW:
+            rows = _shadow_rows(layer, base, feet, length, keys_of(layer, KEYED))
+            for row in rows:
+                if row is not None:
+                    lo_x, lo_y = min(lo_x, row["x"]), min(lo_y, row["y"])
+                    hi_x = max(hi_x, row["x"] + row["size"][0])
+                    hi_y = max(hi_y, row["y"] + row["size"][1])
+            result_layers[layer["id"]] = rows
+            continue
         child = children[layer["set"]].window(layer.get("use"))
         held = hands(base, layer)
         if not any(base.point(i, layer["to"]) for i in range(n)):
@@ -691,14 +839,7 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
                 notes.append(
                     f"{layer['id']}: {', '.join(gaps)} have no {layer['to']} point ({layer['missing']})"
                 )
-        keys = {
-            field: {
-                i: layer["frames"][base.stems[i]][field]
-                for i in range(n)
-                if field in layer["frames"].get(base.stems[i], {})
-            }
-            for field in ("dx", "dy", "rot")
-        }
+        keys = keys_of(layer, KEYED)
         rows: list[dict | None] = []
         for p in range(length):
             b = p % n
@@ -718,10 +859,7 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
             if hand is None:
                 width, height = base.sizes[b]
                 hand = (width / 2, height / 2)
-            values = {}
-            for field in ("dx", "dy", "rot"):
-                across = _across(keys[field], b, layer["between"])
-                values[field] = layer[field] if across is None else across
+            values = _values(layer, keys, b)
             grip = child.grip(shown_at, layer["grip"])
             width, height = child.sizes[shown_at]
             if layer["flip"]:
@@ -743,6 +881,8 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
                     "hand": [hand[0], hand[1]],
                     "keyed": any(f in key for f in ("dx", "dy", "rot")),
                     "missing": base.point(b, layer["to"]) is None,
+                    "opacity": round(values["opacity"], 1),
+                    "blend": layer["blend"],
                 }
             )
             box = _turned_box(
@@ -788,10 +928,32 @@ def _turned_box(x, y, width, height, grip, rot, cx, cy) -> tuple[float, float, f
 # ---- the frames ----------------------------------------------------------------------------
 
 
-def _layer_image(path: Path, entry: dict, resample: str) -> tuple[Image.Image, tuple[int, int]]:
+def shadow_image(entry: dict) -> Image.Image:
+    """A shadow row's picture: a dark ellipse, blurred, in a box padded for the blur."""
+    width, height = (round(v) for v in entry["size"])
+    shape = entry["shadow"]
+    left = (width - shape["width"]) / 2
+    top = (height - shape["height"]) / 2
+    mask = Image.new("L", (width, height), 0)
+    ImageDraw.Draw(mask).ellipse(
+        (left, top, left + shape["width"] - 1, top + shape["height"] - 1), fill=SHADOW_ALPHA
+    )
+    if shape["softness"]:
+        mask = mask.filter(ImageFilter.GaussianBlur(shape["softness"]))
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    image.putalpha(mask)
+    return image
+
+
+def _layer_image(
+    source: Path | Image.Image, entry: dict, resample: str
+) -> tuple[Image.Image, tuple[int, int]]:
     """A layer's frame flipped and turned about its grip: the picture, and where the grip is in it."""
-    with Image.open(path) as opened:
-        image = opened.convert("RGBA")
+    if isinstance(source, Image.Image):
+        image = source
+    else:
+        with Image.open(source) as opened:
+            image = opened.convert("RGBA")
     if entry["flip"]:
         image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     gx, gy = entry["grip"]
@@ -827,11 +989,18 @@ def render(
                 drawn[entry["z"]].append((layer, entry))
 
         def put(layer: dict, entry: dict, canvas: Image.Image = canvas) -> None:
-            image, grip = _layer_image(children[layer["set"]].paths[entry["file"]], entry, resample)
+            source = (
+                shadow_image(entry)
+                if layer["set"] == SHADOW
+                else children[layer["set"]].paths[entry["file"]]
+            )
+            image, grip = _layer_image(source, entry, resample)
             # The grip stands at hand + offset, wherever the turned picture puts it.
             left = round(entry["x"] + entry["grip"][0]) - grip[0] + ox
             top = round(entry["y"] + entry["grip"][1]) - grip[1] + oy
-            _paste(canvas, image, left, top)
+            _paste(
+                canvas, image, left, top, entry.get("blend", "normal"), entry.get("opacity", 100)
+            )
 
         for layer, entry in drawn["behind"]:
             put(layer, entry)
@@ -845,13 +1014,48 @@ def render(
     return written
 
 
-def _paste(canvas: Image.Image, image: Image.Image, left: int, top: int) -> None:
-    """Alpha-composite ``image`` onto ``canvas`` at (left, top), whatever hangs over the edge."""
+def _paste(
+    canvas: Image.Image,
+    image: Image.Image,
+    left: int,
+    top: int,
+    blend: str = "normal",
+    opacity: float = 100,
+) -> None:
+    """Lay ``image`` on ``canvas`` at (left, top) by ``blend`` at ``opacity`` percent, whatever
+    hangs over the edge."""
     cut_x, cut_y = max(0, -left), max(0, -top)
     right, bottom = min(image.width, canvas.width - left), min(image.height, canvas.height - top)
     if right <= cut_x or bottom <= cut_y:
         return
-    canvas.alpha_composite(image.crop((cut_x, cut_y, right, bottom)), (left + cut_x, top + cut_y))
+    piece = image.crop((cut_x, cut_y, right, bottom))
+    if opacity < 100:
+        piece.putalpha(piece.getchannel("A").point(lambda a: round(a * opacity / 100)))
+    at = (left + cut_x, top + cut_y)
+    if blend == "normal":
+        canvas.alpha_composite(piece, at)
+        return
+    box = (at[0], at[1], at[0] + piece.width, at[1] + piece.height)
+    canvas.paste(blended(canvas.crop(box), piece, blend), box)
+
+
+def blended(under: Image.Image, over: Image.Image, blend: str) -> Image.Image:
+    """``over`` laid on ``under`` (both RGBA, one size) the way a browser's ``mix-blend-mode``
+    does it, so the page's preview is what is saved: ``add`` is ``plus-lighter`` (the light of
+    both, summed), ``multiply`` is ``multiply``."""
+    top = np.asarray(over, dtype=np.float32) / 255
+    bottom = np.asarray(under, dtype=np.float32) / 255
+    cs, a_s = top[..., :3], top[..., 3:]
+    cb, a_b = bottom[..., :3], bottom[..., 3:]
+    if blend == "add":
+        colour = np.minimum(1, cs * a_s + cb * a_b)
+        alpha = np.minimum(1, a_s + a_b)
+    else:
+        colour = cs * a_s * (1 - a_b) + cb * a_b * (1 - a_s) + a_s * a_b * cs * cb
+        alpha = a_s + a_b * (1 - a_s)
+    straight = np.where(alpha > 0, colour / np.maximum(alpha, 1e-6), 0)
+    out = np.concatenate([straight, alpha], axis=-1)
+    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
 # ---- the stage -----------------------------------------------------------------------------
@@ -1014,13 +1218,14 @@ class ComposeStage:
         return read(self.store)
 
     def children(self, document: dict) -> dict[str, Sheet]:
-        return {name: self.child(name) for name in {layer["set"] for layer in document["layers"]}}
+        names = {layer["set"] for layer in document["layers"]} - {SHADOW}
+        return {name: self.child(name) for name in names}
 
     def _usable(self, document: dict, sets: dict[str, int]) -> dict:
         """The layers whose sets still exist; the others stay in the document, shown as gone."""
         return {
             **document,
-            "layers": [layer for layer in document["layers"] if layer["set"] in sets],
+            "layers": [layer for layer in document["layers"] if _there(layer, sets)],
         }
 
     def _listed(self, sets: dict[str, int]) -> list[dict]:
@@ -1053,7 +1258,7 @@ class ComposeStage:
             "folder": str(self.folder),
             "sheet": str(self.sheet) if self.sheet else None,
             "document": document,
-            "gone": [layer["id"] for layer in document["layers"] if layer["set"] not in sets],
+            "gone": [layer["id"] for layer in document["layers"] if not _there(layer, sets)],
             "sets": self._listed(sets),
             "base": {
                 "animation": self.base_name(document),
@@ -1166,6 +1371,11 @@ class ComposeStage:
             kept.update(sheet=self.sheet.name, animation=self.base_name(document))
         write_json(sidecar, kept)
         return {**manifest, "layers_file": str(sidecar)}
+
+
+def _there(layer: dict, sets: dict[str, int]) -> bool:
+    """Whether what a layer is made from is still there: a shadow always is."""
+    return layer["set"] == SHADOW or layer["set"] in sets
 
 
 def layers_file(

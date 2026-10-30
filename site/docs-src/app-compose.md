@@ -8,6 +8,8 @@ Attach sprites to one of the sheet's animations (a sword on a hand) and see how 
 - Add up to 8 layers from another sheet's animations, renders and library pictures, a frame set, or a file. You can also drop a picture on the preview.
 - For each layer, choose the point it rides and its own grip point.
 - **move** and **turn** a layer on the frame shown. Arrow keys nudge it (**shift** for 5 px). Apply the change to this frame, from here on, or all frames.
+- Lay a layer on by **add** (a glow or a spark adds its light) or **multiply** (a shade darkens), at an opacity you can change frame by frame.
+- **+ a shadow under the base** draws a soft shadow under the feet: no picture needed. Set its size and softness; it shrinks when the character jumps.
 - Hold a frame longer: **h** doubles it, **shift+h** releases it.
 - The timeline shows every frame: base frame, duration, layer frame, keys, and whether the layer is in front or behind.
 - Set the output format, scale and background.

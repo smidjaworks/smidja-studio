@@ -8,11 +8,17 @@ import { html } from "../../lib/html.js";
 import { NumberField, Select, Switch } from "./components.js";
 import { Pills } from "./edit/pills.js";
 import { FrameStrip } from "./compose_strip.js";
-import { framesOf, sourceLabel } from "./compose_model.js";
+import { framesOf, isShadow, sourceLabel } from "./compose_model.js";
 
 const MODES = [["time", "own timing"], ["fit", "fit"], ["runs", "runs"], ["once", "once"], ["pin", "pin"]];
 const SCOPES = [["this", "this frame"], ["from", "from here"], ["all", "all frames"]];
 const MISSING = [["hold", "stay"], ["interpolate", "work out"], ["hide", "hide"]];
+const BLENDS = [["normal", "normal"], ["add", "add"], ["multiply", "multiply"]];
+const BLEND_HINT = {
+  normal: "it covers what is under it",
+  add: "its light is added to what is under it: a glow, a spark, fire",
+  multiply: "it darkens what is under it: a shade, a stain",
+};
 const MODE_HINT = {
   time: "it plays at its own milliseconds against the base's (a sheet animation's; others run a frame a position)",
   fit: "its frames are spread over the base's",
@@ -35,6 +41,41 @@ export function Inspector({
     onInput=${(e) => { const n = number(e.currentTarget.value); if (n !== null) onKey({ [name]: n }); }} />`;
   const keyed = !!row && row.keyed;
   const here = row ? { dx: Math.round(row.x + row.grip[0] - row.hand[0]), dy: Math.round(row.y + row.grip[1] - row.hand[1]), rot: Math.round(row.rot) } : { dx: 0, dy: 0, rot: 0 };
+  const shadow = isShadow(layer);
+  // How it is laid on what is under it; its opacity is keyed like its place, by the scope.
+  const look = html`<div class="ci-sec"><b>look</b><span class="count">${row ? `${Math.round(row.opacity ?? 100)}% · ${layer.blend || "normal"}` : ""}</span></div>
+    ${!shadow && html`<${Pills} label="blend" value=${layer.blend || "normal"} options=${BLENDS} onPick=${(blend) => onPatch({ blend })} />
+    <span class="ci-hint">${BLEND_HINT[layer.blend || "normal"]}</span>`}
+    <div class="ci-fields">
+      <${NumberField} label="opacity %" title="how much of it shows, on the frames the scope reaches" min="0" max="100" step="5"
+        value=${row ? Math.round(row.opacity ?? 100) : layer.opacity ?? 100}
+        onInput=${(e) => { const n = number(e.currentTarget.value); if (n !== null) onKey({ opacity: Math.max(0, Math.min(100, n)) }); }} />
+    </div>`;
+
+  if (shadow) {
+    return html`<div class="ci">
+      <div class="ci-head">
+        <b>${layer.id}</b>
+        <span class="ci-actions"><button class="btn text small" onClick=${onRemove}>remove</button></span>
+      </div>
+      <div class="ci-sec"><b>shadow</b><span class="count">under the base's pivot</span></div>
+      <div class="ci-fields">
+        <${NumberField} label="size %" title="its width against what the base draws" min="10" max="400" step="5" value=${layer.size}
+          onInput=${(e) => { const n = number(e.currentTarget.value); if (n) onPatch({ size: Math.max(10, Math.min(400, n)) }); }} />
+        <${NumberField} label="softness px" title="how far its edge is blurred" min="0" max="64" value=${layer.softness}
+          onInput=${(e) => { const n = number(e.currentTarget.value); if (n !== null) onPatch({ softness: Math.max(0, Math.min(64, n)) }); }} />
+      </div>
+      <${Switch} label="shrink as the pivot rises" checked=${layer.shrink} onChange=${(e) => onPatch({ shrink: e.currentTarget.checked })} />
+      <span class="ci-hint">it stays on the ground line of the lowest frame; a jump makes it smaller</span>
+      ${look}
+      <div class="ci-sec"><b>place</b><span class="count">${keyed ? "moved on this frame" : "under the feet"}</span></div>
+      <div class="ci-fields">${field("dx", here.dx)}${field("dy", here.dy)}</div>
+      <${Pills} label="apply to" value=${scope} options=${SCOPES} onPick=${onScope} />
+      <div class="ci-fields">
+        <button class="btn tonal small" disabled=${!keyed} onClick=${onClearKey}>back under the feet</button>
+      </div>
+    </div>`;
+  }
 
   return html`<div class="ci">
     <div class="ci-head">
@@ -69,6 +110,8 @@ export function Inspector({
     </div>
     <${Pills} label="between keys" value=${layer.between}
       options=${[["hold", "hold"], ["linear", "linear"], ["ease", "ease"]]} onPick=${(between) => onPatch({ between })} />
+
+    ${look}
 
     <div class="ci-sec"><b>its timing</b><span class="count">${set ? `${framesOf(layer, set)} of ${set.count} frames` : ""}</span></div>
     ${set && set.count > 1 && html`<${FrameStrip} set=${set.name} count=${set.count}

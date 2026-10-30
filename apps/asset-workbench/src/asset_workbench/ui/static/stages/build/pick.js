@@ -20,7 +20,7 @@ import { tileInRow } from "../../lib/gridnav.js";
 import { DEFAULT_FLAG, percent, surveyOf } from "./sizes.js";
 import { PicksTray } from "./pick_tray.js";
 
-const EMPTY_KNOBS = {
+export const EMPTY_KNOBS = {
   unique: true,
   threshold: 5,
   compare: "last",

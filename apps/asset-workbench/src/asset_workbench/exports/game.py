@@ -151,7 +151,8 @@ def _sheet_animation(animation: dict, atlas_of) -> dict | None:
     """The slot's named animation on its sheet, with the frames it plays as file stems; None for
     a slot that names none, or whose sheet no longer carries it. On a sheet other sets joined
     (canvas C2), an animation of one of them names that set's ``folder``, where its frames are;
-    one playing frames of several sets is ``mixed``, which this export cannot pack."""
+    one playing frames of several sets is ``mixed``, and a flip (canvas C6) plays mirrored copies
+    no frame on disk is: this export can pack neither."""
     if atlas_of is None or not animation.get("anim_name") or not animation.get("sheet_ref"):
         return None
     atlas = atlas_of(animation["sheet_ref"]) or {}
@@ -161,6 +162,8 @@ def _sheet_animation(animation: dict, atlas_of) -> dict | None:
     frames = atlas.get("frames") or []
     if found is None or not found.get("frames"):
         return None
+    if found.get("flip_of"):
+        return {"name": found["name"], "flip_of": found["flip_of"]}
     try:
         stems = [Path(frames[i].get("file") or frames[i]["name"]).stem for i in found["frames"]]
     except (IndexError, KeyError, TypeError):
@@ -233,6 +236,15 @@ def plan(
         if named and named.get("mixed"):
             row.update(
                 state="plays frames of several sets", tone="warn", on=False, exportable=False
+            )
+            rows.append(row)
+            continue
+        if named and named.get("flip_of"):
+            row.update(
+                state=f"a flip of {named['flip_of']}: give the slot that, the game mirrors it",
+                tone="warn",
+                on=False,
+                exportable=False,
             )
             rows.append(row)
             continue

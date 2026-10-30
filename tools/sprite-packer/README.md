@@ -261,6 +261,13 @@ bytes a `TileMapLayer` keeps its cells in; the module's docstring has the dict's
 `write_sheet(..., paths=[...])` packs those files, in that order, in place of the folder's: idle
 and run from two folders on one sheet.
 
+`mirror_frames("sheet.json", [(3, "h"), (4, "h")])` puts mirrored copies of frames 3 and 4
+(`h` left-right, `v` up-down) on a sheet already written, in rows under the packed frames, each
+atlas entry saying `mirror_of` and `flip`; the atlas's `mirrored` maps `"3~h"` to the copy's
+index. Asked again it takes the old copies off first, and the packed frames keep their indices
+(`packed_count(atlas)` counts them). An animation that plays the copies is a run to the left
+from a run to the right, for an engine that cannot flip a frame.
+
 `write_sheet(..., frame_data={"walk_0": {...}})` keeps whatever you hand it for a frame (its file stem)
 in the atlas, under that frame's `data`: pivots, hit boxes, anything an engine loader wants.
 

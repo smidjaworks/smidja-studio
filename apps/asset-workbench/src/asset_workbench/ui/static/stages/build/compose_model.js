@@ -6,6 +6,10 @@
 
 const SLUG = /[^a-z0-9_-]+/g;
 
+// A layer that is a drawn shadow under the base's feet, not pictures (see compose.py).
+export const SHADOW = "shadow:";
+export const isShadow = (layer) => layer.set === SHADOW;
+
 // The document with composed position `position` (from 0) held for `ms` milliseconds; null lets
 // it play as the base does again. Holds are compose's own: the sheet's animation keeps its timing.
 export function held(doc, position, ms) {
@@ -16,6 +20,7 @@ export function held(doc, position, ms) {
 // What a layer's source is called on the page: a sheet animation as "sheet › animation" (the
 // open sheet's as `sheet`'s), pictures by their name, a frame set by its own.
 export function sourceLabel(set, sheet = "") {
+  if (set === SHADOW) return "a shadow under the base";
   if (set.startsWith("image:")) return set.slice("image:".length);
   if (!set.startsWith("anim:")) return set;
   const rest = set.slice("anim:".length);
@@ -31,7 +36,16 @@ export function newLayer(set, layers, points, use, point) {
     id, set, ...(use ? { use } : {}), to: point || (points.includes("hand") ? "hand" : points[0] || "hand"), grip: "pivot",
     mode: set.startsWith("anim:") ? "time" : "fit", speed: 1, start: 0, at: 0, before: "first", after: "first",
     between: "linear", missing: "hold", order: "front", flip: false, visible: true,
-    dx: 0, dy: 0, rot: 0, pin: {}, frames: {},
+    dx: 0, dy: 0, rot: 0, blend: "normal", opacity: 100, pin: {}, frames: {},
+  };
+}
+
+// A shadow under the base: behind it, as wide as two thirds of what the base draws, a little
+// soft, smaller as the feet rise.
+export function newShadow(layers) {
+  return {
+    ...newLayer(SHADOW, layers, [], null, "pivot"), id: freeId("shadow", layers), to: "pivot",
+    order: "behind", size: 66, softness: 4, shrink: true,
   };
 }
 

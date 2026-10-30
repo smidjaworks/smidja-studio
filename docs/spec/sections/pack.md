@@ -55,7 +55,8 @@ Knobs are remembered between visits (the old `animation`, `fps` and `loop` knobs
 Save refuses an existing sheet or export file unless overwrite is on, copies the finished sheet
 and its manifest into the library when the host names one, and records it (`SaveFlow.pack`).
 Packing again over a sheet **keeps its animations**, less the frames it no longer has (one left
-with none goes); the answer's `changed` names them and the banner asks to check them.
+with none goes); the answer's `changed` names them and the banner asks to check them. A flip
+(see [animate](animate.md)) is packed without its copies and made again after, from its source.
 `?stage=animate` (and every old "open animate" link) opens this step on its animations view.
 
 ## Routes

@@ -24,7 +24,7 @@ import { ComposePlayer } from "./compose_player.js";
 import { Timeline } from "./compose_timeline.js";
 import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf } from "./compose_sources.js";
-import { duplicate, freeId, framesOf, held, keyed, mapLayer, newLayer, offsetOf, reach, sourceLabel, unkeyed, windowed } from "./compose_model.js";
+import { duplicate, freeId, framesOf, held, isShadow, keyed, mapLayer, newLayer, newShadow, offsetOf, reach, sourceLabel, unkeyed, windowed } from "./compose_model.js";
 import { pace } from "./compose_sources.js";
 import "./stage_keys.js";
 import { useKeymap } from "../../lib/keymap.js";
@@ -210,6 +210,11 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     commit({ ...doc, layers: doc.layers.filter((l) => l.id !== layer.id) });
     setSelected(null);
   };
+  const addShadow = () => {
+    const added = newShadow(doc.layers);
+    commit({ ...doc, layers: [...doc.layers, added] });
+    setSelected(added.id);
+  };
 
   // h holds the position in view twice as long, shift+h lets it play as the base does; arrows
   // nudge the layer on the frame in view; Del lets it follow the hand again; ctrl+d copies the
@@ -300,10 +305,13 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
             <${Check} label="" title="show it" checked=${l.visible}
               onChange=${(e) => commit(mapLayer(doc, l.id, { visible: e.currentTarget.checked }))} />
             <button class="cl-pick" onClick=${() => setSelected(l.id)}>
-              ${!data.gone.includes(l.id) && html`<img class="cl-thumb" alt="" draggable="false" src=${api.compose.layerUrl(l.set, l.use ? l.use[0] : 0, stage.revision)} />`}
+              ${isShadow(l)
+                ? html`<span class="cl-thumb cl-shadow" aria-hidden="true"></span>`
+                : !data.gone.includes(l.id) && html`<img class="cl-thumb" alt="" draggable="false" src=${api.compose.layerUrl(l.set, l.use ? l.use[0] : 0, stage.revision)} />`}
               <span class="cl-text">
                 <span class="cl-name">${l.id}</span>
-                <span class="count">${data.gone.includes(l.id) ? "its set is gone" : `${sourceLabel(l.set, sheet)}${l.use ? ` ${l.use[0] + 1}–${l.use[1] + 1}` : ""} · on ${l.to}`}</span>
+                <span class="count">${data.gone.includes(l.id) ? "its set is gone" : isShadow(l) ? sourceLabel(l.set)
+                  : `${sourceLabel(l.set, sheet)}${l.use ? ` ${l.use[0] + 1}–${l.use[1] + 1}` : ""} · on ${l.to}${l.blend && l.blend !== "normal" ? ` · ${l.blend}` : ""}`}</span>
               </span>
             </button>
           </div>`)}
@@ -311,7 +319,12 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
         ${drawer
           ? html`<${SourceDrawer} data=${data} sheet=${sheet} Gallery=${Gallery} replacing=${drawer === "replace"}
               onAdd=${attach} onClose=${() => setDrawer(null)} />`
-          : html`<button class="btn tonal" disabled=${doc.layers.length >= 8} onClick=${() => setDrawer("add")}>+ add layer</button>`}
+          : html`<div class="cl-add">
+              <button class="btn tonal" disabled=${doc.layers.length >= 8} onClick=${() => setDrawer("add")}>+ add layer</button>
+              <button class="btn text" disabled=${doc.layers.length >= 8 || doc.layers.some(isShadow)}
+                title=${doc.layers.some(isShadow) ? "the base has its shadow" : "a soft shadow drawn under the base's feet, no picture needed"}
+                onClick=${addShadow}>+ a shadow under the base</button>
+            </div>`}
         <p class="note">A layer rides a point of the base, placed in edit's anchors tool, by its own grip. Drop a picture on the preview to add it.</p>
       </div>
 

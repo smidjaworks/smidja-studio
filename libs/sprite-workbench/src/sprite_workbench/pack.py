@@ -35,12 +35,14 @@ from sprite_packer import (
     find_images,
     load,
     pack,
+    set_animations,
     snap_sources,
     whole_sheet,
     write_sheet,
 )
 from sprite_packer.engines import DEFAULT_FPS
 from sprite_packer.layout import DEFAULT_MAX_WIDTH
+from sprite_packer.mirror import packed_count
 
 from . import anchors as anchor_marks
 from .atomic import write_json
@@ -503,9 +505,11 @@ class PackStage:
         if animations is None:
             kept, changed = carried_animations(output.with_suffix(".json"), spans)
             if joined:
-                kept = kept + set_animations_for(spans, kept)
+                kept = kept + set_animations_for(spans, [a for a in kept if not a.get("flip_of")])
         else:
             kept, changed = animations, []
+        # A flip's frames are copies made after packing, from its source's.
+        flips = any(a.get("flip_of") for a in kept)
         manifest = write_sheet(
             self.folder,
             output,
@@ -514,7 +518,7 @@ class PackStage:
             trim=settings.trim,
             background=settings.background,
             exports=settings.exports,
-            animations=kept,
+            animations=[a for a in kept if not a.get("flip_of")],
             pixel_size=settings.pixel_size,
             colors=settings.colors,
             keep_size=settings.keep_size,
@@ -525,6 +529,11 @@ class PackStage:
         if joined:
             manifest["sets"] = spans
             write_json(output.with_suffix(".json"), manifest)
+        if flips:
+            from .animate import reflipped  # animate imports this module
+
+            atlas_file = output.with_suffix(".json")
+            manifest = set_animations(atlas_file, reflipped(atlas_file, kept))
         return {**manifest, "animations_changed": changed}
 
 
@@ -573,7 +582,7 @@ def carried_animations(atlas_file: Path, spans: list[dict]) -> tuple[list[dict],
     except (OSError, ValueError):
         return [], []
     old_spans = atlas.get("sets") or [
-        {"set": spans[0]["set"], "first": 0, "count": len(atlas.get("frames") or [])}
+        {"set": spans[0]["set"], "first": 0, "count": packed_count(atlas)}
     ]
     now = {span["set"]: span for span in spans}
     moved: dict[int, int] = {}
@@ -585,6 +594,10 @@ def carried_animations(atlas_file: Path, spans: list[dict]) -> tuple[list[dict],
             moved[span["first"] + k] = new["first"] + k
     kept, changed = [], []
     for animation in atlas.get("animations") or []:
+        if animation.get("flip_of"):
+            # Played on copies of its source's frames, made again once the sheet is packed.
+            kept.append(animation)
+            continue
         pairs = [
             (moved[i], ms)
             for i, ms in zip(animation["frames"], animation["durations"])

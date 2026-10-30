@@ -14,6 +14,7 @@ Go through what generate made. Keep the good renders, star and tag them, compare
 ## Clips and tracks
 
 - A clip plays frame by frame. Set a range to loop it or to build sprites from, or save the current frame as a picture.
+- **On to a sheet**, when building sprites from a clip, goes on past the frames: it picks the frames that stand out, removes the background and packs the sheet, each step with the settings you last used there. It stops at the first step that needs you (too few frames stand out, or the heights differ) and opens it.
 - A track shows its waveform. The viewer plays it and shows the song's caption and lyrics.
 
 ## Sending work on
