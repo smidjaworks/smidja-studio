@@ -112,11 +112,10 @@ first in its stacks, `--shadow-ink`, a 15px body. It has dusk only, no light or
 dark. It is a page about the app, not the app, so it is held to the colours and
 not to the components; a changed dusk token is copied there by hand.
 
-## How sprite-workbench fits
+## How the build pages fit
 
-sprite-workbench is a library of stages, not an app of its own any more. Its
-stylesheet keeps a copy of the shared tokens so its pages also run alone (the
-`sprite-workbench-standalone` tag), and adds the edit workspace's few stage
-tokens. Inside asset-workbench the stylesheet is served scoped under
-`.build-scope` (`web/scopecss.py`), so its short class names cannot reach the
-host's elements, and the host's tokens win.
+The build steps' pages came from sprite-workbench (a library of stages, not an app of its
+own any more) and are asset-workbench's, under `ui/static/stages/build/`. Their stylesheet,
+`ui/static/build.css`, holds only the edit workspace's few stage tokens over the shared set
+and is served scoped under `.build-scope` (`web/scopecss.py`), so its short class names
+cannot reach the host's elements.

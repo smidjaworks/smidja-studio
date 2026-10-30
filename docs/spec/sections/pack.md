@@ -64,7 +64,7 @@ with none goes); the answer's `changed` names them and the banner asks to check 
 join). Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `Layers`.
 
 ## Code map
-- `sw-static/stages/pack.js` (the page and its knobs), `pack_play.js`, `pack_data.js`,
+- `static/stages/build/pack.js` (the page and its knobs), `pack_play.js`, `pack_data.js`,
   `animate.js` (`SheetAnimations`, the animations view)
 - `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`, `spans`,
   `carried_animations`, `set_animations_for`, `sheet_sets`), `anchors.py`

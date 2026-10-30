@@ -2,9 +2,9 @@
 
 How to lay out the files of a page once it outgrows a handful of modules.
 [`preact-conventions.md`](preact-conventions.md) says how a module is written; this
-says where it lives. `asset-workbench` (about 170 modules) follows it;
-`sprite-workbench`, now only the build stages' pages, keeps a flat top with a
-`stages/` folder (edit has its own `model/` and `tools/`).
+says where it lives. `asset-workbench` (about 230 modules) follows it; the build steps'
+pages, which came from sprite-workbench, sit under `stages/build/` (edit has its own
+`model/` and `tools/`).
 
 ## What the guides agree on
 

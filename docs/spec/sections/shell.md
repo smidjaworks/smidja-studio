@@ -318,8 +318,7 @@ palette's `/search.json`).
   (`EmptySlot`, a dashed box at the picture's size with the icon of what goes in), needs something
   first (`EmptyState needs`, a warn-tinted note whose action is a `GoTo` there; never a red error),
   nothing matches (`NoMatch`, moved from marks.js) and loading (`Loading`, a small turning ring and
-  what it reads, drawn after 250 ms, still under reduced motion). sprite-workbench reaches it
-  through the import map (`/build-ui/empty.js`). The activity rail's empties carry its icon; the
+  what it reads, drawn after 250 ms, still under reduced motion). The activity rail's empties carry its icon; the
   page waits with *opening the game…* and *reading your games…*. The guard test knows every
   hand-rolled empty class, empty hint and loading line.
 - 2026-10-28, update check canvas (https://claude.ai/artifact/4388xSA9yENh3n68ECP84P): picked A

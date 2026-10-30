@@ -33,8 +33,6 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
    title bar reads *ComfyUI offline*; retake them with it running.
 7. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
    Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
-8. **Copies kept by hand**: the `ui/` controls (`toggles.js`, `select.js`, …) and sprite-workbench's
-   same-named copies, and the two `icons.js`, are near-copies; a test that holds them together, or one source.
 9. **"replace?" on save** (§1, item 1).
 10. **Fold** `## Unreleased` of the CHANGELOG into 1.0.0 and give it its date when tagged
     (`asset-workbench-v1.0.0`).
@@ -60,7 +58,7 @@ from the app; a tool never learns about the app.
 ## 1 · Edit
 
 1. **"replace?" on save (S).** Edit's and pick's save refuse with code `save.not_empty`
-   (`edit.py`, `pick.py`), but `sprite_workbench/ui/static/api.js` asks "replace?" only when the
+   (`edit.py`, `pick.py`), but `ui/static/stages/build/api.js` asks "replace?" only when the
    message matches `/already exists/`. Check the code instead, for every saver; an e2e test that
    a not-empty save asks.
 2. **Onion skin in edit (S, board 5C).** The animation player has one; edit does not. Client only:

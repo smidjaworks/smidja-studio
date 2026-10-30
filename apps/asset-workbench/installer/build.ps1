@@ -127,7 +127,7 @@ try {
         try { $answered = (Invoke-WebRequest -UseBasicParsing "$base/").StatusCode -eq 200 } catch { Start-Sleep -Milliseconds 200 }
     }
     if (-not $answered) { throw "the staged workbench did not answer on $base" }
-    # The page, sprite-workbench's stylesheet (its package data) and a catalog read (migrations).
+    # The page, the build pages' scoped stylesheet and a catalog read (migrations).
     foreach ($path in "/settings.json", "/logo.svg", "/build-ui/style.css", "/catalog.json") {
         $status = (Invoke-WebRequest -UseBasicParsing "$base$path").StatusCode
         if ($status -ne 200) { throw "$path answered $status" }

@@ -113,14 +113,8 @@ uv run asset-workbench
   open like any other folder.
 - `web/` is the stages' routes on FastAPI, one module per stage, and
   `create_app`, which mounts them in an app of their own.
-- `ui/static/` is their pages: [Preact](https://preactjs.com) with
-  [htm](https://github.com/developit/htm), vendored under `vendor/`, native
-  ES modules with no build step. `stages/pick.js`, `stages/edit/index.js` and
-  `stages/pack.js` each export one stage's page (pack's takes `startView`,
-  `"animations"` to open on the sheet's animations, `stages/animate.js`), and
-  `stages/compose.js` (with `compose_player.js`, `compose_timeline.js`, `compose_inspector.js`,
-  `compose_sources.js`, `compose_strip.js` and the pure `compose_model.js`) the compose page. It
-  takes an optional `Gallery` component from the host for the source drawer's gallery tab.
+- Their pages are asset-workbench's, under `ui/static/stages/build/` there (`pick.js`,
+  `edit/index.js`, `pack.js` with `animate.js`, `compose.js`), beside the host that mounts them.
 
 ## Output
 
@@ -176,24 +170,13 @@ and `_record_animation`, told each animation stored (and the name it had).
 Every save takes `overwrite=True` to replace earlier output for that one call;
 without it a save over earlier output is refused with a `FileExistsError`.
 
-The pages are served from `ui/static/` as they are. Before importing one, the
-host page sets:
-
-- `window.SPRITE_BUILD_BASE`: the prefix the routers are mounted under (say
-  `"/build"`).
-- `window.SPRITE_EXTRA_HEADERS`: headers added to every write (optional).
-- `window.SPRITE_ON_EXISTS(message)`: called when a save is refused with
-  "already exists". Resolve it true and the same save is sent again with
-  `X-Overwrite: 1`, false and the refusal stands (optional).
-- `window.SPRITE_PREF_STORE`: `{get(key, {global}), set(key, value, {global})}`, where the pages
-  remember their choices across reloads (optional); `global` marks a choice of how things are
-  looked at, which every project shares. They ask for `pick.knobs`
-  and `pick.view` (zoom, and whether the run-grouping knobs are open; global),
-  `edit.settings` (brush, background removal, the size the set is saved at,
-  and which panel section is open, never the tool in hand), `pack.knobs`, and `animate.file` (a
-  preview file's format and size; an animation's own timing is kept in the sheet). A saved name
-  the page no longer has, or a value of the wrong type, is ignored. Without
-  a store every page starts on its defaults.
+The pages live in asset-workbench (`ui/static/stages/build/`); they import that app's
+controls and preferences store directly. A page remembers its choices under `pick.knobs`
+and `pick.view` (zoom, and whether the run-grouping knobs are open; global, every project
+shares them), `edit.settings` (brush, background removal, the size the set is saved at, and
+which panel section is open, never the tool in hand), `pack.knobs`, and `animate.file` (a
+preview file's format and size; an animation's own timing is kept in the sheet). A saved
+name the page no longer has, or a value of the wrong type, is ignored.
 
 The host also chooses the theme (`document.documentElement.dataset.theme`)
 and loads `style.css`. The pick page takes these optional props: `marks` (a tag

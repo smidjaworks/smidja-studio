@@ -94,7 +94,7 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
 `compose/plan`, `compose/save`.
 
 ## Code map
-- `sw-static/stages/compose.js` (page, keys: the `compose` scope of the keymap, rebound in
+- `static/stages/build/compose.js` (page, keys: the `compose` scope of the keymap, rebound in
   settings › keys: `h` hold, `shift+H` release, arrows nudge the layer (fixed; shift 5 px), Del
   lets it follow the hand, ctrl+D copies the previous frame's placement, undo and redo; the
   shift nudge is a knob, settings › behaviour; save),

@@ -1,9 +1,8 @@
 # Preact rules and conventions
 
-How the browser tools' pages are built. The rules were drawn from
-`sprite-workbench`'s `src/sprite_workbench/ui/static/` when it was an app of its
-own; it is now the build stages' pages, which `asset-workbench` mounts, and both
-follow the same conventions so they read as one codebase. When this document is vaguer than the code, the code wins;
+How the page is built. The rules were drawn from sprite-workbench's page when it was an app
+of its own; its pages are now asset-workbench's build steps (`stages/build/`), and the whole
+page follows the same conventions so it reads as one codebase. When this document is vaguer than the code, the code wins;
 extend this file rather than diverging from it.
 
 The design language the pages wear — tokens, components, classes — lives in
