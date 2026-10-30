@@ -6,6 +6,8 @@ an SVG of its own, a section per group, then the relations (with their notes); a
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from workbench_export import FileSet
 
 from ... import board as boards
@@ -78,7 +80,7 @@ def _block(item: dict, paths: dict[str, str]) -> str | None:
         return item.get("text", "").strip() or None
     if item["kind"] == "picture":
         return (
-            f"![{item.get('name') or 'picture'}]({paths[item['id']]})"
+            f"![{item.get('name') or 'picture'}]({quote(paths[item['id']])})"
             if item["id"] in paths
             else None
         )

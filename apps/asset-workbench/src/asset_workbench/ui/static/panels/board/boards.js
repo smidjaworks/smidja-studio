@@ -29,7 +29,7 @@ export function BoardTabs({ list, onPick, onMenu }) {
     { id: "new", label: t("blank"), desc: t("an empty board") },
     { id: "sentence", label: t("from a sentence…"), desc: t("the writer starts it with a few notes") },
     { id: "duplicate", label: t("duplicate {name}", { name: here.name }), desc: t("its things and relations") },
-    { id: "import", label: t("from a board zip…"), desc: t("a board exported as a board zip, brought back") },
+    { id: "import", label: t("from a board file…"), desc: t("a .smidjaboard or board zip, brought back") },
     ...(list.removed.length ? ["divider", ...list.removed.map((r) => ({
       id: "back:" + r.id, label: t("bring back {name}", { name: r.name }), desc: t("removed · {things}", { things: tn(r.things, "{n} thing", "{n} things") }),
     }))] : []),

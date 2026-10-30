@@ -1,10 +1,11 @@
 """A board out of the workbench, and back: one zip either way, in a format of its own module.
 
-- ``board_zip.py``, ``board``: the board and its pictures, to bring back (``read_board_zip``).
+- ``board_zip.py``, ``board`` and ``smidjaboard``: the board and its pictures, to bring back
+  (``read_board_zip``), as a ``.zip`` or the board file ``.smidjaboard`` (the same zip).
 - ``markdown.py``, ``markdown``: ``board.md`` and its pictures, to read anywhere.
 
 A new format (PureRef, JSON Canvas, an engine's resource…) is a module here with one function
-marked ``@board_format("name")`` (``formats.py``) answering a ``workbench_export.FileSet``,
+marked ``@board_format("name", suffix, extension)`` (``formats.py``) answering a ``workbench_export.FileSet``,
 imported below, and its name in the export route's ``format`` enum in schemas/workbench-api
 (``test_board_export.py`` fails until they agree). A picture whose file is gone is held back
 and named; the rest is exported.
@@ -41,5 +42,6 @@ def board_files(doc: dict, name: str, picture_of: PictureOf, fmt: str = "board")
 
 
 def file_name(name: str, fmt: str) -> str:
-    """What the zip of the board ``name`` in ``fmt`` is called: ``ideas.zip``, ``ideas-markdown.zip``."""
-    return f"{slug(name, 'board')}{_format(fmt).suffix}.zip"
+    """What the board ``name`` in ``fmt`` is called: ``ideas.zip``, ``ideas.smidjaboard``, ``ideas-markdown.zip``."""
+    found = _format(fmt)
+    return f"{slug(name, 'board')}{found.suffix}.{found.extension}"

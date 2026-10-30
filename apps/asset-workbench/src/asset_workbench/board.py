@@ -47,6 +47,7 @@ MAX_TEXT = 20000
 # A relation's note, in markdown: a few lines about why, not a page.
 MAX_EDGE_NOTE = 4000
 MAX_COLOURS = 16
+MAX_FILE_NAME = 255
 # A drawing (ink): its strokes are points inside its own box. The caps keep a board, rewritten
 # whole a moment after each change, at a few MB however much is drawn on it.
 PENS = ("pen", "marker", "highlighter")
@@ -83,6 +84,15 @@ def _source(value) -> dict | None:
     if value.get("kind") == "board" and FILE_NAME.match(value["ref"]):
         return {"kind": "board", "ref": value["ref"]}
     return None
+
+
+def _file_name(value) -> str:
+    """A picture's original file name: its last part only, without what no file name may hold."""
+    if not isinstance(value, str):
+        return ""
+    name = re.split(r"[\\/]", value)[-1]
+    name = re.sub(r'[\x00-\x1f<>:"|?*]', "", name).strip().strip(".")
+    return name[:MAX_FILE_NAME]
 
 
 def _made(value) -> list[dict]:
@@ -126,6 +136,10 @@ def _picture(raw: dict, item: dict) -> dict | None:
         return None
     item["source"] = source
     item["name"] = _text(raw.get("name"), 120)
+    # The file it came from (fox girl.PNG), kept apart from its name, which the board renames.
+    file = _file_name(raw.get("file"))
+    if file:
+        item["file"] = file
     return item
 
 

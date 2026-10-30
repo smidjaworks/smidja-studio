@@ -1,9 +1,9 @@
 post:
   tags:
   - Board
-  summary: Bring a board zip back as a new board, the one the page shows
+  summary: Bring a board file or board zip back as a new board, the one the page shows
   description: >
-    The zip is one exported with format `board`. Its pictures become the game's board pictures;
+    The file is one exported with format `smidjaboard` or `board` (the same zip). Its pictures become the game's board pictures;
     what the board cannot keep is left out, as a saved board's is.
   operationId: importBoard
   requestBody:

@@ -4,7 +4,7 @@ A free canvas where a game starts: reference pictures, notes, colour swatches an
 
 ## Boards
 
-A game can have several boards, each a tab. **+ new board** makes a blank one, one written from a sentence, a copy, or one from a board zip. A board can be renamed, duplicated, exported as a zip or as markdown, and removed (removed boards can be brought back).
+A game can have several boards, each a tab. **+ new board** makes a blank one, one written from a sentence, a copy, or one from a board file. A board can be renamed, duplicated, exported as a board file (`.smidjaboard`, with its pictures under the names they came with; also offered as a plain `.zip`) or as markdown, and removed (removed boards can be brought back).
 
 ## What goes on a board
 

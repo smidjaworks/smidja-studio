@@ -310,3 +310,75 @@ def test_every_format_is_known_to_the_schema():
 def test_a_format_names_its_zip():
     assert file_name("Fox Girl", "board") == "fox_girl.zip"
     assert file_name("Fox Girl", "markdown") == "fox_girl-markdown.zip"
+    assert file_name("Fox Girl", "smidjaboard") == "fox_girl.smidjaboard"
+
+
+def test_a_board_file_names_each_picture_as_it_came_and_brings_the_name_back(workbench):
+    _, picture = post_json(
+        workbench.base,
+        "/board/picture",
+        {"upload": {"name": "Fox Girl (final).PNG", "data": base64.b64encode(_png()).decode()}},
+    )
+    assert picture["file"] == "Fox Girl (final).PNG" and picture["name"] == "Fox Girl (final)"
+    # Renamed on the board: the file keeps the name it came with.
+    item = {"id": "p1", "kind": "picture", "x": 0, "y": 0, "w": 12, "h": 8}
+    item |= {"name": "hero", "source": picture["source"], "file": picture["file"]}
+    put_json(workbench.base, "/board/board.json", {"items": [item], "edges": []})
+
+    disposition, archive = _zip(workbench, "smidjaboard")
+
+    assert 'filename="ideas.smidjaboard"' in disposition
+    assert archive.namelist() == ["board.json", "pictures/Fox Girl (final).png"]
+    (kept,) = json.loads(archive.read("board.json"))["items"]
+    assert kept["file"] == "Fox Girl (final).PNG" and kept["name"] == "hero"
+    status, listing = post_json(
+        workbench.base,
+        "/board/boards/import",
+        {"name": "ideas.smidjaboard", "data": base64.b64encode(_zipped(archive)).decode()},
+    )
+    assert status == 200, listing
+    (back,) = get_json(workbench.base, f"/board/boards/{listing['active']}.json")["items"]
+    assert back["file"] == "Fox Girl (final).PNG" and back["name"] == "hero"
+
+
+def _zipped(archive):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as copy:
+        for name in archive.namelist():
+            copy.writestr(name, archive.read(name))
+    return buffer.getvalue()
+
+
+def test_pictures_of_one_name_but_for_case_get_a_number(tmp_path):
+    (tmp_path / "a.png").write_bytes(_png())
+    items = [
+        {"id": f"p{n}", "kind": "picture", "x": 0, "y": 0, "w": 10, "h": 10, "name": "x"}
+        | {"source": {"kind": "board", "ref": "a.png"}, "file": file}
+        for n, file in enumerate(["sky.png", "SKY.webp", "sky.png"])
+    ]
+    doc = {"items": items, "edges": []}
+
+    files = board_files(doc, "b", lambda source: tmp_path / source["ref"], "smidjaboard")
+
+    # The extension is the kept file's (what the bytes are), the name the one it came with.
+    assert sorted(files.files) == [
+        "board.json",
+        "pictures/SKY (2).png",
+        "pictures/sky (3).png",
+        "pictures/sky.png",
+    ]
+    md = board_files(doc, "b", lambda source: tmp_path / source["ref"], "markdown")
+    assert "![x](pictures/SKY%20%282%29.png)" in md.files["board.md"].decode()
+
+
+def test_a_file_name_keeps_only_its_last_part():
+    item = {"id": "p1", "kind": "picture", "source": {"kind": "board", "ref": "0123456789ab.png"}}
+    for given, kept in [
+        (r"C:\shots\fox.PNG", "fox.PNG"),
+        ("../../fox.png", "fox.png"),
+        ('a<b>:"c|d?.png', "abcd.png"),
+        ("..", None),
+        (42, None),
+    ]:
+        (picture,) = clean({"items": [item | {"file": given}]})["items"]
+        assert picture.get("file") == kept, given

@@ -1,8 +1,10 @@
-"""The ``board`` format: the board to keep and bring back, on this machine or another.
+"""The ``board`` and ``smidjaboard`` formats: the board to keep and bring back, here or elsewhere.
 
-``board.json`` (the board as ``board.clean`` keeps it, a picture's source pointing at its file in
-the zip) and ``pictures/``. Library pictures are copied in too, so the zip stands on its own;
-:func:`read_board_zip` brings one back as a new board.
+One zip, named ``<board>.zip`` or ``<board>.smidjaboard`` (the board file, the same zip under a
+name of its own): ``board.json`` (the board as ``board.clean`` keeps it, a picture's source
+pointing at its file in the zip, its ``file`` the name it was put on the board with) and
+``pictures/``, each under that name. Library pictures are copied in too, so the zip stands on its
+own; :func:`read_board_zip` brings either back as a new board.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ MAX_ZIP_ENTRIES = boards.MAX_ITEMS + 1
 
 
 @board_format("board")
+@board_format("smidjaboard", extension="smidjaboard")
 def write(doc: dict, name: str, picture_of: PictureOf) -> FileSet:
     paths, files, held = pictures(doc, picture_of)
     items = []
@@ -62,7 +65,8 @@ def read_board_zip(data: bytes, keep_picture: Callable[[bytes], dict]) -> tuple[
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
         raise Invalid(
-            "board.import.not_zip", "that is no zip; a board is brought back from its board zip"
+            "board.import.not_zip",
+            "that is no board file; a board is brought back from its .smidjaboard or board zip",
         ) from None
     with archive:
         if len(archive.infolist()) > MAX_ZIP_ENTRIES:

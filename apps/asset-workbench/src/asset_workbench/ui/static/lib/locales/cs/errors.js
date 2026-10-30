@@ -79,7 +79,7 @@ export default {
   "board.export.format": "nástěnka se exportuje jako {allowed}",
   "board.import.newer": "tu nástěnku exportoval novější workbench",
   "board.import.no_board": "ten zip nemá board.json; nejdřív nástěnku exportujte jako zip nástěnky",
-  "board.import.not_zip": "to není zip; nástěnka se vrací ze svého zipu nástěnky",
+  "board.import.not_zip": "to není soubor nástěnky; nástěnka se vrací ze svého .smidjaboard nebo zipu nástěnky",
   "board.import.too_large": "ten zip je na vrácení příliš velký",
   "board.import.too_many": "ten zip obsahuje víc, než nástěnka pojme",
   "board.import.unreadable": "board.json ze zipu nejde přečíst",
