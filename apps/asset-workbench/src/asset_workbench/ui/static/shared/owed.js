@@ -10,16 +10,21 @@
 // `OwedStrip` is the list itself (`.owed-strip`): each owed thing as a chip with its kind's icon
 // and name, a button that makes it where `onMake(item)` can (a background in levels, a portrait in
 // the catalog); a flag nobody gives is not made, only named. An item is the server's `Owed`:
-// `{kind: "background" | "portrait" | "flag", id, name}`.
+// `{kind: "background" | "portrait" | "flag" | "character" | "area" | "dialog", id, name}`, the
+// last three what a dialog's line can owe (a speaker no character is named as, a background
+// naming an area the catalog lacks, a jump to a dialog that is not there).
 
 import { html } from "../lib/html.js";
 import { t, tn } from "../lib/i18n.js";
-import { IconCheck, IconFlag, IconImage, IconUser } from "../ui/icons.js";
+import { IconCheck, IconFlag, IconImage, IconQuote, IconUser } from "../ui/icons.js";
 
 const KINDS = {
   background: { Icon: IconImage, title: (name) => t("{name} has no background with a picture yet: make one in levels", { name }), makes: true },
   portrait: { Icon: IconUser, title: (name) => t("{name} has no portrait yet: make one in the catalog", { name }), makes: true },
   flag: { Icon: IconFlag, title: (name) => t("no quest gives {name} yet: give it in a step of some quest", { name }), makes: false },
+  character: { Icon: IconUser, title: (name) => t("{name} is not a character of the catalog yet: make one there", { name }), makes: true },
+  area: { Icon: IconImage, title: (name) => t("{name} is not an area yet: make a level for it", { name }), makes: true },
+  dialog: { Icon: IconQuote, title: (name) => t("no dialog is named {name}: name one so, or write it", { name }), makes: false },
 };
 
 export function OwedChip({ count, title, onClick, className = "" }) {

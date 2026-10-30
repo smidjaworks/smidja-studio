@@ -1,19 +1,26 @@
 # Story (the place)
 
 ## Purpose
-What the game tells, as acts, quests and their steps, and what each beat still needs from the
-catalog. It is the planning half of the story canvas of 2026-10-29
+What the game tells, as acts, quests and their steps, what each beat still needs from the
+catalog, and what is said in a step: its dialog, written as a screenplay and read as a flow. It
+is the planning and writing half of the story canvas of 2026-10-29
 (https://claude.ai/artifact/4TjXmmJ55Khddr3EefoxXd): the place, the quest card, the step's
-editor and the map. Dialogs and their lines, the dialog screen, the Dialogic export and the
-languages are later rows of the same canvas and are not built; a step gets its dialog then.
+editor, the map, and the dialog page (row 3, picked as 3E with 3F beside it). The dialog screen,
+the Dialogic export and the languages are later rows of the same canvas and are not built.
 
 The words: an **act** groups quests; a **quest** is the thing (main, side, or a character's
 barks); a **step** is one beat of a quest: a goal sentence, where it happens (a catalog area),
 who is in it (catalog characters), how it is staged (an overlay, in the world, a bark), how far
 it got (to do, begun, done), and the **flags** it needs and gives. A flag is a plain name the
 whole story shares (`miller's key`): a quest that gives it and one that needs it are joined by
-it. What a step **owes** is what the catalog lacks for it: an area with no background that has a
-picture, a character with no portrait, a flag no quest gives.
+it. A step may have one **dialog**: a name over its **lines**, each one row of a screenplay of
+one kind: a character's words (`say`), a state change (`state`: the background, the music, a
+sound), one option of a choice (`choice`; a run of them is one choice), a label that starts a
+block (`label`), a jump into another dialog (`jump`), the end with the flags it gives (`end`).
+What a step **owes** is what the catalog lacks for it: an area with no background that has a
+picture, a character with no portrait, a flag no quest gives, and what its dialog's lines owe: a
+speaker no character is named as, a portrait, a background naming an area the catalog lacks or
+one with no picture, a jump to a dialog that is not there.
 
 ## What the person sees
 - A **place** on the rail (*story*, `lib/nav.json`, route `#/story`), under levels. Its head
@@ -32,17 +39,19 @@ picture, a character with no portrait, a flag no quest gives.
   quest before and after in the outline, ⋯ with *rename…* and *remove…*; the summary (a
   textarea, saved when left); the flags the quest needs (← the quests giving them) and gives (→
   the quests needing them), each a link to that quest; the **steps** as a table (number, the
-  state pip and goal, where, who, owed) and, under them, *+ step* (an empty step, unfolded) and
-  *+ steps from writing…*; the quest's **owed strip** (`OwedStrip`) along the foot.
+  state pip and goal with a quote mark when the step has a dialog, where, who, owed) and, under
+  them, *+ step* (an empty step, unfolded) and *+ steps from writing…*; the quest's **owed
+  strip** (`OwedStrip`) along the foot.
 - **A step's row unfolds** (2D): a click on a row opens its form right under it, two columns
   wide, the other rows staying: *goal* (textarea), *where* (a `SelectBox` of the areas, *not
   said*), *staging* (`Segmented`), *who* (`Chip`s with an `Avatar` each and a `MenuButton` *+ a
-  character…*); *needs* and *gives* (flag chips, a bare `TextField` *+ flag, Enter adds*, a
-  `MenuButton` *known* of the story's other flags), *state* (`Segmented`), and what the step owes
-  (an `OwedStrip`). One row at a time; ↑ ↓ unfold the step above or below, Escape folds (the
-  `story.step` scope of the keymap). A field is saved when it is left, a chip at once. A click
-  on a row's pip moves the step on (to do → begun → done). *remove step…* asks with
-  `RemoveDialog`.
+  character…*), *dialog* (the dialog's name as a button that opens its page, how many lines, an
+  `OwedChip`; or *none · write one…*, which makes the dialog and opens it); *needs* and *gives*
+  (flag chips, a bare `TextField` *+ flag, Enter adds*, a `MenuButton` *known* of the story's
+  other flags), *state* (`Segmented`), and what the step owes (an `OwedStrip`). One row at a
+  time; ↑ ↓ unfold the step above or below, Escape folds (the `story.step` scope of the keymap).
+  A field is saved when it is left, a chip at once. A click on a row's pip moves the step on (to
+  do → begun → done). *remove step…* asks with `RemoveDialog`.
 - **Steps from writing** (2B, `panels/story_sentence.js`): a `Dialog` with a textarea (at most
   2000 characters, Ctrl+Enter writes); the writer's model answers steps, listed with what it
   named: a place or character the catalog has is a green chip, one it made up an amber one (the
@@ -50,64 +59,135 @@ picture, a character with no portrait, a flag no quest gives.
   steps* saves them after the quest's steps; *write again* asks once more. Nothing is added that
   was not ticked.
 - **Make…** on an owed thing goes where it is made: a background to the area's level
-  (`#/levels?level=<area>`), a portrait to the catalog; a flag nobody gives is only named.
+  (`#/levels?level=<area>`), an area the catalog lacks to levels, a portrait or a character to
+  the catalog; a flag nobody gives and a dialog that is not there are only named.
 - The **map** (1E, `panels/story_map.js`): a lane per act, a node per quest (name, kind, step
   pips, count, `OwedChip`, *gives …* chips; a barks quest dashed; a quest needing a flag nobody
   gives outlined in red with a danger chip naming it). A solid edge, arrowed and labelled with the
   flag, is read from the data: a quest that gives a flag points at every quest that needs it. A
   dashed edge is a tie drawn by hand (*relates*). Nodes are laid along their lane in the
   outline's order; a dragged node keeps its place (saved on the quest); *tidy* lays the lanes
-  out again, *fit* shows everything; the wheel zooms at the pointer, a drag on the plane pans.
-  A click on a node opens its **card** (a popover): what it needs and from whom, what it gives
-  and to whom, its ties (each with a clear), *open the quest*, *relate to…* (then click the other
-  quest). Escape closes it (the `story.map` scope).
+  out again, *fit* shows everything; the wheel zooms at the pointer, a drag on the plane pans
+  (the shared `usePlane`, `shared/plane.js`). A click on a node opens its **card** (a popover):
+  what it needs and from whom, what it gives and to whom, its ties (each with a clear), *open the
+  quest*, *relate to…* (then click the other quest). Escape closes it (the `story.map` scope).
+- The **dialog page** (3E, `panels/story_dialog.js`, `?dialog=<id>`, in place of the outline and
+  card): a crumb (*story › act › quest › step n*, the quest a link back), the name (a click
+  renames it in place), the step's staging as a chip, the counts (lines said, choices, ends,
+  jumps), an `OwedChip`, a `Segmented` *script* / *flow* kept in the address (`?view=flow`), a
+  *flow beside* `Chip` on the script view, ⋯ with *rename…* and *remove…* (`RemoveDialog`: the
+  lines go, the step stays); the owed strip along the foot.
+- The **script**: one row per line, drawn by its kind: a character's words under the speaker's
+  name in small capitals with the expression and the cue as chips and the speaker's `Avatar`; a
+  state change on an info rule (▣ background · ♪ music · 🔊 sound, the value); an option of a
+  choice in the choice colour with → where it goes and *if …* its condition; a label as a rule
+  across the column (`== name`); a jump (→ the dialog, *open* when it is there); the end (*ends ·
+  gives …*). What a row owes rides on it as a warn chip (*no such character*, *no portrait*, *no
+  picture*, *no such area*, *no such dialog*). A click on a row turns it into its text, the one
+  **grammar** (`services/dialog_script.py`): `Name (expression) [cue]: words`; `♪ tense theme`,
+  `▣ mill yard`, `🔊 door creak` (or `music:`, `background:` / `bg:`, `sound:` / `sfx:`); `‣ "I'll
+  clear them." → clear if imps cleared` (`>` and `-` start an option too; no → falls through to
+  the next block); `== clear`; `→ the water runs if imps cleared`; `ends · gives miller's favour,
+  sluice open`. Enter keeps the row and opens a new row under it, Escape leaves it, leaving the
+  field keeps a change; a row the grammar does not read is refused with `story.line.unknown` and
+  stays open. The row at the foot adds lines at the end; × on a row takes it out, with no asking.
+  A speaker is matched to a character by name (case and spacing aside), a jump to a dialog by
+  name, on the server, each time the row is saved.
+- The **flow** (3E, `panels/story_flow.js`): read from the rows, never drawn by hand. A node is a
+  block, the rows from a label (or the start) to the next label: its label (or *start*, with a
+  brand rule), how many lines are said, its state changes as chips, the first and last line said,
+  *… n more*, an `OwedChip`, and its foot (*n choices*, *ends · gives …*). An edge is a choice
+  (solid info, the option's words on it and *if …* under them), a jump into another dialog
+  (dashed, to a stub that *open*s it), or a block falling through to the next (grey, no label). A
+  choice or jump naming a label or dialog that is not there points at a red dashed stub. Nodes
+  are laid out by their level from the start (a column per step along the edges, a row per node
+  in the column; a node nothing reaches sits in a last column); a dragged block keeps its place
+  (saved on the row that starts it); *tidy* lays them out again, *fit* shows everything. A click
+  on a block opens its card (*open in the script*, which switches to the script with the block
+  lit); Escape closes it (the `story.flow` scope).
+- **Flow beside** (3F): on the script view, the flow in a column at the script's side (no bar,
+  the same plane). The block of the row being edited, or clicked in the flow, is lit in both: the
+  script's rows get a left rule, the flow's node its outline; a click on a block scrolls the
+  script to its first row.
 
 ## State
-- Everything is in the catalog (`catalog.sqlite3`, revision 0019; `docs/spec/catalog.md`,
+- Everything is in the catalog (`catalog.sqlite3`, revision 0020; `docs/spec/catalog.md`,
   *Story*): `acts`, `quests` (kind, summary, `map_x`/`map_y`), `quest_steps` (goal, `area_id`
   set null when the area goes, staging, state, `needs`/`gives` as JSON lists of names),
   `quest_step_who` (the characters, cascading with them), `quest_relations` (one per pair in
-  that direction). Every change goes to the server and the whole story is read again, like the
-  catalog; the page keeps only what is unfolded, the map's view and a drag in flight.
-- Owed, a quest's status and the map's edges are derived on the server from the plain rows
-  (`services/story.py`), never stored. The first quest made makes *act 1* when there is none.
+  that direction), `dialogs` (one per step, cascading with it) and `dialog_lines` (cascading with
+  the dialog; `kind` checked; `speaker` as written and `speaker_id` set null with the character;
+  `expression`, `cue`, `what`, `text`, `target`, `condition`, `gives` as a JSON list; `map_x`/
+  `map_y` for the block the row starts). Every change goes to the server and the whole story is
+  read again, like the catalog; the page keeps only what is unfolded or being edited, the planes'
+  views and a drag in flight, and whether the flow is beside the script.
+- Owed, a quest's status, the map's edges and a dialog's flow are derived on the server from the
+  plain rows (`services/story.py`, `services/dialog_script.py`), never stored. The first quest
+  made makes *act 1* when there is none; a dialog made is named after its step's goal.
 
 ## Routes
-`web/routes/story.py` (`/story/overview.json`, `/story/quest.json?quest=`, `/story/map.json`;
-`acts`, `quests`, `steps` each `save`, `remove`, `reorder`; `steps/from-sentence`; `relations`
-`save`, `remove`). Bodies are in `catalog/models.py`; the schema's `Story` tag describes them.
+`web/routes/story.py` (`/story/overview.json`, `/story/quest.json?quest=`, `/story/map.json`,
+`/story/dialog.json?dialog=`; `acts`, `quests`, `steps` each `save`, `remove`, `reorder`;
+`steps/from-sentence`; `relations` `save`, `remove`; `dialogs` `save`, `remove`; `lines` `save`
+(from `text`, read on the server; `after` places it; `map_x`/`map_y` move its block), `remove`,
+`reorder`). Bodies are in `catalog/models.py`; the schema's `Story` tag describes them.
 
 ## Code map
 - `static/panels/story.js` (the place), `story_outline.js`, `story_quest.js` (the card, the
-  unfolding row, `makeOwed`), `story_map.js`, `story_sentence.js`; `static/shared/owed.js`
-  (`OwedChip`, `OwedStrip`), `StepPips` in `shared/catalog_status.js`; `IconStory`, `IconFlag`;
-  `lib/api.js` (`story`); `lib/locales/cs/story.js`; the `story-`, `owed-` classes of
-  `style.css`.
-- `catalog/db/story.py`, migration `0019_story.py`, `catalog/repository/story.py` (a mixin of
-  `CatalogRepository`: `story_rows`, the saves, removes and reorders), `services/story.py`
-  (`step_owed`, `quest_status`, `overview`, `quest_view`, `map_view`, `flags`),
-  `services/story_writer.py` (`steps_from_sentence`, `resolved`).
+  unfolding row, `makeOwed`), `story_map.js`, `story_sentence.js`, `story_dialog.js` (the dialog
+  page and its script rows), `story_flow.js` (the flow); `static/shared/owed.js` (`OwedChip`,
+  `OwedStrip`), `shared/plane.js` (`usePlane`, `curve`), `StepPips` in `shared/catalog_status.js`;
+  `IconStory`, `IconFlag`, `IconQuote`; `lib/api.js` (`story`); `lib/locales/cs/story.js`; the
+  `story-`, `owed-`, `script-` classes of `style.css`.
+- `catalog/db/story.py`, migrations `0019_story.py` and `0020_dialogs.py`,
+  `catalog/repository/story.py` (a mixin of `CatalogRepository`: `story_rows`, `dialog_rows`,
+  the saves, removes and reorders), `services/story.py` (`step_owed`, `line_owed`,
+  `quest_status`, `overview`, `quest_view`, `map_view`, `dialog_view`, `flags`),
+  `services/dialog_script.py` (`parse`, `format_line`, `flow`), `services/story_writer.py`
+  (`steps_from_sentence`, `resolved`).
 - Tests: `tests/catalog/test_story.py` (the routes, owed, order and status, neighbours, the map's
-  edges and lonely flags, relations, the dump, the writer), `tests/e2e/catalog/test_story_place.py`
-  (the place in the page: a quest made, a step unfolded and filled, owed shown, the map).
+  edges and lonely flags, relations, the dump, the writer), `tests/catalog/test_dialog.py` (the
+  grammar both ways, the flow's blocks and edges, dialogs and lines over HTTP, what a line owes),
+  `tests/e2e/catalog/test_story_place.py` (the place in the page: a quest made, a step unfolded
+  and filled, owed shown, the map), `tests/e2e/catalog/test_story_dialog.py` (a dialog written
+  from the step's row, rows typed and edited, the flow, a block lit both ways).
 
 ## Decisions and open
-- Canvas 2026-10-29 (24 boards, 8 rows). The user picked row 1 as **1D + 1E** (outline + card,
-  with the map as a second view) and row 2 as **2D with 2B** beside it (the row unfolds; free
-  writing as the other way in); 2A (a drawer) and 2C (editing in the cells) were not picked.
-  Built first, as agreed: the place, the card, the unfolding row, the writer, the map; dialogs
-  and the rest later.
-- Owed is kept to what steps can owe without dialogs: a background, a portrait, a flag. Expressions,
-  tracks and sounds arrive with dialog lines (rows 3 to 5 of the canvas).
-- The map is its own small plane, not the idea board: its edges come from the data and are not
-  drawn, its nodes are quests, not board things. The board's pan and zoom arithmetic is reused as
-  code, its svg is allowed in `tests/ui/test_no_hand_rolled.py` like the board's.
-- Flags are names, not rows: a typo makes a second flag, and the map shows it as one nobody gives.
-  A flags table with renames is an open step.
-- Not built from the boards: dragging a step row to reorder (the server has `steps/reorder`;
-  ↑ ↓ and the order of making stand in), *export…* in the head (held until the Dialogic export),
-  the map's *show* filters, a label on a hand tie other than *relates*, the game merge of the
-  story's tables.
-- New parts the design system grew by (AGENTS.md › Design): `OwedChip`, `OwedStrip`,
-  `StepPips`, the quest node, the map lane and its data edge, the node popover; see
-  `docs/design/components.md` (*The story*) and `docs/spec/component-catalog.md`.
+- Canvas 2026-10-29 (31 boards, 8 rows). The user picked row 1 as **1D + 1E** (outline + card,
+  with the map as a second view), row 2 as **2D with 2B** beside it (the row unfolds; free
+  writing as the other way in), and row 3 as **3E with 3F as a toggle** (the screenplay is the
+  source, the flow its second view, read from the text; *flow beside* keeps it at the script's
+  side). 2A (a drawer), 2C (editing in the cells), 3A (a table), 3C alone (a flow edited by
+  hand) and 3D (lines by presentation, the barks) were not picked.
+- **Rows, not a text file.** The screenplay reads as text but each row is a line of its own in
+  the catalog, parsed on the server when it is saved and written back the one canonical way.
+  Rows keep an id, so what comes later (translations per line, the screen's playhead, the export)
+  can point at a line; a text file would have none. The cost: a row is edited one at a time, and
+  a paste of a whole script is not a thing yet.
+- **The flow is derived, so it cannot rewire.** A block is a run of rows between labels, an edge
+  is a choice or jump row; dragging an edge to another node would mean rewriting a row behind the
+  person's back, so the flow only places nodes and opens the script. A dialog with many choices
+  is wide; tidy helps and hand places are kept, like the map's.
+- **Labels are names** (as flags are): a choice naming a label that is not there, or a jump
+  naming a dialog that is not there, points at a red stub and the row carries a warn chip; a
+  dialog is matched to a jump by its name, so renaming it breaks jumps to it until the rows are
+  saved again. A flags-and-labels table with renames is open.
+- **What a line owes** stops at what the catalog can hold: a character's expression is only a
+  word on the line (characters have no expressions yet, board 4 of the game-asset canvas), a
+  music track and a sound cue are only names (the catalog has no tracks). They become owed once
+  the catalog has them; the owed kinds (`character`, `area`, `dialog`) joined the three the steps
+  had.
+- The map and the flow stand on one plane (`shared/plane.js`), extracted from the map when the
+  flow needed it: pan, zoom, drag, fit, pick and clear; each view keeps its own layout, nodes and
+  edges. The flow's svg is allowed in `tests/ui/test_no_hand_rolled.py` like the map's.
+- The choice marker is `‣`, not `▸`: the latter is a fold's glyph by the design system's rules
+  (`test_no_hand_rolled.py`), and the grammar reads `>` and `-` too.
+- Not built from the boards: the writer drafting lines from a step's goal (3B's side column;
+  `story_writer.py` is ready for it), dragging a row to reorder (the server has `lines/reorder`),
+  *add a choice after…* in the flow's card, *+ barks…* and the bark list (3D), *▶ play* (row 4),
+  dragging a step row, *export…* in the head (held until the Dialogic export), the map's *show*
+  filters, the game merge of the story's tables.
+- New parts the design system grew by (AGENTS.md › Design): the script rows, the line input, the
+  dialog block node with its jump and missing stubs, the choice / next / jump edges with a
+  condition on the label, the plane hook; see `docs/design/components.md` (*The story*) and
+  `docs/spec/component-catalog.md`.

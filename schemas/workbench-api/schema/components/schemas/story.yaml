@@ -74,13 +74,16 @@ QuestRelation:
 Owed:
   type: object
   description: >-
-    Something the catalog still lacks for a step: `background` (the area named has no background
-    with a picture; `id` is the area's), `portrait` (the character has none; `id` is the
-    character's), `flag` (a flag the step needs that no quest gives; `id` is its name).
+    Something the catalog still lacks for a step or a line of its dialog: `background` (the area
+    named has no background with a picture; `id` is the area's), `portrait` (the character has
+    none; `id` is the character's), `flag` (a flag the step needs that no quest gives; `id` is
+    its name), `character` (a line's speaker no character is named as; `id` is the name),
+    `area` (a background line names an area the catalog lacks; `id` is the name), `dialog` (a
+    jump names a dialog that is not there; `id` is the name).
   properties:
     kind:
       type: string
-      enum: [background, portrait, flag]
+      enum: [background, portrait, flag, character, area, dialog]
     id: {type: string}
     name: {type: string}
   required: [kind, id, name]
@@ -101,6 +104,7 @@ QuestCard:
       enum: [planned, in_progress, done]
       description: planned while no step is begun; done once every step is.
     steps: {type: integer}
+    dialogs: {type: integer, description: 'How many of its steps have a dialog.'}
     states:
       type: array
       description: Each step's state, in order.
@@ -114,7 +118,7 @@ QuestCard:
       items: {type: string}
     map_x: {type: [integer, 'null']}
     map_y: {type: [integer, 'null']}
-  required: [id, act_id, name, kind, position, status, steps, states, owed, needs, gives, map_x, map_y]
+  required: [id, act_id, name, kind, position, status, steps, dialogs, states, owed, needs, gives, map_x, map_y]
 
 NamedRef:
   type: object
@@ -148,8 +152,9 @@ StoryOverview:
         acts: {type: integer}
         quests: {type: integer}
         steps: {type: integer}
+        dialogs: {type: integer}
         owed: {type: integer}
-      required: [acts, quests, steps, owed]
+      required: [acts, quests, steps, dialogs, owed]
     areas:
       type: array
       items: {$ref: '#/NamedRef'}
@@ -193,7 +198,11 @@ QuestStepView:
       owed:
         type: array
         items: {$ref: '#/Owed'}
-    required: [where, who, owed]
+      dialog:
+        oneOf:
+        - $ref: '#/DialogSummary'
+        - type: 'null'
+    required: [where, who, owed, dialog]
 
 QuestView:
   type: object
@@ -409,3 +418,251 @@ WrittenSteps:
             items: {type: string}
         required: [goal, where, area_id, who, who_ids, who_missing, needs, gives]
   required: [steps]
+
+DialogSummary:
+  type: object
+  description: A step's dialog as its row shows it.
+  properties:
+    id: {type: string}
+    name: {type: string}
+    lines: {type: integer, description: 'How many lines are said.'}
+    owed: {type: integer, description: 'How many things its lines owe, each counted once.'}
+  required: [id, name, lines, owed]
+
+Dialog:
+  type: object
+  description: >-
+    A step's dialog, as saved: a name over its lines. One per step.
+  properties:
+    id: {type: string}
+    step_id: {type: string}
+    name: {type: string}
+    created: {type: string, format: date-time}
+    updated: {type: string, format: date-time}
+  required: [id, step_id, name, created, updated]
+
+DialogLine:
+  type: object
+  description: >-
+    One row of a dialog's screenplay, as saved. Which fields mean something depends on `kind`: a
+    `say` line has its `speaker` (the name as written), `speaker_id` (the character it matched,
+    null when none does), `expression`, `cue` (a sound on the line) and `text` (the words); a
+    `state` line has `what` (background, music, sound) and `text` (its value); a `choice` is one
+    option, `text` (its words), `target` (the label it goes to, empty to fall through) and
+    `condition`; a `label` has its name in `text`; a `jump` has the other dialog's name in `text`,
+    its id in `target` when one matched, and `condition`; an `end` has `gives` (flag names).
+    `map_x` and `map_y` are where the block this row starts was dragged to on the flow.
+  properties:
+    id: {type: string}
+    dialog_id: {type: string}
+    position: {type: integer}
+    kind:
+      type: string
+      enum: [say, state, choice, label, jump, end]
+    speaker: {type: string}
+    speaker_id: {type: [string, 'null']}
+    expression: {type: string}
+    cue: {type: string}
+    what:
+      type: string
+      enum: ['', background, music, sound]
+    text: {type: string}
+    target: {type: string}
+    condition: {type: string}
+    gives:
+      type: array
+      items: {type: string}
+    map_x: {type: [integer, 'null']}
+    map_y: {type: [integer, 'null']}
+    created: {type: string, format: date-time}
+    updated: {type: string, format: date-time}
+  required: [id, dialog_id, position, kind, speaker, speaker_id, expression, cue, what, text, target, condition, gives, map_x, map_y, created, updated]
+
+SavedLine:
+  allOf:
+  - $ref: '#/DialogLine'
+  - type: object
+    properties:
+      text_line: {type: string, description: 'The row written the canonical way.'}
+    required: [text_line]
+
+DialogLineView:
+  allOf:
+  - $ref: '#/SavedLine'
+  - type: object
+    properties:
+      who:
+        description: The speaker, once a character matched the name.
+        oneOf:
+        - allOf:
+          - $ref: '#/NamedRef'
+          - type: object
+            properties:
+              portrait:
+                oneOf:
+                - $ref: './catalog.yaml#/Link'
+                - type: 'null'
+        - type: 'null'
+      owed:
+        type: array
+        items: {$ref: '#/Owed'}
+    required: [who, owed]
+
+FlowNode:
+  type: object
+  description: >-
+    A node of a dialog's flow: a `block` (the rows from a label, or the start, to the next label),
+    a `jump` stub standing for another dialog, or a `missing` stub for a label or dialog that is
+    not there. Only a block has the fields after `label`.
+  properties:
+    id: {type: string}
+    kind:
+      type: string
+      enum: [block, jump, missing]
+    label: {type: string}
+    dialog_id: {type: string, description: 'A jump stub: the dialog it stands for.'}
+    start: {type: boolean}
+    line_id: {type: string, description: 'The row that starts the block; its map place is the node''s.'}
+    map_x: {type: [integer, 'null']}
+    map_y: {type: [integer, 'null']}
+    lines: {type: integer, description: 'How many lines are said in the block.'}
+    first:
+      oneOf:
+      - $ref: '#/SaidLine'
+      - type: 'null'
+    last:
+      oneOf:
+      - $ref: '#/SaidLine'
+      - type: 'null'
+    states:
+      type: array
+      items:
+        type: object
+        properties:
+          what: {type: string}
+          text: {type: string}
+        required: [what, text]
+    choices: {type: integer}
+    owed: {type: integer}
+    foot:
+      type: object
+      properties:
+        end: {type: boolean}
+        gives:
+          type: array
+          items: {type: string}
+      required: [end, gives]
+  required: [id, kind, label]
+
+SaidLine:
+  type: object
+  properties:
+    speaker: {type: string}
+    text: {type: string}
+  required: [speaker, text]
+
+FlowEdge:
+  type: object
+  description: >-
+    An edge of the flow: a `choice` (one option, its words and condition), a `jump` into another
+    dialog, or `next`, a block falling through to the one after it. `to` is a stub's id when the
+    target is not there.
+  properties:
+    from: {type: string}
+    to: {type: string}
+    kind:
+      type: string
+      enum: [choice, next, jump]
+    text: {type: string}
+    condition: {type: string}
+  required: [from, to, kind, text, condition]
+
+DialogView:
+  type: object
+  description: One dialog as its page reads it.
+  properties:
+    dialog: {$ref: '#/Dialog'}
+    step:
+      oneOf:
+      - type: object
+        properties:
+          id: {type: string}
+          position: {type: integer}
+          goal: {type: string}
+          staging:
+            type: string
+            enum: [overlay, in_world, bark]
+        required: [id, position, goal, staging]
+      - type: 'null'
+    quest:
+      oneOf:
+      - $ref: '#/NamedRef'
+      - type: 'null'
+    act:
+      oneOf:
+      - $ref: '#/NamedRef'
+      - type: 'null'
+    lines:
+      type: array
+      items: {$ref: '#/DialogLineView'}
+    flow:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items: {$ref: '#/FlowNode'}
+        edges:
+          type: array
+          items: {$ref: '#/FlowEdge'}
+      required: [nodes, edges]
+    counts:
+      type: object
+      properties:
+        lines: {type: integer}
+        choices: {type: integer}
+        ends: {type: integer}
+        jumps: {type: integer}
+      required: [lines, choices, ends, jumps]
+    owed:
+      type: array
+      items: {$ref: '#/Owed'}
+    characters:
+      type: array
+      items: {$ref: '#/NamedRef'}
+    dialogs:
+      type: array
+      description: The other dialogs, for a jump to name.
+      items:
+        allOf:
+        - $ref: '#/NamedRef'
+        - type: object
+          properties:
+            quest: {type: string}
+          required: [quest]
+  required: [dialog, step, quest, act, lines, flow, counts, owed, characters, dialogs]
+
+DialogBody:
+  type: object
+  properties:
+    id: {type: string, description: 'The dialog to change; left out, one is made.'}
+    step_id: {type: string, description: 'The step the new dialog is of.'}
+    name: {type: string}
+
+DialogLineBody:
+  type: object
+  properties:
+    id: {type: string, description: 'The line to change; left out, one is made.'}
+    dialog_id: {type: string, description: 'The dialog the new line is of.'}
+    after: {type: string, description: 'The line the new one goes right after; left out, it goes at the end.'}
+    text: {type: string, description: 'One row of the screenplay, read into the line''s fields on the server.'}
+    map_x: {type: [integer, 'null'], description: 'Where the block this line starts sits on the flow; null puts it back where tidy lays it.'}
+    map_y: {type: [integer, 'null']}
+
+LineOrderBody:
+  type: object
+  properties:
+    dialog_id: {type: string}
+    ids:
+      type: array
+      items: {type: string}
+  required: [dialog_id, ids]

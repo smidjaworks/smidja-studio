@@ -437,6 +437,29 @@ class StorySentenceBody(BaseModel):
     sentence: str
 
 
+class DialogBody(BaseModel):
+    id: str | None = None
+    step_id: str | None = None
+    name: str | None = None
+
+
+class DialogLineBody(BaseModel):
+    id: str | None = None
+    dialog_id: str | None = None
+    # The id of the line the new one goes right after; left out, it goes at the end.
+    after: str | None = None
+    # One row of the screenplay; read into the line's fields on the server.
+    text: str | None = None
+    # Where the block this line starts sits on the flow; null puts it back where tidy lays it.
+    map_x: int | None = None
+    map_y: int | None = None
+
+
+class LineOrderBody(BaseModel):
+    dialog_id: str
+    ids: list[str]
+
+
 class LevelWriteBody(BaseModel):
     area_id: str
     folder: str

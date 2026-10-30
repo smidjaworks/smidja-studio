@@ -10,9 +10,10 @@
 //   map      a lane per act, a node per quest, the edges the flags draw between them and the ties
 //            drawn by hand (story_map.js).
 //
-// `?quest=<id>` is the quest open on the right (or lit on the map). The first quest made makes
-// *act 1* on the server; every change is saved there and the whole story read again, like the
-// catalog. Dialogs, the screen, the export and the languages are later rows of the canvas.
+// `?quest=<id>` is the quest open on the right (or lit on the map); `?dialog=<id>` is a step's
+// dialog open instead of both (story_dialog.js, 3E), its crumb leading back. The first quest
+// made makes *act 1* on the server; every change is saved there and the whole story read again,
+// like the catalog. The screen, the export and the languages are later rows of the canvas.
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -30,11 +31,13 @@ import { NameDialog } from "../shared/name_dialog.js";
 import { Outline } from "./story_outline.js";
 import { QuestCard } from "./story_quest.js";
 import { StoryMap } from "./story_map.js";
+import { DialogPage } from "./story_dialog.js";
 
 export function StoryPlace({ version, onChanged }) {
   const showBanner = useBanner();
   const view = useHashParam("view") === "map" ? "map" : "outline";
   const open = useHashParam("quest");
+  const dialogOpen = useHashParam("dialog");
   const [data] = useAnswer(() => api.story.overview(), [version], { onError: (e) => showBanner.error(e) });
   // {kind: "quest" | "act", actId?, item?}: the one-line dialog asking for a name.
   const [naming, setNaming] = useState(null);
@@ -52,6 +55,15 @@ export function StoryPlace({ version, onChanged }) {
     return api.story.quests.save({ name, ...(naming.actId ? { act_id: naming.actId } : {}) })
       .then((quest) => { onChanged(); go(quest.id); });
   };
+
+  if (dialogOpen) {
+    return html`<div class="stage story-place"><div class="stage-body story-body">
+      <${DialogPage} key=${dialogOpen} dialogId=${dialogOpen} version=${version} onChanged=${onChanged}
+        onBack=${() => setHashParams({ dialog: null, view: null })}
+        onOpenQuest=${(id) => setHashParams({ dialog: null, view: null, quest: id })}
+        onOpenDialog=${(id) => setHashParams({ dialog: id, view: null }, { push: true })} />
+    </div></div>`;
+  }
 
   const counts = data ? data.counts : null;
   const quests = data ? data.acts.flatMap((a) => a.quests) : [];
@@ -89,7 +101,8 @@ export function StoryPlace({ version, onChanged }) {
               onChanged=${(removedId) => { if (removedId && removedId === open) close(); onChanged(); }} />
             ${open
               ? html`<${QuestCard} key=${open} questId=${open} version=${version} acts=${data.acts} characters=${data.characters}
-                  onOpen=${go} onChanged=${onChanged} onRemoved=${() => { close(); onChanged(); }} />`
+                  onOpen=${go} onOpenDialog=${(id) => setHashParams({ dialog: id }, { push: true })}
+                  onChanged=${onChanged} onRemoved=${() => { close(); onChanged(); }} />`
               : html`<${EmptyState} icon=${IconStory} title=${t("pick a quest")}>${t("Click a quest on the left to read it here, step by step.")}<//>`}
           </div>`}
     </div>

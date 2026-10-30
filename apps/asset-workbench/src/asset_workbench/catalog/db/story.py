@@ -7,7 +7,12 @@ Flags are plain names shared by the whole story: a quest that gives ``miller's k
 that needs it are joined by it on the map. A relation is a hand-drawn tie between two quests for
 what the flags do not say.
 
-Dialogs are not here yet (story canvas 2026-10-29, rows 3 to 7): a step gets its dialog later.
+A step may have one dialog (story canvas 2026-10-29, 3E): a screenplay of lines, each row one
+kind -- a character's words (``say``), a state change (``state``: the background, the music, a
+sound), one option of a choice (``choice``, a run of them is one choice), a label that starts a
+block (``label``), a jump into another dialog (``jump``), or the end (``end``, with the flags it
+gives). The flow is read from the rows, never stored; a block's node keeps only where it was
+dragged to, on the row that starts it. The screen, the export and the languages come later.
 """
 
 from __future__ import annotations
@@ -20,6 +25,8 @@ from .base import new_id, now
 QUEST_KINDS = ("main", "side", "barks")
 STAGINGS = ("overlay", "in_world", "bark")
 STEP_STATES = ("todo", "begun", "done")
+LINE_KINDS = ("say", "state", "choice", "label", "jump", "end")
+STATE_WHATS = ("background", "music", "sound")
 
 
 class Act(SQLModel, table=True):
@@ -113,3 +120,67 @@ class QuestRelation(SQLModel, table=True):
         sa_column=Column(VARCHAR(8), ForeignKey("quests.id", ondelete="CASCADE"), nullable=False)
     )
     label: str = Field(default="", sa_column=Column(VARCHAR(80), nullable=False))
+
+
+class Dialog(SQLModel, table=True):
+    """A step's dialog: a name over its lines. One per step; it goes with the step."""
+
+    __tablename__ = "dialogs"
+    __table_args__ = (UniqueConstraint("step_id", name="uq_dialogs_step_id"),)
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    step_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("quest_steps.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    name: str = Field(sa_column=Column(VARCHAR(120), nullable=False))
+    created: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
+    updated: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
+
+
+class DialogLine(SQLModel, table=True):
+    """One row of a dialog's screenplay. Which columns mean something depends on ``kind``:
+
+    - ``say``: ``speaker`` (the name as written), ``speaker_id`` (the character it matched, null
+      when none does or once it is removed), ``expression``, ``cue`` (a sound on the line),
+      ``text`` (the words);
+    - ``state``: ``what`` (background, music, sound) and ``text`` (its value);
+    - ``choice``: ``text`` (the option's words), ``target`` (the label it goes to, empty to fall
+      through), ``condition``;
+    - ``label``: ``text`` (the label's name);
+    - ``jump``: ``text`` (the other dialog's name), ``target`` (its id when one matched),
+      ``condition``;
+    - ``end``: ``gives`` (a JSON list of flag names).
+    """
+
+    __tablename__ = "dialog_lines"
+    __table_args__ = (
+        CheckConstraint("kind IN ('say', 'state', 'choice', 'label', 'jump', 'end')", name="kind"),
+    )
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    dialog_id: str = Field(
+        sa_column=Column(VARCHAR(8), ForeignKey("dialogs.id", ondelete="CASCADE"), nullable=False)
+    )
+    position: int = Field(default=0, sa_column=Column(Integer, nullable=False))
+    kind: str = Field(default="say", sa_column=Column(VARCHAR(8), nullable=False))
+    speaker: str = Field(default="", sa_column=Column(VARCHAR(120), nullable=False))
+    speaker_id: str | None = Field(
+        default=None,
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="SET NULL"), nullable=True
+        ),
+    )
+    expression: str = Field(default="", sa_column=Column(VARCHAR(60), nullable=False))
+    cue: str = Field(default="", sa_column=Column(VARCHAR(120), nullable=False))
+    what: str = Field(default="", sa_column=Column(VARCHAR(12), nullable=False))
+    text: str = Field(default="", sa_column=Column(Text, nullable=False))
+    target: str = Field(default="", sa_column=Column(VARCHAR(120), nullable=False))
+    condition: str = Field(default="", sa_column=Column(VARCHAR(160), nullable=False))
+    gives: str = Field(default="[]", sa_column=Column(Text, nullable=False))
+    # Where the block this row starts was dragged to on the flow; null until moved.
+    map_x: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    map_y: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    created: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
+    updated: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))

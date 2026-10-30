@@ -1,0 +1,326 @@
+"""A dialog's screenplay: one row of text is one line, and the flow is read from the rows.
+
+The grammar a row is written in (story canvas 2026-10-29, 3E; ``parse`` reads it, ``format_line``
+writes it back the one canonical way, so a row round-trips):
+
+- ``Old Tinker (gruff) [door creak]: Keys are for people who pay their way.`` -- a character's
+  words; the expression in brackets and a sound cue in square brackets are optional;
+- ``♪ tense theme`` / ``▣ mill yard`` / ``🔊 door creak`` -- a state change (music, background, a
+  sound), ``music:``, ``background:`` (``bg:``) and ``sound:`` (``sfx:``) say the same;
+- ``‣ "I'll clear them." → clear if imps cleared`` -- one option of a choice (``>`` or ``-`` also
+  start one); ``→ label`` is where it goes (another dialog's name does too; left out, it falls
+  through to the next block) and ``if …`` its condition; a run of options is one choice;
+- ``== clear`` -- a label, which starts a block;
+- ``→ the water runs if imps cleared`` -- a jump into another dialog, by its name;
+- ``ends · gives miller's favour, sluice open`` -- the end, with the flags it gives.
+
+The **flow** (``flow``) is blocks and the edges between them: a block is the rows from a label
+(or the start) to the next label; its options and jumps are its edges out, and a block that ends
+with none of those falls through to the block after it. Nothing here touches the catalog: who a
+speaker is and what a line owes are ``services/story.py``'s.
+"""
+
+from __future__ import annotations
+
+import re
+
+from sprite_workbench.web.errors import Invalid
+
+MAX_WORDS = 2000
+MAX_NAME = 120
+MAX_EXPRESSION = 60
+MAX_CUE = 120
+MAX_CONDITION = 160
+MAX_GIVES = 20
+
+GLYPHS = {"music": "♪", "background": "▣", "sound": "🔊"}
+STATE_PREFIXES = (
+    ("♪", "music"),
+    ("music:", "music"),
+    ("▣", "background"),
+    ("background:", "background"),
+    ("bg:", "background"),
+    ("🔊", "sound"),
+    ("sound:", "sound"),
+    ("sfx:", "sound"),
+)
+_LABEL = re.compile(r"^==\s*(.+)$")
+_JUMP = re.compile(r"^(?:→|->)\s*(.+)$")
+_CHOICE = re.compile(r"^(?:‣|>|-)\s*(.+)$")
+_END = re.compile(r"^ends?\b(.*)$", re.IGNORECASE)
+_GIVES = re.compile(r"gives?\s+(.+)$", re.IGNORECASE)
+_SAY = re.compile(r"^([^:]+?)\s*:\s*(.*)$")
+_HEAD = re.compile(r"^(.*?)\s*(?:\(([^)]*)\))?\s*(?:\[([^\]]*)\])?$")
+_IF = re.compile(r"^(.*?)\s+if\s+(.+)$", re.IGNORECASE)
+_ARROW = re.compile(r"^(.*?)\s*(?:→|->)\s*(.+)$")
+_QUOTED = re.compile(r'^["“](.*)["”]$')
+
+EMPTY = {
+    "kind": "say",
+    "speaker": "",
+    "expression": "",
+    "cue": "",
+    "what": "",
+    "text": "",
+    "target": "",
+    "condition": "",
+    "gives": [],
+}
+
+
+def _most(value: str, most: int, what: str) -> str:
+    if len(value) > most:
+        raise Invalid("story.too_long", "{what} is at most {max} characters", what=what, max=most)
+    return value
+
+
+def _split_if(text: str) -> tuple[str, str]:
+    found = _IF.match(text)
+    if not found:
+        return text.strip(), ""
+    return found.group(1).strip(), _most(found.group(2).strip(), MAX_CONDITION, "a condition")
+
+
+def _unquote(text: str) -> str:
+    found = _QUOTED.match(text.strip())
+    return found.group(1).strip() if found else text.strip()
+
+
+def parse(raw: str) -> dict:
+    """The fields a row of text means (every key of ``EMPTY``), or a refusal:
+    ``story.line.empty`` for nothing, ``story.line.unknown`` for a row no rule reads."""
+    text = " ".join(str(raw or "").split())
+    if not text:
+        raise Invalid("story.line.empty", "a line needs some words")
+    fields = dict(EMPTY)
+
+    if found := _LABEL.match(text):
+        fields.update(kind="label", text=_most(found.group(1).strip(), MAX_NAME, "a label"))
+        return fields
+    if found := _JUMP.match(text):
+        name, condition = _split_if(found.group(1))
+        if not name:
+            raise Invalid("story.line.unknown", "a jump names the dialog it goes to")
+        fields.update(kind="jump", text=_most(name, MAX_NAME, "a name"), condition=condition)
+        return fields
+    if found := _CHOICE.match(text):
+        rest, condition = _split_if(found.group(1))
+        target = ""
+        if arrow := _ARROW.match(rest):
+            rest, target = arrow.group(1), _most(arrow.group(2).strip(), MAX_NAME, "a label")
+        words = _unquote(rest)
+        if not words:
+            raise Invalid("story.line.unknown", "a choice needs the words the player picks")
+        fields.update(
+            kind="choice",
+            text=_most(words, MAX_WORDS, "a line"),
+            target=target,
+            condition=condition,
+        )
+        return fields
+    if found := _END.match(text):
+        rest = found.group(1).strip(" ·,;")
+        gives: list[str] = []
+        if rest:
+            given = _GIVES.search(rest)
+            if not given:
+                raise Invalid(
+                    "story.line.unknown", "after ends comes only what it gives: ends · gives a, b"
+                )
+            for name in given.group(1).split(","):
+                flag = " ".join(name.split())
+                if flag and flag not in gives:
+                    gives.append(_most(flag, MAX_EXPRESSION, "a flag"))
+        if len(gives) > MAX_GIVES:
+            raise Invalid("story.too_many", "at most {max} {things}", max=MAX_GIVES, things="flags")
+        fields.update(kind="end", gives=gives)
+        return fields
+    lowered = text.lower()
+    for prefix, what in STATE_PREFIXES:
+        if lowered.startswith(prefix):
+            value = text[len(prefix) :].strip()
+            if not value:
+                raise Invalid("story.line.unknown", "a state change names what it changes to")
+            fields.update(kind="state", what=what, text=_most(value, MAX_NAME, "a name"))
+            return fields
+    if found := _SAY.match(text):
+        head = _HEAD.match(found.group(1).strip())
+        speaker = head.group(1).strip() if head else ""
+        if not speaker:
+            raise Invalid("story.line.unknown", "a line starts with who says it: Name: words")
+        fields.update(
+            kind="say",
+            speaker=_most(speaker, MAX_NAME, "a name"),
+            expression=_most((head.group(2) or "").strip(), MAX_EXPRESSION, "an expression"),
+            cue=_most((head.group(3) or "").strip(), MAX_CUE, "a cue"),
+            text=_most(found.group(2).strip(), MAX_WORDS, "a line"),
+        )
+        return fields
+    raise Invalid(
+        "story.line.unknown",
+        "a line is Name: words, ♪ ▣ 🔊 a state change, ‣ a choice, == a label, → a jump, or ends",
+    )
+
+
+def format_line(line: dict) -> str:
+    """The row's text, the canonical way (what ``parse`` reads back to the same fields)."""
+    kind = line["kind"]
+    if kind == "say":
+        head = line["speaker"]
+        if line.get("expression"):
+            head += f" ({line['expression']})"
+        if line.get("cue"):
+            head += f" [{line['cue']}]"
+        return f"{head}: {line['text']}".rstrip()
+    if kind == "state":
+        return f"{GLYPHS.get(line['what'], '♪')} {line['text']}"
+    if kind == "choice":
+        out = f"‣ {line['text']}"
+        if line.get("target"):
+            out += f" → {line['target']}"
+        if line.get("condition"):
+            out += f" if {line['condition']}"
+        return out
+    if kind == "label":
+        return f"== {line['text']}"
+    if kind == "jump":
+        out = f"→ {line['text']}"
+        if line.get("condition"):
+            out += f" if {line['condition']}"
+        return out
+    gives = line.get("gives") or []
+    return "ends · gives " + ", ".join(gives) if gives else "ends"
+
+
+def _block_id(name: str, used: set[str]) -> str:
+    out, n = name, 2
+    while out in used:
+        out = f"{name}#{n}"
+        n += 1
+    used.add(out)
+    return out
+
+
+def flow(lines: list[dict], dialogs: dict[str, str]) -> dict:
+    """The blocks (``nodes``) and ``edges`` of a dialog's lines (each already with ``owed``, a
+    list). ``dialogs`` maps the ids of every dialog to its name, for the jumps. A node is
+    ``{id, kind: block | jump | missing, label, start, line_id, map_x, map_y, lines, first, last,
+    states, choices, owed, foot}``; an edge ``{from, to, kind: choice | next | jump, text,
+    condition}`` (``to`` is a stub's id when the target is not there)."""
+    blocks: list[dict] = []
+    used: set[str] = set()
+    current: dict | None = None
+    for line in lines:
+        if line["kind"] == "label" or current is None:
+            if current is not None and current["rows"]:
+                blocks.append(current)
+            label = line["text"] if line["kind"] == "label" else ""
+            current = {
+                "id": _block_id(label or "start", used),
+                "label": label,
+                "rows": [],
+                "anchor": line,
+            }
+        current["rows"].append(line)
+    if current is not None and current["rows"]:
+        blocks.append(current)
+
+    by_label: dict[str, str] = {}
+    for block in blocks:
+        if block["label"] and block["label"] not in by_label:
+            by_label[block["label"]] = block["id"]
+    by_dialog = {" ".join(name.split()).casefold(): did for did, name in dialogs.items()}
+
+    def stub_for(name: str) -> str:
+        """Where a choice or jump that names no label goes: a stub for the dialog of that name,
+        or a red one for a name that is nothing."""
+        did = by_dialog.get(" ".join(name.split()).casefold())
+        if did is not None:
+            to = f"dialog:{did}"
+            stubs.setdefault(
+                to, {"id": to, "kind": "jump", "label": dialogs[did], "dialog_id": did}
+            )
+            return to
+        to = f"missing:{name}"
+        stubs.setdefault(to, {"id": to, "kind": "missing", "label": name})
+        return to
+
+    nodes: list[dict] = []
+    edges: list[dict] = []
+    stubs: dict[str, dict] = {}
+    for i, block in enumerate(blocks):
+        rows = block["rows"]
+        says = [r for r in rows if r["kind"] == "say"]
+        ends = [r for r in rows if r["kind"] == "end"]
+        choices = [r for r in rows if r["kind"] == "choice"]
+        jumps = [r for r in rows if r["kind"] == "jump"]
+        following = blocks[i + 1]["id"] if i + 1 < len(blocks) else None
+        anchor = block["anchor"]
+        nodes.append(
+            {
+                "id": block["id"],
+                "kind": "block",
+                "label": block["label"],
+                "start": i == 0,
+                "line_id": anchor["id"],
+                "map_x": anchor.get("map_x"),
+                "map_y": anchor.get("map_y"),
+                "lines": len(says),
+                "first": {"speaker": says[0]["speaker"], "text": says[0]["text"]} if says else None,
+                "last": {"speaker": says[-1]["speaker"], "text": says[-1]["text"]}
+                if len(says) > 1
+                else None,
+                "states": [
+                    {"what": r["what"], "text": r["text"]} for r in rows if r["kind"] == "state"
+                ],
+                "choices": len(choices),
+                "owed": sum(len(r.get("owed") or []) for r in rows),
+                "foot": {
+                    "end": bool(ends),
+                    "gives": [g for r in ends for g in r["gives"]],
+                },
+            }
+        )
+        for row_ in choices:
+            if row_["target"]:
+                to = by_label.get(row_["target"]) or stub_for(row_["target"])
+            else:
+                to = following
+            edges.append(
+                {
+                    "from": block["id"],
+                    "to": to,
+                    "kind": "choice",
+                    "text": row_["text"],
+                    "condition": row_["condition"],
+                }
+            )
+        for row_ in jumps:
+            if row_["target"] and row_["target"] in dialogs:
+                to = f"dialog:{row_['target']}"
+                stubs.setdefault(
+                    to,
+                    {
+                        "id": to,
+                        "kind": "jump",
+                        "label": dialogs[row_["target"]],
+                        "dialog_id": row_["target"],
+                    },
+                )
+            else:
+                to = stub_for(row_["text"])
+            edges.append(
+                {
+                    "from": block["id"],
+                    "to": to,
+                    "kind": "jump",
+                    "text": row_["text"],
+                    "condition": row_["condition"],
+                }
+            )
+        if not (choices or jumps or ends) and following:
+            edges.append(
+                {"from": block["id"], "to": following, "kind": "next", "text": "", "condition": ""}
+            )
+    nodes.extend(stubs.values())
+    return {"nodes": nodes, "edges": [e for e in edges if e["to"] is not None]}

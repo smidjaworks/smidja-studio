@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Story
+  summary: Save a dialog
+  description: >-
+    With an `id`, renames it; without one, makes the dialog of `step_id`, named after the step's goal unless `name` is given. A step has one dialog: a second is refused (`story.dialog.exists`).
+  operationId: saveDialog
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/story.yaml#/DialogBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/Dialog
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

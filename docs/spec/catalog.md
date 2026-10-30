@@ -272,7 +272,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -418,13 +418,17 @@ area) holds `w`, `h`, `view_w`, `view_h`, `tile`, `actor_h` and `doc` (`TEXT`, J
 Nothing queries inside `doc`: the levels place reads and writes it whole. A sprite whose slot is
 removed keeps its place with `animation_id` null (a save turns an unknown slot into null).
 
-### The story (revision 0019)
+### The story (revisions 0019 and 0020)
 
 `acts`, `quests` (cascading with the act; `kind` checked), `quest_steps` (cascading with the quest;
 `area_id` set null with the area; `staging` and `state` checked), `quest_step_who` (a two-column
 key, cascading with the step and the character) and `quest_relations` (unique per `from_id`,
-`to_id`), in `catalog/db/story.py` and `repository/story.py` (a mixin of `CatalogRepository`); all
-in `TABLES`, so a dump carries them.
+`to_id`), `dialogs` (one per step, `step_id` unique, cascading with it) and `dialog_lines`
+(cascading with the dialog; `kind` checked among say, state, choice, label, jump, end;
+`speaker_id` set null with the character; `gives` a JSON list; `map_x`/`map_y` the block's
+place on the flow), in `catalog/db/story.py` and `repository/story.py` (a mixin of
+`CatalogRepository`); all in `TABLES`, so a dump carries them. A line's fields are read from
+one row of text by `services/dialog_script.py` before the repository sees them.
 
 ### Coverage and gaps
 
@@ -464,8 +468,8 @@ with an `id` updates and keeps every field the body leaves out; without one it c
 | POST   | `/catalog/apply-template`                                                                                                            | set a character's template, optionally clearing overrides                |
 | POST   | `/catalog/requirements/set`                                                                                                          | add, remove or default one requirement                                   |
 | POST   | `/catalog/layer-presets/apply`                                                                                                       | make an area's backgrounds from a preset                                 |
-| GET    | `/story/overview.json`, `/story/quest.json`, `/story/map.json`                                                                       | the outline, one quest's card, the map (the `Story` tag)                 |
-| POST   | `/story/{acts,quests,steps}/save`, `/remove`, `/reorder`; `/story/relations/save`, `/remove`                                           | the story's writes                                                       |
+| GET    | `/story/overview.json`, `/story/quest.json`, `/story/map.json`, `/story/dialog.json`                                                 | the outline, one quest's card, the map, one dialog (the `Story` tag)     |
+| POST   | `/story/{acts,quests,steps,lines}/save`, `/remove`, `/reorder`; `/story/{relations,dialogs}/save`, `/remove`                           | the story's writes; a line is saved from its row of text                 |
 | POST   | `/story/steps/from-sentence`                                                                                                         | steps written by the writer's model; nothing saved                       |
 
 `/catalog/animations/save` takes `directions` to set a whole cell at once. The API schema

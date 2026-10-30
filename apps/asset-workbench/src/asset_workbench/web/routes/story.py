@@ -1,10 +1,11 @@
 """The story place: acts, quests and their steps, what each still needs from the catalog, and the
 map of how the quests hang together (story canvas 2026-10-29: 1D outline + card, 1E map, 2D the
-row unfolds, 2B steps from free writing).
+row unfolds, 2B steps from free writing), and a step's dialog: its lines as a screenplay, the
+flow read from them (3E).
 
 Reads answer for the whole catalog; no project needs to be open. Writes are a ``save`` and a
-``remove`` per kind, and a ``reorder`` where the order is the person's. Dialogs, the screen, the
-export and the languages are later steps of the same canvas.
+``remove`` per kind, and a ``reorder`` where the order is the person's. The screen, the export
+and the languages are later steps of the same canvas.
 """
 
 from __future__ import annotations
@@ -14,6 +15,9 @@ from fastapi import APIRouter, Depends
 from ...catalog.models import (
     ActBody,
     ActOrderBody,
+    DialogBody,
+    DialogLineBody,
+    LineOrderBody,
     QuestBody,
     QuestOrderBody,
     QuestRelationBody,
@@ -24,6 +28,7 @@ from ...catalog.models import (
 from ...services import story
 from ...services.catalog_links import link_check
 from ...services.catalog_service import CatalogService
+from ...services.dialog_script import format_line, parse
 from ...services.gallery_service import GalleryService
 from ...services.llm_service import LlmService
 from ...services.registry import Registry
@@ -189,3 +194,62 @@ def remove_relation(body: IdBody, service: CatalogService = Depends(get_catalog_
     """Remove a relation."""
     service.remove_relation(body.id)
     return {"removed": body.id}
+
+
+# ---- dialogs -----------------------------------------------------------------------------------
+
+
+@router.get("/dialog.json")
+def dialog(
+    dialog: str,
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """One dialog as its page reads it: its step, quest and act; its lines in order, each with its
+    text, its speaker resolved and what it owes; the flow read from the lines; what the dialog
+    owes; the characters and the other dialogs."""
+    return story.dialog_view(_snapshot(service, registry, gallery), dialog)
+
+
+@router.post("/dialogs/save")
+def save_dialog(body: DialogBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Make the dialog of ``step_id`` (one per step; named after the step's goal unless ``name`` is
+    given), or rename one (an ``id``)."""
+    return service.save_dialog(body.model_dump(exclude_unset=True))
+
+
+@router.post("/dialogs/remove")
+def remove_dialog(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Remove a dialog and its lines."""
+    service.remove_dialog(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/lines/save")
+def save_line(body: DialogLineBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Make a line of ``dialog_id`` from its ``text`` (at the end, or right ``after`` a line), or
+    change one (an ``id``): its ``text`` read again, or where its block sits on the flow. The text
+    is one row of the screenplay: ``Name (expression) [cue]: words``, ``♪`` ``▣`` ``🔊`` a state
+    change, ``‣`` a choice, ``==`` a label, ``→`` a jump, ``ends``."""
+    data = body.model_dump(exclude_unset=True)
+    if "text" in data:
+        data.update(parse(data.pop("text")))
+    made = service.save_line(data)
+    return {**made, "text_line": format_line(made)}
+
+
+@router.post("/lines/remove")
+def remove_line(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Remove a line."""
+    service.remove_line(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/lines/reorder")
+def reorder_lines(
+    body: LineOrderBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
+    """Set the order of a dialog's lines; the list must name every line of the dialog once."""
+    service.reorder_lines(body.dialog_id, body.ids)
+    return {"dialog_id": body.dialog_id, "ids": body.ids}

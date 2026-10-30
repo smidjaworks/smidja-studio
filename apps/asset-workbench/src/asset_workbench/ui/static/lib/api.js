@@ -679,6 +679,19 @@ export const story = {
     save: (body) => postJson("/story/relations/save", body),
     remove: (id) => postJson("/story/relations/remove", { id }),
   },
+  /** @returns {Promise<Answer<"getDialog">>} */
+  dialog: (dialog) => getJson("/story/dialog.json" + query({ dialog })),
+  dialogs: {
+    save: (body) => postJson("/story/dialogs/save", body),
+    remove: (id) => postJson("/story/dialogs/remove", { id }),
+  },
+  lines: {
+    // {id?, dialog_id?, after?, text?, map_x?, map_y?}: a row of the screenplay, read on the server.
+    save: (body) => postJson("/story/lines/save", body),
+    remove: (id) => postJson("/story/lines/remove", { id }),
+    // {dialog_id, ids}
+    reorder: (body) => postJson("/story/lines/reorder", body),
+  },
 };
 
 export const disk = {

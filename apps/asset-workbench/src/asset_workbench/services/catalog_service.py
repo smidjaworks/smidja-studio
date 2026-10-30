@@ -296,6 +296,21 @@ class CatalogService:
     def remove_relation(self, relation_id: str) -> None:
         self._writer.remove_relation(relation_id)
 
+    def save_dialog(self, data: dict) -> dict:
+        return self._writer.save_dialog(data)
+
+    def remove_dialog(self, dialog_id: str) -> None:
+        self._writer.remove_dialog(dialog_id)
+
+    def save_line(self, data: dict) -> dict:
+        return self._writer.save_line(data)
+
+    def remove_line(self, line_id: str) -> None:
+        self._writer.remove_line(line_id)
+
+    def reorder_lines(self, dialog_id: str, ids: list[str]) -> None:
+        self._writer.reorder_lines(dialog_id, ids)
+
     def save_asset_type(self, data: dict) -> dict:
         return self._writer.save_asset_type(data)
 

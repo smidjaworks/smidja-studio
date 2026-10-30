@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Story
+  summary: Save a line
+  description: >-
+    Without an `id`, makes a line of `dialog_id` from its `text`, at the end or right `after` a line; with one, reads the line again from a new `text`, or moves the block it starts (`map_x`, `map_y`). The text is one row of the screenplay: `Name (expression) [cue]: words`; `♪`, `▣` or `🔊` (or `music:`, `background:`, `sound:`) a state change; `‣` (or `>`, `-`) one option of a choice, `→ label` where it goes and `if …` its condition; `== label`; `→ dialog name if …` a jump; `ends · gives a, b`. A row no rule reads is refused (`story.line.unknown`), an empty one too (`story.line.empty`). A speaker is matched to a character by name, a jump to a dialog by name.
+  operationId: saveDialogLine
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/story.yaml#/DialogLineBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/SavedLine
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

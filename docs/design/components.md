@@ -426,7 +426,7 @@ items, edges, bar, minimap and tabs are `bd-` classes described in
 ## The story (asset-workbench)
 
 `panels/story*.js` and `shared/owed.js`, styled in the `/* The story place */` section of `style.css`
-(story canvas 2026-10-29, picked 1D + 1E and 2D with 2B). It reuses the shared controls (`PageHead`,
+(story canvas 2026-10-29, picked 1D + 1E, 2D with 2B, and 3E with 3F beside it). It reuses the shared controls (`PageHead`,
 `Segmented`, `SelectBox`, `TextField`, `MenuButton`, `Chip`, `ChipGroup`, `ItemMenu`, `RemoveDialog`,
 `NameDialog`, `Dialog`, `Avatar`, the catalog's `.st` and `.knob`) and adds what the canvas named as new
 parts (AGENTS.md › Design):
@@ -445,6 +445,12 @@ parts (AGENTS.md › Design):
 | `.story-edges`, `.story-edge` (`.hand`), `.story-edge-label` (`.hand`)                   | the edges: solid info-coloured arrows read from the flags, dashed grey ties drawn by hand, the flag on the edge         |
 | `.story-pop`, `.story-pop-head`, `.story-pop-line`, `.story-legend`, `.story-plane-hint` | the node's card (a popover), the edge legend, the plane's hint                                                          |
 | `.chip.danger`, `.story-write`, `.story-write-text`, `.story-write-list`                | a danger-toned chip (a flag nobody gives); steps from writing (2B), on the board's sentence dialog's list              |
+| `.story-crumb`, `.story-dialog`, `.story-dialog-body` (`.beside`), `.story-flow-side`, `.story-step-dialog`| the dialog page's crumb and body, the flow's column beside the script (3F), a step row's quote mark                    |
+| `.script`, `.script-row` (`.say`, `.state`, `.choice`, `.label`, `.jump`, `.end`, `.lit`, `.editing`, `.new`)| the script: one row per line, drawn by its kind; lit with its block, editing as its text, the new row at the foot      |
+| `.script-n`, `.script-body`, `.script-x`, `.script-input`, `.script-hint`               | a row's number, its drawn body, its × (shown on hover), the text field a row turns into, the grammar hint              |
+| `.script-speaker`, `.script-words`, `.script-state`, `.script-choice`, `.script-label`, `.script-jump`, `.script-end`| the drawn kinds: the speaker line (small capitals, chips), the words, a state rule, an option, a label rule, a jump, the end|
+| `.story-flow` (`.beside`), `.story-node.block` (`.start`), `.story-node.jump`, `.story-node.missing`| a dialog's flow on the shared plane; a block node (a brand rule at the start), a dashed jump stub, a red missing stub  |
+| `.story-node-line.said`, `.story-node-foot`, `.story-edge.next`, `.story-edge.jump`, `.story-edge-label.jump`, `.story-legend i.next` / `i.jump`| a block's first and last line, its foot; the fall-through (grey) and jump (dashed) edges and their legend; a condition is an `<i>` under the label|
 
 ## States
 

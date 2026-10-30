@@ -47,7 +47,7 @@ def test_a_quest_is_made_its_step_filled_in_the_unfolded_row_and_mapped(workbenc
     expect(owed).to_contain_text("Old Tinker")
     expect(owed).to_contain_text("imps cleared")
     overview = get_json(workbench.base, "/story/overview.json")
-    assert overview["counts"] == {"acts": 1, "quests": 1, "steps": 1, "owed": 3}
+    assert overview["counts"] == {"acts": 1, "quests": 1, "steps": 1, "dialogs": 0, "owed": 3}
     quest_id = overview["acts"][0]["quests"][0]["id"]
     step = get_json(workbench.base, f"/story/quest.json?quest={quest_id}")["quest"]["steps"][0]
     assert step["goal"] == "talk to the miller" and step["where"]["name"] == "mill yard"

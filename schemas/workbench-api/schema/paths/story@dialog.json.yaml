@@ -1,0 +1,27 @@
+get:
+  tags:
+  - Story
+  summary: One dialog, as its page reads it
+  description: >-
+    The dialog with its step, quest and act; its lines in order, each with its text written the
+    canonical way, its speaker resolved to a character (or null) and what it owes the catalog;
+    the flow read from the lines (blocks, choices, jumps, fall-throughs); what the whole dialog
+    owes; the characters and the other dialogs a line may name.
+  operationId: getDialog
+  parameters:
+  - name: dialog
+    in: query
+    required: true
+    schema: {type: string}
+    description: The dialog's id.
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/DialogView
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
