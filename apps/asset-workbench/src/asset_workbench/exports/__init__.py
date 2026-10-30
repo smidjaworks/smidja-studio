@@ -5,6 +5,7 @@ workbench-export writes it.
 - ``handoff.py``: the catalog's work items for an artist, as Markdown or CSV.
 - ``game.py``: the catalog's finished animations, packed into a game's folder.
 - ``level.py``: a level as a Godot scene and every file it loads.
+- ``board/``: a board as one zip, a module per format (``@board_format``).
 
 A new export is a module here that reads what it needs (the snapshot, the registry, the
 gallery), makes each file's bytes (the engine formats are sprite-packer's), and answers a

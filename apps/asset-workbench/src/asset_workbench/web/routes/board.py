@@ -7,7 +7,8 @@ put on a board is a library entry pointed at, or a file of the
 board's own: a dropped or pasted file, or a render copied so the gallery can let go of it.
 A board can be started from a sentence, which the writer turns into notes and a palette, reading
 what the page chose of the board too.
-A board is exported as a zip (``exports/board.py``: the board and its pictures, or Markdown), and
+A board is exported as a zip (``exports/board/``, a module per format: the board and its pictures,
+or Markdown), and
 a board zip brought back as a new board.
 """
 
@@ -24,9 +25,9 @@ from pydantic import BaseModel, Field
 
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_export import slug, zip_files
+from workbench_export import zip_files
 
-from ...exports.board import board_files, read_board_zip
+from ...exports.board import board_files, file_name, read_board_zip
 from ...services.board_writer import MAX_CONTEXT, MAX_SENTENCE, start_from_sentence
 from ...services.gallery_service import GalleryService
 from ...services.llm_service import LlmService
@@ -128,7 +129,7 @@ def export_board(
     studio: Studio = Depends(get_studio),
     gallery: GalleryService = Depends(get_gallery),
 ) -> Response:
-    """A board as one zip: ``board`` (board.json and its pictures, to bring back) or ``markdown``."""
+    """A board as one zip in a format of ``exports/board/``: ``board`` (to bring back), ``markdown``."""
     doc = studio.boards.board(board_id).read()
     name = next(
         (b["name"] for b in studio.boards.payload()["boards"] if b["id"] == board_id), "board"
@@ -144,8 +145,7 @@ def export_board(
             return None
 
     files = board_files(doc, name, picture_of, fmt)
-    suffix = "-markdown" if fmt == "markdown" else ""
-    return zip_response(zip_files(files), f"{slug(name, 'board')}{suffix}.zip")
+    return zip_response(zip_files(files), file_name(name, fmt))
 
 
 @router.post("/boards/import")

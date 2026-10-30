@@ -7,12 +7,29 @@ import io
 import json
 import urllib.request
 import zipfile
+from pathlib import Path
 
+import yaml
 from conftest import get_json, post_json, put_json
 from PIL import Image
 
 from asset_workbench.board import clean
-from asset_workbench.exports.board import board_files, read_board_zip, to_markdown
+from asset_workbench.exports.board import (
+    FORMATS,
+    board_files,
+    file_name,
+    read_board_zip,
+    to_markdown,
+)
+
+API_EXPORT = (
+    Path(__file__).resolve().parents[4]
+    / "schemas"
+    / "workbench-api"
+    / "schema"
+    / "paths"
+    / "board@boards@{board_id}@export.yaml"
+)
 
 
 def _png(colour=(200, 80, 40)):
@@ -280,3 +297,16 @@ def test_markdown_says_a_loose_relation_and_an_empty_group():
 
     assert "## Later\n\n(empty)" in text
     assert "- one — related to → colours (loose)" in text
+
+
+def test_every_format_is_known_to_the_schema():
+    # exports/board/'s registered formats and the export route's `format` enum name the same ones.
+    route = yaml.safe_load(API_EXPORT.read_text(encoding="utf-8"))
+    (param,) = [p for p in route["get"]["parameters"] if p.get("name") == "format"]
+    assert sorted(param["schema"]["enum"]) == sorted(FORMATS)
+    assert param["schema"]["default"] in FORMATS
+
+
+def test_a_format_names_its_zip():
+    assert file_name("Fox Girl", "board") == "fox_girl.zip"
+    assert file_name("Fox Girl", "markdown") == "fox_girl-markdown.zip"
