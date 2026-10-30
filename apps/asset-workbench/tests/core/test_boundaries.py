@@ -117,7 +117,7 @@ BASE = [
     "audit/*",
     "catalog/*",
     "exports/__init__",
-    "exports/board",
+    "exports/board/*",
     "exports/bundle",
     "exports/handoff",
     "ui/*",

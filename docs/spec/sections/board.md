@@ -219,8 +219,8 @@ it into characters, prompts and palettes).
   `board.view.<id>` for another.
 
 ## Export
-A board leaves as one zip, downloaded (`exports/board.py`, `GET /board/boards/{id}/export?format=`;
-packed by `workbench_export.zip_files`):
+A board leaves as one zip, downloaded (`exports/board/`, `GET /board/boards/{id}/export?format=`;
+packed by `workbench_export.zip_files`), in one of the formats below, each a module of its own:
 - **board** (`<name>.zip`): `board.json` (`format: "asset-workbench board"`, `version: 1`, its name,
   items and edges as kept) and `pictures/`, each picture's source pointing at its file there
   (`{kind: "file", ref: "pictures/fox.png"}`). Library pictures are copied in too, so the zip stands
@@ -236,6 +236,12 @@ packed by `workbench_export.zip_files`):
   highlighters under, at 35%). And `pictures/`.
 - A picture whose file is gone is left out of both. SVG was not built: it would draw markdown and
   the layout a second time on the server, for little over these two.
+- **A new format** (PureRef, JSON Canvas, an engine's resource…) is a module in `exports/board/`
+  with one function marked `@board_format("name", suffix=…)` (`formats.py`) that takes the board,
+  its name and `picture_of` and answers a `workbench_export.FileSet` (`formats.pictures` gathers
+  the pictures and what is held back); `exports/board/__init__.py` imports it, and its name goes in
+  the route's `format` enum (`test_board_export.py` fails until they agree). The page's tab menu
+  offers each format by hand.
 
 ## Routes
 `web/routes/board.py`: `GET /board/boards` (`{active, boards: [{id, name, things}], removed}`),
@@ -252,8 +258,8 @@ packed by `workbench_export.zip_files`):
 `components/schemas/board.yaml`).
 
 ## Code map
-- `board.py` (clean, `Board`, the `@kind` cleaners), `exports/board.py` (`board_files`, `to_markdown`,
-  `read_board_zip`), `studio.py` (`studio.boards`), `services/prune.py` (`board-pictures`),
+- `board.py` (clean, `Board`, the `@kind` cleaners), `exports/board/` (`formats.py`: the
+  `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`), `services/prune.py` (`board-pictures`),
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `static/panels/board/` (the rest of the page imports only `board.js`): `board.js` (`BoardPlace`
   holds the list and shows the active board in a `BoardEditor` keyed by its id: load, save, undo,
