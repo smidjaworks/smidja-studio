@@ -58,8 +58,8 @@ class _Overwriting:
     ) -> dict:
         return self._flow.edit(workbench, frames, size, anchors, overwrite=True)
 
-    def pack(self, workbench: Workbench, knobs: dict) -> dict:
-        return self._flow.pack(workbench, knobs, overwrite=True)
+    def pack(self, workbench: Workbench, knobs: dict, *, layers=None) -> dict:
+        return self._flow.pack(workbench, knobs, overwrite=True, layers=layers)
 
     # Storing or removing an animation edits the sheet's atlas, which is always allowed.
     def animate(
@@ -103,9 +103,11 @@ class BuildFlow(SaveFlow):
         except FileExistsError as exc:
             raise _reworded(exc) from None
 
-    def pack(self, workbench: Workbench, knobs: dict, *, overwrite: bool = False) -> dict:
+    def pack(
+        self, workbench: Workbench, knobs: dict, *, overwrite: bool = False, layers=None
+    ) -> dict:
         try:
-            return super().pack(workbench, knobs, overwrite=overwrite)
+            return super().pack(workbench, knobs, overwrite=overwrite, layers=layers)
         except FileExistsError as exc:
             raise _reworded(exc) from None
 

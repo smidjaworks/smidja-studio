@@ -799,10 +799,70 @@ PackKnobs:
       description: >
         Carry each frame's anchors (from `anchors.json` beside the frames) into the atlas under
         the frame's `data`, a pivot on every frame. Refused (400) together with pixel snap,
-        which resizes the frames the marks sit on.
+        which resizes the frames the marks sit on, and together with `sets`.
+    sets:
+      type: array
+      description: >
+        Other frame sets on the sheet (a character atlas): their frames follow the open set's,
+        in this order, and each brings the animation named here (its set's name when left out).
+        A save gives every set the sheet has no animation for one playing its frames in order.
+      maxItems: 32
+      items:
+        type: object
+        properties:
+          set:
+            type: string
+          animation:
+            type: string
+        required: [set]
+    own_animation:
+      type: [string, 'null']
+      description: With `sets`, what the open set's own animation is called; its name when empty.
     index:
       type: integer
       description: '`/build/pack/snap-preview` only: the frame to show before and after.'
+
+SheetSet:
+  type: object
+  description: Where one frame set's frames sit on a sheet, and the animation it brings.
+  properties:
+    set:
+      type: string
+    animation:
+      type: string
+    first:
+      type: integer
+      description: The sheet frame its first frame is.
+    count:
+      type: integer
+  required: [set, animation, first, count]
+
+PackSets:
+  type: object
+  properties:
+    own:
+      type: string
+      description: The open set, whose frames come first.
+    own_animation:
+      type: [string, 'null']
+      description: What the saved sheet calls the open set's own animation; null for a sheet of one set.
+    joined:
+      type: array
+      description: The other sets the saved sheet carries; empty for a sheet of one set.
+      items:
+        $ref: '#/SheetSet'
+    offered:
+      type: array
+      description: Every other frame set of the project that has frames, which may join it.
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+          count:
+            type: integer
+        required: [name, count]
+  required: [own, own_animation, joined, offered]
 
 Sheet:
   type: object
@@ -836,6 +896,11 @@ PackLayout:
   type: object
   description: The atlas the sheet would have, as `pack-sprites` would write it, without drawing it.
   properties:
+    sets:
+      type: array
+      description: Where each set's frames sit, the open set's first.
+      items:
+        $ref: '#/SheetSet'
     sheet:
       $ref: '#/Sheet'
     occupancy:
@@ -993,6 +1058,11 @@ PackSaved:
           description: Of those, the ones that lost frames, or went for having none left.
           items:
             type: string
+        sets:
+          type: array
+          description: With other sets on the sheet, where each set's frames sit; empty otherwise.
+          items:
+            $ref: '#/SheetSet'
       required:
         - output
         - atlas

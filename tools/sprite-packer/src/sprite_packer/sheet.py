@@ -210,9 +210,13 @@ def write_sheet(
     colors: int | None = None,
     keep_size: bool = False,
     frame_data: dict[str, dict] | None = None,
+    paths: list[str | Path] | None = None,
     **pack_kwargs,
 ) -> dict:
     """Pack ``input_dir`` into ``output`` and return the atlas.
+
+    ``paths`` packs those images, in that order, instead of the ones found in ``input_dir``:
+    frames from several folders on one sheet (``input_dir`` is then only what the atlas names).
 
     With ``dry_run`` the images are still read and placed, but no sheet is
     composited and nothing is written -- enough to report the sheet size and
@@ -241,7 +245,10 @@ def write_sheet(
     if exports and not fps > 0:
         raise ValueError("fps must be above 0")
 
-    paths = find_images(input_dir, recursive=recursive, sort=sort)
+    if paths is not None:
+        paths = [Path(path) for path in paths]
+    else:
+        paths = find_images(input_dir, recursive=recursive, sort=sort)
     if not paths:
         raise ValueError(f"no images found in {input_dir}")
 

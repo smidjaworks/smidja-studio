@@ -195,11 +195,19 @@ def sheet_animations(sheet: Path | None) -> list[dict]:
 def played(
     folder: Path, sheet: Path, animation: dict | None
 ) -> tuple[list[Path], list[int] | None, int]:
-    """What an animation of ``sheet`` plays: the frames it was packed from (in ``folder``) in its
-    order, its milliseconds and its loop. ``None`` is every frame of the sheet, untimed."""
+    """What an animation of ``sheet`` plays: the frames it was packed from (in ``folder``, or in
+    the folder of the set that joined the sheet with them) in its order, its milliseconds and its
+    loop. ``None`` is every frame of the sheet, untimed."""
     from animation_builder.sheet import read_atlas
 
-    files = [folder / (frame.get("file") or frame["name"]) for frame in read_atlas(sheet)["frames"]]
+    atlas = read_atlas(sheet)
+    homes = [folder] * len(atlas["frames"])
+    for span in (atlas.get("sets") or [])[1:]:
+        for i in range(span["first"], min(span["first"] + span["count"], len(homes))):
+            homes[i] = Path(span["folder"])
+    files = [
+        home / (frame.get("file") or frame["name"]) for home, frame in zip(homes, atlas["frames"])
+    ]
     if any(not path.is_file() for path in files):
         raise Invalid(
             "compose.sheet_frames_gone",
@@ -242,7 +250,10 @@ class Sheet:
                 with Image.open(path) as opened:
                     seen[path] = opened.size
             self.sizes.append(seen[path])
-        self.anchors = anchor_marks.read(self.folder)
+        # An animation of frames that joined the sheet from another set holds by that set's marks.
+        homes = {path.parent for path in self.paths}
+        home = homes.pop() if len(homes) == 1 else self.folder
+        self.anchors = anchor_marks.read(home)
 
     def __len__(self) -> int:
         return len(self.paths)

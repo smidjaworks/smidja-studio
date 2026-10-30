@@ -40,7 +40,7 @@ class BuildBody(BaseModel):
     name: str
     order: str = "given"
     mode: str = "new"
-    # The set these renders are edits of (this set ▾ › edit with Qwen…), named as the new set's source.
+    # The set these renders are edits of (this set ▾ › edit with a pipeline…), named as the new set's source.
     from_set: str | None = Field(None, min_length=1, max_length=200)
 
     @field_validator("render_ids")

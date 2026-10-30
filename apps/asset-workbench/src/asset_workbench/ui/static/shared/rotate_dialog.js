@@ -20,7 +20,7 @@ import { Chip } from "../ui/chip.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
-import { EditTiles, forgetEdit, startEdit, useEditRun } from "./edit_render.js";
+import { EditTiles, SEED_LIMIT, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit, useEditRun } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
 import { SIDES, viewOf, viewText } from "./views.js";
 import { cameraOf, useGameView } from "./game_view.js";
@@ -29,17 +29,12 @@ import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
 
 const SEEDS = [1, 2, 4, 8];
-const SNAP_COLOURS = 16;
-// Every seed is below this (the server's SEED_LIMIT, the range ComfyUI's random seeds come from).
-const SEED_LIMIT = 2 ** 32;
 // A side written by hand, after the eight.
 const OTHER = "other";
 // Where each side sits on the compass: the back at the top, the front at the foot.
 const AT = { back: "n", back_right: "ne", right: "e", front_right: "se", front: "s", front_left: "sw", left: "w", back_left: "nw" };
 
-const canEdit = (w) => w.type === "image" && (w.needs || []).length > 0;
 const canClip = (w) => w.type === "video" && (w.needs || []).length > 0;
-const pipelineLabel = (w) => `${w.name.replace(/\.json$/, "")} · ${w.scope}`;
 const sideLabel = (id) => (id === OTHER ? t("other") : SIDES.find((s) => s.id === id).label);
 
 // What the dialog had reached, by picture: it outlives the dialog, not a reload.

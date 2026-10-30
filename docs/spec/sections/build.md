@@ -23,7 +23,7 @@ and mounts the step pages on whichever is open.
     header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
-    size…, on edit only; duplicate; mirrored copy…; edit with Qwen…; manage sets…, which opens the
+    size…, on edit only; duplicate; mirrored copy…; edit with a pipeline…; manage sets…, which opens the
     [frame sets place](framesets.md) on this project; on the sheet step, add to catalog…,
     the newest sheet saved from the set onto a character's anim type
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
@@ -31,17 +31,17 @@ and mounts the step pages on whichever is open.
 - With no set yet, a start page with the same three doors (folder, video, renders).
 - Sheets: `framesource.js` (import: folder or video, with a range and a frame cap, new / add /
   replace), `mirror.js` (flip left-right or upside down, into a set of its own),
-  `frame_edit.js` (edit with Qwen…, below),
+  `frame_edit.js` (edit with a pipeline…, below),
   `shared/removeset.js` (says what goes, from the footprint routes, before a red delete; the
   frame sets place uses it too), `normalise.js` (see
   [edit](edit.md)), `likeness.js` (see [pick](pick.md)).
 
-- **Edit with Qwen…** (`frame_edit.js`, `FrameEditSheet`): frames of the open set through an
-  edit pipeline, with an instruction. The sheet shows the frame that goes in and a strip to choose
+- **Edit with a pipeline…** (`frame_edit.js`, `FrameEditSheet`; *edit with Qwen…* until canvas G2):
+  frames of the open set through an edit pipeline, with an instruction (a text area). The sheet shows the frame that goes in and a strip to choose
   another; a pipeline select of the image pipelines that take a picture (the last one used is kept,
   pref `frame_edit.workflow`); the workflow's Load Image slots, each `← the frame`; the
-  instruction with preset chips (seen from behind / from the front / 3/4 view / recolour… /
-  remove… / fix hands), each also suggesting the new set's name (`<set>-back`, …); this frame
+  instruction with preset chips (`EDIT_PRESETS` in `shared/edit_render.js`, shared with the gallery's edit: seen
+  from behind / from the front / 3/4 view / change what it holds… / recolour… / remove… / fix hands), each also suggesting the new set's name (`<set>-back`, …); this frame
   (with 1-8 seeds) or every frame (one seed for all, so they stay alike); snap to the set's
   colours (16, from the first frame sent, pref `frame_edit.snap`); for a pipeline with a prompt
   enhancer, *skip the prompt enhancer (faster)* (pref `frame_edit.skip_enhancer`, on), which
@@ -114,9 +114,12 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   (`test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`).
 
 ## Decisions and open
+- 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2: *edit with Qwen…* is
+  *edit with a pipeline…*, named for no one model; it lists every image pipeline that takes a
+  picture, and the renders in the gallery have it too ([gallery](gallery.md)).
 - The standing height of the catalog character the set belongs to (`/catalog/standing.json`) is
   passed to the pages as `standing`, so pick, edit and normalise offer it as a target.
-- Edit with Qwen (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a
+- Edit with a pipeline (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a
   turnaround: the directions dialog (4A·3) is to be built on it. Not built yet: a slot left out of
   the graph from the sheet, the flicker check between neighbouring frames, "the start of a clip…",
   adding a pick to the character's references, likeness scores on the results, "back to the
@@ -125,5 +128,5 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 - sprite-workbench was a standalone app; it is now a stages library (git tag
   `sprite-workbench-standalone`).
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
-  (I2, S2, N2, L2): *edit with Qwen* without an image pipeline is a needs note going to the
+  (I2, S2, N2, L2): *edit with a pipeline* without an image pipeline is a needs note going to the
   pipelines tab; normalise and the build host wait with a `Loading` saying what they read.

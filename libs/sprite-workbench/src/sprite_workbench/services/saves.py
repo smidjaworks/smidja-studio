@@ -88,9 +88,14 @@ class SaveFlow:
             "anchors": summary["anchors"],
         }
 
-    def pack(self, workbench: Workbench, knobs: dict, *, overwrite: bool = False) -> dict:
+    def pack(
+        self, workbench: Workbench, knobs: dict, *, overwrite: bool = False, layers=None
+    ) -> dict:
+        """Save the sheet; ``layers`` finds the other frame sets that join it (``sets``)."""
         output = workbench.sheet_output()
-        manifest = workbench.pack.save(knobs, output, force=True if overwrite else None)
+        manifest = workbench.pack.save(
+            knobs, output, force=True if overwrite else None, layers=layers
+        )
         # The sheet is new, so its animations play new frames.
         workbench.note_saved_sheet()
         extra = self._copy_to_library(workbench, "pack", output, manifest)
@@ -107,6 +112,10 @@ class SaveFlow:
             ],
             "animations": [a["name"] for a in manifest.get("animations") or []],
             "changed": manifest.get("animations_changed", []),
+            "sets": [
+                {k: s[k] for k in ("set", "animation", "first", "count")}
+                for s in manifest.get("sets") or []
+            ],
             "library_copy": extra["library_copy"],
             "note": extra["note"],
         }

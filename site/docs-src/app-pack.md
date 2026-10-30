@@ -2,6 +2,10 @@
 
 Pack the set's frames into a sprite sheet and atlas, using the same packer as the [`pack-sprites`](tool-sprite-packer.md) tool. The preview updates as you change settings. Saving writes `sheets/<set>.png` and `.json`.
 
+## Sets on this sheet
+
+Other frame sets can join the sheet after the open set's frames, so one character's idle, run and attack share one atlas and one Godot file. **+ add a set** picks one; each set brings an animation named in its row (its own name when left empty), and its frames are tinted on the preview. Saving gives every set the sheet has no animation for one that plays its frames in order; an animation already made keeps its timing and moves with its set. The sets come back when the sheet is opened again. Frame data is written only for a sheet of one set.
+
 ## Settings
 
 - **Layout**: a grid (columns, rows, cell size) or packed (max width, power of two, square). Padding, margin, background, trim.

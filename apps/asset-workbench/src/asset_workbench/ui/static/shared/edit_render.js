@@ -1,17 +1,38 @@
 "use strict";
 
 // An `edit` render on the project's render line, followed by a key that outlives the dialog that
-// asked for it: edit with Qwen's results, and each step of making a character's missing
-// directions (the views to pick from, then the clips). A dialog closed while its render runs
-// finds it again by the key when it opens; a reload does not keep it (the results are in the
-// gallery all the same).
+// asked for it: "edit with a pipeline"'s results (a frame set's, or renders'), and each step of
+// making a character's missing directions (the views to pick from, then the clips). A dialog
+// closed while its render runs finds it again by the key when it opens; a reload does not keep
+// it (the results are in the gallery all the same). Also what every edit dialog shares: which
+// pipelines can edit, how one is named, and the instructions to start from.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useJobs } from "../state/progress.js";
 import { ImageTile } from "./imagetile.js";
 import * as api from "../lib/api.js";
-import { errorText } from "../lib/i18n.js";
+import { errorText, w } from "../lib/i18n.js";
+
+// An image pipeline that takes at least one picture can edit it.
+export const canEdit = (wf) => wf.type === "image" && (wf.needs || []).length > 0;
+export const pipelineLabel = (wf) => `${wf.name.replace(/\.json$/, "")} · ${wf.scope}`;
+// How many colours "snap to its colours" moves every result to.
+export const SNAP_COLOURS = 16;
+// Every seed is below this (the server's SEED_LIMIT, the range ComfyUI's random seeds come from).
+export const SEED_LIMIT = 2 ** 32;
+
+// Instructions to start from (the model reads English), and the name each suggests for what it
+// makes. `label` is a word of the page, marked for the catalogs and drawn with tw.
+export const EDIT_PRESETS = [
+  { label: w("seen from behind"), text: "the same character seen from behind, same pose, same outfit, colours and pixel size, plain white background", name: "back" },
+  { label: w("seen from the front"), text: "the same character seen from the front, same pose, same outfit, colours and pixel size, plain white background", name: "front" },
+  { label: w("3/4 view"), text: "the same character in a three-quarter view, same pose, same outfit, colours and pixel size, plain white background", name: "3q" },
+  { label: w("change what it holds…"), text: "the same character holding a , same pose, same outfit and colours, plain white background", name: "holds" },
+  { label: w("recolour…"), text: "recolour the ", name: "recolour" },
+  { label: w("remove…"), text: "remove the ", name: "edit" },
+  { label: w("fix hands"), text: "fix the hands so each has five fingers; change nothing else", name: "fixed" },
+];
 
 // key -> {id, body, total, items, made (null until it ends), failed (its error, or null)}
 const runs = new Map();

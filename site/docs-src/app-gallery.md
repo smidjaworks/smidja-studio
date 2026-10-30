@@ -6,7 +6,7 @@ Go through what generate made. Keep the good renders, star and tag them, compare
 
 - Layouts: a grid, grouped by prompt, grouped by look, or a table per sweep.
 - Filters: kept, generate tab, pipeline, run, text, stars and tags.
-- Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, rotate, build sprites, add to the catalog or remove.
+- Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, edit, rotate, build sprites, add to the catalog or remove.
 - Open a picture for its details, its history, and more like it. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …).
 - **Compare** shows two to four renders side by side or overlaid, with the words their prompts don't share marked.
 - **By look**: the LLM sorts renders into groups that each show one character. Groups can be renamed or merged and work as tags.
@@ -20,6 +20,7 @@ Go through what generate made. Keep the good renders, star and tag them, compare
 
 - **Build sprites**: copies the chosen renders into a frame set and opens the build steps on it. **Check they match** asks whether they all show the same character.
 - **Add to the catalog**: makes a character, asset or background from the pictures.
+- **Edit with a pipeline**: runs the chosen pictures through a pipeline that takes a picture, with an instruction ("seen from behind", "holding a staff"), a few seeds each. The results land in the gallery as *<name> · edited*, linked to the render they came from; the render is not changed.
 - **Rotate**: renders the character seen from up to eight sides and lets you pick one view per side; the picks are kept in the library. **Keep and make clips** goes on to a clip from each side, since every side is animated on its own; build each clip into its own frame set.
 - **Export**: a zip, a folder copy or a contact sheet.
 

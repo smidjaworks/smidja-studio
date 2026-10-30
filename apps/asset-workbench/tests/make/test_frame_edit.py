@@ -1,4 +1,4 @@
-"""Frames of a set through an edit pipeline (this set ▾ › edit with Qwen…): every picture the
+"""Frames of a set through an edit pipeline (this set ▾ › edit with a pipeline…): every picture the
 workflow takes is the frame, the instruction is the prompt, each frame is rendered with the same
 seeds, and what comes back is held under no prompt, as edited from the set."""
 
@@ -202,6 +202,33 @@ def test_held_pictures_go_through_the_workflow_and_each_result_names_its_start_f
     assert clip["edit"] == {"image": view, "instruction": "she walks away from the camera"}
     item = get_json(workbench.base, f"/lineage.json?kind=render&id={clip_id}")["item"]
     assert [p["node"]["id"] for p in item["parents"]] == [view]
+
+
+def test_renders_edited_from_the_gallery_are_called_after_each_one(workbench, tmp_path):
+    # Edit with a pipeline… on renders (canvas G2): each result is `<its render's label> · edited`.
+    first, second = render(workbench)[:2]
+    ref = _img2img(workbench, tmp_path)
+
+    done = _edit(
+        workbench,
+        workflow=ref,
+        images=[first["id"], second["id"]],
+        instruction="the same character holding a staff",
+        tags=["edited"],
+    )
+
+    assert done["state"] == "done", done
+    images = {i["id"]: i for i in get_json(workbench.base, "/generate/images.json")["images"]}
+    made = [images[i] for i in done["result"]["run_image_ids"]]
+    # A render is named by the prompt that made it.
+    prompts = get_json(workbench.base, "/prompts.json")["prompts"]
+    named = {
+        i: next(p["label"] for p in prompts if p["prompt"] == images[i]["prompt"])
+        for i in (first["id"], second["id"])
+    }
+    assert [m["label"] for m in made] == [f"{named[m['edit']['image']]} · edited" for m in made]
+    assert {m["edit"]["image"] for m in made} == {first["id"], second["id"]}
+    assert all(m["tags"] == ["edited"] for m in made)
 
 
 def test_a_picture_can_be_rotated_from_its_own_seed_above_2_31(workbench, tmp_path):

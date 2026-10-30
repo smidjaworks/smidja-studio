@@ -54,7 +54,7 @@
 <li><a href="app-build.html">Build</a></li>
 <li><a href="app-pick.html">Pick</a></li>
 <li><a href="app-edit.html">Edit</a></li>
-<li><a href="app-pack.html" aria-current="page">Sheet</a><ul class="toc"><li class="lvl2"><a href="#settings">Settings</a></li><li class="lvl2"><a href="#preview">Preview</a></li></ul></li>
+<li><a href="app-pack.html" aria-current="page">Sheet</a><ul class="toc"><li class="lvl2"><a href="#sets-on-this-sheet">Sets on this sheet</a></li><li class="lvl2"><a href="#settings">Settings</a></li><li class="lvl2"><a href="#preview">Preview</a></li></ul></li>
 <li><a href="app-animate.html">Animate</a></li>
 <li><a href="app-compose.html">Compose</a></li>
 </ul>
@@ -82,6 +82,8 @@
 <h1 id="sheet">Sheet</h1>
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pack.md">the section spec</a>.</p>
 <p>Pack the set's frames into a sprite sheet and atlas, using the same packer as the <a href="tool-sprite-packer.html"><code>pack-sprites</code></a> tool. The preview updates as you change settings. Saving writes <code>sheets/&lt;set&gt;.png</code> and <code>.json</code>.</p>
+<h2 id="sets-on-this-sheet">Sets on this sheet</h2>
+<p>Other frame sets can join the sheet after the open set's frames, so one character's idle, run and attack share one atlas and one Godot file. <strong>+ add a set</strong> picks one; each set brings an animation named in its row (its own name when left empty), and its frames are tinted on the preview. Saving gives every set the sheet has no animation for one that plays its frames in order; an animation already made keeps its timing and moves with its set. The sets come back when the sheet is opened again. Frame data is written only for a sheet of one set.</p>
 <h2 id="settings">Settings</h2>
 <ul>
 <li><strong>Layout</strong>: a grid (columns, rows, cell size) or packed (max width, power of two, square). Padding, margin, background, trim.</li>

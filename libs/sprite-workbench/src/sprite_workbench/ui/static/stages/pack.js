@@ -7,16 +7,18 @@
 // file that engine loads directly beside them (pack-sprites --export).
 // The saved sheet's named animations are made in the same card ("animations"):
 // they live in its atlas, and the engine files carry every one of them.
+// Other frame sets may join the sheet after the open set's frames (a character's idle, run
+// and attack on one atlas, canvas C2), each bringing an animation named in its row.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import { EmptySlot } from "../empty.js";
-import { IconGrid } from "../icons.js";
+import { IconGrid, IconX } from "../icons.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { useKnobs } from "../hooks.js";
 import { StageHead } from "../chrome.js";
-import { NumberField, Segmented, Select, Switch, TextField } from "../components.js";
+import { MenuButton, NumberField, Segmented, Select, Switch, TextField } from "../components.js";
 import { SheetPlayer } from "./pack_play.js";
 import { FrameData } from "./pack_data.js";
 import { SheetAnimations } from "./animate.js";
@@ -49,6 +51,17 @@ const ENGINES = [
   ["unity", "Unity", ".png.meta", "Unity's importer settings: the sheet as named sprites"],
 ];
 
+// A set's tint on the sheet preview and its row, by its place on the sheet (the open set's
+// first): the identity colours, in an order that keeps neighbours apart (0 and 1 are both warm).
+const TINTS = [0, 3, 2, 4, 5, 1];
+const tint = (at) => `--tint: var(--id-${TINTS[at % TINTS.length]}, var(--text-tertiary))`;
+
+// The sets joining the open one as the server takes them: a name left empty is the set's own.
+const joinedBody = (joined, own) => ({
+  sets: joined.map((row) => ({ set: row.set, ...(row.animation.trim() ? { animation: row.animation.trim() } : {}) })),
+  ...(joined.length && own.trim() ? { own_animation: own.trim() } : {}),
+});
+
 // animation, fps and loop were the one exported animation's, before a sheet carried its own;
 // knobs remembered from then are dropped.
 function payload({ animation, fps, loop, ...knobs }) {
@@ -76,12 +89,19 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
   const [animations, setAnimations] = useState(null);
   // One frame before and after pixel snap, while it is on.
   const [snapPair, setSnapPair] = useState(null);
+  // The other sets on the sheet ({set, animation, count}), the open set's own animation name,
+  // and the sets that may join (null until read). Kept with the sheet, not with the knobs,
+  // which every set shares; the layout reads them through the ref.
+  const [joined, setJoinedState] = useState([]);
+  const [ownAnimation, setOwnAnimationState] = useState("");
+  const [offered, setOffered] = useState(null);
+  const joining = useRef({ joined: [], own: "" });
   const showBanner = useBanner();
 
-  const { knobs, set } = useKnobs(
+  const { knobs, set, notify } = useKnobs(
     DEFAULTS,
     async (next) => {
-      const body = payload(next);
+      const body = { ...payload(next), ...joinedBody(joining.current.joined, joining.current.own) };
       try {
         setLayout(await api.pack.layout(body));
       } catch (error) {
@@ -118,9 +138,38 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
       .catch(() => setAnimations(null));
   useEffect(() => { readAnimations(); }, [saves]);
 
+  // The sets the saved sheet carries come back with it; a sheet saved again keeps what it holds.
+  useEffect(() => {
+    api.pack.sets()
+      .then((data) => {
+        const counts = new Map(data.offered.map((o) => [o.name, o.count]));
+        setOffered(data.offered);
+        if (saves === 0) {
+          joining.current = {
+            joined: data.joined.map((row) => ({ set: row.set, animation: row.animation, count: counts.get(row.set) ?? row.count })),
+            own: data.own_animation || "",
+          };
+          setJoinedState(joining.current.joined);
+          setOwnAnimationState(joining.current.own);
+          if (data.joined.length) notify(knobs);
+        }
+      })
+      .catch(() => setOffered([]));
+  }, [saves]);
+  const changeJoined = (rows, own = joining.current.own) => {
+    joining.current = { joined: rows, own };
+    setJoinedState(rows);
+    setOwnAnimationState(own);
+    notify(knobs);
+  };
+  const addSet = (name) => {
+    const found = (offered || []).find((o) => o.name === name);
+    if (found) changeJoined([...joined, { set: name, animation: "", count: found.count }]);
+  };
+
   const save = async () => {
     try {
-      const data = await api.pack.save(payload(knobs));
+      const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joined, ownAnimation) });
       const also = (data.exports || []).map((e) => e.file);
       const changed = data.changed || [];
       showBanner(`written to ${data.output} and ${data.atlas}` +
@@ -148,11 +197,48 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
     ? Math.max(1, Math.floor(Math.min(600 / sheet.width, 240 / sheet.height))) : 1;
   const used = layout ? Math.round(layout.occupancy * 100) : 0;
   const count = layout ? layout.source.count : stage.count;
+  // Each joined set's frames on the preview, tinted as its row, while other sets are on the sheet.
+  const regions = sheet && joined.length > 0 && layout.sets
+    ? layout.frames.map((frame, i) => ({ frame, at: layout.sets.findIndex((span) => i >= span.first && i < span.first + span.count) }))
+    : [];
+  const available = (offered || []).filter((o) => !joined.some((row) => row.set === o.name));
+  // What a save gives an animation: every set the sheet has none for (by its name).
+  const toMake = joined.length > 0 && animations !== null
+    ? [ownAnimation.trim() || name, ...joined.map((row) => row.animation.trim() || row.set)].filter((a) => !animations.includes(a))
+    : [];
 
   return html`<div class="stage">
     <${StageHead} title="sheet" count=${`${count} sprites`} folder=${stage.input} />
     <div class="cards">
       <div class="card">
+        <div class="card-label" id="pack-sets">sets on this sheet</div>
+        <div class="pack-sets" role="list" aria-labelledby="pack-sets">
+          <div class="pack-set" role="listitem" style=${tint(0)}>
+            <span class="pack-set-tint"></span>
+            <span class="pack-set-name" title=${name}>${name}</span>
+            <span class="pack-set-count">${stage.count}</span>
+            ${joined.length > 0 && html`<${TextField} bare label=${`animation ${name} brings`} className="select text pack-set-anim"
+              value=${ownAnimation} placeholder=${name} maxLength=${64}
+              onInput=${(e) => changeJoined(joined, e.currentTarget.value)} />
+              <span class="pack-set-gap" aria-hidden="true"></span>`}
+          </div>
+          ${joined.map((row, at) => html`<div class="pack-set" role="listitem" key=${row.set} style=${tint(at + 1)}>
+            <span class="pack-set-tint"></span>
+            <span class="pack-set-name" title=${row.set}>${row.set}</span>
+            <span class="pack-set-count">${row.count}</span>
+            <${TextField} bare label=${`animation ${row.set} brings`} className="select text pack-set-anim"
+              value=${row.animation} placeholder=${row.set} maxLength=${64}
+              onInput=${(e) => changeJoined(joined.map((r) => (r.set === row.set ? { ...r, animation: e.currentTarget.value } : r)))} />
+            <button type="button" class="icon-btn" aria-label=${`take ${row.set} off the sheet`} title="take it off the sheet"
+              onClick=${() => changeJoined(joined.filter((r) => r.set !== row.set))}><${IconX} size="sm" /></button>
+          </div>`)}
+        </div>
+        <div class="pack-sets-foot">
+          <${MenuButton} label="+ add a set" caret disabled=${!available.length}
+            title=${offered && !available.length ? "every other set is on the sheet already, or there is none" : "another frame set's frames after these, with an animation of its own: a character's idle, run and attack on one sheet"}
+            items=${available.map((o) => ({ id: o.name, label: o.name, desc: `${o.count} frames` }))} onPick=${addSet} />
+          ${joined.length > 0 && html`<span class="hint">${count} frames · one sheet, one ${knobs.exports.length ? "set of engine files" : "atlas"}</span>`}
+        </div>
         <div class="card-label">atlas settings</div>
         <div class="fields">
           <${Select} label="layout" title="uniform grid, or shelf-packed by size"
@@ -239,7 +325,8 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
             ? "animations: save the sheet, then make them on it"
             : animations.length
             ? `animations: ${animations.join(", ")}`
-            : `animations: none yet; the engine files play the whole sheet as "${name}"`}</span>
+            : `animations: none yet; the engine files play the whole sheet as "${name}"`}${toMake.length
+            ? ` · saving adds ${toMake.join(", ")}` : ""}</span>
           ${animations !== null && view !== "animations" && html`<button type="button" class="btn text"
             onClick=${() => setView("animations")}>${animations.length ? "edit" : "make one"} →</button>`}
         </div>
@@ -284,7 +371,12 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
               : !preview
               ? html`<${EmptySlot} className="stage-slot" icon=${IconGrid}>the sheet shows here<//>`
               : html`<div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
-                  <img src=${preview} alt="sheet preview" style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
+                  <div class="pack-sheet">
+                    <img src=${preview} alt="sheet preview" style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
+                    ${regions.map(({ frame, at }) => at >= 0 && html`<span key=${frame.index} class="pack-region" aria-hidden="true"
+                      style=${`${tint(at)}; left: ${(frame.x / sheet.width) * 100}%; top: ${(frame.y / sheet.height) * 100}%; ` +
+                        `width: ${(frame.w / sheet.width) * 100}%; height: ${(frame.h / sheet.height) * 100}%`}></span>`)}
+                  </div>
                 </div>
                 ${zoom > 1 && html`<div class="stats">drawn ${zoom}× larger</div>`}`}
             ${snapPair && html`<div class="card-label sub">first frame · before and after</div>

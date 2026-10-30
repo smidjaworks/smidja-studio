@@ -417,6 +417,17 @@ half state), a quest node, a map lane and its data edge (info-coloured, read fro
 the board's hand edge), and a node popover. No token was added: owed is warn, a data edge is info, a
 flag nobody gives is danger, a lane's rule is border-strong.
 
+## Generate and compose ideas (2026-10-30)
+
+The picks G2, G3 and C2 brought two parts. The sheet's sets wear a tint each (`pack-set-tint`,
+`pack-region`), taken from the identity colours rather than new tokens; by place on the sheet
+they go `--id-0`, `--id-3`, `--id-2`, `--id-4`, `--id-5`, `--id-1`, since `--id-0` and `--id-1`
+are both warm and two sets side by side must read apart. A prompt matrix past 64 prompts is
+asked for with a tick inside the composer (*yes, all N*), not a `ConfirmDialog`: that dialog's
+red yes is for what cannot be undone, and added prompts can be removed. Edit with a pipeline on
+renders is the frame set's edit sheet again (`fedit-`), its instruction a plain text area, as the
+catalog lists for any text longer than a line.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

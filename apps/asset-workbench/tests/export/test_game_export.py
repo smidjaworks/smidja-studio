@@ -254,3 +254,30 @@ def test_an_export_plays_the_slot_s_sheet_animation_at_its_own_timing(workbench,
         "default"
     ]
     assert entry["animation"] == "anim" and entry["fps"] == 4
+
+
+def test_an_animation_of_a_set_that_joined_the_sheet_is_packed_from_that_set():
+    # Canvas C2: a sheet carries other sets after its own frames, and says where each set's are.
+    from asset_workbench.exports.game import _sheet_animation
+
+    atlas = {
+        "frames": [{"file": f"frame_{i % 3}.png"} for i in range(5)],
+        "sets": [
+            {"set": "fox", "first": 0, "count": 3, "folder": "/sets/fox"},
+            {"set": "fox-run", "first": 3, "count": 2, "folder": "/cutouts/fox-run"},
+        ],
+        "animations": [
+            {"name": "idle", "frames": [0, 1], "durations": [100, 100], "loop": 0},
+            {"name": "run", "frames": [3, 4, 3], "durations": [80, 80, 80], "loop": 0},
+            {"name": "both", "frames": [2, 3], "durations": [80, 80], "loop": 0},
+        ],
+    }
+    slot = {"sheet_ref": "s", "anim_name": ""}
+
+    def named(name):
+        return _sheet_animation({**slot, "anim_name": name}, lambda ref: atlas)
+
+    assert "folder" not in named("idle")
+    assert named("run")["folder"] == "/cutouts/fox-run"
+    assert named("run")["stems"] == ["frame_0", "frame_1", "frame_0"]
+    assert named("both") == {"name": "both", "mixed": True}

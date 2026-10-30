@@ -149,7 +149,9 @@ def _owner(snapshot: dict, animation: dict) -> tuple[str, dict | None]:
 
 def _sheet_animation(animation: dict, atlas_of) -> dict | None:
     """The slot's named animation on its sheet, with the frames it plays as file stems; None for
-    a slot that names none, or whose sheet no longer carries it."""
+    a slot that names none, or whose sheet no longer carries it. On a sheet other sets joined
+    (canvas C2), an animation of one of them names that set's ``folder``, where its frames are;
+    one playing frames of several sets is ``mixed``, which this export cannot pack."""
     if atlas_of is None or not animation.get("anim_name") or not animation.get("sheet_ref"):
         return None
     atlas = atlas_of(animation["sheet_ref"]) or {}
@@ -163,8 +165,17 @@ def _sheet_animation(animation: dict, atlas_of) -> dict | None:
         stems = [Path(frames[i].get("file") or frames[i]["name"]).stem for i in found["frames"]]
     except (IndexError, KeyError, TypeError):
         return None
+    spans = atlas.get("sets") or []
+    homes = {
+        next((at for at, s in enumerate(spans) if s["first"] <= i < s["first"] + s["count"]), 0)
+        for i in found["frames"]
+    }
+    if len(homes) > 1:
+        return {"name": found["name"], "mixed": True}
+    (home,) = homes
     return {
         "name": found["name"],
+        **({"folder": spans[home]["folder"]} if home > 0 else {}),
         "stems": stems,
         "durations": [int(ms) for ms in found.get("durations") or []],
         "loop": int(found.get("loop", 0)),
@@ -219,6 +230,12 @@ def plan(
             "loop": kind.get("loops", True),
         }
         named = _sheet_animation(animation, atlas_of)
+        if named and named.get("mixed"):
+            row.update(
+                state="plays frames of several sets", tone="warn", on=False, exportable=False
+            )
+            rows.append(row)
+            continue
         if named:
             row["sheet_animation"] = named
             row["frames_played"] = len(named["stems"])
@@ -230,6 +247,9 @@ def plan(
             held = set_named(known_project(registry, source.get("project") or ""), source["ref"])
         except KeyError:
             pass
+        # An animation of a set that joined the sheet plays that set's frames, not the slot's own.
+        if held and named and named.get("folder"):
+            held = {**held, "path": named["folder"]}
         frames = _frames(Path(held["path"])) if held else []
         if not frames:
             row.update(

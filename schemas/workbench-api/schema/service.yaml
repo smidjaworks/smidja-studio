@@ -578,6 +578,8 @@ paths:
     $ref: ./paths/build@pack@snap-preview.yaml
   /build/pack/save:
     $ref: ./paths/build@pack@save.yaml
+  /build/pack/sets:
+    $ref: ./paths/build@pack@sets.yaml
   /build/animate/state.json:
     $ref: ./paths/build@animate@state.json.yaml
   /build/animate/thumb/{index}:

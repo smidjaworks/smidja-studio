@@ -178,6 +178,13 @@ ErrorCode:
     - pack.mode_unknown
     - pack.data_with_snap
     - pack.nothing_to_preview
+    - pack.sets_malformed
+    - pack.sets_too_many
+    - pack.set_twice
+    - pack.no_such_set
+    - pack.set_empty
+    - pack.data_with_sets
+    - pack.animation_twice
     - size.not_whole
     - size.not_whole_value
     - size.out_of_range

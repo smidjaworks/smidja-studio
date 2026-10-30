@@ -148,6 +148,8 @@ export const pack = {
   preview: (body) => postImage(BUILD + "/pack/preview", body),
   snapPreview: (body) => postImage(BUILD + "/pack/snap-preview", body),
   save: (body) => postJson(BUILD + "/pack/save", body),
+  // The sets the saved sheet carries besides the open one, and those that may join it.
+  sets: () => getJson(BUILD + "/pack/sets"),
 };
 
 // Compose: layers attached to the open set. `put` is the layers document as the page holds it.

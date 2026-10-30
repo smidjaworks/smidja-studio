@@ -255,3 +255,30 @@ def test_the_layers_file_says_how_long_each_composed_position_plays(world, tmp_p
     assert kept["durations"] == [250, 100, 100, 100, 100, 100]
     world.save({"fps": 10, "format": "gif", "boomerang": True}, tmp_path / "anims" / "back.gif")
     assert "durations" not in json.loads((tmp_path / "anims" / "back.layers.json").read_text())
+
+
+def test_an_animation_of_frames_another_set_brought_plays_them_from_that_set(tmp_path):
+    # Canvas C2: a sheet carries another set's frames after its own; compose reads them from there.
+    own = tmp_path / "fox"
+    run = tmp_path / "fox-run"
+    for folder, count in ((own, 2), (run, 2)):
+        folder.mkdir()
+        for i in range(count):
+            Image.new("RGBA", (4, 4)).save(folder / f"frame_{i}.png")
+    sheet = tmp_path / "fox.png"
+    Image.new("RGBA", (16, 4)).save(sheet)
+    atlas = {
+        "frames": [{"name": f"frame_{i % 2}", "file": f"frame_{i % 2}.png"} for i in range(4)],
+        "sets": [
+            {"set": "fox", "first": 0, "count": 2, "folder": str(own)},
+            {"set": "fox-run", "first": 2, "count": 2, "folder": str(run)},
+        ],
+    }
+    sheet.with_suffix(".json").write_text(json.dumps(atlas), encoding="utf-8")
+
+    files, durations, _ = compose.played(
+        own, sheet, {"frames": [3, 2, 0], "durations": [80, 80, 80], "loop": 0}
+    )
+
+    assert files == [run / "frame_1.png", run / "frame_0.png", own / "frame_0.png"]
+    assert durations == [80, 80, 80]

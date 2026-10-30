@@ -1,0 +1,18 @@
+get:
+  tags:
+  - Pack
+  summary: The sets on the sheet, and those that may join it
+  description: >-
+    The open set's sheet may carry other frame sets after its own frames (a character atlas,
+    `sets` in the pack knobs). `joined` is what the saved sheet carries, `offered` every other set
+    with frames.
+  operationId: getPackSets
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/PackSets
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

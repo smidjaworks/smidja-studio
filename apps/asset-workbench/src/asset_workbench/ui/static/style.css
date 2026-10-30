@@ -2597,6 +2597,12 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .own-fields { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 12px; align-items: start; }
 .own-text textarea { width: 100%; box-sizing: border-box; min-height: 72px; }
 .own-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; }
+/* A prompt matrix (canvas G3): the braces' axes and count, then the first prompts they make. */
+.own-matrix { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-panel); }
+.own-matrix-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.own-matrix-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 0; font-size: 12px; }
+.own-matrix-text { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcount.warn { color: var(--accent-warn); background: var(--accent-warn-bg); border-color: transparent; }
 .own-foot kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 5px; border: 1px solid var(--border-input); border-radius: 4px; }
 .own-count { color: var(--accent-ok); }
 .own-paste-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
@@ -2710,6 +2716,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; }
 .fedit-in, .fedit-form, .fedit-slots, .fedit-make { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .fedit-form { gap: 12px; }
+.fedit-form label.field { margin: 0; }
+.fedit-form textarea { width: 100%; box-sizing: border-box; }
 .fedit-cap { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
 .fedit-big { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: var(--radius-md);
   background: var(--bg-panel); border: 1px solid var(--border-subtle); }
