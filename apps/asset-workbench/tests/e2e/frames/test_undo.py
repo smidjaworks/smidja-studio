@@ -5,12 +5,11 @@ from __future__ import annotations
 
 import re
 
+from conftest import choose
 from playwright.sync_api import expect
 
-from conftest import choose
-
 from e2e.conftest import open_stage
-from e2e.frames.test_animate_seam import dot_set, dot_sheet
+from e2e.frames.test_animate_seam import dot_sheet
 from e2e.frames.test_pick_tray import open_pick, picked
 
 SELECTED = re.compile(r"\bselected\b")
