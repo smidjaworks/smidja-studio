@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Vectors
+  summary: Keep a drawing; its ref
+  description: >-
+    The same drawing answers the same ref and is written once. The page stores a drawing's strokes
+    here before it saves the board that names them (an ink item's `vector`).
+  operationId: storeVector
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/vector.yaml#/VectorBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/vector.yaml#/VectorRef
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

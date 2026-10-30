@@ -201,11 +201,23 @@ it into characters, prompts and palettes).
   repeated in one direction are dropped; colours are lowercased hex. A swatch's `names` (40
   characters each) stand at their colours' places and go with them when a colour is dropped; they
   are kept only when one is named. A drawing (`ink`) keeps `vw`, `vh` (the box its points are in,
-  an SVG viewBox; a resize changes `w`, `h` only) and `strokes`: `{pen: pen|marker|highlighter,
-  colour, size (1-64), points: [x, y, …] to a tenth, pressure?}`. The cleaner drops a stroke with
-  an unknown pen, a bad colour, an odd count or more than 4000 numbers, keeps `pressure` only with
-  one value per point, keeps 500 strokes, drops a drawing with none, and leaves out a drawing past
-  the board's 400 000 numbers of ink (`MAX_INK_NUMBERS`), so a board rewritten whole stays small. Any item may carry `made`
+  an SVG viewBox; a resize changes `w`, `h` only) and `vector`, the ref of its strokes.
+- **Drawings' strokes** are vector files of their own (`vectors.py`,
+  `.asset-workbench/vectors/<16 hex>.json`): `{format: "smidja vector", version: 1, vw, vh,
+  strokes}`, each stroke `{pen: pen|marker|highlighter, colour, size (1-64), points: [x, y, …] to a
+  tenth, pressure?}`. The ref is the first 16 hex of the sha256 of the canonical JSON, so the same
+  drawing is one file and a file never changes: a changed drawing is a new one, which an undo
+  step's, a copy's or a removed board's ref still loads. The cleaner drops a stroke with an
+  unknown pen, a bad colour, an odd count or more than 4000 numbers, keeps `pressure` only with one
+  value per point and keeps 500 strokes; a vector with no stroke or past 400 000 numbers is
+  refused (`vector.invalid`). The page (`lib/vectors.js`; `readBoard` / `saveBoard` in `ink.js`)
+  loads every drawing's vector before it shows a board (a board whose vector will not load is not
+  shown, so never saved without it) and, saving, stores only strokes it has not stored, so a board
+  rewritten after each change carries refs, not points. Strokes sent inline (an older page, a board
+  zip, a board.json from before) are stored when the board is written or read, past the board's
+  400 000 inline numbers (`MAX_INK_NUMBERS`) a drawing left out; a drawing whose vector is gone is
+  left out with its relations. A vector no board, removed or not, names waits for the disk place's
+  `board-vectors` rule (way-back). Any item may carry `made`
   (at most 12, newest last): `{kind: character|prompts|palette, label, ref?, tab?}`; the board does
   not check that what a link points at is still there.
 - Pictures: a library entry is referenced (`source: {kind: "library", ref}`), never copied; a render
@@ -258,7 +270,8 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
 (each answers the list), `GET /board/boards/{id}/export?format=smidjaboard|board|markdown` (a zip), `GET` / `PUT
 /board/boards/{id}.json` (one board, what the page reads and writes), `GET` / `PUT /board/board.json`
 (the active board), `POST /board/picture` (`{source, w, h, name, file}` for one of `render_id`,
-`library_id`, `upload`), `GET /board/picture/{name}`, `POST /board/from-sentence` (`{sentence, context?}` →
+`library_id`, `upload`), `GET /board/picture/{name}`, `POST /vectors` (`{vw, vh, strokes}` → `{ref}`),
+`GET /vectors/{ref}` (`web/routes/vectors.py`, cached for good), `POST /board/from-sentence` (`{sentence, context?}` →
 `{notes: [{title, text}], colours}`, nothing placed; a colour `context` names is not offered). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
 (`board_pictures`), `POST /generate/tabs`, `PUT /generate/tabs/active`, `POST /prompts/generate`,
@@ -266,8 +279,9 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
 `components/schemas/board.yaml`).
 
 ## Code map
-- `board.py` (clean, `Board`, the `@kind` cleaners), `exports/board/` (`formats.py`: the
-  `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`), `services/prune.py` (`board-pictures`),
+- `board.py` (clean, `Board`, the `@kind` cleaners), `vectors.py` (`Vectors`: put, get, unused;
+  the stroke cleaner), `exports/board/` (`formats.py`: the
+  `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `services/prune.py` (`board-pictures`, `board-vectors`),
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `static/panels/board/` (the rest of the page imports only `board.js`): `board.js` (`BoardPlace`
   holds the list and shows the active board in a `BoardEditor` keyed by its id: load, save, undo,
@@ -391,3 +405,10 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   bar, its menu, the eraser) and S (how it is saved). The canvas's quick colour chips are the
   `ColorBox`'s board colours instead; its menu's *make it a picture…* was not built (make… reads
   nothing of a drawing).
+- 2026-10-30, drawings out of the board file: a board's drawings had their strokes inline, so the
+  board the page rewrote after every change (a note moved) carried every point, held to a few MB
+  by the caps. Every drawing's strokes became a vector file named by its content, the board
+  holding its ref; always, not past a size, so each reader (undo, move / copy, export, pruning)
+  knows one shape. Immutable files keep undo and copies simple, as the board's pictures do. The
+  board zip and `.smidjaboard` still carry strokes inline (`read(inline=True)`), so their format
+  stays version 1. The store knows nothing of boards, so other drawings can use it.

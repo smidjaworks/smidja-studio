@@ -131,7 +131,8 @@ def export_board(
 ) -> Response:
     """A board as one zip in a format of ``exports/board/``: ``smidjaboard`` or ``board`` (the same
     zip, to bring back), ``markdown``."""
-    doc = studio.boards.board(board_id).read()
+    # Its drawings' strokes put back in, so what leaves stands on its own.
+    doc = studio.boards.board(board_id).read(inline=True)
     name = next(
         (b["name"] for b in studio.boards.payload()["boards"] if b["id"] == board_id), "board"
     )

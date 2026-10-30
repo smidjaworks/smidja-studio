@@ -25,7 +25,7 @@ BoardItem:
     One thing on the board: its frame (`x`, `y` its top left, `w`, `h`) and what it holds by its
     `kind`. A picture has `source`, `name` and, when known, `file`; a note `text` (markdown, 20 000 characters at most)
     and `page` when it is a long note; a swatch `colours` and, when any is named, `names` (one per
-    colour, "" for none); a drawing (`ink`) `vw`, `vh` and `strokes`; a group `name`. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
+    colour, "" for none); a drawing (`ink`) `vw`, `vh` and `vector`; a group `name`. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
   properties:
     id: {type: string, pattern: '^[A-Za-z0-9_-]{1,24}$'}
     kind: {type: string, enum: [picture, note, swatch, ink, group]}
@@ -61,13 +61,21 @@ BoardItem:
         A drawing's own width: the box its strokes' points are in, as an SVG viewBox. Drawn in its
         frame (`w`), the strokes scale; a resize never rewrites them.
     vh: {type: number, minimum: 1, description: A drawing's own height (see `vw`).}
+    vector:
+      type: string
+      pattern: '^[0-9a-f]{16}$'
+      description: >
+        A drawing's strokes: the ref of their vector (`/vectors/{ref}`). A drawing whose vector is
+        gone is left out.
     strokes:
       type: array
       minItems: 1
       maxItems: 500
       description: >
-        A drawing's strokes, back to front. A drawing with none is left out, and so is one past the
-        board's ink (400 000 numbers of points in all).
+        A drawing's strokes sent inline (by an older page, a board zip): stored as a vector when the
+        board is written, the drawing then answered with its `vector`. On a board read for an export
+        a drawing has its strokes again. A drawing with none is left out, and so is one past the
+        board's inline ink (400 000 numbers of points in all).
       items:
         $ref: '#/BoardStroke'
     made:

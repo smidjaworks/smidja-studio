@@ -7,8 +7,12 @@
 // SVG viewBox), so it moves, groups and relates like any thing and a resize scales it.
 //
 // A stroke is thinned when the pen lifts (points to a tenth, Ramer-Douglas-Peucker at about half a
-// screen pixel). The caps are the server's (board.py): a stroke past them is cut in pieces, a
+// screen pixel). The caps are the server's (vectors.py): a stroke past them is cut in pieces, a
 // drawing past them is followed by another, and the board's ink as a whole stops at INK_MAX.
+//
+// On the server a drawing's strokes are a vector file of their own (lib/vectors.js), the board
+// holding its ref as `vector`; here they are the item's `strokes`. readBoard and saveBoard turn
+// one into the other, so the rest of the place only ever sees strokes.
 
 import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/toggles.js";
@@ -16,6 +20,8 @@ import { ColorBox } from "../../ui/color_box.js";
 import { keyOf } from "../../lib/keymap.js";
 import { IconBrush, IconEraser, IconHighlighter, IconPencil } from "../../ui/icons.js";
 import { newId } from "./kinds.js";
+import * as api from "../../lib/api.js";
+import { loadVector, storeVector } from "../../lib/vectors.js";
 import { t, tw, w } from "../../lib/i18n.js";
 
 export const PENS = ["pen", "marker", "highlighter"];
@@ -26,6 +32,22 @@ export const INK_MAX = 400_000;
 // How near (in board units) a stroke must start to the drawing being made to join it.
 const NEAR = 160;
 const PAD = 2;
+
+// ---- the wire: strokes here, a vector ref there ----
+
+// A board with each drawing's strokes loaded; it fails whole if one cannot be, so a board is
+// never shown (and saved) without a drawing's strokes.
+const withStrokes = (doc) => Promise.all(doc.items.map((it) => (it.kind === "ink" && it.vector && !it.strokes
+  ? loadVector(it.vector).then((v) => { const { vector: _ref, ...rest } = it; return { ...rest, strokes: v.strokes }; })
+  : it))).then((items) => ({ ...doc, items }));
+
+// A board as it is sent: each drawing's strokes stored (only when new) and named by their ref.
+const withRefs = (doc) => Promise.all(doc.items.map((it) => (it.kind === "ink" && it.strokes
+  ? storeVector({ vw: it.vw, vh: it.vh, strokes: it.strokes }).then((ref) => { const { strokes: _s, ...rest } = it; return { ...rest, vector: ref }; })
+  : it))).then((items) => ({ ...doc, items }));
+
+export const readBoard = (id) => api.board.read(id).then(withStrokes);
+export const saveBoard = (id, doc) => withRefs(doc).then((sent) => api.board.save(id, sent));
 
 // ---- what is drawn ----
 

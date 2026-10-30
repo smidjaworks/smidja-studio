@@ -10,6 +10,12 @@ A picture is a library entry, pointed at and never copied, or a file of the boar
 A board file no item names any more is left on disk until the disk place prunes it, so an undo on
 the page can bring the item back.
 
+A drawing's strokes are a vector file of their own (``vectors.py``, ``.asset-workbench/vectors/``),
+the drawing on the board only its ``vector`` ref, so a board rewritten whole after each change
+carries no strokes. Strokes sent inline (an older page, a board zip, a board.json from before) are
+stored as a vector when the board is written, and when it is read. A drawing whose vector is gone
+is left out.
+
 What an item of each kind keeps of its own is its ``@kind`` cleaner below; the page knows the
 same kinds in ui/static/panels/board/kinds.js.
 
@@ -37,6 +43,7 @@ from workbench_core.jsonstore import JsonFile
 
 from . import clock
 from .projectdir import project_file, state_dir
+from .vectors import REF, Vectors, clean_strokes, numbers_in
 
 PICTURES = "board"
 # What a board file is called: its id and the extension of what was dropped.
@@ -48,12 +55,10 @@ MAX_TEXT = 20000
 MAX_EDGE_NOTE = 4000
 MAX_COLOURS = 16
 MAX_FILE_NAME = 255
-# A drawing (ink): its strokes are points inside its own box. The caps keep a board, rewritten
-# whole a moment after each change, at a few MB however much is drawn on it.
-PENS = ("pen", "marker", "highlighter")
-MAX_STROKES = 500
-MAX_STROKE_NUMBERS = 4000
+# Strokes sent inline (before they are stored as vectors): past this many numbers on one board,
+# a drawing is left out whole.
 MAX_INK_NUMBERS = 400_000
+VECTORS = "vectors"
 HEX = re.compile(r"^#[0-9a-f]{6}$")
 ITEM_ID = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 MADE_KINDS = ("character", "asset", "background", "prompts", "palette")
@@ -167,37 +172,16 @@ def _swatch(raw: dict, item: dict) -> dict:
     return item
 
 
-def _stroke(raw) -> dict | None:
-    """One stroke as kept: its pen, colour, size and points (x, y pairs, to a tenth)."""
-    if not isinstance(raw, dict) or raw.get("pen") not in PENS:
-        return None
-    colour = str(raw.get("colour", "")).lower()
-    points = raw.get("points")
-    if not HEX.match(colour) or not isinstance(points, list):
-        return None
-    if not 2 <= len(points) <= MAX_STROKE_NUMBERS or len(points) % 2:
-        return None
-    if not all(isinstance(n, int | float) and not isinstance(n, bool) for n in points):
-        return None
-    stroke = {
-        "pen": raw["pen"],
-        "colour": colour,
-        "size": _num(raw.get("size"), 3, 1, 64),
-        "points": [round(_num(n, 0, -1e5, 1e5), 1) for n in points],
-    }
-    # Pressure is kept only when there is one for each point (a pen tablet's; a mouse has none).
-    pressure = raw.get("pressure")
-    if isinstance(pressure, list) and len(pressure) == len(points) // 2:
-        stroke["pressure"] = [round(_num(p, 0.5, 0, 1), 2) for p in pressure]
-    return stroke
-
-
 @kind("ink")
 def _ink(raw: dict, item: dict) -> dict | None:
     # The box its strokes were drawn in, as an SVG viewBox: a resize scales them, never rewrites them.
     item["vw"] = _num(raw.get("vw"), item["w"], 1, 20000)
     item["vh"] = _num(raw.get("vh"), item["h"], 1, 20000)
-    strokes = [s for s in map(_stroke, (raw.get("strokes") or [])[:MAX_STROKES]) if s]
+    # Its strokes: a vector file's ref, or (not stored yet) the strokes themselves.
+    if isinstance(raw.get("vector"), str) and REF.match(raw["vector"]):
+        item["vector"] = raw["vector"]
+        return item
+    strokes = clean_strokes(raw.get("strokes"))
     if not strokes:
         return None
     item["strokes"] = strokes
@@ -249,9 +233,9 @@ def clean(data) -> dict:
     items, seen, ink = [], set(), 0
     for raw in data.get("items") or []:
         item = _item(raw)
-        if item is not None and item["kind"] == "ink":
-            # Past the board's ink, a drawing is left out whole.
-            ink += sum(len(s["points"]) for s in item["strokes"])
+        if item is not None and "strokes" in item:
+            # Past the board's inline ink, a drawing is left out whole.
+            ink += numbers_in(item["strokes"])
             if ink > MAX_INK_NUMBERS:
                 continue
         if item is not None and item["id"] not in seen:
@@ -284,22 +268,57 @@ def clean(data) -> dict:
 
 
 class Board:
-    """One board: its file. Its pictures are the game's, kept by :class:`Boards`."""
+    """One board: its file. Its pictures and its drawings' vectors are the game's, kept by
+    :class:`Boards`."""
 
-    def __init__(self, file: JsonFile) -> None:
+    def __init__(self, file: JsonFile, vectors: Vectors) -> None:
         self.file = file
+        self.vectors = vectors
 
-    def read(self) -> dict:
-        return clean(self.file.read())
+    def read(self, inline: bool = False) -> dict:
+        """The board, each drawing by its ``vector`` ref; ``inline`` puts its strokes back instead
+        (for an export, which stands on its own)."""
+        doc = self._stored(clean(self.file.read()))
+        if inline:
+            for item in doc["items"]:
+                if item["kind"] == "ink":
+                    item["strokes"] = self.vectors.get(item.pop("vector"))["strokes"]
+        return doc
 
     def write(self, data: dict) -> dict:
-        kept = clean(data)
+        kept = self._stored(clean(data))
         self.file.write(kept)
         return kept
 
+    def kept(self) -> dict:
+        """The board as its file holds it, nothing stored or looked up."""
+        return clean(self.file.read())
+
     def things(self) -> int:
         """How many things are on it; a group counts, a relation does not."""
-        return len(self.read()["items"])
+        return len(self.kept()["items"])
+
+    def _stored(self, doc: dict) -> dict:
+        """Each drawing's strokes stored as a vector, by its ref; a drawing whose vector is gone,
+        or that cannot be one, is left out with its relations."""
+        items = []
+        for item in doc["items"]:
+            if item["kind"] == "ink":
+                if "strokes" in item:
+                    try:
+                        item["vector"] = self.vectors.put(
+                            {"vw": item["vw"], "vh": item["vh"], "strokes": item.pop("strokes")}
+                        )
+                    except ValueError:  # Invalid: past a vector's numbers
+                        continue
+                elif not self.vectors.has(item["vector"]):
+                    continue
+            items.append(item)
+        if len(items) < len(doc["items"]):
+            ids = {it["id"] for it in items}
+            doc["edges"] = [e for e in doc["edges"] if e["from"] in ids and e["to"] in ids]
+        doc["items"] = items
+        return doc
 
 
 def _rows(value, *keys: str) -> list[dict]:
@@ -352,6 +371,7 @@ class Boards:
         self.folder = Path(folder)
         self.index = project_file(self.folder, "boards")
         self.pictures = state_dir(self.folder) / PICTURES
+        self.vectors = Vectors(state_dir(self.folder) / VECTORS)
         self._lock = threading.RLock()
 
     # ---- reading -------------------------------------------------------------
@@ -368,7 +388,7 @@ class Boards:
         state = self.state()
         if board_id not in [b["id"] for b in state["boards"] + state["removed"]]:
             raise Missing("board.missing", "no board {id}", id=board_id)
-        return Board(self._file(board_id))
+        return self._board(board_id)
 
     def active(self) -> Board:
         return self.board(self.active_id)
@@ -378,12 +398,8 @@ class Boards:
         state = self.state()
         return {
             "active": state["active"],
-            "boards": [
-                {**b, "things": Board(self._file(b["id"])).things()} for b in state["boards"]
-            ],
-            "removed": [
-                {**r, "things": Board(self._file(r["id"])).things()} for r in state["removed"]
-            ],
+            "boards": [{**b, "things": self._board(b["id"]).things()} for b in state["boards"]],
+            "removed": [{**r, "things": self._board(r["id"]).things()} for r in state["removed"]],
         }
 
     # ---- changing ------------------------------------------------------------
@@ -432,7 +448,7 @@ class Boards:
                     + " copy"
                 )
             name = _free_name(name.strip()[:MAX_NAME] or f"board {new_id}", names)
-            Board(self._file(new_id)).write(source)
+            self._board(new_id).write(source)
             state["boards"].append({"id": new_id, "name": name})
             state["active"] = new_id
             return self._save(state)
@@ -490,6 +506,9 @@ class Boards:
             state["active"] = board_id
             return self._save(state)
 
+    def _board(self, board_id: str) -> Board:
+        return Board(self._file(board_id), self.vectors)
+
     def _file(self, board_id: str) -> JsonFile:
         if board_id == MAIN:
             return project_file(self.folder, "board")
@@ -529,14 +548,24 @@ class Boards:
         """Board files no board names (a removed one counts, so it comes back whole), the disk place's to prune."""
         if not self.pictures.is_dir():
             return []
-        state = self.state()
         named = {
             i["source"]["ref"]
-            for row in state["boards"] + state["removed"]
-            for i in Board(self._file(row["id"])).read()["items"]
+            for i in self._every_item()
             if i.get("source", {}).get("kind") == "board"
         }
         return sorted(p for p in self.pictures.iterdir() if p.is_file() and p.name not in named)
+
+    def unused_vectors(self) -> list[Path]:
+        """Vector files no drawing names, on any board, removed or not: the disk place's to prune."""
+        return self.vectors.unused({i["vector"] for i in self._every_item() if "vector" in i})
+
+    def _every_item(self) -> list[dict]:
+        state = self.state()
+        return [
+            item
+            for row in state["boards"] + state["removed"]
+            for item in self._board(row["id"]).kept()["items"]
+        ]
 
 
 def _free_name(name: str, taken: set[str]) -> str:
