@@ -204,6 +204,18 @@ def test_held_pictures_go_through_the_workflow_and_each_result_names_its_start_f
     assert [p["node"]["id"] for p in item["parents"]] == [view]
 
 
+def test_a_picture_can_be_rotated_from_its_own_seed_above_2_31(workbench, tmp_path):
+    # comfy-batch draws random seeds below 2**32, so half the renders have one this high.
+    view = render(workbench)[0]["id"]
+    ref = _img2img(workbench, tmp_path)
+
+    done = _edit(workbench, workflow=ref, images=[view], instruction="x", seeds=2, seed=2686935444)
+
+    assert done["state"] == "done", done
+    images = {i["id"]: i for i in get_json(workbench.base, "/generate/images.json")["images"]}
+    assert [images[i]["seed"] for i in done["result"]["run_image_ids"]] == [2686935444, 2686935445]
+
+
 def test_a_set_and_pictures_are_not_both_sent(workbench, tmp_path):
     _set(workbench, count=1)
     ref = _img2img(workbench, tmp_path)

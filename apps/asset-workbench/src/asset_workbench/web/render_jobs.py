@@ -26,7 +26,7 @@ from workbench_events import Rendered
 
 from .. import lineage
 from ..generate_stage import source_ids
-from ..services.comfy_service import prompt_enhancer
+from ..services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ..services.palette_use import extract, snap_file
 from ..services.references import store_reference
 
@@ -91,7 +91,7 @@ class PromptsBody(BaseModel):
     # refine round can try a proposal without rewriting the row. `seed` pins the first seed,
     # so a change between rounds comes from the words and not the dice.
     text: str | None = Field(None, max_length=4000)
-    seed: int | None = Field(None, ge=0, lt=2**31)
+    seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
 
 
 class ExactItem(BaseModel):
@@ -133,7 +133,7 @@ class EditBody(BaseModel):
     # How many seeds each frame is rendered with; every frame takes the same ones, so the
     # frames of one seed stay alike.
     seeds: int = Field(1, ge=1, le=8)
-    seed: int | None = Field(None, ge=0, lt=2**31)
+    seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
     size: str | None = None
     # How many colours of the set's first frame to move every result to; none leaves them.
     snap: int | None = Field(None, ge=2, le=32)
@@ -419,7 +419,7 @@ class RenderJobs:
                     "render.no_prompt_known", "this image does not say which prompt made it"
                 )
             recipe = reused_recipe(studio, comfy, [source["prompt_index"]])
-            base = secrets.randbelow(2**31 - body.count)
+            base = secrets.randbelow(SEED_LIMIT - body.count)
             items = [
                 {
                     "prompt_index": source["prompt_index"],
@@ -449,16 +449,16 @@ class RenderJobs:
                     "render.text_for_one", "text replaces the words of exactly one prompt"
                 )
             spread = len(wanted) * body.count
-            if body.seed is not None and body.seed + spread > 2**31:
+            if body.seed is not None and body.seed + spread > SEED_LIMIT:
                 # Each image takes the next seed, so the last one must still fit a seed's range.
                 raise Invalid(
                     "render.seed_too_high",
                     "seed is too high for {count} {things}; the highest is {highest}",
                     count=spread,
                     things="images",
-                    highest=2**31 - spread,
+                    highest=SEED_LIMIT - spread,
                 )
-            base = body.seed if body.seed is not None else secrets.randbelow(2**31 - spread)
+            base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - spread)
             items = [
                 {
                     "prompt_index": index,
@@ -628,13 +628,13 @@ class RenderJobs:
                 number=outside[0] + 1,
             )
         parse_size(body.size)
-        if body.seed is not None and body.seed + body.seeds > 2**31:
+        if body.seed is not None and body.seed + body.seeds > SEED_LIMIT:
             raise Invalid(
                 "render.seed_too_high",
                 "seed is too high for {count} {things}; the highest is {highest}",
                 count=body.seeds,
                 things="seeds",
-                highest=2**31 - body.seeds,
+                highest=SEED_LIMIT - body.seeds,
             )
         if dry:
             return {}
@@ -642,7 +642,7 @@ class RenderJobs:
         for index in frames:
             stored = store_reference(studio.folder, files[index].read_bytes(), files[index].suffix)
             refs.append("ref:" + stored.split("/", 1)[1])
-        base = body.seed if body.seed is not None else secrets.randbelow(2**31 - body.seeds)
+        base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
         instruction = body.instruction.strip()
         items = [
             {
@@ -687,17 +687,17 @@ class RenderJobs:
                     "render.not_held", "{id} is not a picture held in this project", id=image_id
                 ) from None
         parse_size(body.size)
-        if body.seed is not None and body.seed + body.seeds > 2**31:
+        if body.seed is not None and body.seed + body.seeds > SEED_LIMIT:
             raise Invalid(
                 "render.seed_too_high",
                 "seed is too high for {count} {things}; the highest is {highest}",
                 count=body.seeds,
                 things="seeds",
-                highest=2**31 - body.seeds,
+                highest=SEED_LIMIT - body.seeds,
             )
         if dry:
             return {}
-        base = body.seed if body.seed is not None else secrets.randbelow(2**31 - body.seeds)
+        base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
         instruction = body.instruction.strip()
         items = [
             {

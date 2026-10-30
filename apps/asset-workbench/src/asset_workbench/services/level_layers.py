@@ -30,6 +30,7 @@ from workbench_core.jsonstore import write_atomic_bytes
 from workbench_export import UNSAFE_IN_NAMES
 
 from .. import gallery, lineage
+from .comfy_service import SEED_LIMIT
 
 # Mean ΔE down the seam under which the edges read as one: about where a difference starts to show.
 SEAM_DELTA = 5.0
@@ -123,7 +124,7 @@ def split(
         mapped = None  # no sampler to seed: the workflow's own seed stands
     if mapped is not None:
         patched[mapped.seed_node]["inputs"][mapped.seed_widget] = (
-            seed if seed is not None else secrets.randbelow(2**31)
+            seed if seed is not None else secrets.randbelow(SEED_LIMIT)
         )
     entry = client.await_prompt(client.queue(patched), on_node=on_node)
     found = [o for o in collect_outputs(entry) if o.get("media", "image") == "image"]

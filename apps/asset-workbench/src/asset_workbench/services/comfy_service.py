@@ -37,6 +37,9 @@ _WORKFLOW_SUFFIX = ".json"
 _VIDEO_MARKERS = ("videocombine", "savevideo", "createvideo")
 
 KINDS = ("image", "video", "audio", "text")
+# Every seed is below this, the range comfy-batch draws its random seeds from: a seed a
+# render was made with can always be asked for again, and the next ones counted on from it.
+SEED_LIMIT = 2**32
 # A kind set by hand lives in `<preset>.kind` beside the preset: not a .json, so it is never
 # listed as a preset, and the graph itself stays exactly what ComfyUI exported.
 _KIND_SUFFIX = ".kind"

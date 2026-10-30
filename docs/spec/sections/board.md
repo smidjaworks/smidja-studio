@@ -101,7 +101,7 @@ it into characters, prompts and palettes).
     are a pref (`board.pen`). While it is held the selection bar, the relations panel, the handles,
     the menus and the double-click are off and the hints are the `board.pen` scope's (drag draw,
     shift drag a straight line, alt drag the eraser cuts, space pan, undo, esc done); a press
-    anywhere, a thing included, draws (crosshair; the eraser a cell); space and the middle button
+    anywhere, a thing included, draws (crosshair; the eraser a ring as wide as its reach); space and the middle button
     still pan, the wheel still zooms. A stroke is drawn as it goes (`bd-wet`), thinned when let go
     (Ramer-Douglas-Peucker at 0.6 screen px, to a tenth; a pen tablet's varying pressure keeps
     every point and its pressure instead) and put by `putStroke`: into the drawing the pen is

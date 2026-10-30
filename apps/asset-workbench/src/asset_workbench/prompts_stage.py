@@ -15,6 +15,7 @@ from sprite_workbench.web.errors import Invalid, error_body
 from workbench_core.jsonstore import write_atomic
 
 from .projectdir import state_file
+from .services.comfy_service import SEED_LIMIT
 
 # "No image was sent", as opposed to None, which clears it.
 KEEP = object()
@@ -148,7 +149,7 @@ def clean_refine(value) -> dict | None:
         "per": per if isinstance(per, int) and not isinstance(per, bool) and 1 <= per <= 4 else 2,
         "same_seed": value.get("same_seed") is not False,
         "seed": seed
-        if isinstance(seed, int) and not isinstance(seed, bool) and 0 <= seed < 2**31
+        if isinstance(seed, int) and not isinstance(seed, bool) and 0 <= seed < SEED_LIMIT
         else None,
         "picture": picture,
         "picture_items": _items(value.get("picture_items")),
