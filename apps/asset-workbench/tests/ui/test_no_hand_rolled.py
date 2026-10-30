@@ -7,15 +7,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import sprite_workbench
 from asset_workbench.web.routes.static import STATIC
 
-SPRITE = Path(sprite_workbench.__file__).parent / "ui" / "static"
 CATALOGUE = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-catalog.md"
 # the rest of a tag after its name: anything but its closing >, a ${…} (with one level of braces) whole
 _TAG = r"(?:[^>$]|\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*"
 
-# what is hand-rolled -> (the pattern, the files allowed to hold it: "app:" or "sprite:" + path)
+# what is hand-rolled -> (the pattern, the files allowed to hold it: "app:" + path)
 PATTERNS = {
     "a filter chip (Chip)": (r'class="fchip', set()),
     "a segmented control (Segmented)": (r'class="fseg', set()),
@@ -24,23 +22,22 @@ PATTERNS = {
     "a range input (Slider)": (
         r'type="range"',
         {
-            "sprite:components.js",  # Slider itself
+            "app:stages/build/components.js",  # Slider itself
             "app:stages/gallery_compare.js",  # the compare split, not a value
         },
     ),
     "a keydown listener (useKeys)": (
         r'addEventListener\("keydown"',
-        {"app:lib/keys.js", "sprite:keys.js"},
+        {"app:lib/keys.js"},
     ),
     "an inline svg (ui/icons.js)": (
         r"<svg\b",
         {
             "app:ui/icons.js",
-            "sprite:icons.js",
-            "sprite:components.js",  # HeightBars, a chart
+            "app:stages/build/components.js",  # HeightBars, a chart
             "app:shared/track_player.js",  # a track's waveform, a chart
-            "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
-            "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
+            "app:stages/build/edit/anchors.js",  # the anchor marks drawn over the frame
+            "app:stages/build/edit/select.js",  # the selection's marching ants over the frame
             "app:panels/board/canvas.js",  # the relations drawn between the board's things
             "app:panels/story_map.js",  # the edges drawn between the quests
             "app:panels/story_flow.js",  # the edges drawn between a dialog's blocks
@@ -63,7 +60,6 @@ PATTERNS = {
         r'type="checkbox"',
         {
             "app:ui/toggles.js",
-            "sprite:toggles.js",
             "app:lib/markdown.js",  # a to-do's tick inside rendered markdown: lib/ sits under ui/ in the layers
         },
     ),
@@ -73,7 +69,6 @@ PATTERNS = {
         {
             "app:ui/chip.js",  # the bare × inside a chip, styled by the chip
             "app:ui/query_input.js",
-            "sprite:query_input.js",
         },
     ),
     "a .btn with no weight (filled, tonal, text, danger)": (
@@ -95,8 +90,7 @@ PATTERNS = {
         r'class="tag-chip live"',
         {
             "app:ui/chip.js",
-            "app:ui/query_input.js",  # QueryInput's chips, copied to sprite-workbench with it
-            "sprite:query_input.js",
+            "app:ui/query_input.js",  # QueryInput's chips
         },
     ),
     "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/marks.js"}),
@@ -113,9 +107,8 @@ PATTERNS = {
         r"|bd-empty|lv-empty|hist-empty|anim-empty|pick-detail-empty)",
         {
             "app:ui/empty.js",
-            "sprite:empty.js",
             "app:shared/pickdetail.js",  # the pane's own `empty` state around an EmptySlot
-            "sprite:stages/pick_tray.js",  # the loop's box before any pick sits inside a button: a span, not a div
+            "app:stages/build/pick_tray.js",  # the loop's box before any pick sits inside a button: a span, not a div
         },
     ),
     "an empty sentence as a hint line (EmptyState inline)": (
@@ -163,10 +156,8 @@ PATTERNS = {
         r"\bfunction (pad|plural|folderName|clamp|playText)\b|\bconst (pad|plural|folderName|clamp|playText) = ",
         {
             "app:lib/format.js",
-            "sprite:format.js",
-            # the controls keep their own clamp: they are copied to sprite-workbench, whose format.js has none
+            # color_box keeps its own clamp (docs/duplicate-code-review-2026-10-30.md, D7)
             "app:ui/color_box.js",
-            "sprite:color_box.js",
         },
     ),
     "a plural of its own (plural)": (
@@ -175,7 +166,7 @@ PATTERNS = {
     ),
     "a path's last part split by hand (folderName)": (
         r"\.split\(/\[\\\\/\]/\)",
-        {"app:lib/format.js", "sprite:format.js"},
+        {"app:lib/format.js"},
     ),
     "a remove asked with ConfirmDialog, its action named (RemoveDialog)": (
         r'<\$\{ConfirmDialog\}[^>]*action=\$\{[^}]*"remove',
@@ -187,7 +178,7 @@ PATTERNS = {
 
 
 def sources():
-    for tag, root in (("app", STATIC), ("sprite", SPRITE)):
+    for tag, root in (("app", STATIC),):
         for path in sorted(root.rglob("*.js")):
             rel = path.relative_to(root).as_posix()
             if not rel.startswith("vendor/"):
@@ -215,6 +206,9 @@ def test_every_allowed_file_still_exists():
     assert not stale, f"allowlist names files that are gone: {stale}"
 
 
+EXPORTS = re.compile(r"^export function ([A-Z]\w*)", re.M)
+
+
 def test_every_shared_component_is_in_the_catalogue():
     """A component in ui/ or shared/ that the catalogue does not name is one nobody will reach for
     (component-catalog.md, Keeping this page true). The icons are listed in ui/icons.js itself."""
@@ -228,36 +222,3 @@ def test_every_shared_component_is_in_the_catalogue():
         if name not in named
     )
     assert not missing, "not in docs/spec/component-catalog.md:\n" + "\n".join(missing)
-
-
-# The general controls: sprite-workbench's copies of asset-workbench's ui/ modules (test_copies.py).
-CONTROLS = (
-    "toggles.js",
-    "tabs.js",
-    "key_hints.js",
-    "select.js",
-    "query_input.js",
-    "menus.js",
-    "fields.js",
-    "color_box.js",
-)
-# the components each exports (their hooks and constants are their own business)
-EXPORTS = re.compile(r"^export function ([A-Z]\w*)", re.M)
-RE_EXPORT = re.compile(r'^export \{([^}]*)\} from "\./(\w+\.js)";', re.M)
-
-
-def test_sprite_components_re_exports_every_general_control():
-    components = (SPRITE / "components.js").read_text(encoding="utf-8")
-    shared = {
-        (module, name.strip())
-        for names, module in RE_EXPORT.findall(components)
-        for name in names.split(",")
-        if name.strip()
-    }
-    missing = sorted(
-        f"{name} ({module})"
-        for module in CONTROLS
-        for name in EXPORTS.findall((SPRITE / module).read_text(encoding="utf-8"))
-        if (module, name) not in shared
-    )
-    assert not missing, f"sprite-workbench's components.js does not re-export {missing}"

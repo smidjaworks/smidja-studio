@@ -1,10 +1,10 @@
-"""Scoping sprite-workbench's stylesheet to the build pages."""
+"""Scoping the build pages' stylesheet (build.css) to them."""
 
 from __future__ import annotations
 
 import re
 
-from asset_workbench.web.routes.build_ui import SPRITE_STATIC
+from asset_workbench.web.routes.build_ui import BUILD_CSS
 from asset_workbench.web.scopecss import _SPARE, scope
 
 SAMPLE = """
@@ -80,8 +80,8 @@ def test_comments_are_gone():
     assert "comment" not in scope(SAMPLE)
 
 
-def test_every_rule_of_sprite_workbenchs_real_stylesheet_is_scoped():
-    out = scope((SPRITE_STATIC / "style.css").read_text(encoding="utf-8"))
+def test_every_rule_of_the_real_build_stylesheet_is_scoped():
+    out = scope(BUILD_CSS.read_text(encoding="utf-8"))
 
     # Every rule line starts with the wrapper, a token block, an at-rule or a
     # keyframe step; nothing else may begin a line, or it would be unscoped.

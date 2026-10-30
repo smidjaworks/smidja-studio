@@ -1,0 +1,67 @@
+"use strict";
+
+// The pencil: whole pixels, 1 to 4 wide, joined by a straight line between the
+// pointer's samples. A right drag erases (a still right click is the frame's menu); alt lends the picker; [ ] step the size.
+
+import { html } from "../../../../lib/html.js";
+import { IconPencil } from "../../../../ui/icons.js";
+import { Pills } from "../pills.js";
+import { dab, inside, line, pencilFor } from "./paint.js";
+import { Hint, Swatch } from "./options.js";
+
+const PENCIL_SIZES = [[1, "1 px"], [2, "2"], [3, "3"], [4, "4"]];
+const PENCIL_MODES = [["draw", "draw"], ["erase", "erase"]];
+
+function PencilOptions({ tool, settings, setSettings, palette, sample }) {
+  return html`<span class="option-label">size</span>
+    <${Pills} value=${settings.pixelSize} options=${PENCIL_SIZES}
+      onPick=${(pixelSize) => setSettings({ pixelSize })} />
+    <${Swatch} settings=${settings} setSettings=${setSettings} palette=${palette} sample=${sample} />
+    <span class="vsep"></span>
+    <${Pills} value=${settings.pencilMode} options=${PENCIL_MODES}
+      onPick=${(pencilMode) => setSettings({ pencilMode })} />
+    <${Hint} tool=${tool} />`;
+}
+
+function drawTo(ctx, stroke, p) {
+  const here = { x: Math.floor(p.x), y: Math.floor(p.y) };
+  line(stroke.last || here, here, (x, y) => {
+    for (const target of stroke.session.targets) {
+      stroke.session.touched(target, dab(target.frame, x, y, stroke.size, target.apply));
+    }
+  });
+  stroke.last = here;
+}
+
+function start(ctx, event, p, erase) {
+  const { colour, pixelSize } = ctx.settings.get();
+  const session = ctx.doc.edit(ctx.doc.targets(), ["cut", "paint", "paints"]);
+  for (const target of session.targets) target.apply = inside(target.frame, pencilFor(target.layers, colour, erase));
+  const stroke = { size: pixelSize, last: null, session };
+  ctx.view.capture(event);
+  drawTo(ctx, stroke, p);
+  return {
+    coalesced: true,
+    move: (sample) => drawTo(ctx, stroke, ctx.view.pixelAt(sample)),
+    end: () => ctx.doc.commit(session, erase ? "pencil erase" : "pencil"),
+  };
+}
+
+export default {
+  id: "pencil", label: "pencil", Icon: IconPencil, sep: true, alt: "picker",
+  hint: "click paints one pixel · drag draws a line · right-drag erases · right-click for the menu · alt picks a colour · [ ] resize",
+  cursor: "pixel",
+  cursorSide: (settings) => settings.pixelSize,
+  Options: PencilOptions,
+  down: (ctx, event, p) => start(ctx, event, p, ctx.settings.get().pencilMode === "erase"),
+  rightDown: (ctx, event, p) => start(ctx, event, p, true),
+  // The brush's [ ] would size the brush; the pencil steps through its own sizes instead.
+  onKey(ctx, event, key) {
+    if (key !== "[" && key !== "]") return false;
+    const sizes = PENCIL_SIZES.map(([size]) => size);
+    const at = sizes.indexOf(ctx.settings.get().pixelSize);
+    const next = Math.max(0, Math.min(sizes.length - 1, at + (key === "[" ? -1 : 1)));
+    ctx.settings.set({ pixelSize: sizes[next] });
+    return true;
+  },
+};

@@ -7,12 +7,8 @@ a key settings cannot see."""
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
-import sprite_workbench
 from asset_workbench.web.routes.static import STATIC
-
-SPRITE = Path(sprite_workbench.__file__).parent / "ui" / "static"
 
 # The layers that may call useKeys by hand, and why.
 USE_KEYS_ALLOWED = {
@@ -30,10 +26,8 @@ USE_KEYS_ALLOWED = {
     "app:stages/generate_palette.js",  # the palette popover closes on Escape
     "app:stages/build/build.js",  # the newer-renders popover closes on Escape
     "app:stages/own_prompts.js",  # Enter adds, Escape closes, inside its own field
-    "sprite:keys.js",
-    "sprite:keymap.js",
-    "sprite:components.js",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones
-    "sprite:stages/edit/editkeys.js",  # the tool in hand hears a key first, then the edit scope through handle()
+    "app:stages/build/components.js",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones
+    "app:stages/build/edit/editkeys.js",  # the tool in hand hears a key first, then the edit scope through handle()
 }
 
 # Places whose KeyHints must read a scope (a hand list drifts from the keys).
@@ -48,7 +42,7 @@ HINTS_WITH_SCOPE = [
 
 
 def _files():
-    for root, tag in ((STATIC, "app"), (SPRITE, "sprite")):
+    for root, tag in ((STATIC, "app"),):
         for path in root.rglob("*.js"):
             if "vendor" in path.parts or "locales" in path.parts:
                 continue
@@ -77,8 +71,8 @@ def test_the_hints_of_a_place_read_its_scope():
 
 def test_every_edit_tool_has_its_shortcut_in_the_tools_scope():
     # The tool's default key lives in stage_keys.js ("tool.<id>"), the tool file only names itself.
-    keys = (SPRITE / "stage_keys.js").read_text(encoding="utf-8")
-    for path in (SPRITE / "stages" / "edit" / "tools").glob("*.js"):
+    keys = (STATIC / "stages" / "build" / "stage_keys.js").read_text(encoding="utf-8")
+    for path in (STATIC / "stages" / "build" / "edit" / "tools").glob("*.js"):
         for found in re.finditer(r'^  id: "(\w+)",', path.read_text(encoding="utf-8"), re.M):
             assert f'"tool.{found.group(1)}":' in keys, (
                 f"{path.name}: tool.{found.group(1)} has no key in stage_keys.js"
