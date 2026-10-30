@@ -451,6 +451,20 @@ export function IconBoard(props) {
   <//>`;
 }
 
+// Lucide "book-open": the story place.
+export function IconStory(props) {
+  return html`<${Icon} ...${props}>
+    <path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+  <//>`;
+}
+
+// Lucide "flag": a flag of the story (what a step needs or gives).
+export function IconFlag(props) {
+  return html`<${Icon} ...${props}>
+    <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" />
+  <//>`;
+}
+
 export function IconLevel(props) {
   return html`<${Icon} ...${props}>
     <path d="m3 18 6-8 4 5 3-4 5 7z" /><path d="M3 21h18" /><circle cx="17" cy="6" r="2" />

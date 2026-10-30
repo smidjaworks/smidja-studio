@@ -1,0 +1,49 @@
+"use strict";
+
+// What the catalog still owes a thing of the story (story canvas 2026-10-29, 1D and 5A): one shared
+// way to say it wherever it shows.
+//
+// `OwedChip` is the count on a row, a card or a node: a warn-toned chip (`.owed-chip`) with the
+// number; given `onClick` it is a button (it opens the owed list), else a plain tag. With a count
+// of zero it draws a small tick instead, so a row that owes nothing reads as done.
+//
+// `OwedStrip` is the list itself (`.owed-strip`): each owed thing as a chip with its kind's icon
+// and name, a button that makes it where `onMake(item)` can (a background in levels, a portrait in
+// the catalog); a flag nobody gives is not made, only named. An item is the server's `Owed`:
+// `{kind: "background" | "portrait" | "flag", id, name}`.
+
+import { html } from "../lib/html.js";
+import { t, tn } from "../lib/i18n.js";
+import { IconCheck, IconFlag, IconImage, IconUser } from "../ui/icons.js";
+
+const KINDS = {
+  background: { Icon: IconImage, title: (name) => t("{name} has no background with a picture yet: make one in levels", { name }), makes: true },
+  portrait: { Icon: IconUser, title: (name) => t("{name} has no portrait yet: make one in the catalog", { name }), makes: true },
+  flag: { Icon: IconFlag, title: (name) => t("no quest gives {name} yet: give it in a step of some quest", { name }), makes: false },
+};
+
+export function OwedChip({ count, title, onClick, className = "" }) {
+  const cls = "owed-chip" + (count ? "" : " none") + (className ? " " + className : "");
+  const words = count ? tn(count, "{n} owed", "{n} owed") : t("nothing owed");
+  const body = count ? html`<span class="mono">${count}</span>` : html`<${IconCheck} size="xs" />`;
+  if (onClick && count) {
+    return html`<button type="button" class=${cls} title=${title || words} aria-label=${words} onClick=${onClick}>${body}</button>`;
+  }
+  return html`<span class=${cls} title=${title || words} role="img" aria-label=${words}>${body}</span>`;
+}
+
+// `showLabel` false leaves the word out, where a caption above already says it.
+export function OwedStrip({ items, onMake, label = t("owed"), showLabel = true }) {
+  if (!items.length) return null;
+  return html`<div class="owed-strip" role="group" aria-label=${label}>
+    ${showLabel && html`<span class="micro">${label}</span>`}
+    ${items.map((item) => {
+      const kind = KINDS[item.kind] || KINDS.flag;
+      const title = kind.title(item.name);
+      const body = html`<${kind.Icon} size="xs" /><span>${item.name}</span>`;
+      return kind.makes && onMake
+        ? html`<button type="button" key=${item.kind + item.id} class="owed-chip wide" title=${title} onClick=${() => onMake(item)}>${body}</button>`
+        : html`<span key=${item.kind + item.id} class="owed-chip wide" title=${title}>${body}</span>`;
+    })}
+  </div>`;
+}

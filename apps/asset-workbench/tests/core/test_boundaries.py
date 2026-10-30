@@ -62,8 +62,11 @@ AREAS = {
         "services/levels",
         "services/level_budget",
         "services/level_layers",
+        "services/story",
+        "services/story_writer",
         "web/routes/catalog",
         "web/routes/levels",
+        "web/routes/story",
     ],
     "frames": [
         "services/build_flow",

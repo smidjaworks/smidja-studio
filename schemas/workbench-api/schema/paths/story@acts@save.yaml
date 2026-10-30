@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Story
+  summary: Save an act
+  description: >-
+    With an `id`, changes it and keeps every field the body leaves out; without one, makes an act after the last. A blank name is refused.
+  operationId: saveAct
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/story.yaml#/ActBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/Act
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

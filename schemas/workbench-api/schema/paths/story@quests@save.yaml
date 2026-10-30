@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Story
+  summary: Save a quest
+  description: >-
+    With an `id`, changes it (its name, kind, summary, act, or where it sits on the map) and keeps every field the body leaves out; without one, makes a quest at the end of `act_id`, or of the first act, made as *act 1* when the story has none. A blank name, a kind outside main, side, barks, or an act that is not there is refused.
+  operationId: saveQuest
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/story.yaml#/QuestBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/Quest
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

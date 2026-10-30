@@ -342,6 +342,14 @@ export default {
   "level.tile_size_range": "dlaždice sady je mezi {low} a {high} px",
   "level.tileset_elsewhere": "sada dlaždic vrstvy je pozadí typu sada dlaždic ze stejné oblasti",
   "level.too_many": "úroveň má nejvýš {max} {things}",
+  "story.too_long": "{what}: nejvýš {max} znaků",
+  "story.too_many": "nejvýš {max} ({things})",
+  "story.flags_not_list": "{what}: seznam názvů vlajek",
+  "story.relation_to_itself": "úkol nelze propojit sám se sebou",
+  "story.sentence.empty": "nejdřív napište, co se v úkolu děje",
+  "story.sentence.too_long": "text je delší než {max} znaků",
+  "story.writer.no_answer": "písař neodpověděl kroky; zkuste to znovu, nebo jiný model v nastavení",
+  "story.writer.no_steps": "písař nenapsal žádné kroky; zkuste to znovu, nebo jiný model v nastavení",
 
   // ---- library, likeness, line, lineage -------------------------------------------
   "library.duplicate": "knihovna už {id} má",

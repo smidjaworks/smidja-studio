@@ -23,6 +23,7 @@ the decisions already made without re-reading the whole app.
 | compose   | [compose.md](compose.md)     | layers riding one of the open sheet's animations                    |
 | catalog   | [catalog.md](catalog.md)     | the catalog page, game export (data model: `../catalog.md`)         |
 | levels    | [level.md](level.md)         | each catalog area as a level: parallax, sprites, markers            |
+| story     | [story.md](story.md)         | acts, quests and steps; what each owes the catalog; the map         |
 | log       | [log.md](log.md)             | the audit trail: what is recorded, `@audited`, the bottom dock      |
 
 The board comes first; the make half runs shell, prompts, generate, gallery; the build half runs build, pick, edit,

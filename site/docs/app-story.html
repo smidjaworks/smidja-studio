@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Story · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+<li><a href="guide.html">Guide <small>start here</small></a></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-game.html">Game</a></li>
+<li><a href="app-disk.html">Disk</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Idea board</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-gallery.html">Gallery</a></li>
+</ul>
+<p class="side-head">Build</p><ul class="side-list">
+<li><a href="app-build.html">Build</a></li>
+<li><a href="app-pick.html">Pick</a></li>
+<li><a href="app-edit.html">Edit</a></li>
+<li><a href="app-pack.html">Sheet</a></li>
+<li><a href="app-animate.html">Animate</a></li>
+<li><a href="app-compose.html">Compose</a></li>
+</ul>
+<p class="side-head">Game</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html" aria-current="page">Story</a><ul class="toc"><li class="lvl2"><a href="#the-outline">The outline</a></li><li class="lvl2"><a href="#a-quest">A quest</a></li><li class="lvl2"><a href="#what-a-step-owes">What a step owes</a></li><li class="lvl2"><a href="#flags">Flags</a></li><li class="lvl2"><a href="#the-map">The map</a></li></ul></li>
+</ul>
+<p class="side-head">Tools</p><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+</ul>
+<p class="side-head">Runs</p><ul class="side-list">
+<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="story">Story</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/story.md">the section spec</a>.</p>
+<p>What the game tells: acts, quests and their steps, and what each beat still needs from the catalog. Two views of the same quests: the <strong>outline</strong>, with a quest's card beside it, and the <strong>map</strong>.</p>
+<h2 id="the-outline">The outline</h2>
+<p>Acts are groups; quests are the rows under them. Each row shows its steps as pips (empty, half for begun, full for done), its kind, and how much it still owes. Click a quest to open it on the right. Drag rows by their handle to reorder them. <strong>+ quest</strong> and <strong>+ act</strong> ask for a name; the first quest makes <em>act 1</em> by itself.</p>
+<h2 id="a-quest">A quest</h2>
+<p>The card shows the quest's name (click it to rename), kind (main, side or barks), status, its act, and the quests before and after it. Below are its summary, the flags it needs and gives, and its steps as a table.</p>
+<ul>
+<li><strong>Click a step</strong> to unfold its form right under the row: the goal, where it happens, who is in it, how it is staged, the flags it needs and gives, and its state. Fields save when you leave them. <strong>↑ ↓</strong> move to the step above or below, <strong>Esc</strong> folds.</li>
+<li><strong>Click a step's pip</strong> to move it on: to do → begun → done.</li>
+<li><strong>+ step</strong> adds an empty step. <strong>+ steps from writing…</strong> takes a few sentences about the quest and has the writer's model break them into steps you tick before they are added.</li>
+</ul>
+<h2 id="what-a-step-owes">What a step owes</h2>
+<p>A step owes what the catalog does not have yet: a background with a picture for the area it happens in, a portrait for a character in it, or a flag it needs that no quest gives. The owed chips along the card's foot take you where each is made.</p>
+<h2 id="flags">Flags</h2>
+<p>A flag is a short name for something the story remembers, such as <em>miller's key</em>. A step <strong>gives</strong> a flag when done and <strong>needs</strong> one before it can start. Flags are shared by the whole story; the map draws an arrow from the quest that gives one to every quest that needs it.</p>
+<h2 id="the-map">The map</h2>
+<p>A lane per act, a node per quest. Solid arrows come from the flags; dashed lines are ties you draw yourself with <strong>relate to…</strong>. A quest that needs a flag nobody gives is outlined in red. Drag a node to place it (it stays there), <strong>tidy</strong> lays the lanes out again, <strong>fit</strong> shows everything. The wheel zooms, dragging the plane pans. Click a node for its card and <strong>open the quest</strong>.</p>
+<p>Dialogs, the dialog screen, the Godot export and translations are planned next.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-story.md"><code>site/docs-src/app-story.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+</script>
+</body>
+</html>

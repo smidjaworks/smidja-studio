@@ -1,0 +1,72 @@
+"""The story place in the real page: a quest made from the rail, a step added and filled in its
+unfolded row and kept, what it owes shown, the pip moving it on, and the map drawing the quest."""
+
+from __future__ import annotations
+
+import re
+
+from conftest import get_json, post_json
+from playwright.sync_api import expect
+
+
+def test_a_quest_is_made_its_step_filled_in_the_unfolded_row_and_mapped(workbench, page):
+    post_json(
+        workbench.base,
+        "/catalog/characters/save",
+        {"name": "Old Tinker", "role": "npc", "directions": 1},
+    )
+    post_json(workbench.base, "/catalog/areas/save", {"name": "mill yard"})
+    page.goto(workbench.base + "/#/story")
+    expect(page.get_by_text("no quests yet")).to_be_visible()
+
+    page.get_by_role("button", name="make a quest").click()
+    dialog = page.get_by_role("dialog", name="new quest")
+    dialog.get_by_role("textbox", name="quest name").fill("the miller's key")
+    dialog.get_by_role("button", name="make the quest").click()
+    card = page.locator(".story-card")
+    expect(card).to_contain_text("the miller's key")
+    expect(page.locator(".story-outline")).to_contain_text("act 1")
+
+    # + step adds an empty step and unfolds it; the form is saved as its fields are left.
+    card.get_by_role("button", name="step", exact=True).click()
+    form = page.get_by_role("region", name="step 1")
+    expect(form).to_be_visible()
+    form.get_by_role("textbox", name="goal").fill("talk to the miller")
+    form.get_by_role("textbox", name="goal").blur()
+    form.get_by_role("combobox", name="where").click()
+    page.get_by_role("option", name=re.compile(r"^mill yard")).click()
+    form.get_by_role("button", name="+ a character…").click()
+    page.get_by_role("menuitem", name="Old Tinker").click()
+    flag = form.get_by_role("textbox", name="add a flag to needs")
+    flag.fill("imps cleared")
+    flag.press("Enter")
+
+    # The step owes the area a picture, the character a portrait, and the flag a giver.
+    owed = form.get_by_role("group", name="what this step owes")
+    expect(owed).to_contain_text("mill yard")
+    expect(owed).to_contain_text("Old Tinker")
+    expect(owed).to_contain_text("imps cleared")
+    overview = get_json(workbench.base, "/story/overview.json")
+    assert overview["counts"] == {"acts": 1, "quests": 1, "steps": 1, "owed": 3}
+    quest_id = overview["acts"][0]["quests"][0]["id"]
+    step = get_json(workbench.base, f"/story/quest.json?quest={quest_id}")["quest"]["steps"][0]
+    assert step["goal"] == "talk to the miller" and step["where"]["name"] == "mill yard"
+    assert [w["name"] for w in step["who"]] == ["Old Tinker"] and step["needs"] == ["imps cleared"]
+
+    # Escape folds the row; the pip moves the step on and the quest is in progress.
+    page.keyboard.press("Escape")
+    expect(form).to_have_count(0)
+    page.locator(".story-pip").click()
+    expect(page.locator(".story-pip.begun")).to_have_count(1)
+    expect(card).to_contain_text("in progress")
+
+    # The map draws the quest, red for the flag nobody gives; its card opens the quest again.
+    page.get_by_role("button", name="map").click()
+    node = page.locator(".story-node")
+    expect(node).to_have_count(1)
+    expect(node).to_have_class(re.compile(r"\blonely\b"))
+    node.click()
+    popover = page.get_by_role("dialog", name="the miller's key")
+    expect(popover).to_contain_text("nobody gives it")
+    popover.get_by_role("button", name="open the quest").click()
+    expect(page.locator(".story-card")).to_contain_text("talk to the miller")

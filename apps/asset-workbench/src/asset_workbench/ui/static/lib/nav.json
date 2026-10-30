@@ -64,6 +64,13 @@
     "title": "each area of the catalog as a level: its parallax, who stands where, its markers"
   },
   {
+    "id": "story",
+    "label": "story",
+    "icon": "story",
+    "path": "#/story",
+    "title": "the game's story: acts, quests and their steps, and what each beat still needs"
+  },
+  {
     "id": "game",
     "label": "game",
     "icon": "sliders",

@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Story
+  summary: The map of the quests
+  description: >-
+    A lane per act with its quests as nodes, the edges the flags make (a quest that gives a flag points at every quest that needs it), the relations drawn by hand, and the flags a quest needs that no quest gives.
+  operationId: getStoryMap
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/StoryMap
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

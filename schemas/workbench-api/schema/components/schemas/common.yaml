@@ -280,6 +280,14 @@ ErrorCode:
     - level.cells_malformed
     - level.tile_size_range
     - level.cell_range
+    - story.too_long
+    - story.too_many
+    - story.flags_not_list
+    - story.relation_to_itself
+    - story.sentence.empty
+    - story.sentence.too_long
+    - story.writer.no_answer
+    - story.writer.no_steps
     - catalog.type_under_itself
     - catalog.dump.not_a_dump
     - catalog.dump.no_tables

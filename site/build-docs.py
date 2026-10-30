@@ -89,6 +89,7 @@ GROUPS = [
         [
             ("catalog", "Catalog", "what the game needs, and exporting it to the game"),
             ("level", "Levels", "each area as a level, exported as a Godot scene"),
+            ("story", "Story", "acts, quests and their steps, what each owes, and the map"),
         ],
     ),
 ]

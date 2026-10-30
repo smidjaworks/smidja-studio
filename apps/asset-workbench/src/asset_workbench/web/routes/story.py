@@ -1,0 +1,191 @@
+"""The story place: acts, quests and their steps, what each still needs from the catalog, and the
+map of how the quests hang together (story canvas 2026-10-29: 1D outline + card, 1E map, 2D the
+row unfolds, 2B steps from free writing).
+
+Reads answer for the whole catalog; no project needs to be open. Writes are a ``save`` and a
+``remove`` per kind, and a ``reorder`` where the order is the person's. Dialogs, the screen, the
+export and the languages are later steps of the same canvas.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+
+from ...catalog.models import (
+    ActBody,
+    ActOrderBody,
+    QuestBody,
+    QuestOrderBody,
+    QuestRelationBody,
+    QuestStepBody,
+    StepOrderBody,
+    StorySentenceBody,
+)
+from ...services import story
+from ...services.catalog_links import link_check
+from ...services.catalog_service import CatalogService
+from ...services.gallery_service import GalleryService
+from ...services.llm_service import LlmService
+from ...services.registry import Registry
+from ...services.story_writer import resolved, steps_from_sentence
+from ..deps import get_catalog, get_catalog_writer, get_gallery, get_llm, get_registry
+from ..wire import IdBody
+
+router = APIRouter(prefix="/story")
+
+
+def _snapshot(service: CatalogService, registry: Registry, gallery: GalleryService) -> dict:
+    """The catalog with its links checked, so a portrait or a background counts only when its
+    picture is there."""
+    return service.snapshot(link_check(registry, gallery))
+
+
+@router.get("/overview.json")
+def overview(
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """The outline: acts in order with their quests (status, steps, what is owed), the counts, and
+    the areas, characters and flags the pickers offer."""
+    return story.overview(_snapshot(service, registry, gallery))
+
+
+@router.get("/quest.json")
+def quest(
+    quest: str,
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """One quest as its card reads it: steps with where and who resolved and what each owes, the
+    flags it needs and gives and from or to whom, its neighbours in the outline."""
+    return story.quest_view(_snapshot(service, registry, gallery), quest)
+
+
+@router.get("/map.json")
+def map_view(
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """The map: a lane per act, a node per quest, the edges the flags make, the hand relations,
+    and the flags nobody gives."""
+    return story.map_view(_snapshot(service, registry, gallery))
+
+
+# ---- acts ------------------------------------------------------------------------------------
+
+
+@router.post("/acts/save")
+def save_act(body: ActBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Make an act, or change one (an ``id``), keeping every field the body leaves out."""
+    return service.save_act(body.model_dump(exclude_unset=True))
+
+
+@router.post("/acts/remove")
+def remove_act(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Remove an act and its quests."""
+    service.remove_act(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/acts/reorder")
+def reorder_acts(body: ActOrderBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Set the acts' order; the list must name every act once."""
+    service.reorder_acts(body.ids)
+    return {"ids": body.ids}
+
+
+# ---- quests ----------------------------------------------------------------------------------
+
+
+@router.post("/quests/save")
+def save_quest(body: QuestBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Make a quest (in ``act_id``, or the first act, made as *act 1* when there is none), or
+    change one: its name, kind, summary, act, or where it sits on the map."""
+    return service.save_quest(body.model_dump(exclude_unset=True))
+
+
+@router.post("/quests/remove")
+def remove_quest(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Remove a quest, its steps and its relations."""
+    service.remove_quest(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/quests/reorder")
+def reorder_quests(
+    body: QuestOrderBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
+    """Set the order of an act's quests; the list must name every quest of the act once."""
+    service.reorder_quests(body.act_id, body.ids)
+    return {"act_id": body.act_id, "ids": body.ids}
+
+
+# ---- steps -----------------------------------------------------------------------------------
+
+
+@router.post("/steps/save")
+def save_step(body: QuestStepBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Make a step of ``quest_id``, or change one: goal, where, who, staging, state, needs, gives.
+    A list sent replaces the step's; one left out is kept."""
+    return service.save_step(body.model_dump(exclude_unset=True))
+
+
+@router.post("/steps/remove")
+def remove_step(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Remove a step."""
+    service.remove_step(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/steps/reorder")
+def reorder_steps(
+    body: StepOrderBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
+    """Set the order of a quest's steps; the list must name every step of the quest once."""
+    service.reorder_steps(body.quest_id, body.ids)
+    return {"quest_id": body.quest_id, "ids": body.ids}
+
+
+@router.post("/steps/from-sentence")
+def steps_from_writing(
+    body: StorySentenceBody,
+    service: CatalogService = Depends(get_catalog),
+    llm: LlmService = Depends(get_llm),
+) -> dict:
+    """Steps written by the writer's model from a few sentences about the quest, with the places
+    and characters it named turned into the catalog's ids where they match. Saves nothing: the
+    page saves the steps that are ticked."""
+    snapshot = service.snapshot()
+    quest = next((q for q in snapshot["quests"] if q["id"] == body.quest_id), None)
+    context = {
+        "quest": quest["name"] if quest else "",
+        "steps": [st["goal"] for st in (quest or {}).get("steps", []) if st["goal"]],
+        "characters": [c["name"] for c in snapshot["characters"]],
+        "areas": [a["name"] for a in snapshot["areas"]],
+        "flags": story.flags(snapshot),
+    }
+    completer = llm.completer()
+    with llm.explaining():
+        written = steps_from_sentence(completer, body.sentence, context)
+    return {"steps": resolved(written["steps"], snapshot["areas"], snapshot["characters"])}
+
+
+# ---- relations -------------------------------------------------------------------------------
+
+
+@router.post("/relations/save")
+def save_relation(
+    body: QuestRelationBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
+    """Relate two quests by hand (one relation per pair, in that direction), with a word on it."""
+    return service.save_relation(body.model_dump(exclude_unset=True))
+
+
+@router.post("/relations/remove")
+def remove_relation(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    """Remove a relation."""
+    service.remove_relation(body.id)
+    return {"removed": body.id}

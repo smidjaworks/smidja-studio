@@ -119,6 +119,8 @@ tags:
     description: What each project takes on disk, and the intermediates that can be made again and pruned.
   - name: Levels
     description: Each area of the catalog drawn as a level, with its parallax layers, the characters and props placed in it and its markers.
+  - name: Story
+    description: The game's story as acts, quests and their steps; what each step still needs from the catalog; the map of how the quests hang together through the flags they give and need.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
   - name: Edit
@@ -496,6 +498,36 @@ paths:
     $ref: ./paths/levels@split.yaml
   /levels/picture:
     $ref: ./paths/levels@picture.yaml
+  /story/overview.json:
+    $ref: ./paths/story@overview.json.yaml
+  /story/quest.json:
+    $ref: ./paths/story@quest.json.yaml
+  /story/map.json:
+    $ref: ./paths/story@map.json.yaml
+  /story/acts/save:
+    $ref: ./paths/story@acts@save.yaml
+  /story/acts/remove:
+    $ref: ./paths/story@acts@remove.yaml
+  /story/acts/reorder:
+    $ref: ./paths/story@acts@reorder.yaml
+  /story/quests/save:
+    $ref: ./paths/story@quests@save.yaml
+  /story/quests/remove:
+    $ref: ./paths/story@quests@remove.yaml
+  /story/quests/reorder:
+    $ref: ./paths/story@quests@reorder.yaml
+  /story/steps/save:
+    $ref: ./paths/story@steps@save.yaml
+  /story/steps/remove:
+    $ref: ./paths/story@steps@remove.yaml
+  /story/steps/reorder:
+    $ref: ./paths/story@steps@reorder.yaml
+  /story/steps/from-sentence:
+    $ref: ./paths/story@steps@from-sentence.yaml
+  /story/relations/save:
+    $ref: ./paths/story@relations@save.yaml
+  /story/relations/remove:
+    $ref: ./paths/story@relations@remove.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
   /build/frames/open:

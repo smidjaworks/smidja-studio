@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Story
+  summary: The story's outline
+  description: >-
+    Acts in order, each with its quests (status, steps, what is owed), the story's counts, and the areas, characters and flags the pickers offer. Needs no project open.
+  operationId: getStoryOverview
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/StoryOverview
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
