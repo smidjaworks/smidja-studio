@@ -40,6 +40,3 @@ docs/demos/
 
 # Task's checksums of sources (Taskfile.yml)
 .task/
-
-# The build steps' pages are a stage folder, not an output folder (see line 4).
-!apps/asset-workbench/src/asset_workbench/ui/static/stages/build/
