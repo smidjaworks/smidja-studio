@@ -436,6 +436,15 @@ red yes is for what cannot be undone, and added prompts can be removed. Edit wit
 renders is the frame set's edit sheet again (`fedit-`), its instruction a plain text area, as the
 catalog lists for any text longer than a line.
 
+C5, C6 and C7 brought three more. A layer's *add* is the browser's `plus-lighter`, not
+`screen`: it is the blend a save can match pixel for pixel, and it is what "adds its light"
+means. The shadow is plain black at 50 % before its own opacity, no token: it is the picture's
+ink, not the page's, and must read the same in every theme. A flip has no timing of its own; the
+board's *unless changed here* would let it drift from its source, which is what a flip is for
+not doing. The clip lane's steps wear the job states' colours (`--accent-info` running,
+`--accent-ok` done, `--accent-warn` stopped), as the jobs pill does, so a stop reads as
+"needs you", not as a failure.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

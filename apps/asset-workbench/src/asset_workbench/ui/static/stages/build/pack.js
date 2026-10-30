@@ -24,7 +24,7 @@ import { FrameData } from "./pack_data.js";
 import { SheetAnimations } from "./animate.js";
 import { folderName } from "../../lib/format.js";
 
-const DEFAULTS = {
+export const DEFAULTS = {
   mode: "grid",
   columns: "",
   rows: "",
@@ -64,7 +64,7 @@ const joinedBody = (joined, own) => ({
 
 // animation, fps and loop were the one exported animation's, before a sheet carried its own;
 // knobs remembered from then are dropped.
-function payload({ animation, fps, loop, ...knobs }) {
+export function payload({ animation, fps, loop, ...knobs }) {
   return {
     ...knobs,
     columns: knobs.columns === "" ? null : Number(knobs.columns),

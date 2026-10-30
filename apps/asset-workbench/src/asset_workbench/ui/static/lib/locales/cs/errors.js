@@ -55,8 +55,11 @@ export default {
 
   // ---- animate ----------------------------------------------------------------
   "animate.bad_name": "název animace má 1–64 písmen, číslic, mezer, „.“, „-“ nebo „_“ a začíná písmenem nebo číslicí",
+  "animate.bad_flip": "zrcadlí se zleva doprava (h) nebo shora dolů (v)",
   "animate.colors_range": "colors musí být mezi {low} a {high}",
   "animate.format_unknown": "format musí být jedno z: {allowed}",
+  "animate.flip_of_flip": "„{name}“ je sama zrcadlením; zrcadlete raději „{source}“",
+  "animate.flip_of_itself": "zrcadlení potřebuje vlastní název",
   "animate.frames_not_list": "frames musí být seznam čísel snímků",
   "animate.name_taken": "list už má animaci „{name}“",
   "animate.no_frame": "snímek „{frame}“ není; snímků je {count}",

@@ -54,7 +54,14 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
     with the time and fps; speed ¼ ½ 1 2×, loop (`l`), mute, zoom fit / 1:1 / 2× (pixelated),
     full screen. Speed, loop, mute and zoom are remembered.
   - *build sprites from a – b…* opens the frame import with the range's start and end seconds
-    filled in; *save this frame to the gallery* keeps the frame shown as a new picture (through
+    filled in. Its *then · on to a sheet: pick, remove background, pack* (pref `import.lane`) runs
+    the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.js`): four steps in
+    a list (extract, pick the frames that stand out, remove background, pack the sheet), each with
+    its status and what it did, run with the knobs each build page last remembered
+    (`stages/build/lane.js`: pick's grouping, edit's background key, the sheet's knobs). It
+    stops at the first that needs a person: fewer than two picks, a refusal, or heights that
+    stray past the flag (10 %) from their median; the button then opens that step (*open pick →*,
+    *open edit →*, *open the sheet →*). Closed while it runs, it stops after the step under way; *save this frame to the gallery* keeps the frame shown as a new picture (through
     keep-source + to-gallery). Compare and the assign dialog still use the browser's own player.
 - **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered (`gallery.tiles`); only a
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S

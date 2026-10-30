@@ -151,3 +151,57 @@ def test_a_host_names_the_library_copy_and_keeps_the_record(workbench, tmp_path)
         ("animation", "run", "walk"),
         ("animate", result["library_copy"]),
     ]
+
+
+def test_a_flip_plays_mirrored_copies_of_its_source_and_follows_it(workbench, tmp_path):
+    flow = make_flow(tmp_path)
+    flow.pack(workbench, {"exports": ["godot"]})
+    packed = workbench.animate.count
+    flow.animate(workbench, "run", {"frames": [0, 1], "fps": 10})
+    stored = flow.animate(workbench, "run_left", {}, flip_of="run")["animations"]
+
+    left = next(a for a in stored if a["name"] == "run_left")
+    assert (left["flip_of"], left["flip"], left["durations"]) == ("run", "h", [100, 100])
+    assert left["frames"] == [packed, packed + 1]
+    # The copies are frames of the sheet, but not ones an animation is made of.
+    assert workbench.animate.count == packed and len(workbench.animate.paths) == packed + 2
+    tres = Path(workbench.animate.sheet).with_suffix(".tres").read_text(encoding="utf-8")
+    assert '&"run_left"' in tres
+
+    # The source retimed and renamed, the flip follows; the source removed, the flip goes.
+    stored = flow.animate(workbench, "dash", {"frames": [0, 1, 2], "fps": 20}, previous="run")
+    left = next(a for a in stored["animations"] if a["name"] == "run_left")
+    assert (left["flip_of"], left["durations"]) == ("dash", [50, 50, 50])
+    assert flow.remove_animation(workbench, "dash")["animations"] == []
+    assert len(workbench.animate.paths) == packed
+
+
+def test_a_flip_of_a_flip_or_of_nothing_is_refused(workbench, tmp_path):
+    from sprite_workbench.refusals import Invalid
+
+    flow = make_flow(tmp_path)
+    flow.pack(workbench, {})
+    flow.animate(workbench, "run", {})
+    flow.animate(workbench, "run_left", {}, flip_of="run")
+    with pytest.raises(Invalid, match="is a flip itself"):
+        flow.animate(workbench, "run_again", {}, flip_of="run_left")
+    with pytest.raises(Invalid, match="no animation called 'walk'"):
+        flow.animate(workbench, "walk_left", {}, flip_of="walk")
+    with pytest.raises(Invalid, match=r"h \(left-right\) or v"):
+        flow.animate(workbench, "run_up", {}, flip_of="run", flip="x")
+
+
+def test_a_sheet_packed_again_makes_its_flips_copies_again(workbench, tmp_path):
+    flow = make_flow(tmp_path)
+    flow.pack(workbench, {})
+    flow.animate(workbench, "first", {"frames": [0]})
+    flow.animate(workbench, "first_up", {}, flip_of="first", flip="v")
+
+    workbench.pick.save([0, 1])
+    workbench.note_saved_picks()
+    result = flow.pack(workbench, {}, overwrite=True)
+
+    assert result["animations"] == ["first", "first_up"] and result["changed"] == []
+    assert workbench.animate.count == 2 and len(workbench.animate.paths) == 3
+    up = next(a for a in workbench.animate.animations if a["name"] == "first_up")
+    assert up["frames"] == [2]

@@ -13,6 +13,22 @@ import { fitScale, offsetOf } from "./compose_model.js";
 
 const MAX_W = 640;
 const MAX_H = 300;
+// The browser's blend for each of compose's: what the server's `blended` reproduces.
+const MIX = { add: "plus-lighter", multiply: "multiply" };
+
+// How a layer is laid on what is under it, as style.
+const lookOf = (row) =>
+  (row.opacity != null && row.opacity < 100 ? `opacity: ${row.opacity / 100};` : "") +
+  (MIX[row.blend] ? `mix-blend-mode: ${MIX[row.blend]};` : "");
+
+// A shadow row: the ellipse the server draws, centred in its box and blurred as much.
+export function ShadowShape({ row, scale }) {
+  const { width, height, softness } = row.shadow;
+  const left = ((row.size[0] - width) / 2) * scale;
+  const top = ((row.size[1] - height) / 2) * scale;
+  return html`<span class="cp-shadow" style=${`left: ${left}px; top: ${top}px; width: ${width * scale}px; height: ${height * scale}px;` +
+    (softness ? `filter: blur(${softness * scale}px);` : "")}></span>`;
+}
 
 // One layer's picture: placed by where its frame's corner stands, turned about its grip.
 function LayerImage({ set, row, scale, origin, selected, v, order }) {
@@ -20,10 +36,12 @@ function LayerImage({ set, row, scale, origin, selected, v, order }) {
   const style =
     `left: ${(row.x + origin[0]) * scale}px; top: ${(row.y + origin[1]) * scale}px;` +
     `width: ${row.size[0] * scale}px; height: ${row.size[1] * scale}px;` +
-    `transform-origin: ${gx * scale}px ${gy * scale}px; transform: rotate(${row.rot}deg); z-index: ${order};`;
+    `transform-origin: ${gx * scale}px ${gy * scale}px; transform: rotate(${row.rot}deg); z-index: ${order};` + lookOf(row);
   return html`<div class=${"cp-layer" + (selected ? " on" : "")} style=${style}>
-    <img class="cp-img" draggable="false" alt="" src=${api.compose.layerUrl(set, row.file, v)}
-         style=${row.flip ? "transform: scaleX(-1)" : ""} />
+    ${row.shadow
+      ? html`<${ShadowShape} row=${row} scale=${scale} />`
+      : html`<img class="cp-img" draggable="false" alt="" src=${api.compose.layerUrl(set, row.file, v)}
+         style=${row.flip ? "transform: scaleX(-1)" : ""} />`}
   </div>`;
 }
 

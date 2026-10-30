@@ -44,7 +44,13 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   shift+h lets it go, with or without a layer selected.
 - **Inspector**: duplicate / replace / remove, the layer's set and its frame window, the point and grip, its place on the frame in view, and how its
   frames line up with the base (see modes). A change applies to **this frame**, **from here**, or
-  **all frames** (`SCOPES`).
+  **all frames** (`SCOPES`). Its **look**: *blend* (normal, add, multiply, each with a line on what
+  it does) and *opacity %*, which is keyed like a place, by the scope.
+- **A shadow under the base** (the button beside *+ add layer*, one per scene): a soft dark
+  ellipse drawn under the base's feet, no picture needed. Its inspector: *size %* (of what the
+  base draws), *softness px*, *shrink as the pivot rises*, opacity, and a nudge; it starts behind
+  the base. It stays on the ground line of the lowest frame, so a jump leaves it on the ground,
+  smaller. The layer list and the timeline draw it as a small ellipse.
 - **Timeline**: one column per composed position; rows for the base frame, how long it plays
   (held ones in the accent), the layer frame, where it was moved (a key), and in front or behind. Frames and positions are numbered from 1, like
   everywhere else on the page.
@@ -55,8 +61,19 @@ any frame of the sheet, so they outlive a change of base; a later `at` moves bac
 base's last position. Layers with `id`, `set` (a project set, `anim:<name>` for an animation of
 the open sheet, `anim:<set>:<name>` for another set's, or `image:<name>`), `use` (optional `[first, last]` window
 of the set's frames; `start` and `pin` count inside it), `to` (point), `grip`, `mode`, `speed`, `start`, `at`, `before`, `after`,
-`pin`, `between`, `missing`, `order`, `flip`, `visible`, `dx`, `dy`, `rot`, and `frames`: keys named
-by the base frame's file stem (so numbers survive a re-sorted folder), each `{dx, dy, rot, z}`.
+`pin`, `between`, `missing`, `order`, `flip`, `visible`, `dx`, `dy`, `rot`, `blend` (`normal`, `add`,
+`multiply`), `opacity` (0-100), and `frames`: keys named by the base frame's file stem (so numbers
+survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` is a drawn shadow:
+`to` and `grip` are `pivot`, and it has `size` (10-400 %), `softness` (0-64 px) and `shrink`.
+- Feet: a frame's pivot when edit marked any on the set, else the bottom middle of its pixels;
+  a shadow is centred under them on the lowest feet's line, `SHADOW_FLAT` as high as it is wide,
+  `SHADOW_ALPHA` dark, and with `shrink` narrower by how far the feet rise against the base's
+  height (to `SHADOW_LEAST` at most). A plan row of a shadow carries `shadow: {width, height,
+  softness}`; every row carries `opacity` and `blend`.
+- Blends are the browser's: `add` is `mix-blend-mode: plus-lighter` (the light of both, summed)
+  and `multiply` is `multiply`; `compose.blended` does the same arithmetic on save, so the preview
+  is what is written. The player's box is `isolation: isolate`, so a blend never reaches the
+  checker behind it.
 - Modes: `time` (*own timing*: a sheet animation's milliseconds against the base's, from `start`,
   `speed` times as fast; each position shows the frame playing as it begins, over as many base
   cycles as it takes to come round again; without both timings it runs a frame a position),
@@ -84,7 +101,8 @@ by the base frame's file stem (so numbers survive a re-sorted folder), each `{dx
 - Save writes `anims/<set>.<animation>-compose.<ext>` and a `.layers.json` beside it (the sockets
   for an engine that puts the layers together itself, naming the sheet and the animation, with
   `durations` per composed position, holds included, unless the file is reversed or boomeranged); it
-  refuses an existing layers file unless overwrite is on.
+  refuses an existing layers file unless overwrite is on. The layers file keeps each layer's
+  `blend`, `opacity` and a shadow's numbers, for an engine that lays the layers itself.
 
 ## Routes
 `libs/sprite-workbench/.../web/routes/compose.py` (under `/build`): `compose/state.json`,
@@ -135,3 +153,11 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   (I2, S2, N2, L2): a set with no saved sheet is an `EmptyState needs` page (*a scene is made on a
   sheet*, *back to the sheet*), the player with nothing to show an `EmptySlot`, and the set is read
   with *reading the set…*.
+- 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7),
+  board C5: blend and opacity per layer (opacity keyed by the scope), and a shadow layer kind
+  drawn from the base's feet. The shadow is a button beside *+ add layer* rather than an item of a
+  menu: the drawer is where pictures come from, and a shadow has none. Blends are the two a
+  browser has and a save can match exactly (`plus-lighter`, `multiply`); screen and overlay were
+  left out. numpy is sprite-workbench's own dependency for the blend arithmetic.
+- A sheet animation that is a flip (canvas C6) is not offered as a base or a layer: it plays
+  mirrored copies with no frame file of their own; a layer's own *flip* mirrors one here.

@@ -251,6 +251,17 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.tile .bar` / `.step-btn` | the − / + icons that set a source frame's repeat count             |
 | `.unsaved-dot`             | a brand dot after an animation's name while it has edits not saved |
 
+### compose — a layer's look and the shadow
+
+| class        | what it is                                                                                     |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| `.cp-box`    | the scene player's box; `isolation: isolate`, so a layer's blend stops at the box              |
+| `.cp-shadow` | the drawn shadow: an ellipse in black at 50 %, blurred by its softness, sized by the plan row  |
+| `.cl-shadow` | the shadow's small ellipse where a layer shows a thumb (the layer list, `.tl-layer` rows)      |
+| `.cl-add`    | the row under the layer list: *+ add layer* and *+ a shadow under the base*, side by side      |
+
+A layer's blend and opacity are inline styles (`mix-blend-mode`, `opacity`), not classes.
+
 ## Overlays and feedback
 
 | component / class                   | what it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -498,6 +509,7 @@ is the section's spec.
 | `own-matrix`, `own-matrix-row`                                           | a prompt matrix (canvas G3): the axes and count as `pcount` pills, then the first prompts, the words each took as `paxes` chips                                         |
 | `mc-`                                                                    | add to the catalog (`shared/make_dialog.js`), with `make-`                                                                                                              |
 | `rot-`                                                                   | rotate: the compass of sides, the picks and the clips (`shared/rotate_dialog.js`)                                                                                       |
+| `lane-`                                                                  | the clip lane: its numbered steps, each `.waiting`/`.running`/`.done`/`.stopped` (`stages/build/clip_lane.js`)                                                          |
 | `disk-`, `prune-`                                                        | the disk place and the prune sheet                                                                                                                                      |
 | `cat-`, `pkr-`, `ptile-`, `reel-`, `sides-`, `lineup-`                   | the catalog, the picker, a character's reel and sides, the line-up (above)                                                                                              |
 | `bd-`                                                                    | the board (above)                                                                                                                                                       |

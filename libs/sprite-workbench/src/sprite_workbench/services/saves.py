@@ -121,11 +121,22 @@ class SaveFlow:
         }
 
     def animate(
-        self, workbench: Workbench, name: str, knobs: dict, *, previous: str | None = None
+        self,
+        workbench: Workbench,
+        name: str,
+        knobs: dict,
+        *,
+        previous: str | None = None,
+        flip_of: str | None = None,
+        flip: str = "h",
     ) -> dict:
-        """Store one of the sheet's animations in its atlas (renaming ``previous``)."""
+        """Store one of the sheet's animations in its atlas (renaming ``previous``), or a flip of
+        another one (``flip_of``)."""
         stage = workbench.sheet_stage()
-        animations = stage.store(name, knobs, previous=previous)
+        if flip_of:
+            animations = stage.store_flip(name, flip_of, flip, previous=previous)
+        else:
+            animations = stage.store(name, knobs, previous=previous)
         stored = next(a for a in animations if a["name"] == name.strip())
         self._refresh_library_sheet(workbench, animations)
         self._record_animation(workbench, stored["name"], previous)

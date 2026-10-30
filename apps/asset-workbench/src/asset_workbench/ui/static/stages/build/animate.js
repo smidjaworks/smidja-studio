@@ -6,7 +6,9 @@
 // "save to sheet" stores the animation in the atlas by name, where the engine exports read it;
 // a gif, apng or webp of it is a separate, optional preview file. The strip under the player is
 // the whole sheet: a frame is in the animation or not, and an included frame's repeat count is
-// set on its tile, the same knob --repeat spells on the command line.
+// set on its tile, the same knob --repeat spells on the command line. An animation may be a
+// flip of another (run_left of run): it keeps its source's frames and timing, mirrored, and the
+// server puts the mirrored copies on the sheet when it is saved (see animate.py).
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
@@ -16,7 +18,7 @@ import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
 import { remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "./stage_hooks.js";
 import "./stage_keys.js";
-import { NumberField, Select, Switch, TextField } from "./components.js";
+import { NumberField, Segmented, Select, Switch, TextField } from "./components.js";
 import { folderName, plural } from "../../lib/format.js";
 
 // What an animation is: kept with it in the atlas.
@@ -422,13 +424,97 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   </div>`;
 }
 
+const FLIPS = [["h", "left – right"], ["v", "up – down"]];
+
+// A name for a flip of `of` that no animation has: run -> run_left, then run_left_2.
+function flipName(of, names, flip = "h") {
+  const stem = `${of}_${flip === "h" ? "left" : "up"}`;
+  let name = stem;
+  for (let n = 2; names.includes(name); n++) name = `${stem}_${n}`;
+  return name;
+}
+
+// A flip of another animation: its name and which way it mirrors; the order, timing and loop are
+// its source's. It plays the source's frames mirrored, as the copies the save puts on the sheet will.
+function FlipEditor({ sheet, item, of, names, onStored, onRemoved }) {
+  const showBanner = useBanner();
+  const v = sheet.revision;
+  const source = sheet.animations.find((a) => a.name === (item ? item.flip_of : of));
+  const [name, setName] = useState(item ? item.name : flipName(of, names));
+  const [flip, setFlip] = useState(item ? item.flip : "h");
+  const frames = source ? source.frames : [];
+  const player = usePlayer(frames.length, (p) => source.durations[p]);
+  const { at: position, playing, setPlaying } = player;
+
+  const store = async () => {
+    try {
+      const data = await api.animate.save({ name: name.trim(), previous: item ? item.name : null, flip_of: source.name, flip });
+      showBanner(`"${data.name}" saved on ${folderName(data.sheet)}, mirrored from "${source.name}"`);
+      onStored(data.animations, data.name);
+    } catch (error) {
+      showBanner.error(error);
+    }
+  };
+  const remove = async () => {
+    const yes = await api.askFirst({ title: `remove “${item.name}” from the sheet?`,
+      body: `Its mirrored frames are taken off the sheet; "${source ? source.name : item.flip_of}" stays.`, action: "remove" });
+    if (!yes) return;
+    try {
+      onRemoved((await api.animate.remove({ name: item.name })).animations);
+    } catch (error) {
+      showBanner.error(error);
+    }
+  };
+
+  if (!source) return html`<${EmptySlot} className="stage-slot" icon=${IconFilm}>the animation it mirrors is gone<//>`;
+  const trimmed = name.trim();
+  const taken = trimmed && trimmed !== (item && item.name) && names.includes(trimmed);
+  const same = item && trimmed === item.name && flip === item.flip;
+  const ms = source.durations.reduce((t, d) => t + d, 0);
+  const mirror = flip === "h" ? "transform: scaleX(-1);" : "transform: scaleY(-1);";
+  return html`<div class="anim-edit">
+    <div class="anim-head">
+      <${TextField} label="name" title="the animation's name, as the game will call it (run_left)"
+        value=${name} onInput=${(e) => setName(e.currentTarget.value)} />
+      <span class="anim-sum">${frames.length} played · ${ms} ms · flip of "${source.name}"</span>
+      <span class="anim-acts">
+        <button class="btn tonal" disabled=${frames.length < 2} onClick=${() => setPlaying((p) => !p)}>${playing ? "pause" : "play"}</button>
+        <button class="btn filled" disabled=${!trimmed || taken || same} onClick=${store}
+          title=${taken ? "another animation on this sheet has that name" : "keep it in the sheet's atlas; its mirrored frames go on the sheet"}>
+          save to sheet</button>
+      </span>
+    </div>
+    <div class="knobs">
+      <${Segmented} label="mirror" value=${flip} options=${FLIPS} onChange=${setFlip} />
+      <span class="anim-hint">timing, holds and loop follow "${source.name}", and change when it does</span>
+    </div>
+    <div class="player">
+      <div class="checker frame">
+        ${frames.length ? html`<img src=${api.animate.frameUrl(frames[Math.min(position, frames.length - 1)], v)} alt="frame"
+          style=${`max-width: 100%; image-rendering: pixelated; ${mirror}`} />` : null}
+      </div>
+      <div class="controls">
+        <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!frames.length} onClick=${() => player.step(-1)}><${IconStepBack} size="md" /></button>
+        <span class="count">${frames.length ? position + 1 : 0} / ${frames.length}</span>
+        <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!frames.length} onClick=${() => player.step(1)}><${IconStepForward} size="md" /></button>
+      </div>
+    </div>
+    <p class="anim-hint">Godot, Aseprite and Unity get it as a plain animation: the mirrored frames are packed onto the sheet. The atlas also says
+      <code>flip_of</code> and <code>flip</code>, for an engine that would rather flip at play.</p>
+    ${item && html`<div class="anim-foot">
+      <button class="btn text danger" onClick=${remove}>remove "${item.name}" from the sheet…</button>
+    </div>`}
+  </div>`;
+}
+
 const pickFile = (knobs) => Object.fromEntries(Object.keys(FILE).map((k) => [k, knobs[k]]));
 
 // The sheet's animations: the list, and the one chosen in the editor. `version` changes when
 // the sheet is saved again, so its frames and animations are read anew.
 export function SheetAnimations({ version, onSaved, onPack }) {
   const [sheet, setSheet] = useState(null);
-  const [chosen, setChosen] = useState(null); // a name, or "+new"
+  const [chosen, setChosen] = useState(null); // a name, "+new", or "+flip" (of `flipping`)
+  const [flipping, setFlipping] = useState(null);
   const [drafts, setDrafts] = useState({});
   const [fresh, setFresh] = useState(0);
   const showBanner = useBanner();
@@ -476,7 +562,16 @@ export function SheetAnimations({ version, onSaved, onPack }) {
     open("+new");
   };
 
+  const flipOf = () => { setFlipping(item.name); open("+flip"); };
+  // A flip keeps no draft: it has nothing to lose but its name and which way it mirrors.
+  const storedFlip = (animations, name) => {
+    setSheet({ ...sheet, animations });
+    setChosen(name);
+    if (onSaved) onSaved();
+  };
+
   const summary = (a) => {
+    if (a.flip_of) return `flip of ${a.flip_of} · ${a.flip === "v" ? "up – down" : "left – right"}`;
     const unique = [...new Set(a.frames)];
     const ms = a.durations.reduce((t, d) => t + d, 0);
     return `${plural(unique.length, "frame")} · ${ms} ms · ${a.loop ? `${a.loop}×` : "loops"}`;
@@ -494,11 +589,17 @@ export function SheetAnimations({ version, onSaved, onPack }) {
       <button type="button" role="option" aria-selected=${chosen === "+new"}
         class=${"anim-item new" + (chosen === "+new" ? " on" : "")} onClick=${() => open("+new")}>
         + new animation${drafts["+new"] ? html`<span class="unsaved-dot" title="not saved yet" aria-label="not saved yet"></span>` : null}</button>
-      ${item && html`<button type="button" class="btn text" onClick=${copy}>duplicate "${item.name}"</button>`}
+      ${chosen === "+flip" && html`<button type="button" role="option" aria-selected="true" class="anim-item new on">
+        + flip of "${flipping}"</button>`}
+      ${item && !item.flip_of && html`<button type="button" class="btn text" onClick=${copy}>duplicate "${item.name}"</button>
+        <button type="button" class="btn text" title="the same frames mirrored, kept in step with it" onClick=${flipOf}>+ flip of "${item.name}"</button>`}
       <p class="anim-hint">Frames are the sheet's (1–${sheet.count}); one frame can play in many animations.</p>
     </div>
-    <${AnimationEditor} key=${`${version}:${draftKey}:${fresh}`} sheet=${sheet} item=${item}
-      start=${drafts[draftKey] || null} names=${names}
-      onStored=${stored} onRemoved=${removed} onDraft=${keepDraft(draftKey)} />
+    ${chosen === "+flip" || (item && item.flip_of)
+      ? html`<${FlipEditor} key=${`${version}:${chosen}:${fresh}`} sheet=${sheet} item=${chosen === "+flip" ? null : item}
+          of=${flipping} names=${names} onStored=${storedFlip} onRemoved=${removed} />`
+      : html`<${AnimationEditor} key=${`${version}:${draftKey}:${fresh}`} sheet=${sheet} item=${item}
+          start=${drafts[draftKey] || null} names=${names}
+          onStored=${stored} onRemoved=${removed} onDraft=${keepDraft(draftKey)} />`}
   </div>`;
 }

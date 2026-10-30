@@ -5,7 +5,8 @@
 // video is decoded into frames. Both land in the same frame-set folder the
 // renders do, and the pick page opens on it. Given a rendered clip (`render`, from
 // the gallery's build sprites), the sheet decodes that clip: there is nothing to
-// browse, and the set is named after its prompt.
+// browse, and the set is named after its prompt; "then on to a sheet" runs the clip lane
+// (clip_lane.js) on what it extracted, and the sheet opens the build step it stopped at.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
@@ -21,6 +22,9 @@ import { ProgressBar } from "../../shared/jobpanel.js";
 import { useAction } from "../../ui/action.js";
 import { folderName } from "../../lib/format.js";
 import { NumberField, TextField } from "../../ui/fields.js";
+import { Check } from "../../ui/toggles.js";
+import { t } from "../../lib/i18n.js";
+import { ClipLane } from "./clip_lane.js";
 
 const SOURCES = [
   { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },
@@ -69,6 +73,9 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
   const [end, setEnd] = useState(render && render.range && render.range.label ? seconds(render.range.end) : "");
   // The frame cap is remembered; the range belongs to one video.
   const [cap, setCap] = usePref("import.max_frames", "", { valid: (c) => typeof c === "string" });
+  // A clip may run on to a sheet once extracted (canvas C7); remembered.
+  const [lane, setLane] = usePref("import.lane", false, { valid: (v) => typeof v === "boolean" });
+  const [made, setMade] = useState(null);
   const { busy, run: act } = useAction();
   const kind = SOURCES.find((s) => s.id === source);
   const track = useProgress();
@@ -102,9 +109,17 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
     act(() => (source === "video"
       ? track("decoding video", (id) => api.build.importFrames(body, id), { stage: "import" })
       : api.build.importFrames(body)), {
-      onDone: (result) => (result.cancelled ? showBanner("stopped: nothing was added") : onDone(result)),
+      onDone: (result) => (result.cancelled ? showBanner("stopped: nothing was added")
+        : render && lane ? setMade(result) : onDone(result)),
     });
   };
+
+  if (made) {
+    return html`<${Dialog} wide label=${t("clip to sheet")} onClose=${() => onDone(made, "pick")}>
+      <${DialogHeader} title=${t("clip to sheet")} onClose=${() => onDone(made, "pick")} />
+      <${ClipLane} made=${made} onOpen=${onDone} onClose=${() => onDone(made, "pick")} />
+    </${Dialog}>`;
+  }
 
   return html`<${Dialog} wide label="import frames" locked=${busy} onClose=${onClose}>
       <${DialogHeader} title=${render ? "extract frames from the clip" : "import frames"} disabled=${busy} onClose=${onClose} />
@@ -154,6 +169,12 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
                 value=${cap} onInput=${(e) => setCap(e.currentTarget.value)} />
             </div>
           </div>`}
+          ${render && html`<div class="handoff-field">
+            <span class="card-label">${t("then")}</span>
+            <${Check} label=${t("on to a sheet: pick, remove background, pack")} checked=${lane}
+              title=${t("each step with the knobs it was last left on; it stops at the first one that needs you")}
+              onChange=${(e) => setLane(e.currentTarget.checked)} />
+          </div>`}
           ${!render && html`<div class="path" title=${target}>${target || (source === "video" ? "choose a video" : "open the folder to use")}</div>`}
         </div>
       </div>
@@ -170,7 +191,7 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
         ${job && job.running
           ? html`<button class="btn tonal" disabled=${job.cancelling} onClick=${cancel}>${job.cancelling ? "stopping…" : "stop"}</button>`
           : html`<button class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>`}
-        <button class="btn filled" disabled=${blocked} onClick=${run}>${busy ? "importing…" : "import"}</button>
+        <button class="btn filled" disabled=${blocked} onClick=${run}>${busy ? "importing…" : render && lane ? t("extract and run on") : "import"}</button>
       </div>
   </${Dialog}>`;
 }

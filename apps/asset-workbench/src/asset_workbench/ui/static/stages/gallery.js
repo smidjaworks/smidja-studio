@@ -540,7 +540,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
         source=${{ key: rotating.id, name: rotating.label || `seed ${rotating.seed ?? ""}`.trim(), render: rotating.id, seed: rotating.seed ?? null,
           thumb: api.generate.thumbUrl(rotating.id, 320), step: rotating.label ? `seed ${rotating.seed ?? ""}`.trim() : "" }} />`}
       ${extracting && html`<${ImportSheet} render=${extracting} onClose=${() => setExtracting(null)}
-        onDone=${(result) => { setExtracting(null); onBuilt(result, "pick"); }} />`}
+        onDone=${(result, stage = "pick") => { setExtracting(null); onBuilt(result, stage); }} />`}
       ${open !== null && lightboxItems.length > 0 && html`<${Lightbox}
         items=${lightboxItems} index=${at}
         onIndex=${setOpen} onClose=${() => setOpen(null)}

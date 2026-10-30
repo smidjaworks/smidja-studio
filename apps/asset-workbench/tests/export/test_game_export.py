@@ -270,6 +270,8 @@ def test_an_animation_of_a_set_that_joined_the_sheet_is_packed_from_that_set():
             {"name": "idle", "frames": [0, 1], "durations": [100, 100], "loop": 0},
             {"name": "run", "frames": [3, 4, 3], "durations": [80, 80, 80], "loop": 0},
             {"name": "both", "frames": [2, 3], "durations": [80, 80], "loop": 0},
+            # Canvas C6: a flip plays mirrored copies the export has no file for.
+            {"name": "idle_left", "flip_of": "idle", "flip": "h", "frames": [4], "durations": [80]},
         ],
     }
     slot = {"sheet_ref": "s", "anim_name": ""}
@@ -281,3 +283,4 @@ def test_an_animation_of_a_set_that_joined_the_sheet_is_packed_from_that_set():
     assert named("run")["folder"] == "/cutouts/fox-run"
     assert named("run")["stems"] == ["frame_0", "frame_1", "frame_0"]
     assert named("both") == {"name": "both", "mixed": True}
+    assert named("idle_left") == {"name": "idle_left", "flip_of": "idle"}

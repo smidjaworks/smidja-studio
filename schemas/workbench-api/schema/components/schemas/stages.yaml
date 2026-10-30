@@ -1098,6 +1098,14 @@ SheetAnimation:
       type: object
       additionalProperties: true
       description: The timing knobs it was made with, for the page to open it again.
+    flip_of:
+      type: string
+      description: >-
+        A flip's source: this plays mirrored copies of its frames (which come after the packed
+        frames on the sheet), at its timing.
+    flip:
+      type: string
+      enum: [h, v]
   required: [name, frames, durations, loop]
 
 AnimateState:
@@ -1108,7 +1116,9 @@ AnimateState:
       description: The saved sheet, `<output root>/sheets/<set>.png`; null before it is saved.
     count:
       type: integer
-      description: Frames on the sheet.
+      description: >-
+        Frames packed on the sheet, the ones an animation is made of; the mirrored copies its
+        flips play come after them and are not counted.
     animations:
       type: array
       items:
@@ -1133,6 +1143,16 @@ AnimationBody:
       description: >
         For a save, its timing (`AnimateKnobs`' frames, fps, duration, durations, holds, repeats,
         loop, reverse, boomerang); for an export, the file's (format, scale, resize, ...).
+    flip_of:
+      type: [string, 'null']
+      description: >-
+        A save of a flip: the animation it mirrors, whose order, timing and loop it keeps; its
+        frames are mirrored copies put on the sheet. A flip of a flip is refused. Takes no knobs.
+    flip:
+      type: string
+      enum: [h, v]
+      default: h
+      description: '`h` mirrors left-right, `v` up-down.'
   required: [name]
 
 AnimationName:
@@ -1375,7 +1395,9 @@ ComposeLayer:
       description: >-
         The frame set it is made from; `anim:<name>` (an animation of the open set's sheet) or
         `anim:<set>:<name>` (of another set's), played in its order at its own timing; or
-        `image:<name>` for pictures imported with `POST /build/compose/images/{name}`.
+        `image:<name>` for pictures imported with `POST /build/compose/images/{name}`; or
+        `shadow:`, a soft shadow drawn under the base's feet (no pictures, `to` and `grip` are
+        `pivot`, sized by `size`, `softness` and `shrink`).
     use:
       type: array
       minItems: 2
@@ -1440,6 +1462,35 @@ ComposeLayer:
     rot:
       type: number
       description: Degrees, clockwise, about the grip.
+    blend:
+      type: string
+      enum: [normal, add, multiply]
+      default: normal
+      description: >-
+        How it is laid on what is under it: `add` sums the light of both (a browser's
+        `plus-lighter`), `multiply` darkens.
+    opacity:
+      type: number
+      minimum: 0
+      maximum: 100
+      default: 100
+      description: How much of it shows, in percent; a key may change it frame by frame.
+    size:
+      type: number
+      minimum: 10
+      maximum: 400
+      default: 66
+      description: '`shadow:`: its width, in percent of what the base draws.'
+    softness:
+      type: number
+      minimum: 0
+      maximum: 64
+      default: 4
+      description: '`shadow:`: how far its edge is blurred, in pixels.'
+    shrink:
+      type: boolean
+      default: true
+      description: '`shadow:`: smaller as the feet rise above the lowest frame''s.'
     frames:
       type: object
       description: Keys, by the base frame's file stem.
@@ -1452,6 +1503,10 @@ ComposeLayer:
             type: number
           rot:
             type: number
+          opacity:
+            type: number
+            minimum: 0
+            maximum: 100
           z:
             type: string
             enum: [front, behind]
@@ -1525,6 +1580,22 @@ ComposePlan:
               type: boolean
             missing:
               type: boolean
+            opacity:
+              type: number
+              description: How much of it shows here, in percent.
+            blend:
+              type: string
+              enum: [normal, add, multiply]
+            shadow:
+              type: object
+              description: 'A `shadow:` layer''s ellipse, centred in the row''s `size`.'
+              properties:
+                width:
+                  type: integer
+                height:
+                  type: integer
+                softness:
+                  type: number
     notes:
       type: array
       items:

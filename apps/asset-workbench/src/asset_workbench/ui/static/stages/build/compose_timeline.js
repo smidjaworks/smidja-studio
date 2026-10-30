@@ -44,7 +44,9 @@ export function Timeline({ layout, base, layer, position, ms, held, onSeek, onOr
             class=${"tl-layer tile" + (p === position ? " now" : "") + (row ? "" : " none")}
             title=${row ? `${layer.id} frame ${row.child}` : `${layer.id} is hidden here`}
             onClick=${() => onSeek(p)}>
-            ${row
+            ${row && row.shadow
+              ? html`<span class="cl-shadow" aria-hidden="true"></span><span class="tl-num">${Math.round(row.size[0])} px</span>`
+              : row
               ? html`<img loading="lazy" draggable="false" alt="" src=${api.compose.layerUrl(layer.set, row.file, v)} />
                   <span class="tl-num">s${row.child}</span>`
               : html`<span class="tl-num">hidden</span>`}
