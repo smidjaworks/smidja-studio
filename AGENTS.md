@@ -15,7 +15,8 @@ tools/                    command-line tools, each importable and runnable
 schemas/
   workbench-api/          OpenAPI schema of asset-workbench's HTTP API
 libs/
-  sprite-workbench/       pick, edit, pack and animate stages, pages and routes
+  sprite-workbench/       pick, edit, pack and animate stages and routes (their pages
+                          are asset-workbench's, under ui/static/stages/build/)
   workbench-core/         localhost server scaffolding (server, loopback-only
                           middleware, atomic JSON writes)
   workbench-events/       the activity log's events: one typed, versioned
