@@ -941,7 +941,7 @@ def test_a_relation_carries_a_markdown_note_written_under_its_name(workbench, pa
     page.keyboard.press("Escape")
 
 
-def test_a_board_is_exported_from_its_tab_and_a_board_zip_brought_back(workbench, page, tmp_path):
+def test_a_board_is_exported_from_its_tab_and_a_board_file_brought_back(workbench, page, tmp_path):
     _related(workbench.base)
     page.goto(workbench.base + "/#/board")
     expect(page.locator(".bd-note")).to_have_count(2)
@@ -955,13 +955,19 @@ def test_a_board_is_exported_from_its_tab_and_a_board_zip_brought_back(workbench
     _tab(page, "ideas").locator(".rt-open").click(button="right")
     with page.expect_download() as got:
         page.get_by_role("menuitem", name="export as a board zip").click()
-    zip_path = tmp_path / "ideas.zip"
-    got.value.save_as(zip_path)
+    assert got.value.suggested_filename == "ideas.zip"
+
+    _tab(page, "ideas").locator(".rt-open").click(button="right")
+    with page.expect_download() as got:
+        page.get_by_role("menuitem", name="export as a board file").click()
+    assert got.value.suggested_filename == "ideas.smidjaboard"
+    board_path = tmp_path / "ideas.smidjaboard"
+    got.value.save_as(board_path)
 
     page.locator(".bd-tabs .run-tab-new > button").click()
     with page.expect_file_chooser() as chooser:
-        page.get_by_role("menuitem", name=re.compile("^from a board zip")).click()
-    chooser.value.set_files(str(zip_path))
+        page.get_by_role("menuitem", name=re.compile("^from a board file")).click()
+    chooser.value.set_files(str(board_path))
     expect(_active(page)).to_have_text("ideas 2")
     expect(page.locator(".bd-note")).to_have_count(2)
     expect(page.locator(".bd-edge-label")).to_have_text("favourite weapon")

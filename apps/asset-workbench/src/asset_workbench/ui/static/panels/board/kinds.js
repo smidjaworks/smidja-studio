@@ -135,8 +135,9 @@ export const KINDS = {
     keepsShape: true,
     reads: "pictures",
     // `at` is its centre; `w` and `h` its frame, already fitted.
-    create: (at, { source, name = "", w, h }) => ({ id: newId(), kind: "picture", x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2),
-      w, h, source, name }),
+    // `file` is the name it came with (fox girl.PNG), kept for the board file whatever it is renamed.
+    create: (at, { source, name = "", file, w, h }) => ({ id: newId(), kind: "picture", x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2),
+      w, h, source, name, ...(file ? { file } : {}) }),
     nameOf: (it) => it.name || t("picture"),
     Body: Picture,
     bar: (it, ctx) => html`<span class="hint">${t("picture")}</span>${ctx.nameField}

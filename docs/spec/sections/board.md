@@ -17,12 +17,13 @@ it into characters, prompts and palettes).
   `panels/board/boards.js` `BoardTabs`): a tab per board with how many things it holds, the one
   shown underlined in `--accent-info`. A double-click on a tab, or *rename…* on its right-click
   menu, renames it (a name dialog; refused for a name another board has); the right-click menu also
-  has *duplicate*, *export as a board zip* / *export as markdown* (a download, see *Export*) and
+  has *duplicate*, *export as a board file* / *export as a board zip* / *export as markdown* (a
+  download, see *Export*) and
   *remove…*. × on a tab (none when there is one board) removes it after a
   `RemoveDialog` (its things and relations go, its pictures stay on disk until the disk place prunes
   them, what was made from it stays; "It can be brought back from the + new board menu.").
   **+ new board ▾**: *blank*, *from a sentence…* (a blank board that opens the sentence dialog),
-  *duplicate <name>* (its things, named `<name> copy`), *from a board zip…* (a file chosen, brought
+  *duplicate <name>* (its things, named `<name> copy`), *from a board file…* (a `.smidjaboard` or board zip chosen, brought
   back as a new board), and *bring back <name>* for each removed board.
 - A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
   right (`aside`).
@@ -209,6 +210,9 @@ it into characters, prompts and palettes).
   not check that what a link points at is still there.
 - Pictures: a library entry is referenced (`source: {kind: "library", ref}`), never copied; a render
   or an upload is copied into `.asset-workbench/board/<12 hex>.<ext>` (`source.kind: "board"`). A
+  picture keeps the file name it came with as `file` (`fox girl.PNG`: its last part, without what no
+  file name may hold; a pasted screenshot's is the browser's, `image.png`), apart from its `name`,
+  which the board renames; one put on the board before there was `file` has none. A
   picture taken off a board stays on disk, so undo brings it back (the folder is shared by the
   boards; a picture is unused only when no board, removed or not, names it); the disk place's
   `board-pictures` rule (way-back) offers it ([disk](disk.md)). A board picture made into a
@@ -221,10 +225,14 @@ it into characters, prompts and palettes).
 ## Export
 A board leaves as one zip, downloaded (`exports/board/`, `GET /board/boards/{id}/export?format=`;
 packed by `workbench_export.zip_files`), in one of the formats below, each a module of its own:
-- **board** (`<name>.zip`): `board.json` (`format: "asset-workbench board"`, `version: 1`, its name,
-  items and edges as kept) and `pictures/`, each picture's source pointing at its file there
-  (`{kind: "file", ref: "pictures/fox.png"}`). Library pictures are copied in too, so the zip stands
-  on its own. *from a board zip…* brings one back (`POST /board/boards/import`): a new board, made the
+- **smidjaboard** (`<name>.smidjaboard`, *export as a board file*) and **board** (`<name>.zip`): the
+  same zip under two names, the board file being the one a person keeps. `board.json` (`format:
+  "asset-workbench board"`, `version: 1`, its name, items and edges as kept) and `pictures/`, each
+  picture's source pointing at its file there (`{kind: "file", ref: "pictures/fox girl.png"}`). A
+  picture is named by its `file`'s stem (else its name, slugged) with the extension of the file
+  kept, which is what its bytes are; names alike but for case get ` (2)`, ` (3)`. Library pictures
+  are copied in too, so the zip stands on its own. `file` is an added field, so `version` stays 1
+  and an older workbench reads the zip, leaving it out. *from a board file…* brings either back (`POST /board/boards/import`): a new board, made the
   active one, named as it was (`ideas 2` when taken); its pictures become board pictures; a picture
   not in the zip, outside `pictures/` or no picture is left out; anything else goes through
   `board.clean`. A zip of anything else is refused (`board.import.not_zip`, `board.import.no_board`).
@@ -237,7 +245,7 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
 - A picture whose file is gone is left out of both. SVG was not built: it would draw markdown and
   the layout a second time on the server, for little over these two.
 - **A new format** (PureRef, JSON Canvas, an engine's resource…) is a module in `exports/board/`
-  with one function marked `@board_format("name", suffix=…)` (`formats.py`) that takes the board,
+  with one function marked `@board_format("name", suffix=…, extension=…)` (`formats.py`) that takes the board,
   its name and `picture_of` and answers a `workbench_export.FileSet` (`formats.pictures` gathers
   the pictures and what is held back); `exports/board/__init__.py` imports it, and its name goes in
   the route's `format` enum (`test_board_export.py` fails until they agree). The page's tab menu
@@ -246,10 +254,10 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
 ## Routes
 `web/routes/board.py`: `GET /board/boards` (`{active, boards: [{id, name, things}], removed}`),
 `POST /board/boards` (`{name?, copy_of?}`), `PUT /board/boards/active`, `PATCH` / `DELETE
-/board/boards/{id}`, `POST /board/boards/{id}/bring-back`, `POST /board/boards/import` (`{name, data}`, a board zip as base64)
-(each answers the list), `GET /board/boards/{id}/export?format=board|markdown` (a zip), `GET` / `PUT
+/board/boards/{id}`, `POST /board/boards/{id}/bring-back`, `POST /board/boards/import` (`{name, data}`, a board file or zip as base64)
+(each answers the list), `GET /board/boards/{id}/export?format=smidjaboard|board|markdown` (a zip), `GET` / `PUT
 /board/boards/{id}.json` (one board, what the page reads and writes), `GET` / `PUT /board/board.json`
-(the active board), `POST /board/picture` (one of `render_id`,
+(the active board), `POST /board/picture` (`{source, w, h, name, file}` for one of `render_id`,
 `library_id`, `upload`), `GET /board/picture/{name}`, `POST /board/from-sentence` (`{sentence, context?}` →
 `{notes: [{title, text}], colours}`, nothing placed; a colour `context` names is not offered). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`

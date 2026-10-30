@@ -120,6 +120,9 @@ export const showOnBoard = (boardId, ids) => { wanted = { boardId, ids }; };
 // tabs, `onOpenTab(id)` opens one on its prompts, `onCatalog(kind, id)` shows a character, an asset or a background in the catalog.
 // The place holds the game's boards and shows the active one; a board is opened afresh (its own
 // undo, its own view) each time it is switched to.
+// What a board's export is called after its name, by its format (exports/board/ on the server).
+const FILE_OF = { smidjaboard: ".smidjaboard", board: ".zip", markdown: "-markdown.zip" };
+
 export function BoardPlace(props) {
   const showBanner = useBanner();
   const [list, setList] = useState(null);
@@ -260,7 +263,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     if (write) { if (item.page) setPageOpen(item.id); else setEditing(item.id); }
   };
   const addNote = (p, page = false) => add(KINDS.note.create(p, { page }), { write: true });
-  const addPicture = (answer, p) => add(KINDS.picture.create(p, { ...fitted(answer.w, answer.h), source: answer.source, name: answer.name || "" }));
+  const addPicture = (answer, p) => add(KINDS.picture.create(p, { ...fitted(answer.w, answer.h), source: answer.source, name: answer.name || "", file: answer.file }));
   // What the dock, the empty board and the board's menu put at a point (kinds.js, `adds`).
   const putAt = (id, p) => ADDS.find((a) => a.id === id)?.put(p, { add, pick: setPicking, draw: () => startPen() });
   const upload = (files, p) => {
@@ -432,22 +435,23 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     else if (what === "sentence") onList(api.board.create({}), "sentence");
     else if (what === "duplicate") onList(api.board.create({ copy_of: of || boardId }));
     else if (what === "rename" || what === "remove") setAsking({ what, id: of });
-    else if (what === "export" || what === "markdown") exportBoard(of, what === "export" ? "board" : "markdown");
+    else if (what in FILE_OF) exportBoard(of, what);
     else if (what === "import") zipInput.current?.click();
   };
-  // A board as one zip, downloaded; this board's change not yet sent is kept first.
+  // A board as one file, downloaded (a zip, whatever it is called); this board's change not yet
+  // sent is kept first.
   const exportBoard = (id, format) => {
     const row = boardRow(id);
     const kept = id === boardId && pending.current ? api.board.save(boardId, pending.current) : Promise.resolve();
     kept.then(() => api.board.exportZip(id, format))
       .then((blob) => {
-        const file = `${(row?.name || "board").replace(/[^\w.-]+/g, "_")}${format === "markdown" ? "-markdown" : ""}.zip`;
+        const file = `${(row?.name || "board").replace(/[^\w.-]+/g, "_")}${FILE_OF[format]}`;
         saveBlob(blob, file);
         showBanner.done(t("exported {name} as {file}", { name: row?.name || t("the board"), file }));
       })
       .catch((e) => showBanner.error(e));
   };
-  // "from a board zip…": the file chosen comes back as a new board, the one shown.
+  // "from a board file…": the .smidjaboard or board zip chosen comes back as a new board, the one shown.
   const zipInput = useRef(null);
   const importBoard = (file) => {
     if (!file) return;
@@ -460,7 +464,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const tabItems = (id) => [
     { id: "rename:" + id, label: t("rename…") },
     { id: "duplicate:" + id, label: t("duplicate"), desc: t("its things and relations") },
-    { id: "export:" + id, label: t("export as a board zip"), desc: t("its pictures too; it can be brought back") },
+    { id: "smidjaboard:" + id, label: t("export as a board file"), desc: t(".smidjaboard: its pictures too, under their own names; it can be brought back") },
+    { id: "board:" + id, label: t("export as a board zip"), desc: t("the same, as a .zip") },
     { id: "markdown:" + id, label: t("export as markdown"), desc: t("board.md and its pictures, to read anywhere") },
     "divider",
     { id: "remove:" + id, label: t("remove…"), danger: true, disabled: list.boards.length < 2 },
@@ -780,7 +785,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
 
   return html`<div class="bd-place">
     <${BoardTabs} list=${list} onPick=${pickBoard} onMenu=${(id, at) => setTabMenu({ id, at })} />
-    <input type="file" ref=${zipInput} hidden accept=".zip,application/zip" aria-label=${t("a board zip to bring back")}
+    <input type="file" ref=${zipInput} hidden accept=".smidjaboard,.zip,application/zip" aria-label=${t("a board file to bring back")}
       onChange=${(e) => { importBoard(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
     <${PageHead} title=${t("board")} count=${doc.items.length ? `${tn(doc.items.length - groupsCount, "{n} thing", "{n} things")} · ${tn(groupsCount, "{n} group", "{n} groups")}` : t("empty")}
       hint=${doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}

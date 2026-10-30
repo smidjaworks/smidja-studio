@@ -129,7 +129,8 @@ def export_board(
     studio: Studio = Depends(get_studio),
     gallery: GalleryService = Depends(get_gallery),
 ) -> Response:
-    """A board as one zip in a format of ``exports/board/``: ``board`` (to bring back), ``markdown``."""
+    """A board as one zip in a format of ``exports/board/``: ``smidjaboard`` or ``board`` (the same
+    zip, to bring back), ``markdown``."""
     doc = studio.boards.board(board_id).read()
     name = next(
         (b["name"] for b in studio.boards.payload()["boards"] if b["id"] == board_id), "board"
@@ -150,12 +151,13 @@ def export_board(
 
 @router.post("/boards/import")
 def import_board(body: BoardZipBody, studio: Studio = Depends(get_studio)) -> dict:
-    """A board zip brought back as a new board, made the active one; its pictures become the game's."""
+    """A board file (``.smidjaboard``) or board zip brought back as a new board, made the active one; its pictures become the game's."""
     try:
         data = base64.b64decode(body.data, validate=True)
     except (binascii.Error, ValueError):
         raise Invalid(
-            "board.import.not_zip", "that is no zip; a board is brought back from its board zip"
+            "board.import.not_zip",
+            "that is no board file; a board is brought back from its .smidjaboard or board zip",
         ) from None
     if len(data) > MAX_BOARD_ZIP_BYTES:
         raise Invalid("board.import.too_large", "that zip is too large to bring back")
@@ -198,7 +200,7 @@ def picture(
     studio: Studio = Depends(get_studio),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
-    """{source, w, h, name} for a picture item. Places nothing: the page saves the board."""
+    """{source, w, h, name, file} for a picture item. Places nothing: the page saves the board."""
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
         raise Invalid("board.picture.choose_one", "choose one picture")
     if body.upload is not None:
@@ -210,12 +212,20 @@ def picture(
             ) from None
         if len(data) > MAX_UPLOAD_BYTES:
             raise Invalid("board.picture.too_large", "that file is too large for the board")
-        return {**studio.boards.keep_picture(data), "name": Path(body.upload.name).stem[:120]}
+        return {
+            **studio.boards.keep_picture(data),
+            "name": Path(body.upload.name).stem[:120],
+            "file": Path(body.upload.name).name,
+        }
     if body.render_id is not None:
         file = Path(studio.generate.image(body.render_id)["file"])  # KeyError: gone
         if media_of(file.name) != "image" or not file.is_file():
             raise Invalid("board.picture.render_not_image", "that render is no picture")
-        return {**studio.boards.keep_picture(file.read_bytes()), "name": file.stem[:120]}
+        return {
+            **studio.boards.keep_picture(file.read_bytes()),
+            "name": file.stem[:120],
+            "file": file.name,
+        }
     entry = gallery.entry(body.library_id)
     if entry is None:
         raise Missing("library.missing", "no library entry {id}", id=body.library_id)
@@ -228,6 +238,7 @@ def picture(
         "w": w,
         "h": h,
         "name": file.stem[:120],
+        "file": file.name,
     }
 
 

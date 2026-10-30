@@ -23,7 +23,7 @@ BoardItem:
   type: object
   description: >
     One thing on the board: its frame (`x`, `y` its top left, `w`, `h`) and what it holds by its
-    `kind`. A picture has `source` and `name`; a note `text` (markdown, 20 000 characters at most)
+    `kind`. A picture has `source`, `name` and, when known, `file`; a note `text` (markdown, 20 000 characters at most)
     and `page` when it is a long note; a swatch `colours` and, when any is named, `names` (one per
     colour, "" for none); a drawing (`ink`) `vw`, `vh` and `strokes`; a group `name`. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
   properties:
@@ -37,6 +37,12 @@ BoardItem:
     source:
       $ref: '#/BoardSource'
     name: {type: string, maxLength: 120}
+    file:
+      type: string
+      maxLength: 255
+      description: >
+        A picture's original file name (fox girl.PNG), kept apart from its name, which the board
+        renames; the board file names the picture by it.
     text: {type: string, maxLength: 20000}
     page: {type: boolean, const: true}
     colours:
@@ -177,7 +183,8 @@ BoardPicture:
     w: {type: integer}
     h: {type: integer}
     name: {type: string}
-  required: [source, w, h, name]
+    file: {type: string, description: "The file's own name, its extension too, kept on the item as `file`."}
+  required: [source, w, h, name, file]
 
 BoardSentenceBody:
   type: object
