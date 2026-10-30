@@ -46,12 +46,16 @@ folder of frames needs. `PickStage`, `AnimateStage`, `SheetStage` and `PackStage
 # frames.py
 BROWSER_TYPES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"})
 
+
 def browser_bytes(path: Path) -> tuple[bytes, str]:
     """The file as a browser can show it: its own bytes, or PNG when it cannot decode the type."""
 
+
 class ThumbCache:
     """JPEG thumbnails by (index, width), LRU of THUMB_CACHE, thread-safe."""
+
     def get(self, key, make: Callable[[], bytes]) -> bytes: ...
+
 
 def refuse_existing(output: Path, force: bool) -> None:
     """Exists("save.exists", ...) unless force."""
