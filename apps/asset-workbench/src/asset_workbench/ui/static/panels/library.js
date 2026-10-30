@@ -170,9 +170,8 @@ function useLibraryPages(q, sort, showBanner) {
 // Calls `more` as the element `ref` holds scrolls near.
 const NO_FACETS = { total: 0, kinds: {}, projects: [], tags: [], missing: 0, matched: { count: 0, starred: 0, tags: [] } };
 
-// `onCatalog(made)` hears what was added to the catalog from library pictures ({kind, id, name}); `onBuilt(result)` a frame set
-// rotate made of a picture's sides.
-export function LibraryView({ game, onOpenSet, onOpenRenders, onCatalog = null, onBuilt = null }) {
+// `onCatalog(made)` hears what was added to the catalog from library pictures ({kind, id, name}).
+export function LibraryView({ game, onOpenSet, onOpenRenders, onCatalog = null }) {
   const showBanner = useBanner();
   const fail = (e) => showBanner.error(e);
   // The filters and the open image are kept in the address (?kind=&q=&sort=&missing=1&item=<id>),
@@ -425,8 +424,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders, onCatalog = null, 
       onMade=${(made) => { setMakingFor(null); onCatalog(made); }} />`}
     ${rotating && html`<${RotateDialog} onClose=${() => setRotating(null)}
       source=${{ key: "library:" + rotating.id, name: rotating.label || tileWhat(rotating), library: rotating.id,
-        seed: rotating.seed ?? null, thumb: api.library.thumbUrl(rotating.id, 320), step: rotating.label ? tileWhat(rotating) : "" }}
-      onBuilt=${onBuilt ? (result) => { setRotating(null); setOpen(null); onBuilt(result); } : null} />`}
+        seed: rotating.seed ?? null, thumb: api.library.thumbUrl(rotating.id, 320), step: rotating.label ? tileWhat(rotating) : "" }} />`}
     ${removing && html`<${RemoveDialog}
       what=${removing.length === 1 ? `${tileWhat(removing[0])} from the library` : `${removing.length} items from the library`}
       action=${removing.length === 1 ? "remove item" : `remove ${removing.length} items`}

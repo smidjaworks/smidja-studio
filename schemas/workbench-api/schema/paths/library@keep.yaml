@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Library
+  summary: Keep these renders in the library
+  description: >-
+    The renders named, in order, kept in the library apart from what is marked to keep (rotate's
+    views). A render already in the library is not added again; its entry is answered all the
+    same.
+  operationId: keepRendersInLibrary
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/KeepRendersBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/KeptRenders
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

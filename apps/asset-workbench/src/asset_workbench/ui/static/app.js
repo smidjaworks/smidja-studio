@@ -866,7 +866,7 @@ function App() {
       onOpenTab=${(id) => api.generate.openTab(id).then((d) => { setPlace("projects"); takeTabs(d, "prompts"); }).catch(tabError)}
       onCatalog=${openInCatalog} />`,
     library: () => html`<${LibraryView} key=${"library:" + visit + ":" + activeId} game=${gameLabel} onOpenSet=${openFrameSet} onOpenRenders=${openRenders}
-      onCatalog=${madeInCatalog} onBuilt=${(result) => built(result, "edit")} />`,
+      onCatalog=${madeInCatalog} />`,
     prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit + ":" + activeId} game=${gameLabel} />`,
     framesets: () => html`<${FrameSetsPlace} game=${gameLabel} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
       onBack=${() => setPlace("projects")} />`,

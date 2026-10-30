@@ -338,6 +338,9 @@ export const gallery = {
 export const library = {
   /** @returns {Promise<Answer<"listLibrary">>} */
   list: () => getJson("/library.json"),
+  // These renders into the library, apart from what is marked to keep: each one's entry, in order.
+  /** @returns {Promise<Answer<"keepRendersInLibrary">>} */
+  keep: (renderIds) => postJson("/library/keep", { render_ids: renderIds }),
   // `q` is the search text (tag:fox kind:sheet missing:yes walk), `sort` newest, oldest, starred or
   // kept; `limit` pages the answer, `total` is all matches.
   /**

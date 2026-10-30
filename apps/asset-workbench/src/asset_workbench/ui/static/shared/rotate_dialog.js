@@ -3,9 +3,11 @@
 // Rotate (rotate character canvas 2026-10-27, 2A): one picture of a character seen from the sides
 // chosen on a compass around it. Each side is an `edit` render of the picture through an image
 // pipeline that takes one (Qwen-Image edit), with a few seeds; you pick one view per side, and
-// the picks become a frame set in turnaround order, or more of a character's references. The
-// renders wait on the render line with the dialog closed; opened again, it carries on where it
-// was. Opened from a render in the gallery, or from a character's portrait in the catalog.
+// the picks are kept in the library, or added to a character's references. A clip of each side
+// may follow (rotate pick canvas 2026-10-30, H): every side is animated on its own, so the views
+// never make one frame set. The renders wait on the render line with the dialog closed; opened
+// again, it carries on where it was. Opened from a render in the gallery or the library, or from
+// a character's portrait in the catalog.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -36,8 +38,8 @@ const OTHER = "other";
 const AT = { back: "n", back_right: "ne", right: "e", front_right: "se", front: "s", front_left: "sw", left: "w", back_left: "nw" };
 
 const canEdit = (w) => w.type === "image" && (w.needs || []).length > 0;
+const canClip = (w) => w.type === "video" && (w.needs || []).length > 0;
 const pipelineLabel = (w) => `${w.name.replace(/\.json$/, "")} · ${w.scope}`;
-const setName = (name) => `${name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "rotate"}-turnaround`;
 const sideLabel = (id) => (id === OTHER ? t("other") : SIDES.find((s) => s.id === id).label);
 
 // What the dialog had reached, by picture: it outlives the dialog, not a reload.
@@ -45,8 +47,8 @@ const sessions = new Map();
 
 // `source`: {key, name, thumb, seed, render?, library?} — `seed` the picture's own (or null); a held render's id, or a library entry's (copied
 // into the project's references when the views are asked). `character` ({id, name}) offers the
-// picks as its references; `onBuilt(result)` hears a frame set made from them.
-export function RotateDialog({ source, character = null, onClose, onBuilt = null, onAdded = null }) {
+// picks as its references; `onAdded(answer)` hears they were added.
+export function RotateDialog({ source, character = null, onClose, onAdded = null }) {
   const track = useProgress();
   const showBanner = useBanner();
   // How the game is seen goes into every view's words (the camera), unless one was written by hand.
@@ -54,7 +56,7 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
   const { busy, problem, run } = useAction({ inline: true });
   const [session, setSession] = useState(() => sessions.get(source.key) || {
     phase: "ask", faces: "front", chosen: [], focus: null, instructions: {}, other: "",
-    asked: [], picks: {}, withSource: true, name: setName(source.name),
+    asked: [], picks: {}, image: null, motions: {}, clipSource: true, clipped: [],
   });
   const update = (change) => setSession((now) => {
     const next = { ...now, ...(typeof change === "function" ? change(now) : change) };
@@ -71,13 +73,16 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
   // A prompt enhancer (an LLM rewriting the instruction before every picture) is the slow part
   // of a Qwen edit; skipped, the instruction goes to the model as written.
   const [skipEnhancer, setSkipEnhancer] = usePref("rotate.skip_enhancer", true);
+  const [clipWorkflow, setClipWorkflow] = usePref("rotate.clip_workflow", "");
+  const [drafting, setDrafting] = useState(null);
   useEffect(() => {
-    if (session.phase !== "ask") return;
     api.generate.workflows()
       .then((d) => {
-        const usable = d.workflows.filter(canEdit);
-        setWorkflows(usable);
-        if (usable.length && !usable.some((w) => w.ref === workflow)) setWorkflow(usable[0].ref);
+        setWorkflows(d.workflows);
+        const edits = d.workflows.filter(canEdit);
+        const clips = d.workflows.filter(canClip);
+        if (edits.length && !edits.some((w) => w.ref === workflow)) setWorkflow(edits[0].ref);
+        if (clips.length && !clips.some((w) => w.ref === clipWorkflow)) setClipWorkflow(clips[0].ref);
       })
       .catch((e) => { setWorkflows([]); showBanner.error(e); });
   }, []);
@@ -85,6 +90,7 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
   const runKey = (id) => `rotate:${source.key}:${id}`;
   const finish = () => {
     for (const side of session.asked) forgetEdit(runKey(side.id));
+    for (const id of session.clipped) forgetEdit(`${runKey(id)}:clip`);
     sessions.delete(source.key);
     onClose();
   };
@@ -107,9 +113,10 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
     const hasSeed = source.seed != null;
     const seedFits = hasSeed && source.seed + seeds <= SEED_LIMIT;
     const fromSeed = sameSeed && seedFits;
-    const enhanced = !!(workflows || []).find((w) => w.ref === workflow)?.enhancer;
+    const edits = (workflows || []).filter(canEdit);
+    const enhanced = !!edits.find((w) => w.ref === workflow)?.enhancer;
     const ready = workflow && asked.length > 0 && asked.every((side) => side.instruction)
-      && (workflows || []).some((w) => w.ref === workflow);
+      && edits.some((w) => w.ref === workflow);
     const toggle = (id) => update((now) => {
       const on = now.chosen.includes(id);
       return { chosen: on ? now.chosen.filter((c) => c !== id) : [...now.chosen, id], focus: on ? (now.focus === id ? null : now.focus) : id };
@@ -127,7 +134,7 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
           tags: ["rotate", sideLabel(side.id), ...(character ? [character.name] : [])],
         }, t("{name} · {side} view", { name: source.name, side: sideLabel(side.id) }), seeds);
       }
-      update({ phase: "pick", asked, picks: {}, seeds, fromSeed });
+      update({ phase: "pick", asked, picks: {}, seeds, fromSeed, image });
     });
     const focus = session.focus && session.chosen.includes(session.focus) ? session.focus : null;
 
@@ -162,12 +169,12 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
               placeholder=${t("e.g. seen from above, looking down")}
               onInput=${(e) => update({ other: e.currentTarget.value })} /></div>
           <div class="rot-knobs">
-            ${workflows && !workflows.length
+            ${workflows && !edits.length
               ? html`<${EmptyState} inline needs title=${t("needs a pipeline that takes a picture")}
                   action=${html`<${GoTo} href="#/game?tab=pipelines">${t("pipelines")}<//>`}>${t("Import an edit workflow, one with a Load Image node, like Qwen-Image edit.")}<//>`
               : html`<div class="rot-field"><span class="rot-cap">${t("pipeline")}</span>
                   <${SelectBox} label=${t("pipeline")} value=${workflow}
-                    options=${(workflows || []).map((w) => ({ value: w.ref, label: pipelineLabel(w) }))}
+                    options=${edits.map((w) => ({ value: w.ref, label: pipelineLabel(w) }))}
                     onChange=${(e) => setWorkflow(e.currentTarget.value)} /></div>`}
             <div class="rot-knob"><span class="rot-cap">${t("seeds each")}</span>
               <${Segmented} label=${t("seeds each")} value=${seeds} onChange=${setSeeds}
@@ -195,18 +202,16 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
           : tn(asked.length, "render {n} direction", "render {n} directions")}</button>`, "rot-asking");
   }
 
-  // Picking: one view per side, the turnaround as it fills, and what to make of it.
+  // Picking (rotate pick canvas 2026-10-30, B + H): a column per side, this picture first, each
+  // with its renders under the one picked. The picks are kept in the library; a clip of each is
+  // asked for only when wanted, since every side is animated on its own (no turnaround set).
   const picked = session.asked.filter((side) => session.picks[side.id]);
-  const inSet = !!(session.withSource && source.render);
-  const frames = [
-    ...SIDES.filter((s) => (inSet && s.id === session.faces) || session.picks[s.id])
-      .map((s) => (s.id === session.faces && inSet ? source.render : session.picks[s.id])),
-    ...(session.picks[OTHER] ? [session.picks[OTHER]] : []),
-  ];
   const pick = (id, image) => update((now) => ({ picks: { ...now.picks, [id]: image } }));
-  const make = () => run(() => api.build.make({ render_ids: frames, name: session.name.trim(), mode: "new" }), {
-    onDone: (result) => { finish(); if (onBuilt) onBuilt(result); else showBanner.done(t("built {name}", { name: result.name })); },
-  });
+  const keep = (then) => run(() => api.library.keep(picked.map((side) => session.picks[side.id])), { onDone: then });
+  const kept = () => {
+    finish();
+    showBanner.done(tn(picked.length, "kept {n} view in the library", "kept {n} views in the library"));
+  };
   const addReferences = () => run(
     () => api.catalog.characters.addReferences({ id: character.id, render_ids: picked.map((side) => session.picks[side.id]) }), {
       onDone: (answer) => {
@@ -215,48 +220,124 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
         if (onAdded) onAdded(answer);
       },
     });
-  const slots = [...SIDES.filter((s) => s.id === session.faces || session.asked.some((a) => a.id === s.id)),
-    ...(session.asked.some((a) => a.id === OTHER) ? [{ id: OTHER }] : [])];
+  const sourceColumn = html`<section class="rot-col here" aria-label=${t("{side} view", { side: sideLabel(session.faces) })}>
+    <div class="rot-col-head"><h4>${sideLabel(session.faces)}</h4><span class="rot-head">${t("this picture")}</span></div>
+    <div class="rot-big"><${Thumb} src=${source.thumb} lazy=${false} /></div>
+    <span class="hint">${t("what the others are rendered from")}</span>
+  </section>`;
 
-  return shell(html`<div class="rot-picking">
-      <div class="rot-views">
+  if (session.phase === "pick") {
+    return shell(html`<div class="rot-cols">
+        ${sourceColumn}
         ${session.asked.map((side) => html`<${ViewPick} key=${side.id} side=${side} runKey=${runKey(side.id)}
           chosen=${session.picks[side.id] || null} onPick=${(image) => pick(side.id, image)} />`)}
       </div>
-      <aside class="rot-turn" aria-label=${t("the turnaround")}>
-        <span class="rot-head">${t("the turnaround")}</span>
-        <div class="rot-slots">${slots.map((s) => {
-          const image = s.id === session.faces ? null : session.picks[s.id];
-          return html`<figure key=${s.id} class=${"rot-slot" + (s.id === session.faces || image ? "" : " empty")}>
-            ${s.id === session.faces ? html`<${Thumb} src=${source.thumb} lazy=${false} />`
-              : image ? html`<${Thumb} src=${api.generate.thumbUrl(image, 160)} lazy=${false} />` : null}
-            <figcaption>${sideLabel(s.id)}</figcaption></figure>`;
-        })}</div>
-        <p class="hint">${t("The views not picked stay in the gallery, labelled {name} · their side. The renders go on if you close this.", { name: source.name })}</p>
-        ${onBuilt && html`<${TextField} label=${t("new frame set")} value=${session.name}
-          onInput=${(e) => update({ name: e.currentTarget.value })} />
-          ${source.render && html`<${Check} label=${t("with this picture as {side}", { side: sideLabel(session.faces) })}
-            checked=${session.withSource} onChange=${(e) => update({ withSource: e.currentTarget.checked })} />`}`}
-      </aside>
-    </div>`,
-    html`<span class="hint grow">${t("{picked} / {asked} picked", { picked: picked.length, asked: session.asked.length })}</span>
-      <button type="button" class="btn text" onClick=${onClose}>${t("close")}</button>
-      ${character && html`<button type="button" class=${"btn " + (onBuilt ? "tonal" : "filled")} disabled=${busy || !picked.length}
-        onClick=${addReferences}>${t("add {n} to {name}'s references", { n: picked.length, name: character.name })}</button>`}
-      ${onBuilt && html`<button type="button" class="btn filled" disabled=${busy || frames.length === 0 || !session.name.trim()}
-        title=${frames.length ? "" : t("pick a view first")} onClick=${make}>${busy ? t("making…") : t("make frame set →")}</button>`}
-      ${!character && !onBuilt && html`<button type="button" class="btn filled" onClick=${finish}>${t("done")}</button>`}`, "rot-pick");
+      <p class="hint">${t("The views not picked stay in the gallery, labelled {name} · their side. The renders go on if you close this.", { name: source.name })}</p>`,
+      html`<span class="hint grow">${t("{picked} / {asked} picked", { picked: picked.length, asked: session.asked.length })}</span>
+        <button type="button" class="btn text" onClick=${onClose}>${t("close")}</button>
+        ${character && html`<button type="button" class="btn text" disabled=${busy || !picked.length}
+          onClick=${addReferences}>${t("add {n} to {name}'s references", { n: picked.length, name: character.name })}</button>`}
+        <button type="button" class="btn tonal" disabled=${busy || !picked.length}
+          title=${t("keeps them, then a clip from each, each animated on its own")}
+          onClick=${() => keep(() => update({ phase: "clips" }))}>${t("keep and make clips…")}</button>
+        <button type="button" class="btn filled" disabled=${busy || !picked.length} title=${picked.length ? "" : t("pick a view first")}
+          onClick=${() => keep(kept)}>${busy ? t("keeping…") : t("keep {n} in the library", { n: picked.length })}</button>`, "rot-pick");
+  }
+
+  // Clips: one from each picked view (and this picture, when ticked), through an image-to-video
+  // pipeline, each its own render; the build steps make each its own frame set.
+  const clipKey = (id) => `${runKey(id)}:clip`;
+  const sides = [
+    ...(session.image ? [{ id: session.faces, image: session.image, own: true }] : []),
+    ...picked.map((side) => ({ id: side.id, image: session.picks[side.id], own: false })),
+  ];
+  const motion = (id) => session.motions[id] ?? "";
+  const wanted = sides.filter((s) => !s.own || session.clipSource);
+  const clipWorkflows = (workflows || []).filter(canClip);
+
+  if (session.phase === "clips") {
+    const ready = clipWorkflow && clipWorkflows.some((w) => w.ref === clipWorkflow) && wanted.length > 0
+      && wanted.every((s) => motion(s.id).trim());
+    const setMotion = (id, text) => update((now) => ({ motions: { ...now.motions, [id]: text } }));
+    const draft = (id) => {
+      setDrafting(id);
+      api.prompts.motion({ still: `${source.name}, ${id === OTHER ? session.other : viewOf(id)}${camera ? ", " + camera : ""}`, note: motion(id).trim() })
+        .then((made) => setMotion(id, made.prompt))
+        .catch((e) => showBanner.error(e))
+        .finally(() => setDrafting(null));
+    };
+    const clips = () => {
+      for (const s of wanted) {
+        startEdit(track, clipKey(s.id), {
+          workflow: clipWorkflow, images: [s.image], instruction: motion(s.id).trim(), seeds: 1,
+          label: `${source.name} · ${sideLabel(s.id)} · clip`,
+          tags: ["rotate", sideLabel(s.id), ...(character ? [character.name] : [])],
+        }, t("{name} · {side} clip", { name: source.name, side: sideLabel(s.id) }), 1);
+      }
+      update({ phase: "clipping", clipped: wanted.map((s) => s.id) });
+    };
+    return shell(html`<div class="rot-cols">
+        ${sides.map((s) => html`<section key=${s.id} class=${"rot-col" + (s.own ? " here" : "")}
+            aria-label=${t("{side} clip", { side: sideLabel(s.id) })}>
+          <div class="rot-col-head"><h4>${sideLabel(s.id)}</h4>
+            ${s.own ? html`<span class="rot-head">${t("this picture")}</span><span class="grow"></span>
+                <${Check} label=${t("a clip too")} checked=${session.clipSource}
+                  onChange=${(e) => update({ clipSource: e.currentTarget.checked })} />`
+              : null}</div>
+          <div class="rot-big"><${Thumb} src=${s.own ? source.thumb : api.generate.thumbUrl(s.image, 320)} lazy=${false} /></div>
+          ${(!s.own || session.clipSource) && html`<label class="rot-field"><span class="rot-cap">${t("how it moves")}</span>
+              <textarea rows="4" aria-label=${t("{side} clip", { side: sideLabel(s.id) })} value=${motion(s.id)}
+                placeholder=${t("what the character does in this clip")}
+                onInput=${(e) => setMotion(s.id, e.currentTarget.value)}></textarea></label>
+            <button type="button" class="btn text small rot-draft" disabled=${drafting !== null}
+              title=${t("ask the writer for the clip's prompt")} onClick=${() => draft(s.id)}>${drafting === s.id ? t("drafting…") : t("draft with the writer")}</button>`}
+        </section>`)}
+      </div>`,
+      html`${clipWorkflows.length
+        ? html`<div class="rot-knob"><span class="rot-cap">${t("clip pipeline")}</span>
+            <${SelectBox} label=${t("clip pipeline")} value=${clipWorkflow}
+              options=${clipWorkflows.map((w) => ({ value: w.ref, label: pipelineLabel(w) }))}
+              onChange=${(e) => setClipWorkflow(e.currentTarget.value)} /></div>`
+        : html`<${EmptyState} inline needs title=${t("needs a video pipeline that starts from a picture")}
+            action=${html`<${GoTo} href="#/game?tab=pipelines">${t("pipelines")}<//>`}>${t("Import an image-to-video workflow.")}<//>`}
+        <span class="hint grow">${t("kept in the library; each clip is built into its own frame set")}</span>
+        <button type="button" class="btn text" onClick=${() => update({ phase: "pick" })}>${t("← pick")}</button>
+        <button type="button" class="btn filled" disabled=${!ready} onClick=${clips}>
+          ${tn(wanted.length, "make {n} clip →", "make {n} clips →")}</button>`, "rot-pick");
+  }
+
+  return shell(html`<div class="rot-cols">
+      ${session.clipped.map((id) => html`<${ClipLanding} key=${id} label=${sideLabel(id)} runKey=${clipKey(id)} />`)}
+    </div>
+    <p class="hint">${t("From here it is the usual build steps: open each clip in the gallery and build sprites from it, one frame set per side. The clips go on if you close this.")}</p>`,
+    html`<button type="button" class="btn filled" onClick=${finish}>${t("done")}</button>`, "rot-pick");
 }
 
 function ViewPick({ side, runKey, chosen, onPick }) {
   const run = useEditRun(runKey);
   const label = sideLabel(side.id);
-  return html`<section class="rot-view" aria-label=${t("{side} view", { side: label })}>
-    <h4>${label} <span class="hint">${side.instruction}</span></h4>
-    ${run ? html`<${EditTiles} run=${run} chosen=${chosen} onChoose=${onPick} />
-        <span class="hint">${run.failed ? t("did not run: {why}", { why: run.failed })
-          : run.done ? (chosen ? t("picked") : t("click the view to use")) : t("{done} of {total}", { done: run.ids.length, total: run.total })}</span>`
+  // A side with one view has nothing to choose between: it is picked as it lands.
+  const only = run && run.done && run.ids.length === 1 ? run.ids[0] : null;
+  useEffect(() => { if (only && !chosen) onPick(only); }, [only]);
+  const seed = run && chosen ? (run.items.find((i) => i.image_id === chosen) || {}).seed : null;
+  return html`<section class="rot-col" aria-label=${t("{side} view", { side: label })}>
+    <div class="rot-col-head"><h4>${label}</h4>${seed != null && html`<span class="mono hint">${seed}</span>`}<span class="grow"></span>
+      ${run && html`<span class=${"hint" + (chosen ? " rot-ok" : "")}>${run.failed ? t("did not run: {why}", { why: run.failed })
+        : chosen ? t("picked") : run.done ? t("pick one") : t("{done} of {total}", { done: run.ids.length, total: run.total })}</span>`}</div>
+    <div class=${"rot-big" + (chosen ? " on" : " empty")}>${chosen
+      ? html`<${Thumb} src=${api.generate.thumbUrl(chosen, 320)} lazy=${false} />`
+      : html`<span class="hint">${t("not picked yet")}</span>`}</div>
+    ${run ? html`<${EditTiles} run=${run} chosen=${chosen} onChoose=${onPick} />`
       : html`<p class="hint">${t("this view was asked before a reload; its renders are in the gallery")}</p>`}
+    <span class="hint rot-ask-line" title=${side.instruction}>${side.instruction}</span>
   </section>`;
 }
 
+function ClipLanding({ label, runKey }) {
+  const run = useEditRun(runKey);
+  return html`<section class="rot-col" aria-label=${t("{side} clip", { side: label })}>
+    <div class="rot-col-head"><h4>${label}</h4></div>
+    ${run && html`<${EditTiles} run=${run} />
+      <span class="hint">${run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? t("in the gallery") : t("rendering…")}</span>`}
+  </section>`;
+}

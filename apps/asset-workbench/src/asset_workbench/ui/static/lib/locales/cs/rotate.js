@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 
-// Rotate in Czech: the compass of sides, the picks and the turnaround (shared/rotate_dialog.js),
+// Rotate in Czech: the compass of sides, the picks and the clips (shared/rotate_dialog.js),
 // and the library's rotate… and make character….
 // One entry per line.
 
@@ -39,22 +39,43 @@ export default {
   "starting…": "spouštím…",
   "{name} · {side} view": "{name} · pohled {side}",
   // ---- picking ---------------------------------------------------------------------
-  "the turnaround": "otočka",
   "The views not picked stay in the gallery, labelled {name} · their side. The renders go on if you close this.": "Nevybrané pohledy zůstanou v galerii se štítkem {name} · jejich strana. Když tohle zavřeš, rendery běží dál.",
-  "new frame set": "nová sada snímků",
-  "with this picture as {side}": "s tímto obrázkem jako {side}",
   "{picked} / {asked} picked": "vybráno {picked} / {asked}",
   "pick a view first": "nejdřív vyber pohled",
-  "make frame set →": "vytvořit sadu snímků →",
   "add {n} to {name}'s references": "přidat {n} k referencím {name}",
   "done": "hotovo",
   "did not run: {why}": "neproběhlo: {why}",
   "picked": "vybráno",
-  "click the view to use": "klikni na pohled, který použít",
   "{done} of {total}": "{done} z {total}",
   "this view was asked before a reload; its renders are in the gallery": "o tento pohled se žádalo před znovunačtením; jeho rendery jsou v galerii",
-  "built {name}": "vytvořeno {name}",
   "added {n} references to {name}": { one: "{n} reference přidána k {name}", few: "{n} reference přidány k {name}", other: "{n} referencí přidáno k {name}" },
+  "this picture": "tento obrázek",
+  "what the others are rendered from": "z něj se vykreslují ostatní",
+  "pick one": "vyber jeden",
+  "not picked yet": "zatím nevybráno",
+  "keep and make clips…": "ponechat a udělat klipy…",
+  "keeps them, then a clip from each, each animated on its own": "ponechá je a pak z každého klip, každý animovaný zvlášť",
+  "keeping…": "ponechávám…",
+  "keep {n} in the library": "ponechat {n} v knihovně",
+  "kept {n} views in the library": { one: "{n} pohled ponechán v knihovně", few: "{n} pohledy ponechány v knihovně", other: "{n} pohledů ponecháno v knihovně" },
+  // ---- clips -----------------------------------------------------------------------
+  "{side} clip": "klip {side}",
+  "{name} · {side} clip": "{name} · klip {side}",
+  "a clip too": "i klip",
+  "how it moves": "jak se hýbe",
+  "what the character does in this clip": "co postava v tomto klipu dělá",
+  "ask the writer for the clip's prompt": "požádat pisatele o prompt klipu",
+  "drafting…": "navrhuji…",
+  "draft with the writer": "navrhnout s pisatelem",
+  "clip pipeline": "pipeline klipu",
+  "needs a video pipeline that starts from a picture": "chce video pipeline, která začíná z obrázku",
+  "Import an image-to-video workflow.": "Importuj workflow z obrázku na video.",
+  "kept in the library; each clip is built into its own frame set": "ponecháno v knihovně; každý klip se sestaví do vlastní sady snímků",
+  "← pick": "← výběr",
+  "make {n} clips →": { one: "udělat {n} klip →", few: "udělat {n} klipy →", other: "udělat {n} klipů →" },
+  "in the gallery": "v galerii",
+  "rendering…": "vykresluji…",
+  "From here it is the usual build steps: open each clip in the gallery and build sprites from it, one frame set per side. The clips go on if you close this.": "Odtud jsou to obvyklé kroky sestavení: otevři každý klip v galerii a sestav z něj sprity, jednu sadu snímků na stranu. Když tohle zavřeš, klipy běží dál.",
   // ---- from the library (panels/library.js) --------------------------------------------
   "rotate…": "otočit…",
   "rotate takes a picture": "otočit jde jen obrázek",

@@ -285,3 +285,27 @@ MarkedEntries:
           - tags
   required:
     - items
+
+KeepRendersBody:
+  type: object
+  properties:
+    render_ids:
+      type: array
+      description: Renders of the open project, in order.
+      minItems: 1
+      maxItems: 64
+      items:
+        type: string
+  required:
+    - render_ids
+
+KeptRenders:
+  type: object
+  properties:
+    ids:
+      type: array
+      description: The library entry of each render, in the order asked.
+      items:
+        type: string
+  required:
+    - ids

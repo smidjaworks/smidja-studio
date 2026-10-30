@@ -106,11 +106,19 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
     on; shown for a pipeline whose `enhancer` is true), which sends `skip_enhancer` so the
     instruction goes to the model as written, past the LLM that rewrites it before every picture
     (the slow part of a Qwen-Image 2.1 edit); snap to the picture's 16 colours (`rotate.snap`). The views are held as
-    `<name> · <side>`, tagged `rotate` and the side. Then one view per side is picked (beside the
-    turnaround as it fills) and *make frame set →* builds `<name>-turnaround` from the picks in
-    turnaround order (front, front-right, right, … front-left, then the hand-written one), with the
-    picture itself at its side unless unticked, and opens it in edit to cut out. Closed while the
-    views render, it opens again where it was (by render, not across a reload).
+    `<name> · <side>`, tagged `rotate` and the side. Then one view per side is picked (rotate pick
+    canvas 2026-10-30, B + H): a column per side, the picture first, each side's renders under the
+    one picked (ringed); a side with one render is picked as it lands, and a tile whose thumbnail
+    fails is asked again a few times (`ImageTile`'s compact `RetryImg`). *keep N in the library*
+    keeps the picks (`POST /library/keep`, apart from what is marked kept; one there already is
+    reused) and closes.
+    *keep and make clips…* keeps them too, then a column per side with *how it moves* (*draft with
+    the writer*, `POST /prompts/motion`) and one clip pipeline (video, takes a picture, pref
+    `rotate.clip_workflow`); the picture itself has *a clip too* (on). *make N clips →* is one `edit`
+    render per side (`images: [view]`, one seed), labelled `<name> · <side> · clip`; each clip is built
+    into its own frame set by hand. The views never make one frame set: each side is animated on its
+    own. Closed while the views or clips render, it opens again where it was (by render, not across
+    a reload).
   - *Export* (`shared/exportdialog.js`): a zip, a folder copy, a contact sheet, or on to build.
 - Save: `POST /gallery/save` writes the kept to the library and records `kept` in the activity. The
   button is disabled while a save runs and counts it (`saving 120 of 500…`) over a progress bar; a render
@@ -129,8 +137,8 @@ puts it on a character's anim type (`AssignDialog`, [catalog](catalog.md)). A st
 viewer and the selection bar's *more* have *rotate…* and *add to the catalog…*, as in the gallery
 (clips, tracks, sheets, animations and missing files are left out): *add to the catalog* links the
 library entries as they are (`library_ids`, `fromLibrary`, no *check they match*,
-which reads renders); *rotate* copies the picture into the project's sources first, its set holds
-the picked views only (the picture is no render) and opens in edit. *copy from another
+which reads renders); *rotate* copies the picture into the project's sources first (its clip, when asked, starts from
+that copy). *copy from another
 game…* (`shared/copy_from_game.js`) shows another game's library to tick and copy here (`POST
 /library/copy`: the same file, prompt, stars and tags).
 
@@ -229,3 +237,9 @@ it was used. `GET /lineage.json`.
   are; no turnaround model. *Mirror the opposite instead* (board 3) and *4 more* of one side are
   not built. Never run on a real ComfyUI: Qwen-Image-Edit invents the unseen side, and the back
   (180°) holds worse than a three-quarter turn, so the seeds are there to pick from.
+- 2026-10-30, rotate pick canvas (https://claude.ai/artifact/KJTwdANrYniqYijVKrS4AZ): B (a column
+  per side) + H (keep in the library, a clip of each side only when asked) built. The turnaround
+  frame set is gone: views of several sides in one set made no sense, each side is animated by its
+  own clip. A, C, D (pick layouts), E (clips only), F (each side a clip prompt) and G (keep only)
+  not picked. The blank tile until clicked was never reproduced on the fake ComfyUI; the retry is
+  a guess at it.

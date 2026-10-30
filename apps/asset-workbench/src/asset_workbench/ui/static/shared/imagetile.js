@@ -17,6 +17,7 @@
 //   the mini tile (`pick mini`): `.ptile-mini`, a small square toggle of a picture alone, in a row
 //   of them (a picker's "used before", a character's references); `className` sets its size.
 
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icons.js";
 import { PickTick, StarButton, TagChips } from "./marks.js";
@@ -74,6 +75,17 @@ function Card({
   </div>`;
 }
 
+// A thumbnail asked for the moment its render ends can fail before the file is there; it is asked
+// again a few times, a little later each, rather than left blank until something redraws it.
+const RETRIES = 4;
+function RetryImg({ src, alt }) {
+  const [tries, setTries] = useState(0);
+  useEffect(() => setTries(0), [src]);
+  const url = tries ? `${src}${src.includes("?") ? "&" : "?"}try=${tries}` : src;
+  const again = () => { if (tries < RETRIES) setTimeout(() => setTries((n) => n + 1), 400 * (tries + 1)); };
+  return html`<img src=${url} alt=${alt} onError=${again} />`;
+}
+
 // Compact props:
 //   status               queued | held | running | done | failed | aborted | skipped
 //                        (held: its prompt is passed over for now; aborted: interrupted on
@@ -90,7 +102,7 @@ function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipp
   let body = html`<span class="rbox-note">${(skipping && status === "queued") || status === "skipped" ? "not rendered" : "queued"}</span>`;
   if (status === "held") body = html`<span class="rbox-note"><${IconPause} size="xl" />held</span>`;
   else if (status === "aborted") body = html`<span class="rbox-note"><${IconStop} size="lg" />interrupted</span>`;
-  if (status === "done" && src) body = html`${playSrc && mediaOf(item) === "audio" ? html`<${TrackWave} src=${playSrc} title=${alt} />` : html`<img src=${src} alt=${alt} />`}<${MediaBadge} item=${item} />`;
+  if (status === "done" && src) body = html`${playSrc && mediaOf(item) === "audio" ? html`<${TrackWave} src=${playSrc} title=${alt} />` : html`<${RetryImg} src=${src} alt=${alt} />`}<${MediaBadge} item=${item} />`;
   else if (status === "running")
     body = html`<div class="rrun">
       <span class="rnode">${item.node || "starting"}</span>
