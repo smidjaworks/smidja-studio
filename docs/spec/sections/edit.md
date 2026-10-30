@@ -228,7 +228,7 @@ and `edit/work` (the kept work), `edit/save`.
 Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frames get 409.
 
 ## Code map
-- `sw-static/stages/edit/`: `index.js` (`EditStage`: its state, effects and layout; the only file
+- `static/stages/build/edit/`: `index.js` (`EditStage`: its state, effects and layout; the only file
   the host imports). Each concern is a `make<Name>(env)` called where its section was (a name made
   further down comes through `env.late()`): `pointer.js` (pointer, wheel, readout, `finishOps`),
   `keptwork.js` (`useKeptWork`), `selecting.js` (the selection's actions, undo, redo, reset),
@@ -240,10 +240,10 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
   `sizestrip.js`, `resized.js`, `compare.js`, `menus.js` (the right-click menus' items),
   `anchors.js` (the marks' arithmetic + the overlay), `pills.js` (a captioned `Segmented`),
   `layers_strip.js` (the strip, props only), `layering.js` (its actions, `makeLayering(env)`)
-- `sw-static/stages/edit/model/`: `layers.js` (kinds, roles, composite, the wire), `history.js`
+- `static/stages/build/edit/model/`: `layers.js` (kinds, roles, composite, the wire), `history.js`
   (op types, the cursor, the op count), `layout.js` (the set's layout, `conform`, its ops),
   `session.js` (a tool's edit), `mask.js` (mask arithmetic)
-- `sw-static/stages/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
+- `static/stages/build/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
   colour, `wand.js`, `lasso.js` (and the arrows' nudge), `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
 - `panel.js` `EditPanel`: the folding sections are one list (`SECTIONS`); `index.js` hands each its

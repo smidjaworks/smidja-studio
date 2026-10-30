@@ -1,7 +1,8 @@
 # Build (frame sets and the host of the build steps)
 
-The build half is four steps (pick, edit, sheet, compose) whose pages belong to
-`libs/sprite-workbench` and are mounted here. This file is the host: frame sets, the bar
+The build half is four steps (pick, edit, sheet, compose) whose pages sit beside this host
+(`stages/build/`) and whose stages and routes are `libs/sprite-workbench`'s. This file is the
+host: frame sets, the bar
 above the pages, and how each step finds its frames. Each step has its own spec
 ([pick](pick.md), [edit](edit.md), [pack](pack.md) (the sheet step, whose animations view is
 [animate](animate.md)), [compose](compose.md)). `?stage=animate` and old "open animate" links
@@ -76,17 +77,18 @@ and mounts the step pages on whichever is open.
 - Deleting a set removes its `picked/`, `cutouts/`, `sheets/<name>.*` and `anims/<name>.*`;
   sets made from it keep their own frames.
 - Every made set is recorded in the lineage store, so item history can walk back through it.
-- The build page is loaded lazily from `/build-ui/` (`web/routes/build_ui.py`) the first time a
-  build step opens; a session that only makes images never pays for it.
-- sprite-workbench's stylesheet is served scoped to `.build-scope` (`web/scopecss.py`). Its
+- A step's page is imported the first time it opens (`build.js`, `PAGES`); a session that only
+  makes images never pays for it.
+- The build pages' stylesheet (`static/build.css`, served as `/build-ui/style.css` by
+  `web/routes/build_ui.py`) is scoped to `.build-scope` (`web/scopecss.py`). Its
   `:root` tokens are wrapped in `:where()`, so this app's tokens win; and no scoped rule reaches
   inside this app's own pieces on the page: dialogs (`.dialog-scrim`), viewers (`.lbx-scrim`) and
   the toolbar, menu, gallery and empty state the host hands a stage, each in a `.host-ui` box
   (`display: contents`). A piece of this app given to a stage goes through `island()` in `build.js`.
-- The stages ask the host through `window` hooks their `api.js` reads: `SPRITE_ON_EXISTS` (a
-  refused overwrite: replace it?) and `SPRITE_CONFIRM` (`askFirst`: a step that cannot be undone,
-  answered with a `ConfirmDialog`), plus the `SPRITE_EXTRA_HEADERS` the "replace without asking"
-  switch sets.
+- The pages ask the host through hooks their `api.js` exports and `build.js` sets: `onExists` (a
+  refused overwrite: replace it?) and `onConfirm` (`askFirst`: a step that cannot be undone,
+  answered with a `ConfirmDialog`), plus `setExtraHeaders` for the "replace without asking"
+  switch.
 - The page is made again (a React-style `key`) when the folder, the stage revision, or the
   count of frames added changes. Stage `revision` is a stamp of the frames a stage reads; a write
   made on stale frames is refused with 409 (`Workbench.require_revision`).
@@ -107,7 +109,9 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 
 ## Code map
 - `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `frame_edit.js`,
-  `normalise.js`, `likeness.js`), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.js`, `services/set_admin.py` (footprint and removal)
+  `normalise.js`, `likeness.js`; the pages `pick.js`, `edit/`, `pack.js`, `animate.js`,
+  `compose*.js`, with `api.js` their routes' client, `components.js`, `stage_hooks.js`,
+  `stage_keys.js`), `static/build.css`, `web/routes/build_ui.py` (the scoped stylesheet), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.js`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads)
 - Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`
@@ -126,7 +130,9 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   set's size" and "cut out like the set". Untried on a real ComfyUI with the Qwen-Image 2.1 edit
   workflow.
 - sprite-workbench was a standalone app; it is now a stages library (git tag
-  `sprite-workbench-standalone`).
+  `sprite-workbench-standalone`). 2026-10-30: its pages moved here (`stages/build/`), ending the
+  copies of the shared controls it kept so they could run alone, the import map that swapped
+  those copies for this app's, and the `/build-ui/` module route (`docs/duplicate-code-review-2026-10-30.md`, I).
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): *edit with a pipeline* without an image pipeline is a needs note going to the
   pipelines tab; normalise and the build host wait with a `Loading` saying what they read.

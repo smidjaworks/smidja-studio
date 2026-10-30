@@ -50,7 +50,7 @@ too), `animate/save` (`{name, previous, knobs}`), `animate/remove` (`{name}`),
 `animate/export` (`{name, knobs}`).
 
 ## Code map
-- `sw-static/stages/animate.js` (`SheetAnimations`, the editor; also exports `DEFAULTS` and
+- `static/stages/build/animate.js` (`SheetAnimations`, the editor; also exports `DEFAULTS` and
   `payload`, which compose reuses)
 - `libs/sprite-workbench/src/sprite_workbench/animate.py` (`AnimateStage`, `SheetStage`,
   `clean_name`, `animation_args`), `chain.py` (`NoSheet`, `note_saved_sheet`)

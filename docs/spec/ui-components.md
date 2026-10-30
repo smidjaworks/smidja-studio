@@ -258,16 +258,13 @@ It is used everywhere, so a change ripples further than it looks.
 - A layout claim ("the list is not clipped") is checked with `elementFromPoint` at
   the element's middle, not with `to_be_visible`, which passes for a clipped element.
 
-## Where the browser tools differ
+## The build pages
 
-sprite-workbench's general controls are copies of the `ui/` control modules (`toggles.js`,
-`select.js`, `menus.js` and the rest, under the same names, kept the same by
-`tests/ui/test_copies.py`), re-exported from its `components.js`
-beside its own pieces. Its pages are embedded in asset-workbench's build half,
-so a prop a sprite-workbench page grows for asset-workbench (`marks`, `only`,
-`Toolbar` on pick) follows the same rule as an optional prop here: the page looks the
-same when it is not passed. The controls are copied, not imported, since the projects
-share no package and only workbench-core's server scaffolding is common.
+The build steps' pages (pick, edit, pack, animate, compose, under `stages/build/`) came from
+sprite-workbench and import the shared controls like every other place; `stages/build/components.js`
+re-exports them beside the pieces only those pages use (`Slider`, `ZoomBox`, `HeightBars`, `Lightbox`).
+A prop a build page grows for its host (`marks`, `only`, `Toolbar` on pick) follows the same rule as
+an optional prop here: the page looks the same when it is not passed.
 
 ## What is not a component yet
 

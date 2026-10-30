@@ -783,7 +783,7 @@ Not yet: building from library stills, reordering frames by hand in the sheet,
 and the build pages' own "extract a video" step (the import above replaces it).
 
 sprite-workbench no longer runs on its own (its last standalone version is tagged
-`sprite-workbench-standalone`).
+`sprite-workbench-standalone`); the build pages are this app's, under `ui/static/stages/build/`.
 
 ## The catalog
 

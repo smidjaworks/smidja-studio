@@ -49,9 +49,8 @@ of its own) leaves it out.
 - Record what code does not say: why, what was rejected, what is open. Link, do not copy.
 - A change to a section's behaviour updates its spec in the same commit.
 - A route listed here that no longer exists, or a path that moved, is a bug in the spec: fix it.
-- Paths are relative to the repo root except where a spec says otherwise. Two shorthands:
-  `static/` is `apps/asset-workbench/src/asset_workbench/ui/static/` and `sw-static/` is
-  `libs/sprite-workbench/src/sprite_workbench/ui/static/`. Routes and services without a prefix
+- Paths are relative to the repo root except where a spec says otherwise. One shorthand:
+  `static/` is `apps/asset-workbench/src/asset_workbench/ui/static/`. Routes and services without a prefix
   are under `apps/asset-workbench/src/asset_workbench/`, except where a spec names
   `libs/sprite-workbench/`.
 - The design canvases (Claude Design artifacts) are not in the repo; their outcomes are kept in the
