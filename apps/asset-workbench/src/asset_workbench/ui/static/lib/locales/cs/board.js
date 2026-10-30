@@ -205,7 +205,6 @@ export default {
   "look description": "popis vzhledu",
   "what it looks like, for the prompts that will draw it": "jak vypadá, pro prompty, které ji nakreslí",
   "describing…": "popisuji…",
-  "making…": "vytvářím…",
   "make character": "vytvořit postavu",
   "start from a sentence": "začít větou",
   "what is the game about?": "o čem hra je?",

@@ -408,6 +408,8 @@ paths:
     $ref: ./paths/library.json.yaml
   /library/facets:
     $ref: ./paths/library@facets.yaml
+  /library/keep:
+    $ref: ./paths/library@keep.yaml
   /library/mark:
     $ref: ./paths/library@mark.yaml
   /library/remove:

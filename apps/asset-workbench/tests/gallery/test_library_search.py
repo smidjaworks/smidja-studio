@@ -211,3 +211,23 @@ def test_the_routes_page_count_and_count_collections(workbench):
     assert [e["id"] for e in found["entries"]] == [first] and found["total"] == 1
     assert facets["total"] == len(entries) and facets["matched"]["count"] == 1
     assert [(c["name"], c["count"]) for c in collections] == [("Frost", 1)]
+
+
+def test_renders_named_are_kept_in_the_library_apart_from_what_is_marked_kept(workbench):
+    images = render(workbench, count=3)
+    ids = [i["id"] for i in images]
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[2:]})
+
+    status, kept = post_json(workbench.base, "/library/keep", {"render_ids": ids[1::-1]})
+    assert status == 200
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    assert {e["render_id"] for e in entries} == set(ids[:2])
+    by_render = {e["render_id"]: e["id"] for e in entries}
+    assert kept["ids"] == [by_render[ids[1]], by_render[ids[0]]]
+    # Asked again, nothing is added and the same entries are answered.
+    assert post_json(workbench.base, "/library/keep", {"render_ids": ids[:1]})[1]["ids"] == [
+        by_render[ids[0]]
+    ]
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
+    status, refused = post_json(workbench.base, "/library/keep", {"render_ids": ["nope"]})
+    assert status == 404 and refused["code"] == "render.no_longer_held"

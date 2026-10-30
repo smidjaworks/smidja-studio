@@ -524,8 +524,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
         onMade=${(made) => { setMakingFor(null); onCatalog(made); }} />`}
       ${rotating && html`<${RotateDialog} onClose=${() => setRotating(null)}
         source=${{ key: rotating.id, name: rotating.label || `seed ${rotating.seed ?? ""}`.trim(), render: rotating.id, seed: rotating.seed ?? null,
-          thumb: api.generate.thumbUrl(rotating.id, 320), step: rotating.label ? `seed ${rotating.seed ?? ""}`.trim() : "" }}
-        onBuilt=${onBuilt ? (result) => { setRotating(null); setOpen(null); onBuilt(result, "edit"); } : null} />`}
+          thumb: api.generate.thumbUrl(rotating.id, 320), step: rotating.label ? `seed ${rotating.seed ?? ""}`.trim() : "" }} />`}
       ${extracting && html`<${ImportSheet} render=${extracting} onClose=${() => setExtracting(null)}
         onDone=${(result) => { setExtracting(null); onBuilt(result, "pick"); }} />`}
       ${open !== null && lightboxItems.length > 0 && html`<${Lightbox}

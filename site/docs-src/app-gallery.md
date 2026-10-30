@@ -20,7 +20,7 @@ Go through what generate made. Keep the good renders, star and tag them, compare
 
 - **Build sprites**: copies the chosen renders into a frame set and opens the build steps on it. **Check they match** asks whether they all show the same character.
 - **Add to the catalog**: makes a character, asset or background from the pictures.
-- **Rotate**: renders the character seen from up to eight sides, lets you pick one view per side, and makes a turnaround frame set.
+- **Rotate**: renders the character seen from up to eight sides and lets you pick one view per side; the picks are kept in the library. **Keep and make clips** goes on to a clip from each side, since every side is animated on its own; build each clip into its own frame set.
 - **Export**: a zip, a folder copy or a contact sheet.
 
 ## Library

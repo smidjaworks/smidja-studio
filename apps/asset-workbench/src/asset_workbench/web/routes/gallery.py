@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from workbench_events import Kept
 
@@ -40,6 +40,11 @@ class KeepAllBody(BaseModel):
     ids: list[str]
     # False discards them all: the same call serves "keep selected" and "discard selected".
     keep: bool = True
+
+
+class KeepRendersBody(BaseModel):
+    # Renders of the open project, in order; one already in the library is left as it is.
+    render_ids: list[str] = Field(min_length=1, max_length=64)
 
 
 # -- review (this session's generated images) --------------------------------
@@ -79,6 +84,18 @@ def save(
 
 
 # -- the library (kept images across sessions) -------------------------------
+
+
+@router.post("/library/keep")
+def keep_renders(
+    body: KeepRendersBody,
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    """These renders into the library (rotate's views), apart from what is marked kept: the
+    entry of each, in order; one there already is not added again."""
+    entries = flow.library_entries(studio, body.render_ids)
+    return {"ids": [entry["id"] for entry in entries]}
 
 
 @router.get("/library.json")

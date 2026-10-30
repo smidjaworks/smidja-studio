@@ -1,12 +1,14 @@
 """Rotate: a picture seen from the sides chosen on a compass around it, each an edit render whose
-seeds you pick from; the picks become a frame set in turnaround order (from the gallery or the
-library) or more of a character's references (from the catalog). The fake ComfyUI answers every edit."""
+seeds you pick from; the picks are kept in the library, or added to a character's references (from
+the catalog), and a clip of each side may follow, each its own render (never one frame set of the
+sides). The fake ComfyUI answers every edit."""
 
 from __future__ import annotations
 
 import re
 
 from conftest import get_json, post_json
+from make.test_h3_pipeline import _h3
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
@@ -30,7 +32,7 @@ def _pick_first(dialog, sides, count):
         tiles.first.click()
 
 
-def test_a_render_rotated_from_its_menu_makes_a_turnaround_set_with_it_at_the_front(
+def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
     workbench, page, tmp_path
 ):
     _img2img(workbench, tmp_path)
@@ -53,12 +55,13 @@ def test_a_render_rotated_from_its_menu_makes_a_turnaround_set_with_it_at_the_fr
 
     _pick_first(dialog, ["back", "left"], 2)
     expect(dialog).to_contain_text("2 / 2 picked")
-    name = dialog.get_by_role("textbox", name="new frame set").input_value()
-    assert name.endswith("-turnaround")
-    dialog.get_by_role("button", name="make frame set →").click()
+    expect(dialog.get_by_role("textbox", name="new frame set")).to_have_count(0)
+    dialog.get_by_role("button", name="keep 2 in the library").click()
 
     expect(dialog).to_have_count(0)
-    expect(page.get_by_text(f"built {name}: 3 frames")).to_be_visible()
+    expect(page.get_by_text("kept 2 views in the library")).to_be_visible()
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    assert sorted(e["label"].rsplit(" · ", 1)[1] for e in entries) == ["back", "left"]
     images = get_json(workbench.base, "/generate/images.json")["images"]
     views = [i for i in images if "rotate" in (i.get("tags") or [])]
     assert len(views) == 4
@@ -105,7 +108,7 @@ def test_a_characters_portrait_rotated_adds_the_picks_to_its_references(workbenc
     _ask(dialog, ["back"])
     dialog.get_by_role("button", name="render 1 direction").click()
     _pick_first(dialog, ["back"], 2)
-    expect(dialog.get_by_role("button", name="make frame set →")).to_have_count(0)
+    expect(dialog.get_by_role("button", name="keep 1 in the library")).to_be_enabled()
     dialog.get_by_role("button", name="add 1 to Mira's references").click()
 
     expect(dialog).to_have_count(0)
@@ -115,10 +118,11 @@ def test_a_characters_portrait_rotated_adds_the_picks_to_its_references(workbenc
     assert len(character["references"]) == 2
 
 
-def test_a_library_picture_rotated_from_its_menu_makes_a_set_of_the_picked_views(
+def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     workbench, page, tmp_path
 ):
     _img2img(workbench, tmp_path)
+    _h3(workbench, tmp_path)
     ids = rendered(workbench)
     post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:1]})
     post_json(workbench.base, "/gallery/save", {})
@@ -130,13 +134,30 @@ def test_a_library_picture_rotated_from_its_menu_makes_a_set_of_the_picked_views
     page.get_by_role("menuitem", name="rotate…").click()
 
     dialog = page.get_by_role("dialog", name="rotate")
-    _ask(dialog, ["back"])
+    _ask(dialog, ["back"], seeds="1")
     dialog.get_by_role("button", name="render 1 direction").click()
-    _pick_first(dialog, ["back"], 2)
-    dialog.get_by_role("button", name="make frame set →").click()
+    # One view of a side has nothing to choose between: it is picked as it lands.
+    expect(dialog).to_contain_text("1 / 1 picked", timeout=20000)
+    dialog.get_by_role("button", name="keep and make clips…").click()
 
+    front = dialog.get_by_role("region", name="front clip")
+    front.get_by_role("checkbox", name="a clip too").uncheck()
+    expect(front.get_by_role("textbox")).to_have_count(0)
+    make = dialog.get_by_role("button", name="make 1 clip →")
+    expect(make).to_be_disabled()
+    dialog.get_by_role("textbox", name="back clip").fill(
+        "walks away from the camera, a steady loop"
+    )
+    make.click()
+
+    expect(dialog.get_by_text("in the gallery", exact=True)).to_have_count(1, timeout=20000)
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    assert len(entries) == 2  # the picture and its back view, kept on the way
+    images = get_json(workbench.base, "/generate/images.json")["images"]
+    clips = [i for i in images if i.get("label", "").endswith(" · back · clip")]
+    assert len(clips) == 1 and clips[0]["tags"][:2] == ["rotate", "back"]
+    dialog.get_by_role("button", name="done").click()
     expect(dialog).to_have_count(0)
-    expect(page.get_by_text(re.compile(r"built .*-turnaround: 1 frame$"))).to_be_visible()
 
 
 def test_the_views_are_asked_from_the_games_camera(workbench, page, tmp_path):
