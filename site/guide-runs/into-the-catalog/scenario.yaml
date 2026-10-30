@@ -1,0 +1,67 @@
+title: "Smidja Studio guide: into the catalog"
+covers: the site guide, run 4 (site/docs-src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+# Carries on in the game runs 1-3 made (opened in place, so back it up before a take). The
+# catalog lives in the home, which every recording starts afresh, so the whole of it is made
+# here. Each caption scene is one step on the guide page.
+project: "J:/smidja-demo/sii-game"
+stage: gallery
+scenes:
+  - caption: "Make Sii a character from her two renders"
+    actions:
+      - wait_for: {css: ".gallery-tile:not(:has(.media-badge.k-video))", nth: 1, timeout: 60}
+      - pause: 1.5
+      - click: {css: ".gallery-tile:not(:has(.media-badge.k-video)) .thumb img", nth: 0}
+      - pause: 0.4
+      - click: {css: ".gallery-tile:not(:has(.media-badge.k-video)) .thumb img", nth: 1}
+      - pause: 0.8
+      - click: {role: button, name: more, exact: true, within: {role: group, name: "selected images"}}
+      - pause: 0.5
+      - click: {role: menuitem, name: "add to the catalog…"}
+      - wait_for: {role: dialog, name: "add to the catalog"}
+      - pause: 1
+      - type: {label: name, exact: true, text: "Sii", delay: 90, within: {role: dialog, name: "add to the catalog"}}
+      - pause: 0.6
+      - click: {role: button, name: player, exact: true, within: {role: dialog, name: "add to the catalog"}}
+      - pause: 0.8
+      - click: {role: button, name: "make character", exact: true}
+      - wait_for: {css: ".cat-ref", timeout: 60}
+      - pause: 2
+    hold: 3
+
+  - caption: "Give her the walk from the sheet"
+    actions:
+      - click: {css: ".place-compose"}
+      - pause: 0.8
+      - click: {css: ".step", has_text: "sheet"}
+      - wait_for: {role: button, name: "save sheet", timeout: 60}
+      - pause: 1
+      - click: {role: button, name: "this set"}
+      - pause: 0.6
+      - click: {role: menuitem, name_re: "^add to catalog"}
+      - wait_for: {role: dialog, name: "assign to the catalog", timeout: 30}
+      - pause: 1
+      - click: {role: combobox, name: "character or asset"}
+      - pause: 0.4
+      - click: {role: option, name_re: "^Sii"}
+      - pause: 0.8
+      - click: {role: radio, name_re: "^walk", within: {role: radiogroup, name: "anim type"}}
+      - pause: 1
+      - click: {role: button, name_re: "^(assign|replace and assign)", within: {role: dialog, name: "assign to the catalog"}}
+      - wait_for: {role: dialog, name: "assign to the catalog", state: hidden, timeout: 30}
+      - pause: 1
+    hold: 2.5
+
+  - caption: "Sii in the catalog, walking"
+    actions:
+      - click: {css: ".place-catalog"}
+      - wait_for: {css: ".cat-item", has_text: "Sii", timeout: 30}
+      - pause: 0.8
+      - click: {css: ".cat-item", has_text: "Sii"}
+      - pause: 1.2
+      - click: {css: ".cat-views button", has_text: "reel"}
+      - pause: 2
+      - scroll: {y: 190}
+      - pause: 2
+    hold: 6

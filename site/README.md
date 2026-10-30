@@ -37,14 +37,27 @@ copies. Replace a copy when its source changes.
 The `out/` files are what each tool's `examples/run.ps1` writes; run it to make them.
 
 The guide's media in `assets/guide/` are one run each: `<run>.mp4` and a still per step,
-`<run>-<n>.jpg`. Record the run's scenario (`guide-runs/<run>/scenario.yaml`) with the
-`demo-record` skill, then copy it in; the script prints each step's start time for
-`docs-src/guide.md`:
+`<run>-<n>.jpg`. Each run is its own recording (`guide-runs/<run>/scenario.yaml`), and each
+carries on in the game the one before it made: run 1 starts a new game, which is then copied to
+`J:/smidja-demo/sii-game`; runs 2-4 open that folder in place, so back it up before a take (a
+take changes it). The catalog lives in the app's home, which every recording starts afresh, so
+run 4 makes all of it. Record each with the `demo-record` skill, then copy it in; the script
+prints each step's start time for `docs-src/guide.md`:
 
 ```powershell
-uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/clip site/guide-runs/clip-to-animation/scenario.yaml
-python site/guide-media.py J:/smidja-demo/clip clip-to-animation
+uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/sii site/guide-runs/make-the-character/scenario.yaml
+cp -r J:/smidja-demo/sii/run/project J:/smidja-demo/sii-game
+uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/walk site/guide-runs/make-her-walk/scenario.yaml
+uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/sheet site/guide-runs/sheet-and-animation/scenario.yaml
+uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/catalog site/guide-runs/into-the-catalog/scenario.yaml
+python site/guide-media.py J:/smidja-demo/sii make-the-character
+python site/guide-media.py J:/smidja-demo/walk make-her-walk
+python site/guide-media.py J:/smidja-demo/sheet sheet-and-animation
+python site/guide-media.py J:/smidja-demo/catalog into-the-catalog
 ```
+
+Runs 2 and 3 name frames by number (the turn they drop, `frame_000` to `frame_030`); those
+follow the clip run 2 renders, so a clip from another seed or prompt needs them looked at again.
 
 Record into a short folder outside the repository (`-o`): the page's toasts show where files
 were written, and that path ends up in the video. A new file there needs `git add` before

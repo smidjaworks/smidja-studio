@@ -1,0 +1,101 @@
+title: "Smidja Studio guide: make her walk"
+covers: the site guide, run 2 (site/docs-src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: true
+# Carries on in the game run 1 made (opened in place, so back it up before a take). Each caption
+# scene is one step on the guide page; a click that leaves the page opens the next scene.
+project: "J:/smidja-demo/sii-game"
+stage: gallery
+scenes:
+  - caption: "A new tab with the picture-to-video pipeline"
+    actions:
+      - wait_for: {css: ".gallery-tile", nth: 1, timeout: 60}
+      - pause: 1.5
+      - click: {role: button, name: "new tab"}
+      - pause: 0.8
+      - click: {role: menuitem, name_re: "minimax"}
+      - wait_for: {role: region, name: "source pictures", timeout: 60}
+      - pause: 1
+    hold: 2.5
+
+  - caption: "Start from her render and say what moves"
+    speed: 4
+    actions:
+      - click: {role: button, name_re: "^choose pictures", within: {role: region, name: "source pictures"}}
+      - wait_for: {role: dialog, name: "choose source pictures"}
+      - pause: 0.8
+      - click: {css: ".ptile-pick:has(img[src*='dfea5bf8'])", within: {role: dialog, name: "choose source pictures"}}
+      - pause: 0.6
+      - click: {role: button, name: "use 1 picture"}
+      - pause: 0.6
+      - type: {label: "what moves", text: "she turns to her right and walks to the right in side view, like a character in a 2D platformer or a metroidvania game: a clear side-scrolling walk cycle, her legs stepping out from under the gown one after the other, the hem swinging with each stride, her body bobbing a little, her fluffy tail swaying behind her and her long hair bouncing; a cute happy face; the fire orb floating along above her raised palm; she stays centred in the frame as if the camera follows her, one smooth looping stride on the plain white background", delay: 15}
+      - click: {role: button, name: "write 1 clip prompt"}
+      - wait_for: {css: ".prow .row-source-tag", timeout: 600}
+      - scroll: {css: ".prow .row-source-tag"}
+      - pause: 1
+    hold: 12
+
+  - caption: "One clip renders through MiniMax H3"
+    speed: 24
+    actions:
+      - click: {role: button, name: "save prompts"}
+      - pause: 0.8
+      - click: {css: ".step", has_text: "render"}
+      - pause: 0.8
+      - fill: {label: "base seed", text: "271828"}
+      - pause: 0.4
+      - click: {role: button, name_re: "^render \\d+ clips?$", within: {role: main}}
+      - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 2400}
+    hold: 60
+
+  - caption: "Open the clip and build sprites from it"
+    speed: 3
+    actions:
+      - click: {css: ".step", has_text: "gallery"}
+      - wait_for: {css: ".gallery-tile:has(.media-badge.k-video)", timeout: 60}
+      - pause: 0.8
+      - click: {role: button, name: "enlarge and show details", within: {css: ".gallery-tile:has(.media-badge.k-video)"}}
+      - wait_for: {role: region, name: "clip player", timeout: 30}
+      - pause: 4
+      - click: {role: button, name: "build sprites from the clip…"}
+      - wait_for: {role: dialog, name: "import frames"}
+      - fill: {label: "frame set name", text: "sii-walk", within: {role: dialog, name: "import frames"}}
+      - pause: 0.6
+      - click: {role: button, name: import, exact: true, within: {role: dialog, name: "import frames"}}
+      - wait_for: {role: dialog, name: "import frames", state: hidden, timeout: 600}
+      - wait_for: {css: ".build-scope img[src*='/build/pick/thumb/']", nth: 0, timeout: 60}
+    hold: 6
+
+  # Pick's default runs (t 5, vs last) fold a smooth clip into a couple of runs; finer runs,
+  # each measured against its first frame, keep a frame every few steps of the walk.
+  - caption: "Pick groups the frames into runs; finer runs keep the stride"
+    actions:
+      - wait_for: {css: ".grid > div[title^='frame_100']", timeout: 60}
+      - pause: 1.5
+      - click: {role: button, name: "run grouping"}
+      - pause: 0.8
+      - click: {role: combobox, name: "compare"}
+      - pause: 0.5
+      - click: {role: option, name_re: "^first"}
+      - pause: 0.8
+      - fill: {role: slider, name: "t", exact: true, text: "3"}
+      - pause: 2
+    hold: 2
+
+  # The frames before 033 are her front pose and the turn; the clip's seed (271828) decides them.
+  - caption: "Drop the turn; the rest is one stride after another"
+    actions:
+      - click: {css: ".grid > div[title^='frame_000']"}
+      - pause: 0.5
+      - click: {css: ".grid > div[title^='frame_020']"}
+      - pause: 0.5
+      - click: {css: ".grid > div[title^='frame_024']"}
+      - pause: 0.5
+      - click: {css: ".grid > div[title^='frame_026']"}
+      - pause: 0.5
+      - click: {css: ".grid > div[title^='frame_028']"}
+      - pause: 1
+      - scroll: {y: 400}
+      - pause: 1.5
+    hold: 4

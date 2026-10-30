@@ -34,7 +34,7 @@
     <nav aria-label="Docs">
 <ul class="side-list">
 <li><a href="index.html">Overview</a></li>
-<li><a href="guide.html" aria-current="page">Guide <small>start here</small></a><ul class="toc"><li class="lvl2"><a href="#from-a-prompt-to-a-sprite-sheet">From a prompt to a sprite sheet</a></li><li class="lvl2"><a href="#from-a-clip-to-an-animation">From a clip to an animation</a></li></ul></li>
+<li><a href="guide.html" aria-current="page">Guide <small>start here</small></a><ul class="toc"><li class="lvl2"><a href="#make-the-character">Make the character</a></li><li class="lvl2"><a href="#make-her-walk">Make her walk</a></li><li class="lvl2"><a href="#sheet-and-animation">Sheet and animation</a></li><li class="lvl2"><a href="#into-the-catalog">Into the catalog</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell</a></li>
@@ -80,27 +80,48 @@
   </details>
   <main class="doc">
 <h1 id="guide">Guide</h1>
-<p>A game is a folder: open one from <strong>+ open</strong> in the title bar, or from the landing page. Then pick a way in. Each run is a short video; a step plays it from there.</p>
+<p>A game is a folder: open one from <strong>+ open</strong> in the title bar, or from the landing page. These four runs follow one character, Sii, through a new game: from a prompt, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Each is a short video; a step plays it from there.</p>
 <section class="flow">
-<h2 id="from-a-prompt-to-a-sprite-sheet">From a prompt to a sprite sheet</h2>
-<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/prompt-to-sheet-1.jpg" src="../assets/guide/prompt-to-sheet.mp4" aria-label="The whole run, 65 seconds; the render is sped up"></video></div>
+<h2 id="make-the-character">Make the character</h2>
+<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/make-the-character-1.jpg" src="../assets/guide/make-the-character.mp4" aria-label="Run 1, 67 seconds; the render is sped up"></video></div>
 <ol class="steps">
-<li data-t="0"><img src="../assets/guide/prompt-to-sheet-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>Choose a pipeline.</strong> A new game opens on generate with the pipeline chooser. Pick a ComfyUI workflow; it says whether your ComfyUI has what it needs. See <a href="app-generate.html">Generate</a>.</p></li>
-<li data-t="6"><img src="../assets/guide/prompt-to-sheet-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:06</span> <strong>Write the prompts.</strong> Describe the character in a line, set how many, and the LLM writes the variations. Edit or cull them, then save. See <a href="app-prompts.html">Prompts</a>.</p></li>
-<li data-t="11"><img src="../assets/guide/prompt-to-sheet-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:11</span> <strong>Render.</strong> Every prompt renders through ComfyUI, and each picture shows up as it finishes.</p></li>
-<li data-t="46"><img src="../assets/guide/prompt-to-sheet-4.jpg" alt="" loading="lazy"><p><span class="step-t">0:46</span> <strong>Keep the good ones.</strong> In the gallery, select the renders worth keeping and build sprites from them: they become a frame set on pick. See <a href="app-gallery.html">Gallery</a>.</p></li>
-<li data-t="58"><img src="../assets/guide/prompt-to-sheet-5.jpg" alt="" loading="lazy"><p><span class="step-t">0:58</span> <strong>Save the sheet.</strong> The frames are packed into a sprite sheet and its atlas. See <a href="app-pack.html">Sheet</a>.</p></li>
+<li data-t="0"><img src="../assets/guide/make-the-character-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>Choose a pipeline.</strong> A new game opens on generate with the pipeline chooser. Pick an image workflow; it says whether your ComfyUI has what it needs. See <a href="app-generate.html">Generate</a>.</p></li>
+<li data-t="6"><img src="../assets/guide/make-the-character-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:06</span> <strong>Describe her once.</strong> Write the character as the anchor, say what the variations may change (here only her eyes), and how many. The LLM writes them. See <a href="app-prompts.html">Prompts</a>.</p></li>
+<li data-t="13"><img src="../assets/guide/make-the-character-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:13</span> <strong>One size and seed.</strong> On render, set the size and a fixed seed, so the two differ only where the prompts do. <strong>Edit optional parameters</strong> opens the workflow's own settings, the negative prompt among them.</p></li>
+<li data-t="30"><img src="../assets/guide/make-the-character-4.jpg" alt="" loading="lazy"><p><span class="step-t">0:30</span> <strong>Render.</strong> Each prompt renders through ComfyUI, and each picture shows up as it finishes.</p></li>
+<li data-t="59"><img src="../assets/guide/make-the-character-5.jpg" alt="" loading="lazy"><p><span class="step-t">0:59</span> <strong>See them.</strong> Both land in the gallery, with the seed that made them.</p></li>
 </ol>
 </section>
 <section class="flow">
-<h2 id="from-a-clip-to-an-animation">From a clip to an animation</h2>
-<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/clip-to-animation-1.jpg" src="../assets/guide/clip-to-animation.mp4" aria-label="The whole run, 35 seconds"></video></div>
+<h2 id="make-her-walk">Make her walk</h2>
+<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/make-her-walk-1.jpg" src="../assets/guide/make-her-walk.mp4" aria-label="Run 2, 66 seconds; the clip render is sped up"></video></div>
 <ol class="steps">
-<li data-t="0"><img src="../assets/guide/clip-to-animation-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>Import the clip.</strong> On pick, <strong>from a video</strong> decodes it into a frame set. Set how many frames to take. See <a href="app-pick.html">Pick</a>.</p></li>
-<li data-t="4"><img src="../assets/guide/clip-to-animation-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:04</span> <strong>Pick frames.</strong> Suggestions come ready; click a frame to change them, then save the picks.</p></li>
-<li data-t="11"><img src="../assets/guide/clip-to-animation-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:11</span> <strong>Cut them out.</strong> On edit, select all frames and remove the background. The pixel method keeps hard edges. See <a href="app-edit.html">Edit</a>.</p></li>
-<li data-t="17"><img src="../assets/guide/clip-to-animation-4.jpg" alt="" loading="lazy"><p><span class="step-t">0:17</span> <strong>Save the sheet.</strong> The frames are packed into a sprite sheet and its atlas. See <a href="app-pack.html">Sheet</a>.</p></li>
-<li data-t="24"><img src="../assets/guide/clip-to-animation-5.jpg" alt="" loading="lazy"><p><span class="step-t">0:24</span> <strong>Animate.</strong> Name an animation, save it to the sheet, and write a gif of it. See <a href="app-animate.html">Animate</a>.</p></li>
+<li data-t="0"><img src="../assets/guide/make-her-walk-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>A tab for the clip.</strong> <strong>+ new tab</strong> opens a picture-to-video pipeline beside the first, in the same game.</p></li>
+<li data-t="7"><img src="../assets/guide/make-her-walk-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:07</span> <strong>Start from a render.</strong> Choose her picture as the clip's first frame and say what moves: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.</p></li>
+<li data-t="15"><img src="../assets/guide/make-her-walk-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:15</span> <strong>Render the clip.</strong> One clip, a few seconds long.</p></li>
+<li data-t="31"><img src="../assets/guide/make-her-walk-4.jpg" alt="" loading="lazy"><p><span class="step-t">0:31</span> <strong>Build sprites from it.</strong> Open the clip in the gallery and import its frames as a frame set. See <a href="app-gallery.html">Gallery</a>.</p></li>
+<li data-t="39"><img src="../assets/guide/make-her-walk-5.jpg" alt="" loading="lazy"><p><span class="step-t">0:39</span> <strong>Let pick choose.</strong> Pick groups the frames into runs and keeps one of each. A smooth clip makes long runs; finer runs (a lower <strong>t</strong>, measured against each run's first frame) keep a frame every few steps of the walk. See <a href="app-pick.html">Pick</a>.</p></li>
+<li data-t="54"><img src="../assets/guide/make-her-walk-6.jpg" alt="" loading="lazy"><p><span class="step-t">0:54</span> <strong>Drop what is not the walk.</strong> Click a picked frame to unpick it: here her front pose and the turn. The tray plays the picks as a loop.</p></li>
+</ol>
+</section>
+<section class="flow">
+<h2 id="sheet-and-animation">Sheet and animation</h2>
+<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/sheet-and-animation-1.jpg" src="../assets/guide/sheet-and-animation.mp4" aria-label="Run 3, 52 seconds"></video></div>
+<ol class="steps">
+<li data-t="0"><img src="../assets/guide/sheet-and-animation-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>Pick more of it.</strong> The same runs, finer still, keep 37 frames of the walk.</p></li>
+<li data-t="8"><img src="../assets/guide/sheet-and-animation-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:08</span> <strong>Cut them out.</strong> Save the picks, select every frame on edit and remove the background. For pixel art, <strong>halo</strong> with the <strong>pixel grid</strong> keys hard on the art's own grid and leaves no pale rim. The cut frames are a new set; the old one stays. See <a href="app-edit.html">Edit</a>.</p></li>
+<li data-t="22"><img src="../assets/guide/sheet-and-animation-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:22</span> <strong>Save the sheet.</strong> The frames are packed into a sprite sheet and its atlas. See <a href="app-pack.html">Sheet</a>.</p></li>
+<li data-t="30"><img src="../assets/guide/sheet-and-animation-4.jpg" alt="" loading="lazy"><p><span class="step-t">0:30</span> <strong>Name the animation.</strong> Call it walk, set its speed, and save it to the sheet. See <a href="app-animate.html">Animate</a>.</p></li>
+<li data-t="40"><img src="../assets/guide/sheet-and-animation-5.jpg" alt="" loading="lazy"><p><span class="step-t">0:40</span> <strong>Write a gif.</strong> A preview file of the animation, next to the sheet.</p></li>
+</ol>
+</section>
+<section class="flow">
+<h2 id="into-the-catalog">Into the catalog</h2>
+<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/into-the-catalog-1.jpg" src="../assets/guide/into-the-catalog.mp4" aria-label="Run 4, 46 seconds"></video></div>
+<ol class="steps">
+<li data-t="0"><img src="../assets/guide/into-the-catalog-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>Make her a character.</strong> Select her renders in the gallery and add them to the catalog under her name and role; one is the portrait, the rest references. See <a href="app-catalog.html">Catalog</a>.</p></li>
+<li data-t="16"><img src="../assets/guide/into-the-catalog-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:16</span> <strong>Give her the walk.</strong> From the sheet, add it to the catalog as Sii's walk.</p></li>
+<li data-t="32"><img src="../assets/guide/into-the-catalog-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:32</span> <strong>See her walk.</strong> The catalog's reel plays every animation she has.</p></li>
 </ol>
 </section>
 <script>

@@ -1,0 +1,69 @@
+title: "Smidja Studio guide: make the character"
+covers: the site guide, run 1 (site/docs-src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: true
+# A new game; runs 2-4 carry on in a copy of it (site/README.md). Each caption scene is one step on the guide page; a click
+# that leaves the page opens the next scene, since a step's still is taken from the end of it.
+project: empty
+stage: pipeline
+scenes:
+  - caption: "Choose the image pipeline for the game"
+    actions:
+      - wait_for: {css: ".dialog[aria-label='choose a pipeline']", timeout: 60}
+      - pause: 0.8
+      - click: {role: button, name_re: "Qwen-Image", within: {css: ".dialog[aria-label='choose a pipeline']"}}
+      - pause: 0.6
+      - click: {role: button, name: "use this pipeline"}
+      - pause: 1
+    hold: 2.5
+
+  - caption: "Describe her once; the LLM writes two variations"
+    speed: 4
+    actions:
+      - click: {role: button, name_re: "continue to prompts"}
+      - pause: 0.8
+      - type: {label: "anchor prompt (or a rough idea)", text: "chibi, anime style chibi artwork, game artwork, female, young adult woman, fox ears, fluffy tail, long ember-orange hair with glowing star motes, molten amber eyes, flowing char-black and orange oracle gown with gold runic trim and molten cracks along the sleeves, one palm raised beneath a floating fire orb, wuthering waves chibi, game asset, sprite, white background, pixel art, elegant clothes, centered, even flat lighting, crisp clean pixel edges. The variations may change only the eye color and nothing else.", delay: 15}
+      - fill: {label: "how many", text: "2"}
+      - pause: 0.6
+      - click: {role: button, name: generate, exact: true, within: {role: main}}
+      - wait_for: {css: ".prow", nth: 1, timeout: 600}
+      - scroll: {css: ".prow", nth: 1}
+      - pause: 1
+    hold: 12
+
+  - caption: "One size and seed for both, and no 16-bit colour"
+    speed: 2
+    actions:
+      - click: {role: button, name: "save prompts"}
+      - pause: 0.8
+      - click: {css: ".step", has_text: "render"}
+      - pause: 0.8
+      - fill: {label: "size (optional, WxH)", text: "768x768"}
+      - pause: 0.4
+      - fill: {label: "base seed", text: "3307096032"}
+      - pause: 0.6
+      - click: {role: combobox, name: "seed strategy"}
+      - click: {role: option, name_re: "^fixed"}
+      - pause: 0.6
+      - click: {text: "edit optional parameters", exact: true}
+      - wait_for: {label: negative, exact: true, timeout: 120}
+      - pause: 0.6
+      - type: {label: negative, exact: true, text: "16-bit, 16-bit colour, dithering, low resolution", delay: 15}
+      - pause: 0.8
+    hold: 6
+
+  - caption: "Both render through ComfyUI"
+    speed: 8
+    actions:
+      - click: {role: button, name_re: "^render \\d+ images?$", within: {role: main}}
+      - wait_for: {css: ".rbox img", nth: 1, timeout: 900}
+      - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 900}
+    hold: 16
+
+  - caption: "The two in the gallery"
+    actions:
+      - click: {css: ".step", has_text: "gallery"}
+      - wait_for: {css: ".gallery-tile", nth: 1, timeout: 60}
+      - pause: 2
+    hold: 4
