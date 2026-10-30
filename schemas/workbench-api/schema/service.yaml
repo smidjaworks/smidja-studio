@@ -96,6 +96,10 @@ tags:
     description: >
       The open game's boards, one or more: pictures, markdown notes, colour swatches and groups, and the
       relations drawn between them, the game's ideas before anything is made.
+  - name: Vectors
+    description: >
+      The open game's vector drawings, kept by their content: stored once, read by a ref that never
+      changes. A board's drawings name theirs.
   - name: Tabs
     description: >
       The generate place's tabs: run setups of one project, each with its own pipeline,
@@ -316,6 +320,10 @@ paths:
     $ref: ./paths/board@picture.yaml
   /board/picture/{name}:
     $ref: ./paths/board@picture@{name}.yaml
+  /vectors:
+    $ref: ./paths/vectors.yaml
+  /vectors/{ref}:
+    $ref: ./paths/vectors@{ref}.yaml
   /board/from-sentence:
     $ref: ./paths/board@from-sentence.yaml
   /generate/tabs:

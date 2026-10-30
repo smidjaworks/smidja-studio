@@ -97,6 +97,8 @@ class Studio:
         # The game's ideas before anything is made, on one or more boards: pictures, notes, colours,
         # groups, relations.
         self.boards = Boards(self.folder)
+        # Drawings by their content (vectors.py); the boards' drawings are the first to keep them.
+        self.vectors = self.boards.vectors
         self.generate = GenerateStage(self.folder)
         self.generate.tab_of = self.tabs.current_id
         self.generate.recipe_of = lambda: self.tabs.current().recipe_file

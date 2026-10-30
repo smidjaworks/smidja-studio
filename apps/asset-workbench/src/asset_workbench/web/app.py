@@ -69,6 +69,7 @@ from .routes import (
     story,
     tabs,
     updates,
+    vectors,
 )
 from .routes import (
     prompt_library as prompt_library_routes,
@@ -84,6 +85,7 @@ ROUTERS = (
     comfy.router,
     tabs.router,
     board.router,
+    vectors.router,
     preferences.router,
     browse.router,
     progress.router,

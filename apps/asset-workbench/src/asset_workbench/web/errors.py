@@ -43,6 +43,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "board.last": (),
     "board.not_removed": ("id",),
     "board.picture.not_image": (),
+    "vector.invalid": ("max",),
+    "vector.missing": ("ref",),
     "board.picture.missing": ("name",),
     "board.picture.not_on_disk": (),
     "board.picture.choose_one": (),

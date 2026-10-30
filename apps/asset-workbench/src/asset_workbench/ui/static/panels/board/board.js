@@ -42,7 +42,7 @@ import { AddButtons, BoardDock } from "./dock.js";
 import { ADDS, KINDS, isContainer, kindFor, nameOf, newId, pictureUrl, reading } from "./kinds.js";
 import { PageEditor } from "./page.js";
 import { SwatchSheet, boardColours } from "./swatch.js";
-import { PenBar, SIZES, erase, putStroke } from "./ink.js";
+import { PenBar, SIZES, erase, putStroke, readBoard, saveBoard } from "./ink.js";
 import { CatalogDialog, PromptsDialog, SentenceDialog, describePictures, handPalette, paletteOf, scopeOf } from "./make.js";
 import { BoardTabs, SendDialog, carried, parcel } from "./boards.js";
 import { BoardPictureDialog } from "./picture_dialog.js";
@@ -183,7 +183,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
 
   useEffect(() => {
     if (start) onStarted();
-    api.board.read(boardId).then((d) => { setDoc(d); }).catch((e) => setFailed(errorText(e)));
+    readBoard(boardId).then((d) => { setDoc(d); }).catch((e) => setFailed(errorText(e)));
     return () => { alive.current = false; };
   }, []);
 
@@ -197,11 +197,11 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     pending.current = body;
     const timer = setTimeout(() => {
       pending.current = null;
-      api.board.save(boardId, body).then(() => setSaving("saved")).catch((e) => { setSaving("failed"); showBanner.error(e); });
+      saveBoard(boardId, body).then(() => setSaving("saved")).catch((e) => { setSaving("failed"); showBanner.error(e); });
     }, knob("board", "save_after"));
     return () => clearTimeout(timer);
   }, [doc]);
-  useEffect(() => () => { if (pending.current) api.board.save(boardId, pending.current).catch(() => {}); }, []);
+  useEffect(() => () => { if (pending.current) saveBoard(boardId, pending.current).catch(() => {}); }, []);
 
   // Where the board is looked at from, kept a moment after it stops moving.
   useEffect(() => {
@@ -386,10 +386,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       : api.board.create({ name: target.name }).then((next) => api.board.open(boardId).then(() => next.active));
     let to = null;
     let added = null;
-    return made.then((id) => { to = id; return api.board.read(id); })
+    return made.then((id) => { to = id; return readBoard(id); })
       .then((there) => {
         added = parcel(here, taking, there);
-        return api.board.save(to, { items: [...there.items, ...added.items], edges: [...there.edges, ...added.edges] });
+        return saveBoard(to, { items: [...there.items, ...added.items], edges: [...there.edges, ...added.edges] });
       })
       .then(() => api.board.boards())
       .then((next) => {
@@ -404,8 +404,8 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         const name = next.boards.find((b) => b.id === to)?.name || t("the board");
         const fresh = new Set(added.items.map((it) => it.id));
         const undoSend = () => {
-          api.board.read(to)
-            .then((there) => api.board.save(to, { items: there.items.filter((it) => !fresh.has(it.id)),
+          readBoard(to)
+            .then((there) => saveBoard(to, { items: there.items.filter((it) => !fresh.has(it.id)),
               edges: there.edges.filter((e) => !fresh.has(e.from) && !fresh.has(e.to)) }))
             .then(() => {
               if (copy) return null;
@@ -416,7 +416,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
                 });
                 return null;
               }
-              return api.board.read(boardId).then((d) => api.board.save(boardId, { items: [...d.items, ...gone], edges: [...d.edges, ...left] }));
+              return readBoard(boardId).then((d) => saveBoard(boardId, { items: [...d.items, ...gone], edges: [...d.edges, ...left] }));
             })
             .then(() => api.board.boards()).then((again) => onList(Promise.resolve(again)))
             .catch((e) => showBanner.error(e));
@@ -442,7 +442,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   // sent is kept first.
   const exportBoard = (id, format) => {
     const row = boardRow(id);
-    const kept = id === boardId && pending.current ? api.board.save(boardId, pending.current) : Promise.resolve();
+    const kept = id === boardId && pending.current ? saveBoard(boardId, pending.current) : Promise.resolve();
     kept.then(() => api.board.exportZip(id, format))
       .then((blob) => {
         const file = `${(row?.name || "board").replace(/[^\w.-]+/g, "_")}${FILE_OF[format]}`;

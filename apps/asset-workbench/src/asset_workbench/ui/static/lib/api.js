@@ -575,6 +575,14 @@ export const search = (q, { limit } = {}) => getJson("/search.json" + query({ q,
 // A layer's scroll is a background's field, saved with `catalog.backgrounds.save`.
 // The open game's boards: the list (each change answers it again), one board read and written
 // whole by its id, and a picture to put on one: {source, w, h, name}.
+// Vector drawings by their content (lib/vectors.js loads and stores them).
+export const vectors = {
+  /** @returns {Promise<Answer<"readVector">>} */
+  read: (ref) => getJson(`/vectors/${encodeURIComponent(ref)}`),
+  /** @returns {Promise<Answer<"storeVector">>} */
+  store: (body) => postJson("/vectors", body),
+};
+
 export const board = {
   /** @returns {Promise<Answer<"listBoards">>} */
   boards: () => getJson("/board/boards"),

@@ -1,0 +1,25 @@
+get:
+  tags:
+  - Vectors
+  summary: A drawing by its ref
+  description: >-
+    A vector never changes, so the answer may be cached for good.
+  operationId: readVector
+  parameters:
+  - name: ref
+    in: path
+    required: true
+    description: The vector's ref, as an ink item's `vector` holds it.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/vector.yaml#/Vector
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

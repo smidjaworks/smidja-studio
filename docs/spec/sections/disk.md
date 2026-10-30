@@ -33,6 +33,7 @@ the plan route and the event need no change for a new rule. `risk` is `safe` (re
 | `built-cutouts`  | costly   | `cutouts/<set>/` of a set that has a sheet or an animation, unless it holds edit's kept work                                               |
 | `source-sets`    | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |
 | `board-pictures` | way-back | pictures dropped or pasted on a board and since taken off it, held by no board, removed or not ([board](board.md))                         |
+| `board-vectors`  | way-back | drawings' vector files (`vectors/`) no board, removed or not, names: rubbed out, changed or removed ([board](board.md))                     |
 
 Renders, the library and sets used by a catalog entry are never candidates.
 

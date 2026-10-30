@@ -238,6 +238,8 @@ ErrorCode:
     - board.import.unreadable
     - board.import.newer
     - board.import.too_large
+    - vector.invalid
+    - vector.missing
     - catalog.no_name
     - catalog.not_one_of
     - catalog.not_entry_id

@@ -188,6 +188,19 @@ def board_pictures(target: Target) -> list[Candidate]:
     ]
 
 
+@rule(
+    "board-vectors",
+    "Drawings taken off the board",
+    "Drawn on a board, then rubbed out, changed or removed: no board, removed or not, names them.",
+    "way-back",
+)
+def board_vectors(target: Target) -> list[Candidate]:
+    return [
+        Candidate(p.name, None, (p,), p.stat().st_size)
+        for p in Boards(target.folder).unused_vectors()
+    ]
+
+
 def scan(target: Target) -> dict[str, list[Candidate]]:
     """Every rule's candidates in one project, by rule id."""
     return {r.id: r.scan(target) for r in RULES}

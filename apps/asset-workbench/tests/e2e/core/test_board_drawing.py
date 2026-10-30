@@ -1,6 +1,6 @@
 """Drawing on the board (board drawing canvas 2026-10-29, B + D + S): the dock's *draw* turns it
 into the pen's bar, strokes drawn in one go land in one drawing, and a drawing is a thing that is
-selected, widened, drawn into and erased, kept in board.json."""
+selected, widened, drawn into and erased, kept in board.json by its vector's ref."""
 
 from __future__ import annotations
 
@@ -19,13 +19,22 @@ def _shot(page, name):
         page.screenshot(path=str(Path(SHOTS) / f"{name}.png"))
 
 
+def _board(base):
+    """The active board, each drawing's strokes loaded from its vector (board.json holds none)."""
+    board = get_json(base, "/board/board.json")
+    for item in _ink(board):
+        assert "strokes" not in item, item
+        item["strokes"] = get_json(base, f"/vectors/{item['vector']}")["strokes"]
+    return board
+
+
 def _saved(base, check, tries=40):
     for _ in range(tries):
-        board = get_json(base, "/board/board.json")
+        board = _board(base)
         if check(board):
             return board
         time.sleep(0.15)
-    raise AssertionError(get_json(base, "/board/board.json"))
+    raise AssertionError(_board(base))
 
 
 def _ink(board):
@@ -81,6 +90,19 @@ def test_strokes_drawn_together_are_one_drawing_kept_on_the_board(workbench, pag
     page.mouse.click(at[0] + 270, at[1] + 230)
     selection_bar = page.locator(".bd-bar")
     expect(selection_bar).to_contain_text("drawing · 3 strokes")
+    # Moved, a drawing is saved by its ref: its strokes are not sent again.
+    stored = []
+    page.on(
+        "request",
+        lambda r: stored.append(r) if r.method == "POST" and "/vectors" in r.url else None,
+    )
+    x = first["x"]
+    page.mouse.move(at[0] + 270, at[1] + 230)
+    page.mouse.down()
+    page.mouse.move(at[0] + 330, at[1] + 230, steps=4)
+    page.mouse.up()
+    _saved(workbench.base, lambda b: _ink(b)[0]["x"] > x + 30)
+    assert stored == []
     selection_bar.get_by_role("button", name="thick").click()
     board = _saved(workbench.base, lambda b: _ink(b)[0]["strokes"][0]["size"] == 8)
     assert [s["size"] for s in _ink(board)[0]["strokes"]] == [8, 8, 32]
