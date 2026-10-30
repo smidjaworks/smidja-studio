@@ -12,3 +12,6 @@ wheels/
 # Workbench output
 out/
 .pytest_cache/
+
+# The build steps' pages are a stage folder, not an output folder (build/ above).
+!src/asset_workbench/ui/static/stages/build/
