@@ -408,6 +408,15 @@ what happened; the hint, on a dimmer second line, says what to check. A missing 
 is caught before any network call, and the test gives up after 20 seconds with no
 retries. Mockup: [`mockups/settings-connection-test.html`](mockups/settings-connection-test.html).
 
+## The story place grows the system by named parts
+
+The story canvas of 2026-10-29 was the first drawn under the rule that a board names the parts the
+system lacks (AGENTS.md › Design). The picks (1D + 1E, 2D with 2B) brought in an owed chip and strip
+(warn-toned, a tick at zero, shared by rows, cards and nodes), step pips (StagePips' shape with a
+half state), a quest node, a map lane and its data edge (info-coloured, read from the flags, beside
+the board's hand edge), and a node popover. No token was added: owed is warn, a data edge is info, a
+flag nobody gives is danger, a lane's rule is border-strong.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

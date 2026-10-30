@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Story
+  summary: Relate two quests by hand
+  description: >-
+    One relation per pair in that direction: saving the same pair again changes its label. A quest cannot relate to itself.
+  operationId: saveQuestRelation
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/story.yaml#/QuestRelationBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/QuestRelation
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

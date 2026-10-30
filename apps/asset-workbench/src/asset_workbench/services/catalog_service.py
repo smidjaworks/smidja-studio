@@ -261,6 +261,41 @@ class CatalogService:
     def save_level(self, data: dict) -> dict:
         return self._writer.save_level(data)
 
+    # ---- the story -------------------------------------------------------------------
+
+    def save_act(self, data: dict) -> dict:
+        return self._writer.save_act(data)
+
+    def remove_act(self, act_id: str) -> None:
+        self._writer.remove_act(act_id)
+
+    def reorder_acts(self, ids: list[str]) -> None:
+        self._writer.reorder_acts(ids)
+
+    def save_quest(self, data: dict) -> dict:
+        return self._writer.save_quest(data)
+
+    def remove_quest(self, quest_id: str) -> None:
+        self._writer.remove_quest(quest_id)
+
+    def reorder_quests(self, act_id: str, ids: list[str]) -> None:
+        self._writer.reorder_quests(act_id, ids)
+
+    def save_step(self, data: dict) -> dict:
+        return self._writer.save_step(data)
+
+    def remove_step(self, step_id: str) -> None:
+        self._writer.remove_step(step_id)
+
+    def reorder_steps(self, quest_id: str, ids: list[str]) -> None:
+        self._writer.reorder_steps(quest_id, ids)
+
+    def save_relation(self, data: dict) -> dict:
+        return self._writer.save_relation(data)
+
+    def remove_relation(self, relation_id: str) -> None:
+        self._writer.remove_relation(relation_id)
+
     def save_asset_type(self, data: dict) -> dict:
         return self._writer.save_asset_type(data)
 

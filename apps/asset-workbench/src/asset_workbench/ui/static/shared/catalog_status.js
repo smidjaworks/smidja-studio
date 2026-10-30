@@ -84,6 +84,16 @@ export function StagePips({ stages }) {
   </span>`;
 }
 
+// A quest's steps as pips (story canvas 2026-10-29, 1D): one per step, filled when done, half
+// when begun. The same shape as StagePips, so a row's progress reads the same in the story and the
+// catalog; `label` says it in words for a screen reader.
+export function StepPips({ states, label }) {
+  if (!states.length) return null;
+  return html`<span class="stage-pips steps" role="img" aria-label=${label} title=${label}>
+    ${states.map((state, i) => html`<i key=${i} class=${state === "done" ? "done" : state === "begun" ? "half" : ""}></i>`)}
+  </span>`;
+}
+
 // The round mark of a character, area or asset: its initials on one of six identity colours, chosen
 // from the name so it never changes. A linked portrait replaces it.
 const IDENTITIES = 6;

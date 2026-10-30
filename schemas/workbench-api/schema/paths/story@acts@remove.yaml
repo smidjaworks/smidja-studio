@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Story
+  summary: Remove an act
+  description: >-
+    Its quests, their steps and relations go with it.
+  operationId: removeAct
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Removed
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

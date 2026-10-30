@@ -1,0 +1,344 @@
+"""The story's reads and validated writes: acts, quests, steps, who is in a step, relations.
+
+Mixed into ``CatalogRepository`` (it uses the session, ``_get`` and ``_flush`` from there), so the
+story is read with the rest of the catalog in one ``load()`` and saved in the same transaction.
+Nothing here derives anything: what a step owes, a quest's status and the map's edges are
+``services/story.py``'s, worked out from the plain rows.
+"""
+
+from __future__ import annotations
+
+import json
+
+from sqlalchemy import delete
+from sqlmodel import col, select
+
+from sprite_workbench.web.errors import Invalid, Missing
+
+from ..db import Area, Character
+from ..db.base import now
+from ..db.story import (
+    QUEST_KINDS,
+    STAGINGS,
+    STEP_STATES,
+    Act,
+    Quest,
+    QuestRelation,
+    QuestStep,
+    QuestStepWho,
+)
+from .mapper import row
+
+MAX_FLAG = 60
+MAX_FLAGS = 20
+MAX_WHO = 12
+MAX_GOAL = 2000
+MAX_SUMMARY = 4000
+MAX_LABEL = 80
+MAP_REACH = 100_000
+
+
+def _text(data: dict, key: str, most: int, what: str) -> str:
+    value = str(data.get(key) or "").strip()
+    if len(value) > most:
+        raise Invalid("story.too_long", "{what} is at most {max} characters", what=what, max=most)
+    return value
+
+
+def _flags(value, what: str) -> list[str]:
+    """Flag names, each a line of words, no repeats, in the order given."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise Invalid("story.flags_not_list", "{what} is a list of flag names", what=what)
+    out: list[str] = []
+    for raw in value:
+        name = " ".join(str(raw or "").split())
+        if not name:
+            continue
+        if len(name) > MAX_FLAG:
+            raise Invalid(
+                "story.too_long", "{what} is at most {max} characters", what="a flag", max=MAX_FLAG
+            )
+        if name not in out:
+            out.append(name)
+    if len(out) > MAX_FLAGS:
+        raise Invalid("story.too_many", "at most {max} {things}", max=MAX_FLAGS, things=what)
+    return out
+
+
+def _one_of(value, allowed, what: str):
+    if value not in allowed:
+        raise Invalid(
+            "catalog.not_one_of",
+            "{field} must be one of {allowed}",
+            field=what,
+            allowed=", ".join(allowed),
+        )
+    return value
+
+
+def _map_coordinate(value, what: str) -> int | None:
+    if value is None:
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise Invalid("catalog.not_whole", "{field} must be a whole number", field=what) from None
+    if not -MAP_REACH <= number <= MAP_REACH:
+        raise Invalid(
+            "catalog.out_of_range",
+            "{field} is between {low} and {high}",
+            field=what,
+            low=-MAP_REACH,
+            high=MAP_REACH,
+        )
+    return number
+
+
+def _loads(text: str) -> list[str]:
+    try:
+        loaded = json.loads(text or "[]")
+    except ValueError:
+        return []
+    return [str(x) for x in loaded] if isinstance(loaded, list) else []
+
+
+class StoryRepository:
+    """The story's part of the catalog repository (a mixin; see the module)."""
+
+    # ---- reading ---------------------------------------------------------------------
+
+    def _step_row(self, step: QuestStep, who: list[str]) -> dict:
+        data = row(step)
+        data["needs"] = _loads(data["needs"])
+        data["gives"] = _loads(data["gives"])
+        data["who"] = who
+        return data
+
+    def story_rows(self) -> dict:
+        """``acts`` in order, ``quests`` in order with their ``steps`` (each with ``who``, the
+        character ids in order), and ``quest_relations``."""
+        s = self._s
+        who: dict[str, list[str]] = {}
+        for link in s.exec(select(QuestStepWho).order_by(col(QuestStepWho.position))).all():
+            who.setdefault(link.step_id, []).append(link.character_id)
+        steps: dict[str, list[dict]] = {}
+        for step in s.exec(
+            select(QuestStep).order_by(col(QuestStep.position), col(QuestStep.created))
+        ).all():
+            steps.setdefault(step.quest_id, []).append(self._step_row(step, who.get(step.id, [])))
+        return {
+            "acts": [
+                row(a)
+                for a in s.exec(select(Act).order_by(col(Act.position), col(Act.created))).all()
+            ],
+            "quests": [
+                row(q, steps=steps.get(q.id, []))
+                for q in s.exec(
+                    select(Quest).order_by(col(Quest.position), col(Quest.created))
+                ).all()
+            ],
+            "quest_relations": [row(r) for r in s.exec(select(QuestRelation)).all()],
+        }
+
+    # ---- acts ------------------------------------------------------------------------
+
+    def save_act(self, data: dict) -> dict:
+        if data.get("id"):
+            item = self._get(Act, data["id"], "act")
+            if "name" in data:
+                item.name = self._act_name(data)
+        else:
+            item = Act(name=self._act_name(data), position=len(self._s.exec(select(Act)).all()))
+        if "notes" in data:
+            item.notes = _text(data, "notes", MAX_SUMMARY, "the notes")
+        item.updated = now()
+        self._s.add(item)
+        self._flush("act", item.name)
+        return row(item)
+
+    def _act_name(self, data: dict) -> str:
+        name = " ".join(str(data.get("name") or "").split())
+        if not name:
+            raise Invalid("catalog.no_name", "a {what} needs a name", what="act")
+        if len(name) > 120:
+            raise Invalid(
+                "story.too_long", "{what} is at most {max} characters", what="a name", max=120
+            )
+        return name
+
+    def remove_act(self, act_id: str) -> None:
+        self._s.delete(self._get(Act, act_id, "act"))
+        self._flush("act")
+
+    def reorder_acts(self, ids: list[str]) -> None:
+        known = {a.id: a for a in self._s.exec(select(Act)).all()}
+        if set(ids) != set(known) or len(ids) != len(known):
+            raise Invalid("catalog.order_incomplete", "the order must name every act once")
+        for position, act_id in enumerate(ids):
+            known[act_id].position = position
+
+    # ---- quests ----------------------------------------------------------------------
+
+    def _default_act(self) -> Act:
+        """The first act, made as "act 1" when the story has none yet."""
+        found = self._s.exec(select(Act).order_by(col(Act.position), col(Act.created))).first()
+        if found is None:
+            found = Act(name="act 1", position=0)
+            self._s.add(found)
+            self._flush("act", found.name)
+        return found
+
+    def save_quest(self, data: dict) -> dict:
+        if data.get("id"):
+            item = self._get(Quest, data["id"], "quest")
+            if "name" in data:
+                item.name = self._quest_name(data)
+            if data.get("act_id") and data["act_id"] != item.act_id:
+                self._get(Act, data["act_id"], "act")
+                item.act_id = data["act_id"]
+                item.position = len(self._quests_of(item.act_id))
+        else:
+            act_id = data.get("act_id") or self._default_act().id
+            self._get(Act, act_id, "act")
+            item = Quest(
+                act_id=act_id, name=self._quest_name(data), position=len(self._quests_of(act_id))
+            )
+        if "kind" in data:
+            item.kind = _one_of(data["kind"], QUEST_KINDS, "kind")
+        if "summary" in data:
+            item.summary = _text(data, "summary", MAX_SUMMARY, "the summary")
+        if "map_x" in data:
+            item.map_x = _map_coordinate(data["map_x"], "map_x")
+        if "map_y" in data:
+            item.map_y = _map_coordinate(data["map_y"], "map_y")
+        item.updated = now()
+        self._s.add(item)
+        self._flush("quest", item.name)
+        return row(item)
+
+    def _quest_name(self, data: dict) -> str:
+        name = " ".join(str(data.get("name") or "").split())
+        if not name:
+            raise Invalid("catalog.no_name", "a {what} needs a name", what="quest")
+        if len(name) > 120:
+            raise Invalid(
+                "story.too_long", "{what} is at most {max} characters", what="a name", max=120
+            )
+        return name
+
+    def _quests_of(self, act_id: str) -> list[Quest]:
+        return self._s.exec(select(Quest).where(Quest.act_id == act_id)).all()
+
+    def remove_quest(self, quest_id: str) -> None:
+        self._s.delete(self._get(Quest, quest_id, "quest"))
+        self._flush("quest")
+
+    def reorder_quests(self, act_id: str, ids: list[str]) -> None:
+        self._get(Act, act_id, "act")
+        known = {q.id: q for q in self._quests_of(act_id)}
+        if set(ids) != set(known) or len(ids) != len(known):
+            raise Invalid("catalog.order_incomplete", "the order must name every quest once")
+        for position, quest_id in enumerate(ids):
+            known[quest_id].position = position
+
+    # ---- steps -----------------------------------------------------------------------
+
+    def save_step(self, data: dict) -> dict:
+        if data.get("id"):
+            item = self._get(QuestStep, data["id"], "step")
+        else:
+            quest_id = str(data.get("quest_id") or "")
+            self._get(Quest, quest_id, "quest")
+            item = QuestStep(quest_id=quest_id, position=len(self._steps_of(quest_id)))
+        if "goal" in data:
+            item.goal = _text(data, "goal", MAX_GOAL, "the goal")
+        if "area_id" in data:
+            area_id = str(data["area_id"] or "").strip() or None
+            if area_id:
+                self._get(Area, area_id, "area")
+            item.area_id = area_id
+        if "staging" in data:
+            item.staging = _one_of(data["staging"], STAGINGS, "staging")
+        if "state" in data:
+            item.state = _one_of(data["state"], STEP_STATES, "state")
+        if "needs" in data:
+            item.needs = json.dumps(_flags(data["needs"], "flags needed"))
+        if "gives" in data:
+            item.gives = json.dumps(_flags(data["gives"], "flags given"))
+        item.updated = now()
+        self._s.add(item)
+        self._flush("step")
+        who = None
+        if data.get("who") is not None:
+            who = self._set_who(item.id, data["who"])
+        if who is None:
+            who = [
+                link.character_id
+                for link in self._s.exec(
+                    select(QuestStepWho)
+                    .where(QuestStepWho.step_id == item.id)
+                    .order_by(col(QuestStepWho.position))
+                ).all()
+            ]
+        return self._step_row(item, who)
+
+    def _set_who(self, step_id: str, ids) -> list[str]:
+        if not isinstance(ids, list):
+            raise Invalid("story.flags_not_list", "{what} is a list of flag names", what="who")
+        clean: list[str] = []
+        for raw in ids:
+            character_id = str(raw or "").strip()
+            if character_id and character_id not in clean:
+                clean.append(character_id)
+        if len(clean) > MAX_WHO:
+            raise Invalid(
+                "story.too_many", "at most {max} {things}", max=MAX_WHO, things="characters"
+            )
+        for character_id in clean:
+            if self._s.get(Character, character_id) is None:
+                raise Missing("catalog.missing", "no such {what}", what="character")
+        self._s.exec(delete(QuestStepWho).where(col(QuestStepWho.step_id) == step_id))
+        for position, character_id in enumerate(clean):
+            self._s.add(QuestStepWho(step_id=step_id, character_id=character_id, position=position))
+        self._flush("step")
+        return clean
+
+    def _steps_of(self, quest_id: str) -> list[QuestStep]:
+        return self._s.exec(select(QuestStep).where(QuestStep.quest_id == quest_id)).all()
+
+    def remove_step(self, step_id: str) -> None:
+        self._s.delete(self._get(QuestStep, step_id, "step"))
+        self._flush("step")
+
+    def reorder_steps(self, quest_id: str, ids: list[str]) -> None:
+        self._get(Quest, quest_id, "quest")
+        known = {st.id: st for st in self._steps_of(quest_id)}
+        if set(ids) != set(known) or len(ids) != len(known):
+            raise Invalid("catalog.order_incomplete", "the order must name every step once")
+        for position, step_id in enumerate(ids):
+            known[step_id].position = position
+
+    # ---- relations -------------------------------------------------------------------
+
+    def save_relation(self, data: dict) -> dict:
+        from_id, to_id = str(data.get("from_id") or ""), str(data.get("to_id") or "")
+        if from_id == to_id:
+            raise Invalid("story.relation_to_itself", "a quest cannot relate to itself")
+        self._get(Quest, from_id, "quest")
+        self._get(Quest, to_id, "quest")
+        item = self._s.exec(
+            select(QuestRelation).where(
+                QuestRelation.from_id == from_id, QuestRelation.to_id == to_id
+            )
+        ).first() or QuestRelation(from_id=from_id, to_id=to_id)
+        if "label" in data:
+            item.label = _text(data, "label", MAX_LABEL, "the label")
+        self._s.add(item)
+        self._flush("relation")
+        return row(item)
+
+    def remove_relation(self, relation_id: str) -> None:
+        self._s.delete(self._get(QuestRelation, relation_id, "relation"))
+        self._flush("relation")

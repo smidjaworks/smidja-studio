@@ -1,0 +1,411 @@
+Act:
+  type: object
+  description: A group of quests, in the story's order.
+  properties:
+    id: {type: string}
+    name: {type: string}
+    notes: {type: string}
+    position: {type: integer}
+    created: {type: string, format: date-time}
+    updated: {type: string, format: date-time}
+  required: [id, name, notes, position, created, updated]
+
+Quest:
+  type: object
+  description: >-
+    A quest of the story: main, side, or a character's barks. `map_x` and `map_y` are where it was
+    dragged to on the map, null until moved (tidy clears them).
+  properties:
+    id: {type: string}
+    act_id: {type: string}
+    name: {type: string}
+    kind:
+      type: string
+      enum: [main, side, barks]
+    summary: {type: string}
+    position: {type: integer}
+    map_x: {type: [integer, 'null']}
+    map_y: {type: [integer, 'null']}
+    created: {type: string, format: date-time}
+    updated: {type: string, format: date-time}
+  required: [id, act_id, name, kind, summary, position, map_x, map_y, created, updated]
+
+QuestStep:
+  type: object
+  description: >-
+    One beat of a quest, as saved: its goal, the catalog area it happens in (null when not said or
+    once the area is removed), the characters in it (ids, in order), how it is staged, how far it
+    got, and the flags it needs and gives (names shared by the whole story).
+  properties:
+    id: {type: string}
+    quest_id: {type: string}
+    position: {type: integer}
+    goal: {type: string}
+    area_id: {type: [string, 'null']}
+    who:
+      type: array
+      items: {type: string}
+    staging:
+      type: string
+      enum: [overlay, in_world, bark]
+    state:
+      type: string
+      enum: [todo, begun, done]
+    needs:
+      type: array
+      items: {type: string}
+    gives:
+      type: array
+      items: {type: string}
+    created: {type: string, format: date-time}
+    updated: {type: string, format: date-time}
+  required: [id, quest_id, position, goal, area_id, who, staging, state, needs, gives, created, updated]
+
+QuestRelation:
+  type: object
+  description: A tie drawn by hand between two quests, one per pair in that direction, with a word on it.
+  properties:
+    id: {type: string}
+    from_id: {type: string}
+    to_id: {type: string}
+    label: {type: string}
+  required: [id, from_id, to_id, label]
+
+Owed:
+  type: object
+  description: >-
+    Something the catalog still lacks for a step: `background` (the area named has no background
+    with a picture; `id` is the area's), `portrait` (the character has none; `id` is the
+    character's), `flag` (a flag the step needs that no quest gives; `id` is its name).
+  properties:
+    kind:
+      type: string
+      enum: [background, portrait, flag]
+    id: {type: string}
+    name: {type: string}
+  required: [kind, id, name]
+
+QuestCard:
+  type: object
+  description: A quest as the outline and the map list it, with what is derived from its steps.
+  properties:
+    id: {type: string}
+    act_id: {type: string}
+    name: {type: string}
+    kind:
+      type: string
+      enum: [main, side, barks]
+    position: {type: integer}
+    status:
+      type: string
+      enum: [planned, in_progress, done]
+      description: planned while no step is begun; done once every step is.
+    steps: {type: integer}
+    states:
+      type: array
+      description: Each step's state, in order.
+      items: {type: string, enum: [todo, begun, done]}
+    owed: {type: integer, description: 'How many things its steps owe, each counted once.'}
+    needs:
+      type: array
+      items: {type: string}
+    gives:
+      type: array
+      items: {type: string}
+    map_x: {type: [integer, 'null']}
+    map_y: {type: [integer, 'null']}
+  required: [id, act_id, name, kind, position, status, steps, states, owed, needs, gives, map_x, map_y]
+
+NamedRef:
+  type: object
+  properties:
+    id: {type: string}
+    name: {type: string}
+  required: [id, name]
+
+StoryOverview:
+  type: object
+  description: The outline, and what the pickers offer.
+  properties:
+    acts:
+      type: array
+      items:
+        allOf:
+        - $ref: '#/Act'
+        - type: object
+          properties:
+            quests:
+              type: array
+              items: {$ref: '#/QuestCard'}
+            owed: {type: integer}
+            status:
+              type: string
+              enum: [planned, in_progress, done]
+          required: [quests, owed, status]
+    counts:
+      type: object
+      properties:
+        acts: {type: integer}
+        quests: {type: integer}
+        steps: {type: integer}
+        owed: {type: integer}
+      required: [acts, quests, steps, owed]
+    areas:
+      type: array
+      items: {$ref: '#/NamedRef'}
+    characters:
+      type: array
+      items:
+        allOf:
+        - $ref: '#/NamedRef'
+        - type: object
+          properties:
+            portrait:
+              oneOf:
+              - $ref: './catalog.yaml#/Link'
+              - type: 'null'
+    flags:
+      type: array
+      description: Every flag name the story uses, in order of first use.
+      items: {type: string}
+  required: [acts, counts, areas, characters, flags]
+
+QuestStepView:
+  allOf:
+  - $ref: '#/QuestStep'
+  - type: object
+    properties:
+      where:
+        oneOf:
+        - $ref: '#/NamedRef'
+        - type: 'null'
+      who:
+        type: array
+        items:
+          allOf:
+          - $ref: '#/NamedRef'
+          - type: object
+            properties:
+              portrait:
+                oneOf:
+                - $ref: './catalog.yaml#/Link'
+                - type: 'null'
+      owed:
+        type: array
+        items: {$ref: '#/Owed'}
+    required: [where, who, owed]
+
+QuestView:
+  type: object
+  description: One quest as its card reads it.
+  properties:
+    quest:
+      allOf:
+      - $ref: '#/Quest'
+      - type: object
+        properties:
+          status:
+            type: string
+            enum: [planned, in_progress, done]
+          steps:
+            type: array
+            items: {$ref: '#/QuestStepView'}
+        required: [status, steps]
+    act:
+      oneOf:
+      - $ref: '#/Act'
+      - type: 'null'
+    owed:
+      type: array
+      description: What its steps owe, each thing once.
+      items: {$ref: '#/Owed'}
+    needs:
+      type: array
+      description: Each flag a step needs, and the quests that give it.
+      items:
+        type: object
+        properties:
+          flag: {type: string}
+          from:
+            type: array
+            items: {$ref: '#/NamedRef'}
+        required: [flag, from]
+    gives:
+      type: array
+      description: Each flag a step gives, and the quests that need it.
+      items:
+        type: object
+        properties:
+          flag: {type: string}
+          to:
+            type: array
+            items: {$ref: '#/NamedRef'}
+        required: [flag, to]
+    prev: {type: [string, 'null'], description: The quest before it in the outline.}
+    next: {type: [string, 'null'], description: The quest after it in the outline.}
+    flags:
+      type: array
+      items: {type: string}
+    areas:
+      type: array
+      items: {$ref: '#/NamedRef'}
+    characters:
+      type: array
+      items: {$ref: '#/NamedRef'}
+  required: [quest, act, owed, needs, gives, prev, next, flags, areas, characters]
+
+StoryMap:
+  type: object
+  description: The map's lanes, nodes and edges.
+  properties:
+    lanes:
+      type: array
+      items:
+        type: object
+        properties:
+          act: {$ref: '#/Act'}
+          quests:
+            type: array
+            items: {$ref: '#/QuestCard'}
+        required: [act, quests]
+    edges:
+      type: array
+      description: '`from` gives `flag`, `to` needs it; read from the steps, never drawn.'
+      items:
+        type: object
+        properties:
+          from: {type: string}
+          to: {type: string}
+          flag: {type: string}
+        required: [from, to, flag]
+    relations:
+      type: array
+      items: {$ref: '#/QuestRelation'}
+    lonely:
+      type: array
+      description: A flag a quest needs that no quest gives.
+      items:
+        type: object
+        properties:
+          quest_id: {type: string}
+          flag: {type: string}
+        required: [quest_id, flag]
+  required: [lanes, edges, relations, lonely]
+
+ActBody:
+  type: object
+  properties:
+    id: {type: string}
+    name: {type: string}
+    notes: {type: string}
+
+ActOrderBody:
+  type: object
+  properties:
+    ids:
+      type: array
+      items: {type: string}
+  required: [ids]
+
+QuestBody:
+  type: object
+  properties:
+    id: {type: string}
+    act_id: {type: string, description: 'Left out on a new quest, the first act (made as act 1 when there is none).'}
+    name: {type: string}
+    kind:
+      type: string
+      enum: [main, side, barks]
+    summary: {type: string}
+    map_x: {type: [integer, 'null']}
+    map_y: {type: [integer, 'null']}
+
+QuestOrderBody:
+  type: object
+  properties:
+    act_id: {type: string}
+    ids:
+      type: array
+      items: {type: string}
+  required: [act_id, ids]
+
+QuestStepBody:
+  type: object
+  description: A list sent replaces the step's; one left out is kept.
+  properties:
+    id: {type: string}
+    quest_id: {type: string, description: Needed for a new step.}
+    goal: {type: string}
+    area_id: {type: [string, 'null']}
+    who:
+      type: array
+      items: {type: string}
+    staging:
+      type: string
+      enum: [overlay, in_world, bark]
+    state:
+      type: string
+      enum: [todo, begun, done]
+    needs:
+      type: array
+      items: {type: string}
+    gives:
+      type: array
+      items: {type: string}
+
+StepOrderBody:
+  type: object
+  properties:
+    quest_id: {type: string}
+    ids:
+      type: array
+      items: {type: string}
+  required: [quest_id, ids]
+
+QuestRelationBody:
+  type: object
+  properties:
+    from_id: {type: string}
+    to_id: {type: string}
+    label: {type: string}
+  required: [from_id, to_id]
+
+StorySentenceBody:
+  type: object
+  properties:
+    quest_id: {type: string}
+    sentence: {type: string, description: 'A few sentences about the quest, at most 2000 characters.'}
+  required: [quest_id, sentence]
+
+WrittenSteps:
+  type: object
+  description: Steps the writer's model wrote; nothing is saved until the page saves them.
+  properties:
+    steps:
+      type: array
+      items:
+        type: object
+        properties:
+          goal: {type: string}
+          where: {type: string, description: The place as the writer named it; blank when none.}
+          area_id: {type: [string, 'null'], description: 'The catalog area whose name matches, or null.'}
+          who:
+            type: array
+            description: The characters as the writer named them.
+            items: {type: string}
+          who_ids:
+            type: array
+            description: The catalog characters whose names match, in order.
+            items: {type: string}
+          who_missing:
+            type: array
+            description: The names no character of the catalog has.
+            items: {type: string}
+          needs:
+            type: array
+            items: {type: string}
+          gives:
+            type: array
+            items: {type: string}
+        required: [goal, where, area_id, who, who_ids, who_missing, needs, gives]
+  required: [steps]

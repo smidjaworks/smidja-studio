@@ -42,6 +42,7 @@ PATTERNS = {
             "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
             "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
             "app:panels/board/canvas.js",  # the relations drawn between the board's things
+            "app:panels/story_map.js",  # the edges drawn between the quests
             "app:panels/board/ink.js",  # a drawing's strokes
         },
     ),

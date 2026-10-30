@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Story
+  summary: Save a step
+  description: >-
+    With an `id`, changes it; without one, makes a step at the end of `quest_id`. A list sent (who, needs, gives) replaces the step's; one left out is kept. An area or a character that is not there, a staging or state outside its list, or a flag over 60 characters is refused.
+  operationId: saveQuestStep
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/story.yaml#/QuestStepBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/QuestStep
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

@@ -44,7 +44,9 @@ from ..db import (
     TemplateAnim,
 )
 from ..db.base import now
+from ..db.story import Act, Quest, QuestRelation, QuestStep, QuestStepWho
 from .mapper import link_fields, link_of, row
+from .story import StoryRepository
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
@@ -70,6 +72,11 @@ TABLES: tuple[type[SQLModel], ...] = (
     StatusLog,
     TagRule,
     GameInfo,
+    Act,
+    Quest,
+    QuestStep,
+    QuestStepWho,
+    QuestRelation,
 )
 
 CHARACTER_FIELDS = (
@@ -192,7 +199,7 @@ def _count(data: dict, key: str) -> int | None:
     return number
 
 
-class CatalogRepository:
+class CatalogRepository(StoryRepository):
     def __init__(self, session: Session) -> None:
         self._s = session
 
@@ -330,6 +337,7 @@ class CatalogRepository:
                 for p in s.exec(select(LayerPreset).order_by(col(LayerPreset.name))).all()
             ],
             "levels": [self._level_row(level) for level in s.exec(select(Level)).all()],
+            **self.story_rows(),
             "asset_types": [
                 row(t)
                 for t in s.exec(

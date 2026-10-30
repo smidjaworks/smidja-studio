@@ -35,6 +35,7 @@ def test_headings_name_runs_in_the_rails_order():
         "framesets",
         "catalog",
         "levels",
+        "story",
         "game",
     ]
     assert {item["id"]: item["heading"] for item in items() if "heading" in item} == {

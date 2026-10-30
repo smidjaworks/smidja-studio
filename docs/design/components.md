@@ -423,6 +423,29 @@ items, edges, bar, minimap and tabs are `bd-` classes described in
 | `.bd-stage.drawing` (`.eraser`, `.panning`)                                                                    | the plane while the pen is out: a crosshair over everything, a ring the eraser's width for the eraser, `grab` while space pans                                                                                                                                                                                                                                                                                      |
 | `.bd-item.bd-ink`, `.bd-ink-art`, `.bd-wet`, `.bd-mini-ink`                                                    | a drawing, a thing like any other: its strokes in an SVG filling its box; the stroke being drawn in a layer of its own until the pen lifts; a hollow box on the minimap                                                                                                                                                                                                                                             |
 
+## The story (asset-workbench)
+
+`panels/story*.js` and `shared/owed.js`, styled in the `/* The story place */` section of `style.css`
+(story canvas 2026-10-29, picked 1D + 1E and 2D with 2B). It reuses the shared controls (`PageHead`,
+`Segmented`, `SelectBox`, `TextField`, `MenuButton`, `Chip`, `ChipGroup`, `ItemMenu`, `RemoveDialog`,
+`NameDialog`, `Dialog`, `Avatar`, the catalog's `.st` and `.knob`) and adds what the canvas named as new
+parts (AGENTS.md › Design):
+
+| class                                                                                   | what                                                                                                                   |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `.owed-chip` (`.none`, `.wide`), `.owed-strip`                                          | `OwedChip` and `OwedStrip` (`shared/owed.js`): warn-toned, ok-toned with a tick at zero; the strip along a card's foot |
+| `.stage-pips.steps` (`i.half`, `i.done`)                                                | `StepPips`: StagePips' shape, round, a half state for a step begun                                                     |
+| `.story-split`, `.story-outline`, `.story-tree`, `.story-act`, `.story-quest` (`.on`)   | the outline beside the card; an act's head, a quest's row (`.story-grip` the handle, `.story-fold` the chevron)        |
+| `.story-card`, `.story-card-head`, `.story-title`, `.story-kind`, `.story-summary`      | the quest card: a head with the name renamed in place, its kind chips, status, act, ‹ › and ⋯                           |
+| `.story-flag-lines`, `.story-flag-line`, `.fchip.info`                                  | the flags a quest needs and gives, each a link to the quest at the other end; an info-toned filter chip                |
+| `.story-steps`, `.story-step` (`.head`, `.lit`), `.story-pip` (`.begun`, `.done`)       | the steps table and a row; the row's state pip, a button that moves the step on                                        |
+| `.story-unfold`, `.story-unfold-col`, `.story-unfold-row`, `.story-unfold-foot`, `.story-field` | the row unfolded into its form (2D), two columns under the lit row; a captioned control (a panel's knob)         |
+| `.story-map`, `.story-plane` (`.relating`), `.story-plane-in`, `.story-lane`, `.story-lane-title` | the map's panned and zoomed plane, a lane per act                                                              |
+| `.story-node` (`.on`, `.barks`, `.lonely`, `.moving`), `.story-node-title`, `.story-node-line` | a quest node; dashed for barks, red when it needs a flag nobody gives                                            |
+| `.story-edges`, `.story-edge` (`.hand`), `.story-edge-label` (`.hand`)                   | the edges: solid info-coloured arrows read from the flags, dashed grey ties drawn by hand, the flag on the edge         |
+| `.story-pop`, `.story-pop-head`, `.story-pop-line`, `.story-legend`, `.story-plane-hint` | the node's card (a popover), the edge legend, the plane's hint                                                          |
+| `.chip.danger`, `.story-write`, `.story-write-text`, `.story-write-list`                | a danger-toned chip (a flag nobody gives); steps from writing (2B), on the board's sentence dialog's list              |
+
 ## States
 
 | class          | what it is                                                              |
@@ -471,6 +494,7 @@ is the section's spec.
 | `cat-`, `pkr-`, `ptile-`, `reel-`, `sides-`, `lineup-`                   | the catalog, the picker, a character's reel and sides, the line-up (above)                                                                                              |
 | `bd-`                                                                    | the board (above)                                                                                                                                                       |
 | `lv-`                                                                    | levels (`panels/levels.js`, `stages/levels/`)                                                                                                                           |
+| `story-`, `owed-`                                                        | the story place (`panels/story*.js`), the owed chip and strip (`shared/owed.js`)                                           |
 
 sprite-workbench's stages keep their own, served under `.build-scope`: `compare-` (edit's
 method compare), `shade-` (the pipette's nearby shades), `layer-`/`layers-` (edit's layers strip),

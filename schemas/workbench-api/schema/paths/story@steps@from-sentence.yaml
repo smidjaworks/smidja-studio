@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Story
+  summary: Steps written from free text
+  description: >-
+    The writer's model turns a few sentences about the quest into steps, told the quest's name, the steps it has, and the catalog's characters, areas and the story's flags by name; a place or character it named is turned into the catalog's id where one matches. Saves nothing: the page saves the steps that are ticked. An empty text, one over 2000 characters, or a reply without steps is refused.
+  operationId: stepsFromSentence
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/story.yaml#/StorySentenceBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/WrittenSteps
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

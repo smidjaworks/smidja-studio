@@ -639,6 +639,40 @@ export const levels = {
 
 // The disk place: what every project takes, and the prune plan (rules and their items).
 // `prune` takes `{project, rule, key}` items, as the plan lists them.
+// The story place: the outline, one quest's card, the map; a save, remove and reorder per kind.
+export const story = {
+  /** @returns {Promise<Answer<"getStoryOverview">>} */
+  overview: () => getJson("/story/overview.json"),
+  /** @returns {Promise<Answer<"getQuest">>} */
+  quest: (quest) => getJson("/story/quest.json" + query({ quest })),
+  /** @returns {Promise<Answer<"getStoryMap">>} */
+  map: () => getJson("/story/map.json"),
+  acts: {
+    save: (body) => postJson("/story/acts/save", body),
+    remove: (id) => postJson("/story/acts/remove", { id }),
+    reorder: (ids) => postJson("/story/acts/reorder", { ids }),
+  },
+  quests: {
+    save: (body) => postJson("/story/quests/save", body),
+    remove: (id) => postJson("/story/quests/remove", { id }),
+    // {act_id, ids}
+    reorder: (body) => postJson("/story/quests/reorder", body),
+  },
+  steps: {
+    save: (body) => postJson("/story/steps/save", body),
+    remove: (id) => postJson("/story/steps/remove", { id }),
+    // {quest_id, ids}
+    reorder: (body) => postJson("/story/steps/reorder", body),
+    // Steps the writer's model wrote from a few sentences; nothing is saved.
+    /** @returns {Promise<Answer<"stepsFromSentence">>} */
+    fromSentence: (body) => postJson("/story/steps/from-sentence", body),
+  },
+  relations: {
+    save: (body) => postJson("/story/relations/save", body),
+    remove: (id) => postJson("/story/relations/remove", { id }),
+  },
+};
+
 export const disk = {
   /** @returns {Promise<Answer<"getDiskOverview">>} */
   overview: () => getJson("/disk/overview.json"),

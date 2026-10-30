@@ -144,6 +144,19 @@ an artifact the user can open and pick from. Do not substitute a description in
 chat, a local HTML file or a `.pen` file. Design first, the user picks, then
 implement.
 
+A design is drawn from the components the system already has
+(`docs/spec/component-catalog.md`, `docs/design/components.md`). When a board
+needs a part the system lacks (a new control, a new state of an existing one,
+a new board item kind), the canvas names it in a *design system · new parts*
+note beside the board, so a pick is also a pick of what the system grows by.
+Building the pick adds each such part to the design system in the same commit
+as the code: its row in `docs/design/components.md` (class names prefixed by
+the component), its row in `docs/spec/component-catalog.md` with the "instead
+of" column filled, any new token in every theme with `tokens.json`
+regenerated, and a line in `docs/design/decisions.md` when the choice is not
+obvious from the rules. A part drawn once on a canvas and then hand-rolled in
+one panel is drift, not a component.
+
 ## Git
 
 Other agents share the checkout. Implement in a new worktree and branch, and

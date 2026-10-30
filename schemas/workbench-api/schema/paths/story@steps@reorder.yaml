@@ -1,0 +1,32 @@
+post:
+  tags:
+  - Story
+  summary: Set the order of a quest's steps
+  description: >-
+    The list must name every step of the quest once, else it is refused and nothing changes.
+  operationId: reorderQuestSteps
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/story.yaml#/StepOrderBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ids:
+                type: array
+                items: {type: string}
+              quest_id: {type: string}
+            required: [ids, quest_id]
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

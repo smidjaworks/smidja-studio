@@ -56,6 +56,8 @@ SOURCE_AREAS = [
         r"|ui/static/panels/level_",
         {"catalog", "export"},
     ),
+    # The story place: its tests are the catalog's.
+    (r"services/story\w*\.py|web/routes/story\.py|ui/static/panels/story", {"catalog"}),
     (r"catalog/(prompt_query|db/prompts|repository/prompts)", {"catalog", "make", "refine"}),
     (r"catalog/|web/routes/catalog\.py|ui/static/stages/catalog/", {"catalog"}),
     (r"services/catalog_links\.py", {"catalog", "frames"}),

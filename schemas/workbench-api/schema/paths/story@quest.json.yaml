@@ -1,0 +1,26 @@
+get:
+  tags:
+  - Story
+  summary: One quest, as its card reads it
+  description: >-
+    The quest with its status and act, its steps with where and who resolved and what each owes
+    the catalog, the flags it needs and gives and from or to which quests, the quests before and
+    after it in the outline, and the flags, areas and characters the step form offers.
+  operationId: getQuest
+  parameters:
+  - name: quest
+    in: query
+    required: true
+    schema: {type: string}
+    description: The quest's id.
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/QuestView
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

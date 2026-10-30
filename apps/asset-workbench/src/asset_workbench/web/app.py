@@ -66,6 +66,7 @@ from .routes import (
     sources,
     state,
     static,
+    story,
     tabs,
     updates,
 )
@@ -105,6 +106,7 @@ ROUTERS = (
     disk.router,
     search.router,
     levels.router,
+    story.router,
     build_ui.router,
     updates.router,
     quit.router,

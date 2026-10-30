@@ -382,6 +382,61 @@ class LevelMendBody(BaseModel):
     strip: int = Field(64, ge=4, le=1024)
 
 
+class ActBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    notes: str | None = None
+
+
+class ActOrderBody(BaseModel):
+    ids: list[str]
+
+
+class QuestBody(BaseModel):
+    id: str | None = None
+    act_id: str | None = None
+    name: str | None = None
+    kind: str | None = None
+    summary: str | None = None
+    # Where it sits on the map; null puts it back where tidy lays it.
+    map_x: int | None = None
+    map_y: int | None = None
+
+
+class QuestOrderBody(BaseModel):
+    act_id: str
+    ids: list[str]
+
+
+class QuestStepBody(BaseModel):
+    id: str | None = None
+    quest_id: str | None = None
+    goal: str | None = None
+    area_id: str | None = None
+    # Sent, the list is replaced; left out, it is kept.
+    who: list[str] | None = None
+    staging: str | None = None
+    state: str | None = None
+    needs: list[str] | None = None
+    gives: list[str] | None = None
+
+
+class StepOrderBody(BaseModel):
+    quest_id: str
+    ids: list[str]
+
+
+class QuestRelationBody(BaseModel):
+    from_id: str
+    to_id: str
+    label: str | None = None
+
+
+class StorySentenceBody(BaseModel):
+    quest_id: str
+    sentence: str
+
+
 class LevelWriteBody(BaseModel):
     area_id: str
     folder: str
