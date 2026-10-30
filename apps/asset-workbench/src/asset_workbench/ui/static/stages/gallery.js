@@ -19,6 +19,7 @@ import { Marks, MarksBulk, NO_FILTER, NoMatch, merged, tagsOf, useMarked } from 
 import { BuildSheet } from "../shared/handoff.js";
 import { MakeDialog, fromRenders } from "../shared/make_dialog.js";
 import { RotateDialog } from "../shared/rotate_dialog.js";
+import { EditPicturesDialog } from "../shared/edit_pictures.js";
 import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
@@ -81,6 +82,8 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
   const [extracting, setExtracting] = useState(null);
   // The renders "add to the catalog" is open for, or null.
   const [makingFor, setMakingFor] = useState(null);
+  // The renders "edit with a pipeline" is open for, or null.
+  const [editing, setEditing] = useState(null);
   // The render "rotate" is open for, or null.
   const [rotating, setRotating] = useState(null);
   const [kept, setKept] = useState(() => new Set());
@@ -351,9 +354,18 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
     if (pictures.length) setMakingFor(pictures);
     return pictures.length > 0;
   };
-  // The workbench's own actions on these renders, in each one's ItemMenu: rotate one picture
-  // (its other sides, through an edit pipeline), then add them to the catalog.
+  // Edit takes pictures, as the catalog does: a clip or a track chosen with them is left out.
+  const toEdit = (chosen) => {
+    const pictures = chosen.filter(isPicture);
+    const left = chosen.length - pictures.length;
+    if (left) showBanner(pictures.length ? `${left} left out: an edit takes pictures` : "an edit takes pictures");
+    if (pictures.length) setEditing(pictures);
+    return pictures.length > 0;
+  };
+  // The workbench's own actions on these renders, in each one's ItemMenu: edit them with a
+  // pipeline (an instruction), rotate one picture (its other sides), then add them to the catalog.
   const alsoFor = (chosen) => [
+    ...(chosen.every(isPicture) ? [{ id: "edit", label: "edit with a pipeline…", onPick: () => toEdit(chosen) }] : []),
     ...(chosen.length === 1 && isPicture(chosen[0]) ? [{ id: "rotate", label: "rotate…", onPick: () => setRotating(chosen[0]) }] : []),
     ...(chosen.every(isPicture) && onCatalog ? [{ id: "catalog", label: "add to the catalog…", onPick: () => toCatalog(chosen) }] : []),
   ];
@@ -419,6 +431,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
     onDelete=${setDeleting}
     onCatalog=${onCatalog ? toCatalog : undefined}
     onRotate=${(img) => (isPicture(img) ? setRotating(img) : showBanner("rotate takes a picture"))}
+    onEdit=${toEdit}
     onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />`;
   const backToFilters = () => {
     // Back at the full bars the row folds away, so it lets go of the focus it was holding.
@@ -522,6 +535,7 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
       ${makingFor && html`<${MakeDialog} pictures=${fromRenders(makingFor)} onClose=${() => setMakingFor(null)}
         onMade=${(made) => { setMakingFor(null); onCatalog(made); }} />`}
+      ${editing && html`<${EditPicturesDialog} pictures=${editing} onClose=${() => setEditing(null)} />`}
       ${rotating && html`<${RotateDialog} onClose=${() => setRotating(null)}
         source=${{ key: rotating.id, name: rotating.label || `seed ${rotating.seed ?? ""}`.trim(), render: rotating.id, seed: rotating.seed ?? null,
           thumb: api.generate.thumbUrl(rotating.id, 320), step: rotating.label ? `seed ${rotating.seed ?? ""}`.trim() : "" }} />`}

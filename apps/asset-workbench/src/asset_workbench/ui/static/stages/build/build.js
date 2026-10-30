@@ -143,7 +143,7 @@ const THIS_SET = (set, external, step) => [
   ...(step === "edit" ? [{ id: "size", label: "character size…", desc: "the heights of the frames, and a new set at one height" }] : []),
   { id: "duplicate", label: "duplicate", desc: external ? "import the folder first" : `${set}-copy, the same frames`, disabled: external },
   { id: "mirror", label: "mirrored copy…", desc: "every frame flipped, as a set of its own" },
-  { id: "qwen-edit", label: "edit with Qwen…", desc: "an instruction for one frame or all of them, as a new set" },
+  { id: "qwen-edit", label: "edit with a pipeline…", desc: "an instruction for one frame or all of them, as a new set" },
   ...(SAVED[step] ? [{ id: "assign", label: "add to catalog…", desc: `this set's saved ${SAVED[step]} as a character's anim type` }] : []),
   "divider",
   { id: "manage", label: "manage sets…", desc: "every set of this project: sizes, what uses them, remove" },

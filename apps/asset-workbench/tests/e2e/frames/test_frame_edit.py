@@ -1,4 +1,4 @@
-"""Edit with Qwen, from the set bar's "this set" menu: frames through an edit pipeline on the
+"""Edit with a pipeline, from the set bar's "this set" menu: frames through an edit pipeline on the
 render line, a result picked (one frame) or all of them taken (every frame), made into a new set
 linked to the one it was made from."""
 
@@ -20,8 +20,8 @@ def coloured_set(workbench, tmp_path, count=3):
 
 def open_edit(page):
     page.get_by_role("button", name="this set").click()
-    page.get_by_role("menuitem", name="edit with Qwen").click()
-    return page.get_by_role("dialog", name="edit with Qwen")
+    page.get_by_role("menuitem", name="edit with a pipeline").click()
+    return page.get_by_role("dialog", name="edit with a pipeline")
 
 
 def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linked_set(workbench, page, tmp_path):

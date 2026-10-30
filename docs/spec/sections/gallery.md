@@ -21,7 +21,7 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
 - **Tiles** (`shared/asset_tile.js`, `AssetTile` over `shared/imagetile.js`'s card; the library
   draws the same tile): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
-  image programs, then the ⋯ menu: rotate (a picture), add to the catalog, then a red *remove…* last; remove is offered
+  image programs, then the ⋯ menu: edit with a pipeline (pictures), rotate (a picture), add to the catalog, then a red *remove…* last; remove is offered
   only there). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
@@ -60,7 +60,7 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (rotate, with one picture chosen; add to the catalog, compare), one orange **build sprites**, then a red **remove N…** last. It floats over the grid,
+  (edit with a pipeline; rotate, with one picture chosen; add to the catalog, compare), one orange **build sprites**, then a red **remove N…** last. It floats over the grid,
   docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
   move a tile, or the second click of a double-click lands on another image. The library and frame
   sets dock theirs the same way.
@@ -90,6 +90,18 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
     a kind is picked by hand. The renders are kept in the library first (one already there is
     reused); the catalog then opens on what was made (a character's form, an asset's or a
     background's drawer). See [catalog](catalog.md).
+  - *Edit with a pipeline…* (`shared/edit_pictures.js`, `EditPicturesDialog`; canvas G2), from
+    the ⋯ menu, the lightbox or the selection bar's *more*, for pictures (a clip or a track chosen
+    with them is left out, said in the banner): one `edit` render (`images`) through an image
+    pipeline that takes a picture (pref `frame_edit.workflow`, shared with a frame set's edit), the
+    instruction in a text area with the shared preset chips (`EDIT_PRESETS`), 1-8 seeds per
+    picture (`picture_edit.seeds`), *start from its seed* for one picture with a seed
+    (`picture_edit.same_seed`; off with the reason past `SEED_LIMIT`), snap to its colours (16, from
+    the first picture, `picture_edit.snap`) and *skip the prompt enhancer* as rotate has. Each result
+    is held as `<its render's name> · edited` (its own label, else its prompt's label in the open
+    tab's batch, else `edited`), tagged `edited`, and linked in the history to the render it was
+    made from. The dialog then shows the results as they land (`EditTiles`); they are in the gallery
+    already, so closing it leaves the render running. Nothing is picked: a render is never changed.
   - *Rotate* (`shared/rotate_dialog.js`, rotate character canvas 2026-10-27, 2A), from one picture's
     ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the
     eight sides (`shared/views.js`), the one it faces (*this picture faces*, front unless changed)
@@ -189,14 +201,18 @@ it was used. `GET /lineage.json`.
 - `static/stages/gallery.js`, `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`,
   `gallery_top.js`; `static/panels/library.js`
 - `static/shared/`: `asset_tile.js` (both grids' tile), `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
-  `exportdialog.js`, `make_dialog.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
+  `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,looks,
   likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/`, `tests/e2e/gallery/`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/`, `tests/e2e/gallery/` (`test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
+- 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2 built: edit renders with a
+  pipeline, the same sheet a frame set's edit is, named for no model. The library's pictures do not
+  have it yet (an edit takes held renders or kept `ref:` pictures; the library would copy first, as
+  rotate does). Untried on a real ComfyUI.
 - **Badge**: while the renders came from more than one pipeline, each tile wears the one that made
   it top left (`.pipeline-badge`, its model and task: `qwen image · text to image`, else the file
   name; cut short with an ellipsis). It was the tab's name until 2026-10-28, which read `tab 1` on

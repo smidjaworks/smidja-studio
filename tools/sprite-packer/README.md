@@ -258,6 +258,9 @@ atlas, the `solid` tiles with a square collision shape (`one_way=True`: stood on
 `.tres` above), `Marker2D`s and a `Camera2D` held inside the level. `tile_map_data(cells)` is the
 bytes a `TileMapLayer` keeps its cells in; the module's docstring has the dict's shape.
 
+`write_sheet(..., paths=[...])` packs those files, in that order, in place of the folder's: idle
+and run from two folders on one sheet.
+
 `write_sheet(..., frame_data={"walk_0": {...}})` keeps whatever you hand it for a frame (its file stem)
 in the atlas, under that frame's `data`: pivots, hit boxes, anything an engine loader wants.
 

@@ -111,6 +111,9 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   `tests/e2e/catalog/test_catalog_playing.py`.
 
 ## Decisions and open
+- 2026-10-30, canvas C2: an animation of frames another set brought to the sheet (`sets` in the
+  atlas) plays them from that set's folder, and holds by that set's anchors when all its frames
+  are one set's.
 - 2026-10-29, reel canvas https://claude.ai/artifact/4BRtyJ7PBrVyhVkbZQGqRV: the catalog's reel
   opens an animation here as the base (*open in scene*). The base is written to the document
   before landing rather than passed in the address, so a reload keeps it and the page needs no

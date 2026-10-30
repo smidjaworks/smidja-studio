@@ -1740,3 +1740,20 @@ button.size-chip:hover { color: var(--text-primary); }
 .btn.text.danger { color: var(--accent-danger); }
 /* Pack's line naming the saved sheet's animations. */
 .anim-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: 12px; color: var(--text-secondary); }
+
+/* The sets on one sheet (canvas C2): a row each, the open set's first, tinted as its frames are on
+   the preview. The tint is the catalog's identity colours (--id-0 … --id-5), by place on the sheet. */
+.pack-sets { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px; }
+.pack-set { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 12px; color: var(--text-primary); }
+.pack-set-tint { width: 10px; height: 10px; flex: none; border-radius: 2px; background: var(--tint); }
+.pack-set-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pack-set-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+.pack-set .pack-set-anim { width: 110px; flex: none; }
+.pack-set .icon-btn, .pack-set-gap { width: 24px; height: 24px; flex: none; }
+.pack-sets-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pack-sheet { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+.pack-region {
+  position: absolute; box-sizing: border-box; pointer-events: none;
+  border: 1px solid var(--tint);
+  background: color-mix(in srgb, var(--tint) 14%, transparent);
+}

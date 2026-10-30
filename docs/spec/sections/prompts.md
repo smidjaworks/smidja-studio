@@ -22,6 +22,14 @@ written for from pictures; a video pipeline without one takes words written for 
   `axes`, `yours`, `refine`, `source`, `from_library`); tags belong to the library, not the batch.
 - **Your own prompts** (`own_prompts.js`): a composer at the end of the list, or a pasted list split
   by blank line, one per line, or a numbered list (the mode is detected). No model involved.
+- **Prompt matrix** (canvas G3, `expand` / `matrixRows` in `own_prompts.js`): a choice in braces,
+  `{fire|ice|storm} {fox|wolf}`, in the composer or a pasted prompt is every combination, the
+  first choice changing slowest. The composer shows the axes, `3 × 2 = 6 prompts` and the first
+  six before anything is added, and its button says how many. Each row is labelled with the words
+  it took (`<label> · fire fox` when a label is typed) and keeps them as its `axes`, drawn as
+  chips. A brace with one word, or never closed, is said as written; `\{`, `\}` and `\|` are the
+  characters. More than `MATRIX_ASK` (64) waits for a tick (*yes, all N*); more than `MATRIX_MAX`
+  (512) is refused.
 - **From an image** (`describe_dialog.js`): pick a picture (the shared picker, `pickers.md`) and what to look for (labelled lines or
   free text, short / normal / long, temperature); the answer comes back as lines to tick and insert
   into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline.
@@ -103,11 +111,14 @@ remove, collections), `refine.py`, `describe.py`, `games.py` (another game's pro
   `catalog/repository/prompts.py`
 - Prompt-writing skills: `minimax-h3-prompt`, `minimax-music3-prompt`, `qwen-image-prompt`,
   `sprite-prompt-variations`. prompt-forge's `music` target (`resources/music.md`) is the last's contract.
-- Tests: `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
+- Tests: `tests/e2e/make/test_prompt_matrix.py`, `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
   `tests/e2e/make/test_prompts_follow_pipeline.py`, `tests/e2e/make/test_prompt_chat.py`,
   `tests/e2e/make/test_song_prompts.py`, `tests/make/test_music_pipeline.py`.
 
 ## Decisions and open
+- 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G3 built. Left out from the board:
+  naming the axes (`element: fire`) and the gallery's *by prompt* grouping by one axis; a row
+  keeps the words, not what they are.
 - 2026-10-24, project = game (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh), S3: the library is the game's, in its own
   `catalog.sqlite3`; the *global / project* scope and "save this project's prompts" went, and
   *copy from another game…* replaced them.

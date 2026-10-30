@@ -23,7 +23,22 @@ ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and
   (or *make one →*) opening the animations view. Before the first save it says to save first.
 - **Frame data**: write each frame's pivot, boxes and points (the anchors saved in edit) into the
   atlas under `data`. A pivot is written for every frame. It cannot share a save with pixel snap
-  (snap resizes the frames the anchors sit on); the server refuses the combination.
+  (snap resizes the frames the anchors sit on) or with other sets on the sheet (their frames are
+  named as the open set's are); the server refuses either combination.
+- **Sets on this sheet** (canvas C2, a character atlas), the settings card's first part: the open
+  set's row, then each set that joined it, a row each with its tint, frame count, the name of the
+  animation it brings (its set's when empty; the open set's row has one once another set joins)
+  and × to take it off. *+ add a set* (`MenuButton`) lists the project's other sets with frames
+  (`GET /pack/sets`, through the host's `Layers`, the same one compose's layers use). Their
+  frames follow the open set's in the order added (knob `sets: [{set, animation}]`, and
+  `own_animation`), and the preview tints each set's frames (`pack-region`, by place: `--id-0`,
+  `--id-3`, `--id-2`, …). On save, a set the sheet has no animation for (none by its name; for the
+  open set, none playing only its frames) gets one playing its frames in order at 12 fps, looping;
+  the line under the exports says which (`saving adds run, hop`). The atlas keeps where each
+  set's frames sit (`sets: [{set, animation, first, count, folder}]`), which brings the rows back
+  when the page opens, and lets a later save move an animation with its set: a set's n-th frame
+  stays its n-th while it has that many, so a retimed run keeps its timing when a set before it
+  goes. Joined sets are the sheet's, not the remembered knobs'.
 - **Preview card** with four views: *sheet* (the composed sheet, shown at most 1280 wide,
   with an occupancy bar and `% used`), *play* (the sheet played as an animation through the atlas:
   each frame cut at its box and put back at its offset in its source frame, so a wrong order, a box
@@ -45,22 +60,30 @@ with none goes); the answer's `changed` names them and the banner asks to check 
 
 ## Routes
 `libs/sprite-workbench/.../web/routes/pack.py` (under `/build`): `pack/layout`, `pack/preview`,
-`pack/snap-preview`, `pack/save`. Bodies are the knobs, as `KnobBody`.
+`pack/snap-preview`, `pack/save`, `pack/sets` (the sets on the saved sheet and those that may
+join). Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `Layers`.
 
 ## Code map
 - `sw-static/stages/pack.js` (the page and its knobs), `pack_play.js`, `pack_data.js`,
   `animate.js` (`SheetAnimations`, the animations view)
-- `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`,
-  `kept_animations`), `anchors.py`
-- `tools/sprite-packer` is the packer, pixel snap, atlas, `animations.py` and engine writers
+- `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`, `spans`,
+  `carried_animations`, `set_animations_for`, `sheet_sets`), `anchors.py`
+- `tools/sprite-packer` is the packer, pixel snap, atlas, `animations.py` and engine writers;
+  `write_sheet(paths=…)` packs files from several folders
 - Game export (many sheets at once, from the catalog): `static/stages/catalog/game_export.js`,
   `exports/game.py`; see [catalog](catalog.md). It passes one animation to
   `PackStage.save(animations=...)`: the one the slot names, or every frame at the slot's fps when it
   names none.
 - Tests: `libs/sprite-workbench/tests/test_pack.py`; `tests/e2e/frames/{test_pack_exports,
-  test_pack_pixel_snap,test_pack_play}.py`.
+  test_pack_pixel_snap,test_pack_play,test_pack_sets}.py`; `tests/export/test_game_export.py`.
 
 ## Decisions and open
+- 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), C2 built: the sheet stays the open
+  set's (`sheets/<set>.png`); other sets join it. Compose plays a joined set's animation from that
+  set's folder (`played`, its anchors too), and game export packs a slot whose sheet animation
+  is a joined set's from that set (one playing several sets' frames is held back, *plays frames of
+  several sets*). Left out from the board: *one cell size: largest / each its own* (the packed
+  layout is that), *normalise…* heights across sets, and naming the sheet apart from its set.
 - 2026-10-23, canvas *pack · animate · compose* (0B + B1 + D + E + F picked): pack and animate
   are one sheet page; an animation lives in its sheet's atlas, never apart from it.
 - Game-asset board 2 (anchors, game export) is built; board 1 (character size) too.

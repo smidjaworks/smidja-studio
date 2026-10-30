@@ -242,5 +242,124 @@ def test_only_the_latest_snapped_sets_are_kept_in_memory(tmp_path):
         stage.layout({"pixel_snap": True, "pixel_size": 8, "colors": colors})
     snapped = [key for key, info in stage._snapped.items() if info is not None]
     assert len(snapped) == SNAPPED_KEPT
-    assert snapped[-1] == (False, 8, 5, False)
-    assert (False, None, None, False) in stage._sources  # the plain frames stay
+    assert snapped[-1][:4] == (False, 8, 5, False)  # then the frames it was snapped from
+    assert (False, None, None, False, tuple(stage.paths)) in stage._sources  # the plain frames stay
+
+
+# ---- other sets on the sheet (a character atlas) -----------------------------------------
+
+
+class Found:
+    """The host's other frame sets, as compose's Layers names them."""
+
+    def __init__(self, **folders: Path) -> None:
+        self.found = folders
+
+    def names(self):
+        return list(self.found)
+
+    def folder(self, name):
+        return self.found[name]
+
+
+def a_set(root: Path, name: str, count: int, seed: int) -> Path:
+    folder = root / name
+    folder.mkdir()
+    for index in range(count):
+        scene(seed + index, size=32).save(folder / f"frame_{index + 1:04d}.png")
+    return folder
+
+
+def test_other_sets_follow_the_open_ones_frames(sprites, tmp_path):
+    run = a_set(tmp_path, "fox-run", 3, 40)
+    stage = PackStage(sprites)
+
+    atlas = stage.layout(
+        {"sets": [{"set": "fox-run", "animation": "run"}]}, Found(**{"fox-run": run})
+    )
+
+    assert len(atlas["frames"]) == 9
+    assert atlas["sets"] == [
+        {"set": "sprites", "animation": "sprites", "first": 0, "count": 6},
+        {"set": "fox-run", "animation": "run", "first": 6, "count": 3},
+    ]
+
+
+def test_a_saved_sheet_gets_an_animation_per_set_and_remembers_them(sprites, tmp_path):
+    run = a_set(tmp_path, "fox-run", 3, 40)
+    hop = a_set(tmp_path, "fox-hop", 2, 50)
+    found = Found(**{"fox-run": run, "fox-hop": hop})
+    out = tmp_path / "sheets" / "sprites.png"
+    knobs = {
+        "own_animation": "idle",
+        "sets": [{"set": "fox-run", "animation": "run"}, {"set": "fox-hop", "animation": "hop"}],
+        "exports": ["godot"],
+    }
+
+    PackStage(sprites).save(knobs, out, layers=found)
+
+    atlas = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+    played = {a["name"]: a["frames"] for a in atlas["animations"]}
+    assert played == {"idle": [0, 1, 2, 3, 4, 5], "run": [6, 7, 8], "hop": [9, 10]}
+    assert [s["set"] for s in atlas["sets"]] == ["sprites", "fox-run", "fox-hop"]
+    assert atlas["sets"][1]["folder"] == str(run)
+    assert '&"run"' in out.with_suffix(".tres").read_text(encoding="utf-8")
+    from sprite_workbench.pack import sheet_sets
+
+    assert sheet_sets(out.with_suffix(".json")) == [
+        {"set": "sprites", "animation": "idle", "first": 0, "count": 6},
+        {"set": "fox-run", "animation": "run", "first": 6, "count": 3},
+        {"set": "fox-hop", "animation": "hop", "first": 9, "count": 2},
+    ]
+
+
+def test_an_animation_moves_with_its_set_when_the_sheet_is_packed_again(sprites, tmp_path):
+    run = a_set(tmp_path, "fox-run", 3, 40)
+    hop = a_set(tmp_path, "fox-hop", 2, 50)
+    found = Found(**{"fox-run": run, "fox-hop": hop})
+    out = tmp_path / "sprites.png"
+    both = [{"set": "fox-run", "animation": "run"}, {"set": "fox-hop", "animation": "hop"}]
+    PackStage(sprites).save({"sets": both}, out, layers=found)
+    # Retimed in the animations view: the hop plays its last frame twice, slower.
+    set_animations(
+        out.with_suffix(".json"),
+        [
+            {"name": "sprites", "frames": [0, 1], "durations": [80, 80], "loop": 0},
+            {"name": "hop", "frames": [9, 10, 10], "durations": [100, 200, 200], "loop": 0},
+        ],
+    )
+
+    result = PackStage(sprites).save({"sets": both[1:]}, out, force=True, layers=found)
+
+    played = {a["name"]: (a["frames"], a["durations"]) for a in result["animations"]}
+    assert played["hop"] == ([6, 7, 7], [100, 200, 200])
+    assert played["sprites"] == ([0, 1], [80, 80])
+    assert "run" not in played
+    assert result["animations_changed"] == []
+
+
+def test_frame_data_waits_for_a_sheet_of_one_set(sprites, tmp_path):
+    run = a_set(tmp_path, "fox-run", 3, 40)
+
+    with pytest.raises(ValueError, match="one set's frames"):
+        PackStage(sprites).layout(
+            {"frame_data": True, "sets": [{"set": "fox-run"}]}, Found(**{"fox-run": run})
+        )
+
+
+def test_a_set_that_is_not_there_or_named_twice_is_refused(sprites, tmp_path):
+    run = a_set(tmp_path, "fox-run", 3, 40)
+    stage = PackStage(sprites)
+
+    with pytest.raises(KeyError):
+        stage.layout({"sets": [{"set": "fox-gone"}]}, Found(**{"fox-run": run}))
+    with pytest.raises(ValueError, match="twice"):
+        stage.layout(
+            {"sets": [{"set": "fox-run"}, {"set": "fox-run", "animation": "again"}]},
+            Found(**{"fox-run": run}),
+        )
+    with pytest.raises(ValueError, match="called run"):
+        stage.layout(
+            {"own_animation": "run", "sets": [{"set": "fox-run", "animation": "run"}]},
+            Found(**{"fox-run": run}),
+        )

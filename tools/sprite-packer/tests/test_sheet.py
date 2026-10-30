@@ -430,3 +430,20 @@ def test_cli_pixel_snap_notes_a_grid_it_could_not_find(frames, tmp_path):
     assert result.returncode == 0
     assert "no pixel grid found" in result.stderr
     assert "--pixel-snap 8" in result.stderr
+
+
+# --- frames from several folders ---------------------------------------------
+
+
+def test_paths_pack_files_from_several_folders_in_the_order_given(frames, tmp_path):
+    other = tmp_path / "run"
+    other.mkdir()
+    Image.new("RGBA", (SIZE, SIZE), (255, 0, 0, 255)).save(other / "frame_1.png")
+    paths = [frames / "frame_2.png", other / "frame_1.png", frames / "frame_1.png"]
+
+    atlas = write_sheet(frames, tmp_path / "sheet.png", paths=paths, columns=3)
+
+    assert [f["file"] for f in atlas["frames"]] == ["frame_2.png", "frame_1.png", "frame_1.png"]
+    sheet = sheet_of(tmp_path / "sheet.png")
+    assert sheet.getpixel((SIZE + 1, 1)) == (255, 0, 0, 255)
+    assert sheet.getpixel((1, 1)) == color(2)

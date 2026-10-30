@@ -7,6 +7,7 @@ The LLM writes a batch of prompts from an anchor, a picture or an idea. You edit
 - Set the anchor, how many, the target model, and optional axes and rules.
 - Choose what happens to an existing batch: add to it, refill the culled ones, or replace all (which can be undone for 30 seconds).
 - Type or paste your own prompts. A pasted list is split by line, blank line or numbering.
+- **A prompt matrix**: choices in braces, `chibi {fire|ice} {fox|wolf} mage`, add a prompt for every combination (here four), each labelled and tagged with the words it took. The count and the first prompts show before anything is added; more than 64 asks you to tick that you want them all. `\{` writes a brace.
 - **From an image**: pick a picture and the LLM describes it. Tick the lines to add to the anchor or the rules.
 - **Clip prompts**: pick renders or pictures, and each becomes a clip prompt that starts from that picture.
 

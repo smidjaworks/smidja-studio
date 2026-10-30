@@ -119,10 +119,11 @@ class ItemsBody(BaseModel):
 
 
 class EditBody(BaseModel):
-    """Frames of a set through an edit pipeline (this set ▾ › edit with Qwen…): every picture
-    the workflow takes is the frame, and the prompt is the instruction. ``images`` instead of
-    ``set`` and ``frames`` sends held renders (or kept ``ref:`` pictures): a picked view as the
-    start frame of a clip (catalog › make the missing directions)."""
+    """Frames of a set through an edit pipeline (this set ▾ › edit with a pipeline…): every
+    picture the workflow takes is the frame, and the prompt is the instruction. ``images`` instead
+    of ``set`` and ``frames`` sends held renders (or kept ``ref:`` pictures): renders edited from
+    the gallery, or a picked view as the start frame of a clip (catalog › make the missing
+    directions)."""
 
     workflow: str
     set: str | None = Field(None, min_length=1, max_length=200)
@@ -137,7 +138,8 @@ class EditBody(BaseModel):
     size: str | None = None
     # How many colours of the set's first frame to move every result to; none leaves them.
     snap: int | None = Field(None, ge=2, le=32)
-    # What every result is labelled and tagged with in the gallery, instead of `<set> · frame N · edited`.
+    # What every result is labelled and tagged with in the gallery, instead of `<set> · frame N ·
+    # edited` (or `<the render's label> · edited`).
     label: str | None = Field(None, min_length=1, max_length=120)
     tags: list[str] | None = Field(None, max_length=8)
     # Send the instruction straight to the model when the pipeline would have an LLM rewrite it
@@ -699,6 +701,18 @@ class RenderJobs:
             return {}
         base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
         instruction = body.instruction.strip()
+
+        # A render is named by its own label (a picture held with one), else by its prompt's.
+        labels = {p["prompt"]: p["label"] for p in studio.prompts.prompts}
+
+        def edited(image_id: str) -> str:
+            """What an edit of a held render is called: `<its name> · edited`."""
+            if image_id.startswith("ref:"):
+                return "edited"
+            image = studio.generate.image(image_id)
+            label = image.get("label") or labels.get(image.get("prompt") or "") or ""
+            return f"{label} · edited" if label else "edited"
+
         items = [
             {
                 "prompt_index": None,
@@ -707,7 +721,7 @@ class RenderJobs:
                 "seed": base + k,
                 "prompt": instruction,
                 "hold": {
-                    "label": body.label or "edited",
+                    "label": body.label or edited(image_id),
                     **({"tags": list(body.tags)} if body.tags else {}),
                     "edit": {"image": image_id, "instruction": instruction},
                 },

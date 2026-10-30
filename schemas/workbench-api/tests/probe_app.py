@@ -493,6 +493,8 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/build/pack/layout", body={"mode": "spiral"})  # 400
     s.call("POST", "/build/pack/preview", body={"mode": "grid"})
     s.call("POST", "/build/pack/save", body={"mode": "grid", "exports": ["godot"]})
+    s.call("GET", "/build/pack/sets")
+    s.call("POST", "/build/pack/layout", body={"sets": [{"set": "no-such-set"}]})  # 404
     s.call("GET", "/build/animate/state.json")
     s.call("POST", "/build/animate/plan", body={"format": "gif", "fps": 8})
     s.call("GET", "/build/animate/thumb/{index}", "/build/animate/thumb/0")

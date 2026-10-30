@@ -156,7 +156,7 @@ a direction linked to a frame set and others with none (and not approved), its d
 front`, side and three-quarter views by direction, in the words rotate uses: `shared/views.js`,
 with the game's camera when its view is set) and a clip prompt (prefilled from the character's
 description, the anim type and which way it moves; *draft with the writer* asks `POST
-/prompts/motion`), an edit pipeline (image, takes a picture; shared with edit with Qwen's pref) and a
+/prompts/motion`), an edit pipeline (image, takes a picture; shared with edit with a pipeline's pref) and a
 clip pipeline (video, takes a picture; pref `directions.clip_workflow`), a start frame (frame 1 by
 default), snap the views to the set's colours, and tag the clips. The steps:
 1. *make right, render the views*: each mirror is made at once and linked into its slot as
@@ -274,7 +274,7 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   `.workbench.json` at the folder's root, a level's beside its scene. The *replace existing files*
   switch is gone; `replace: true` in a body still means `conflicts: replace`. A game exported before
   this has no ledger, so its sheets read *not written here* until one export replaces them.
-- Make the missing directions (feature ideas canvas 4A·3, 2026-10-24) is built on edit with Qwen:
+- Make the missing directions (feature ideas canvas 4A·3, 2026-10-24) is built on edit with a pipeline:
   no turnaround, one edited frame starts an H3 clip, since a walk seen from behind is not the side
   walk turned. Not built: the job pill's *needs a look* when the views wait, a pick kept in the
   character's references, the clip's own length and loop knobs (the pipeline's saved values are

@@ -1,7 +1,7 @@
 "use strict";
 
-// "Edit with Qwen…" in the set bar (feature ideas canvas, 4A·1 and 4A·2): frames of the open set
-// through an edit pipeline, with an instruction ("seen from behind", "recolour the scarf red").
+// "Edit with a pipeline…" in the set bar (feature ideas canvas, 4A·1 and 4A·2; named for no one
+// model since canvas G2): frames of the open set through a pipeline that takes a picture, with an instruction ("seen from behind", "recolour the scarf red").
 // Every picture the workflow takes is the frame. It runs on the project's render line (kind
 // "edit"), so it can be paused and stopped and shows in the jobs pill; what comes back is held
 // in the gallery as edits of the set. One frame: pick one of its seeds. Several: one seed for
@@ -16,26 +16,11 @@ import { Check, Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
-import { EditTiles, forgetEdit, startEdit, useEditRun } from "../../shared/edit_render.js";
+import { EDIT_PRESETS, EditTiles, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
 import { clamp, plural } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
-
-// Instructions to start from, and the name each suggests for the new set.
-const PRESETS = [
-  ["seen from behind", "the same character seen from behind, same pose, same outfit, colours and pixel size, plain white background", "back"],
-  ["seen from the front", "the same character seen from the front, same pose, same outfit, colours and pixel size, plain white background", "front"],
-  ["3/4 view", "the same character in a three-quarter view, same pose, same outfit, colours and pixel size, plain white background", "3q"],
-  ["recolour…", "recolour the ", "recolour"],
-  ["remove…", "remove the ", "edit"],
-  ["fix hands", "fix the hands so each has five fingers; change nothing else", "fixed"],
-];
-const SNAP_COLOURS = 16;
-
-// An image pipeline that takes at least one picture can edit.
-const canEdit = (w) => w.type === "image" && (w.needs || []).length > 0;
-const pipelineLabel = (w) => `${w.name.replace(/\.json$/, "")} · ${w.scope}`;
 
 // `set` is the open set, `count` its frames, `taken` the set names in use; `onMade(built)` hears
 // the new set once it is made (and open).
@@ -78,10 +63,11 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
   const total = frames.length * perFrame;
   const ready = workflow && instruction.trim() && (workflows || []).some((w) => w.ref === workflow);
   const enhanced = !!(workflows || []).find((w) => w.ref === workflow)?.enhancer;
-  const choose = ([, text, name]) => { setInstruction(text); setSuffix(name); };
+  // A preset's name suggests the new set's.
+  const choose = ({ text, name }) => { setInstruction(text); setSuffix(name); };
 
-  return html`<${Dialog} label="edit with Qwen" size="medium" className="fedit" onClose=${onClose}>
-    <${DialogHeader} title="edit with Qwen" step=${set} onClose=${onClose} />
+  return html`<${Dialog} label="edit with a pipeline" size="medium" className="fedit" onClose=${onClose}>
+    <${DialogHeader} title="edit with a pipeline" step=${set} onClose=${onClose} />
     <div class="dialog-body fedit-body">
       <div class="fedit-in">
         <span class="fedit-cap">what goes in</span>
@@ -108,11 +94,12 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
           ${slots.length > 1 && html`<span class="hint">every picture the workflow takes gets the frame; take a slot
             you do not want out of the workflow</span>`}
         </div>`}
-        <${TextField} label="instruction" value=${instruction} maxLength=${4000}
-          placeholder="the same character seen from behind, same pose…"
-          onInput=${(e) => setInstruction(e.currentTarget.value)} />
+        <label class="field"><span>instruction</span>
+          <textarea rows="3" value=${instruction} maxLength=${4000}
+            placeholder="the same character seen from behind, same pose…"
+            onInput=${(e) => setInstruction(e.currentTarget.value)}></textarea></label>
         <div class="fedit-presets" role="group" aria-label="presets">
-          ${PRESETS.map((p) => html`<${Chip} key=${p[0]} title=${p[1]} onClick=${() => choose(p)}>${p[0]}<//>`)}
+          ${EDIT_PRESETS.map((p) => html`<${Chip} key=${p.label} title=${p.text} onClick=${() => choose(p)}>${p.label}<//>`)}
         </div>
         <div class="fedit-row">
           <${Segmented} label="frames" value=${mode} onChange=${setMode}
@@ -171,8 +158,8 @@ function EditResults({ set, asked, taken, onClose, onMade, onBanner }) {
       .catch((e) => { setBusy(false); onBanner.error(e); });
   };
 
-  return html`<${Dialog} label="edit with Qwen" size="medium" className="fedit" locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title=${asked.one ? "edit with Qwen · pick one" : "edit with Qwen"} step=${set} onClose=${onClose} />
+  return html`<${Dialog} label="edit with a pipeline" size="medium" className="fedit" locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${asked.one ? "edit with a pipeline · pick one" : "edit with a pipeline"} step=${set} onClose=${onClose} />
     <div class="dialog-body fedit-picking">
       <p class="fedit-asked">“${asked.body.instruction}”</p>
       <p class="hint">${failed ? `the edit did not run: ${failed}`

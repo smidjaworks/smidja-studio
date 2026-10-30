@@ -389,8 +389,8 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const addOwn = (items) =>
     setRows((rs) => {
       const first = Math.max(-1, ...rs.map((r) => r.index)) + 1;
-      return [...rs, ...items.map(({ label, prompt }, k) => ({
-        index: first + k, label: label || `Variation ${rs.length + k + 1}`, prompt, axes: [], tags: [], yours: true, fresh: true,
+      return [...rs, ...items.map(({ label, prompt, axes }, k) => ({
+        index: first + k, label: label || `Variation ${rs.length + k + 1}`, prompt, axes: axes || [], tags: [], yours: true, fresh: true,
       }))];
     });
   const addPasted = (items, skipped) => {
@@ -708,7 +708,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
             ${rows.map((row, i) => html`<${BatchRow} key=${row.index} row=${row} i=${i} rows=${rows}
               loop=${refining[i]} loops=${loops} rr=${rr} music=${music} shape=${shape} writing=${writing}
               knownTags=${knownTags} target=${target} rules=${rules} onGallery=${onGallery} acts=${rowActs} />`)}
-            ${composerOpen && html`<${Composer} nextLabel=${`Variation ${rows.length + 1}`} onAdd=${(item) => addOwn([item])}
+            ${composerOpen && html`<${Composer} nextLabel=${`Variation ${rows.length + 1}`} onAdd=${addOwn}
               onPaste=${() => setPasteOpen(true)} onClose=${() => setComposerOpen(false)} />`}
           </div>
         </div>`}
