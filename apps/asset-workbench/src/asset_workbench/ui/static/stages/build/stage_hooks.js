@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { useKeymap } from "../../lib/keymap.js";
+import { prefStore } from "../../lib/prefs.js";
 
 // A loop over `count` frames: `at` moves on after `msOf(at)` ms (20 at the
 // least, 100 when it says nothing) while `playing`. `step(by)` pauses and moves
@@ -46,12 +47,6 @@ export function useDebounced(callback, ms) {
   };
 }
 
-// A host that remembers choices across reloads sets window.SPRITE_PREF_STORE
-// to {get(key, {global}), set(key, value, {global})}; without one, a stage starts on its defaults.
-function prefStore() {
-  return (typeof window !== "undefined" && window.SPRITE_PREF_STORE) || null;
-}
-
 // `defaults` with what the host remembers under `key` laid over it: only the
 // names the defaults have, and only values of the same type (a number knob
 // also takes the text its field held), so a knob that was renamed or retyped
@@ -59,7 +54,7 @@ function prefStore() {
 // `global` for how things are looked at (a zoom): every project shares it (audit canvas
 // 2026-10-23, 6A); what is made stays the project's.
 export function remembered(key, defaults, { global = false } = {}) {
-  return layOver(defaults, key ? prefStore()?.get(key, { global }) : null);
+  return layOver(defaults, key ? prefStore.get(key, { global }) : null);
 }
 
 export function layOver(defaults, saved) {
@@ -77,7 +72,7 @@ export function layOver(defaults, saved) {
 }
 
 export function remember(key, value, { global = false } = {}) {
-  if (key) prefStore()?.set(key, value, { global });
+  if (key) prefStore.set(key, value, { global });
 }
 
 // A stage's knobs: the values as the fields hold them (strings for number
