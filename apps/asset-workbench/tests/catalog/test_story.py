@@ -50,7 +50,7 @@ def test_the_first_quest_makes_act_1_and_the_outline_counts_it(workbench):
     assert [a["name"] for a in outline["acts"]] == ["act 1"]
     assert outline["acts"][0]["quests"][0]["name"] == "the miller's key"
     assert outline["acts"][0]["quests"][0]["status"] == "planned"
-    assert outline["counts"] == {"acts": 1, "quests": 1, "steps": 0, "owed": 0}
+    assert outline["counts"] == {"acts": 1, "quests": 1, "steps": 0, "dialogs": 0, "owed": 0}
     assert quest["act_id"] == outline["acts"][0]["id"] and quest["kind"] == "main"
 
 

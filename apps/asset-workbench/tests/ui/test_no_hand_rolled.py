@@ -43,6 +43,7 @@ PATTERNS = {
             "sprite:stages/edit/select.js",  # the selection's marching ants over the frame
             "app:panels/board/canvas.js",  # the relations drawn between the board's things
             "app:panels/story_map.js",  # the edges drawn between the quests
+            "app:panels/story_flow.js",  # the edges drawn between a dialog's blocks
             "app:panels/board/ink.js",  # a drawing's strokes
         },
     ),

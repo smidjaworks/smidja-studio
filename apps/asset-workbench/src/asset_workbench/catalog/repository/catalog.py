@@ -44,7 +44,7 @@ from ..db import (
     TemplateAnim,
 )
 from ..db.base import now
-from ..db.story import Act, Quest, QuestRelation, QuestStep, QuestStepWho
+from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from .mapper import link_fields, link_of, row
 from .story import StoryRepository
 
@@ -77,6 +77,8 @@ TABLES: tuple[type[SQLModel], ...] = (
     QuestStep,
     QuestStepWho,
     QuestRelation,
+    Dialog,
+    DialogLine,
 )
 
 CHARACTER_FIELDS = (

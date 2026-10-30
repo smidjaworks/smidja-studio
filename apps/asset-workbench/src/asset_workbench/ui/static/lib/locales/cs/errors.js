@@ -352,6 +352,9 @@ export default {
   "story.sentence.too_long": "text je delší než {max} znaků",
   "story.writer.no_answer": "písař neodpověděl kroky; zkuste to znovu, nebo jiný model v nastavení",
   "story.writer.no_steps": "písař nenapsal žádné kroky; zkuste to znovu, nebo jiný model v nastavení",
+  "story.line.empty": "řádek potřebuje nějaká slova",
+  "story.line.unknown": "řádek je Jméno: slova, ♪ ▣ 🔊 změna stavu, ‣ volba, == návěští, → skok, nebo ends",
+  "story.dialog.exists": "tento krok už dialog má",
 
   // ---- library, likeness, line, lineage -------------------------------------------
   "library.duplicate": "knihovna už {id} má",

@@ -417,6 +417,14 @@ half state), a quest node, a map lane and its data edge (info-coloured, read fro
 the board's hand edge), and a node popover. No token was added: owed is warn, a data edge is info, a
 flag nobody gives is danger, a lane's rule is border-strong.
 
+Row 3 (3E with 3F beside it, built 2026-10-30) added the script rows (a column of lines drawn by
+their kind, a row turning into its text on a click: the one place the page edits structured text
+row by row rather than in fields or a textarea), the dialog block node with its jump and missing
+stubs (a block is a run of lines, so a straight dialog is one node), the choice / next / jump edge
+tones with a condition under the label, and the plane hook the map and the flow share. The choice
+marker is ‣, since ▸ is a fold's glyph. Still no token: a choice edge is info, a fall-through is
+text-tertiary, a missing stub is danger, the start's rule is brand.
+
 ## Generate and compose ideas (2026-10-30)
 
 The picks G2, G3 and C2 brought two parts. The sheet's sets wear a tint each (`pack-set-tint`,

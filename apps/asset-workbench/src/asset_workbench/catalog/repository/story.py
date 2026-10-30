@@ -18,10 +18,14 @@ from sprite_workbench.web.errors import Invalid, Missing
 from ..db import Area, Character
 from ..db.base import now
 from ..db.story import (
+    LINE_KINDS,
     QUEST_KINDS,
     STAGINGS,
+    STATE_WHATS,
     STEP_STATES,
     Act,
+    Dialog,
+    DialogLine,
     Quest,
     QuestRelation,
     QuestStep,
@@ -35,6 +39,11 @@ MAX_WHO = 12
 MAX_GOAL = 2000
 MAX_SUMMARY = 4000
 MAX_LABEL = 80
+MAX_WORDS = 2000
+MAX_NAME = 120
+MAX_EXPRESSION = 60
+MAX_CUE = 120
+MAX_CONDITION = 160
 MAP_REACH = 100_000
 
 
@@ -140,6 +149,7 @@ class StoryRepository:
                 ).all()
             ],
             "quest_relations": [row(r) for r in s.exec(select(QuestRelation)).all()],
+            "dialogs": self.dialog_rows(),
         }
 
     # ---- acts ------------------------------------------------------------------------
@@ -342,3 +352,151 @@ class StoryRepository:
     def remove_relation(self, relation_id: str) -> None:
         self._s.delete(self._get(QuestRelation, relation_id, "relation"))
         self._flush("relation")
+
+    # ---- dialogs ---------------------------------------------------------------------
+
+    def _line_row(self, line: DialogLine) -> dict:
+        data = row(line)
+        data["gives"] = _loads(data["gives"])
+        return data
+
+    def _lines_of(self, dialog_id: str) -> list[DialogLine]:
+        return self._s.exec(
+            select(DialogLine)
+            .where(DialogLine.dialog_id == dialog_id)
+            .order_by(col(DialogLine.position), col(DialogLine.created))
+        ).all()
+
+    def dialog_rows(self) -> list[dict]:
+        """Every dialog with its ``lines`` in order, oldest dialog first."""
+        lines: dict[str, list[dict]] = {}
+        for line in self._s.exec(
+            select(DialogLine).order_by(col(DialogLine.position), col(DialogLine.created))
+        ).all():
+            lines.setdefault(line.dialog_id, []).append(self._line_row(line))
+        return [
+            row(d, lines=lines.get(d.id, []))
+            for d in self._s.exec(select(Dialog).order_by(col(Dialog.created))).all()
+        ]
+
+    def save_dialog(self, data: dict) -> dict:
+        """Make a step's dialog (named after its goal unless a name is given), or rename one."""
+        if data.get("id"):
+            item = self._get(Dialog, data["id"], "dialog")
+            if "name" in data:
+                item.name = self._dialog_name(data)
+        else:
+            step = self._get(QuestStep, str(data.get("step_id") or ""), "step")
+            if self._s.exec(select(Dialog).where(Dialog.step_id == step.id)).first():
+                raise Invalid("story.dialog.exists", "this step already has a dialog")
+            name = " ".join(str(data.get("name") or "").split()) or step.goal[:MAX_NAME].strip()
+            item = Dialog(step_id=step.id, name=name or "dialog")
+            if len(item.name) > MAX_NAME:
+                raise Invalid(
+                    "story.too_long",
+                    "{what} is at most {max} characters",
+                    what="a name",
+                    max=MAX_NAME,
+                )
+        item.updated = now()
+        self._s.add(item)
+        self._flush("dialog", item.name)
+        return row(item)
+
+    def _dialog_name(self, data: dict) -> str:
+        name = " ".join(str(data.get("name") or "").split())
+        if not name:
+            raise Invalid("catalog.no_name", "a {what} needs a name", what="dialog")
+        if len(name) > MAX_NAME:
+            raise Invalid(
+                "story.too_long", "{what} is at most {max} characters", what="a name", max=MAX_NAME
+            )
+        return name
+
+    def remove_dialog(self, dialog_id: str) -> None:
+        self._s.delete(self._get(Dialog, dialog_id, "dialog"))
+        self._flush("dialog")
+
+    def _character_named(self, name: str) -> str | None:
+        wanted = " ".join(name.split()).casefold()
+        for who in self._s.exec(select(Character)).all():
+            if " ".join(who.name.split()).casefold() == wanted:
+                return who.id
+        return None
+
+    def _dialog_named(self, name: str, not_this: str) -> str | None:
+        wanted = " ".join(name.split()).casefold()
+        for dialog in self._s.exec(select(Dialog).order_by(col(Dialog.created))).all():
+            if dialog.id != not_this and " ".join(dialog.name.split()).casefold() == wanted:
+                return dialog.id
+        return None
+
+    def save_line(self, data: dict) -> dict:
+        """Make a line of ``dialog_id`` (at the end, or right after the line ``after``), or change
+        one. The fields come parsed (``services/dialog_script.parse``): a ``kind`` sent brings
+        every field of the row with it; ``map_x``/``map_y`` place the block the row starts."""
+        if data.get("id"):
+            item = self._get(DialogLine, data["id"], "line")
+        else:
+            dialog = self._get(Dialog, str(data.get("dialog_id") or ""), "dialog")
+            item = DialogLine(dialog_id=dialog.id, position=len(self._lines_of(dialog.id)))
+        if "kind" in data:
+            kind = _one_of(data["kind"], LINE_KINDS, "kind")
+            item.kind = kind
+            item.speaker = _text(data, "speaker", MAX_NAME, "a name") if kind == "say" else ""
+            item.expression = (
+                _text(data, "expression", MAX_EXPRESSION, "an expression") if kind == "say" else ""
+            )
+            item.cue = _text(data, "cue", MAX_CUE, "a cue") if kind == "say" else ""
+            item.what = _one_of(data.get("what"), STATE_WHATS, "what") if kind == "state" else ""
+            item.text = _text(data, "text", MAX_WORDS, "a line") if kind != "end" else ""
+            item.condition = (
+                _text(data, "condition", MAX_CONDITION, "a condition")
+                if kind in ("choice", "jump")
+                else ""
+            )
+            item.gives = (
+                json.dumps(_flags(data.get("gives"), "flags given")) if kind == "end" else "[]"
+            )
+            if kind == "say":
+                if not item.speaker:
+                    raise Invalid("catalog.no_name", "a {what} needs a name", what="speaker")
+                item.speaker_id = self._character_named(item.speaker)
+            else:
+                item.speaker_id = None
+            if kind == "choice":
+                item.target = _text(data, "target", MAX_NAME, "a label")
+            elif kind == "jump":
+                item.target = self._dialog_named(item.text, item.dialog_id) or ""
+            else:
+                item.target = ""
+        if "map_x" in data:
+            item.map_x = _map_coordinate(data["map_x"], "map_x")
+        if "map_y" in data:
+            item.map_y = _map_coordinate(data["map_y"], "map_y")
+        item.updated = now()
+        self._s.add(item)
+        self._flush("line")
+        after = str(data.get("after") or "")
+        if after and not data.get("id"):
+            ordered = [ln for ln in self._lines_of(item.dialog_id) if ln.id != item.id]
+            at = next((i for i, ln in enumerate(ordered) if ln.id == after), None)
+            if at is None:
+                raise Missing("catalog.missing", "no such {what}", what="line")
+            ordered.insert(at + 1, item)
+            for position, line in enumerate(ordered):
+                line.position = position
+            self._flush("line")
+        return self._line_row(item)
+
+    def remove_line(self, line_id: str) -> None:
+        self._s.delete(self._get(DialogLine, line_id, "line"))
+        self._flush("line")
+
+    def reorder_lines(self, dialog_id: str, ids: list[str]) -> None:
+        self._get(Dialog, dialog_id, "dialog")
+        known = {ln.id: ln for ln in self._lines_of(dialog_id)}
+        if set(ids) != set(known) or len(ids) != len(known):
+            raise Invalid("catalog.order_incomplete", "the order must name every line once")
+        for position, line_id in enumerate(ids):
+            known[line_id].position = position

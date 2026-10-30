@@ -61,7 +61,7 @@
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
 <li><a href="app-level.html">Levels</a></li>
-<li><a href="app-story.html" aria-current="page">Story</a><ul class="toc"><li class="lvl2"><a href="#the-outline">The outline</a></li><li class="lvl2"><a href="#a-quest">A quest</a></li><li class="lvl2"><a href="#what-a-step-owes">What a step owes</a></li><li class="lvl2"><a href="#flags">Flags</a></li><li class="lvl2"><a href="#the-map">The map</a></li></ul></li>
+<li><a href="app-story.html" aria-current="page">Story</a><ul class="toc"><li class="lvl2"><a href="#the-outline">The outline</a></li><li class="lvl2"><a href="#a-quest">A quest</a></li><li class="lvl2"><a href="#what-a-step-owes">What a step owes</a></li><li class="lvl2"><a href="#flags">Flags</a></li><li class="lvl2"><a href="#the-map">The map</a></li><li class="lvl2"><a href="#a-step-s-dialog">A step's dialog</a></li><li class="lvl2"><a href="#the-flow">The flow</a></li></ul></li>
 </ul>
 <p class="side-head">Tools</p><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
@@ -81,23 +81,34 @@
   <main class="doc">
 <h1 id="story">Story</h1>
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/story.md">the section spec</a>.</p>
-<p>What the game tells: acts, quests and their steps, and what each beat still needs from the catalog. Two views of the same quests: the <strong>outline</strong>, with a quest's card beside it, and the <strong>map</strong>.</p>
+<p>What the game tells: acts, quests and their steps, what each beat still needs from the catalog, and what is said in a step. Two views of the same quests: the <strong>outline</strong>, with a quest's card beside it, and the <strong>map</strong>; a step's <strong>dialog</strong> has a page of its own.</p>
 <h2 id="the-outline">The outline</h2>
 <p>Acts are groups; quests are the rows under them. Each row shows its steps as pips (empty, half for begun, full for done), its kind, and how much it still owes. Click a quest to open it on the right. Drag rows by their handle to reorder them. <strong>+ quest</strong> and <strong>+ act</strong> ask for a name; the first quest makes <em>act 1</em> by itself.</p>
 <h2 id="a-quest">A quest</h2>
 <p>The card shows the quest's name (click it to rename), kind (main, side or barks), status, its act, and the quests before and after it. Below are its summary, the flags it needs and gives, and its steps as a table.</p>
 <ul>
-<li><strong>Click a step</strong> to unfold its form right under the row: the goal, where it happens, who is in it, how it is staged, the flags it needs and gives, and its state. Fields save when you leave them. <strong>↑ ↓</strong> move to the step above or below, <strong>Esc</strong> folds.</li>
+<li><strong>Click a step</strong> to unfold its form right under the row: the goal, where it happens, who is in it, how it is staged, its dialog, the flags it needs and gives, and its state. Fields save when you leave them. <strong>↑ ↓</strong> move to the step above or below, <strong>Esc</strong> folds.</li>
 <li><strong>Click a step's pip</strong> to move it on: to do → begun → done.</li>
 <li><strong>+ step</strong> adds an empty step. <strong>+ steps from writing…</strong> takes a few sentences about the quest and has the writer's model break them into steps you tick before they are added.</li>
 </ul>
 <h2 id="what-a-step-owes">What a step owes</h2>
-<p>A step owes what the catalog does not have yet: a background with a picture for the area it happens in, a portrait for a character in it, or a flag it needs that no quest gives. The owed chips along the card's foot take you where each is made.</p>
+<p>A step owes what the catalog does not have yet: a background with a picture for the area it happens in, a portrait for a character in it, a flag it needs that no quest gives, and whatever its dialog's lines owe (a speaker that is not a character yet, an area or a dialog named that is not there). The owed chips along the card's foot take you where each is made.</p>
 <h2 id="flags">Flags</h2>
 <p>A flag is a short name for something the story remembers, such as <em>miller's key</em>. A step <strong>gives</strong> a flag when done and <strong>needs</strong> one before it can start. Flags are shared by the whole story; the map draws an arrow from the quest that gives one to every quest that needs it.</p>
 <h2 id="the-map">The map</h2>
 <p>A lane per act, a node per quest. Solid arrows come from the flags; dashed lines are ties you draw yourself with <strong>relate to…</strong>. A quest that needs a flag nobody gives is outlined in red. Drag a node to place it (it stays there), <strong>tidy</strong> lays the lanes out again, <strong>fit</strong> shows everything. The wheel zooms, dragging the plane pans. Click a node for its card and <strong>open the quest</strong>.</p>
-<p>Dialogs, the dialog screen, the Godot export and translations are planned next.</p>
+<h2 id="a-step-s-dialog">A step's dialog</h2>
+<p>In a step's unfolded form, <strong>write one…</strong> makes the step's dialog and opens its page; later the button there opens it again. The page is a <strong>script</strong>: one row per line. Click the row at the foot and type a line, <strong>Enter</strong> keeps it and opens the next:</p>
+<ul>
+<li><code>Old Tinker (gruff) [door creak]: Keys are for people who pay their way.</code> is a character's words; the expression and the sound in brackets are optional.</li>
+<li><code>♪ tense theme</code>, <code>▣ mill yard</code>, <code>🔊 coin</code> change the music, the background, or play a sound (<code>music:</code>, <code>background:</code>, <code>sound:</code> work too).</li>
+<li><code>‣ I'll clear them. → clear if imps cleared</code> is one option of a choice: → the label it goes to, <em>if</em> its condition. A run of options is one choice; an option with no → falls through.</li>
+<li><code>== clear</code> is a label: a block starts here. <code>→ the water runs</code> jumps into another dialog by its name. <code>ends · gives miller's favour</code> is an end, with the flags it gives.</li>
+</ul>
+<p>Click a row to change it as text; <strong>Esc</strong> leaves it alone, <strong>×</strong> takes it out. A speaker becomes the catalog's character of that name, and a row shows what it still owes: no such character, no portrait, no picture for the background, no such area, no such dialog.</p>
+<h2 id="the-flow">The flow</h2>
+<p><strong>flow</strong> in the head draws the dialog as blocks and the choices between them, read from the script: a block is the lines from a label to the next, an edge a choice (its words on it), a jump (dashed), or a block going on to the next (grey). A red stub is a label or dialog that is not there. Drag a block to place it, <strong>tidy</strong> lays them out again, <strong>fit</strong> shows everything; click a block and <strong>open in the script</strong> to land on its first line. <strong>flow beside</strong> keeps the flow at the script's side: the block you are editing is lit in both, and a click on a block scrolls the script to it.</p>
+<p>The dialog screen, the Godot export and translations are planned next.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-story.md"><code>site/docs-src/app-story.md</code></a>.</p>
   </main>
 </div>

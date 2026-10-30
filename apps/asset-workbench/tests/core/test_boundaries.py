@@ -63,6 +63,7 @@ AREAS = {
         "services/levels",
         "services/level_budget",
         "services/level_layers",
+        "services/dialog_script",
         "services/story",
         "services/story_writer",
         "web/routes/catalog",

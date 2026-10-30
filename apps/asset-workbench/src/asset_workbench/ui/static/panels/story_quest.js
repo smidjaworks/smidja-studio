@@ -10,7 +10,8 @@
 // the quest is still readable; one row open at a time, ↑ ↓ unfold the step above or below, Escape
 // folds. A field is saved when it is left (a chip at once). A click on a row's pip moves the step
 // on: to do → begun → done. "+ step" adds an empty step and unfolds it; "+ steps from writing…"
-// opens the writer (story_sentence.js, 2B).
+// opens the writer (story_sentence.js, 2B). A step's *dialog* field opens its dialog page
+// (story_dialog.js, 3E), or writes one.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -25,7 +26,7 @@ import { TextField } from "../ui/fields.js";
 import { MenuButton } from "../ui/menus.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { EmptyState, GoTo, Loading } from "../ui/empty.js";
-import { IconChevronLeft, IconChevronRight, IconPencil, IconPlus, IconStory } from "../ui/icons.js";
+import { IconChevronLeft, IconChevronRight, IconPencil, IconPlus, IconQuote, IconStory } from "../ui/icons.js";
 import { ItemMenu } from "../shared/item_menu.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { Avatar } from "../shared/catalog_status.js";
@@ -50,10 +51,12 @@ const STATUS = { planned: { cls: "planned", words: () => t("planned") }, in_prog
 const STAGINGS = () => [["overlay", t("overlay")], ["in_world", t("in the world")], ["bark", t("bark")]];
 const KINDS = () => [["main", t("main")], ["side", t("side")], ["barks", t("barks")]];
 
-// Where *make…* goes for an owed thing: a background is made in levels, a portrait in the catalog.
+// Where *make…* goes for an owed thing: a background is made in levels (an area that is not there
+// yet too), a portrait or a character in the catalog; a flag or a dialog is only named.
 export function makeOwed(item) {
   if (item.kind === "background") location.hash = `#/levels?level=${encodeURIComponent(item.id)}`;
-  else if (item.kind === "portrait") location.hash = "#/catalog";
+  else if (item.kind === "area") location.hash = "#/levels";
+  else if (item.kind === "portrait" || item.kind === "character") location.hash = "#/catalog";
 }
 
 const portraitUrl = (who) => (who.portrait && who.portrait.ok && who.portrait.kind === "library" ? `/library/image/${who.portrait.ref}?w=64` : "");
@@ -97,7 +100,7 @@ function WhoChips({ who, characters, onChange }) {
 }
 
 // The form a row unfolds into. `save(patch)` posts and reads again; text is saved when left.
-function StepForm({ step, areas, characters, flags, save, onRemove }) {
+function StepForm({ step, areas, characters, flags, save, onRemove, onOpenDialog, onWriteDialog }) {
   const [goal, setGoal] = useState(step.goal);
   useEffect(() => setGoal(step.goal), [step.goal]);
   const areaOptions = [{ value: "", label: t("not said") }, ...areas.map((a) => ({ value: a.id, label: a.name }))];
@@ -118,6 +121,14 @@ function StepForm({ step, areas, characters, flags, save, onRemove }) {
         <//>
       </div>
       <${WhoChips} who=${step.who} characters=${characters} onChange=${(ids) => save({ who: ids })} />
+      <${Labelled} label=${t("dialog")} hint=${t("what is said in this step")}>
+        <div class="cat-chips">
+          ${step.dialog
+            ? html`<button type="button" class="btn tonal small" onClick=${() => onOpenDialog(step.dialog.id)}><${IconQuote} size="sm" /> ${step.dialog.name}</button>
+                <span class="hint">${tn(step.dialog.lines, "{n} line", "{n} lines")}</span><${OwedChip} count=${step.dialog.owed} />`
+            : html`<span class="hint">${t("none")}</span><button type="button" class="btn tonal small" onClick=${onWriteDialog}><${IconQuote} size="sm" /> ${t("write one…")}</button>`}
+        </div>
+      <//>
     </div>
     <div class="story-unfold-col">
       <${FlagChips} label=${t("needs")} hint=${t("flags set before this step can start")} flags=${step.needs} all=${flags} onChange=${(list) => save({ needs: list })} />
@@ -137,7 +148,7 @@ function StepForm({ step, areas, characters, flags, save, onRemove }) {
   </div>`;
 }
 
-export function QuestCard({ questId, version, acts, characters, onOpen, onChanged, onRemoved }) {
+export function QuestCard({ questId, version, acts, characters, onOpen, onOpenDialog, onChanged, onRemoved }) {
   const showBanner = useBanner();
   const [data, , load] = useAnswer(() => api.story.quest(questId), [questId, version], {
     onError: (e) => { showBanner.error(e); if (e && e.status === 404) onRemoved(); },
@@ -164,6 +175,7 @@ export function QuestCard({ questId, version, acts, characters, onOpen, onChange
   const saveQuest = (patch) => api.story.quests.save({ id: questId, ...patch }).then(() => onChanged()).catch(failed);
   const saveStep = (id, patch) => api.story.steps.save({ id, ...patch }).then(() => onChanged()).catch(failed);
   const addStep = () => api.story.steps.save({ quest_id: questId }).then((made) => { setUnfolded(made.id); onChanged(); }).catch(failed);
+  const writeDialog = (step) => api.story.dialogs.save({ step_id: step.id }).then((made) => onOpenDialog(made.id)).catch(failed);
   const removeStep = (step) => api.story.steps.remove(step.id).then(() => { if (unfolded === step.id) setUnfolded(null); onChanged(); }).catch((e) => { showBanner.error(e); return false; });
   const removeQuest = () => api.story.quests.remove(questId).then(() => { showBanner.done(t("removed {name}", { name: quest.name })); onRemoved(); }).catch((e) => { showBanner.error(e); return false; });
   const rename = () => { setRenaming(false); const clean = name.trim(); if (clean && clean !== quest.name) saveQuest({ name: clean }); };
@@ -205,13 +217,15 @@ export function QuestCard({ questId, version, acts, characters, onOpen, onChange
           onClick=${() => setUnfolded(step.id === unfolded ? null : step.id)}>
           <span class="mono hint">${i + 1}</span>
           <span class="story-step-goal"><${StatePip} state=${step.state} onNext=${() => saveStep(step.id, { state: STATES[(STATES.indexOf(step.state) + 1) % STATES.length] })} />
-            ${step.goal ? html`<span>${step.goal}</span>` : html`<span class="hint">${t("untitled step")}</span>`}</span>
+            ${step.goal ? html`<span>${step.goal}</span>` : html`<span class="hint">${t("untitled step")}</span>`}
+            ${step.dialog && html`<span class="story-step-dialog" title=${step.dialog.name}><${IconQuote} size="xs" /></span>`}</span>
           <span class="hint">${step.where ? step.where.name : "—"}</span>
           <span class="cat-chips">${step.who.length ? step.who.map((w) => html`<span key=${w.id} class="chip"><${Avatar} name=${w.name} size="s" src=${portraitUrl(w)} /> ${w.name}</span>`) : html`<span class="hint">—</span>`}</span>
           <${OwedChip} count=${step.owed.length} />
         </div>
         ${step.id === unfolded && html`<${StepForm} step=${step} areas=${data.areas} characters=${data.characters.map((c) => ({ ...c, portrait: (characters.find((x) => x.id === c.id) || {}).portrait }))}
-          flags=${data.flags} save=${(patch) => saveStep(step.id, patch)} onRemove=${() => setRemoving(step)} />`}
+          flags=${data.flags} save=${(patch) => saveStep(step.id, patch)} onRemove=${() => setRemoving(step)}
+          onOpenDialog=${onOpenDialog} onWriteDialog=${() => writeDialog(step)} />`}
       </div>`)}
     </div>
     <div class="cat-row">

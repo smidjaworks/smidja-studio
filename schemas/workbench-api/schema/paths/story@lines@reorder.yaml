@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Story
+  summary: Reorder a dialog's lines
+  description: Sets the order of a dialog's lines; the list must name every line of the dialog once (`catalog.order_incomplete` otherwise).
+  operationId: reorderDialogLines
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/story.yaml#/LineOrderBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/LineOrderBody
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

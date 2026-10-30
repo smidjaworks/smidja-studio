@@ -124,7 +124,7 @@ tags:
   - name: Levels
     description: Each area of the catalog drawn as a level, with its parallax layers, the characters and props placed in it and its markers.
   - name: Story
-    description: The game's story as acts, quests and their steps; what each step still needs from the catalog; the map of how the quests hang together through the flags they give and need.
+    description: The game's story as acts, quests and their steps; what each step still needs from the catalog; the map of how the quests hang together through the flags they give and need; a step's dialog as a screenplay of lines and the flow read from them.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
   - name: Edit
@@ -534,6 +534,18 @@ paths:
     $ref: ./paths/story@steps@from-sentence.yaml
   /story/relations/save:
     $ref: ./paths/story@relations@save.yaml
+  /story/dialog.json:
+    $ref: ./paths/story@dialog.json.yaml
+  /story/dialogs/save:
+    $ref: ./paths/story@dialogs@save.yaml
+  /story/dialogs/remove:
+    $ref: ./paths/story@dialogs@remove.yaml
+  /story/lines/save:
+    $ref: ./paths/story@lines@save.yaml
+  /story/lines/remove:
+    $ref: ./paths/story@lines@remove.yaml
+  /story/lines/reorder:
+    $ref: ./paths/story@lines@reorder.yaml
   /story/relations/remove:
     $ref: ./paths/story@relations@remove.yaml
   /build/frames/derive:
