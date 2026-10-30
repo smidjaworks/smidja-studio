@@ -2726,8 +2726,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .fedit-asked { margin: 0 0 6px; font-size: 13px; color: var(--text-body); }
 .fedit-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 16px; }
-.fedit-result { border-radius: var(--radius-md); outline: 2px solid transparent; outline-offset: 2px; }
-.fedit-result.on { outline-color: var(--accent-brand); }
+/* The chosen one is ringed as a picker's tile is (.ptile.on): the square, not its cell and caption. */
+.fedit-result.on .rbox { border-color: var(--accent-info); outline: 2px solid var(--accent-info); outline-offset: -2px; }
 @media (max-width: 760px) { .fedit-body { grid-template-columns: 1fr; } }
 
 /* Make the missing directions (stages/catalog/directions.js). */
@@ -3766,7 +3766,11 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   background-color: var(--bg-app); background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px); }
 .bd-stage.panning { cursor: grab; }
 .bd-stage.drawing, .bd-stage.drawing .bd-item, .bd-stage.drawing .bd-group-title { cursor: crosshair; }
-.bd-stage.drawing.eraser, .bd-stage.drawing.eraser .bd-item { cursor: cell; }
+/* The eraser is a ring as wide as what it takes off (canvas.js: 8 screen px round the pointer),
+   dark on a light halo so it shows on any board. */
+.bd-stage.drawing.eraser, .bd-stage.drawing.eraser .bd-item {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='8' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='10' cy='10' r='8' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") 10 10, crosshair;
+}
 .bd-stage.drawing.panning { cursor: grab; }
 .bd-item.bd-ink { overflow: visible; }
 .bd-ink-art, .bd-wet { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }

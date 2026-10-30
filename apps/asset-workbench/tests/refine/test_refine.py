@@ -201,7 +201,7 @@ def test_a_pinned_seed_that_would_run_past_the_seed_range_is_refused(workbench):
     status, data = post_json(
         workbench.base,
         "/generate/prompts",
-        {"indices": list(range(8)), "count": 16, "seed": 2**31 - 100},
+        {"indices": list(range(8)), "count": 16, "seed": 2**32 - 100},
     )
 
     assert status == 400 and "seed is too high for 128 images" in json.dumps(data)
@@ -213,9 +213,9 @@ def test_a_pinned_seed_that_fits_gives_every_image_a_seed_inside_the_range(workb
     status, data = post_json(
         workbench.base,
         "/generate/prompts",
-        {"indices": list(range(8)), "count": 16, "seed": 2**31 - 128},
+        {"indices": list(range(8)), "count": 16, "seed": 2**32 - 128},
     )
 
     assert status == 200, data
     made = [i for i in data["images"] if i["id"] in data["run_image_ids"]]
-    assert len(made) == 128 and max(i["seed"] for i in made) == 2**31 - 1
+    assert len(made) == 128 and max(i["seed"] for i in made) == 2**32 - 1

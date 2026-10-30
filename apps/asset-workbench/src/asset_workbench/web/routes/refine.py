@@ -10,6 +10,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from ...services.comfy_service import SEED_LIMIT
 from ...services.progress import ProgressBoard
 from ...studio import Studio
 from ..deps import get_progress_board, get_refine_steps, get_studio
@@ -25,7 +26,7 @@ class Form(BaseModel):
     keep: list[str] = Field(default_factory=list, max_length=20)
     per: int = Field(2, ge=1, le=4)
     same_seed: bool = True
-    seed: int | None = Field(None, ge=0, lt=2**31)
+    seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
     workflow: str | None = None
     picture: dict | None = None
 
@@ -37,7 +38,7 @@ class Settings(BaseModel):
     target: str = Field("", max_length=2000)
     keep: list[str] = Field(default_factory=list, max_length=20)
     per: int = Field(2, ge=1, le=4)
-    seed: int | None = Field(None, ge=0, lt=2**31)
+    seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
     workflow: str | None = None
     rules: str = Field("", max_length=2000)
     # The picture to match: {kind: render|library|reference|upload, id, name, data (an upload's)}.

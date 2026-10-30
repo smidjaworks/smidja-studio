@@ -29,10 +29,11 @@ export function startEdit(track, key, body, label, total) {
       // What it made, as tiles: the line may have ended before its items were ever seen.
       const ids = result.run_image_ids || [];
       const held = new Map((result.images || []).map((image) => [image.id, image]));
-      run.items = ids.map((imageId, index) => ({
-        ...(run.items.find((i) => i.image_id === imageId) || {}),
-        index, status: "done", image_id: imageId, seed: (held.get(imageId) || {}).seed,
-      }));
+      // The seed from the held image, else the live item's: the answer need not carry the new ones.
+      run.items = ids.map((imageId, index) => {
+        const seen = run.items.find((i) => i.image_id === imageId) || {};
+        return { ...seen, index, status: "done", image_id: imageId, seed: (held.get(imageId) || {}).seed ?? seen.seed };
+      });
       run.made = ids;
       changed();
     })

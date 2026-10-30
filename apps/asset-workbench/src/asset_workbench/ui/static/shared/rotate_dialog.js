@@ -28,6 +28,8 @@ import { t, tn } from "../lib/i18n.js";
 
 const SEEDS = [1, 2, 4, 8];
 const SNAP_COLOURS = 16;
+// Every seed is below this (the server's SEED_LIMIT, the range ComfyUI's random seeds come from).
+const SEED_LIMIT = 2 ** 32;
 // A side written by hand, after the eight.
 const OTHER = "other";
 // Where each side sits on the compass: the back at the top, the front at the foot.
@@ -103,7 +105,7 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
     ];
     const total = asked.length * seeds;
     const hasSeed = source.seed != null;
-    const seedFits = hasSeed && source.seed + seeds <= 2 ** 31;
+    const seedFits = hasSeed && source.seed + seeds <= SEED_LIMIT;
     const fromSeed = sameSeed && seedFits;
     const enhanced = !!(workflows || []).find((w) => w.ref === workflow)?.enhancer;
     const ready = workflow && asked.length > 0 && asked.every((side) => side.instruction)
@@ -174,7 +176,8 @@ export function RotateDialog({ source, character = null, onClose, onBuilt = null
               <${Check} label=${t("start from this picture's seed ({seed})", { seed: source.seed })} checked=${fromSeed}
                 disabled=${!seedFits} title=${seedFits ? "" : t("too high to count on from")}
                 onChange=${(e) => setSameSeed(e.currentTarget.checked)} />
-              ${fromSeed && seeds > 1 && html`<span class="hint">${t("the other seeds follow it")}</span>`}</div>`}
+              ${fromSeed && seeds > 1 && html`<span class="hint">${t("the other seeds follow it")}</span>`}
+              ${!seedFits && html`<span class="hint">${t("too high to count on from")}</span>`}</div>`}
             ${enhanced && html`<div class="rot-seed">
               <${Check} label=${t("skip the prompt enhancer (faster)")} checked=${skipEnhancer}
                 onChange=${(e) => setSkipEnhancer(e.currentTarget.checked)} />

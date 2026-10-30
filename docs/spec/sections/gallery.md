@@ -100,7 +100,8 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
     camera above at a 30 degree angle", `shared/game_view.js` `cameraOf`) editable for
     the side chosen last; *other direction* adds one written by hand. Seeds each 1 / 2 / 4 / 8
     (`rotate.seeds`); *start from this picture's seed* (`rotate.same_seed`, on; shown when the
-    picture has a seed, the others following it, off when seed + seeds would pass 2³¹), since the
+    picture has a seed, the others following it, off with the reason under it when seed + seeds
+    would pass 2³², `SEED_LIMIT`, the range comfy-batch draws random seeds from), since the
     seed it was made with is the likeliest to keep it; *skip the prompt enhancer* (`rotate.skip_enhancer`,
     on; shown for a pipeline whose `enhancer` is true), which sends `skip_enhancer` so the
     instruction goes to the model as written, past the LLM that rewrites it before every picture
