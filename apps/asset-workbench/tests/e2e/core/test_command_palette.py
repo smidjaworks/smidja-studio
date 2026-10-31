@@ -8,7 +8,7 @@ import pytest
 from conftest import post_json, problems_beyond_no_project
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, open_stage, step
+from e2e.conftest import choose_pipeline, open_assets, open_stage, step
 
 
 def palette(page):
@@ -17,8 +17,8 @@ def palette(page):
 
 def test_ctrl_k_finds_a_frame_set_and_enter_opens_it_on_pick(built, page):
     choose_pipeline(built)
-    open_stage(page, built, "gallery")
-    expect(step(page, "gallery")).to_have_class(re.compile(r"\bon\b"))
+    open_assets(page, built)
+    expect(page.locator(".place-assets.on")).to_be_visible()
 
     page.keyboard.press("Control+k")
     box = palette(page)
@@ -36,8 +36,8 @@ def test_ctrl_k_finds_a_frame_set_and_enter_opens_it_on_pick(built, page):
 
 def test_tab_offers_the_steps_a_set_opens_on(built, page):
     choose_pipeline(built)
-    open_stage(page, built, "gallery")
-    expect(step(page, "gallery")).to_have_class(re.compile(r"\bon\b"))
+    open_assets(page, built)
+    expect(page.locator(".place-assets.on")).to_be_visible()
 
     page.keyboard.press("Control+k")
     box = palette(page)
@@ -89,7 +89,7 @@ def test_settings_open_on_the_tab_asked_for_and_escape_closes_the_palette(bare_w
 def test_a_character_hit_opens_its_page_in_the_catalog(workbench, page):
     post_json(workbench.base, "/catalog/characters/save", {"name": "Moss Imp", "role": "enemy"})
     page.goto(f"{workbench.base}/#/library")
-    expect(page.locator(".place-library.on")).to_be_visible()
+    expect(page.locator(".place-assets.on")).to_be_visible()
     page.keyboard.press("Control+k")
     box = palette(page)
     box.get_by_label("search everything").fill("moss")
@@ -112,7 +112,7 @@ def test_a_prompt_hit_opens_the_prompts_place_on_that_prompt(workbench, page):
         },
     )
     page.goto(f"{workbench.base}/#/library")
-    expect(page.locator(".place-library.on")).to_be_visible()
+    expect(page.locator(".place-assets.on")).to_be_visible()
     page.keyboard.press("Control+k")
     box = palette(page)
     box.get_by_label("search everything").fill("wolf")

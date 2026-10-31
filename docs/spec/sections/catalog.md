@@ -140,7 +140,7 @@ The cell drawer also has a *sheet* and an *animation* link (`kinds` narrows the 
 kind); with directions that differ it says so, and a link is sent only once changed, so saving
 several directions keeps each one's own.
 
-**Rotate** (`shared/rotate_dialog.js`, as in the [gallery](gallery.md)): a character whose portrait
+**Rotate** (`shared/rotate_dialog.js`, as in the [assets](assets.md)): a character whose portrait
 is a library picture has *rotate…* beside the portrait's *change*. The portrait is copied into the
 open project's `references/` (`POST /generate/sources/keep`) and each side chosen on the compass is
 an `edit` render of it, labelled `<name> · <side>` and tagged `rotate`, the side and the name. The
@@ -265,7 +265,7 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   the rest of the catalog still reads in English.
 - Add to the catalog (2026-10-28, canvas C4): one dialog makes a character, an asset of a type or
   a background from pictures, wherever *make character…* was offered (`shared/make_dialog.js`, see
-  [gallery](gallery.md)). An asset or a background links one picture, its `source`, so
+  [assets](assets.md)). An asset or a background links one picture, its `source`, so
   `assets/from-images` and `backgrounds/from-images` keep only the one chosen (`portrait`) in the
   library; a background takes `area_id` or `area_name` (a new area). The kinds come from the
   catalog (its asset types, the layer types), so a type added in setup is offered at once.

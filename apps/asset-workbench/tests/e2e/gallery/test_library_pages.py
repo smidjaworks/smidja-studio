@@ -1,5 +1,5 @@
-"""The library place asks the server for a page at a time, and for its counts: the next page comes
-as the end is scrolled near, and the star filter is a search term with the server's count."""
+"""The assets ask the server for a page at a time, and for their counts: the next page comes as
+the end is scrolled near, and a filter is a search term with the server's count."""
 
 from __future__ import annotations
 
@@ -35,29 +35,37 @@ def _library(workbench, tmp_path):
     )
 
 
-def test_the_library_comes_a_page_at_a_time_and_counts_on_the_server(workbench, page, tmp_path):
+def test_the_kept_come_a_page_at_a_time_and_count_on_the_server(workbench, page, tmp_path):
     _library(workbench, tmp_path)
 
-    page.goto(f"{workbench.base}/#/library")
+    page.goto(f"{workbench.base}/#/library")  # the old address: the assets, on what is kept
     tiles = page.locator(".gallery-grid .gallery-tile")
     expect(tiles).to_have_count(120)
     expect(page.locator(".lib-more")).to_contain_text(f"showing 120 of {COUNT}")
-    expect(page.locator(".fbar")).to_contain_text(re.compile(rf"all\s*{COUNT}"))
+    state = page.get_by_role("group", name="review state")
+    expect(state.get_by_role("button", name=re.compile("^kept"))).to_contain_text(str(COUNT))
 
     page.locator(".lib-more").scroll_into_view_if_needed()
     expect(tiles).to_have_count(COUNT)
     expect(page.locator(".lib-more")).to_have_count(0)
 
-    page.locator(".fbar").get_by_text("starred").click()
+    page.get_by_role("button", name=re.compile("^filters")).click()
+    panel = page.get_by_role("dialog", name="filters")
+    starred = panel.get_by_role("button", name=re.compile("^starred"))
+    expect(starred).to_contain_text(str(COUNT // 10))
+    starred.click()
     expect(tiles).to_have_count(COUNT // 10)
-    page.locator(".fbar .fchip", has_text="odd").click()  # starred ones are all even
+    panel.get_by_role("button", name=re.compile("^odd")).first.click()  # starred ones are all even
     expect(tiles).to_have_count(0)
-    expect(page.get_by_role("button", name=re.compile(r"clear filters, show all"))).to_contain_text(
-        str(COUNT)
-    )
+    page.keyboard.press("Escape")
 
-    page.get_by_role("button", name=re.compile(r"clear filters, show all")).click()
-    box = page.get_by_label("search prompts and tags")
+    box = page.get_by_role("combobox", name="search the assets")
+    box.focus()
+    for _ in range(2):
+        box.press("Backspace")  # a chip back into text
+        box.fill("")
+    expect(page.locator(".query-chip")).to_have_count(0)
+    expect(tiles).to_have_count(120)
     box.fill("number 7")
     expect(tiles).to_have_count(22)  # each word anywhere: every prompt with a 7 in it
     box.fill('"number 7"')

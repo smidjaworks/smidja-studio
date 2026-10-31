@@ -5,7 +5,7 @@ address name it "render", see [shell](shell.md)).
 
 ## Purpose
 Pick the ComfyUI pipeline a project renders with, then queue every prompt through it and watch the
-results arrive. The renders are the raw material of the gallery ([gallery](gallery.md)). A render may
+results arrive. The renders wait for review in the assets ([assets](assets.md)). A render may
 be a picture, a video clip or an audio track; those are held and shown alike, but only pictures
 can become frames to build with.
 
@@ -14,8 +14,8 @@ Several run setups side by side (canvas 2026-10-24, https://claude.ai/artifact/J
 A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.js` on the shared `ui/tab_strip.js`), one tab
 per setup, shown on every generate step.
 - A **tab** holds its own name, pipeline, prompts, last recipe and How-card knobs. The pipeline,
-  prompts and render steps are the active tab's; the gallery is the project's (filtered by tab, see
-  [gallery](gallery.md)). Several tabs may share a pipeline: a tab is a run setup, not a pipeline.
+  prompts and render steps are the active tab's; its renders are reviewed in the assets (`tab:` a
+  filter there, see [assets](assets.md)). Several tabs may share a pipeline: a tab is a run setup, not a pipeline.
   It is named `tab <id>` until renamed (a duplicate `<name> copy`; at most 40 characters), by a
   double-click or the right-click menu's *rename…* (`NameDialog`); its pipeline's model and task
   (`flux · text to image`, *no pipeline yet* before one) is its second word. Underlined in its

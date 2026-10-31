@@ -9,7 +9,7 @@ import pytest
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, rendered
+from e2e.conftest import open_assets, open_stage, rendered
 
 
 def two_projects(workbench, tmp_path):
@@ -66,7 +66,7 @@ def test_an_address_without_a_known_project_opens_the_step_it_names_or_where_the
 
 
 def test_the_catalog_tab_comes_back_after_a_reload(workbench, page):
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile(r"^Gaps")).click()
     page.wait_for_url(re.compile(r"#/catalog/gaps$"))
@@ -78,28 +78,29 @@ def test_the_catalog_tab_comes_back_after_a_reload(workbench, page):
     )
 
 
-def test_the_library_filters_are_written_to_the_address_and_kept_over_a_reload(workbench, page):
-    page.goto(f"{workbench.base}/#/library?q=fox&sort=oldest")
+def test_the_assets_filters_are_written_to_the_address_and_kept_over_a_reload(workbench, page):
+    page.goto(f"{workbench.base}/#/assets?state=kept&q=fox&sort=oldest")
     page.reload()
 
-    expect(page.locator(".stage.library")).to_be_visible()
+    expect(page.locator(".stage.assets")).to_be_visible()
+    expect(page.get_by_role("combobox", name="sort")).to_contain_text("oldest first")
     assert "q=fox" in page.url and "sort=oldest" in page.url
 
 
 def test_the_open_image_is_in_the_address_and_back_closes_it(workbench, page):
     ids = rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(len(ids))
 
     page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
     expect(page.locator(".lbx-panel")).to_be_visible()
-    page.wait_for_url(re.compile(r"\?image="))
+    page.wait_for_url(re.compile(r"[?&]item="))
     page.reload()
     expect(page.locator(".lbx-panel")).to_be_visible()
 
     page.go_back()
     expect(page.locator(".lbx-panel")).to_have_count(0)
-    assert "image=" not in page.url
+    assert "item=" not in page.url
 
 
 def current_step(page):
@@ -111,8 +112,8 @@ def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was
 ):
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
-    open_stage(page, workbench, "gallery")
-    page.wait_for_url(re.compile(rf"#/projects/{first}/generate/gallery$"))
+    open_stage(page, workbench, "pick")
+    page.wait_for_url(re.compile(rf"#/projects/{first}/compose/pick$"))
     page.goto(f"{workbench.base}/#/projects/{second}/generate/pipeline")
     page.wait_for_url(re.compile(rf"#/projects/{second}/generate/pipeline$"))
     expect(current_step(page)).to_have_text("pipeline")
@@ -150,17 +151,17 @@ def test_an_old_link_to_a_projects_catalog_opens_the_catalog_place_on_its_tab(wo
 
 def test_closing_the_viewer_steps_back_over_its_history_entry(workbench, page):
     rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".gallery-grid .gallery-tile").first).to_be_visible()
     before = page.evaluate("history.length")
     page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
-    page.wait_for_url(re.compile(r"\?image="))
+    page.wait_for_url(re.compile(r"[?&]item="))
 
     page.locator(".lbx-scrim").click(position={"x": 5, "y": 5})
 
     expect(page.locator(".lbx-panel")).to_have_count(0)
-    page.wait_for_url(re.compile(r"^(?!.*image=)"))
+    page.wait_for_url(re.compile(r"^(?!.*item=)"))
     # Back from here leaves the page rather than meeting the same address a second time.
     assert page.evaluate("history.length") == before + 1
     page.go_back()
-    assert "image=" not in page.url
+    assert "item=" not in page.url

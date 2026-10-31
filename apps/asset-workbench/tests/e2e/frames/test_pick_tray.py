@@ -6,10 +6,10 @@ from __future__ import annotations
 import random
 import re
 
+from conftest import choose, post_json
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
-from conftest import choose, post_json
 from e2e.conftest import PICK_THUMBS, open_stage
 
 
@@ -28,7 +28,11 @@ def two_runs(workbench, tmp_path, name="poses"):
         looks.append(image)
     for i in range(6):
         looks[i // 3].save(folder / f"f_{i}.png")
-    status, _ = post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": name})
+    status, _ = post_json(
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(folder), "name": name},
+    )
     assert status == 200
 
 
@@ -42,7 +46,9 @@ def open_pick(workbench, page, tmp_path):
     expect(page.locator(PICK_THUMBS)).to_have_count(6)
 
 
-def test_pick_opens_with_the_suggested_frames_picked_and_a_knob_change_follows_them(workbench, page, tmp_path):
+def test_pick_opens_with_the_suggested_frames_picked_and_a_knob_change_follows_them(
+    workbench, page, tmp_path
+):
     open_pick(workbench, page, tmp_path)
     cells = page.locator(".grid .cell")
     expect(picked(page)).to_have_count(2)
@@ -56,7 +62,9 @@ def test_pick_opens_with_the_suggested_frames_picked_and_a_knob_change_follows_t
     expect(picked(page)).to_have_count(2)
 
 
-def test_after_a_frame_is_unpicked_by_hand_a_knob_change_keeps_the_selection_and_offers_back_to_suggestions(workbench, page, tmp_path):
+def test_after_a_frame_is_unpicked_by_hand_a_knob_change_keeps_the_selection_and_offers_back_to_suggestions(
+    workbench, page, tmp_path
+):
     open_pick(workbench, page, tmp_path)
     cells = page.locator(".grid .cell")
     expect(picked(page)).to_have_count(2)
@@ -76,7 +84,9 @@ def test_after_a_frame_is_unpicked_by_hand_a_knob_change_keeps_the_selection_and
     expect(page.get_by_role("button", name="back to suggestions")).to_have_count(0)
 
 
-def test_the_tray_shows_the_picks_in_order_finds_one_in_the_grid_and_unpicks_with_its_cross(workbench, page, tmp_path):
+def test_the_tray_shows_the_picks_in_order_finds_one_in_the_grid_and_unpicks_with_its_cross(
+    workbench, page, tmp_path
+):
     open_pick(workbench, page, tmp_path)
     tray = page.get_by_role("region", name="your picks")
     expect(tray).to_contain_text("2 frames")
@@ -105,7 +115,9 @@ def test_the_tray_stays_at_the_foot_of_the_window_while_the_grid_scrolls(workben
     page.mouse.move(500, 400)
     page.mouse.wheel(0, 400)
     page.wait_for_timeout(300)
-    save = page.get_by_role("region", name="your picks").get_by_role("button", name=re.compile(r"^save"))
+    save = page.get_by_role("region", name="your picks").get_by_role(
+        "button", name=re.compile(r"^save")
+    )
     box = save.bounding_box()
     assert box is not None and box["y"] + box["height"] <= 560
     # Nothing sits over it: the save is what a click at its middle lands on.
@@ -118,7 +130,9 @@ def test_the_tray_stays_at_the_foot_of_the_window_while_the_grid_scrolls(workben
 
 def test_saving_picks_goes_on_to_edit(workbench, page, tmp_path):
     open_pick(workbench, page, tmp_path)
-    page.get_by_role("region", name="your picks").get_by_role("button", name="save 2 picks →").click()
+    page.get_by_role("region", name="your picks").get_by_role(
+        "button", name="save 2 picks →"
+    ).click()
     expect(page.locator(".step.on .step-name")).to_have_text("edit", timeout=10000)
 
 
@@ -145,7 +159,9 @@ def test_run_grouping_folds_away_and_its_summary_follows_the_knobs(workbench, pa
     expect(page.get_by_role("group", name="run grouping knobs")).to_have_count(0)
 
 
-def test_import_offers_folder_video_and_renders_and_this_set_holds_the_copies(workbench, page, tmp_path):
+def test_import_offers_folder_video_and_renders_and_this_set_holds_the_copies(
+    workbench, page, tmp_path
+):
     open_pick(workbench, page, tmp_path)
     page.get_by_role("button", name="+ import…").click()
     menu = page.get_by_role("menu", name="+ import…")
@@ -169,4 +185,4 @@ def test_import_offers_folder_video_and_renders_and_this_set_holds_the_copies(wo
 
     page.get_by_role("button", name="+ import…").click()
     menu.get_by_role("menuitem", name="from your renders").click()
-    expect(page.locator(".step.on .step-name")).to_have_text("gallery")
+    expect(page.locator(".place-assets.on")).to_be_visible()

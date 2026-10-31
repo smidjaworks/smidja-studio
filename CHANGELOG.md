@@ -66,6 +66,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `pipeline:`, `tab:`, `run:`, `seed:`, `busy:`, `date:`, `size:`, `w:`, `h:`, `bytes:`,
   `used:`, `from:`, `like:` and `character:`. API 2.0.0: `gallery/keep`, `keep-all` and
   `save` are removed.
+- **One assets place** (assets, step 2): the gallery step and the library place are one place
+  in the rail, *assets*, with a count of what waits for review. It opens on what waits, grouped
+  by run; *to review*, *kept*, *dropped* and *all* switch the state, and a dropped render is
+  restored from its menu. The search is one box whose terms stand as chips, offering keys and
+  then values with their counts; *filters* lays the terms out as chips and *saved* holds
+  searches. Generate ends on *review N in assets →*; *build sprites →* there goes on to compose.
+  `#/library` and the gallery step's address open the assets. The *as rendered* sort, the slim
+  filter row and the library's drawer are gone (the viewer's history tab stands in), and the
+  `gallery` and `library` key scopes are one `assets` scope: keys rebound in either go back to
+  their defaults.
 
 - **Add to the catalog… makes any kind**: *make character…* in the gallery, its viewer, the
   selection bar, look groups, the library and the board (*character in the catalog…*) is now

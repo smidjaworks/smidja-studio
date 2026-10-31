@@ -7,14 +7,14 @@ import json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, rendered
+from e2e.conftest import open_assets, rendered
 
 
 def test_the_selection_downloads_as_one_contact_sheet_with_its_manifest_inside_and_columns_out_of_range_cannot(
     workbench, page, tmp_path
 ):
     rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(8)
     for i in (0, 2, 4):

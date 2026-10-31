@@ -19,7 +19,7 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 1. `0:00` **A tab for the clip.** **+ new tab** opens a picture-to-video pipeline beside the first, in the same game.
 2. `0:07` **Start from a render.** Choose her picture as the clip's first frame and say what moves: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
 3. `0:15` **Render the clip.** One clip, a few seconds long.
-4. `0:31` **Build sprites from it.** Open the clip in the gallery and import its frames as a frame set. See [Gallery](app-gallery.md).
+4. `0:31` **Build sprites from it.** Open the clip in the assets and import its frames as a frame set. See [Assets](app-assets.md).
 5. `0:39` **Let pick choose.** Pick groups the frames into runs and keeps one of each. A smooth clip makes long runs; finer runs (a lower **t**, measured against each run's first frame) keep a frame every few steps of the walk. See [Pick](app-pick.md).
 6. `0:54` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose and the turn. The tray plays the picks as a loop.
 

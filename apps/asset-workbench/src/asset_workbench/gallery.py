@@ -43,6 +43,10 @@ def make_entry(
         **file_facts(file),
         **({"params": image["params"]} if image.get("params") else {}),
         **({"render_id": image["id"]} if image.get("id") else {}),
+        # The prompt row it came from, so the assets lay it out by prompt once kept too.
+        **(
+            {"prompt_index": image["prompt_index"]} if image.get("prompt_index") is not None else {}
+        ),
         **({"project_path": str(Path(project_path).resolve())} if project_path else {}),
         **_where_made(image),
         **marks_of(image),
@@ -93,7 +97,7 @@ def render_row(
     file = Path(image["file"]).resolve()
     media = image.get("media") or media_of(str(file))
     params = image.get("params") or {}
-    rest = {k: v for k, v in image.items() if k not in ("id", "file", "prompt_index")}
+    rest = {k: v for k, v in image.items() if k not in ("id", "file")}
     return {
         **rest,
         "id": entry_id,

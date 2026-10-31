@@ -26,7 +26,7 @@ export function normalize(options) {
       ? { value: String(o[0]), label: o[1] ?? String(o[0]), desc: o[2] || "" }
       : typeof o === "object" && o !== null
       ? { value: String(o.value), label: o.label ?? String(o.value), desc: o.desc || "", detail: o.detail || "", search: o.search || "",
-          group: o.group || "", action: !!o.action }
+          group: o.group || "", action: !!o.action, partial: !!o.partial }
       : { value: String(o), label: String(o), desc: "" }
   );
 }

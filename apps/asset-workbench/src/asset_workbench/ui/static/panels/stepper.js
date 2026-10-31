@@ -3,11 +3,11 @@
 // One half of the chain, the steps of the place shown, as numbered steps joined by hairlines:
 // the current one filled, a step that has left evidence ticked, the rest numbers. `steps` are the
 // half's (app.js STEPS), `place` the place that holds them, named at the start. `disabled`
-// names steps that cannot be visited yet. Generate ends on a hand-off to compose (`handoff`:
-// what waits there), so the two places still read as one chain.
+// names steps that cannot be visited yet. Generate ends on a hand-off (`handoff`: its `label`,
+// `title` and `note`, what waits there): the renders to review in the assets place.
 
 import { html } from "../lib/html.js";
-import { IconCheck, IconLayers } from "../ui/icons.js";
+import { IconArrowRight, IconCheck, IconGrid } from "../ui/icons.js";
 import { t, tw } from "../lib/i18n.js";
 
 export function Stepper({ half, place, steps, active, done, disabled, onStep, why, notes = {}, attention = new Set(), handoff = null }) {
@@ -31,10 +31,10 @@ export function Stepper({ half, place, steps, active, done, disabled, onStep, wh
       </div>`
     )}
     ${handoff && html`<span class="step-link handoff-link"></span>
-      <button class="step-handoff" title=${t("go on to compose")} onClick=${handoff.onClick}>
-        <${IconLayers} size="md" />
+      <button class="step-handoff" title=${handoff.title} onClick=${handoff.onClick}>
+        <${IconGrid} size="md" />
         <span class="step-text">
-          <span class="step-name">${t("on to compose")}</span>
+          <span class="step-name">${handoff.label} <${IconArrowRight} size="xs" /></span>
           <span class="step-note">${handoff.note}</span>
         </span>
       </button>`}

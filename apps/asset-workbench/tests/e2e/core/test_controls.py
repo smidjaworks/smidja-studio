@@ -8,7 +8,7 @@ import shutil
 from conftest import SRC, get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_refine, open_stage, seed_prompts
+from e2e.conftest import open_assets, open_refine, seed_prompts
 
 # Whether the middle of an element is really what the page shows there: false when a
 # scrolling parent clips it or it is off the window.
@@ -25,9 +25,7 @@ def _inside_window(page, locator) -> bool:
     return box is not None and box["y"] >= 0 and box["y"] + box["height"] <= view["height"] + 1
 
 
-def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(
-    workbench, page, tmp_path
-):
+def test_the_search_offers_stay_inside_the_window_and_narrow_as_typed(workbench, page, tmp_path):
     seed_prompts(workbench, 3)
     for _ in range(13):
         assert post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})[0] == 200
@@ -36,32 +34,28 @@ def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(
     post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "global"})
     assert post_json(workbench.base, "/generate/queue", {"workflow": "global:other.json"})[0] == 200
     page.set_viewport_size({"width": 1200, "height": 600})
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     tiles = page.locator(".gallery-tile")
     expect(tiles.first).to_be_visible()
-    # From the server: the page draws a long gallery a batch at a time.
     per_run = len(get_json(workbench.base, "/generate/images.json")["images"]) // 14
 
-    page.get_by_role("combobox", name="run").click()
+    search = page.get_by_role("combobox", name="search the assets")
+    search.fill("run:")
     options = page.get_by_role("option")
-    expect(options).to_have_count(15)  # any run, and the fourteen runs
+    expect(options).to_have_count(8)  # the fourteen runs, the first eight offered
     listing = page.locator(".dd-list")
     assert _inside_window(page, listing)
-    assert listing.evaluate("(el) => el.scrollHeight > el.clientHeight")
-    expect(page.get_by_label("search run")).to_be_focused()
 
-    # A run is found by its pipeline, which is on its second line.
-    page.keyboard.type("other")
+    # A pipeline is found by its name, with how many it made.
+    search.fill("pipeline:oth")
     expect(options).to_have_count(1)
-    expect(options.first).to_contain_text(f"other.json · {per_run} images")
-    page.keyboard.press("Enter")
+    expect(options.first).to_contain_text(str(per_run))
+    search.press("Tab")
     expect(listing).to_have_count(0)
     expect(tiles).to_have_count(per_run)
-    expect(page.get_by_role("combobox", name="run")).not_to_have_text("any run")
 
-    page.get_by_role("combobox", name="run").click()
-    page.keyboard.type("nothing like it")
-    expect(listing).to_contain_text("nothing matches")
+    search.press_sequentially("nothing like it")
+    expect(listing).to_have_count(0)
 
 
 def test_a_list_inside_a_scrolling_dialog_is_not_clipped_and_opens_upward_near_the_bottom(

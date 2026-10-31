@@ -10,7 +10,15 @@ import re
 from conftest import FakeComfyClient, get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, eventually, hold_comfy, open_stage, rendered, seed_prompts
+from e2e.conftest import (
+    choose_pipeline,
+    eventually,
+    hold_comfy,
+    open_assets,
+    open_stage,
+    rendered,
+    seed_prompts,
+)
 
 RENDER = re.compile(r"^render \d+ images?$")
 
@@ -119,7 +127,7 @@ def test_the_title_bar_pill_on_another_stage_shows_a_paused_render_and_resumes_i
     release.set()
     expect(page.locator(".job-title")).to_contain_text("Paused")
 
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".jobs-pill")).to_contain_text("paused")
     page.locator(".jobs-pill").click()
     strip = page.locator(".jobs-pop .jstrip")

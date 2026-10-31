@@ -129,6 +129,11 @@ LibraryEntry:
     project_path:
       type: string
       description: A kept render's project folder.
+    prompt_index:
+      type: integer
+      description: >-
+        The prompt row a render was made from in its project, so the assets lay it out by
+        prompt; absent for anything not rendered from a prompt row.
     params:
       $ref: renders.yaml#/RenderParams
     origin:

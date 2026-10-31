@@ -10,7 +10,6 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import open_section
 from e2e.conftest import PICK_THUMBS, import_set, open_stage
 
 HEIGHTS = [64, 62, 66, 44, 63, 74]
@@ -41,7 +40,9 @@ def heights_in(folder: Path) -> list[int]:
     return out
 
 
-def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_new_set(workbench, page, tmp_path):
+def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_new_set(
+    workbench, page, tmp_path
+):
     source = import_set(workbench, tmp_path, walker, count=6) / "deer"
     before = {p.name: p.read_bytes() for p in source.iterdir()}
     open_stage(page, workbench, "edit")
@@ -62,7 +63,9 @@ def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_
     expect(page.locator(".size-guides .guide-box")).to_be_visible()
     expect(page.locator(".size-guides")).to_contain_text("set median 64 px")
     page.locator(".film-tile").nth(3).click()
-    expect(page.locator(".hud-chip.size-chip.warn")).to_contain_text("character 44 px · −31% of the set")
+    expect(page.locator(".hud-chip.size-chip.warn")).to_contain_text(
+        "character 44 px · −31% of the set"
+    )
 
     # The band is a knob of the dialog; the strip behind it follows.
     strip.get_by_role("button", name="normalise…").click()
@@ -85,7 +88,11 @@ def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_
     with page.expect_response("**/build/frames/derive") as made:
         footer.click()
     body = made.value.json()
-    assert body["name"] == "deer-h64" and body["source"] == {"kind": "normalise", "set": "deer", "height": "64 px"}
+    assert body["name"] == "deer-h64" and body["source"] == {
+        "kind": "normalise",
+        "set": "deer",
+        "height": "64 px",
+    }
     assert body["normalise"]["flagged"] == [3, 5]
     # Every frame is now within a pixel or two of the set's 64, and the first set was never written to.
     assert all(abs(h - 64) <= 3 for h in heights_in(Path(body["path"])))
@@ -150,17 +157,24 @@ def link_set_to_character(workbench, name="Knight", height=None):
     if height:
         body["standing_height"] = height
     _, made = post_json(workbench.base, "/catalog/characters/save", body)
-    post_json(workbench.base, "/catalog/animations/save", {
-        "character_id": made["id"], "anim_type_id": kinds["idle"],
-        "source": {"kind": "frameset", "ref": "deer", "project": str(workbench.project)},
-    })
+    post_json(
+        workbench.base,
+        "/catalog/animations/save",
+        {
+            "character_id": made["id"],
+            "anim_type_id": kinds["idle"],
+            "source": {"kind": "frameset", "ref": "deer", "project": str(workbench.project)},
+        },
+    )
     return made["id"]
 
 
-def test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links(workbench, page, tmp_path):
+def test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links(
+    workbench, page, tmp_path
+):
     import_set(workbench, tmp_path, walker, count=6)
     character = link_set_to_character(workbench)
-    open_stage(page, workbench, "gallery")
+    open_stage(page, workbench, "generate")
     page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile(r"^Characters")).click()
 
@@ -174,7 +188,10 @@ def test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links(work
     expect(field.locator(".badge")).not_to_have_class(re.compile(r"warn"))
 
     from conftest import get_json
-    saved = next(c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == character)
+
+    saved = next(
+        c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == character
+    )
     assert saved["standing_height"] == 64
 
     # A height the set does not keep turns the chip amber.

@@ -7,11 +7,11 @@ import re
 
 from playwright.sync_api import expect
 
-from e2e.conftest import built, open_stage  # noqa: F401  (built is a fixture)
+from e2e.conftest import built, open_assets, open_stage  # noqa: F401  (built is a fixture
 
 
 def test_the_game_place_sits_at_the_rail_s_foot_and_keeps_its_tab_in_the_address(built, page):
-    open_stage(page, built, "gallery")
+    open_assets(page, built)
     expect(page.locator(".place-disk")).to_have_count(0)
     game = page.locator(".places .place").last
     expect(game).to_have_class(re.compile(r"\bplace-game\b"))

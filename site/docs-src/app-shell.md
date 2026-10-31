@@ -13,14 +13,14 @@ The frame around every page: the open games, the places rail, the steps and sett
 The left edge lists the open game's places in three groups:
 
 - **make**: the idea board, generate and compose.
-- **kept**: saved prompts, the library of images, and frame sets.
+- **kept**: saved prompts, the assets (renders to review and everything kept), and frame sets.
 - **plan**: the catalog and levels.
 
 At the bottom is the game itself: disk use, pipelines and footage folders.
 
 ## Steps
 
-Generate has four steps (pipeline, prompts, render, gallery) and compose has four (pick, edit, sheet, scene). A step that is done gets a tick, and one you can't open yet says why. A game opens on its first unfinished step.
+Generate has three steps (pipeline, prompts, render), ending on a button that opens what waits for review in the assets, and compose has four (pick, edit, sheet, scene). A step that is done gets a tick, and one you can't open yet says why. A game opens on its first unfinished step.
 
 ## Landing page
 

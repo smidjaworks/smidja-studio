@@ -7,7 +7,7 @@ import time
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import built_and_saved, choose_pipeline, open_stage, rendered
+from e2e.conftest import built_and_saved, choose_pipeline, open_assets, open_stage, rendered
 
 
 def _remembered(workbench, key):
@@ -21,9 +21,9 @@ def _remembered(workbench, key):
     return data["global"].get(key), (data["project"] or {}).get(key)
 
 
-def test_the_gallery_keeps_its_sort_and_layout_across_a_reload(workbench, page):
+def test_the_assets_keep_their_layout_across_a_reload_and_the_sort_in_the_address(workbench, page):
     rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
     sort = page.get_by_role("combobox", name="sort")
@@ -36,7 +36,8 @@ def test_the_gallery_keeps_its_sort_and_layout_across_a_reload(workbench, page):
     expect(
         page.get_by_role("group", name="layout").get_by_role("button", name="by prompt")
     ).to_have_attribute("aria-pressed", "true")
-    assert _remembered(workbench, "gallery.sort") == ("newest", "newest")
+    assert "sort=" not in page.url  # newest first is the default, so the address leaves it out
+    assert _remembered(workbench, "assets.layout")[0] == "prompt"
 
 
 def test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared(workbench, page):

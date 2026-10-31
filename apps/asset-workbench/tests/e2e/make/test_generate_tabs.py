@@ -10,7 +10,15 @@ import re
 from conftest import get_json, post_json, put_json
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, eventually, hold_comfy, open_stage, rendered, step
+from e2e.conftest import (
+    choose_pipeline,
+    eventually,
+    hold_comfy,
+    open_assets,
+    open_stage,
+    rendered,
+    step,
+)
 
 
 def _second_tab(workbench, *prompts: str) -> None:
@@ -92,7 +100,7 @@ def test_a_tab_is_renamed_and_a_new_tab_may_take_a_pipeline_in_use(workbench, pa
     assert pipelines == ["global:flux.json"] * 3
 
 
-def test_the_gallery_narrows_to_one_tabs_renders(workbench, page):
+def test_the_assets_narrow_to_one_tabs_renders(workbench, page):
     rendered(workbench)
     choose_pipeline(workbench)
     post_json(
@@ -101,14 +109,16 @@ def test_the_gallery_narrows_to_one_tabs_renders(workbench, page):
         {"start": "blank", "pipeline": "global:flux.json", "prompts": [{"prompt": "a hare"}]},
     )
     post_json(workbench.base, "/generate/queue", {"workflow": "global:flux.json"})
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(9)
     # Two tabs but one pipeline: no tile is badged.
     expect(page.locator(".pipeline-badge")).to_have_count(0)
 
-    page.get_by_role("group", name="generate tab").get_by_role(
-        "button", name=re.compile(r" 2 1$")
+    page.get_by_role("button", name=re.compile("^filters")).click()
+    panel = page.get_by_role("dialog", name="filters")
+    panel.locator(".assets-filter", has=page.locator(".cap", has_text="generate tab")).get_by_role(
+        "button", name=re.compile(r"2\s*1$")
     ).click()
 
     expect(tiles).to_have_count(1)
@@ -121,7 +131,7 @@ def test_each_tile_wears_the_pipeline_that_made_it_when_there_are_two(workbench,
     other["4"]["inputs"]["ckpt_name"] = "sdxl.safetensors"
     (tmp_path / "workflows" / "sdxl.json").write_text(json.dumps(other), encoding="utf-8")
     post_json(workbench.base, "/generate/queue", {"workflow": "sdxl.json"})
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
 
     badges = page.locator(".pipeline-badge")
     expect(badges).to_have_count(16)

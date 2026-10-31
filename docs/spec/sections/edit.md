@@ -406,7 +406,7 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   a point (it needs a dialog).
 - Colour pipette: P2, inside the picker beside the hex, built; P1 (beside every swatch) and P3 (both,
   plus Chrome's screen eyedropper) not picked.
-- Item history (lineage): A built; B, C open. See [gallery](gallery.md).
+- Item history (lineage): A built; B, C open. See [assets](assets.md).
 - Colour picker: C (square + H/S/V sliders + the frame's colours) built as the shared
   `ColorBox`, drawn by hand rather than with iro.js, whose single SVG stack has no room for a
   number beside each slider. A (square + hue) and B (wheel, foreground/background pair) not picked.

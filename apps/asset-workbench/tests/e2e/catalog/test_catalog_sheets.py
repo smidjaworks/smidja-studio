@@ -127,8 +127,7 @@ def test_a_library_tile_assigns_its_animation_and_asks_before_replacing_one(work
             "anim_ref": "another",
         },
     )
-    page.goto(f"{workbench.base}/")
-    page.locator(".place-library").click()
+    page.goto(f"{workbench.base}/#/assets?state=kept")
 
     # Newest first: the animation, then the sheet.
     tiles = page.get_by_role("main").get_by_role("button", name=re.compile("^more for "))

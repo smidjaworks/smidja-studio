@@ -148,7 +148,7 @@ def test_the_rail_names_its_runs(workbench, page):
             "generate",
             "compose",
             "prompts",
-            "library",
+            "assets",
             "frame sets",
             "catalog",
             "levels",
@@ -189,7 +189,7 @@ def test_the_tabs_stay_lit_in_every_place_and_going_back_finds_the_step_as_left(
     expect(page.locator(".tabs .tab.on")).to_have_count(1)
     expect(page.locator(".place-generate")).to_have_attribute("aria-current", "page")
 
-    page.locator(".place-library").click()
+    page.locator(".place-assets").click()
     expect(page.locator(".tabs .tab.on")).to_have_count(1)
     expect(page.locator(".stepper")).to_have_count(0)
     # The project's activity is there in every place, not only beside its steps.
@@ -211,12 +211,12 @@ def test_choosing_a_tab_keeps_the_place_shown(workbench, page, tmp_path):
         {"id": get_json(workbench.base, "/projects.json")["entries"][0]["id"]},
     )
     open_stage(page, workbench, "prompts")
-    page.locator(".place-library").click()
-    expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
+    page.locator(".place-assets").click()
+    expect(page.locator(".place-assets")).to_have_attribute("aria-current", "page")
 
     tab(page, "meadow").click()
     expect(tab(page, "meadow")).to_have_class(re.compile(r"\bon\b"))
-    expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".place-assets")).to_have_attribute("aria-current", "page")
     assert next(
         e for e in get_json(workbench.base, "/projects.json")["entries"] if e["id"] == other
     )["is_active"]
@@ -228,9 +228,7 @@ def test_generate_and_compose_each_show_their_half_of_the_steps_and_come_back_to
     open_stage(page, workbench, "prompts")
     stages = page.get_by_role("navigation", name="stages")
     expect(stages.locator(".step-group")).to_have_text("generate")
-    expect(stages.locator(".step .step-name")).to_have_text(
-        ["pipeline", "prompts", "render", "gallery"]
-    )
+    expect(stages.locator(".step .step-name")).to_have_text(["pipeline", "prompts", "render"])
     expect(page).to_have_url(re.compile(r"#/projects/(?:[^/]+/)?generate/prompts$"))
 
     page.locator(".place-compose").click()
@@ -244,7 +242,7 @@ def test_generate_and_compose_each_show_their_half_of_the_steps_and_come_back_to
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
 
 
-def test_generate_ends_on_a_hand_off_to_compose_that_counts_the_sets_waiting(workbench, page):
+def test_generate_ends_on_reviewing_and_the_compose_badge_counts_the_sets_waiting(workbench, page):
     from e2e.conftest import rendered
 
     ids = rendered(workbench)
@@ -252,12 +250,11 @@ def test_generate_ends_on_a_hand_off_to_compose_that_counts_the_sets_waiting(wor
     # A set made from another never waits for a pick: the badge still counts one.
     resize = {"op": "resize", "size": {"width": 16, "height": 16}}
     assert post_json(workbench.base, "/build/frames/derive", resize)[0] == 200
-    open_stage(page, workbench, "gallery")
-    handoff = page.locator(".step-handoff")
-    expect(handoff).to_contain_text("1 frame set waiting")
+    open_stage(page, workbench, "generate")
+    expect(page.locator(".step-handoff")).to_contain_text("review 8 in assets")
     expect(page.locator(".place-compose .place-badge")).to_have_text("1")
 
-    handoff.click()
+    page.locator(".place-compose").click()
     expect(page.locator(".place-compose")).to_have_attribute("aria-current", "page")
     expect(page.locator(".step.on .step-name")).to_have_text("pick")
 

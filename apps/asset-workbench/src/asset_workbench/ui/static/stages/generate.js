@@ -558,7 +558,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
       html`<div class="stage-head section">
           <span class="stage-title">this run</span>
           <span class="grow"></span>
-          <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size="md" /></button>
+          <button class="btn tonal" onClick=${goGallery}>review in assets <${IconArrowRight} size="md" /></button>
         </div>
         <div class="stage-body">
           <${RenderResult} images=${runImages} prompts=${prompts} failed=${failed} stopped=${stopped} unfinished=${unfinished} onRetry=${retry}
@@ -571,7 +571,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
         <div class="empty-line">
           <span><b>${plural(images.length, "image")}</b> in this project</span>
           <span class="grow"></span>
-          <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size="md" /></button>
+          <button class="btn tonal" onClick=${goGallery}>review in assets <${IconArrowRight} size="md" /></button>
         </div>
       </div>`}
       <${RenderBar} prompts=${prompts.length} per=${per} seconds=${seconds} blocker=${blocker} unit=${unit}

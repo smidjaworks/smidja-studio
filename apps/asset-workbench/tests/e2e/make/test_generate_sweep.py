@@ -7,7 +7,7 @@ import re
 from conftest import get_json
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, eventually, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, eventually, open_assets, open_stage, seed_prompts
 
 
 def test_a_sweep_is_started_from_the_generate_step_and_laid_out_by_sweep_in_the_gallery(
@@ -41,7 +41,7 @@ def test_a_sweep_is_started_from_the_generate_step_and_laid_out_by_sweep_in_the_
             >= 3
         )
     )
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.get_by_role("button", name="by sweep").click()
     expect(page.get_by_role("region", name="sweep").first).to_contain_text("cfg")
     expect(page.get_by_label("cfg 5")).to_be_visible()

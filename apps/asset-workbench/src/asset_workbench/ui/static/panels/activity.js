@@ -74,7 +74,7 @@ const SHAPES = {
     tint: "ok",
     label: `kept ${e.count} · saved`,
     chips: ["to library"],
-    stage: "library",
+    stage: "assets",
     open: "open library",
   }),
   deleted: (e) => ({
@@ -113,16 +113,16 @@ const SHAPES = {
       tint: e.scope === "renders" ? undefined : "build",
       label: e.odd ? `${e.odd} of ${e.checked} ${what} looked odd` : `${e.checked} ${what} look alike`,
       chips: [e.set, e.workflow].filter(Boolean),
-      stage: e.scope === "renders" ? "gallery" : "pick",
-      open: e.scope === "renders" ? "open gallery" : "open pick",
+      stage: e.scope === "renders" ? "assets" : "pick",
+      open: e.scope === "renders" ? "open assets" : "open pick",
     };
   },
   grouped: (e) => ({
     icon: IconImage,
     label: `grouped ${e.count} renders into ${plural(e.groups, "look")}`,
     chips: [e.workflow].filter(Boolean),
-    stage: "gallery",
-    open: "open gallery",
+    stage: "assets",
+    open: "open assets",
   }),
   picked: (e) => ({
     icon: IconCheck,

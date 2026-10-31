@@ -70,7 +70,7 @@ SOURCE_AREAS = [
         r"|services/(assets|gallery_service|looks|likeness_service|backgrounds|lineage_service"
         r"|file_facts)\.py"
         r"|web/routes/(assets|gallery|looks|lineage)\.py"
-        r"|ui/static/stages/gallery|ui/static/panels/(library|assets)\w*\.js"
+        r"|ui/static/stages/(gallery|assets)\w*\.js|ui/static/shared/assets_search\.js"
         r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope)\.js",
         {"gallery"},
     ),

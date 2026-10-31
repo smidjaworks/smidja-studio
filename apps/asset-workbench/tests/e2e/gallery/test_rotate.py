@@ -127,7 +127,7 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     post_json(workbench.base, "/assets/state", {"ids": ids[:1], "state": "kept"})
     page.set_viewport_size({"width": 1400, "height": 900})
     page.goto(f"{workbench.base}/#/library")
-    tile = page.locator(".library .gallery-tile")
+    tile = page.locator(".assets .gallery-tile")
     expect(tile).to_have_count(1)
     tile.locator(".item-menu button").click()
     page.get_by_role("menuitem", name="rotate…").click()

@@ -11,7 +11,7 @@ from conftest import FakeComfyClient, get_json, post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, seed_prompts
+from e2e.conftest import open_assets, seed_prompts
 
 
 def picture(colour):
@@ -52,7 +52,7 @@ def fox_girl(workbench, entry=None):
 
 
 def open_characters(workbench, page):
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile("^Characters")).click()
 

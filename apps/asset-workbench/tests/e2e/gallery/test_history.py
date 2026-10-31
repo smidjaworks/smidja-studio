@@ -1,5 +1,5 @@
-"""An item's history on the page: the viewer and the library drawer show what it was made
-from and what was made from it, and every step opens where that item lives."""
+"""An item's history on the page: the viewer shows what it was made from and what was made
+from it, for a render and for what is kept, and every step opens where that item lives."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def chain(workbench, tmp_path):
     return {"base": base, "still": still, "clip": clip}
 
 
-def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_still(chain, page):
+def test_the_viewer_leads_a_clip_and_a_sheet_back_to_the_still(chain, page):
     # The viewer shows a clip's start frame, and opening it goes to the still.
     page.goto(f"{chain['base']}/#/projects/workflow/gallery?image={chain['clip']}")
     viewer = page.get_by_role("dialog", name="image details")
@@ -63,16 +63,20 @@ def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_s
     expect(history.locator(".hist-made")).to_contain_text("frame set")
 
     history.locator(".hist-card-main").first.click()
-    expect(page).to_have_url(re.compile(f"image={chain['still']}"))
+    expect(page).to_have_url(re.compile(f"item={chain['still']}"))
     expect(viewer.locator(".lbx-title")).to_contain_text("image")
     made = viewer.get_by_role("region", name="history").locator(".hist-tile")
     expect(made.first).to_be_visible()
     assert made.count() >= 2  # the clips, and the library entry it was kept as
 
-    # The library's drawer leads a sheet back through its frame set to the still.
-    page.goto(f"{chain['base']}/#/library?kind=sheet")
-    page.locator(".gallery-grid .gallery-tile").first.locator(".thumb img").click()
-    drawer = page.get_by_role("dialog", name="where this came from")
+    # A kept sheet leads back through its frame set to the still.
+    page.goto(f"{chain['base']}/#/assets?state=kept&kind=sheet")
+    page.locator(".gallery-tile").first.get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
+    viewer = page.get_by_role("dialog", name="image details")
+    viewer.get_by_role("tab", name="history").click()
+    drawer = viewer.get_by_role("region", name="history")
     roles = drawer.locator(".hist-role")
     expect(roles).to_have_count(4)
     expect(roles.nth(0)).to_contain_text("packed from")
@@ -87,22 +91,17 @@ def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_s
     )
 
 
-def test_a_kept_still_in_the_library_leads_to_its_render_in_the_gallery(chain, page):
-    page.goto(f"{chain['base']}/#/library?kind=still")
-    page.locator(".gallery-grid .gallery-tile").first.get_by_role(
+def test_a_kept_still_is_its_render_and_shows_what_was_made_from_it(chain, page):
+    page.goto(f"{chain['base']}/#/assets?state=kept&kind=still")
+    page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
     viewer = page.get_by_role("dialog", name="image details")
     expect(viewer.locator(".lbx-params")).to_contain_text("flux.json")  # the settings came with it
+    expect(page).to_have_url(re.compile(f"item={chain['still']}"))  # keeping made no new item
     viewer.get_by_role("tab", name="history").click()
     history = viewer.get_by_role("region", name="history")
-    expect(history.locator(".hist-role").first).to_have_text("kept from")
-
-    history.locator(".hist-card-main").first.click()
-    expect(page).to_have_url(re.compile(f"/gallery\\?.*image={chain['still']}"))
-    viewer = page.get_by_role("dialog", name="image details")
-    viewer.get_by_role("tab", name="history").click()
-    expect(viewer.get_by_role("region", name="history")).to_be_visible()
+    expect(history.locator(".hist-tile").first).to_be_visible()  # the clips started from it
 
 
 def test_a_render_made_from_nothing_says_so(workbench, page):

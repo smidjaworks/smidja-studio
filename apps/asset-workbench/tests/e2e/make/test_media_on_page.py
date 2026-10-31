@@ -8,7 +8,7 @@ import re
 from conftest import MediaComfyClient, TrackComfyClient, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, seed_prompts
+from e2e.conftest import open_assets, open_stage, seed_prompts
 
 
 def _render(workbench, client):
@@ -21,7 +21,7 @@ def _render(workbench, client):
 
 def test_a_clip_is_badged_in_the_gallery_and_plays_in_the_viewer(workbench, page):
     _render(workbench, MediaComfyClient)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
 
     tile = page.locator(".gallery-tile").first
     expect(tile.locator(".media-badge.k-video")).to_have_count(1)
@@ -39,7 +39,7 @@ def test_a_clip_is_badged_in_the_gallery_and_plays_in_the_viewer(workbench, page
 
 def test_a_track_plays_in_the_viewer_with_its_waveform_as_the_thumbnail(workbench, page):
     _render(workbench, TrackComfyClient)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
 
     tile = page.locator(".gallery-tile").first
     expect(tile.locator(".media-badge.k-audio")).to_have_count(1)
@@ -62,7 +62,7 @@ def test_a_track_plays_in_the_viewer_with_its_waveform_as_the_thumbnail(workbenc
 
 def test_a_track_plays_on_its_tile_without_opening_it(workbench, page):
     _render(workbench, TrackComfyClient)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
 
     tile = page.locator(".gallery-tile").first
     expect(tile.locator(".track-sung")).to_have_text("instrumental")
@@ -76,7 +76,7 @@ def test_a_track_plays_on_its_tile_without_opening_it(workbench, page):
 
 def test_build_sprites_on_a_clip_extracts_its_frames_and_lands_on_pick(workbench, page):
     _render(workbench, MediaComfyClient)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
 
     page.locator(".gallery-tile").first.locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
@@ -96,7 +96,7 @@ def test_build_sprites_on_a_clip_extracts_its_frames_and_lands_on_pick(workbench
 
 def test_clips_chosen_together_are_left_out_with_a_word_on_why(workbench, page):
     _render(workbench, MediaComfyClient)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
 
     page.locator(".gallery-tile").nth(0).locator(".thumb img").click()
     page.locator(".gallery-tile").nth(1).locator(".thumb img").click(modifiers=["Control"])
@@ -117,36 +117,37 @@ def test_the_describe_picture_picker_offers_pictures_only(workbench, page):
     expect(dialog).to_contain_text("no renders held in this project yet")
 
 
-def test_a_kept_clip_is_a_clip_in_the_library(workbench, page):
+def test_a_kept_clip_is_a_clip_among_the_kept(workbench, page):
     clip = _render(workbench, MediaComfyClient)[-1]["id"]
     post_json(workbench.base, "/assets/state", {"ids": [clip], "state": "kept"})
-    open_stage(page, workbench, "gallery")
-    page.locator(".place-library").click()
+    page.goto(f"{workbench.base}/#/assets?state=kept")
 
-    clips = page.locator(".lib-kinds .fchip", has_text="clips")
+    kinds = page.get_by_role("radiogroup", name="kind")
+    clips = kinds.get_by_role("radio", name=re.compile("^clips"))
     expect(clips).to_contain_text("1")
-    expect(page.locator(".lib-kinds .fchip", has_text="tracks")).to_have_count(0)
+    expect(kinds.get_by_role("radio", name=re.compile("^tracks"))).to_have_count(0)
     clips.click()
-    expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
+    expect(page.locator(".gallery-tile")).to_have_count(1)
 
 
-def test_a_kept_track_is_its_waveform_in_the_library_and_its_drawer(workbench, page):
+def test_a_kept_track_is_its_waveform_among_the_kept_and_in_the_viewer(workbench, page):
     track = _render(workbench, TrackComfyClient)[-1]["id"]
     post_json(workbench.base, "/assets/state", {"ids": [track], "state": "kept"})
-    open_stage(page, workbench, "gallery")
-    page.locator(".place-library").click()
+    page.goto(f"{workbench.base}/#/assets?state=kept")
 
-    tile = page.locator(".gallery-grid .gallery-tile").first
+    tile = page.locator(".gallery-tile").first
     # Drawn by the page in the theme's colours from the track's peaks, and playable in place.
     expect(tile.locator(".track-tile .wave-bars")).to_have_count(1)
     expect(tile.locator(".thumb img")).to_have_count(0)
-    tile.locator(".cap").first.click()
-    expect(page.locator(".lib-drawer .thumb-wave .wave-bars")).to_have_count(1)
+    tile.get_by_role("button", name="enlarge and show details").click()
+    expect(
+        page.get_by_role("dialog", name="image details").locator(".wave-bars").first
+    ).to_be_visible()
 
 
 def test_p_plays_the_track_under_the_cursor(workbench, page):
     _render(workbench, TrackComfyClient)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.locator(".gallery-tile").first.click()
 
     page.keyboard.press("p")

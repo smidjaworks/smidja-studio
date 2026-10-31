@@ -112,6 +112,11 @@ def open_stage(page, workbench, stage: str) -> None:
     page.goto(f"{workbench.base}/?stage={stage}")
 
 
+def open_assets(page, workbench, query: str = "state=all&sort=oldest") -> None:
+    """The assets place, as the gallery step showed it by default: every state, in the order rendered."""
+    page.goto(f"{workbench.base}/#/assets" + (f"?{query}" if query else ""))
+
+
 def step(page, name):
     """One step in the stage rail, by its name."""
     return page.locator(".step").filter(
