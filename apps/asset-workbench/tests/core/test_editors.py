@@ -279,3 +279,33 @@ def test_detecting_an_editor_that_is_not_one_of_the_three_is_refused(tmp_path):
     service, _ = _service(tmp_path)
     with pytest.raises(ValueError, match="no such editor"):
         service.scan_one("nonesuch")
+
+
+def test_every_built_in_editor_says_which_file_types_it_opens(tmp_path):
+    rows = {row["id"]: row for row in _service(tmp_path)[0].listing()}
+    for row in rows.values():
+        assert row["opens"] and all(ext.startswith(".") for ext in row["opens"])
+        assert ".png" in row["opens"]
+    assert ".mp4" in rows["photoshop"]["opens"]
+    assert ".mp4" not in rows["clip-studio-paint"]["opens"]
+    assert ".aseprite" in rows["aseprite"]["opens"] and ".psd" not in rows["paint-net"]["opens"]
+
+
+def test_an_editor_opens_a_file_by_its_extension_whatever_its_case():
+    assert BY_ID["aseprite"].can_open("C:/renders/Fox.PNG")
+    assert not BY_ID["aseprite"].can_open("fox.mp4")
+    assert not BY_ID["krita"].can_open("no-extension")
+
+
+@pytest.mark.parametrize("name", ["clip.mp4", "song.wav"])
+def test_opening_a_file_the_editor_does_not_open_is_refused_and_starts_nothing(tmp_path, name):
+    service, launched = _service(
+        tmp_path, {"clip-studio-paint": _exe(tmp_path / "CLIPStudioPaint.exe")}
+    )
+    clip = tmp_path / name
+    clip.write_bytes(b"frames")
+    with pytest.raises(ValueError, match=f"Clip Studio Paint does not open {name}") as refused:
+        service.open("clip-studio-paint", clip)
+    assert refused.value.code == "editor.cannot_open"
+    assert refused.value.params == {"name": "Clip Studio Paint", "file": name}
+    assert launched == [] and not service.copies.exists()

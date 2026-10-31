@@ -94,6 +94,35 @@ def test_opening_a_pick_frame_starts_the_editor_on_that_frame(workbench, tmp_pat
     assert Path(argv[1]).name.startswith("frame_001-")
 
 
+def test_the_page_is_told_which_file_types_each_editor_opens(workbench):
+    rows = _by_id(workbench)
+    assert ".aseprite" in rows["aseprite"]["opens"] and ".mp4" in rows["photoshop"]["opens"]
+    assert ".mp4" not in rows["clip-studio-paint"]["opens"]
+
+
+def test_opening_a_file_the_editor_does_not_open_is_refused_with_a_code(workbench, tmp_path):
+    # Aseprite as the user has it: it opens its own documents only.
+    (workbench.home / "editors.yaml").write_text(
+        "programs:\n  - name: Aseprite\n    exe: Aseprite.exe\n    opens: [ase, aseprite]\n",
+        encoding="utf-8",
+    )
+    post_json(workbench.base, "/editors/aseprite/scan", {})
+    assert _by_id(workbench)["aseprite"]["opens"] == [".ase", ".aseprite"]
+    make_folder(tmp_path / "pics", ["a.png"])
+    post_json(
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(tmp_path / "pics"), "name": "pics"},
+    )
+    status, answer = post_json(
+        workbench.base, "/editors/open", {"editor": "aseprite", "kind": "pick", "index": 0}
+    )
+    assert status == 400, answer
+    assert answer["code"] == "editor.cannot_open"
+    assert answer["params"]["name"] == "Aseprite" and answer["params"]["file"].endswith(".png")
+    assert workbench.editors.launched == []
+
+
 def test_a_pick_frame_beyond_the_last_is_a_404(workbench, tmp_path):
     make_folder(tmp_path / "pics", ["a.png"])
     post_json(

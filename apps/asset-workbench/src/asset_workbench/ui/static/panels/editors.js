@@ -17,6 +17,11 @@ import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
 import { t, tn } from "../lib/i18n.js";
 
+// What a program is offered for, on its name: the extensions it opens.
+const opensText = (row) => ((row.opens || []).includes("*")
+  ? t("opens any file")
+  : t("opens {types}", { types: (row.opens || []).join(" ") }));
+
 function Row({ row, apply }) {
   const { busy, run: act } = useAction();
   const [choosing, setChoosing] = useState(false);
@@ -43,7 +48,7 @@ function Row({ row, apply }) {
       : tried ? t("still not in the usual places") : t("not found")}</span>`;
   return html`<div class=${"prog-row" + (row.found ? "" : " missing")}>
       <span class="dd-mark" aria-hidden="true">${markOf(row)}</span>
-      <span class="prog-name">${row.name}</span>
+      <span class="prog-name" title=${opensText(row)}>${row.name}</span>
       ${where}
       ${row.found
         ? html`<${Switch} ariaLabel=${t("offer {name} in the open-in menus", { name: row.name })} checked=${row.shown}
@@ -98,7 +103,7 @@ export function ProgramsSection() {
       ${rows.map((row) => html`<${Row} key=${row.id + (row.set_path || "")} row=${row} apply=${editorsChanged} />`)}
     </div>
     <p class="set-foot">${rows.some((r) => r.found)
-      ? t("only the programs found, and switched on, are offered to open a copy of an image.")
+      ? t("only the programs found, and switched on, are offered to open a copy, each for the files it opens.")
       : t("no program was found, so the open-in buttons stay hidden. detect one after installing it, or choose its program.")}
       ${file ? t(" to add a program or a folder to search, edit {file}, then detect all.", { file }) : ""}</p>`;
 }

@@ -18,7 +18,7 @@ import { OpenIn } from "./open_in.js";
 /**
  * @typedef {{ id: string, seed?: number | null, width?: number, height?: number, count?: number,
  *   label?: string, kind?: string, exists?: boolean, created?: string | number, project?: string,
- *   starred?: boolean, tags?: string[], prompt?: string }} Asset
+ *   starred?: boolean, tags?: string[], prompt?: string, file?: string }} Asset
  * @typedef {{ id: string, label: string, onPick: () => void }} MenuItem
  */
 
@@ -47,7 +47,8 @@ export function assetWhat(item, { seed = true } = {}) {
  *   showSeed      the caption names the seed when there is one (the gallery); false names what it is
  *   showDate      the day it was made, at the caption's end (the library)
  *   focus         its drawer is open
- *   target        what OpenIn opens ({kind, id}); not drawn while the file is missing
+ *   target        what OpenIn opens ({kind, id}), offering the programs that open the item's file;
+ *                 not drawn while the file is missing
  *   menu, onRemove  the ⋯ menu's own lines, and its remove…
  *   overlay       the page's own marks on the picture (the gallery's pipeline and busy badges)
  * @param {Record<string, any> & { item: Asset, src: string, showSeed?: boolean, showDate?: boolean,
@@ -69,6 +70,6 @@ export function AssetTile({
     overlay=${html`${overlay}${missing && html`<span class="missing-tag">${t("file missing")}</span>`}`}
     caption=${html`<span class="name" title=${item.project || undefined}>${what}</span>
       ${showDate && item.created != null && html`<span class="mono tile-date">${dayText(item.created)}</span>`}`}
-    tools=${html`${target && !missing && html`<${OpenIn} target=${target} />`}
+    tools=${html`${target && !missing && html`<${OpenIn} target=${target} file=${item.file} />`}
       <${ItemMenu} label=${t("more for {name}", { name: what })} items=${menu} onRemove=${onRemove} />`} />`;
 }

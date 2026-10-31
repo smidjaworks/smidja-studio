@@ -36,8 +36,8 @@ import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChevronDown, IconFilm } from "../../ui/icons.js";
 import { useAnswer } from "../../lib/hooks.js";
 
-// One frame of the pick grid, named by its position in the open set.
-const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
+// One frame of the pick grid, named by its position in the open set; its name says which programs open it.
+const PickOpenIn = ({ index, frame }) => html`<${OpenIn} target=${{ kind: "pick", index }} file=${frame && frame.name} />`;
 
 // A piece of this app handed to a sprite-workbench stage. Its `.host-ui` box (display: contents)
 // is an island the stage's scoped stylesheet does not reach (web/scopecss.py), so the stage's

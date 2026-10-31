@@ -274,6 +274,7 @@ export default {
   "editor.not_a_file": "{path} není soubor",
   "editor.not_a_program": "{name} není program (.exe)",
   "editor.not_found": "{name} se nenašel; nastavte jeho cestu v nastavení",
+  "editor.cannot_open": "{name} neotevře {file}",
   "editor.unknown": "takový editor není: {id}",
   "export.conflicts_unknown": "conflicts je jedno z: {allowed}",
   "export.engine_unknown": "engine musí být jedno z: {allowed}",
