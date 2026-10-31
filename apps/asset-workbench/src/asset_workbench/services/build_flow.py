@@ -31,9 +31,18 @@ STEP_WORDS = {"pick": "picked", "edit": "cut out"}
 
 
 def _reworded(exc: FileExistsError) -> FileExistsError:
-    """A refusal as this app should say it: the page asks, or has a switch for it."""
+    """A refusal as this app should say it: the page asks, or has a switch for it.
+
+    Only the English changes: a coded refusal (``save.exists``, ``save.not_empty``)
+    keeps its code and params, which is what the page asks on and translates from.
+    """
     base = str(exc).split("; save with overwrite on")[0]
-    return FileExistsError(f"{base}; turn on 'replace without asking' to overwrite it")
+    message = f"{base}; turn on 'replace without asking' to overwrite it"
+    if hasattr(exc, "code"):
+        exc.message = message
+        exc.args = (message,)
+        return exc
+    return FileExistsError(message)
 
 
 class _Overwriting:

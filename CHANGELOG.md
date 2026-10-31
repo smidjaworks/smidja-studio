@@ -12,6 +12,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Saving picks or an edit over an earlier save asks again**: the *replace?* question only
+  came for a sheet or an animation; pick and edit, whose folder an earlier save filled, showed
+  the refusal as an error instead. The page now asks on the refusal's code (`save.exists`,
+  `save.not_empty`), which the server kept when it reworded the sentence, not on its words.
 - Every dropdown and number field shrank to a 14px box (the render step's size, seed, seed strategy and scope looked empty): the show… menus' tick box had taken the controls' own class name; it is `.dd-tick` now.
 - Kept tiles no longer wear a green outline; the green keep mark in the caption says it.
 - The render step's picture slots offer "choose from assets" and "add to assets", no longer the gallery.

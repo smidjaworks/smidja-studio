@@ -43,9 +43,12 @@ export function setExtraHeaders(headers) {
 }
 
 // The host's "replace?" question, set with onExists(fn): fn is handed the server's
-// "... already exists" refusal of a save and returns a promise of true (send the
-// same save again, allowed to overwrite) or false (write nothing; the save fails
-// with "kept the earlier file"). Without one a refusal is shown as it is.
+// refusal of a save because an earlier one is in its way (a ServerError coded
+// save.exists or save.not_empty, the path in its params) and returns a promise of
+// true (send the same save again, allowed to overwrite) or false (write nothing;
+// the save fails with "kept the earlier file"). Without one a refusal is shown as
+// it is. Told apart by the code, never the sentence (docs/spec/errors.md).
+const IN_THE_WAY = new Set(["save.exists", "save.not_empty"]);
 let exists = null;
 export function onExists(fn) {
   exists = fn;
@@ -62,8 +65,8 @@ async function post(url, payload, headers = {}) {
   if (response.ok) return response;
   const refusal = await failure(response);
   const ask = exists;
-  if (response.status === 409 && ask && /already exists/.test(refusal.message)) {
-    if (!(await ask(refusal.message))) throw new Error("kept the earlier file; nothing was written");
+  if (response.status === 409 && ask && IN_THE_WAY.has(refusal.code)) {
+    if (!(await ask(refusal))) throw new Error("kept the earlier file; nothing was written");
     response = await send({ "X-Overwrite": "1" });
     if (response.ok) return response;
     throw await failure(response);
