@@ -26,6 +26,10 @@ minutes and the e2e tests about 9; on two workers the regular ones take about 10
 and its own home, so the workers do not share anything.
 A browser test that fails under xdist and passes alone is timing under load, not a
 regression: rerun it alone (`uv run pytest path::test`) before chasing it, and fix the wait.
+A `ConnectionResetError` (or a read that hangs) on an answer over 64 KB is this machine's
+antivirus filtering HTTP on loopback when the server closes right after writing; `conftest.py`
+installs a urllib opener that leaves the closing to the client, as a browser does
+(`_ClientClosesConnection`). Keep test requests on `urlopen` or the helpers, not a bare socket.
 
 What keeps a test cheap, in `conftest.py`: a new catalog or audit file starts as a copy of one
 migrated once per worker (`_copy_migrated_files`), and the server stops the moment it is asked
