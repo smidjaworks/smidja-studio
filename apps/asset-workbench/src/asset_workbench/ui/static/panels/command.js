@@ -23,7 +23,7 @@ const RECENT_MAX = 8;
 // A pause in typing before the server is asked.
 const DELAY = 120;
 // What the palette searches, said under the list.
-const SCOPE = "projects, catalog, sets, library, prompts, actions, settings";
+const SCOPE = "projects, catalog, sets, assets, prompts, actions, settings";
 // The build steps a frame set opens on, for Tab on a set or a project.
 const STEPS = [["pick", "pick"], ["edit", "edit"], ["pack", "sheet"], ["compose", "compose"]];
 

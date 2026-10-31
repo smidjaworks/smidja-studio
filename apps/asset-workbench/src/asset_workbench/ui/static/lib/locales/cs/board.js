@@ -103,7 +103,7 @@ export default {
   "rename": "přejmenovat",
   "things": "věci",
   "relations": "vztahy",
-  "Its pictures stay on disk until the disk place prunes them; library pictures, and what was made from it, stay.": "Její obrázky zůstanou na disku, dokud je místo disk neprořeže; obrázky knihovny a co z ní vzniklo, zůstanou.",
+  "Its pictures stay on disk until the disk place prunes them; kept pictures, and what was made from it, stay.": "Její obrázky zůstanou na disku, dokud je místo disk neprořeže; ponechané obrázky a co z nich vzniklo, zůstanou.",
   "It can be brought back from the + new board menu.": "Jde ji vrátit z nabídky + nová nástěnka.",
 
   // ---- its things ----------------------------------------------------------------
@@ -122,7 +122,7 @@ export default {
   "its colours, as a swatch": "jeho barvy jako vzorník",
   "pictures…": "obrázky…",
   "pictures here…": "obrázky sem…",
-  "renders, the library or a file; or drop or paste them": "rendery, knihovna nebo soubor; nebo je přetáhněte či vložte",
+  "renders, assets or a file; or drop or paste them": "rendery, podklady nebo soubor; nebo je přetáhněte či vložte",
   "colours": "barvy",
   "{n} colours": { one: "{n} barva", few: "{n} barvy", other: "{n} barev" },
   "colour {n}": "barva {n}",

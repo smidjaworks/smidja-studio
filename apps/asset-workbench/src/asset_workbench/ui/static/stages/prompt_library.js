@@ -25,9 +25,9 @@ export function PromptLibrary({
   onInsert, onReplace, onRemove, onUntag, onSaveStyle, onAddToRules, onAppendToAll, onRemoveStyle, onClose,
 }) {
   const [tab, setTab] = useState("prompts");
-  return html`<${Drawer} className="plib" label="prompt library" title="library" scrim onClose=${onClose}
+  return html`<${Drawer} className="plib" label="saved prompts" title="saved prompts" scrim onClose=${onClose}
     hint="prompts and styles saved in this game">
-    <${ChipGroup} className="plib-tabs" kind="tab" label="library" value=${tab} onChange=${setTab}
+    <${ChipGroup} className="plib-tabs" kind="tab" label="prompts or styles" value=${tab} onChange=${setTab}
       options=${[["prompts", "prompts", count], ["styles", "styles", styles.length]]} />
     ${tab === "prompts"
       ? html`<${PromptsPane} revision=${revision} prefKey="prompts_drawer.query" replaceable=${replaceable} onInsert=${onInsert}

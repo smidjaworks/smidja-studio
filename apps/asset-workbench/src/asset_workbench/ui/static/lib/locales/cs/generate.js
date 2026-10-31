@@ -16,7 +16,7 @@ export default {
   "{name}: renders with {task} ({file}); double-click to rename": "{name}: vykresluje přes {task} ({file}); dvojklikem přejmenujete",
   "{name}: no pipeline chosen yet; double-click to rename": "{name}: zatím bez pipeline; dvojklikem přejmenujete",
   "waiting": "čeká",
-  "close this tab; its renders stay in the gallery": "zavřít tuto záložku; její rendery zůstanou v galerii",
+  "close this tab; its renders stay in assets": "zavřít tuto záložku; její rendery zůstanou v podkladech",
   "new tab": "nová záložka",
   "open another tab: a run setup of its own": "otevřít další záložku: vlastní nastavení běhu",
   "the line": "fronta",

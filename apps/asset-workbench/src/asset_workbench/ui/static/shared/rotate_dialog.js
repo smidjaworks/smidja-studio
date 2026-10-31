@@ -205,7 +205,7 @@ export function RotateDialog({ source, character = null, onClose, onAdded = null
   const keep = (then) => run(() => api.library.keep(picked.map((side) => session.picks[side.id])), { onDone: then });
   const kept = () => {
     finish();
-    showBanner.done(tn(picked.length, "kept {n} view in the library", "kept {n} views in the library"));
+    showBanner.done(tn(picked.length, "kept {n} view in assets", "kept {n} views in assets"));
   };
   const addReferences = () => run(
     () => api.catalog.characters.addReferences({ id: character.id, render_ids: picked.map((side) => session.picks[side.id]) }), {
@@ -227,7 +227,7 @@ export function RotateDialog({ source, character = null, onClose, onAdded = null
         ${session.asked.map((side) => html`<${ViewPick} key=${side.id} side=${side} runKey=${runKey(side.id)}
           chosen=${session.picks[side.id] || null} onPick=${(image) => pick(side.id, image)} />`)}
       </div>
-      <p class="hint">${t("The views not picked stay in the gallery, labelled {name} · their side. The renders go on if you close this.", { name: source.name })}</p>`,
+      <p class="hint">${t("The views not picked stay in assets, labelled {name} · their side. The renders go on if you close this.", { name: source.name })}</p>`,
       html`<span class="hint grow">${t("{picked} / {asked} picked", { picked: picked.length, asked: session.asked.length })}</span>
         <button type="button" class="btn text" onClick=${onClose}>${t("close")}</button>
         ${character && html`<button type="button" class="btn text" disabled=${busy || !picked.length}
@@ -236,7 +236,7 @@ export function RotateDialog({ source, character = null, onClose, onAdded = null
           title=${t("keeps them, then a clip from each, each animated on its own")}
           onClick=${() => keep(() => update({ phase: "clips" }))}>${t("keep and make clips…")}</button>
         <button type="button" class="btn filled" disabled=${busy || !picked.length} title=${picked.length ? "" : t("pick a view first")}
-          onClick=${() => keep(kept)}>${busy ? t("keeping…") : t("keep {n} in the library", { n: picked.length })}</button>`, "rot-pick");
+          onClick=${() => keep(kept)}>${busy ? t("keeping…") : t("keep {n} in assets", { n: picked.length })}</button>`, "rot-pick");
   }
 
   // Clips: one from each picked view (and this picture, when ticked), through an image-to-video
@@ -295,7 +295,7 @@ export function RotateDialog({ source, character = null, onClose, onAdded = null
               onChange=${(e) => setClipWorkflow(e.currentTarget.value)} /></div>`
         : html`<${EmptyState} inline needs title=${t("needs a video pipeline that starts from a picture")}
             action=${html`<${GoTo} href="#/game?tab=pipelines">${t("pipelines")}<//>`}>${t("Import an image-to-video workflow.")}<//>`}
-        <span class="hint grow">${t("kept in the library; each clip is built into its own frame set")}</span>
+        <span class="hint grow">${t("kept in assets; each clip is built into its own frame set")}</span>
         <button type="button" class="btn text" onClick=${() => update({ phase: "pick" })}>${t("← pick")}</button>
         <button type="button" class="btn filled" disabled=${!ready} onClick=${clips}>
           ${tn(wanted.length, "make {n} clip →", "make {n} clips →")}</button>`, "rot-pick");
@@ -304,7 +304,7 @@ export function RotateDialog({ source, character = null, onClose, onAdded = null
   return shell(html`<div class="rot-cols">
       ${session.clipped.map((id) => html`<${ClipLanding} key=${id} label=${sideLabel(id)} runKey=${clipKey(id)} />`)}
     </div>
-    <p class="hint">${t("From here it is the usual build steps: open each clip in the gallery and build sprites from it, one frame set per side. The clips go on if you close this.")}</p>`,
+    <p class="hint">${t("From here it is the usual build steps: open each clip in assets and build sprites from it, one frame set per side. The clips go on if you close this.")}</p>`,
     html`<button type="button" class="btn filled" onClick=${finish}>${t("done")}</button>`, "rot-pick");
 }
 
@@ -323,7 +323,7 @@ function ViewPick({ side, runKey, chosen, onPick }) {
       ? html`<${Thumb} src=${api.generate.thumbUrl(chosen, 320)} lazy=${false} />`
       : html`<span class="hint">${t("not picked yet")}</span>`}</div>
     ${run ? html`<${EditTiles} run=${run} chosen=${chosen} onChoose=${onPick} />`
-      : html`<p class="hint">${t("this view was asked before a reload; its renders are in the gallery")}</p>`}
+      : html`<p class="hint">${t("this view was asked before a reload; its renders are in assets")}</p>`}
     <span class="hint rot-ask-line" title=${side.instruction}>${side.instruction}</span>
   </section>`;
 }
@@ -333,6 +333,6 @@ function ClipLanding({ label, runKey }) {
   return html`<section class="rot-col" aria-label=${t("{side} clip", { side: label })}>
     <div class="rot-col-head"><h4>${label}</h4></div>
     ${run && html`<${EditTiles} run=${run} />
-      <span class="hint">${run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? t("in the gallery") : t("rendering…")}</span>`}
+      <span class="hint">${run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? t("in assets") : t("rendering…")}</span>`}
   </section>`;
 }

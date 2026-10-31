@@ -120,7 +120,7 @@ function NewerRenders({ ids, set, onAdd, onChoose }) {
         ${ids.length > 8 && html`<span class="hint">+${ids.length - 8} more</span>`}
       </div>
       <div class="newer-actions">
-        <button type="button" class="btn tonal small" onClick=${onChoose}>choose in the gallery</button>
+        <button type="button" class="btn tonal small" onClick=${onChoose}>choose in assets</button>
         <button type="button" class="btn filled small" disabled=${busy} onClick=${add}>
           add ${ids.length} to ${set}</button>
       </div>
@@ -134,7 +134,7 @@ function NewerRenders({ ids, set, onAdd, onChoose }) {
 const IMPORTS = [
   { id: "folder", label: "from a folder of images", desc: "every image in it, in natural order" },
   { id: "video", label: "from a video", desc: "decoded into frames" },
-  { id: "renders", label: "from your renders", desc: "choose kept renders in the gallery" },
+  { id: "renders", label: "from your renders", desc: "choose kept renders in assets" },
 ];
 // The library kind a step's save makes, which "add to catalog…" offers.
 const SAVED = { pack: "sheet" };
@@ -356,7 +356,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
         const saved = d.entries.filter((e) => e.kind === kind && e.exists !== false && (e.provenance || {}).set === state.active)
           .sort((a, b) => String(b.created).localeCompare(String(a.created)))[0];
         if (saved) setAssigning(saved);
-        else showBanner(`save the ${kind} first: nothing from ${state.active} is in the library yet`);
+        else showBanner(`save the ${kind} first: nothing from ${state.active} is in assets yet`);
       })
       .catch((e) => showBanner.error(e));
 

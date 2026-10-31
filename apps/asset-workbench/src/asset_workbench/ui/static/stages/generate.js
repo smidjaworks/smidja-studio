@@ -242,7 +242,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
       setChosen((all) => Object.fromEntries(Object.entries(all).map(([node, c]) => [node, {
         ...c, one: swap(c.one), many: Object.fromEntries(Object.entries(c.many).map(([i, id]) => [i, swap(id)])),
       }])));
-      showBanner(`${pic.label} is in the gallery now`);
+      showBanner(`${pic.label} is in assets now`);
     }).catch(showError);
 
   // Read the workflow's overridable fields once their fold has been opened, and re-read

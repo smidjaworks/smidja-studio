@@ -328,8 +328,8 @@ def test_an_auto_tag_rule_is_added_in_setup_and_run_on_what_the_library_already_
         "sprites"
     )
 
-    page.get_by_role("button", name="run on the library").click()
-    expect(page.locator(".hint[role=status]")).to_contain_text("1 of 1 library image gained a tag")
+    page.get_by_role("button", name="run on kept assets").click()
+    expect(page.locator(".hint[role=status]")).to_contain_text("1 of 1 kept asset gained a tag")
     assert get_json(workbench.base, "/library.json")["entries"][0]["tags"] == ["sprites"]
 
 

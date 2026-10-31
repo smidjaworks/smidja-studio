@@ -61,7 +61,7 @@ export function SourcesPicker({ images, initial = [], keep = null, onUse, onClos
   const n = chosen.length;
 
   return html`<${PickerDialog} title="choose source pictures"
-      hint=${(keep ? "renders, library or files from disk" : "this project's renders") + " · the order you click is the prompt order"}
+      hint=${(keep ? "renders, assets or files from disk" : "this project's renders") + " · the order you click is the prompt order"}
       className="sources-picker" onClose=${onClose}
       footer=${html`<span><b>${n} chosen</b>${fromDisk.length > 0 && html` <span class="hint">· ${fromDisk.length} from disk</span>`}
           <span class="hint">· click again to take it out · shift-click a range</span></span>
@@ -73,6 +73,6 @@ export function SourcesPicker({ images, initial = [], keep = null, onUse, onClos
       multi=${true} chosen=${keys} onClick=${click} onTake=${keep ? take : null}
       keep=${keep ? (img) => img.from !== "library" || isStartPicture(img) : null}
       refuse=${(img) => (img.from === "library" || isPicture(img) ? null : "not a picture")}
-      empty=${{ renders: "the gallery is empty; render some pictures with an image pipeline first", library: "the library is empty" }} />
+      empty=${{ renders: "no renders yet; render some pictures with an image pipeline first", library: "nothing kept in assets yet" }} />
   </${PickerDialog}>`;
 }

@@ -107,12 +107,12 @@ export function LevelSplitDialog({ areaId, layers, onPlaced, onClose }) {
       ${state && workflows.length === 0
         ? html`<${EmptyState} inline needs title="needs Qwen-Image-Layered" action=${html`<${GoTo} href="#/game?tab=pipelines">pipelines<//>`}>Import
           its workflow; it has a Load Image node.<//>`
-        : html`<p class="hint">Every picture the workflow saves comes back as a layer, back to front, kept in the library. Qwen-Image-Layered answers
+        : html`<p class="hint">Every picture the workflow saves comes back as a layer, back to front, kept in assets. Qwen-Image-Layered answers
           the picture's layers with see-through edges.</p>`}
     </div>`}
     ${results && html`<div class="dialog-body">
-      <p class="hint">${plural(results.length, "picture")} came back, each now in the library. Say where each goes; a layer it
-        goes to takes it as its picture, and the old one stays in the library.</p>
+      <p class="hint">${plural(results.length, "picture")} came back, each now in assets. Say where each goes; a layer it
+        goes to takes it as its picture, and the old one stays in assets.</p>
       <ul class="lv-split-list" aria-label="split layers">
         ${results.map((r, i) => html`<li key=${r.entry_id}>
           <span class="lv-split-thumb"><${Thumb} src=${api.library.thumbUrl(r.entry_id, 160)} lazy=${false} /></span>

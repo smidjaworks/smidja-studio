@@ -39,7 +39,7 @@ UPDATE_CHECKS = tuple(value for value, _ in UPDATE_CHECK_OPTIONS)
 # The shared control a row on the settings page draws.
 Kind = Literal["text", "folder", "choice", "switch", "secret", "check grid"]
 
-# What a tile shows and what the viewer has, per place (settings › gallery; assets canvas
+# What a tile shows and what the viewer has, per place (settings › tiles and viewer; assets canvas
 # 2026-10-31, 6A). The page has the same lists (ui/static/lib/show_parts.js).
 SHOW_PLACES = (("assets", "assets"), ("pickers", "pickers"))
 TILE_PARTS = (
@@ -301,12 +301,12 @@ SETTINGS: tuple[Setting, ...] = (
         None,
         folder,
         section="library",
-        label="library folder",
+        label="assets folder",
         hint="where kept pictures land, for every game",
         kind="folder",
         wide=True,
     ),
-    # What tiles and the viewer show in each place (settings › gallery); a place's show… menu
+    # What tiles and the viewer show in each place (settings › tiles and viewer); a place's show… menu
     # changes it there.
     Setting(
         "tile_parts",

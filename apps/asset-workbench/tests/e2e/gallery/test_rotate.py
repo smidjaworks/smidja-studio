@@ -56,10 +56,10 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
     _pick_first(dialog, ["back", "left"], 2)
     expect(dialog).to_contain_text("2 / 2 picked")
     expect(dialog.get_by_role("textbox", name="new frame set")).to_have_count(0)
-    dialog.get_by_role("button", name="keep 2 in the library").click()
+    dialog.get_by_role("button", name="keep 2 in assets").click()
 
     expect(dialog).to_have_count(0)
-    expect(page.get_by_text("kept 2 views in the library")).to_be_visible()
+    expect(page.get_by_text("kept 2 views in assets")).to_be_visible()
     entries = get_json(workbench.base, "/library.json")["entries"]
     assert sorted(e["label"].rsplit(" · ", 1)[1] for e in entries) == ["back", "left"]
     images = get_json(workbench.base, "/generate/images.json")["images"]
@@ -108,7 +108,7 @@ def test_a_characters_portrait_rotated_adds_the_picks_to_its_references(workbenc
     _ask(dialog, ["back"])
     dialog.get_by_role("button", name="render 1 direction").click()
     _pick_first(dialog, ["back"], 2)
-    expect(dialog.get_by_role("button", name="keep 1 in the library")).to_be_enabled()
+    expect(dialog.get_by_role("button", name="keep 1 in assets")).to_be_enabled()
     dialog.get_by_role("button", name="add 1 to Mira's references").click()
 
     expect(dialog).to_have_count(0)
@@ -149,7 +149,7 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     )
     make.click()
 
-    expect(dialog.get_by_text("in the gallery", exact=True)).to_have_count(1, timeout=20000)
+    expect(dialog.get_by_text("in assets", exact=True)).to_have_count(1, timeout=20000)
     entries = get_json(workbench.base, "/library.json")["entries"]
     assert len(entries) == 2  # the picture and its back view, kept on the way
     images = get_json(workbench.base, "/generate/images.json")["images"]

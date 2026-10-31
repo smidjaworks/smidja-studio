@@ -29,7 +29,7 @@ export function BatchRow({ row, i, rows, loop, loops, rr, music, shape, writing,
     <div class="pbody">
       <div class="phead"><span class="plabel">${row.label}</span>
         ${row.yours && html`<span class="yourtag">yours</span>`}
-        ${row.from_library && html`<span class="yourtag" title="from the prompt library; variations written from it are filed under it">from library</span>`}
+        ${row.from_library && html`<span class="yourtag" title="from saved prompts; variations written from it are filed under it">from saved prompts</span>`}
         ${(row.yours || row.from_library) && html`<button class="btn text small" disabled=${writing}
           onClick=${() => variationsOf(i)}>write variations of this one</button>`}
         ${!(loop && (isBusy(loop) || loop.unseen)) && row.refine && row.refine.rounds.length > 0 && html`<button class="btn text small"
@@ -95,7 +95,7 @@ export function BatchRow({ row, i, rows, loop, loops, rr, music, shape, writing,
         <${IconPencil} size="md" /></button>
       <button class="icon-btn" title="copy" onClick=${() => copyRow(row.prompt)}>
         <${IconCopy} size="md" /></button>
-      <button class="icon-btn" title="save to the library" aria-label="save to the library"
+      <button class="icon-btn" title="add to saved prompts" aria-label="add to saved prompts"
         onClick=${() => saveToLibrary([row])}><${IconBookmark} size="md" /></button>
       <button class="icon-btn" title="rewrite this prompt" disabled=${writing}
         onClick=${() => toggle(i, "regen")}><${IconRefresh} size="md" /></button>

@@ -120,9 +120,9 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
             ${!given && html`<button type="button" class="btn text small" onClick=${() => setEntry(null)}>choose another</button>`}
           </div>`
         : html`<div class="assign-pick"><${PickerBody} inline places=${["library"]} keep=${(e) => e.kind === "sheet"}
-            heading="the library's sheets" useLabel="use this" place="assign"
+            heading="sheets in assets" useLabel="use this" place="assign"
             onClick=${(img) => { setEntry(img); setChosen(""); }} onUse=${(img) => { setEntry(img); setChosen(""); }}
-            empty=${{ library: "no sheets in the library yet; save one on the sheet page" }} /></div>`}
+            empty=${{ library: "no sheets in assets yet; save one on the sheet page" }} /></div>`}
       <div class="assign-fields">
         ${isSheet && html`<div class="knob cat-field assign-anims"><span class="knob-label">animation on ${folderName(entry.file || "") || entry.label}</span>
           ${named.length

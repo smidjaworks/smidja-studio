@@ -134,6 +134,6 @@ export function RowTakes({ rr, at, onOpen }) {
   return html`<div class="row-takes">
     ${s.takes.map((id) => html`<${Thumb} key=${id} item=${renderRef(id)} w=${80} alt="a render of this prompt" />`)}
     <button type="button" class="btn text small" onClick=${onOpen}>
-      ${s.takes.length ? `${plural(s.takes.length, "take")}` : "earlier takes only"}${s.earlier && s.takes.length ? ` · ${s.earlier} before the edit` : ""} · open in the gallery</button>
+      ${s.takes.length ? `${plural(s.takes.length, "take")}` : "earlier takes only"}${s.earlier && s.takes.length ? ` · ${s.earlier} before the edit` : ""} · open in assets</button>
   </div>`;
 }

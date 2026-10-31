@@ -55,7 +55,7 @@ export function PruneSheet({ project, onClose, onDone }) {
   return html`<${Dialog} label="prune intermediates" locked=${busy} onClose=${onClose}>
     <${DialogHeader} title="prune intermediates" onClose=${onClose} />
     <div class="dialog-body remove-body">
-      <p>What can be made again from the frame sets. The sets, the renders and everything saved to the library stay.</p>
+      <p>What can be made again from the frame sets. The sets, the renders and everything kept in assets stay.</p>
       ${plan === null
         ? html`<${Loading} inline>looking for what can be made again…<//>`
         : plan.length === 0

@@ -110,7 +110,7 @@ defineKnobs("shell", {
 });
 // What the palette says for each settings tab (panels/settings.js names them by id).
 const SETTINGS_NAMES = {
-  comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), library: w("library folder"),
+  comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), library: w("assets folder"),
   programs: w("programs images open in"), appearance: w("theme and language"), keys: w("what each key does; change a key"),
   behaviour: w("sizes, steps and delays of the places"), log: w("the log button"),
 };

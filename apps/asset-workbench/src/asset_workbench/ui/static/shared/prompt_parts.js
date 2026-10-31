@@ -79,7 +79,7 @@ export function SearchEmpty({ search }) {
   return asked
     ? html`<${NoMatch} inline title=${`no saved prompt matches “${query.trim()}”`} onClear=${() => search.change("")}
         clear="clear the search">The search hides every saved prompt.<//>`
-    : html`<${EmptyState} inline icon=${IconBookmark} title="nothing saved yet">Use the bookmark on a prompt, or <b>save to library</b>
+    : html`<${EmptyState} inline icon=${IconBookmark} title="nothing saved yet">Use the bookmark on a prompt, or <b>add all to saved prompts</b>
         on generate's prompts step, and it shows up here for the game.<//>`;
 }
 

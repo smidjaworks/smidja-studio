@@ -25,7 +25,7 @@ defineKeys("compare", {
   star: { keys: ["s"], label: "star" },
   drop: { keys: ["x"], label: "drop it from the comparison" },
   pause: { keys: ["space"], label: "pause the flicker" },
-  close: { keys: ["escape"], label: "back to the gallery, selection kept", fixed: true },
+  close: { keys: ["escape"], label: "back to assets, selection kept", fixed: true },
 });
 import { StarButton } from "../shared/marks.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";

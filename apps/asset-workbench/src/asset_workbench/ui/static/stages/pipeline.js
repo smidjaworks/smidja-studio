@@ -22,19 +22,19 @@ const OUTCOME = {
   image: [
     ["ok", "ComfyUI renders it", "a picture per prompt"],
     ["ok", "brought back", "into this project, as each one finishes"],
-    ["ok", "gallery", "keep the good ones, tag and compare them"],
+    ["ok", "assets", "keep the good ones, tag and compare them"],
     ["ok", "build", "kept pictures become frames to pick, edit, pack and animate"],
   ],
   video: [
     ["ok", "ComfyUI renders it", "a clip per prompt"],
     ["ok", "brought back", "into this project, each with its first frame as a thumbnail"],
-    ["ok", "gallery", "plays in the viewer; keep the good ones, tag and compare them"],
+    ["ok", "assets", "plays in the viewer; keep the good ones, tag and compare them"],
     ["ok", "build", "build sprites on a clip extracts its frames, one clip at a time"],
   ],
   audio: [
     ["ok", "ComfyUI renders it", "a track per prompt"],
     ["ok", "brought back", "into this project, each with its waveform as a thumbnail"],
-    ["ok", "gallery", "plays on its tile and in the viewer, beside its caption and lyrics"],
+    ["ok", "assets", "plays on its tile and in the viewer, beside its caption and lyrics"],
     ["off", "build", "sound has no frames to build from"],
   ],
   text: [

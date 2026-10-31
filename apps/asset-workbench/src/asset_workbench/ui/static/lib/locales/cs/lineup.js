@@ -26,7 +26,7 @@ export default {
   "{n} off": { one: "{n} mimo", few: "{n} mimo", other: "{n} mimo" },
   "nothing off": "nic mimo",
   "no animation files yet": "zatím žádné soubory animací",
-  "Save one from animate, or assign one from the library or a character's reel.": "Ulož nějakou z animace, nebo ji přiřaď z knihovny či z přehrávky postavy.",
+  "Save one from animate, or assign one from assets or a character's reel.": "Ulož nějakou z animace, nebo ji přiřaď z podkladů či z přehrávky postavy.",
   // ---- the height check ------------------------------------------------------------
   "no {type} yet": "zatím bez {type}",
   "no file yet": "zatím bez souboru",

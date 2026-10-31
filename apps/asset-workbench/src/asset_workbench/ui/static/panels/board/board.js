@@ -854,7 +854,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       goes=${askedHere
         ? (doc.items.length ? [[t("things"), doc.items.length], [t("relations"), doc.edges.length]].filter(([, n]) => n) : undefined)
         : (asked.things ? [[t("things"), asked.things]] : undefined)}
-      stays=${t("Its pictures stay on disk until the disk place prunes them; library pictures, and what was made from it, stay.")}
+      stays=${t("Its pictures stay on disk until the disk place prunes them; kept pictures, and what was made from it, stay.")}
       undone=${t("It can be brought back from the + new board menu.")}
       onConfirm=${() => onList(api.board.remove(asked.id))} onClose=${() => setAsking(null)} />`}
     ${asking?.what === "send" && html`<${SendDialog} list=${list} count=${carried(doc.items, asking.ids).size} copy=${asking.copy}

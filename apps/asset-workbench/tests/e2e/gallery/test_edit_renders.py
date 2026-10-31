@@ -29,7 +29,7 @@ def test_two_chosen_renders_are_edited_from_the_selection_bar(workbench, page, t
     dialog.get_by_label("seeds per render").fill("2")
     dialog.get_by_role("button", name="render 4").click()
 
-    expect(dialog).to_contain_text("4 results · in the gallery as edits", timeout=20000)
+    expect(dialog).to_contain_text("4 results · in assets as edits", timeout=20000)
     dialog.get_by_role("button", name="done").click()
     expect(dialog).to_have_count(0)
     images = get_json(workbench.base, "/generate/images.json")["images"]
@@ -53,7 +53,7 @@ def test_one_render_is_edited_from_its_menu_starting_from_its_seed(workbench, pa
     dialog.get_by_label("seeds").fill("1")
     dialog.get_by_role("button", name="render 1").click()
 
-    expect(dialog).to_contain_text("1 result · in the gallery as edits", timeout=20000)
+    expect(dialog).to_contain_text("1 result · in assets as edits", timeout=20000)
     images = get_json(workbench.base, "/generate/images.json")["images"]
     (edit,) = [i for i in images if "edited" in (i.get("tags") or [])]
     assert edit["seed"] == seed

@@ -70,7 +70,7 @@ def test_the_frame_shown_is_saved_to_the_gallery_as_a_picture(workbench, page, f
     player.get_by_role("button", name="next frame").click()
     expect(player).to_contain_text("frame 2 / 124")
 
-    player.get_by_role("button", name="save this frame to the gallery").click()
+    player.get_by_role("button", name="save this frame to assets").click()
 
     expect(page.get_by_text("saved the frame; it waits for review")).to_be_visible()
     page.keyboard.press("Escape")

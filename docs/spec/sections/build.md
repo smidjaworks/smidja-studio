@@ -19,7 +19,7 @@ and mounts the step pages on whichever is open.
   - a select of the project's sets (`name · N frames`); `a folder of frames, not built from
     renders` for an external folder; `↩ from <set>` to open the set this one was made from;
   - a chip `+N kept renders not in the set` that previews them and adds them in one click
-    (`add N to <set>`) or sends the person to the gallery. Nothing changes until the click;
+    (`add N to <set>`) or sends the person to assets. Nothing changes until the click;
   - the **replace without asking** switch (remembered, `build.replace`), sent as an `X-Overwrite`
     header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
@@ -51,7 +51,7 @@ and mounts the step pages on whichever is open.
   sheet turns into its results as they land. One frame: click the result to keep. Every frame:
   all of them, in order. `make <name>` builds a new set from them (`frames/build` with
   `from_set`), so it shows `↩ from <set>`; the source set is never touched, and every result
-  stays in the gallery as a render labelled `<set> · frame N · edited`. Closing the sheet leaves
+  stays in assets as a render labelled `<set> · frame N · edited`. Closing the sheet leaves
   the render running.
 
 ## Rules that are not obvious
@@ -120,7 +120,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 ## Decisions and open
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2: *edit with Qwen…* is
   *edit with a pipeline…*, named for no one model; it lists every image pipeline that takes a
-  picture, and the renders in the gallery have it too ([assets](assets.md)).
+  picture, and the renders in assets have it too ([assets](assets.md)).
 - The standing height of the catalog character the set belongs to (`/catalog/standing.json`) is
   passed to the pages as `standing`, so pick, edit and normalise offer it as a target.
 - Edit with a pipeline (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a

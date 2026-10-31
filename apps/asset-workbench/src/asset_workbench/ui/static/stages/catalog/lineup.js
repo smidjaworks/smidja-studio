@@ -136,7 +136,7 @@ export function LineupTab({ data, matrix, act, open, onOpenSet }) {
   return html`<div class="cat-page cat-lineup">
     ${playable.length === 0
       ? html`<${PageHead} title=${t("line-up")} hint=${t("does every character stand as tall as it should, and move at the same pace")} />
-        <${EmptyState} inline icon=${IconFilm} title=${t("no animation files yet")}>${t("Save one from animate, or assign one from the library or a character's reel.")}<//>`
+        <${EmptyState} inline icon=${IconFilm} title=${t("no animation files yet")}>${t("Save one from animate, or assign one from assets or a character's reel.")}<//>`
       : body}
     ${dialog}
     ${playing && html`<${SlotPlayer} data=${data} character=${playing.character} typeId=${playing.typeId} direction=${playing.direction}

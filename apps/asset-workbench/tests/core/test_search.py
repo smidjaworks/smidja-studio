@@ -77,7 +77,7 @@ def test_saved_prompts_and_library_entries_are_asked_in_their_own_query(workbenc
     assert [(h["label"], h["text"]) for h in prompts] == [("snow fox", "a red fox in the snow")]
     # Five of each kind at most, newest first, labelled by their prompt when they have no label.
     assert len(kept) == 5 and all(h["label"].startswith("a sprite variation") for h in kept)
-    assert all(h["detail"] == "still · library" for h in kept)
+    assert all(h["detail"] == "still · assets" for h in kept)
 
 
 def test_each_kind_is_held_to_the_limit(bare_workbench, tmp_path):

@@ -16,8 +16,8 @@ written for from pictures; a video pipeline without one takes words written for 
   has two modes: *new variation* (the writer writes a fresh one, seeing the others) and *edit this
   one* (`shared/prompt_chat.js`): say what to change, see the prompt with only that changed as a word
   diff, keep asking, then *use this*; the row keeps the old text for *keep old*.
-- **Rows**: label, prompt text (edit in place), copy, save to the library, rewrite, refine, keep /
-  cull, remove. A row shows `yours` (written by hand), `from library` (variations written from it are
+- **Rows**: label, prompt text (edit in place), copy, *add to saved prompts* (the bookmark; *add all* / *add kept to saved prompts* in the foot), rewrite, refine, keep /
+  cull, remove. A row shows `yours` (written by hand), `from saved prompts` (variations written from it are
   filed under it), and `refined · N rounds`. Rows write through `prompts.json` (`label`, `prompt`,
   `axes`, `yours`, `refine`, `source`, `from_library`); tags belong to the library, not the batch.
 - **Your own prompts** (`own_prompts.js`): a composer at the end of the list, or a pasted list split
@@ -41,7 +41,7 @@ written for from pictures; a video pipeline without one takes words written for 
   (`labels`); having no prompt, such a picture's clip is written from the base typed for it, else from
   what the describe pipeline reads off it. The row's `source` keeps the `ref:` id and its `label`
   ("from fox-run.png"); a row's "change picture" offers the same three places.
-- **Library drawer** (`prompt_library.js`, `shared/prompt_panes.js`): the game's saved prompts and styles,
+- **Saved prompts drawer** (*saved prompts* in the head; `prompt_library.js`, `shared/prompt_panes.js`): the game's saved prompts and styles,
   to search and put into this batch. It is the shared `Drawer`, floating over the step on a
   light scrim; Escape closes it. Each saved prompt is a `PromptRow` card: the newest image kept in
   the library with the same text (the search's `render`; an empty square without one), the text,
@@ -147,3 +147,6 @@ remove, collections), `refine.py`, `describe.py`, `games.py` (another game's pro
   (I2, S2, N2, L2): the library's empty and no-match lines are shared: *nothing saved yet* (bookmark
   icon), *no saved prompt matches “…”* with *clear the search*, *no styles yet*, *no variations*;
   the file-under dialog's list says the same, and versions wait with *reading the versions…*.
+- 2026-10-31, words: the drawer on the step is *saved prompts* (it was *prompt library*), matching
+  the rail's prompts place; a prompt goes there with *add to saved prompts* (row bookmark) or *add all*
+  / *add kept to saved prompts* (foot), never *save to library*.

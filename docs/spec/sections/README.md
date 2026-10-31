@@ -8,7 +8,7 @@ the decisions already made without re-reading the whole app.
 | --------- | ---------------------------- | ------------------------------------------------------------------- |
 | shell     | [shell.md](shell.md)         | title bar, project tabs, places rail, stepper, activity, settings   |
 | board     | [board.md](board.md)         | the idea board: pictures, markdown notes, groups, relations         |
-| prompts   | [prompts.md](prompts.md)     | prompts step, prompt library, refine loop                           |
+| prompts   | [prompts.md](prompts.md)     | prompts step, saved prompts, refine loop                            |
 | generate  | [generate.md](generate.md)   | pipeline step, render knobs, the server-kept render line            |
 | assets    | [assets.md](assets.md)       | review renders, keep, search, looks, compare, hand-offs, history    |
 | pickers   | [pickers.md](pickers.md)     | every place a picture is chosen: one tile, one body, one pane       |

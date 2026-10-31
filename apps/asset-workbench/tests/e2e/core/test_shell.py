@@ -414,8 +414,8 @@ def test_closing_settings_straight_from_a_field_keeps_what_was_typed(workbench, 
 SECTIONS = [
     "ComfyUI",
     "LLM",
-    "library",
-    "gallery",
+    "assets",
+    "tiles and viewer",
     "programs",
     "appearance",
     "keys",
@@ -448,10 +448,10 @@ def test_a_search_gathers_the_settings_it_matches_from_every_section(workbench, 
 
     results = dialog.get_by_role("region", name="search results")
     expect(results.locator(".set-row")).to_have_count(2)
-    expect(results.locator(".set-row-crumb")).to_have_text(["ComfyUI ›", "library ›"])
+    expect(results.locator(".set-row-crumb")).to_have_text(["ComfyUI ›", "assets ›"])
     expect(dialog.get_by_role("tab", name="ComfyUI").locator(".set-nav-hits")).to_have_text("1")
     # The matches are the settings themselves, so one can be changed right there.
-    expect(results.get_by_label("library folder")).to_be_visible()
+    expect(results.get_by_label("assets folder")).to_be_visible()
 
     page.keyboard.press("Enter")  # goes to the first match's section
     expect(dialog.get_by_role("tab", name="ComfyUI")).to_have_attribute("aria-selected", "true")
@@ -465,11 +465,11 @@ def test_a_folder_is_chosen_as_every_folder_is_and_kept_with_use_this_folder(
     (tmp_path / "kept-images").mkdir()
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
-    dialog.get_by_role("tab", name="library").click()
-    dialog.get_by_label("library folder").fill(str(tmp_path))
-    dialog.get_by_label("library folder").press("Enter")  # goes there, as every folder field does
+    dialog.get_by_role("tab", name="assets").click()
+    dialog.get_by_label("assets folder").fill(str(tmp_path))
+    dialog.get_by_label("assets folder").press("Enter")  # goes there, as every folder field does
     dialog.get_by_role("button", name="kept-images").click()
-    expect(dialog.get_by_label("library folder")).to_have_value(str(tmp_path / "kept-images"))
+    expect(dialog.get_by_label("assets folder")).to_have_value(str(tmp_path / "kept-images"))
     assert not get_json(workbench.base, "/settings.json")["library_path"].endswith("kept-images")
 
     dialog.get_by_role("button", name="use this folder").click()

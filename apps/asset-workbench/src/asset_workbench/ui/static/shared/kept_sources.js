@@ -22,7 +22,7 @@ export const isKeptId = (id) => typeof id === "string" && id.startsWith("ref:");
 export const keptPicture = (id, label = "", from = "disk") =>
   ({ id, label: label || "a picture from disk", from, file: "references/" + id.slice(4), kept: true });
 
-export const keptWord = (image) => (image.from === "library" ? "from library" : "from disk");
+export const keptWord = (image) => (image.from === "library" ? "from assets" : "from disk");
 
 // The kept pictures of this page, {id: {id, label, from: "disk" | "library", file, kept: true}};
 // they last as long as the page, as the choices they are in do.

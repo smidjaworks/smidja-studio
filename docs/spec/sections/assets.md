@@ -54,9 +54,9 @@ step and the library place of before are this one place.
   key `review`) whose *review N →* opens the stage on that run (`run:` and `?review=1`).
 - **Show…** (`shared/show_menu.js`, `ShowMenu`; canvas 7A) beside the tile size: an eye and a tick
   row per tile part (title, seed, kind, date, size, file size, pipeline, tab, kept and star), then
-  *reset to defaults* and *defaults for every place in settings › gallery…*. A change is this place's
+  *reset to defaults* and *defaults for every place in settings › tiles and viewer…*. A change is this place's
   and remembered (the global pref `show.tiles.assets`); reset hands it back to the settings
-  (`tile_parts`, a check grid in settings › gallery). `lib/show_parts.js` (`useShown`) reads the
+  (`tile_parts`, a check grid in settings › tiles and viewer). `lib/show_parts.js` (`useShown`) reads the
   pref, else the settings, else its own copy of the server's defaults (seed, pipeline, kept and star
   here). The pipeline badge still shows only while more than one pipeline made what is listed.
 - **Viewer** (`shared/lightbox.js`, one for every asset; canvas 7B): details (a new *file* section:
@@ -108,7 +108,7 @@ step and the library place of before are this one place.
     (`stages/build/lane.js`: pick's grouping, edit's background key, the sheet's knobs). It
     stops at the first that needs a person: fewer than two picks, a refusal, or heights that
     stray past the flag (10 %) from their median; the button then opens that step (*open pick →*,
-    *open edit →*, *open the sheet →*). Closed while it runs, it stops after the step under way; *save this frame to the gallery* keeps the frame shown as a new picture (through
+    *open edit →*, *open the sheet →*). Closed while it runs, it stops after the step under way; *save this frame to assets* keeps the frame shown as a new picture (through
     keep-source + to-gallery). Compare and the assign dialog still use the browser's own player.
 - **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered for the whole workbench
   (`assets.tiles`, global); only a
@@ -149,7 +149,7 @@ step and the library place of before are this one place.
     priority and one picture, its source (the others are left out); a background an area, one there
     is or a new one by name, and whether it tiles. *Describe from the portrait* fills the look (the
     notes) and names a kind on a last line: the list marks it with a blue dot and moves to it until
-    a kind is picked by hand. The renders are kept in the library first (one already there is
+    a kind is picked by hand. The renders are kept in assets first (one already there is
     reused); the catalog then opens on what was made (a character's form, an asset's or a
     background's drawer). See [catalog](catalog.md).
   - *Edit with a pipeline…* (`shared/edit_pictures.js`, `EditPicturesDialog`; canvas G2), from
@@ -162,7 +162,7 @@ step and the library place of before are this one place.
     the first picture, `picture_edit.snap`) and *skip the prompt enhancer* as rotate has. Each result
     is held as `<its render's name> · edited` (its own label, else its prompt's label in the open
     tab's batch, else `edited`), tagged `edited`, and linked in the history to the render it was
-    made from. The dialog then shows the results as they land (`EditTiles`); they are in the gallery
+    made from. The dialog then shows the results as they land (`EditTiles`); they are in assets
     already, so closing it leaves the render running. Nothing is picked: a render is never changed.
   - *Rotate* (`shared/rotate_dialog.js`, rotate character canvas 2026-10-27, 2A), from one picture's
     ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the
@@ -183,7 +183,7 @@ step and the library place of before are this one place.
     `<name> · <side>`, tagged `rotate` and the side. Then one view per side is picked (rotate pick
     canvas 2026-10-30, B + H): a column per side, the picture first, each side's renders under the
     one picked (ringed); a side with one render is picked as it lands, and a tile whose thumbnail
-    fails is asked again a few times (`ImageTile`'s compact `RetryImg`). *keep N in the library*
+    fails is asked again a few times (`ImageTile`'s compact `RetryImg`). *keep N in assets*
     keeps the picks (`POST /library/keep`, apart from what is marked kept; one there already is
     reused) and closes.
     *keep and make clips…* keeps them too, then a column per side with *how it moves* (*draft with
@@ -344,3 +344,7 @@ it was used. `GET /lineage.json`.
   own clip. A, C, D (pick layouts), E (clips only), F (each side a clip prompt) and G (keep only)
   not picked. The blank tile until clicked was never reproduced on the fake ComfyUI; the retry is
   a guess at it.
+- 2026-10-31, words: the page no longer says *gallery* or *library* for pictures. Every sentence
+  that pointed there says *assets* (*open in assets*, *kept N views in assets*, the pickers' *assets*
+  tab); settings' *library* and *gallery* sections read *assets* and *tiles and viewer* (ids and
+  stored keys unchanged). The server's English (refusals, API descriptions) still says library.

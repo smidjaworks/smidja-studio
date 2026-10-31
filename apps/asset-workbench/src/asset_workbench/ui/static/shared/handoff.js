@@ -56,7 +56,7 @@ export function useMatchCheck(ids) {
 const ORDERS = [
   { id: "prompt", label: "prompt order", hint: "the order the prompts were written in" },
   { id: "seed", label: "seed", hint: "lowest seed first" },
-  { id: "given", label: "as selected", hint: "the order they are in the gallery" },
+  { id: "given", label: "as selected", hint: "the order they are in assets" },
 ];
 const THEN = [
   { id: "pick", title: "Pick frames", body: "Every frame, ready to thin out near-duplicates. For a walk cycle." },

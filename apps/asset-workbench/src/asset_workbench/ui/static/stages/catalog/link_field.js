@@ -27,7 +27,7 @@ export function describeLink(link) {
 }
 
 function Star({ on, small }) {
-  return html`<span class=${"bd " + (on ? "star" : "star off") + (small ? " sm dot" : "")} title=${on ? "starred in the library" : "not starred"}>
+  return html`<span class=${"bd " + (on ? "star" : "star off") + (small ? " sm dot" : "")} title=${on ? "starred in assets" : "not starred"}>
     <${IconStar} size=${small ? "xs" : "sm"} filled=${on} />${!small && (on ? " starred" : " not starred")}</span>`;
 }
 
@@ -59,7 +59,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }) {
       footer=${html`${chosen
           ? html`<span class="pk-th"><${Thumb} className="pic" item=${chosenLink} w=${96} lazy=${false} /></span>
             <span class="pk-chosen"><b>${chosenEntry ? chosenEntry.label || chosenEntry.prompt || chosenEntry.id : chosenSet ? chosenSet.name : chosen}</b>
-              <small class="hint">${chosenEntry ? (chosenEntry.starred ? "starred · " : "") + "library" : chosenSet ? "frame set · " + chosenSet.projectLabel : "frame set"}</small></span>`
+              <small class="hint">${chosenEntry ? (chosenEntry.starred ? "starred · " : "") + "assets" : chosenSet ? "frame set · " + chosenSet.projectLabel : "frame set"}</small></span>`
           : html`<span class="hint">choose a picture</span>`}
         <span class="grow"></span>
         <span class="hint pk-keys">space shows it full size · enter uses it · double-click uses it</span>
@@ -70,7 +70,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }) {
       heading=${title} useLabel=${useLabel}
       onMark=${(item, change) => markLibrary([item.entryId], change)}
       onClick=${(img) => setChosen(img.key)} onUse=${(img) => use(img.key)}
-      empty=${{ library: "nothing in the library matches; save sheets and animations to it from the build steps",
+      empty=${{ library: "nothing in assets matches; save sheets and animations to it from the build steps",
         frameset: "no project has frame sets yet; build one from the assets or import frames" }} />
   </${PickerDialog}>`;
 }
@@ -124,7 +124,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
             onClick=${() => setViewing(true)}><${IconExpand} size="md" /></button>
         </div>`}
     ${value && html`<div class="pt-cap"><b class=${gone ? "broken" : ""}>${name}${gone ? " (missing)" : ""}</b>
-      <small>${gone ? "choose another, or clear it" : value.kind === "frameset" ? `frame set in ${folderName(value.project)} · shows its first frame` : `library · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`}</small></div>
+      <small>${gone ? "choose another, or clear it" : value.kind === "frameset" ? `frame set in ${folderName(value.project)} · shows its first frame` : `assets · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`}</small></div>
       <div class="cat-row"><button type="button" class="btn tonal small grow" onClick=${() => setChoosing(true)}>change</button>
         ${!gone && actions}
         <button type="button" class="btn text small" onClick=${() => onChange(null)}>clear</button></div>`}

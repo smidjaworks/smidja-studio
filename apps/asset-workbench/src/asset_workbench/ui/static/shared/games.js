@@ -56,7 +56,7 @@ function useSources({ adding: startAdding = false, onChanged, onBusy }) {
 function SourcesBody({ s }) {
   const { listing, adding, setAdding, removing, setRemoving, folder, busy, remove } = s;
   return html`<div class="src-body">
-    <p class="hint">The folders this game reads. The main folder keeps the game's prompts, renders, library and
+    <p class="hint">The folders this game reads. The main folder keeps the game's prompts, renders, assets and
       catalog; footage folders only bring frame sets, and what is built from them goes to their own out/.</p>
     ${listing && html`<ul class="src-list">
       <${SourceRow} icon=${IconFolder} label=${listing.main.label} kind="main folder" path=${listing.main.path}
@@ -103,7 +103,7 @@ export function SourcesDialog({ game, adding = false, onChanged, onClose }) {
 
 function has(row) {
   const parts = [];
-  if (row.library) parts.push(plural(row.library, "library image"));
+  if (row.library) parts.push(plural(row.library, "kept asset"));
   if (row.prompts) parts.push(plural(row.prompts, "saved prompt"));
   parts.push(plural(row.sets, "set"));
   return parts.join(", ");
@@ -119,7 +119,7 @@ export function MergeDialog({ proposal, onDone, onLater }) {
   const labelOf = (id) => proposal.rows.find((r) => r.id === id)?.label || id;
   const moves = proposal.moves;
   const catalogCount = Object.values(moves.catalog).reduce((a, b) => a + b, 0);
-  const saved = [moves.library && plural(moves.library, "library image"), moves.prompts && plural(moves.prompts, "saved prompt")]
+  const saved = [moves.library && plural(moves.library, "kept asset"), moves.prompts && plural(moves.prompts, "saved prompt")]
     .filter(Boolean).join(" and ") || "nothing saved yet";
 
   const make = (choice) => run(() => api.games.merge(
@@ -128,7 +128,7 @@ export function MergeDialog({ proposal, onDone, onLater }) {
   return html`<${Dialog} wide label="projects are games now" locked=${busy} onClose=${onLater}>
     <${DialogHeader} title="projects are games now" disabled=${busy} closeTitle="not now" onClose=${onLater} />
     <div class="dialog-body merge-body">
-      <p class="hint">Each game keeps its own library, prompts, catalog and frame sets. Folders that live inside
+      <p class="hint">Each game keeps its own assets, prompts, catalog and frame sets. Folders that live inside
         another project join it as footage.</p>
       <div class="merge-grid" role="table" aria-label="what each project becomes">
         <div class="merge-head" role="row"><span role="columnheader">project today</span><span role="columnheader">what it has</span>

@@ -93,7 +93,7 @@ def test_settings_gallery_is_a_grid_of_parts_by_place(workbench, page):
     rendered(workbench)
     page.goto(f"{workbench.base}/#/assets")
     menu = _show(page)
-    menu.get_by_role("menuitem", name=re.compile("settings › gallery")).click()
+    menu.get_by_role("menuitem", name=re.compile("settings › tiles and viewer")).click()
 
     dialog = page.get_by_role("dialog", name="settings")
     grid = dialog.get_by_role("table", name="on tiles")

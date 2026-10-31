@@ -237,7 +237,7 @@ export function DirectionsDialog({ owner, type, rows, directions, view = null, a
   if (session.phase === "views") {
     return shell(html`${steps}${edits.map((d) => html`<${ViewPick} key=${d} d=${d} runKey=${viewKey(d)} row=${session.rows[d]}
         onPick=${(pick) => setRow(d, { pick })} />`)}
-      <p class="hint">The views are on the render line; close this and they go on. The ones not picked stay in the gallery.</p>`,
+      <p class="hint">The views are on the render line; close this and they go on. The ones not picked stay in assets.</p>`,
       html`<span class="hint grow">${edits.filter((d) => session.rows[d].pick).length} of ${edits.length} picked</span>
         <button type="button" class="btn text" onClick=${onClose}>close</button>
         <button type="button" class="btn filled" disabled=${!edits.some((d) => session.rows[d].pick)} onClick=${clips}>
@@ -246,7 +246,7 @@ export function DirectionsDialog({ owner, type, rows, directions, view = null, a
 
   return shell(html`${steps}${edits.filter((d) => session.rows[d].pick).map((d) => html`<${ClipLanding} key=${d} d=${d}
       runKey=${clipKey(d)} />`)}
-    <p class="hint">From here it is the usual build steps: open the clip in the gallery, build sprites from it, pick,
+    <p class="hint">From here it is the usual build steps: open the clip in assets, build sprites from it, pick,
       cut out and save the sheet onto ${owner.name}'s ${type.name}. The slot is set to in progress.</p>`,
     html`<button type="button" class="btn filled" onClick=${finish}>done</button>`);
 }
@@ -257,7 +257,7 @@ function ViewPick({ d, runKey, row, onPick }) {
     <h4>${directionLabel(d)} · <span class="hint">${row.instruction}</span></h4>
     ${run ? html`<${EditTiles} run=${run} chosen=${row.pick} onChoose=${onPick} />
         <span class="hint">${run.failed ? `did not run: ${run.failed}` : run.done ? (row.pick ? "picked" : "click the view to use") : `${run.ids.length} of ${run.total}`}</span>`
-      : html`<p class="hint">this view was asked before a reload; its renders are in the gallery</p>`}
+      : html`<p class="hint">this view was asked before a reload; its renders are in assets</p>`}
   </section>`;
 }
 
@@ -266,6 +266,6 @@ function ClipLanding({ d, runKey }) {
   return html`<section class="dirs-pick" aria-label=${`${directionLabel(d)} clip`}>
     <h4>${directionLabel(d)} · <span class="hint">clip</span></h4>
     ${run && html`<${EditTiles} run=${run} />
-      <span class="hint">${run.failed ? `did not run: ${run.failed}` : run.done ? "in the gallery" : "rendering…"}</span>`}
+      <span class="hint">${run.failed ? `did not run: ${run.failed}` : run.done ? "in assets" : "rendering…"}</span>`}
   </section>`;
 }

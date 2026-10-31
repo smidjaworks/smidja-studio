@@ -57,7 +57,7 @@ export function CharacterBar({ characters, value, takesPictures, onChange }) {
     ${character && html`<div class="char-line">
       <span class="knob-label">references</span>
       ${refs.length === 0
-        ? html`<span class="hint">this character has no pictures in the library; add some in the catalog</span>`
+        ? html`<span class="hint">this character has no pictures in assets; add some in the catalog</span>`
         : refs.map((r, i) => html`<${ImageTile} pick mini key=${r.ref} className="char-ref" on=${picked.has(r.ref)}
             label=${`reference ${i + 1}`} thumb=${html`<${Thumb} item=${libraryRef(r.ref)} w=${96} />`} onClick=${() => toggle(r.ref)} />`)}
       ${refs.length > 0 && !takesPictures && html`<span class="hint">this pipeline starts from no picture, so only the description is used</span>`}

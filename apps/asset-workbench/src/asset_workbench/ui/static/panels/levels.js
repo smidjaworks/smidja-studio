@@ -130,7 +130,7 @@ export function LevelsPlace({ version, onChanged }) {
           </div>`}
     </div>
     ${removing && html`<${RemoveDialog} what=${removing.area.name} kind="level" goes=${goesWith(removing)}
-      stays="The pictures in the library stay, and so does a scene already exported to the Godot game."
+      stays="The pictures in assets stay, and so does a scene already exported to the Godot game."
       onConfirm=${() => api.catalog.areas.remove(removing.area.id)
         .then(() => { showBanner.done(`removed ${removing.area.name}`); load(); onChanged(); })
         .catch((e) => { showBanner.error(e); return false; })}

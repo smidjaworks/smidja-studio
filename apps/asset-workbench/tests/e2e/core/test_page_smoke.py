@@ -743,7 +743,7 @@ def test_the_filmstrip_helpers_fill_the_rest_cycle_the_gallery_and_clear(workben
     expect(states.filter(has_text="chosen")).to_have_count(0)
     expect(bar).to_contain_text("still need a source image")
 
-    page.get_by_role("button", name="cycle through the gallery").click()
+    page.get_by_role("button", name="cycle through the renders").click()
     expect(states.filter(has_text="chosen")).to_have_count(8)
 
 
@@ -834,15 +834,15 @@ def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(wor
     expect(rows).to_have_count(8)
     first_text = rows.nth(0).locator(".ptext").inner_text()
 
-    rows.nth(0).get_by_label("save to the library").click()
-    expect(page.get_by_role("button", name=re.compile(r"^prompt library\s*1$"))).to_be_visible()
+    rows.nth(0).get_by_label("add to saved prompts").click()
+    expect(page.get_by_role("button", name=re.compile(r"^saved prompts\s*1$"))).to_be_visible()
     # Saving the whole batch skips the one already there and says so.
-    page.get_by_role("button", name="save to library").click()
+    page.get_by_role("button", name="add all to saved prompts").click()
     expect(page.get_by_text("already there")).to_be_visible()
-    expect(page.get_by_role("button", name=re.compile(r"^prompt library\s*8$"))).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile(r"^saved prompts\s*8$"))).to_be_visible()
 
-    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
-    drawer = page.get_by_label("prompt library")
+    page.get_by_role("button", name=re.compile(r"^saved prompts")).click()
+    drawer = page.get_by_label("saved prompts", exact=True)
     expect(drawer.locator(".plib-item")).to_have_count(8)
     drawer.get_by_label("search saved prompts").fill(first_text.split()[0] + " zzz-nothing")
     expect(drawer).to_contain_text("no saved prompt matches")
@@ -882,8 +882,8 @@ def test_variations_nest_under_their_prompt_in_the_library_and_make_a_root_takes
     )
 
     open_stage(page, workbench, "prompts")
-    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
-    drawer = page.get_by_label("prompt library")
+    page.get_by_role("button", name=re.compile(r"^saved prompts")).click()
+    drawer = page.get_by_label("saved prompts", exact=True)
     expect(drawer.locator(".plib-item")).to_have_count(1)
     drawer.get_by_role("button", name="1 variation").click()
     expect(drawer.locator(".plib-kids .plib-item")).to_have_count(1)
@@ -903,8 +903,8 @@ def test_a_saved_prompt_can_be_edited_and_an_earlier_version_compared_and_restor
     )
 
     open_stage(page, workbench, "prompts")
-    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
-    drawer = page.get_by_label("prompt library")
+    page.get_by_role("button", name=re.compile(r"^saved prompts")).click()
+    drawer = page.get_by_label("saved prompts", exact=True)
     drawer.get_by_role("button", name=re.compile("^more for")).click()
     page.get_by_role("menuitem", name=re.compile("^edit")).click()
     drawer.get_by_label("edit the saved prompt").fill("a stag in the snow")
@@ -1010,10 +1010,10 @@ def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_fi
     first.get_by_role("button", name="done").click()
     expect(first.locator(".pbody > .tag-row .tag-chip")).to_have_text("enemy")
 
-    first.get_by_label("save to the library").click()
-    expect(page.get_by_role("button", name=re.compile(r"^prompt library\s*1$"))).to_be_visible()
-    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
-    drawer = page.get_by_label("prompt library")
+    first.get_by_label("add to saved prompts").click()
+    expect(page.get_by_role("button", name=re.compile(r"^saved prompts\s*1$"))).to_be_visible()
+    page.get_by_role("button", name=re.compile(r"^saved prompts")).click()
+    drawer = page.get_by_label("saved prompts", exact=True)
     search = drawer.get_by_label("search saved prompts")
     search.fill("tag:enemy ")  # a finished term stands as a chip
     expect(drawer.get_by_role("button", name="remove tag:enemy")).to_be_visible()
@@ -1048,8 +1048,8 @@ def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_pro
     open_stage(page, workbench, "prompts")
     rules = page.get_by_label("rules for the writer (optional)")
     rules.fill("flat white background")
-    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
-    drawer = page.get_by_label("prompt library")
+    page.get_by_role("button", name=re.compile(r"^saved prompts")).click()
+    drawer = page.get_by_label("saved prompts", exact=True)
     drawer.get_by_role("tab", name=re.compile(r"^styles")).click()
 
     drawer.get_by_label("style name").fill("Flat bg")

@@ -20,6 +20,6 @@ export function ImagePicker({ images, title, current, onPick, onLibrary = null, 
       keep=${wide ? (img) => img.from !== "library" || isStartPicture(img) : null}
       chosen=${current && !String(current).startsWith("ref:") ? ["render:" + current] : []}
       onClick=${(img) => (img.from === "library" ? onLibrary(img) : onPick(img.id))} onTake=${wide ? onTake : null}
-      empty=${{ renders: "the gallery is empty; render something first, then come back", library: "the library is empty" }} />
+      empty=${{ renders: "no renders yet; render something first, then come back", library: "nothing kept in assets yet" }} />
   </${PickerDialog}>`;
 }

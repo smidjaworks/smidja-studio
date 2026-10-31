@@ -133,7 +133,7 @@ def _library(gallery: GalleryService, q: str, limit: int) -> list[dict]:
             "kind": "library",
             "id": e["id"],
             "label": e.get("label") or e.get("prompt") or e["id"],
-            "detail": " · ".join(filter(None, [e.get("kind"), "library"])),
+            "detail": " · ".join(filter(None, [e.get("kind"), "assets"])),
         }
         for e in found["entries"]
     ]

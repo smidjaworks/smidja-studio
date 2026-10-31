@@ -28,9 +28,9 @@ def test_several_library_pictures_are_added_at_once_and_one_starred_becomes_the_
     dialog = page.get_by_role("dialog", name="choose references")
     side = dialog.get_by_role("tablist", name="where the pictures are")
     expect(side.get_by_role("tab")).to_contain_text(
-        ["its references", "renders", "library", "frame sets", "boards", "from disk"]
+        ["its references", "renders", "assets", "frame sets", "boards", "from disk"]
     )
-    side.get_by_role("tab", name="library").click()
+    side.get_by_role("tab", name="assets").click()
     tiles = dialog.locator(".pkr-grid .ptile-pick")
     expect(tiles).to_have_count(len(entries))
     expect(dialog.locator(".ptile-pick[disabled]")).to_have_count(1)  # the reference it has

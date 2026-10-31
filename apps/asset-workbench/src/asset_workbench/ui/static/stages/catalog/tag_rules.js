@@ -51,12 +51,12 @@ export function TagRules({ data, act }) {
   const rules = data.tag_rules || [];
   const run = () =>
     act(api.catalog.tagRules.apply(), undefined).then((done) => {
-      if (done) setNote(`${done.tagged} of ${plural(done.entries, "library image")} gained a tag`);
+      if (done) setNote(`${done.tagged} of ${plural(done.entries, "kept asset")} gained a tag`);
     });
   const [note, setNote] = useState("");
-  return html`<${EditableList} title="auto-tag rules" hint="a render kept to the library gets the tag of every rule it matches" add="rule"
+  return html`<${EditableList} title="auto-tag rules" hint="a render kept in assets gets the tag of every rule it matches" add="rule"
     items=${rules} Form=${RuleForm} formProps=${{ act }}
-    actions=${rules.length > 0 && html`<button type="button" class="btn tonal" onClick=${run}>run on the library</button>`}
+    actions=${rules.length > 0 && html`<button type="button" class="btn tonal" onClick=${run}>run on kept assets</button>`}
     empty="“prompt contains fox → fox”, “kind is clip → clip”, “size over 1024 → hires”."
     line=${(r) => html`${sentence(r)} <span class="hint">→ tag</span> <b>${r.tag}</b>`}>
     ${note && html`<p class="hint" role="status">${note}</p>`}

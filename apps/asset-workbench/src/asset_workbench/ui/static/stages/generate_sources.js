@@ -179,7 +179,7 @@ export function SourceField({
               <button type="button" class="btn text small" onClick=${() => { onMany(note.before); setNote(null); }}>undo</button></div>`}
             <div class="source-tools">
               <button class="btn tonal small" disabled=${disabled} onClick=${fillRest}>fill the rest with this one</button>
-              <button class="btn tonal small" disabled=${disabled || !images.length} onClick=${cycle}>cycle through the gallery</button>
+              <button class="btn tonal small" disabled=${disabled || !images.length} onClick=${cycle}>cycle through the renders</button>
               <button class="btn text small" disabled=${disabled} onClick=${() => onMany({})}>clear all</button>
             </div>
           </div>
