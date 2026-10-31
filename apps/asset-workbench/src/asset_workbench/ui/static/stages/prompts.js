@@ -467,7 +467,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       .then((r) => {
         const n = r.added.length;
         showBanner.done(
-          `saved ${plural(n, "prompt")} to the library` +
+          `added ${plural(n, "prompt")} to saved prompts` +
             (r.already ? ` · ${r.already} already there` : "")
         );
         return loadSaved();
@@ -479,7 +479,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const insertSaved = (entry) =>
     setRows((rs) => [
       ...rs,
-      { index: Math.max(-1, ...rs.map((r) => r.index)) + 1, label: entry.label || "From the library",
+      { index: Math.max(-1, ...rs.map((r) => r.index)) + 1, label: entry.label || "From saved prompts",
         prompt: entry.prompt, lyrics: entry.lyrics, axes: [], tags: entry.tags || [], from_library: entry.id, fresh: true },
     ]);
   const editing = rows.map((r, i) => (r.editing ? i : -1)).filter((i) => i >= 0);
@@ -564,7 +564,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         <${KindChip} preset=${shape.preset} />
         <span class="grow"></span>
         <button type="button" class=${"btn tonal small" + (libraryOpen ? " on" : "")} aria-expanded=${libraryOpen}
-          onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size="sm" /> prompt library
+          onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size="sm" /> saved prompts
           <span class="pcount">${saved.total + styles.length}</span></button>
       </div>
       <div class="stage-body">
@@ -695,7 +695,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
             ${tabs && html`<${CopyToTab} tabs=${tabs} workflows=${workflows} prompts=${kept()} onDone=${onTabsChanged} />`}
             <button class="btn tonal" disabled=${kept().length === 0}
               title="keep these prompts for other projects" onClick=${() => saveToLibrary(kept())}>
-              save ${kept().length < rows.length ? "kept " : ""}to library</button>
+              add ${kept().length < rows.length ? "kept" : "all"} to saved prompts</button>
             <button class="btn tonal" disabled=${rows.length === 0} onClick=${apply}>apply edits</button>
             <button class="btn filled" disabled=${rows.length === 0} onClick=${save}>save prompts</button>
             <button class="btn tonal" disabled=${rows.length === 0}

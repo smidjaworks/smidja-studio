@@ -51,7 +51,7 @@ export function RemoveSheet({ sets, onClose, onDone }) {
     action=${one ? "remove set" : `remove ${sets.length} sets`}
     lead=${`Goes with ${one ? "it" : "them"}${found ? ` (${bytesText(total("bytes"))})` : ""}:`}
     goes=${found ? ROWS.map(([field, label]) => [label, total(field)]) : null}
-    stays=${`Sheets and animations already saved to the library stay. ${children.length > 0
+    stays=${`Sheets and animations already kept in assets stay. ${children.length > 0
       ? `${children.join(", ")} ${children.length === 1 ? "was" : "were"} made from ${one ? "this set" : "these"} and keep${children.length === 1 ? "s" : ""} working; the “↩ from” button goes away. `
       : ""}The renders the frames came from are not touched.`}
     onConfirm=${remove} onClose=${onClose} />`;

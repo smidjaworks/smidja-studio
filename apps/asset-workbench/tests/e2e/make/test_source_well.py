@@ -63,7 +63,7 @@ def test_a_file_from_disk_is_the_start_frame_and_can_be_added_to_the_gallery(
 
     held = len(get_json(workbench.base, "/generate/images.json")["images"])
     field.get_by_role("button", name="add to assets").click()
-    expect(page.get_by_text("fox-run.png is in the gallery now")).to_be_visible()
+    expect(page.get_by_text("fox-run.png is in assets now")).to_be_visible()
     expect(field.get_by_label("where the picture is from")).to_have_count(0)
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == held + 1
 

@@ -97,7 +97,7 @@ per setup, shown on every generate step.
   the rest unused, with an undo line. A file from disk or a library picture is copied into the
   project's `references/` (`POST /generate/sources/keep`, by content, at most 12 MB) and chosen by
   its `ref:` id, which the render, retry and resume already load; the row says `from disk · name`
-  or `from library`. **add to gallery** holds it in the gallery too (`POST /generate/sources/to-gallery`,
+  or `from assets`. **add to gallery** holds it in the gallery too (`POST /generate/sources/to-gallery`,
   under `renders/imported/`, `imported`, no seed or prompt, captioned by its name), and the gallery
   image takes its place in the choice. Kept pictures are remembered for the page's life, as the
   choice is. A `ref:` picture a clip prompt was written from on the prompts step fills its row

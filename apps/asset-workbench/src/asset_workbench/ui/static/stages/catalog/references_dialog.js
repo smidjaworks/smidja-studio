@@ -120,6 +120,6 @@ export function ReferencesDialog({ character, act, onClose }) {
       keep=${(item) => item.from !== "library" || !item.kind || item.kind === "still"}
       onClick=${click} onTake=${take} heading=${`references for ${character.name}`}
       empty=${{ mine: "no pictures among the things it was made of", refs: "no references yet", boards: "no pictures on the boards",
-        library: "nothing in the library yet", frameset: "no project has frame sets yet" }} />
+        library: "nothing kept in assets yet", frameset: "no project has frame sets yet" }} />
   </${PickerDialog}>`;
 }

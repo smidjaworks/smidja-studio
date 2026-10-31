@@ -73,9 +73,9 @@ const SHAPES = {
     icon: IconCheck,
     tint: "ok",
     label: `kept ${e.count} · saved`,
-    chips: ["to library"],
+    chips: ["to assets"],
     stage: "assets",
-    open: "open library",
+    open: "open assets",
   }),
   deleted: (e) => ({
     icon: IconTrash,
@@ -331,7 +331,7 @@ export function ActivityRail({ version, pinned, open = true, onPin, onClose, onJ
             </div>`}
         <div class="rail-foot">
           <${IconClock} size="sm" />
-          <span>this session · kept items live in the library</span>
+          <span>this session · kept items live in assets</span>
         </div>
     ${batch && html`<${BatchView} event=${batch} onClose=${() => setBatch(null)} />`}`;
 

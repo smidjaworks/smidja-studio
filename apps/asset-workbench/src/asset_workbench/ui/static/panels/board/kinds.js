@@ -149,7 +149,7 @@ export const KINDS = {
       return true;
     },
     adds: [
-      { id: "pictures", label: w("pictures…"), here: w("pictures here…"), icon: IconImage, desc: w("renders, the library or a file; or drop or paste them"),
+      { id: "pictures", label: w("pictures…"), here: w("pictures here…"), icon: IconImage, desc: w("renders, assets or a file; or drop or paste them"),
         put: (p, ctx) => ctx.pick(p) },
     ],
   },

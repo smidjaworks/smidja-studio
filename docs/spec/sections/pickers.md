@@ -34,7 +34,7 @@ filmstrip and compose.
   space enlarges (`Lightbox`).
 - **Show…** (`ShowMenu place="pickers"`, assets canvas 7A) beside the size: which parts a tile says
   (the first is the caption, the rest its small line; *kept and star* draws the star), remembered for
-  every picker (`show.tiles.pickers`), defaults in settings › gallery (title, kind, and the star). The enlarge
+  every picker (`show.tiles.pickers`), defaults in settings › tiles and viewer (title, kind, and the star). The enlarge
   view is the one viewer with the pickers' sections (`place="pickers"`).
 - **Size**: S / M / L (`TileSize`), remembered per place (`picker` for dialogs, `picker.inline`). At S a
   tile is its picture alone.

@@ -238,7 +238,7 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }) {
         ${!whole && html`<button type="button" class="btn text small" onClick=${() => setRange(null)}>whole clip</button>`}
         <span class="grow"></span>
         ${onSaved && html`<button type="button" class="btn tonal small" disabled=${saving} onClick=${saveFrame}>
-          ${saving ? "saving…" : "save this frame to the gallery"}</button>`}
+          ${saving ? "saving…" : "save this frame to assets"}</button>`}
         ${onBuild && html`<button type="button" class="btn filled small"
           onClick=${() => onBuild(item, { start: a / fps, end: (b + 1) / fps, label: whole ? "" : `${a + 1} – ${b + 1}` })}>
           build sprites from ${whole ? "the clip" : `${a + 1} – ${b + 1}`}…</button>`}

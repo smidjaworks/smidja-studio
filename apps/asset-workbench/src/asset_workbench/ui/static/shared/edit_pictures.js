@@ -128,7 +128,7 @@ export function EditPicturesDialog({ pictures, onClose }) {
       </div>
     </div>
     <div class="dialog-footer">
-      <span class="hint grow">${tn(total, "{n} render on the render line", "{n} renders on the render line")} · ${t("kept in the gallery as edits, linked to what they were made from")}</span>
+      <span class="hint grow">${tn(total, "{n} render on the render line", "{n} renders on the render line")} · ${t("kept in assets as edits, linked to what they were made from")}</span>
       <button type="button" class="btn text" onClick=${onClose}>${t("cancel")}</button>
       <button type="button" class="btn filled" disabled=${!ready}
         title=${!ready ? t("choose a pipeline and write an instruction") : ""} onClick=${ask}>${tn(total, "render {n}", "render {n}")}</button>
@@ -154,8 +154,8 @@ function EditPicturesResults({ pictures, asked, onClose }) {
     <div class="dialog-body fedit-picking">
       <p class="fedit-asked">“${asked.body.instruction}”</p>
       <p class="hint">${failed ? t("the edit did not run: {why}", { why: failed })
-        : done ? (lost ? t("{made}, {lost} not made · in the gallery as edits", { made: tn(made.length, "{n} result", "{n} results"), lost })
-          : t("{made} · in the gallery as edits", { made: tn(made.length, "{n} result", "{n} results") }))
+        : done ? (lost ? t("{made}, {lost} not made · in assets as edits", { made: tn(made.length, "{n} result", "{n} results"), lost })
+          : t("{made} · in assets as edits", { made: tn(made.length, "{n} result", "{n} results") }))
         : t("{done} of {total} · on the render line; closing this leaves it running", { done: ids.length, total: asked.total })}</p>
       <${EditTiles} run=${run} />
     </div>

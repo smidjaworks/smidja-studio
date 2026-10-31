@@ -32,7 +32,7 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   most 96 played positions). A layer whose set is gone stays in the document, shown as gone.
 - **Source drawer** (*+ add layer*, or *replace* in the inspector): tabs *sheets* (first: every
   saved sheet's animations, grouped by sheet, each with its frames and pace; a layer from one
-  plays at its own timing, mode `time`), *gallery* (the host's
+  plays at its own timing, mode `time`), *assets* (the host's
   renders and library through the shared inline picker, `pickers.md`; several pictures numbered in pick order become one layer), *frame sets*
   (first frame shown; a strip picks the window of frames, click starts it, shift-click ends it) and
   *file*; *ride* picks the point. Picture files dropped on the preview, or the drawer, add a layer.

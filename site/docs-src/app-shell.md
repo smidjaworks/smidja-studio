@@ -32,7 +32,7 @@ The activity button slides in a timeline of what the game has made, grouped by d
 
 ## Settings
 
-Sections for ComfyUI, the LLM, the library folder, the gallery (what tiles and the viewer show in each place), external programs, appearance, keys, behaviour, the log and updates. Every setting saves as you change it, except the LLM API key, which is kept in the OS keyring once you press **store key**. Use the search box to find one.
+Sections for ComfyUI, the LLM, the assets folder (where kept pictures land), tiles and viewer (what tiles and the viewer show in each place), external programs, appearance, keys, behaviour, the log and updates. Every setting saves as you change it, except the LLM API key, which is kept in the OS keyring once you press **store key**. Use the search box to find one.
 
 **Updates** checks GitHub for a new version once a day, each time it starts, or never, and **check now** asks at once. A new version is told once by a toast, and the gear has a dot until you open the section. There you can read its notes or **skip this version**; the installed app can **download** it and **close and install**, and a checkout is shown the commands to type.
 

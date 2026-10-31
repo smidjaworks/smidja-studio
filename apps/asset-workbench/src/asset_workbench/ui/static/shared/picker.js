@@ -31,7 +31,7 @@ import { EmptyState, Loading } from "../ui/empty.js";
 import { IconImage } from "../ui/icons.js";
 
 const NO_KEPT = new Set();
-const TABS = { renders: ["renders", "render"], library: ["library", "library"], frameset: ["frame sets", "frameset"], disk: ["from disk", null] };
+const TABS = { renders: ["renders", "render"], library: ["assets", "library"], frameset: ["frame sets", "frameset"], disk: ["from disk", null] };
 
 
 // ---- what there is to choose from ----------------------------------------------------------------
@@ -136,7 +136,7 @@ function groupsOf(tab, shown, starredFirst) {
   }
   const starred = starredFirst ? shown.filter((i) => i.starred) : [];
   if (starred.length === 0) return [{ id: "all", title: null, items: shown }];
-  return [{ id: "starred", title: "Starred", hint: `${starred.length} · the ones you picked out in the gallery and library`, items: starred },
+  return [{ id: "starred", title: "Starred", hint: `${starred.length} · the ones you starred in assets`, items: starred },
     { id: "rest", title: "Everything else", hint: String(shown.length - starred.length), items: shown.filter((i) => !i.starred) }].filter((g) => g.items.length > 0);
 }
 

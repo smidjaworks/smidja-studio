@@ -255,7 +255,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
     const ids = chosen.map((item) => item.id);
     if (!ids.length) return Promise.resolve(false);
     const call = next === "kept" && ids.length > 1
-      ? track(t("keeping in the library"), (id) => api.assets.state(ids, next, id), { stage: "keep" })
+      ? track(t("keeping"), (id) => api.assets.state(ids, next, id), { stage: "keep" })
       : api.assets.state(ids, next);
     return call.then((r) => {
       if (r && r.cancelled) return false;
@@ -263,7 +263,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
       pages.setEntries((now) => now.map((item) => (moved.has(item.id) ? { ...item, state: next } : item)));
       const notes = (r.notes || []).join("; ");
       if (quiet) { if (notes) showBanner(notes); }
-      else if (next === "kept") showBanner.done(tn(moved.size, "kept {n} in the library", "kept {n} in the library") + (notes ? ` · ${notes}` : ""));
+      else if (next === "kept") showBanner.done(tn(moved.size, "kept {n}", "kept {n}") + (notes ? ` · ${notes}` : ""));
       else if (next === "dropped") showBanner(tn(moved.size, "dropped {n}", "dropped {n}"));
       else showBanner(tn(moved.size, "{n} back to review", "{n} back to review"));
       if (!quiet) changed();

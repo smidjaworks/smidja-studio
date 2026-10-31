@@ -22,10 +22,10 @@ import { Thumb } from "./thumb.js";
 
 const KINDS = {
   library: {
-    noun: "image", ask: (game, q) => api.games.library(game, q), copy: (game, ids) => api.games.copyLibrary(game, ids),
+    noun: "image", word: "assets", ask: (game, q) => api.games.library(game, q), copy: (game, ids) => api.games.copyLibrary(game, ids),
   },
   prompts: {
-    noun: "prompt", ask: (game, q) => api.games.prompts(game, q), copy: (game, ids) => api.games.copyPrompts(game, ids),
+    noun: "prompt", word: "prompts", ask: (game, q) => api.games.prompts(game, q), copy: (game, ids) => api.games.copyPrompts(game, ids),
   },
 };
 
@@ -60,29 +60,29 @@ export function CopyFromGame({ kind, onCopied, onClose }) {
     },
   });
 
-  return html`<${Dialog} wide label=${`copy ${kind} from another game`} locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title=${`copy from another game`} step=${kind} disabled=${busy} onClose=${onClose} />
+  return html`<${Dialog} wide label=${`copy ${how.word} from another game`} locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${`copy from another game`} step=${how.word} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body copy-body">
       ${games === null
         ? html`<${Loading} inline>reading the games…<//>`
         : games.length === 0
-        ? html`<${EmptyState} inline icon=${IconFolder} title="no other game">Open or make another game, and its ${kind} can be
+        ? html`<${EmptyState} inline icon=${IconFolder} title="no other game">Open or make another game, and its ${how.word} can be
             copied here.<//>`
         : html`
           <div class="copy-tools">
             <${SelectBox} label="game" value=${game} options=${games.map((g) => ({ value: g.id, label: g.label }))}
               onChange=${(e) => setGame(e.currentTarget.value)} />
-            <${TextField} bare type="search" label=${`search its ${kind}`} placeholder=${`search its ${kind}`} value=${query}
+            <${TextField} bare type="search" label=${`search its ${how.word}`} placeholder=${`search its ${how.word}`} value=${query}
               onInput=${(e) => setQuery(e.currentTarget.value)} />
           </div>
           ${found === null
-            ? html`<${Loading} inline>reading its ${kind}…<//>`
+            ? html`<${Loading} inline>reading its ${how.word}…<//>`
             : entries.length === 0
             ? (query.trim()
               ? html`<${NoMatch} inline title=${`nothing matches “${query.trim()}”`} onClear=${() => setQuery("")}>The search hides
                   everything saved there.<//>`
               : html`<${EmptyState} inline icon=${kind === "library" ? IconLibrary : IconBookmark} title="nothing saved there yet">Its
-                  ${kind} show here once that game keeps some.<//>`)
+                  ${how.word} show here once that game keeps some.<//>`)
             : kind === "library"
             ? html`<div class="pkr-grid copy-grid">
                 ${entries.map((e) => html`<${ImageTile} pick key=${e.id} on=${chosen.has(e.id)}
@@ -98,7 +98,7 @@ export function CopyFromGame({ kind, onCopied, onClose }) {
               </ul>`}`}
     </div>
     <div class="dialog-footer">
-      <span class="hint">${kind === "library" ? "the pictures stay where they are; the open game's library lists them too" : "saved in the open game's library"}</span>
+      <span class="hint">${kind === "library" ? "the pictures stay where they are; the open game's assets list them too" : "kept in the open game's saved prompts"}</span>
       <span class="grow"></span>
       <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
       <button type="button" class="btn filled" disabled=${busy || chosen.size === 0} onClick=${copy}>

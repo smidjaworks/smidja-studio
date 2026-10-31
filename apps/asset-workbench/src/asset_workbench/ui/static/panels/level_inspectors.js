@@ -31,7 +31,7 @@ export function SlotDrawer({ slots, onPick, onClose }) {
     label="add a character" onClose=${onClose}>
     ${slots.length === 0
       ? html`<${EmptyState} inline needs title="needs a character with a sheet" action=${html`<${GoTo} href="#/catalog">catalog<//>`}>A
-          pack or animate save of a slot's frame set gives it one, or assign a library sheet to it in the catalog.<//>`
+          pack or animate save of a slot's frame set gives it one, or assign a kept sheet to it in the catalog.<//>`
       : html`<div class="lv-slots">${slots.map((s) => html`<button type="button" key=${s.id} class="lv-slot" onClick=${() => onPick(s)}>
           <span class="lv-slot-pic">${s.draw && html`<${SlotPicture} slot=${s} />`}</span>
           <span class="lv-slot-text"><b>${s.owner}</b><span class="hint">${s.animation}${s.direction ? ` · ${s.direction}` : ""}</span></span>
@@ -143,7 +143,7 @@ function SeamCheck({ layer, onMended }) {
           onInput=${(e) => { const n = Number(e.currentTarget.value); if (n >= 4 && n <= 1024) setStrip(Math.round(n)); }} />
         <button type="button" class="btn tonal small" disabled=${busy} onClick=${mend}>${busy ? "mending…" : "mend the seam"}</button>
         <p class="hint">Blends ${strip} px at each edge into the picture's middle, so the edges meet. Makes a new picture; the old one
-          stays in the library.</p>`}`}
+          stays in assets.</p>`}`}
   </div>`;
 }
 

@@ -414,7 +414,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
                 value=${knobs.quality} onInput=${(e) => set("quality", e.currentTarget.value)} />`
           : null}
         <button class="btn tonal" disabled=${!item || dirty} onClick=${writeFile}
-          title=${!item || dirty ? "save it to the sheet first" : "encode this animation as a file, for the library and for sharing"}>
+          title=${!item || dirty ? "save it to the sheet first" : "encode this animation as a file, for assets and for sharing"}>
           write ${knobs.format} file</button>
       </div>
     </details>

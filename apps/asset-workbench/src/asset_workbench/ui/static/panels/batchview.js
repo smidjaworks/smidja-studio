@@ -38,7 +38,7 @@ export function BatchView({ event, onClose }) {
           ? html`<${Loading} inline>reading the renders…<//>`
           : images.length === 0
           ? html`<${EmptyState} inline icon=${IconImage} title="these renders are no longer in memory">The images are held only while the
-              workbench is running. Anything you kept is in the library.<//>`
+              workbench is running. Anything you kept is in assets.<//>`
           : html`<div class="gallery-grid">
               ${images.map(
                 (img) => html`<${ImageTile} key=${img.id} item=${img} src=${api.generate.thumbUrl(img.id, 320)} playSrc=${api.generate.imageUrl(img.id)}

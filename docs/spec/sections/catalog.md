@@ -173,7 +173,7 @@ The renders go on the line of the project the linked set is in: when another pro
 open, the dialog first offers *open <project>*, which makes it the open one and leaves the catalog
 shown (`app.js`, `useProjectAt`). Closed between steps, the dialog opens again where it was (kept by
 owner and anim type, `shared/edit_render.js` keeps each render by a key); a reload forgets the
-steps, while the renders stay in the gallery.
+steps, while the renders stay in assets.
 
 **Playing** (`shared/anim_play.js`): the browser decodes a gif, apng or webp (`ImageDecoder`)
 into frames with their own durations and measures the opaque box; a view's sprites share one
@@ -219,7 +219,7 @@ named after its id.
 
 ## Auto-tag rules
 `prompt contains fox -> tag fox`, on prompt, label, project, kind or size. A rule runs when a render
-is kept to the library; *run on the library* runs them again over what is there. Tags are only ever
+is kept to the library; *run on kept assets* runs them again over what is there. Tags are only ever
 added.
 
 ## State

@@ -197,8 +197,8 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
       ${data === null
         ? html`<${Loading}>reading the frame sets…<//>`
         : all.length === 0 && !narrowed
-        ? html`<${EmptyState} icon=${IconFilm} title="no frame sets yet">Build one from kept renders in the
-            gallery, import a folder or a video, or add footage to the game from its tab.<//>`
+        ? html`<${EmptyState} icon=${IconFilm} title="no frame sets yet">Build one from kept renders in
+            assets, import a folder or a video, or add footage to the game from its tab.<//>`
         : html`
           <${ChipGroup} className="lib-kinds" label="which sets" value=${filter} onChange=${setFilter}
             options=${FILTERS.map((f) => ({ value: f.id, label: f.label, count: countOf(f) }))} />

@@ -263,7 +263,7 @@ export function MakeDialog({ pictures, kind: firstKind = "character", name: firs
       </div>
     </div>
     <div class="dialog-footer">
-      <span class="hint grow">${chosen.some((p) => p.kind !== "library") ? t("The pictures are kept in the library; what is made links to them.") : t("What is made links to these library pictures.")}</span>
+      <span class="hint grow">${chosen.some((p) => p.kind !== "library") ? t("The pictures are kept in assets; what is made links to them.") : t("What is made links to these kept pictures.")}</span>
       <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>${t("cancel")}</button>
       <button type="button" class="btn filled" disabled=${busy || describing || !!why || !data} title=${why} onClick=${submit}>${busy ? t("adding…") : yes}</button>
     </div>

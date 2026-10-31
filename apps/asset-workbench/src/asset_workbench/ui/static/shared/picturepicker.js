@@ -38,12 +38,12 @@ function pickOf(img) {
     return { kind, id: img.id, name: folderName(img.file) || img.id, detail: detail.join(" · "), preview: sourceOf(kind).thumbUrl(img, 200) };
   }
   const made = dayText(img.created, { year: true }) || null;
-  return { kind, id: img.id, name: folderName(img.file) || img.id, detail: ["library", img.project, made].filter(Boolean).join(" · "), preview: sourceOf(kind).thumbUrl(img, 200) };
+  return { kind, id: img.id, name: folderName(img.file) || img.id, detail: ["assets", img.project, made].filter(Boolean).join(" · "), preview: sourceOf(kind).thumbUrl(img, 200) };
 }
 
 const EMPTY = {
-  renders: "no renders held in this project yet; render something, or pick from the library",
-  library: "the library is empty; keep some renders in the review step first",
+  renders: "no renders held in this project yet; render something, or pick from assets",
+  library: "nothing kept in assets yet; keep some renders there first",
 };
 
 export function PicturePicker({ picked, onPick, onUse }) {

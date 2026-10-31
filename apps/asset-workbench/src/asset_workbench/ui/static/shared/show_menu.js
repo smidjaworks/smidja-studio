@@ -21,7 +21,7 @@ export function ShowMenu({ place }) {
     ...ROWS.tiles.map(([id, name]) => ({ id, label: tw(name), check: true, on: shown.on.has(id) })),
     "divider",
     { id: "reset", label: t("reset to defaults"), disabled: !shown.own },
-    { id: "settings", label: t("defaults for every place in settings › gallery…") },
+    { id: "settings", label: t("defaults for every place in settings › tiles and viewer…") },
   ];
   const pick = (/** @type {string} */ id) => {
     if (id === "reset") shown.reset();

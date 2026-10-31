@@ -32,14 +32,14 @@ export default {
   "start from its seed ({seed})": "začít od jeho seedu ({seed})",
   "snap to its colours ({n}, from the first picture)": "přichytit k jeho barvám ({n}, z prvního obrázku)",
   "{n} renders on the render line": { one: "{n} render ve frontě renderů", few: "{n} rendery ve frontě renderů", other: "{n} renderů ve frontě renderů" },
-  "kept in the gallery as edits, linked to what they were made from": "zůstanou v galerii jako úpravy, propojené s tím, z čeho vznikly",
+  "kept in assets as edits, linked to what they were made from": "zůstanou v podkladech jako úpravy, propojené s tím, z čeho vznikly",
   "choose a pipeline and write an instruction": "vyber pipeline a napiš pokyn",
   "render {n}": "vykreslit {n}",
   // ---- rendering -------------------------------------------------------------------
   "editing {what}": "upravuji {what}",
   "the edit did not run: {why}": "úprava neproběhla: {why}",
   "{n} results": { one: "{n} výsledek", few: "{n} výsledky", other: "{n} výsledků" },
-  "{made}, {lost} not made · in the gallery as edits": "{made}, {lost} nevzniklo · v galerii jako úpravy",
-  "{made} · in the gallery as edits": "{made} · v galerii jako úpravy",
+  "{made}, {lost} not made · in assets as edits": "{made}, {lost} nevzniklo · v podkladech jako úpravy",
+  "{made} · in assets as edits": "{made} · v podkladech jako úpravy",
   "{done} of {total} · on the render line; closing this leaves it running": "{done} z {total} · ve frontě renderů; zavřením to poběží dál",
 };

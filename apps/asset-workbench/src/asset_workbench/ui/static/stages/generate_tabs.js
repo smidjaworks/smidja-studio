@@ -108,7 +108,7 @@ export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, on
   });
   const renamed = renaming && names[renaming];
   return html`<${TabStrip} label="generate tabs" tabs=${shown} active=${active} onOpen=${onOpen}
-    onClose=${onClose} closeTitle=${t("close this tab; its renders stay in the gallery")}
+    onClose=${onClose} closeTitle=${t("close this tab; its renders stay in assets")}
     onRename=${setRenaming} onMenu=${(id, at) => setMenu({ id, at })}
     newLabel=${t("new tab")} newTitle=${t("open another tab: a run setup of its own")} newItems=${items} onNew=${pick}
     end=${(rendering > 0 || waiting > 0) && html`<span class="run-line">${t("the line")}

@@ -163,7 +163,7 @@ function EditResults({ set, asked, taken, onClose, onMade, onBanner }) {
     <div class="dialog-body fedit-picking">
       <p class="fedit-asked">“${asked.body.instruction}”</p>
       <p class="hint">${failed ? `the edit did not run: ${failed}`
-        : done ? `${plural(made.length, "result")}${lost ? `, ${lost} not made` : ""} · kept in the gallery as edits of ${set}`
+        : done ? `${plural(made.length, "result")}${lost ? `, ${lost} not made` : ""} · kept in assets as edits of ${set}`
         : `${ids.length} of ${asked.total} · on the render line; closing this leaves it running`}</p>
       <${EditTiles} run=${run} chosen=${chosen} onChoose=${asked.one ? setChosen : undefined} />
       ${asked.one && done && made.length > 0 && !chosen && html`<p class="hint">click the one to keep</p>`}
@@ -171,7 +171,7 @@ function EditResults({ set, asked, taken, onClose, onMade, onBanner }) {
         <${TextField} label="new frame set" value=${name} onInput=${(e) => setName(e.currentTarget.value)} />
         ${clash && html`<${Switch} label=${`replace the set called ${name.trim()}`} checked=${replace}
           onChange=${(e) => setReplace(e.currentTarget.checked)} />`}
-        <span class="hint">${plural(use.length, "frame")}, linked: edited from ${set}. The rest stay in the gallery.</span>
+        <span class="hint">${plural(use.length, "frame")}, linked: edited from ${set}. The rest stay in assets.</span>
       </div>
     </div>
     <div class="dialog-footer">

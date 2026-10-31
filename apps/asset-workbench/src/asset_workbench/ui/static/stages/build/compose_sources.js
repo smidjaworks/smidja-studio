@@ -16,7 +16,7 @@ import { FrameStrip } from "./compose_strip.js";
 import { sourceLabel } from "./compose_model.js";
 import { plural } from "../../lib/format.js";
 
-const TABS = [["sheets", "sheets"], ["gallery", "gallery"], ["sets", "frame sets"], ["file", "file"]];
+const TABS = [["sheets", "sheets"], ["gallery", "assets"], ["sets", "frame sets"], ["file", "file"]];
 
 // The image files in a drop or a file input, as picks the drawer lists.
 export const filesOf = (list) =>

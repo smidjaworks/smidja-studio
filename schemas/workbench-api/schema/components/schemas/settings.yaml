@@ -50,10 +50,10 @@ Settings:
       description: How often the latest release is asked for by itself (settings › updates).
     tile_parts:
       $ref: '#/ShowGrid'
-      description: What a tile shows in each place (settings › gallery), by place.
+      description: What a tile shows in each place (settings › tiles and viewer), by place.
     viewer_sections:
       $ref: '#/ShowGrid'
-      description: The viewer's sections and tabs in each place (settings › gallery), by place.
+      description: The viewer's sections and tabs in each place (settings › tiles and viewer), by place.
     providers:
       type: array
       items:
