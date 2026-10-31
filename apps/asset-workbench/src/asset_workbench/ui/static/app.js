@@ -13,7 +13,7 @@ import { loadPrefs, pref, setPref } from "./lib/prefs.js";
 import { applyRememberedLanguage } from "./lib/language.js";
 import { formatRoute, hashPath, parseRoute, respellOld, setHashParams } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
-import { JobsPill, ProgressProvider, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
+import { JobsPill, ProgressProvider, useJobs, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
 import { offered, UPDATE_SEEN_PREF, UPDATE_TOLD_PREF, UpdatesProvider, useUpdates } from "./state/updates.js";
@@ -542,6 +542,25 @@ function App() {
     if (!studio) { setToReview(0); return; }
     api.assets.facets("state:review").then((d) => setToReview(d.states.to_review)).catch(() => {});
   }, [studio && studio.folder, version, assetsTick, liveJob && liveJob.id, liveJob && liveJob.running]);
+  // A render that ends well says so with a link into the review stage (assets canvas U2): the
+  // newest run that waits, filtered to it. One toast, replaced by the next run's.
+  const { jobs } = useJobs();
+  const rendering = useRef(new Set());
+  useEffect(() => {
+    const now = new Set(jobs.filter((j) => j.render && j.running).map((j) => j.id));
+    // An ended job is forgotten, or kept with its problem when its stage is not on screen.
+    const ended = [...rendering.current].filter((id) => !now.has(id) && !jobs.some((j) => j.id === id && j.problem));
+    rendering.current = now;
+    if (!ended.length || !studio) return;
+    api.assets.facets("state:review").then((d) => {
+      const [run, , count] = (d.runs || [])[0] || [];
+      if (!run || !count) return;
+      showBanner.done(tn(d.states.to_review, "rendered; {n} waits for review", "rendered; {n} wait for review"), {
+        key: "review",
+        action: { label: tn(count, "review {n} →", "review {n} →"), onClick: () => visitAssets({ state: "to_review", q: "run:" + run, review: "1" }) },
+      });
+    }).catch(() => {});
+  }, [jobs]);
   const openGenTab = (id) => api.generate.openTab(id).then((d) => takeTabs(d)).catch(tabError);
   // A new tab opens on the step it needs next: a pipeline, else prompts; a copy stays where it is.
   // A duplicate's knobs were copied on the server, so the remembered choices are read again first.

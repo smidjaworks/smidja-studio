@@ -2302,6 +2302,33 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .query-chip-value { color: var(--text-primary); font-weight: 500; }
 .tag-chip.live.query-chip.minus { background: var(--accent-danger-bg); border-color: var(--accent-danger); }
 .tag-chip.live.query-chip.minus .query-chip-key { color: var(--accent-danger); }
+/* The review stage (stages/assets_review.js, assets canvas U2): the picture, its details beside it,
+   the queue as a strip at the foot. Kept cells are green, dropped ones dim, the one now ringed. */
+.dialog-scrim.review-scrim { z-index: 30; padding: 24px; align-items: stretch; justify-content: stretch; }
+.dialog.review-shell { flex: 1; width: auto; max-height: none; min-width: 0; background: var(--bg-app); overflow: hidden;
+  display: flex; flex-direction: column; }
+.review-shell .dialog-header { gap: 12px; padding: 12px 18px; }
+.review-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+.review-stage { min-height: 0; display: flex; gap: 12px; padding: 16px; align-items: stretch; justify-content: center; }
+.review-pic { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: repeating-conic-gradient(var(--bg-panel-hover) 0 25%, var(--bg-panel) 0 50%) 0 0 / 16px 16px; border-radius: 8px; }
+.review-pic.next { opacity: .7; }
+.review-img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; flex: 1; }
+.review-side { border-left: 1px solid var(--border-subtle); padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.review-prompt { margin: 0; color: var(--text-primary); line-height: 1.45; }
+.review-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.review-actions .btn.filled { margin-left: auto; }
+.review-done { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.review-done-actions { display: flex; gap: 8px; }
+.review-strip { list-style: none; margin: 0; padding: 8px 16px; display: flex; gap: 4px; overflow-x: auto; border-top: 1px solid var(--border-subtle); }
+.review-cell { flex: none; }
+.review-cell .icon-btn { width: 48px; height: 48px; padding: 0; border-radius: 6px; overflow: hidden; border: 2px solid transparent; }
+.review-cell img, .review-cell .thumb-none { width: 100%; height: 100%; object-fit: cover; display: block; }
+.review-cell.kept .icon-btn { border-color: var(--accent-ok); }
+.review-cell.dropped .icon-btn { opacity: .35; }
+.review-cell.skipped .icon-btn { border-color: var(--border-strong); }
+.review-cell.now .icon-btn { border-color: var(--accent-brand, var(--accent-info)); }
+.review-tally { margin: 0; padding: 0 16px 8px; }
 @media (max-width: 760px) { .lib-search { max-width: none; } }
 
 /* The open dialog: the browser keeps its height while the side lists closed projects. */
