@@ -48,6 +48,12 @@ Settings:
       type: string
       enum: [day, start, never]
       description: How often the latest release is asked for by itself (settings › updates).
+    tile_parts:
+      $ref: '#/ShowGrid'
+      description: What a tile shows in each place (settings › gallery), by place.
+    viewer_sections:
+      $ref: '#/ShowGrid'
+      description: The viewer's sections and tabs in each place (settings › gallery), by place.
     providers:
       type: array
       items:
@@ -76,6 +82,8 @@ Settings:
     - open_browser
     - show_log
     - update_check
+    - tile_parts
+    - viewer_sections
     - providers
     - keys_set
     - described
@@ -89,7 +97,7 @@ SettingDescribed:
       description: The setting, as `Settings` names it (or `llm_api_key`, kept in the keyring).
     section:
       type: string
-      enum: [comfyui, llm, library, log, updates]
+      enum: [comfyui, llm, gallery, library, log, updates]
       description: The settings page's section the row is in.
     label:
       type: string
@@ -99,7 +107,7 @@ SettingDescribed:
       description: A line on what it is for, in English.
     kind:
       type: string
-      enum: [text, folder, choice, switch, secret]
+      enum: [text, folder, choice, switch, secret, check grid]
       description: The shared control the row draws.
     options:
       type: array
@@ -117,11 +125,42 @@ SettingDescribed:
     wide:
       type: boolean
       description: The control goes under the words, across the row.
+    rows:
+      type: array
+      description: A check grid's rows (down) with their English names.
+      items:
+        $ref: '#/Named'
+    columns:
+      type: array
+      description: A check grid's columns (across, the places) with their English names.
+      items:
+        $ref: '#/Named'
   required:
     - key
     - section
     - label
     - kind
+
+ShowGrid:
+  type: object
+  description: >
+    A check grid's value: each place (`assets`, `pickers`) with the rows ticked in it, in the
+    rows' order.
+  additionalProperties:
+    type: array
+    items:
+      type: string
+
+Named:
+  type: object
+  properties:
+    value:
+      type: string
+    label:
+      type: string
+  required:
+    - value
+    - label
 
 Provider:
   type: object
@@ -179,6 +218,14 @@ SettingsBody:
     update_check:
       type: [string, 'null']
       enum: [day, start, never, null]
+    tile_parts:
+      oneOf:
+        - $ref: '#/ShowGrid'
+        - type: 'null'
+    viewer_sections:
+      oneOf:
+        - $ref: '#/ShowGrid'
+        - type: 'null'
 
 TestBody:
   type: object

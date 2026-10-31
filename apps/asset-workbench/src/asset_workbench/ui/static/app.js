@@ -14,6 +14,8 @@ import { applyRememberedLanguage } from "./lib/language.js";
 import { formatRoute, hashPath, parseRoute, respellOld, setHashParams } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { JobsPill, ProgressProvider, useJobs, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
+import { setShowDefaults } from "./lib/show_parts.js";
+import { OPEN_SETTINGS_EVENT } from "./shared/show_menu.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
 import { offered, UPDATE_SEEN_PREF, UPDATE_TOLD_PREF, UpdatesProvider, useUpdates } from "./state/updates.js";
@@ -236,6 +238,13 @@ function App() {
   const logErrors = useLogErrors(showLog, logOpen);
 
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
+  // What tiles and the viewer show in each place by default (settings › gallery).
+  useEffect(() => { setShowDefaults(settings); }, [settings]);
+  useEffect(() => {
+    const open = (/** @type {any} */ e) => { setSettingsTab(e.detail || null); setShowSettings(true); };
+    window.addEventListener(OPEN_SETTINGS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
+  }, []);
 
   // A newer version (update check canvas 2026-10-28, B2): a toast once per version, and a dot on
   // the gear until settings › updates is looked at. After an install this app started, a toast
@@ -391,6 +400,13 @@ function App() {
   // reload, Back or a pasted link returns to it. Held back while a project named in the address is
   // being opened or a step is still being resolved, so the hash asked for is not overwritten.
   const routeWritten = useRef(false);
+  // An address that moves from outside (a link, a typed address, Back) must not be written over
+  // by the page's old place, query and all: a write for a change still being drawn (a catalog
+  // tab read late) once put #/catalog back over #/assets?state=kept. `routeSeen` is the path the
+  // page last wrote or took in; a different one waits for its hashchange. `adopting` is the place
+  // that hashchange asked for, until the page shows it: a write for any other place is stale.
+  const routeSeen = useRef(/** @type {string | null} */ (null));
+  const adopting = useRef(/** @type {string | null} */ (null));
   // What a history step asks to open once the place or step it lives in is shown: the
   // query the route write below would drop ({item} for the library, {image} for the gallery).
   const pendingParams = useRef(null);
@@ -417,7 +433,12 @@ function App() {
       place, projectId: inProjects ? listedActive : null, stage, tab: catalogOpen ? catalog.tab : null,
       half: halfOf(stage),
     });
-    if (hashPath(location.hash) !== hash.slice(1)) {
+    const at = hashPath(location.hash);
+    if (adopting.current !== null) {
+      if (place !== adopting.current) return;
+      adopting.current = null;
+    } else if (routeSeen.current !== null && at !== routeSeen.current && at !== hash.slice(1)) return;
+    if (at !== hash.slice(1)) {
       // An older spelling of the place shown (a workflow link) is only respelled: its query stays.
       const now = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
       const respelled = now && now.place === place &&
@@ -428,6 +449,7 @@ function App() {
       else history[routeWritten.current ? "pushState" : "replaceState"](null, "", hash);
     }
     routeWritten.current = true;
+    routeSeen.current = hashPath(location.hash);
     if (pendingParams.current) {
       setHashParams(pendingParams.current);
       pendingParams.current = null;
@@ -437,7 +459,8 @@ function App() {
     const onHash = () => {
       respellOld();
       const route = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
-      if (!route) return;
+      // Taken in as it is: one the page cannot read is written over by the next change.
+      if (!route) { routeSeen.current = hashPath(location.hash); return; }
       const target = route.projectId && route.projectId !== activeId && entries.some((e) => e.id === route.projectId)
         ? route.projectId : activeId;
       // A change of the query alone (the lightbox, Back from it) is the page's own business.
@@ -445,7 +468,8 @@ function App() {
         (route.place !== "catalog" || !route.tab || route.tab === catalog.tab) &&
         (route.place !== "projects" || (target === activeId &&
           (route.stage ? route.stage === stage : !route.half || route.half === halfOf(stage))));
-      if (same) return;
+      if (same) { routeSeen.current = hashPath(location.hash); return; }
+      adopting.current = route.place;
       setPlace(route.place);
       if (route.place === "catalog" && route.tab) catalog.setTab(route.tab);
       if (route.place !== "projects" || !target) return;
@@ -490,6 +514,7 @@ function App() {
   const visitAssets = (params) => {
     const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
     history.pushState(null, "", formatRoute({ place: "assets" }) + (query ? "?" + query : ""));
+    routeSeen.current = hashPath(location.hash);
     setPlace("assets");
     setVisit((n) => n + 1);
   };
@@ -498,6 +523,7 @@ function App() {
   // first, so the place reads its tab from it.
   const visitGame = (tab) => {
     history.pushState(null, "", formatRoute({ place: "game" }) + (tab ? "?tab=" + tab : ""));
+    routeSeen.current = hashPath(location.hash);
     setPlace("game");
     setVisit((n) => n + 1);
   };
@@ -666,6 +692,7 @@ function App() {
     const visitPlace = (target, params) => {
       const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
       history.pushState(null, "", formatRoute({ place: target }) + (query ? "?" + query : ""));
+      routeSeen.current = hashPath(location.hash);
       setPlace(target);
       setVisit((n) => n + 1);
     };

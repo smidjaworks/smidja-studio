@@ -4,11 +4,19 @@
 // plays in a <video> and a track in an <audio>, with the same panel beside them.
 // `Lightbox` takes ready items; `RenderLightbox` looks a render's items up by id,
 // for the places that only know ids (the job panel).
+//
+// One viewer for every asset (assets canvas 2026-10-31, 7B): details (file, tags, prompt,
+// negative prompt, parameters), history, made from and more like this. A place that names itself
+// (`place`) shows the sections it chose (lib/show_parts.js), changed from the eye in the head;
+// a section with nothing to say is left out rather than shown empty.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { copyText } from "../lib/download.js";
-import { IconCheck, IconCopy, IconStar } from "../ui/icons.js";
+import { IconCheck, IconCopy, IconEye, IconStar } from "../ui/icons.js";
+import { MenuButton } from "../ui/menus.js";
+import { t, tw } from "../lib/i18n.js";
+import { ROWS, useShown } from "../lib/show_parts.js";
 import { Tabs } from "../ui/tabs.js";
 import { useBanner } from "../ui/banner.js";
 import { TagEditor, tagsOf, useMarked } from "./marks.js";
@@ -31,15 +39,14 @@ defineKeys("viewer", {
   more: { keys: ["m"], label: "more like this" },
   tags: { keys: ["t"], label: "tags" },
 });
-import { bytesText, clamp, sizeText } from "../lib/format.js";
+import { bytesText, clamp, dayText, sizeText } from "../lib/format.js";
 import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
 
-// [key in params, label shown]; a value the render did not record reads "not recorded".
+// [key in params, label shown]; a value the render did not record reads "not recorded". The
+// size and the file's size are the file section's.
 const FIELDS = [
   ["seed", "seed"],
-  ["size", "size"],
-  ["file_size", "file size"],
   ["steps", "steps"],
   ["cfg", "cfg"],
   ["sampler", "sampler"],
@@ -49,7 +56,9 @@ const FIELDS = [
   ["workflow", "workflow"],
 ];
 
-const TRACK_FIELDS = FIELDS.filter(([key]) => ["seed", "file_size", "steps", "cfg", "render_seconds", "workflow"].includes(key));
+const TRACK_FIELDS = FIELDS.filter(([key]) => ["seed", "steps", "cfg", "render_seconds", "workflow"].includes(key));
+// Every section, for a viewer no place named (the job panel's).
+const EVERY = new Set(ROWS.viewer.map(([id]) => id));
 
 function shown(item, key) {
   const p = item.params || {};
@@ -85,8 +94,12 @@ function TextBlock({ label, text, onCopy }) {
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
 // onBuildClip(item, {start, end}) and onFrameSaved(image) give a clip's player its build sprites
 // and save this frame buttons (shared/clip_player.js).
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], useLabel = "use this", heading = "", onBuildClip, onFrameSaved }) {
+// place names the place it opens in ("assets", "pickers"): its sections are that place's choice,
+// with the eye in the head to change them; without one every section is shown.
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], useLabel = "use this", heading = "", onBuildClip, onFrameSaved, place = null }) {
   const item = items[index];
+  const shownHere = useShown("viewer", place || "assets");
+  const on = place ? shownHere.on : EVERY;
   const last = items.length - 1;
   const showBanner = useBanner();
   const go = (delta) => onIndex(clamp(index + delta, 0, last));
@@ -139,7 +152,19 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   // A track has no negative prompt or size; its caption and lyrics are on the stage, under its player.
   const track = mediaOf(item) === "audio";
   // One part of the panel at a time; a tab the caller gave no way to fill is not offered.
-  const tabs = [["details", "details"], ...(historyOf ? [["history", "history"]] : []), ...(onMore ? [["more", "more like this"]] : [])];
+  const tabs = [["details", "details"],
+    ...(historyOf && on.has("history") ? [["history", "history"]] : []),
+    ...(historyOf && on.has("made_from") ? [["made_from", t("made from")]] : []),
+    ...(onMore && on.has("more") ? [["more", "more like this"]] : [])];
+  // The file: its size in pixels and on disk, what it is, when it was made or kept.
+  const fileFacts = [
+    [t("size"), sizeText(p?.width, p?.height) || sizeText(item.width, item.height) || null, { mono: true }],
+    [t("file size"), item.file_size == null ? null : bytesText(item.file_size), { mono: true }],
+    [t("kind"), item.kind || mediaOf(item) || null],
+    [t("saved"), item.created == null ? null : dayText(item.created, { year: true }), { mono: true }],
+  ];
+  const hasFile = fileFacts.some(([, value]) => value != null);
+  const negative = p && p.negative;
   const shownTab = tabs.some(([id]) => id === tab) ? tab : "details";
   const main = html`<div class="lbx-stage" onClick=${closeOnSelf(onClose)}>
       <${Media} item=${item} src=${item.fullSrc || item.src} className="lbx-img" song=${true}
@@ -148,6 +173,11 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       <div class="lbx-hint">left / right step · ${mediaOf(item) === "video" ? "space plays · , . a frame · [ ] the range · " : mediaOf(item) === "audio" ? "space plays · " : ""}${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del removes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
     </div>`;
   const tools = html`
+        ${place && html`<${MenuButton} className="show-menu" label=${t("show sections")} title=${t("show sections")}
+          icon=${html`<${IconEye} size="md" />`}
+          items=${[...ROWS.viewer.map(([id, name]) => ({ id, label: tw(name), check: true, on: on.has(id) })), "divider",
+            { id: "reset", label: t("reset to defaults"), disabled: !shownHere.own }]}
+          onPick=${(id) => (id === "reset" ? shownHere.reset() : shownHere.toggle(id))} />`}
         ${onMark && html`<button type="button" class=${"icon-btn" + (item.starred ? " on" : "")} aria-pressed=${!!item.starred}
           aria-label=${item.starred ? "starred" : "star"} title=${item.starred ? "starred (s)" : "star (s)"}
           onClick=${() => onMark(item, { starred: !item.starred })}><${IconStar} size="md" filled=${!!item.starred} /></button>`}
@@ -166,24 +196,29 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
     title=${`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${index + 1} of ${items.length}`}
     tabs=${tabs.length > 1 && html`<${Tabs} label="image details" tabs=${tabs} value=${shownTab} onChange=${setTab} />`}>
         ${shownTab === "details" && html`
+          ${on.has("file") && hasFile && html`<section class="lbx-block lbx-file" aria-label=${t("file")}>
+            <div class="lbx-label">${t("file")}</div>
+            <${Facts} columns=${2} items=${fileFacts.filter(([, value]) => value != null)} label=${t("file")} />
+          </section>`}
           ${onMark && html`<div class="lbx-marks">
-            <${TagEditor} key=${item.id} tags=${tagsOf(item)} suggestions=${knownTags} inputRef=${tagInput}
+            ${on.has("tags") && html`<${TagEditor} key=${item.id} tags=${tagsOf(item)} suggestions=${knownTags} inputRef=${tagInput}
               onAdd=${(tag) => onMark(item, { add_tags: [tag] })}
-              onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />
+              onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />`}
             ${onKeep && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
               ${kept ? html`<${IconCheck} size="sm" /> kept` : "keep"}</button>`}
           </div>`}
-          ${!track && html`<${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
-              <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />`}
-          <section class="lbx-block">
+          ${!track && on.has("prompt") && item.prompt && html`<${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />`}
+          ${!track && on.has("negative") && negative && html`<${TextBlock} label="negative prompt" text=${negative} onCopy=${copy} />`}
+          ${on.has("parameters") && html`<section class="lbx-block">
             <div class="lbx-label">parameters</div>
             <${Facts} className="lbx-params" none="not recorded" items=${(track ? TRACK_FIELDS : FIELDS).map(([key, label]) => {
               const value = shown(item, key);
               return [label, value == null ? null : String(value), { mono: true, wide: key === "workflow" }];
             })} />
             ${!p && html`<p class="hint">this image has no recorded parameters; only the prompt and seed were kept.</p>`}
-          </section>`}
+          </section>`}`}
         ${shownTab === "history" && html`<${History} key=${item.id} ...${historyOf(item)} />`}
+        ${shownTab === "made_from" && html`<${History} key=${item.id + ":back"} ...${historyOf(item)} part="back" />`}
         ${shownTab === "more" && html`<${MoreCard} item=${item} onMore=${onMore} buttonRef=${moreButton} />`}
   <//>`;
 }

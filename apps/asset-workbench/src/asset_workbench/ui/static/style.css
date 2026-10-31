@@ -2329,6 +2329,22 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .review-cell.skipped .icon-btn { border-color: var(--border-strong); }
 .review-cell.now .icon-btn { border-color: var(--accent-brand, var(--accent-info)); }
 .review-tally { margin: 0; padding: 0 16px 8px; }
+/* What a place shows (assets canvas 7A + 6A): a menu's tick rows (MenuButton `check` items, a
+   box before the label that stays open), the settings' check grid, and a tile with no words. */
+.dd-opt.check .dd-main { gap: 8px; }
+.dd-box { flex: none; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border-strong);
+  display: inline-flex; align-items: center; justify-content: center; color: var(--bg-app); }
+.dd-box.on { background: var(--accent-info); border-color: var(--accent-info); }
+.show-menu .btn { gap: 6px; }
+.check-grid { border-collapse: collapse; width: 100%; font-size: 13px; }
+.check-grid th, .check-grid td { padding: 6px 10px; border-top: 1px solid var(--border-subtle); }
+.check-grid thead th { border-top: none; color: var(--text-secondary); font-weight: 500; text-align: center; }
+.check-grid tbody th { text-align: left; font-weight: 400; color: var(--text-primary); }
+.check-grid td { text-align: center; }
+.check-grid .check-row { justify-content: center; }
+.gallery-tile .cap .tile-part { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.gallery-tile .cap .tile-part::before { content: "· "; }
+.lbx-file .facts { margin-top: 4px; }
 @media (max-width: 760px) { .lib-search { max-width: none; } }
 
 /* The open dialog: the browser keeps its height while the side lists closed projects. */

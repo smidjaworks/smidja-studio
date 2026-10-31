@@ -83,8 +83,12 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   render row shows thumbnails and expands to its parameters (`batchview.js`); a click jumps to the
   step that produced it. What is new is "since the bar was last open", kept per project folder.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
+- **Settings › gallery** (assets canvas 6A): `tile_parts` and `viewer_sections`, each a *check
+  grid* (a registry row kind: `rows` down, `columns` across, a `Check` per cell, `ui/check_grid.js`)
+  of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
+  *show…* menu ends on a line that opens this page (the `open-settings` event, which `app.js` hears).
 - **Settings dialog** (`panels/settings.js`): a side list of sections under two heads, *services*
-  (ComfyUI, LLM, library, programs) and *workbench* (appearance, keys, behaviour, log, updates), drawn by `Tabs vertical`
+  (ComfyUI, LLM, library, gallery, programs) and *workbench* (appearance, keys, behaviour, log, updates), drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. Each setting is one `SettingRow`
   (`ui/setting_row.js`: name, a short hint, the control at the right, "saved ✓" and the server's
   reason) listed in `ROWS`, which also feeds the **search** above the list: it matches names and
@@ -195,6 +199,10 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   (`respellOld` in `lib/route.js`). The path is the App's, the query is the page's. `?stage=` is an
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it,
   and so does `#/projects[/<id>]/workflow/<step id>`: it is respelled in place, keeping its query.
+  The App writes the path only over an address it wrote or took in itself (`routeSeen` in
+  `app.js`), and once a `hashchange` names another place, only for that place (`adopting`): a
+  write for the page as it was (a catalog tab read late, after the address had moved) once put
+  `#/catalog/<tab>` back over `#/assets?state=kept`, losing the query.
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `waiting.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
   `pipeline.json`, `refine.json`, `preferences.json`, `sources.json`, `board.json` and `boards.json`
   ([board](board.md)). Declared once in `projectdir.STATE`; projects from

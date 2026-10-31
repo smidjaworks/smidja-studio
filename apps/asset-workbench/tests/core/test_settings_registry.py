@@ -92,3 +92,27 @@ def test_a_setting_kept_out_of_the_form_cannot_be_posted(tmp_path):
     service = SettingsService(tmp_path / "settings.json", InMemoryKeyStore())
     with pytest.raises(ValueError, match="unknown setting"):
         service.update({"llm_timeout": 5})
+
+
+def test_a_check_grid_is_kept_in_its_rows_order_and_refuses_what_it_has_not(tmp_path):
+    service = SettingsService(tmp_path / "settings.json", InMemoryKeyStore())
+    assert service.get()["tile_parts"]["assets"] == ["seed", "pipeline", "marks"]
+
+    kept = service.update({"tile_parts": {"assets": ["marks", "date", "seed"]}})
+    # Rows in their order; a place left out keeps nothing ticked.
+    assert kept["tile_parts"] == {"assets": ["seed", "date", "marks"], "pickers": []}
+    path = tmp_path / "settings.json"
+    assert settings.load(path)["tile_parts"]["assets"] == ["seed", "date", "marks"]
+
+    with pytest.raises(ValueError) as refused:
+        service.update({"tile_parts": {"assets": ["seed", "colour"], "frames": []}})
+    assert refused.value.code == "settings.grid_unknown"
+    with pytest.raises(ValueError) as refused:
+        service.update({"viewer_sections": ["file"]})
+    assert refused.value.code == "settings.not_a_grid"
+
+
+def test_the_defaults_are_never_the_registrys_own_lists(tmp_path):
+    first = settings.load(tmp_path / "none.json")
+    first["tile_parts"]["assets"].append("tab")
+    assert "tab" not in settings.load(tmp_path / "none.json")["tile_parts"]["assets"]

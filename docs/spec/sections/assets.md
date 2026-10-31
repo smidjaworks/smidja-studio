@@ -52,6 +52,18 @@ step and the library place of before are this one place.
   · skipped N*. It is in the address (`?review=1`); leaving waits for the decisions still on
   their way, then reads the assets again. A render that ends well says so in a toast (`app.js`,
   key `review`) whose *review N →* opens the stage on that run (`run:` and `?review=1`).
+- **Show…** (`shared/show_menu.js`, `ShowMenu`; canvas 7A) beside the tile size: an eye and a tick
+  row per tile part (title, seed, kind, date, size, file size, pipeline, tab, kept and star), then
+  *reset to defaults* and *defaults for every place in settings › gallery…*. A change is this place's
+  and remembered (the global pref `show.tiles.assets`); reset hands it back to the settings
+  (`tile_parts`, a check grid in settings › gallery). `lib/show_parts.js` (`useShown`) reads the
+  pref, else the settings, else its own copy of the server's defaults (seed, pipeline, kept and star
+  here). The pipeline badge still shows only while more than one pipeline made what is listed.
+- **Viewer** (`shared/lightbox.js`, one for every asset; canvas 7B): details (a new *file* section:
+  size, file size, kind, saved; then tags, prompt, negative prompt, parameters), *history*, *made
+  from* (History `part="back"`, the chain alone) and *more like this*. The eye in its head ticks
+  the sections for this place (`show.viewer.assets`, defaults `viewer_sections`); a section with
+  nothing to say (no prompt, no negative prompt) is left out, not shown empty.
 - **Tiles** (`shared/asset_tile.js`, `AssetTile` over `shared/imagetile.js`'s card; one tile for
   every state): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
@@ -239,14 +251,14 @@ it was used. `GET /lineage.json`.
 `lineage.py`.
 
 ## Code map
-- `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
+- `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.js` and `shared/show_menu.js` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
 - `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
   likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`), `tests/e2e/gallery/` (`test_assets_page.py`, `test_assets_review.py`, `test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`), `tests/e2e/gallery/` (`test_assets_page.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2 built: edit renders with a
@@ -304,6 +316,13 @@ it was used. `GET /lineage.json`.
   it, while the grid keeps `d` (`x` selects in the grid); the two are separate scopes. The queue
   is read once as the stage opens, not followed, so a render finishing meanwhile waits for the
   next review.
+- 2026-10-31, assets canvas, step 4: one viewer (7B), *show…* (7A) and settings › gallery (6A).
+  The grid has two places, *assets* and *pickers*: the gallery and the library are one place now,
+  and a frame set's card shows a set, not a picture, so the canvas's four columns became two.
+  *history* keeps both directions and *made from* is the chain back alone, so the two overlap
+  where an item has both; *made from* is there for an item reached from what it went into.
+  `AssetTile`'s `showSeed` / `showDate` went for `parts`; a kept render shows its seed now (the
+  defaults), not the day it was kept, until *date* is ticked.
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the library's head is a `PageHead`, its empty state and the
   gallery's no-match an `EmptyState` (centred, with an icon), its drawer the shared floating
   `Drawer` (3B), the viewer's parameters a stacked `Facts` list (4B).

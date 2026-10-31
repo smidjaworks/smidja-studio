@@ -8,6 +8,7 @@ the tests keep their hands off the user's real state.
 
 from __future__ import annotations
 
+import copy
 import os
 from pathlib import Path
 
@@ -41,8 +42,8 @@ def load(path: Path) -> dict:
     try:
         data = JsonFile(path).read()
     except OSError:
-        return dict(DEFAULTS)
-    settings = dict(DEFAULTS)
+        return copy.deepcopy(DEFAULTS)
+    settings = copy.deepcopy(DEFAULTS)
     for key, default in DEFAULTS.items():
         if key in data and _fits(data[key], default):
             settings[key] = data[key]

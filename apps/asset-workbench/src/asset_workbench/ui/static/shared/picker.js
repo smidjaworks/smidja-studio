@@ -24,7 +24,9 @@ import { PickDetail, usePointed } from "./pickdetail.js";
 import { keyOf, sourceOf } from "./sources.js";
 import { Thumb, thumbRef } from "./thumb.js";
 import { TileSize, tileClass, useTileSize } from "./tilesize.js";
-import { folderName, plural } from "../lib/format.js";
+import { bytesText, dayText, folderName, plural, sizeText } from "../lib/format.js";
+import { ShowMenu } from "./show_menu.js";
+import { useShown } from "../lib/show_parts.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { IconImage } from "../ui/icons.js";
 
@@ -143,6 +145,21 @@ const captionOf = (img) => (img.from === "render" && img.seed != null ? "seed " 
 const subOf = (img) => (img.from === "frameset" ? `${plural(img.count, "frame")}`
   : img.from === "library" && img.kind && img.kind !== "still" ? img.kind : "");
 export const nameOf = (img) => img.label || img.prompt || folderName(img.file) || img.id;
+// What a tile says, by the pickers' parts (show…, settings › gallery): the first word is the
+// caption, the rest its small line.
+const wordsOf = (img, on) => {
+  const said = [
+    on.has("title") && captionOf(img),
+    on.has("seed") && img.seed != null && "seed " + img.seed,
+    on.has("kind") && (subOf(img) || img.kind),
+    on.has("date") && img.created != null && dayText(img.created),
+    on.has("size") && sizeText(img.width, img.height),
+    on.has("file_size") && img.file_size != null && bytesText(img.file_size),
+    on.has("pipeline") && img.params && img.params.workflow,
+    on.has("tab") && img.tab && "tab " + img.tab,
+  ].filter(Boolean);
+  return [...new Set(said)];
+};
 
 // ---- the body --------------------------------------------------------------------------------------
 //
@@ -180,6 +197,7 @@ export function PickerBody({
   const [scope, setScope] = useState(NO_SCOPE);
   const [open, setOpen] = useState(null);
   const [size, setSize] = useTileSize(place, "global");
+  const parts = useShown("tiles", "pickers").on;
   const everything = Object.values(pictures).flat().filter(Boolean);
   const pointed = usePointed(everything);
 
@@ -208,9 +226,10 @@ export function PickerBody({
   const tile = (img) => {
     const at = chosen.indexOf(img.key);
     const why = refuse ? refuse(img) : null;
+    const words = wordsOf(img, parts);
     return html`<${ImageTile} pick key=${img.key} thumb=${html`<${Thumb} item=${thumbRef(img)} w=${320} alt=${img.prompt || ""} />`}
-      caption=${captionOf(img)} sub=${subOf(img)} on=${at >= 0} order=${multi && at >= 0 ? at + 1 : null}
-      refused=${why} starred=${!!img.starred} title=${img.prompt || nameOf(img)}
+      caption=${words[0] || ""} sub=${words.slice(1).join(" · ")} on=${at >= 0} order=${multi && at >= 0 ? at + 1 : null}
+      refused=${why} starred=${!!img.starred && parts.has("marks")} title=${img.prompt || nameOf(img)}
       label=${why ? `${nameOf(img)}: ${why}` : `${nameOf(img)}${img.starred ? ", starred" : ""}${at >= 0 ? (multi ? `, chosen ${at + 1}` : ", chosen") : ""}`}
       onClick=${(e) => click(img, e)} onDblClick=${onUse ? () => onUse(img) : undefined}
       onEnlarge=${() => setOpen(flat.indexOf(img))} pointer=${pointed.handlers(img.key)} />`;
@@ -231,6 +250,7 @@ export function PickerBody({
       ${tabs}
       <span class="grow"></span>
       ${bar}
+      <${ShowMenu} place="pickers" />
       <${TileSize} value=${size} onChange=${setSize} />
     </div>
     ${tab === "disk" ? html`<${Disk} onTake=${onTake} multi=${multi} />` : html`
@@ -254,7 +274,7 @@ export function PickerBody({
         ${detail && tab !== "disk" && html`<${PickDetail} img=${pointed.shown} />`}
       </div>`}
     ${open !== null && viewed.length > 0 && html`<${Lightbox} items=${viewed} index=${Math.min(open, viewed.length - 1)}
-      onIndex=${setOpen} onClose=${() => setOpen(null)} heading=${heading}
+      onIndex=${setOpen} onClose=${() => setOpen(null)} heading=${heading} place="pickers"
       onMark=${onMark && viewed.every((i) => i.entryId) ? onMark : undefined}
       onUse=${onUse ? (item) => { setOpen(null); onUse(flat.find((i) => i.key === item.key)); } : undefined} useLabel=${useLabel} />`}
   </div>`;

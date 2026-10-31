@@ -1,16 +1,15 @@
 // @ts-check
 "use strict";
 
-// The tile of one asset: a render in the gallery, an entry in the library. Both are ImageTile's
-// card with the same caption, badges and tool row (gallery tiles canvas 2026-10-22: A3 + B1), so
-// the two grids look alike at any width; what differs is passed in. The gallery shows the seed
-// and the keep toggle; the library hides the seed (a kept picture's seed tells nothing there) and
-// shows the day it was kept. Each page keeps its own clicks: the gallery selects on a click, the
-// library opens its drawer and selects with the tick.
+// The tile of one asset: a render waiting for review, a kept picture, a sheet. ImageTile's card
+// with the caption, badges and tool row (gallery tiles canvas 2026-10-22: A3 + B1). Which parts
+// it says is the place's choice (assets canvas 2026-10-31, 7A: `parts`, from lib/show_parts.js):
+// title, seed, kind, date, size, file size and tab are the caption's words, one after another;
+// kept and star are the keep toggle and the star. With every word off it is the bare picture.
 
 import { html } from "../lib/html.js";
 import { t, tn } from "../lib/i18n.js";
-import { dayText, sizeText } from "../lib/format.js";
+import { bytesText, dayText, sizeText } from "../lib/format.js";
 import { ImageTile } from "./imagetile.js";
 import { ItemMenu } from "./item_menu.js";
 import { OpenIn } from "./open_in.js";
@@ -18,17 +17,20 @@ import { OpenIn } from "./open_in.js";
 /**
  * @typedef {{ id: string, seed?: number | null, width?: number, height?: number, count?: number,
  *   label?: string, kind?: string, exists?: boolean, created?: string | number, project?: string,
- *   starred?: boolean, tags?: string[], prompt?: string, file?: string }} Asset
+ *   starred?: boolean, tags?: string[], prompt?: string, file?: string, file_size?: number | null,
+ *   tab?: string | null, params?: Record<string, any> | null }} Asset
  * @typedef {{ id: string, label: string, onPick: () => void }} MenuItem
  */
 
 // Sheets and animations come out of the build steps and say so in words; a clip or a track
-// wears the media badge, as in the gallery.
+// wears the media badge.
 const BUILT = new Set(["sheet", "animation"]);
+// The caption's words, in the order they are said.
+const WORDS = ["title", "seed", "kind", "date", "size", "file_size", "tab"];
 
 /**
  * What a tile says an asset is: its seed (unless `seed` is false), else its size, its frames,
- * its label, its kind.
+ * its label, its kind. Menus and labels name an asset by it.
  * @param {Asset} item
  * @param {{ seed?: boolean }} [options]
  * @returns {string}
@@ -41,35 +43,61 @@ export function assetWhat(item, { seed = true } = {}) {
 }
 
 /**
+ * One part of the caption, or null when the asset has nothing to say for it.
+ * @param {Asset} item
+ * @param {string} part
+ * @param {(tab: string) => string} tabName
+ * @returns {string | null}
+ */
+function said(item, part, tabName) {
+  const p = item.params || {};
+  if (part === "title") return item.label || item.prompt || null;
+  if (part === "seed") return item.seed != null ? t("seed {seed}", { seed: item.seed }) : null;
+  if (part === "kind") return item.kind || t("still");
+  if (part === "date") return item.created != null ? dayText(item.created) : null;
+  if (part === "size") return sizeText(item.width || p.width, item.height || p.height) || null;
+  if (part === "file_size") return item.file_size != null ? bytesText(item.file_size) : null;
+  if (part === "tab") return item.tab ? tabName(item.tab) : null;
+  return null;
+}
+
+/**
  * Props, beyond ImageTile's card (`at`, `cursor`, `selected`, `kept`, `playSrc`, `onClick`,
  * `onOpen`, `dblOpen`, `onSelect`, `onStar`, `onKeep`):
- *   item, src     the render or library entry and its thumbnail
- *   showSeed      the caption names the seed when there is one (the gallery); false names what it is
- *   showDate      the day it was made, at the caption's end (the library)
+ *   item, src     the asset and its thumbnail
+ *   parts         what the place shows (lib/show_parts.js); `marks` draws keep and star
+ *   tabName       a generate tab's name by its id, for the `tab` part
  *   focus         its drawer is open
- *   target        what OpenIn opens ({kind, id}), offering the programs that open the item's file;
- *                 not drawn while the file is missing
+ *   target        what OpenIn opens ({kind, id}); not drawn while the file is missing
  *   menu, onRemove  the ⋯ menu's own lines, and its remove…
- *   overlay       the page's own marks on the picture (the gallery's pipeline and busy badges)
- * @param {Record<string, any> & { item: Asset, src: string, showSeed?: boolean, showDate?: boolean,
- *   focus?: boolean, target?: { kind: string, id: string } | null, menu?: MenuItem[],
- *   onRemove?: (() => void) | null, overlay?: any }} props
+ *   overlay       the page's own marks on the picture (the pipeline and busy badges)
+ * @param {Record<string, any> & { item: Asset, src: string, parts: Set<string>,
+ *   tabName?: (tab: string) => string, focus?: boolean, target?: { kind: string, id: string } | null,
+ *   menu?: MenuItem[], onRemove?: (() => void) | null, overlay?: any }} props
  */
 export function AssetTile({
-  item, src, showSeed = true, showDate = false, focus = false, target = null, menu = [], onRemove = null,
-  overlay = null, className = "", ...card
+  item, src, parts, tabName = (tab) => tab, focus = false, target = null, menu = [], onRemove = null,
+  overlay = null, className = "", onStar, onKeep, ...card
 }) {
   const missing = item.exists === false;
-  const what = assetWhat(item, { seed: showSeed });
+  const asked = WORDS.filter((part) => parts.has(part));
+  const words = /** @type {[string, string][]} */ (asked.map((part) => [part, said(item, part, tabName)])
+    .filter(([, text]) => text));
+  // Words asked for and none to say (a sheet has no seed): what it is, so the tile is never blank
+  // unless every word is off.
+  if (asked.length && !words.length) words.push(["what", assetWhat(item, { seed: false })]);
+  const marks = parts.has("marks");
   const badge = item.kind && BUILT.has(item.kind)
     ? html`<span class=${"kind-badge kind-" + item.kind}>${item.kind}</span>`
     : undefined;
   return html`<${ImageTile} ...${card} item=${item} src=${src}
-    className=${[className, missing && "missing", focus && "focus"].filter(Boolean).join(" ")}
+    onStar=${marks ? onStar : undefined} onKeep=${marks ? onKeep : undefined}
+    className=${[className, missing && "missing", focus && "focus", !words.length && "bare"].filter(Boolean).join(" ")}
     badge=${badge}
     overlay=${html`${overlay}${missing && html`<span class="missing-tag">${t("file missing")}</span>`}`}
-    caption=${html`<span class="name" title=${item.project || undefined}>${what}</span>
-      ${showDate && item.created != null && html`<span class="mono tile-date">${dayText(item.created)}</span>`}`}
+    caption=${html`${words.map(([part, text], i) => html`<span key=${part}
+      class=${(i === 0 ? "name" : "tile-part") + " tile-" + part + (["seed", "size", "file_size", "date"].includes(part) ? " mono" : "")}
+      title=${part === "title" ? text : item.project || undefined}>${text}</span>`)}`}
     tools=${html`${target && !missing && html`<${OpenIn} target=${target} file=${item.file} />`}
-      <${ItemMenu} label=${t("more for {name}", { name: what })} items=${menu} onRemove=${onRemove} />`} />`;
+      <${ItemMenu} label=${t("more for {name}", { name: assetWhat(item) })} items=${menu} onRemove=${onRemove} />`} />`;
 }

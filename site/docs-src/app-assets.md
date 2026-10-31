@@ -10,7 +10,8 @@ Everything generate made and everything the game keeps, in one place. A new rend
 - **Keep shown** keeps everything the search shows; a run's **keep these** keeps that run.
 - **Review N →** goes through what waits one picture at a time, with its details beside it and the whole queue in a strip below. **Side by side** shows the next one too. When a render finishes, its toast offers **review N →** for that run.
 - Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, edit, rotate, build sprites, add to the catalog or remove.
-- Open a picture for its details (its size in pixels and on disk among them), its history, and more like it. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …).
+- **Show…** picks what the tiles say here (title, seed, kind, date, size, file size, pipeline, tab, keep and star). It is remembered; **reset to defaults** goes back to settings › gallery.
+- Open a picture for its details (its file, tags, prompt and parameters), its history, what it was made from, and more like it. The eye at the top of the viewer hides the sections you don't want. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …).
 - **Compare** shows two to four renders side by side or overlaid, with the words their prompts don't share marked.
 - **By look**: the LLM sorts renders into groups that each show one character. Groups can be renamed or merged and work as tags.
 - **Copy from another game** brings in pictures kept in another game.

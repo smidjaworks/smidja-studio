@@ -32,7 +32,7 @@ The activity button slides in a timeline of what the game has made, grouped by d
 
 ## Settings
 
-Sections for ComfyUI, the LLM, the library folder, external programs, appearance, keys, behaviour, the log and updates. Every setting saves as you change it. Use the search box to find one.
+Sections for ComfyUI, the LLM, the library folder, the gallery (what tiles and the viewer show in each place), external programs, appearance, keys, behaviour, the log and updates. Every setting saves as you change it. Use the search box to find one.
 
 ## Keys
 

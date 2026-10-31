@@ -32,6 +32,10 @@ filmstrip and compose.
   name), a star, a number when several are chosen in order, a full-size button. A refused picture is
   greyed and says "not a picture". Click chooses, double click or Enter uses (pickers that choose first),
   space enlarges (`Lightbox`).
+- **Show…** (`ShowMenu place="pickers"`, assets canvas 7A) beside the size: which parts a tile says
+  (the first is the caption, the rest its small line; *kept and star* draws the star), remembered for
+  every picker (`show.tiles.pickers`), defaults in settings › gallery (title, kind, and the star). The enlarge
+  view is the one viewer with the pickers' sections (`place="pickers"`).
 - **Size**: S / M / L (`TileSize`), remembered per place (`picker` for dialogs, `picker.inline`). At S a
   tile is its picture alone.
 - **Pane** (dialogs): `PickDetail` beside the grid, reading the picture, prompt and seed of the one pointed

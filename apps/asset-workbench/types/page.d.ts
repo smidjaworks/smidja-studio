@@ -19,4 +19,4 @@ type Segment = [any, Children] | { value: any; label: Children; disabled?: boole
 // A MenuButton or ContextMenu row: an action, or "divider".
 type MenuItem =
   | "divider"
-  | { id: string; label: Children; desc?: string; danger?: boolean; disabled?: boolean; mark?: string; icon?: any; on?: boolean; key?: string; items?: ReadonlyArray<MenuItem> };
+  | { id: string; label: Children; desc?: string; danger?: boolean; disabled?: boolean; mark?: string; icon?: any; on?: boolean; check?: boolean; key?: string; items?: ReadonlyArray<MenuItem> };

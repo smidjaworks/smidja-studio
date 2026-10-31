@@ -90,7 +90,11 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
             if item.get(key):
                 asked.setdefault(item[key], names(item[key]))
     for row in described():
-        for words in [row["label"], row.get("hint"), *(o["label"] for o in row.get("options", []))]:
+        for words in [
+            row["label"],
+            row.get("hint"),
+            *(o["label"] for key in ("options", "rows", "columns") for o in row.get(key, [])),
+        ]:
             if words:
                 asked.setdefault(words, names(words))
     return asked, problems

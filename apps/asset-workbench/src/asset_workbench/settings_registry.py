@@ -37,7 +37,33 @@ UPDATE_CHECK_OPTIONS = (("day", "once a day"), ("start", "each time it starts"),
 UPDATE_CHECKS = tuple(value for value, _ in UPDATE_CHECK_OPTIONS)
 
 # The shared control a row on the settings page draws.
-Kind = Literal["text", "folder", "choice", "switch", "secret"]
+Kind = Literal["text", "folder", "choice", "switch", "secret", "check grid"]
+
+# What a tile shows and what the viewer has, per place (settings › gallery; assets canvas
+# 2026-10-31, 6A). The page has the same lists (ui/static/lib/show_parts.js).
+SHOW_PLACES = (("assets", "assets"), ("pickers", "pickers"))
+TILE_PARTS = (
+    ("title", "title"),
+    ("seed", "seed"),
+    ("kind", "kind"),
+    ("date", "date"),
+    ("size", "size (px)"),
+    ("file_size", "file size"),
+    ("pipeline", "pipeline"),
+    ("tab", "tab"),
+    ("marks", "kept and star"),
+)
+VIEWER_SECTIONS = (
+    ("file", "file"),
+    ("tags", "tags"),
+    ("prompt", "prompt"),
+    ("negative", "negative prompt"),
+    ("parameters", "parameters"),
+    ("history", "history"),
+    ("made_from", "made from"),
+    ("more", "more like this"),
+)
+VIEWER_DEFAULT = ["file", "tags", "prompt", "parameters", "history", "made_from", "more"]
 
 
 @dataclass(frozen=True)
@@ -64,6 +90,10 @@ class Setting:
     # A choice's values and names, when the page draws them from here.
     options: tuple[tuple[str, str], ...] = ()
     wide: bool = False
+    # A check grid's rows and columns (value, English name): the value maps each column to
+    # the rows ticked in it.
+    rows: tuple[tuple[str, str], ...] = ()
+    columns: tuple[tuple[str, str], ...] = ()
 
     def allowed(self) -> list[str]:
         """The values a choice may take: its ``choices``, else its options' values."""
@@ -78,6 +108,9 @@ class Setting:
             shown["options"] = [{"value": v, "label": name} for v, name in self.options]
         if self.wide:
             shown["wide"] = True
+        if self.rows:
+            shown["rows"] = [{"value": v, "label": name} for v, name in self.rows]
+            shown["columns"] = [{"value": v, "label": name} for v, name in self.columns]
         return shown
 
     @property
@@ -160,6 +193,27 @@ def update_check(setting: Setting, value) -> str:
             allowed=allowed,
         )
     return value
+
+
+def check_grid(setting: Setting, value) -> dict[str, list[str]]:
+    """Each column the grid has, with the rows ticked in it, in the rows' order; a column left
+    out keeps nothing ticked."""
+    rows = [v for v, _ in setting.rows]
+    columns = {v for v, _ in setting.columns}
+    if not isinstance(value, dict) or any(not isinstance(v, list) for v in value.values()):
+        raise Invalid("settings.not_a_grid", "{key} must map places to lists", key=setting.key)
+    unknown = sorted(
+        {str(c) for c in value if c not in columns}
+        | {str(r) for ticked in value.values() for r in ticked if r not in rows}
+    )
+    if unknown:
+        raise Invalid(
+            "settings.grid_unknown",
+            "{key} has no {unknown}",
+            key=setting.key,
+            unknown=", ".join(unknown),
+        )
+    return {c: [r for r in rows if r in value.get(c, [])] for c, _ in setting.columns}
 
 
 def preset(setting: Setting, value) -> str | None:
@@ -250,6 +304,32 @@ SETTINGS: tuple[Setting, ...] = (
         label="library folder",
         hint="where kept pictures land, for every game",
         kind="folder",
+        wide=True,
+    ),
+    # What tiles and the viewer show in each place (settings › gallery); a place's show… menu
+    # changes it there.
+    Setting(
+        "tile_parts",
+        {"assets": ["seed", "pipeline", "marks"], "pickers": ["title", "kind", "marks"]},
+        check_grid,
+        section="gallery",
+        label="on tiles",
+        hint="what a tile says under its picture, in each place",
+        kind="check grid",
+        rows=TILE_PARTS,
+        columns=SHOW_PLACES,
+        wide=True,
+    ),
+    Setting(
+        "viewer_sections",
+        {"assets": VIEWER_DEFAULT, "pickers": VIEWER_DEFAULT},
+        check_grid,
+        section="gallery",
+        label="in the viewer",
+        hint="the viewer's sections and tabs, in each place",
+        kind="check grid",
+        rows=VIEWER_SECTIONS,
+        columns=SHOW_PLACES,
         wide=True,
     ),
     # The pipeline that reads a picture (a "text" preset ref); unset, the first one found.
