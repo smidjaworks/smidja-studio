@@ -172,6 +172,7 @@ function take(layout, frames, id) {
 // Do `op` and keep it on the layout's history, capped like a frame's.
 export function doLayout(layout, frames, op) {
   op.seq = nextSeq();
+  op.at = Date.now();
   LAYOUT_OPS[op.type].apply(layout, frames, op, "after");
   layout.ops.length = layout.cursor;
   layout.ops.push(op);

@@ -60,6 +60,7 @@ import {
   canRedo,
   canUndo,
   ensureLoaded,
+  jumpTo,
   exportStore,
   normaliseKnobs,
   recallSettings,
@@ -69,7 +70,9 @@ import {
   touched,
 } from "./store.js";
 import { OptionsBar, ToolRail } from "./toolbars.js";
-import { EditPanel } from "./panel.js";
+import { DEFAULT_DOCKS, EditPanel, TAB_IDS } from "./panel.js";
+import { conformDocks, showTab as showIn, shownTabs } from "../../../ui/panel_tabs.js";
+import { APPLY } from "./anchors.js";
 import { Filmstrip } from "./filmstrip.js";
 import { CompareView, VARIANTS } from "./compare.js";
 import { ResizedView } from "./resized.js";
@@ -112,6 +115,20 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     setStripOpenState(open);
   };
   const [nameAsk, setNameAsk] = useState(null);
+  // Where the panel's tabs sit (ui/panel_tabs.js): the person's, in every project.
+  const [docks, setDocksState] = useState(() => conformDocks(remembered("edit.docks", { docks: [], folded: false }, { global: true }), TAB_IDS, DEFAULT_DOCKS));
+  const setDocks = (next) => {
+    remember("edit.docks", next, { global: true });
+    setDocksState(next);
+  };
+  const showTab = (id) => setDocksState((was) => {
+    const next = showIn(was, id);
+    remember("edit.docks", next, { global: true });
+    return next;
+  });
+  const shown = shownTabs(docks);
+  // The last batch checked that was not every frame, for the scope row's "checked" after "this frame".
+  const lastChecked = useRef(new Set());
   const [comparing, setComparing] = useState(false);
   // "saved" shows the frame at the size it will be saved at, when a size is set.
   const [sizeView, setSizeView] = useState("source");
@@ -177,7 +194,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const live = useRef({});
   const ctxRef = useRef(null);
   const surveyRef = useRef(null);
-  live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames, corners, loop, solo, turnText };
+  live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames, corners, loop, solo, turnText, marksShown: shown.includes("anchors") };
   surveyRef.current = survey;
 
   const setSettings = (patch) => {
@@ -257,6 +274,11 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       cancelled = true;
     };
   }, [folder, active]);
+
+  // A partial batch is kept, so the scope row's "checked" can put it back after "this frame".
+  useEffect(() => {
+    if (checked.size > 0 && checked.size < frames.length) lastChecked.current = checked;
+  }, [checked, frames.length]);
 
   // Checked frames are stroke targets, so they have to be in memory.
   useEffect(() => {
@@ -452,7 +474,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   const held = store.anchors || marks.empty();
   const { frameIndices, anchorTargets, setHeld, currentMarks, snapshot, stepMarks, frameSize, surveyed, clampPair, clampBox, clampShape, pointName, put, BOX_KINDS, cornerNear, startPlacing, placingGesture, keepPlacing, endPlacing, addCorner, closePolygon, moveCorner, loopShape, acceptLoop, anchorActs, nudge } = makePlacing({
-    store, live, surveyRef, setSaved, bump, setSettings, setAnchors, showBanner, capture, pixelAt, targetIndices, lassoPts, lastCorner, setDraft, setLasso, setLoop, setCorners, setRubber,
+    store, live, surveyRef, setSaved, bump, showTab, setAnchors, showBanner, capture, pixelAt, targetIndices, lassoPts, lastCorner, setDraft, setLasso, setLoop, setCorners, setRubber,
   });
 
   // ---- what a tool gets (tools/index.js)
@@ -643,7 +665,6 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     ? nearbyShades(display.current, hover.x, hover.y, settings.pickerWindow, settings.pickerClose)
     : null;
   const chosenTool = toolById(settings.tool);
-  const keyedCount = [...store.frames.values()].filter((f) => f.sourceOp).length;
   const batch = checked.size > 1 || (checked.size === 1 && !checked.has(active));
   const batchCount = targetIndices().length;
   const target = batchCount > 1 ? `${batchCount} frames` : "this frame";
@@ -694,13 +715,97 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       return next;
     });
 
+  // ---- the panel's tabs (panel.js)
+
+  // A frame's picture as the filmstrip shows it: its edited pixels once touched, else the server's.
+  const thumbOf = (index) => {
+    const loaded = store.frames.get(index);
+    return loaded && loaded.thumb ? loaded.thumb : api.edit.sourceUrl(index, 128, store.revision);
+  };
+  // Whether the frame as it came has no see-through pixel: only then is there a background to key
+  // for the method tiles (a cut frame is refused). Worked out once per frame.
+  const opaqueSource = (f) => {
+    if (f.opaqueSource === undefined) {
+      f.opaqueSource = true;
+      for (let i = 3; i < f.orig.length; i += 4) {
+        if (f.orig[i] < 255) {
+          f.opaqueSource = false;
+          break;
+        }
+      }
+    }
+    return f.opaqueSource;
+  };
+  // Cleaned: a frame held with a key or hand work.
+  const cleaned = new Set([...store.frames.values()].filter((f) => f.sourceOp || touched(f)).map((f) => f.index));
+  // The scope row of background and selection is the batch itself (this frame and the checked ones,
+  // as the filmstrip's checks say): "this frame" unchecks, "checked" puts back the last partial batch,
+  // "all" checks every frame. It reads the checks, as the filmstrip's count does.
+  const lastBatch = checked.size > 0 && checked.size < frames.length ? checked : lastChecked.current;
+  const frameScope = {
+    label: "work on",
+    lead: "on",
+    value: frames.length > 0 && checked.size === frames.length ? "all" : checked.size > 0 ? "checked" : "frame",
+    options: [
+      ["frame", "this frame"],
+      { value: "checked", label: `checked ${lastBatch.size}`, disabled: lastBatch.size === 0 },
+      ["all", `all ${frames.length}`],
+    ],
+    onChange: (to) => {
+      if (to === "frame") setChecked(new Set());
+      else if (to === "all") checkAll();
+      else setChecked(new Set(lastBatch));
+    },
+  };
+  // The steps of every frame held and of the set's layers, oldest first: what "the set" lists. A
+  // step done on several frames at once (a transform's `group`) is one row, as undo takes it.
+  const setSteps = () => {
+    const steps = [];
+    const groups = new Map();
+    for (const f of store.frames.values()) {
+      f.ops.forEach((op, i) => {
+        if (i === 0) return;
+        const target = { index: f.index, cursor: i + 1 };
+        const grouped = op.group != null ? groups.get(op.group) : null;
+        if (grouped) {
+          grouped.targets.push(target);
+          grouped.label = `${grouped.targets.length} frames · ${op.label}`;
+          return;
+        }
+        const step = {
+          key: `${f.index}:${op.seq}`, seq: op.seq, at: op.at, label: `frame ${f.index + 1} · ${op.label}`,
+          targets: [target], on: i === f.cursor - 1, undone: i >= f.cursor,
+        };
+        if (op.group != null) groups.set(op.group, step);
+        steps.push(step);
+      });
+    }
+    store.layout.ops.forEach((op, i) => {
+      steps.push({
+        key: `layout:${op.seq}`, seq: op.seq, at: op.at, label: `layers · ${op.type}`,
+        targets: null, on: i === store.layout.cursor - 1, undone: i >= store.layout.cursor,
+      });
+    });
+    return steps.sort((a, b) => a.seq - b.seq);
+  };
+  // Every frame of a step to it, the first of them shown.
+  const jumpAt = (targets) => {
+    const moved = targets.map((t) => [store.frames.get(t.index), t.cursor]).filter(([f]) => f);
+    if (!moved.length) return;
+    moved.forEach(([f, cursor]) => jumpTo(f, cursor));
+    finishOps(moved.map(([f]) => f));
+    setActive(targets[0].index);
+  };
+  const canUndoNow = canUndo(frame) || !!undoable(store.layout) || (!!chosenTool.history && chosenTool.history.can(ctx, -1));
+  const canRedoNow = canRedo(frame) || !!redoable(store.layout) || (!!chosenTool.history && chosenTool.history.can(ctx, 1));
+
   return html`<div class="edit-page">
     <${OptionsBar}
       tool=${currentTool}
       settings=${settings}
       setSettings=${setSettings}
-      canUndo=${canUndo(frame) || !!undoable(store.layout) || (!!chosenTool.history && chosenTool.history.can(ctx, -1))}
-      canRedo=${canRedo(frame) || !!redoable(store.layout) || (!!chosenTool.history && chosenTool.history.can(ctx, 1))}
+      canUndo=${canUndoNow}
+      canRedo=${canRedoNow}
       onUndo=${undo}
       onRedo=${redo}
       checkedCount=${checked.size}
@@ -758,7 +863,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           ${turnBox && html`<${TransformBox} box=${turnBox} angle=${turnAngle} zoom=${zoom} preview=${turnPreview} />`}
           ${settings.guides && survey && survey.frames[active] &&
             html`<${SizeGuides} survey=${survey} index=${active} zoom=${zoom} />`}
-          ${(current === "anchors" || settings.section === "anchors") &&
+          ${(current === "anchors" || shown.includes("anchors")) &&
             html`<${marks.AnchorLayer} entry=${marks.entryOf(held, active)} draft=${draft} draftKind=${settings.anchors.place}
               draftShape=${settings.anchors.shape} corners=${corners} cursor=${rubber} lasso=${lasso}
               pending=${loop ? loopShape() : null}
@@ -779,7 +884,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           ${resizeReady && resizeInfo &&
           html`<button type="button" class="hud-chip saved-size" title="the size every frame is saved at"
                        onPointerDown=${(event) => event.stopPropagation()}
-                       onClick=${() => setSettings({ section: "size" })}>→ ${resizeInfo.to[0]}×${resizeInfo.to[1]}</button>`}
+                       onClick=${() => showTab("size")}>→ ${resizeInfo.to[0]}×${resizeInfo.to[1]}</button>`}
           ${batch && html`<span class="hud-chip batch">batch · ${batchCount} frames</span>`}
           ${activeSlot && !activeSlot.visible && current !== "hand" &&
           html`<span class="hud-chip layer-note warn" onPointerDown=${(event) => event.stopPropagation()}>
@@ -793,8 +898,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           </span>`}
           ${frame && frame.selection &&
           html`<span class="hud-chip selected" onPointerDown=${(event) => event.stopPropagation()}>
-            <button type="button" class="sel-count" title="pixels selected on this frame; click for the selection section"
-                    onClick=${() => setSettings({ section: "selection" })}>${frame.selectionCount} px selected</button>
+            <button type="button" class="sel-count" title="pixels selected on this frame; click for the selection tab"
+                    onClick=${() => showTab("selection")}>${frame.selectionCount} px selected</button>
             <button type="button" class="deselect" title="deselect (ctrl+d)" aria-label="deselect" onClick=${dropSelection}><${IconX} size="xs" /></button>
           </span>`}
           ${survey && survey.frames[active] && survey.frames[active].height > 0 &&
@@ -822,33 +927,53 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       </div>`}
 
       <${EditPanel}
-        section=${settings.section}
-        onSection=${(section) => setSettings({ section })}
+        layout=${docks}
+        onLayout=${setDocks}
+        dots=${{
+          selection: frame && frame.selection ? ["info", "pixels selected on this frame"] : null,
+          anchors: frame && marks.countOf(held, "all", active) === 0 ? ["warn", "this frame has no anchors"] : null,
+        }}
         parts=${{
           background: {
             bg: settings.bg, setBg, busy, hasFrame: !!frame, target, previewMask, derives: !!onDerive,
-            palette: framePalette, sample,
+            palette: framePalette, sample, scope: frameScope,
             onTogglePreview: () => setPreviewMask((p) => !p),
             comparing, onToggleCompare: () => setComparing((c) => !c),
             onRemove: () => removeBackground(),
             more: settings.moreKnobs, onToggleMore: () => setSettings({ moreKnobs: !settings.moreKnobs }),
+            keyed: frame && !busy && opaqueSource(frame) ? (method) => api.edit.keyed(active, bgKnobs({ ...settings.bg, method, grid: "off" })) : null,
+            thumbKey: `${active}:${!!frame}:${compareKey}`,
           },
           selection: {
-            select: settings.select, setSelect, count: frame ? frame.selectionCount || 0 : 0,
-            outline: store.outline || null, target, hasFrame: !!frame,
+            select: settings.select, setSelect, how: settings.selectHow, setHow: (selectHow) => setSettings({ selectHow }),
+            count: frame ? frame.selectionCount || 0 : 0, active,
+            outline: store.outline || null, target, hasFrame: !!frame, scope: frameScope,
             colour: settings.colour, setColour: (colour) => setSettings({ colour }), palette: framePalette, sample,
             onSelect: selectNow, onInvert: invertSelection, onNone: dropSelection, onAct: onSelection,
           },
           size: {
             resize: settings.resize, setResize, info: resizeReady ? resizeInfo : null, frameCount: frames.length,
-            derives: !!onDerive, ready: resizeReady, busy, onResize: resizeSet,
+            derives: !!onDerive, ready: resizeReady, busy, onResize: resizeSet, thumb: thumbOf(active),
           },
           anchors: {
             held, active, size: frame ? { width: frame.width, height: frame.height } : null, anchors: settings.anchors,
             setAnchors, act: anchorActs, frameCount: frames.length, MenuButton,
+            scope: {
+              label: "place marks on", lead: "on", value: settings.anchors.apply,
+              options: APPLY.map(([key, text]) => [key, key === "checked" ? `checked ${checked.size}` : key === "all" ? `all ${frames.length}` : text]),
+              onChange: (apply) => setAnchors({ apply }),
+            },
           },
-          frames: { keyedCount, frameCount: frames.length, batchCount, onSelectAll: checkAll, onClear: () => setChecked(new Set()) },
-          history: { frame, onJump: jumpHistory },
+          frames: {
+            frames, cleaned, checked, active, thumbOf, onToggle: toggleChecked,
+            onCheckAll: checkAll, onCheckNone: () => setChecked(new Set()),
+            onCheckUncleaned: () => setChecked(new Set(frames.map((f) => f.index).filter((i) => !cleaned.has(i)))),
+            onResetChecked: () => [...checked].forEach((i) => menuActs.resetOn(i)),
+          },
+          history: {
+            frame, onJump: jumpHistory, steps: setSteps(), onJumpAt: jumpAt,
+            onUndo: undo, onRedo: redo, canUndo: canUndoNow, canRedo: canRedoNow,
+          },
         }}
         foot=${{ canReset: touched(frame), onReset: reset, busy, saved, keep, onSaveAndContinue: saveAndContinue }}
       />

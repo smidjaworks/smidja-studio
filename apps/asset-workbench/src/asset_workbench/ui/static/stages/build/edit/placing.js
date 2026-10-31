@@ -10,7 +10,7 @@ import * as marks from "./anchors.js";
 import { plural } from "../../../lib/format.js";
 
 export function makePlacing(env) {
-  const { store, live, surveyRef, setSaved, bump, setSettings, setAnchors, showBanner, capture, pixelAt, targetIndices, lassoPts, lastCorner, setDraft, setLasso, setLoop, setCorners, setRubber } = env;
+  const { store, live, surveyRef, setSaved, bump, showTab, setAnchors, showBanner, capture, pixelAt, targetIndices, lassoPts, lastCorner, setDraft, setLasso, setLoop, setCorners, setRubber } = env;
 
   const frameIndices = () => live.current.frames.map((f) => f.index);
   // The frames a mark lands on, by the options bar's "apply to".
@@ -94,8 +94,8 @@ export function makePlacing(env) {
     const size = frameSize();
     const at = { x: Math.round(p.x), y: Math.round(p.y) };
     if (set.place === "point" && !pointName()) {
-      setSettings({ section: "anchors" });
-      showBanner.error("name a point in the anchors section first (hand, head, muzzle ...)");
+      showTab("anchors");
+      showBanner.error("name a point in the anchors tab first (hand, head, muzzle ...)");
       return null;
     }
     const kind = set.place;

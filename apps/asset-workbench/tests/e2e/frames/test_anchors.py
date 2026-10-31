@@ -7,9 +7,9 @@ import json
 import re
 from pathlib import Path
 
+from conftest import open_section
 from playwright.sync_api import expect
 
-from conftest import open_section
 from e2e.conftest import import_set, open_stage
 from e2e.frames.test_character_size import walker
 
@@ -48,7 +48,9 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
 
     open_section(panel, "anchors")
     section = panel.locator(".anchors-section")
-    expect(section.locator(".fold-sum")).to_have_text("pivot · hurtbox · 1/6")
+    expect(panel.get_by_role("tab", name="anchors", exact=True)).to_have_attribute(
+        "title", "pivot · hurtbox · 1/6"
+    )
     # The marks on the frame are a list; a point is named from the add menu, then clicked on.
     expect(section.locator(".mark-row")).to_have_count(2)
     section.get_by_role("button", name="+ add", exact=True).click()
@@ -57,7 +59,9 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
     section.get_by_role("button", name="+ point").click()
     page.mouse.click(*at(page, 60, 50))
     expect(page.locator(".mark-chip", has_text="hand")).to_have_text("hand 60, 50")
-    expect(section.locator(".fold-sum")).to_have_text("pivot · hurtbox · 1 point · 1/6")
+    expect(panel.get_by_role("tab", name="anchors", exact=True)).to_have_attribute(
+        "title", "pivot · hurtbox · 1 point · 1/6"
+    )
 
     # ctrl+d copies the previous frame's marks onto the one after it.
     expect(page.locator(".film-marks.on")).to_have_count(1)
@@ -77,7 +81,9 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
     written = json.loads((Path(answer["output"]) / "anchors.json").read_text(encoding="utf-8"))
     assert written["points"] == ["hand"]
     assert written["frames"]["frame_000"] == {
-        "pivot": [48, 90], "hurtbox": [40, 30, 18, 60], "points": {"hand": [60, 50]},
+        "pivot": [48, 90],
+        "hurtbox": [40, 30, 18, 60],
+        "points": {"hand": [60, 50]},
     }
     assert written["frames"]["frame_001"]["points"] == {"hand": [61, 50]}
     assert written["frames"]["frame_005"] == {"pivot": [48, 90]}
@@ -92,7 +98,9 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
     expect(rows.nth(0)).to_contain_text("48, 90")
     expect(rows.nth(0)).to_contain_text("40, 30, 18, 60")
     expect(rows.nth(0)).to_contain_text("hand")
-    expect(page.locator(".frame-data-head .size-chip.warn")).to_have_text("2 frames stand off the set's 64 px")
+    expect(page.locator(".frame-data-head .size-chip.warn")).to_have_text(
+        "2 frames stand off the set's 64 px"
+    )
 
     with page.expect_response("**/build/pack/save") as packed:
         page.get_by_role("button", name="save sheet").click()

@@ -17,11 +17,16 @@ A strip beside the picture lists the set's layers: the source at the bottom, wit
 
 ## Panel
 
-- **background**: remove it with one of five methods (smooth, pixel, checker, outline, halo), on this frame or the checked ones. **Compare methods** shows the frame keyed every way side by side.
+The panel on the right is made of tabs in docks, as in Photoshop. Each dock shows one tab, so background and size can be open at the same time. Drag a tab to another dock, or between two docks to give it a dock of its own; right-click a tab (or press **shift+F10** on it) to move it without dragging. A dock folds to its tabs, the bar between two docks shares their height, and the whole panel folds to a column of icons. Tabs that do not fit wait behind **»**. Your layout is remembered.
+
+A blue dot on **selection** means pixels are selected; an amber dot on **anchors** means this frame has none. Tabs that work on frames start with a row saying which: this frame, the checked ones or all of them.
+
+- **background**: remove it with one of five methods (smooth, pixel, checker, outline, halo), shown as small pictures of the frame keyed each way. **Compare methods** shows them side by side, large.
 - **selection**: select the edge band, the fringe a key leaves, or the outside ring, then erase, fill, recolour, darken or lighten it.
-- **size**: resize to a preset or custom size, by pad, crop or stretch. This makes a new set.
+- **size**: resize to a preset or custom size, by pad, crop or stretch, from the centre or the feet, with a before and after. This makes a new set.
 - **anchors**: a pivot, a hurtbox, a hitbox and up to 16 named points (hand, head, …) per frame. Boxes can be rectangles, ellipses, capsules or polygons. **Ctrl+D** copies the previous frame's anchors.
-- **frames** and **history**: which frames are checked, and the frame's strokes.
+- **frames**: every frame, cleaned or raw; check all, none or the uncleaned ones.
+- **history**: the frame's steps with their times, or every step in the set; undo and redo.
 
 ## Size strip
 

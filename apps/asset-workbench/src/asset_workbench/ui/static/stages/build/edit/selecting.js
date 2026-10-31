@@ -22,8 +22,8 @@ export function makeSelecting(env) {
     bump();
   }
 
-  // The selection section's rule, run on this frame and every checked one; shift on the button adds,
-  // alt takes away.
+  // The selection section's rule, run on this frame and every checked one, laid on as the combine
+  // row (the wand's and the lasso's `selectHow`) says; shift on the button adds, alt takes away.
   function selectNow(event) {
     const rule = live.current.settings.select;
     let outline = null;
@@ -31,7 +31,7 @@ export function makeSelecting(env) {
       const picked = sel.selectBy(f, rule);
       if (f.index === live.current.active) outline = picked.outline;
       return picked.selection;
-    }, event ? sel.howOf(event) : "replace");
+    }, sel.howOf(event || {}, live.current.settings.selectHow));
     store.outline = outline;
   }
 
