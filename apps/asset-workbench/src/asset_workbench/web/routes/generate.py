@@ -14,7 +14,6 @@ from PIL import Image
 from pydantic import BaseModel, Field
 
 from comfy_batch import load_workflow, media_of
-from comfy_batch.client import ComfyError
 from sprite_workbench.web.errors import Gone, Invalid
 from workbench_events import Deleted
 
@@ -175,12 +174,9 @@ def params(
     free text and ``live`` is false, so the panel still opens offline.
     """
     workflow_path = comfy.resolve_workflow(workflow, studio.folder)
-    object_info = None
-    try:
-        # The short health check first: a host that is not there must not hold the panel.
-        object_info = comfy.client().object_info() if comfy.health()["ok"] else None
-    except (ComfyError, OSError, ValueError):  # ComfyUI being down must not block the panel
-        object_info = None
+    # Asked after the short health check, so a host that is not there does not hold the
+    # panel; None (never an error) when ComfyUI cannot be asked.
+    object_info = comfy.object_info()
     return {
         "fields": studio.generate.params(workflow_path, object_info),
         "live": object_info is not None,
@@ -201,10 +197,7 @@ def knobs(
     asked for its node info for the aspect ratios it offers; offline, only the saved one is.
     """
     workflow_path = comfy.resolve_workflow(workflow, studio.folder)
-    try:
-        object_info = comfy.client().object_info() if comfy.health()["ok"] else None
-    except (ComfyError, OSError, ValueError):  # ComfyUI being down must not hide the knobs
-        object_info = None
+    object_info = comfy.object_info()  # None while ComfyUI cannot be asked
     return {
         **media_knobs(load_workflow(workflow_path), object_info),
         "live": object_info is not None,

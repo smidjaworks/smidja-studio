@@ -404,6 +404,13 @@ class ComfyService:
         self._factory = factory or _default_factory
         self._health_lock = threading.Lock()
         self._health: tuple[float, dict] | None = None  # (monotonic time asked, answer)
+        # ComfyUI builds /object_info on its one event loop, seconds on a big install, and
+        # answers nothing else meanwhile. So one ask at a time, its answer shared with whoever
+        # waited for it; and while it is being answered, ComfyUI is plainly up.
+        self._info_lock = threading.Lock()
+        self._info: tuple[str, dict | None] | None = None  # (host, node info) of the last ask
+        self._info_count = 0  # asks finished, so a waiting caller sees one finished meanwhile
+        self._info_asking: str | None = None  # the host being asked for its node info
 
     def client(self):
         """A client for the current host. What it sends ComfyUI is audited; its reads (the
@@ -415,11 +422,21 @@ class ComfyService:
 
         ``{"ok": True, "host", "version", "ms"}`` or ``{"ok": False, "host", "error", "ms"}`` (``error`` an Error object).
         An answer is reused for ``HEALTH_TTL_S`` unless ``force``; a changed host is
-        always asked afresh.
+        always asked afresh. While this server is being sent ComfyUI's node info, the
+        last answer stands: ComfyUI is busy answering, and a check sent then would wait
+        behind it and time out, calling a working ComfyUI offline.
         """
         host = self._settings.get()["comfy_host"]
         with self._health_lock:
             now = time.monotonic()
+            last = self._health[1] if self._health is not None else None
+            if (
+                last is not None
+                and last["host"] == host
+                and last["ok"]
+                and self._info_asking == host
+            ):
+                return last
             if (
                 not force
                 and self._health is not None
@@ -529,14 +546,31 @@ class ComfyService:
 
     def object_info(self) -> dict | None:
         """ComfyUI's node info, or None when it cannot be asked (asked only when it answers,
-        which spares the long wait on a host that is not there)."""
-        if not self.health()["ok"]:
+        which spares the long wait on a host that is not there).
+
+        Asked once at a time: a caller that comes while it is being asked waits for that
+        answer and shares it, so a page opening the generate step (its fields, its knobs,
+        the pipelines' check) costs ComfyUI one. A caller after that asks afresh.
+        """
+        health = self.health()
+        if not health["ok"]:
             return None
-        try:
-            info = self.client().object_info()
-        except Exception:  # noqa: BLE001 -- any failure to ask means "unknown", not "missing"
-            return None
-        return info if isinstance(info, dict) else None
+        host = health["host"]
+        waited_for = self._info_count
+        with self._info_lock:
+            if self._info_count != waited_for and self._info is not None and self._info[0] == host:
+                return self._info[1]  # asked while this caller waited
+            self._info_asking = host
+            try:
+                info = self.client().object_info()
+            except Exception:  # noqa: BLE001 -- any failure to ask means "unknown", not "missing"
+                info = None
+            finally:
+                self._info_asking = None
+            info = info if isinstance(info, dict) else None
+            self._info = (host, info)
+            self._info_count += 1
+            return info
 
     def compatibility(self, project: Path | None = None) -> dict:
         """Which presets this ComfyUI cannot run, by ref: ``missing``, the node classes it

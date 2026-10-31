@@ -12,6 +12,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **No false "ComfyUI offline" while ComfyUI is up**: ComfyUI builds its node info on its
+  one event loop, seconds on a big install, and answers nothing else meanwhile. The generate
+  step asked for it two or three times at once as it opened, and a health check sent then
+  timed out, so the title bar or the render panel said offline. The node info is now asked
+  once at a time and shared, and the check keeps its last answer while it is being sent.
 - **Saving picks or an edit over an earlier save asks again**: the *replace?* question only
   came for a sheet or an animation; pick and edit, whose folder an earlier save filled, showed
   the refusal as an error instead. The page now asks on the refusal's code (`save.exists`,
