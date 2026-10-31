@@ -27,9 +27,12 @@ def saved(workbench):
 def on_disk(workbench):
     """The first tab's prompts.json as the server last wrote it."""
     file = state_file(workbench.project, "prompts.json")
-    if not file.is_file():
+    try:
+        return [p["prompt"] for p in json.loads(file.read_text("utf-8"))["prompts"]]
+    except (OSError, ValueError):
+        # Not written yet, or caught mid-replace (Windows refuses a read while the atomic
+        # write swaps the file in): not there yet, ask again.
         return None
-    return [p["prompt"] for p in json.loads(file.read_text("utf-8"))["prompts"]]
 
 
 def test_the_write_button_says_what_it_does_and_its_menu_switches_the_way(workbench, page):
