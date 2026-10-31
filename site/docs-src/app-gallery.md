@@ -7,7 +7,7 @@ Go through what generate made. Keep the good renders, star and tag them, compare
 - Layouts: a grid, grouped by prompt, grouped by look, or a table per sweep.
 - Filters: kept, generate tab, pipeline, run, text, stars and tags.
 - Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, edit, rotate, build sprites, add to the catalog or remove.
-- Open a picture for its details, its history, and more like it. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …).
+- Open a picture for its details (its size in pixels and on disk among them), its history, and more like it. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …).
 - **Compare** shows two to four renders side by side or overlaid, with the words their prompts don't share marked.
 - **By look**: the LLM sorts renders into groups that each show one character. Groups can be renamed or merged and work as tags.
 
