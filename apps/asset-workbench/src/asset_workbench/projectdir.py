@@ -48,6 +48,7 @@ STATE = {
     "tabs": StateFile("tabs.json"),
     "board": StateFile("board.json"),
     "boards": StateFile("boards.json"),
+    "kept": StateFile("kept.json", list),
 }
 
 # Each state file's old place, relative to the project, by its name in DIRNAME.

@@ -1,4 +1,5 @@
 import json
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -181,6 +182,37 @@ def test_keeping_images_saves_them_to_the_library(workbench):
     library = get_json(workbench.base, "/library.json")
     assert len(library["entries"]) == 3
     assert workbench.library.is_dir()  # the library folder was created by the save
+
+
+def test_renders_kept_one_by_one_are_saved_after_the_server_starts_again(workbench):
+    """The TODO of 2026-10-31: kept one at a time (a tile's keep, `k`), *save kept* found
+    nothing once the server had started again, while the page still showed them kept; only
+    *keep shown* (which sends every id) made it work. The kept ids lived in memory alone."""
+    from asset_workbench.server import studio_server
+    from asset_workbench.studio import Studio
+
+    images = render(workbench, save=False)
+    ids = [image["id"] for image in images[:3]]
+    for image_id in ids:
+        status, body = post_json(workbench.base, "/gallery/keep", {"id": image_id, "keep": True})
+        assert status == 200, body
+    post_json(workbench.base, "/gallery/keep", {"id": ids[1], "keep": False})
+
+    # A restart: a new server over the same folder, built as the app builds one.
+    again = studio_server(Studio(workbench.project), port=0)
+    thread = threading.Thread(target=again.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{again.server_address[1]}"
+    try:
+        listed = get_json(base, "/generate/images.json")
+        assert set(listed["kept"]) == {ids[0], ids[2]}
+        status, summary = post_json(base, "/gallery/save", {})
+        assert status == 200, summary
+        assert summary["saved"] == 2
+    finally:
+        again.request_stop()
+        thread.join(timeout=5)
+        again.server_close()
 
 
 @pytest.mark.parametrize("folder", [True, False], ids=["library folder", "no library folder"])

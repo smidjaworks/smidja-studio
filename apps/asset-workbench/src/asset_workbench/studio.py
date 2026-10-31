@@ -102,7 +102,8 @@ class Studio:
         self.generate = GenerateStage(self.folder)
         self.generate.tab_of = self.tabs.current_id
         self.generate.recipe_of = lambda: self.tabs.current().recipe_file
-        self.review = ReviewStage()
+        # The renders kept for the library, in kept.json: they outlive a restart of the server.
+        self.review = ReviewStage(project_file(self.folder, "kept"))
         self.events = EventLog(self.folder)
         # The line of renders, run on the server one at a time; kept in render_queue.json. Its
         # worker starts when the app hands it what renders (see web/deps.get_studio). Each

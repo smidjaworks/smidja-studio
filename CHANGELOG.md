@@ -21,6 +21,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **Animate writes a preview file again**: *write gif file* (or apng, webp) refused every
   animation with *loop must be a number*, since only the file's settings were sent. The timing
   still comes from the sheet.
+- **Save kept finds renders kept one by one**: the kept marks lived only in the server's
+  memory, so after a restart (or a project closed and opened again) *save kept* found nothing
+  while the page still showed them kept, and only *keep shown* helped. They are kept in the
+  project's `.asset-workbench/kept.json` now.
 - **The gallery's pipelines fit the filter bar**: they were a chip each and ran off the bar once
   a project had used a few; now one *pipeline* chip opens a list to tick (*any pipeline* clears).
   `SelectBox` gains `multiple`. The *run* chip, and every chip-styled select, no longer sits in a

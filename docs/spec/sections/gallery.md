@@ -195,8 +195,9 @@ what was made from it; every step opens, and one no longer held shows from the s
 it was used. `GET /lineage.json`.
 
 ## State
-- Kept ids live on the project's studio (`ReviewStage.kept`), so a reload shows them; marks (star,
-  tags) are on the renders. The library is two tables in the open game's `catalog.sqlite3`,
+- Kept ids live on the project's studio (`ReviewStage.kept`) and in its `kept.json`, so a reload,
+  a restart of the server and a project closed and opened again show them; marks (star, tags) are
+  on the renders. The library is two tables in the open game's `catalog.sqlite3`,
   `library_entries` and `library_tags` (`services/gallery_service.py` over
   `catalog/repository/library.py`; see [catalog](../catalog.md#library-revisions-0010-0011)). The gallery
   stays in its project's folder; the library is the game's, kept with its catalog.
@@ -259,6 +260,11 @@ it was used. `GET /lineage.json`.
   times, left 1500 rows for 500 files; a save took about a minute, with nothing to say it was
   running). A save now skips what the library holds, and is followed (`X-Progress-Id`, one step per
   image) with the button disabled; the library holds a file once (catalog revision 0011).
+- 2026-10-31: *save kept* found nothing (or fewer than shown) for renders kept one at a time,
+  while *keep shown* worked. The kept ids were held in memory alone, so a server started again (or
+  a project closed and opened again) forgot them while the page still showed them kept; *keep
+  shown* only worked because it sent every id again. They are kept in `kept.json` now
+  (`tests/core/test_server.py`, kept one by one then saved after a restart).
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the library's head is a `PageHead`, its empty state and the
   gallery's no-match an `EmptyState` (centred, with an icon), its drawer the shared floating
   `Drawer` (3B), the viewer's parameters a stacked `Facts` list (4B).
