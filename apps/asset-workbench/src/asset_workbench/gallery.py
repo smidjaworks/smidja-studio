@@ -14,6 +14,7 @@ from comfy_batch import media_of
 
 from . import clock
 from .marks import marks_of
+from .services.file_facts import file_facts
 
 # What a kept render is in the library, by what it is: a picture is a still.
 KIND_OF_MEDIA = {"image": "still", "video": "clip", "audio": "track"}
@@ -25,7 +26,8 @@ def make_entry(
     """A library entry for one kept render: a still, a clip or a track.
 
     It keeps the render's settings and says which render it was (``render_id`` in
-    ``project_path``), so the viewer shows how it was made and the history leads back.
+    ``project_path``), so the viewer shows how it was made and the history leads back, and
+    the file's size (and a picture's width and height) as it is on disk now.
     """
     media = image.get("media") or media_of(str(file))
     return {
@@ -37,6 +39,7 @@ def make_entry(
         "seed": image.get("seed"),
         "project": project_label,
         "created": clock.now(),
+        **file_facts(file),
         **({"params": image["params"]} if image.get("params") else {}),
         **({"render_id": image["id"]} if image.get("id") else {}),
         **({"project_path": str(Path(project_path).resolve())} if project_path else {}),

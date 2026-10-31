@@ -18,6 +18,7 @@ from ..catalog import library_query, tag_rules
 from ..catalog.repository import LibraryRepository
 from ..marks import apply_marks, marks_of
 from .catalog_database import CatalogDatabase
+from .file_facts import file_facts
 
 
 class GalleryService:
@@ -173,6 +174,28 @@ class GalleryService:
                     repo.set_marks(entry["id"], marks_of(entry))
                     changed += 1
             return {"tagged": changed, "entries": len(entries)}
+
+    def fill_sizes(self, limit: int, tried: set[str]) -> int:
+        """One batch of ``SizeBackfill``: record the file size (and a picture's width and height)
+        of up to ``limit`` entries saved before they were recorded. An entry whose file is gone is
+        added to ``tried`` and passed over. How many it looked at; 0 when none is left."""
+        with self._db.reading() as session:
+            if session is None:
+                return 0
+            todo = LibraryRepository(session).unsized(limit, tried)
+        found = {}
+        for entry_id, file in todo:
+            facts = file_facts(file)
+            if facts:
+                found[entry_id] = facts
+            else:
+                tried.add(entry_id)
+        if found:
+            with self._db.writing() as session:
+                repo = LibraryRepository(session)
+                for entry_id, facts in found.items():
+                    repo.add_facts(entry_id, facts)
+        return len(todo)
 
     def remove(self, entry_id: str) -> None:
         if not self._db.exists():

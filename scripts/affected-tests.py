@@ -67,7 +67,7 @@ SOURCE_AREAS = [
     (r"llm|providers\.py|services/llm_service\.py", {"llm", "make", "refine"}),
     (
         r"review_stage\.py|gallery\.py|marks\.py|lineage\.py"
-        r"|services/(gallery_service|looks|likeness_service|backgrounds|lineage_service)\.py"
+        r"|services/(gallery_service|looks|likeness_service|backgrounds|lineage_service|file_facts)\.py"
         r"|web/routes/(gallery|looks|lineage)\.py"
         r"|ui/static/stages/gallery|ui/static/panels/library\.js"
         r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope)\.js",

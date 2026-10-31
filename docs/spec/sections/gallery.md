@@ -178,7 +178,11 @@ caption says what the image is (its size when known, else its frames, label or k
 date at its end (`showDate`) where the gallery has keep. A sheet or an animation wears its kind
 top left, a clip or a track the gallery's media badge. A click opens the drawer (the tile is
 outlined while it is open) and the tick on the picture selects, where the gallery's click
-selects. The project is in the tooltip and the drawer. Remove is the last line of the tile's ⋯
+selects. The project is in the tooltip and the drawer; the drawer's first line adds the file's size on
+disk. The viewer's parameters show *size* (width × height) and *file size* for every render and
+library entry, read from the file as it is held or kept (`services/file_facts.py`); the ones recorded
+before that are filled in by a background backfill as the game is opened (see
+[catalog](../catalog.md#library-revisions-0010-0011)). Remove is the last line of the tile's ⋯
 menu, an entry whose file is missing included (its *open in* is not drawn). The tile size is remembered for the whole
 workbench (`library.tiles`, global), not per game.
 
@@ -213,7 +217,7 @@ it was used. `GET /lineage.json`.
 - `static/shared/`: `asset_tile.js` (both grids' tile), `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
-  `catalog/repository/library.py`, `services/{gallery_service,looks,
+  `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
   likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
 - Tests: `tests/gallery/`, `tests/e2e/gallery/` (`test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
@@ -244,6 +248,12 @@ it was used. `GET /lineage.json`.
   and hides the seed. `tests/ui/test_no_hand_rolled.py` sends back a render or library card put
   together from `ImageTile` by hand (the batch viewer's, which has no marks or menu, may).
 - Gallery item dialog tabs (22dfbfd) and the selection bar grouping (5181c7b) are the current shape.
+- 2026-10-31: most files showed *size: not recorded*. A render's size was the one asked for, which
+  is none unless overridden (a workflow's size is mostly wired, so it was not read), and a kept
+  render's library entry recorded no size at all; only sheets and animations did. Now the file says:
+  `GenerateStage._hold` and `gallery.make_entry` read its bytes and a picture's header, and
+  `SizeBackfill` fills the older ones (renders in `images.json`, the library in the catalog) in the
+  background, once per game per server.
 - 2026-10-22: saving the same kept renders again recorded each one again (500 kept, saved three
   times, left 1500 rows for 500 files; a save took about a minute, with nothing to say it was
   running). A save now skips what the library holds, and is followed (`X-Progress-Id`, one step per

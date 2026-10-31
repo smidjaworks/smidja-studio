@@ -83,6 +83,19 @@ class LibraryRepository:
     def files(self) -> list[str]:
         return list(self.session.exec(select(LibraryEntry.file)).all())
 
+    def unsized(
+        self, limit: int, skip: set[str] | frozenset[str] = frozenset()
+    ) -> list[tuple[str, str]]:
+        """``(id, file)`` of up to ``limit`` entries that never recorded their file's size, in the
+        order kept, less the ids in ``skip`` (see ``services/file_facts.py``)."""
+        stmt = select(LibraryEntry.id, LibraryEntry.file).where(
+            func.json_extract(LibraryEntry.extra, "$.file_size").is_(None)
+        )
+        if skip:
+            stmt = stmt.where(col(LibraryEntry.id).not_in(list(skip)))
+        rows = self.session.exec(stmt.order_by(LibraryEntry.position).limit(limit)).all()
+        return [tuple(r) for r in rows]
+
     # ---- searching ---------------------------------------------------------------------
 
     @staticmethod
@@ -257,6 +270,15 @@ class LibraryRepository:
         )
         self.session.flush()
         self._set_tags(entry["id"], clean_tags(entry.get("tags"), strict=False))
+
+    def add_facts(self, entry_id: str, facts: dict) -> None:
+        """Record what the disk says of an entry's file (its size, a picture's width and height),
+        keeping any of them the entry already holds. An unknown id is not an error."""
+        row = self.session.get(LibraryEntry, entry_id)
+        if row is None:
+            return
+        row.extra = {**row.extra, **{k: v for k, v in facts.items() if row.extra.get(k) is None}}
+        self.session.add(row)
 
     def set_marks(self, entry_id: str, marks: dict) -> None:
         """Set an entry's star and replace its tags (``marks.apply_marks`` worked them out)."""
