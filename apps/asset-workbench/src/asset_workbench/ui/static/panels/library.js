@@ -29,7 +29,7 @@ import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
 import { TILE_SIZE_ACTIONS, TileSize, tileClass, tileSizeActions, useTileSize } from "../shared/tilesize.js";
-import { dayText, plural, sizeText } from "../lib/format.js";
+import { bytesText, dayText, plural, sizeText } from "../lib/format.js";
 import { SavedQueries, suggestionsOf, term } from "../shared/saved_queries.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
@@ -103,7 +103,8 @@ function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
     title=${entry.label || kindOf(entry) || "image"} titleTip=${entry.file}
     meta=${[
       html`<span class="mono">${kindOf(entry)}${entry.count ? ` · ${entry.count} frames` : ""}${
-        entry.width ? ` · ${sizeText(entry.width, entry.height)}` : ""}</span>`,
+        entry.width ? ` · ${sizeText(entry.width, entry.height)}` : ""}${
+        entry.file_size != null ? ` · ${bytesText(entry.file_size)}` : ""}</span>`,
       `${entry.project || ""} · ${dayText(entry.created)}`,
     ]}
     foot=${canOpen && html`<div class="lib-drawer-actions">

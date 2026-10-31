@@ -26,6 +26,7 @@ from .services.catalog_database import GameDatabase
 from .services.catalog_database import shared as shared_catalog
 from .services.comfy_service import ComfyService
 from .services.editors import EditorService
+from .services.file_facts import SizeBackfill
 from .services.gallery_service import GalleryService
 from .services.llm_service import LlmService
 from .services.progress import ProgressBoard
@@ -116,6 +117,22 @@ def studio_server(
         # The audit trail, in a file of its own so its writes never wait on the catalog's.
         audit_log=AuditLog(home / AUDIT_FILENAME),
     )
+    # The file sizes older library entries and renders never recorded, filled in from the disk
+    # in the background for each game as it is opened (stopped as the server stops, web/app.py).
+    backfill = SizeBackfill()
+
+    def fill_sizes(studio: Studio) -> None:
+        # The folder as the open game's catalog is found by (active_folder), so both share it.
+        key = studio.folder.resolve()
+        backfill.start(f"library {key}", gallery_service.pinned(studio.folder).fill_sizes)
+        backfill.start(f"renders {key}", studio.generate.fill_sizes)
+
+    registry.when_opened(fill_sizes)
+    if registry.active() is not None:
+        fill_sizes(registry.active())
+    else:
+        backfill.start("library home", gallery_service.pinned(None).fill_sizes)
+    app.state.size_backfill = backfill
     server = LocalServer(app, port)
     app.state.server = server
     return server

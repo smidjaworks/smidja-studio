@@ -355,6 +355,15 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
   `project`, `created`, `render_id`, `starred`, `position` for the order kept in) and the rest as it was
   recorded in `extra` (JSON: seed, params, provenance, sizes, the project's folder), so it reads back
   as the dict that was written. A `kind` left out reads as a still.
+- Every entry records its file's size in bytes (`file_size`) and a picture's `width` and `height`,
+  read from the disk as it is kept (`services/file_facts.py`; a clip or a track has no width). Until
+  2026-10-31 only a sheet or an animation did, so a kept render had neither. Those are filled in by
+  `SizeBackfill`: a thread per game started as the game is opened (and for the home's library at
+  start), fifty entries a batch (`LibraryRepository.unsized`, `json_extract(extra, '$.file_size')
+  IS NULL`), resting between batches, writing one short transaction each. It keeps a size or width
+  an entry already holds, passes over a file that is gone (tried again at the next start), runs once
+  per game per server, and is stopped before the server lets go of the catalogs. No revision: it
+  lives in `extra`.
 - Tags have their own table, in the order given (`ordinal`), cascade on delete; not the shared `tags`.
 - Ids are up to 40 characters: new ones are eight hex characters, entries carried over from
   sprite-workbench are longer. Recording an id already held is refused.

@@ -34,6 +34,7 @@ from . import lineage
 from .busy import Busy
 from .marks import apply_marks, marks_of
 from .projectdir import project_file
+from .services.file_facts import file_facts
 from .services.references import resolve_reference
 from .tabs import MAIN
 
@@ -785,6 +786,11 @@ class GenerateStage:
         # The requested size is None unless overridden; keep the batch's value then.
         if image.get("width") and image.get("height"):
             params["width"], params["height"] = image["width"], image["height"]
+        # What the file is on disk: its size, and a picture's width and height when the
+        # workflow's were wired rather than typed in (most are), so the viewer always has one.
+        facts = file_facts(image.get("saved_as", ""))
+        if facts.get("width") and not (params.get("width") and params.get("height")):
+            params["width"], params["height"] = facts["width"], facts["height"]
         params["render_seconds"] = _seconds_between(
             image.get("queued_at"), image.get("completed_at")
         )
@@ -795,6 +801,7 @@ class GenerateStage:
             **({"lyrics": image["lyrics"]} if image.get("lyrics") else {}),
             "seed": image.get("seed"),
             "file": image.get("saved_as", ""),
+            **({"file_size": facts["file_size"]} if facts else {}),
             "media": image.get("media") or media_of(image.get("saved_as", "")),
             "params": params,
             "starred": False,
@@ -827,14 +834,16 @@ class GenerateStage:
                 return image
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(Path(file).read_bytes())
+        facts = file_facts(target)
         entry = {
             "id": uuid.uuid4().hex[:8],
             "prompt_index": None,
             "prompt": "",
             "seed": None,
             "file": str(target),
+            **({"file_size": facts["file_size"]} if facts else {}),
             "media": "image",
-            "params": {},
+            "params": {k: facts[k] for k in ("width", "height") if k in facts},
             "starred": False,
             "tags": [],
             "label": label,
@@ -847,6 +856,41 @@ class GenerateStage:
             del self.images[:-MAX_IMAGES]
             self.index_file.write(self._index)
         return entry
+
+    def fill_sizes(self, limit: int, tried: set[str]) -> int:
+        """One batch of ``SizeBackfill`` (``services/file_facts.py``): record the file size of up
+        to ``limit`` held renders from before it was recorded, and a picture's width and height
+        where its params have none. One it cannot measure is added to ``tried``. How many it
+        looked at; 0 when none is left."""
+        with self._lock:
+            todo = [
+                (image["id"], image["file"])
+                for image in self.images
+                if "file_size" not in image and image["id"] not in tried
+            ][:limit]
+        found = {}
+        for image_id, file in todo:
+            facts = file_facts(file)
+            if facts:
+                found[image_id] = facts
+            else:
+                tried.add(image_id)
+        if found:
+            with self._lock:
+                for entry in [*self.images, *self._index]:
+                    facts = found.get(entry.get("id"))
+                    if facts is None:
+                        continue
+                    entry["file_size"] = facts["file_size"]
+                    params = entry.get("params")
+                    if facts.get("width") and isinstance(params, dict) and not params.get("width"):
+                        entry["params"] = {
+                            **params,
+                            "width": facts["width"],
+                            "height": facts["height"],
+                        }
+                self.index_file.write(self._index)
+        return len(todo)
 
     def history_node(self, image: dict) -> dict:
         """A held render as the history names and shows it (see `lineage.node`)."""

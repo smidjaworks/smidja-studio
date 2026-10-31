@@ -30,6 +30,8 @@ class Registry:
         self._closed_file = JsonFile(self.closed_path, list)
         self._open: dict[str, Studio] = {}
         self._lock = threading.RLock()  # add/remove/open edit projects.json in place
+        # Told each studio as it is opened (``when_opened``): the server starts background work.
+        self._on_open: list = []
         self.active_id: str | None = None
 
     def bootstrap(self, studio: Studio, id: str = "cli") -> None:
@@ -208,8 +210,18 @@ class Registry:
             for studio in self._open.values():
                 studio.close()
 
+    def when_opened(self, listener) -> None:
+        """Call ``listener(studio)`` each time a project is opened, after it is the active one."""
+        self._on_open.append(listener)
+
     def open(self, entry_id: str) -> Studio:
         """Open the entry, building its studio the first time."""
+        studio = self._open_entry(entry_id)
+        for listener in self._on_open:
+            listener(studio)
+        return studio
+
+    def _open_entry(self, entry_id: str) -> Studio:
         with self._lock:
             entries = projects.load(self.projects_path)
             entry = next((e for e in entries if e["id"] == entry_id), None)

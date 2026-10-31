@@ -110,6 +110,7 @@ LibraryEntry:
       description: Animations only.
     width:
       type: integer
+      description: A picture's, read from its file (a clip and a track have none).
     height:
       type: integer
     count:
@@ -117,6 +118,9 @@ LibraryEntry:
       description: Sheets and animations; how many frames.
     file_size:
       type: integer
+      description: >-
+        The file's size in bytes, read when it was kept; filled in from the disk in the
+        background for an entry from before it was recorded (none while its file is gone).
     provenance:
       $ref: '#/Provenance'
     render_id:

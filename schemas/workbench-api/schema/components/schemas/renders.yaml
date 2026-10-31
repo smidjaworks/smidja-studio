@@ -29,6 +29,11 @@ Render:
     file:
       type: string
       description: Its file on the server's disk.
+    file_size:
+      type: integer
+      description: >-
+        The file's size in bytes, read when it was held; filled in from the disk in the
+        background for a render from before it was recorded (none while its file is gone).
     media:
       $ref: '#/Media'
     params:
@@ -72,8 +77,8 @@ RenderParams:
   type: object
   description: >
     How it was rendered, as comfy-batch recorded it: the preset, the sampler's knobs
-    and the negative prompt where the preset has them, the size when it was set, and
-    how long it took. Keys depend on the preset.
+    and the negative prompt where the preset has them, the size (as set, else a picture's
+    as read from its file), and how long it took. Keys depend on the preset.
   additionalProperties: true
   properties:
     workflow:

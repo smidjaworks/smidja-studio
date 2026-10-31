@@ -31,7 +31,7 @@ defineKeys("viewer", {
   more: { keys: ["m"], label: "more like this" },
   tags: { keys: ["t"], label: "tags" },
 });
-import { clamp, sizeText } from "../lib/format.js";
+import { bytesText, clamp, sizeText } from "../lib/format.js";
 import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
 
@@ -39,6 +39,7 @@ import { Facts } from "../ui/facts.js";
 const FIELDS = [
   ["seed", "seed"],
   ["size", "size"],
+  ["file_size", "file size"],
   ["steps", "steps"],
   ["cfg", "cfg"],
   ["sampler", "sampler"],
@@ -48,12 +49,14 @@ const FIELDS = [
   ["workflow", "workflow"],
 ];
 
-const TRACK_FIELDS = FIELDS.filter(([key]) => ["seed", "steps", "cfg", "render_seconds", "workflow"].includes(key));
+const TRACK_FIELDS = FIELDS.filter(([key]) => ["seed", "file_size", "steps", "cfg", "render_seconds", "workflow"].includes(key));
 
 function shown(item, key) {
   const p = item.params || {};
   if (key === "seed") return item.seed;
-  if (key === "size") return sizeText(p.width, p.height) || null;
+  // A render's size is in its params; a library sheet's or animation's on the entry itself.
+  if (key === "size") return sizeText(p.width, p.height) || sizeText(item.width, item.height) || null;
+  if (key === "file_size") return item.file_size == null ? null : bytesText(item.file_size);
   if (key === "render_seconds") return p.render_seconds == null ? null : `${p.render_seconds} s`;
   return p[key];
 }

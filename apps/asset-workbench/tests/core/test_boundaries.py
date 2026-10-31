@@ -153,6 +153,7 @@ BASE = [
     "services/catalog_database",
     "services/comfy_service",
     "services/describe_service",
+    "services/file_facts",
     "services/llm_reply",
     "services/media_knobs",
     "services/prompt_library",
