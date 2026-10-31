@@ -44,7 +44,7 @@ def test_the_h3_card_shows_size_by_aspect_duration_in_frames_steps_and_a_fixed_f
     expect(page.get_by_role("region", name="render", exact=True)).to_contain_text("≈ 10.1 s each")
 
     # Steps are in the card, so the optional parameters do not show them again.
-    page.get_by_text("edit optional parameters").click()
+    page.get_by_role("button", name=re.compile(r"^optional parameters")).click()
     expect(page.get_by_label("scheduler", exact=True)).to_be_visible()
     expect(page.get_by_label("steps", exact=True)).to_have_count(1)
 

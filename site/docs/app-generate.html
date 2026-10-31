@@ -87,14 +87,19 @@
 <h2 id="pipeline-step">Pipeline step</h2>
 <p>Pick a ComfyUI workflow: one of the game's, a shared one, or a bundled starter. Each is marked image, video or audio, and says whether your ComfyUI has the nodes and models it needs. Importing and managing pipelines happens in the game place's pipelines tab.</p>
 <h2 id="render-step">Render step</h2>
+<p>The page is one column. What every render needs is always on screen; the rest is folded to one line that says what it is set to.</p>
 <ul>
-<li><strong>How</strong>: size, seed and seed strategy, images per prompt, and the workflow's optional parameters. Video pipelines add size, length and steps. Music pipelines add a length cap and tiled decode.</li>
-<li><strong>Source image</strong>, for a workflow that starts from a picture: one picture for all prompts, or one per prompt. It can be a render, a library picture, or a file dropped or pasted.</li>
+<li><strong>Always shown</strong>: the pipeline (with <strong>change in pipeline →</strong>), images per prompt, size, seed (the dice picks a random one), seed strategy and seed scope. Video pipelines add size, length and steps. Music pipelines add a length cap and tiled decode.</li>
+<li><strong>Source image</strong>, for a workflow that starts from a picture: one picture for all prompts, or one per prompt. It can be a render, a library picture, or a file dropped or pasted. A picture the render still needs is marked in amber.</li>
 <li><strong>Character</strong>: a catalog character's description goes before every prompt, and its references become the source pictures.</li>
+<li><strong>Folded below</strong>: each line turns blue when it is not at its default. Pin a fold to keep it open; which folds are open and pinned is remembered.
+<ul>
 <li><strong>Palette</strong> (image only, off by default): up to 16 colours, sent in the prompt, as a swatch picture, and/or snapped onto the result after rendering. The original is kept beside a snapped picture.</li>
 <li><strong>Sweep</strong>: render the same prompts and seeds over one or two numeric settings (up to 48 combinations) to compare them.</li>
+<li><strong>Optional parameters</strong>: the workflow's own steps, cfg, sampler and negative prompt. Only the ones you change are sent.</li>
+</ul></li>
 </ul>
-<p>The bar shows how many renders the run makes and how long it should take.</p>
+<p>The bar shows how many renders the run makes and how long it should take. When something is in the way, it says what in an amber pill; press the pill to go to it.</p>
 <h2 id="while-it-runs">While it runs</h2>
 <p>Each image shows its progress, then its thumbnail or error. You can star results, retry failed ones, render more like one, stop now or after the current image, and pause or resume the queue or a single prompt.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-generate.md"><code>site/docs-src/app-generate.md</code></a>.</p>

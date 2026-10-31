@@ -711,7 +711,7 @@ def test_the_render_bar_states_the_cost_and_why_it_cannot_be_pressed(workbench, 
     for n in (4, 5, 6, 7):
         pick_on_filmstrip(page, n)
     expect(bar).to_contain_text("prompt 04 still needs a source image")
-    expect(bar.get_by_role("button")).to_be_disabled()
+    expect(bar.get_by_role("button", name=re.compile(r"^render \d+ images$"))).to_be_disabled()
 
     pick_on_filmstrip(page, 3)  # the selection came back round to the empty row
     expect(bar).to_contain_text("ready")

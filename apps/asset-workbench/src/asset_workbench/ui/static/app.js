@@ -816,7 +816,7 @@ function App() {
       onGallery=${() => setStage(activeId, "gallery")} />`,
     generate: () => html`<${GenerateStage} key=${"tab:" + genTabs?.active} tab=${genTabs?.active ?? "1"}
       tabs=${genTabs} workflows=${workflows} onTab=${openGenTab} pipeline=${activePipeline} onChanged=${bump}
-      goGallery=${() => setStage(activeId, "gallery")} />`,
+      goGallery=${() => setStage(activeId, "gallery")} goPipeline=${() => setStage(activeId, "pipeline")} />`,
     gallery: () => html`<${GalleryStage} tabs=${genTabs} workflows=${workflows} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
       onCatalog=${madeInCatalog}
       onToPrompts=${() => setStage(activeId, "prompts")}

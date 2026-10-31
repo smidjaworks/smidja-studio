@@ -182,7 +182,7 @@ def test_generate_wears_the_kind_and_its_source_image_hint_reads_as_words(
     seed_prompts(workbench, 3)
     open_stage(page, workbench, "generate")
 
-    expect(page.locator(".preset.on.static .kind-tag")).to_have_text("video")
+    expect(page.locator(".render-pipe .kind-tag")).to_have_text("video")
     expect(
         page.get_by_text(
             "this workflow starts from a picture; choose one: from the gallery, the library, or drop or paste a picture"

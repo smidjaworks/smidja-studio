@@ -12,13 +12,17 @@ Pick a ComfyUI workflow: one of the game's, a shared one, or a bundled starter. 
 
 ## Render step
 
-- **How**: size, seed and seed strategy, images per prompt, and the workflow's optional parameters. Video pipelines add size, length and steps. Music pipelines add a length cap and tiled decode.
-- **Source image**, for a workflow that starts from a picture: one picture for all prompts, or one per prompt. It can be a render, a library picture, or a file dropped or pasted.
-- **Character**: a catalog character's description goes before every prompt, and its references become the source pictures.
-- **Palette** (image only, off by default): up to 16 colours, sent in the prompt, as a swatch picture, and/or snapped onto the result after rendering. The original is kept beside a snapped picture.
-- **Sweep**: render the same prompts and seeds over one or two numeric settings (up to 48 combinations) to compare them.
+The page is one column. What every render needs is always on screen; the rest is folded to one line that says what it is set to.
 
-The bar shows how many renders the run makes and how long it should take.
+- **Always shown**: the pipeline (with **change in pipeline →**), images per prompt, size, seed (the dice picks a random one), seed strategy and seed scope. Video pipelines add size, length and steps. Music pipelines add a length cap and tiled decode.
+- **Source image**, for a workflow that starts from a picture: one picture for all prompts, or one per prompt. It can be a render, a library picture, or a file dropped or pasted. A picture the render still needs is marked in amber.
+- **Character**: a catalog character's description goes before every prompt, and its references become the source pictures.
+- **Folded below**: each line turns blue when it is not at its default. Pin a fold to keep it open; which folds are open and pinned is remembered.
+  - **Palette** (image only, off by default): up to 16 colours, sent in the prompt, as a swatch picture, and/or snapped onto the result after rendering. The original is kept beside a snapped picture.
+  - **Sweep**: render the same prompts and seeds over one or two numeric settings (up to 48 combinations) to compare them.
+  - **Optional parameters**: the workflow's own steps, cfg, sampler and negative prompt. Only the ones you change are sent.
+
+The bar shows how many renders the run makes and how long it should take. When something is in the way, it says what in an amber pill; press the pill to go to it.
 
 ## While it runs
 

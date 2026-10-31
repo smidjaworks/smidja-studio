@@ -755,36 +755,9 @@ canvas.pixels {
   letter-spacing: .05em;
 }
 .panel-meta { font-size: 10px; color: var(--text-tertiary); font-weight: 400; text-transform: none; letter-spacing: 0; }
-/* A section that folds: the head is a button, and says what the section is set to. */
-.fold-head {
-  width: 100%;
-  padding-top: 5px;
-  padding-bottom: 5px;
-  gap: 6px;
-  border: none;
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.fold-head { transition: background .15s ease, color .15s ease; }
-.fold-head:hover { background: var(--bg-panel-hover); }
-.fold-head:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
-.fold.open > .fold-head { color: var(--text-primary); }
-.fold-chev { display: inline-flex; flex: none; width: 10px; color: var(--text-tertiary); transition: transform .2s ease; }
-.fold.open .fold-chev, .fold-more[aria-expanded="true"] .fold-chev { transform: rotate(90deg); }
-.fold-title { flex: none; }
-.fold-sum {
-  flex: 1;
-  min-width: 0;
-  text-align: right;
-  font-size: 10.5px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.fold.open .fold-sum { color: var(--text-tertiary); }
+/* The shared fold (ui/fold_section.js: .fold, .fold-head, .fold-chev, .fold-sum) is style.css's; a section's
+   seldom-touched knobs open from a .fold-more line, whose chevron turns as a fold's does. */
+.fold-more[aria-expanded="true"] .fold-chev { transform: rotate(90deg); }
 /* One line each, cut short with the whole text in the title, so the open section stays compact. */
 .fold .one-line, .fold-more { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fold-more {

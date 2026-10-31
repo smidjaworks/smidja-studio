@@ -471,6 +471,18 @@ frames, and drives the state that was already there (the batch, the anchors' *ap
 than a new one. Method tiles are a `Segmented` option style, not a component: a picture over a
 name is still one choice of a few.
 
+The render step went to one column (2026-10-31, canvas D3 A2), and the fold-to-a-line that edit's
+panel dropped came back as a shared `FoldSection`, not the panel's old local `Section`. Its
+summary turns `--accent-info` when the fold is away from its default, the colour that already
+means "something is held here" on a `PanelTabs` dot, so a folded palette or sweep that changes the
+render is seen without opening it; a default line stays secondary. It is not an accordion:
+any number may be open, which edit's panel taught. Open is remembered as well as pinned (a global
+pref, `generate.folds`), so the pin's meaning is only that the head will not fold it, guarding a
+section someone always wants against a stray click. The render bar's blocker became a warn pill
+(`--accent-warn` on `--accent-warn-bg`, the slot it points at drawn the same amber) and, when what
+blocks is on the page, a button with ↑ that moves the focus there: a blocker that names a thing
+should also lead to it.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

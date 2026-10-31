@@ -76,10 +76,11 @@ function placeOn(many, count, start, ids) {
 // hands `onChosen(id)` back with what was chosen. `fromPrompts` is {prompt index: render id} when the prompts carry the picture each starts
 // from; a row still on its own picture says "from prompt". `keep` is useKeptSources(); `onOne`
 // sets the one picture for every prompt; `pasteHere` takes a picture pasted anywhere on the page
-// (the first field of a pipeline with several).
+// (the first field of a pipeline with several). `warn` draws it as the slot the render waits on
+// (amber, "needed to render"); `data-node` lets the render bar's blocker find it.
 export function SourceField({
   source, slot, prompts, images, imageOf, disabled, onMode, onChoose, onMany, onOne, fromPrompts, keep, onToGallery,
-  onError, pasteHere = false,
+  onError, pasteHere = false, warn = false,
 }) {
   const each = slot.mode === "each";
   const [selected, setSelected] = useState(0);
@@ -139,9 +140,9 @@ export function SourceField({
   const asWritten = (index) => !!fromPrompts && each && !!many[index] && fromPrompts[index] === many[index];
   const filled = fromPrompts ? prompts.filter((_, i) => asWritten(i)).length : 0;
   const one = imageOf(slot.one);
-  return html`<div class="source-field">
+  return html`<div class=${"source-field" + (warn ? " warn" : "")} data-node=${source.node}>
     <div class="source-head">
-      <span class="source-label">${source.label}</span>
+      <span class="source-label">${source.label}${warn && html`<span class="source-needed"> · needed to render</span>`}</span>
       ${filled > 0 && html`<span class="source-from" title="the pictures the clip prompts were written from">filled from prompts · ${filled} of ${prompts.length}</span>`}
       <${ChipGroup} className="handoff-choices" label=${source.label + ": which images"} value=${each ? "each" : "all"}
         onChange=${onMode} disabled=${disabled} options=${[["all", "same for every prompt"], ["each", "one per prompt"]]} />
