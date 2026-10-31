@@ -54,7 +54,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 1.3.0
+  version: 1.4.0
   license:
     name: MIT
     identifier: MIT

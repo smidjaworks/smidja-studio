@@ -394,3 +394,41 @@ def test_removing_the_last_set_leaves_none_open_and_an_unknown_one_is_a_404(work
     assert status == 200 and removed["active"] is None and removed["sets"] == []
     assert get_json(workbench.base, "/state.json")["build"] == {"sets": [], "active": None}
     assert not list((workbench.project / "frames").glob("deer-walk*"))
+
+
+def test_only_a_set_taken_in_bulk_with_nothing_picked_waits_for_a_pick(workbench, tmp_path):
+    """The compose badge counts `waits_for_pick`. It once counted every set with no `picked`
+    event among the latest 50, so sets made from another counted forever."""
+    from PIL import Image
+
+    folder = tmp_path / "walk-source"
+    folder.mkdir()
+    for i in range(4):
+        Image.new("RGB", (8, 8), (40 * i, 80, 40)).save(folder / f"f_{i}.png")
+    ids = [image["id"] for image in render(workbench)[:2]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "from-renders"})
+    body = {"source": "folder", "path": str(folder), "name": "walk"}
+    assert post_json(workbench.base, "/build/frames/import", body)[0] == 200
+    post_json(workbench.base, "/build/frames/duplicate", {"name": "walk-copy", "source": "walk"})
+
+    def waiting():
+        sets = get_json(workbench.base, "/state.json")["build"]["sets"]
+        return {s["name"]: (s["kind"], s["waits_for_pick"]) for s in sets}
+
+    assert waiting() == {
+        "from-renders": ("renders", True),
+        "walk": ("folder", True),
+        "walk-copy": ("copy", False),
+    }
+    assert get_json(workbench.base, "/build/frames/sets")["sets"][0]["waits_for_pick"] is False
+
+    post_json(workbench.base, "/build/frames/open", {"name": "walk"})
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 2]})[0] == 200
+    # Work that went on without a pick (cut out straight from the frames) does not wait either.
+    cut = workbench.project / "out" / "cutouts" / "from-renders"
+    cut.mkdir(parents=True)
+    Image.new("RGBA", (8, 8)).save(cut / "f_0.png")
+
+    assert waiting()["walk"] == ("folder", False)
+    listed = get_json(workbench.base, "/build/frames/sets")["sets"]
+    assert not any(s["waits_for_pick"] for s in listed)

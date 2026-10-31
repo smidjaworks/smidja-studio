@@ -751,12 +751,12 @@ function App() {
   // A step that needs a look: the last render left images that failed.
   const attention = new Set(failedImages > 0 ? ["generate"] : []);
 
-  // What waits in compose: frame sets no pick has been saved for yet. The log read is the latest
-  // events only, so when it is full a set older than its oldest event is not counted.
+  // What waits in compose: frame sets the server says wait for a pick (not made from another
+  // set, no picks saved and nothing cut out yet; Studio._waits_for_pick). It once scanned the
+  // latest 50 events for a "picked" one, which counted sets made from another and sets picked
+  // before the window.
   const sets = studio?.build?.sets || [];
-  const oldestEvent = events.length >= 50 ? Date.parse(events[events.length - 1].at) : -Infinity;
-  const waiting = sets.filter((x) => !events.some((e) => e.kind === "picked" && e.set === x.name) &&
-    (oldestEvent === -Infinity || Date.parse(x.updated || x.created || "") >= oldestEvent));
+  const waiting = sets.filter((x) => x.waits_for_pick);
   const badges = waiting.length
     ? { compose: { count: waiting.length, title: tn(waiting.length, "{n} frame set not picked yet", "{n} frame sets not picked yet") } }
     : {};

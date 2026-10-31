@@ -155,6 +155,9 @@ def list_sets(project: Path) -> list[dict]:
                 "updated": data.get("updated"),
                 # What it was made from, when it was made from another set.
                 "from": (data.get("source") or {}).get("set"),
+                # How: "video", "folder", a derivation ("mirror", "resize", ...), or
+                # "renders" for one built from chosen renders.
+                "kind": (data.get("source") or {}).get("kind") or "renders",
             }
         )
     return sorted(found, key=lambda s: s.get("updated") or s.get("created") or "", reverse=True)
