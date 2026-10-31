@@ -91,7 +91,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   once kept; a provider with no key says so), the model, the target model; the head holds the
   connection status and *test* (the form's live values). Folders (workflow, library) are picked as
   every folder is, a `FolderField` (type or paste, *browse…*, up) with *cancel* and *use this
-  folder* under it. Programs (`panels/editors.js`) are one table: the mark, name, path or "not
+  folder* under it. Programs (`panels/editors.js`) are one table: the mark, name (its title lists
+  the file types it opens, `opens`), path or "not
   found", a switch to offer it in the open-in menus, and a ⋯ menu (*detect again*, *choose its
   program…* through `FolderField` with `/browse?pick=program`, *use the one found*); *detect the
   missing* in the head. Appearance: the everyday theme as swatch cards (plum dusk, the default,

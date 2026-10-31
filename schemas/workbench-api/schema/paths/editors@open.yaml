@@ -6,7 +6,8 @@ post:
     Starts the program on a copy of the image, kept in the workbench home, never on the image
     itself: a program saving over a render's file would leave its cached thumbnail telling a
     different story. A render needs the open project, a pick frame the open frame set; a library
-    image needs neither.
+    image needs neither. A file of a type the program does not open (its `opens`) is refused
+    with `editor.cannot_open`, and nothing is started.
   operationId: openInEditor
   requestBody:
     required: true

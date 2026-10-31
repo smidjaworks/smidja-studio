@@ -4,8 +4,10 @@
 // a lightbox and a pick frame carry. The server looks for the programs when it starts and
 // the page asks once, here; an editor not installed, or hidden in settings, is not offered,
 // and with none to offer there is no icon at all. Which programs are offered is set in
-// settings › programs only; the menu holds no way there. The program is started on a copy of the
-// image, so what is saved there never reaches the render or its thumbnail.
+// settings › programs only; the menu holds no way there. Each program says which file types it
+// opens (`opens`, extensions), and is offered only for those: a clip is never handed to a paint
+// program. The program is started on a copy of the image, so what is saved there never reaches
+// the render or its thumbnail.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -76,14 +78,23 @@ function rememberEditor(id) {
 
 export const markOf = (row) => row.mark || row.id.slice(0, 2);
 
-// `target` says which image: { kind: "render" | "library", id } or { kind: "pick", index }.
-// With `wide` it is a labelled button for a panel's foot, not the bare icon of a tile. It only
+// Whether a program opens `file` (a name or a path), by its extension; "*" opens anything.
+export function canOpen(row, file) {
+  const opens = row.opens || [];
+  if (opens.includes("*")) return true;
+  const name = String(file || "").split(/[\\/]/).pop() || "";
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && opens.includes(name.slice(dot).toLowerCase());
+}
+
+// `target` says which image: { kind: "render" | "library", id } or { kind: "pick", index }; `file`
+// is its file's name or path, for which programs open it. With `wide` it is a labelled button for a panel's foot, not the bare icon of a tile. It only
 // opens: the workbench's own actions on the picture and remove are the ItemMenu beside it.
-export function OpenIn({ target, label = "open in another program", wide = false }) {
+export function OpenIn({ target, file, label = "open in another program", wide = false }) {
   const rows = useEditors();
   const showBanner = useBanner();
   const remembered = useLastEditor();
-  const offered = (rows || []).filter((row) => row.found && row.shown);
+  const offered = (rows || []).filter((row) => row.found && row.shown && canOpen(row, file));
   if (offered.length === 0) return null;
   const last = offered.find((row) => row.id === remembered) || offered[0];
 

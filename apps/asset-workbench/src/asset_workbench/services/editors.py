@@ -13,6 +13,13 @@ which is theirs to edit by hand and never written here::
         search_dirs: ["GIMP */bin"]   # globs under each root, or absolute
         args: ["{file}"]              # optional; {file} is the copy
         mark: Gi                      # optional badge text
+        opens: [png, jpg, psd, xcf]   # optional; the file types it is offered for
+
+What a program opens is said by extension, with or without the dot; ``"*"`` is any file.
+Without ``opens`` a program is offered for the common pictures (``PICTURES``: png, jpg,
+webp, bmp, gif, tga, tiff), and one that replaces a built-in keeps the built-in's list. The
+page offers a program only for the files it opens, and the server refuses to start one on
+any other (``editor.cannot_open``), so a clip is never handed to a paint program.
 
 A ``search_dirs`` entry ending in ``.exe`` is a whole file glob rather than a directory, for a
 program whose executable is named differently in another place. A program with the id of a
@@ -37,7 +44,7 @@ import sys
 import threading
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
@@ -47,6 +54,12 @@ from workbench_core import JsonFile
 
 # Copies kept in the home before the oldest are deleted.
 KEEP_COPIES = 50
+
+# What a program in editors.yaml that says nothing of ``opens`` is offered for: the pictures
+# nearly every paint program reads.
+PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tga", ".tif", ".tiff")
+# In ``opens``, any file at all.
+ANY = "*"
 
 STARTER = """\
 # Programs the "open in" menu can start, besides the ones built in
@@ -63,7 +76,15 @@ STARTER = """\
 #       - Affinity/Photo*     # one ending in .exe is a whole file glob
 #     args: ["{file}"]        # optional; {file} is the copy
 #     mark: Af                # optional two-letter badge
+#     opens: [png, jpg, psd, afphoto]   # optional; the file types it is offered for:
+#                                       # extensions, or "*" for any file. Without it,
+#                                       # png, jpg, webp, bmp, gif, tga and tiff
 """
+
+
+def _exts(words: str) -> tuple[str, ...]:
+    """``"png jpg"`` as ``(".png", ".jpg")``."""
+    return tuple(f".{word}" for word in words.split())
 
 
 @dataclass(frozen=True)
@@ -81,6 +102,17 @@ class EditorSpec:
     # Badge text on the open button; made from the name when empty.
     mark: str = ""
     builtin: bool = False
+    # The file types it opens, as lower-case extensions with the dot (or ``ANY``); empty when
+    # nothing was said, which is ``PICTURES``.
+    opens: tuple[str, ...] = ()
+
+    @property
+    def accepts(self) -> tuple[str, ...]:
+        """The extensions it is offered for."""
+        return self.opens or PICTURES
+
+    def can_open(self, path: Path | str) -> bool:
+        return ANY in self.accepts or Path(path).suffix.lower() in self.accepts
 
     @property
     def badge(self) -> str:
@@ -101,6 +133,8 @@ BUILTIN: tuple[EditorSpec, ...] = (
         steam=("Aseprite",),
         mark="As",
         builtin=True,
+        # Its own documents and the formats it imports (psd since 1.3); no video.
+        opens=_exts("ase aseprite png gif jpg jpeg webp bmp tga ico pcx pcc flc fli qoi psd"),
     ),
     EditorSpec(
         "clip-studio-paint",
@@ -114,6 +148,9 @@ BUILTIN: tuple[EditorSpec, ...] = (
         ),
         mark="Cs",
         builtin=True,
+        # File > open: its own documents, Photoshop's and the common pictures. A movie is only
+        # imported into an animation from inside, never opened from the command line; no gif.
+        opens=_exts("clip lip cmc png jpg jpeg bmp tif tiff tga psd psb webp"),
     ),
     EditorSpec(
         "photoshop",
@@ -122,8 +159,25 @@ BUILTIN: tuple[EditorSpec, ...] = (
         ("Adobe/Adobe Photoshop*", "Adobe/Photoshop*"),
         mark="Ps",
         builtin=True,
+        # Pictures, and a clip as a video layer on its timeline.
+        opens=_exts(
+            "psd psb png jpg jpeg jpe gif bmp dib tif tiff tga webp avif heic exr hdr"
+            " pbm pgm ppm pcx mp4 m4v mov avi"
+        ),
     ),
-    EditorSpec("gimp", "GIMP", "gimp-*.exe", ("GIMP*/bin", "GIMP*"), mark="Gi", builtin=True),
+    EditorSpec(
+        "gimp",
+        "GIMP",
+        "gimp-*.exe",
+        ("GIMP*/bin", "GIMP*"),
+        mark="Gi",
+        builtin=True,
+        # GIMP 2.10 and 3; no video or sound.
+        opens=_exts(
+            "xcf png jpg jpeg jpe gif bmp tif tiff tga webp psd ico pcx pbm pgm ppm pnm"
+            " xpm svg dds exr hdr heic heif avif jxl qoi ora"
+        ),
+    ),
     EditorSpec(
         "krita",
         "Krita",
@@ -132,6 +186,11 @@ BUILTIN: tuple[EditorSpec, ...] = (
         steam=("Krita",),
         mark="Kr",
         builtin=True,
+        # A video is imported as animation from inside, not opened from the command line.
+        opens=_exts(
+            "kra ora png jpg jpeg gif bmp tif tiff tga webp psd xcf exr heic heif avif jxl"
+            " ico pbm pgm ppm svg qoi"
+        ),
     ),
     EditorSpec(
         "paint-net",
@@ -140,6 +199,10 @@ BUILTIN: tuple[EditorSpec, ...] = (
         ("paint.net", "Paint.NET*"),
         mark="Pn",
         builtin=True,
+        # Without plugins: no psd.
+        opens=_exts(
+            "pdn png jpg jpeg jpe jfif gif bmp dib tif tiff tga webp heic avif dds ico jxl qoi"
+        ),
     ),
 )
 BY_ID = {spec.id: spec for spec in BUILTIN}
@@ -159,6 +222,25 @@ def _strings(value) -> tuple[str, ...] | None:
     if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
         return None
     return tuple(v.strip() for v in value)
+
+
+def _opens(value) -> tuple[str, ...] | None:
+    """``opens`` from the yaml as extensions with the dot (``png``, ``.PNG`` and ``*.png`` are
+    all ``.png``), ``("*",)`` for any file, ``()`` when absent; ``None`` when it is not a list of
+    extensions."""
+    words = _strings(value)
+    if words is None:
+        return None
+    found: list[str] = []
+    for word in words:
+        word = word.lower()
+        if word != ANY:
+            word = "." + word.removeprefix("*").removeprefix(".")
+            if not re.fullmatch(r"\.[a-z0-9]+", word):
+                return None
+        if word not in found:
+            found.append(word)
+    return (ANY,) if ANY in found else tuple(found)
 
 
 def read_config(path: Path) -> tuple[list[EditorSpec], list[str], list[str]]:
@@ -204,6 +286,10 @@ def read_config(path: Path) -> tuple[list[EditorSpec], list[str], list[str]]:
         if where is None or steam is None or args is None:
             problems.append(f"{label}: search_dirs, steam and args must be lists of text")
             continue
+        opens = _opens(entry.get("opens"))
+        if opens is None:
+            problems.append(f'{label}: opens must be a list of extensions (png, jpg) or "*"')
+            continue
         mark = entry.get("mark")
         programs.append(
             EditorSpec(
@@ -214,15 +300,19 @@ def read_config(path: Path) -> tuple[list[EditorSpec], list[str], list[str]]:
                 steam,
                 args or ("{file}",),
                 mark.strip() if isinstance(mark, str) else "",
+                opens=opens,
             )
         )
     return programs, list(dirs), problems
 
 
 def merge(user: list[EditorSpec]) -> list[EditorSpec]:
-    """The built-in programs with the user's added, theirs replacing a built-in of the same id."""
+    """The built-in programs with the user's added, theirs replacing a built-in of the same id.
+    One that replaces a built-in and says nothing of what it opens keeps the built-in's list."""
     specs = {spec.id: spec for spec in BUILTIN}
-    specs.update({spec.id: spec for spec in user})
+    for spec in user:
+        same = BY_ID.get(spec.id)
+        specs[spec.id] = replace(spec, opens=same.opens) if same and not spec.opens else spec
     return list(specs.values())
 
 
@@ -471,6 +561,7 @@ class EditorService:
                         "name": spec.name,
                         "mark": spec.badge,
                         "builtin": spec.builtin,
+                        "opens": list(spec.accepts),
                         "found": path is not None,
                         "path": str(path) if path else None,
                         "source": source,
@@ -528,6 +619,13 @@ class EditorService:
         source = Path(source)
         if not source.is_file():
             raise FileNotFoundError(str(source))
+        if not spec.can_open(source):
+            raise Invalid(
+                "editor.cannot_open",
+                "{name} does not open {file}",
+                name=spec.name,
+                file=source.name,
+            )
         self.copies.mkdir(parents=True, exist_ok=True)
         copy = self.copies / f"{source.stem}-{uuid.uuid4().hex[:8]}{source.suffix}"
         shutil.copy2(source, copy)

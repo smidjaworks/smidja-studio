@@ -148,7 +148,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
         ${onMark && html`<button type="button" class=${"icon-btn" + (item.starred ? " on" : "")} aria-pressed=${!!item.starred}
           aria-label=${item.starred ? "starred" : "star"} title=${item.starred ? "starred (s)" : "star (s)"}
           onClick=${() => onMark(item, { starred: !item.starred })}><${IconStar} size="md" filled=${!!item.starred} /></button>`}
-        ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} wide />`}
+        ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} file=${item.file} wide />`}
         <${ItemMenu} items=${[
             { id: "full", label: "open full file", onPick: () => window.open(item.fullSrc || item.src, "_blank", "noopener") },
             ...(alsoOf ? alsoOf(item) : []),

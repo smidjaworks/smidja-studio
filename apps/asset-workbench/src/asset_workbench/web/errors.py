@@ -342,6 +342,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "editor.not_a_file": ("path",),
     "editor.not_a_program": ("name",),
     "editor.not_found": ("name",),
+    "editor.cannot_open": ("name", "file"),
     "browse.no_folder": ("path",),
     "project.missing": ("id",),
     "game.merge_into_merged": ("name",),

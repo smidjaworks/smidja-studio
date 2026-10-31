@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from asset_workbench.services.editors import BY_ID, EditorService, find, read_config
+import pytest
+
+from asset_workbench.services.editors import (
+    ANY,
+    BY_ID,
+    PICTURES,
+    EditorService,
+    find,
+    read_config,
+)
 
 
 def _exe(path: Path) -> Path:
@@ -128,3 +137,50 @@ def test_the_arguments_template_decides_the_command(tmp_path):
     service.open("late", source)
     argv = launched[0]
     assert argv[0] == str(program) and argv[1] == "--open" and argv[2].endswith(".png")
+
+
+def test_a_program_that_says_nothing_of_what_it_opens_is_offered_for_pictures(tmp_path):
+    spec = read_config_from(tmp_path, "programs:\n  - name: Late\n    exe: late.exe\n")
+    assert spec.accepts == PICTURES
+    assert spec.can_open("a.webp") and not spec.can_open("a.mp4")
+
+
+def test_opens_takes_extensions_with_or_without_the_dot(tmp_path):
+    text = "programs:\n  - name: Cut\n    exe: cut.exe\n    opens: [mp4, .MOV, '*.webm', mp4]\n"
+    spec = read_config_from(tmp_path, text)
+    assert spec.accepts == (".mp4", ".mov", ".webm")
+    assert spec.can_open("clip.MP4") and not spec.can_open("still.png")
+
+
+def test_a_star_in_opens_is_any_file(tmp_path):
+    text = "programs:\n  - name: Any\n    exe: any.exe\n    opens: ['*']\n"
+    spec = read_config_from(tmp_path, text)
+    assert spec.accepts == (ANY,) and spec.can_open("notes") and spec.can_open("song.flac")
+
+
+@pytest.mark.parametrize("opens", ["png", "[png, 'not one']", "[3]", "['a/b']"])
+def test_opens_that_is_not_a_list_of_extensions_skips_the_program_and_says_so(tmp_path, opens):
+    path = tmp_path / "editors.yaml"
+    path.write_text(
+        f"programs:\n  - name: Bad\n    exe: bad.exe\n    opens: {opens}\n", encoding="utf-8"
+    )
+    programs, _, problems = read_config(path)
+    assert programs == []
+    assert problems == ['Bad: opens must be a list of extensions (png, jpg) or "*"']
+
+
+def test_a_program_replacing_a_built_in_keeps_its_list_unless_it_gives_one(tmp_path):
+    kept, _ = _service(tmp_path, "programs:\n  - name: Krita\n    exe: krita.exe\n")
+    assert _row(kept, "krita")["opens"] == list(BY_ID["krita"].accepts)
+    text = "programs:\n  - name: Krita\n    exe: krita.exe\n    opens: [kra]\n"
+    own, _ = _service(tmp_path, text)
+    assert _row(own, "krita")["opens"] == [".kra"]
+
+
+def test_the_listing_says_what_a_program_from_the_yaml_opens(tmp_path):
+    service, _ = _service(tmp_path, "programs:\n  - name: Late\n    exe: late.exe\n")
+    assert _row(service, "late")["opens"] == list(PICTURES)
+
+
+def _row(service, editor_id):
+    return {row["id"]: row for row in service.listing()}[editor_id]

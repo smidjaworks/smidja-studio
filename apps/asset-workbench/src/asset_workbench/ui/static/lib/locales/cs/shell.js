@@ -307,7 +307,9 @@ export default {
   "{name} program path": "cesta k programu {name}",
   "found {n} more programs": { one: "nalezen ještě jeden program", few: "nalezeny ještě {n} programy", other: "nalezeno ještě {n} programů" },
   "none of the missing programs turned up": "žádný z chybějících programů se neobjevil",
-  "only the programs found, and switched on, are offered to open a copy of an image.": "k otevření kopie obrázku se nabízejí jen nalezené a zapnuté programy.",
+  "only the programs found, and switched on, are offered to open a copy, each for the files it opens.": "k otevření kopie se nabízejí jen nalezené a zapnuté programy, každý pro soubory, které otevře.",
+  "opens {types}": "otevře {types}",
+  "opens any file": "otevře jakýkoli soubor",
   "no program was found, so the open-in buttons stay hidden. detect one after installing it, or choose its program.": "žádný program se nenašel, takže tlačítka otevřít v zůstávají skrytá. po instalaci ho najděte, nebo vyberte jeho program.",
   " to add a program or a folder to search, edit {file}, then detect all.": " chcete-li přidat program nebo složku k prohledání, upravte {file} a pak najděte všechny.",
 

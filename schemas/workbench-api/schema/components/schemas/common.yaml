@@ -528,6 +528,7 @@ ErrorCode:
     - editor.not_a_file
     - editor.not_a_program
     - editor.not_found
+    - editor.cannot_open
     - browse.no_folder
     - project.missing
     - game.merge_into_merged

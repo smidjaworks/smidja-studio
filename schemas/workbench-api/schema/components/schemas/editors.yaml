@@ -10,6 +10,7 @@ Editor:
     - name
     - mark
     - builtin
+    - opens
     - found
     - path
     - source
@@ -33,6 +34,18 @@ Editor:
     builtin:
       type: boolean
       description: False for a program that comes from `editors.yaml`.
+    opens:
+      type: array
+      description: >
+        The file types it is offered for, as lower-case extensions with the dot, or `*` alone
+        for any file. A program in `editors.yaml` says so under `opens:`; without it, it opens
+        the common pictures (png, jpg, jpeg, webp, bmp, gif, tga, tif, tiff), or the built-in
+        one's list when it replaces a built-in. The page offers it only for these, and opening
+        any other file is refused (`editor.cannot_open`).
+      items:
+        type: string
+      examples:
+        - ['.ase', '.aseprite', '.png', '.gif']
     found:
       type: boolean
       description: Whether there is a program on disk to start.

@@ -73,7 +73,10 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
   sets dock theirs the same way.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
   an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
-  `editors.yaml`; the program works on a copy). The open image is in the address (`?image=<id>`).
+  `editors.yaml`; the program works on a copy). A program is offered only for the file types it
+  opens (each built-in one's list in `services/editors.py`, `opens:` in `editors.yaml`, the common
+  pictures when unsaid), so a clip or a track gets only the programs that read it, or no icon; the
+  server refuses any other with `editor.cannot_open`. The open image is in the address (`?image=<id>`).
 - **Compare** (`gallery_compare.js`): two to four renders, *side by side* (each column keeps
   and stars, shows seed and its prompt with the words the others do not share marked) or *overlaid*
   (a slider, a flicker or the difference; B steps through the rest).
