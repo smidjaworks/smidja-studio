@@ -52,9 +52,8 @@ export const SETTINGS = {
   // The selection section (select.js): the rule that picks pixels and how far a darker/lighter step
   // goes (percent). The magic wand's tolerance and contiguous are the two above.
   select: { mode: "band", width: 1, tolerance: 20, keepOutline: true, shade: 20 },
-  // The panel section open ("" when all are folded), and whether background's
-  // seldom-touched knobs are shown.
-  section: "background",
+  // Whether background's seldom-touched knobs are shown. (Where the panel's tabs sit is a pref of
+  // its own, `edit.docks`.)
   moreKnobs: false,
   // The median, the foot line and the frame's character box drawn over the picture.
   guides: false,

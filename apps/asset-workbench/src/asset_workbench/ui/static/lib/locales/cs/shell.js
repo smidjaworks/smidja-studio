@@ -360,4 +360,16 @@ export default {
   "keep": "ponechat",
   "removing…": "odstraňuji…",
   "remove {kind}": "odstranit {kind}",
+  // ---- a panel of docks of tabs (ui/panel_tabs.js) -------------------------------------------
+  "unfold the panel": "rozbalit panel",
+  "move to the dock above": "přesunout do doku nad",
+  "move to the dock below": "přesunout do doku pod",
+  "move to a new dock": "přesunout do nového doku",
+  "unfold this dock": "rozbalit tento dok",
+  "fold this dock": "sbalit tento dok",
+  "fold the panel to icons": "sbalit panel na ikony",
+  "share the height between the docks": "rozdělit výšku mezi doky",
+  "{name} tab": "karta {name}",
+  "dock {n}": "dok {n}",
+  "the tabs that do not fit": "karty, které se nevešly",
 };

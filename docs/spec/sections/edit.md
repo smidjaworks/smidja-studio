@@ -95,25 +95,58 @@ PNG per frame, which pack and animate read next.
   height and a readout of the pixel under the pointer (x, y, colour). The
   *saved size / source* toggle swaps the canvas for the frame at the size a save would write
   (`resized.js`).
-- **Panel** (right), a stack of folding sections, one open at a time, each folded head saying its
-  setting: **background**, **selection**, **size**, **anchors**, **frames**, **history**; the save foot is
-  always there. The first save press writes, the second continues to the next step.
-  - *background*: method (`smooth`, `pixel`, `checker`, `outline`, `halo`), key colour or auto,
-    tolerance, soft edge, despill, defringe, border, grid / cell, and a folded set of
-    method-specific knobs (halo width / tolerance, outline darkness / gap). *Remove background*
-    is an explicit action on this frame or on the checked batch. *Preview mask* shows the alpha.
-    *Compare methods* swaps the canvas for the frame keyed every way, side by side, with linked
-    zoom and pan; "use this" sets the panel to that method and keys the frames.
-  - *selection*: a rule picks pixels on this frame or the checked batch (worked out again on each),
-    see [Selection](#selection), shift-click adds and alt-click takes away; then erase, fill,
-    recolour, darker, lighter with the shared colour, invert and none. *step* (behind its own more)
-    is how far darker and lighter go.
-  - *size*: preset (source, art, a side, custom), fit (`pad`, `crop`, `stretch`), anchor
-    (centre or feet), resample (`snap` by default, `nearest`, `smooth`), trim. *resize · new set*.
-  - *anchors*: a list of marks with one inspector for the selected one; `+ add ▾`, `clear ▾`,
-    named points (hand, head, muzzle), *copy previous* (ctrl+d).
-  - *frames*: select all / clear, how many are cleaned. *history*: the frame's strokes, click
-    to jump.
+- **Panel** (right), docks of tabs (`ui/panel_tabs.js` `PanelTabs`, canvas 2026-10-31 9B): the
+  tabs **background**, **selection**, **size**, **anchors**, **frames**, **history** sit in docks
+  stacked down the panel, each dock showing its one active tab, so two are on screen at once. They
+  start as background, selection over size, anchors, frames, history. A tab drags to another
+  dock's strip (a line shows where) or onto the bar between two docks (or above the first, below
+  the last, while dragging) to make a dock of its own; a dock left empty goes. A tab's menu
+  (right-click, the menu key or shift+F10 on it) moves it to the dock above or below or to a new
+  one, and folds its dock or the panel. A dock folds to its strip; the bar between two unfolded
+  docks shares their height (drag it, or the arrow keys on it); the whole panel folds to a column of
+  icons with the save button under it, an icon opening the panel on its tab. Tabs that do not fit
+  a strip wait behind `» N` at its end; the active one is always on the strip. The layout (docks,
+  order, active tab, folds, heights) is a pref, `edit.docks`, global: the person's in every project.
+  A tab's title says what it is set to (what a folded head said). A **dot** on a tab: blue on
+  selection while this frame holds selected pixels, amber on anchors while this frame has no mark.
+  Each tab body scrolls on its own; the save foot is under every dock, always. The first save
+  press writes, the second continues to the next step.
+  - A **scope row** (`ScopeRow`) heads a tab that acts on frames. Background and selection: *on
+    this frame / checked N / all N*, which is the batch itself (the filmstrip's checks): "this
+    frame" unchecks, "all" checks every frame, "checked" puts back the last partial batch.
+    Anchors: the anchors tool's *apply to* (`anchors.apply`, the same state as the options bar's
+    pills). History: *this frame / the set*.
+  - *background* (9C): method as **method tiles** (a `Segmented` `tiles`, each the active frame
+    keyed that way, small; fetched only once the pointer or the focus comes to the tiles, after a
+    pause, never while busy, and only for a frame with no see-through pixel; checker is never
+    fetched, a frame not on a painted checkerboard is refused, so its tile is the checkerboard),
+    the method's line, key auto / colour key with its `ColorBox`, tolerance, edge feather,
+    defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline
+    darkness / gap), and behind *more*: sample depth, everywhere, pixel grid / cell. At the foot
+    *compare methods…* and *preview* (the mask), then the one filled *remove background · new set*
+    (*remove background* without a host). *Compare methods* swaps the canvas for the frame keyed
+    every way, side by side, with linked zoom and pan; "use this" sets the tab to that method and
+    keys the frames.
+  - *selection*: the count (`N px`, where), *pick by* the rule (see [Selection](#selection)), width,
+    tolerance for mismatch, *combine* new / add ⇧ / take ⌥ (the wand's and lasso's `selectHow`,
+    which *select on …* also lays its pick on by; shift and alt on the button still add and take),
+    keep outline colour with its swatch, then *do to it*: erase (Del), fill, recolour, darker,
+    lighter, invert (ctrl+shift+i), none (Esc), with the shared colour and the step.
+  - *size*: preset *source / art / side / custom* (a side is 256…16 in a list, 64 first; custom is
+    width × height), fit (`pad`, `crop`, `stretch`), anchor as an **anchor grid** (3×3; only
+    centre and feet are offered, what `resize.py` knows) with a caption, resample (`snap` by
+    default, `nearest`, `smooth`), trim, a before → after at one scale and the readout; the foot
+    *resize · new set*.
+  - *anchors*: `+ add ▾`, *copy previous* (ctrl+d), `clear ▾`; a list of marks in their colours
+    with one inspector for the selected one (shape, x · y, w · h); named points (hand, head,
+    muzzle); a line on how many frames carry anchors.
+  - *frames*: `N / M cleaned · K checked` (cleaned: a frame held with a key or hand work), a tile
+    per frame to check, *check all* (ctrl+a), *check none*, *check uncleaned*, *reset checked*
+    (each checked frame's hand work and key off, one undoable step per frame).
+  - *history*: the frame's steps with their times (an op's `at`), the current lit, later ones
+    faded, a click jumps there; *the set* lists every frame held's steps and the layers' changes,
+    oldest first, a click on a frame's step opens that frame at it; a step taken on several frames
+    at once (a transform's `group`) is one row, and a click takes every one of them there. Undo and redo at the foot.
 - **Size strip** over the filmstrip: one bar per frame against the median and the drift band,
   how many are off, `guides` (median, foot line and the frame's character box drawn on the
   canvas), `normalise…` and a markdown report copied to the clipboard. A **measure** switch turns
@@ -151,7 +184,7 @@ they step frames as before.
 
 The selection is a 0/1 array on the frame record (`frame.selection`), drawn as marching ants (an SVG
 of its outline, `antsPath`, over the canvas; still under reduced motion), with a `N px selected ✕`
-chip in the HUD: the count opens the section, the ✕ drops it. It stays through every tool and colour
+chip in the HUD: the count shows the selection tab, the ✕ drops it. It stays through every tool and colour
 change, and while it is held every tool paints inside it only (`paint.js` `inside`; there is no
 switch). Making, inverting or dropping it is not a history step; every action on it is one
 (`recordPixels`, both layers). Erase clears mask and paint as the pencil does; fill, recolour, darker
@@ -275,8 +308,11 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 - `static/stages/build/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
   colour, `wand.js`, `lasso.js` (and the arrows' nudge), `pencil.js`, `picker.js`, `anchors.js`, `transform.js`), `paint.js` (the maths), `options.js`
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
-- `panel.js` `EditPanel`: the folding sections are one list (`SECTIONS`); `index.js` hands each its
-  props as `parts[id]` and the save row as `foot`, so a new section is one entry and one part
+- `panel.js` `EditPanel`: the tabs are one list (`TABS`, with `DEFAULT_DOCKS`) and one part each
+  (`PARTS`); `index.js` hands each its props as `parts[id]`, the dots as `dots`, the layout and the
+  save row as `foot`, so a new tab is one entry and one part. The docks themselves are
+  `ui/panel_tabs.js` (`PanelTabs`, `ScopeRow`, and the layout's arithmetic: `conformDocks`,
+  `moveTab`, `showTab`, `shownTabs`); the size anchor is `ui/anchor_grid.js`
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `layers.py` (layer kinds and
   the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors
@@ -332,7 +368,15 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   Not built from the boards: a mask's keep / cut pills on the colour brush (the restore brush and
   the eraser already paint a picked mask), "clear" on the delete key (it stays the selection's).
 - Panel redesign: A (fold to a summary) built and merged; B tabs, C nodes, D contextual bars and
-  E layers not picked.
+  E layers not picked then. On 2026-10-31 (canvas https://claude.ai/artifact/Yb8yx3ZZhxehEorkVy9zib,
+  boards 9B and 9C) the user overturned the one-open-at-a-time fold of 2026-10-15: the panel is
+  docks of tabs, Photoshop's way (9B), with 9C's tab contents (scope rows, method tiles, the anchor
+  grid, before → after, the frames grid, timed history). Not built as drawn: 9C's extra *pick by*
+  rules (colour, similar, inside, whole sprite) and *grow 1*, which edit does not have; the anchors
+  row reads *this frame / checked / all* (the tool's *apply to*) where the board said *copy to:
+  next / checked / all*, there being no "next" state; W × H is not linked; *reset checked* asks
+  nothing, being undoable. Open: a splitter only between unfolded docks; the method tiles ask the
+  server once per method.
 - Resize and remove background make a new linked set (since 0bbd09f), never an in-place edit.
 - Kept work (2026-10-25): the hand work lived only in the tab, so a set reopened the next day
   started from its frames, and its save wrote 13 cleaned cutouts back to their sources. Of

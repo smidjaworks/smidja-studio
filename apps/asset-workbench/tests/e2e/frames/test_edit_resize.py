@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
+from conftest import SIZE, choose, method_tile, open_section
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import SIZE, choose, chosen, open_section
 from e2e.conftest import import_set, open_stage, painted_art
 
 
@@ -16,12 +17,13 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     before = {p.name: p.read_bytes() for p in source.iterdir()}
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    choose(panel, "method", "pixel")
+    method_tile(panel, "pixel").click()
+    panel.get_by_role("button", name=re.compile(r"^more ·")).click()
     panel.locator(".pills button", has_text="auto").last.click()  # the pixel grid, not the key mode
     open_section(panel, "frames")
-    panel.get_by_role("button", name="select all").click()
+    panel.get_by_role("button", name="check all").click()
     open_section(panel, "background")
-    expect(panel.get_by_role("button", name="remove background")).to_contain_text("new set from 3 frames")
+    expect(panel.get_by_role("button", name="remove background")).to_contain_text("from 3 frames")
     with page.expect_response("**/build/frames/derive") as keyed:
         panel.get_by_role("button", name="remove background").click()
     assert keyed.value.json()["name"] == "deer-nobg"
@@ -30,20 +32,24 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     open_section(panel, "size")
     size = panel.locator(".size-section")
     expect(size.get_by_text("pick a size to resize to.")).to_be_visible()
+    # A side is one of the sizes a game asks for most, in its list (64 first).
+    with page.expect_response("**/build/edit/resize"):
+        size.locator(".pills button", has_text="side").click()
     with page.expect_response("**/build/edit/resize") as answer:
-        size.locator(".pills button", has_text="32").click()
+        choose(size, SIZE, "32")
     assert answer.value.status == 200
     # 24 art pixels of 8, the white keyed away from every frame: a 14x16 sprite, padded to 32.
     expect(size.locator(".size-readout")).to_have_text("192×192 · 8 px grid → 14×16 → 32×32")
     # 14x16 into 32 is twice over: every art pixel 2x2, nothing to warn about.
     expect(size.locator(".size-note")).to_have_count(0)
     expect(page.locator(".hud-chip.saved-size")).to_have_text("→ 32×32")
-    # 24 is not one of the quick picks: the list has every size.
+    # Before and after at one scale.
+    expect(size.locator(".ba")).to_have_attribute("aria-label", "before 192×192, after 32×32")
     with page.expect_response("**/build/edit/resize"):
         choose(size, SIZE, "24")
     expect(size.locator(".size-note")).to_contain_text("14×16 to 21×24 is not a whole step")
     with page.expect_response("**/build/edit/resize"):
-        size.locator(".pills button", has_text="32").click()
+        choose(size, SIZE, "32")
 
     page.locator(".size-toggle").get_by_role("button", name="saved size").click()
     shown = page.locator(".resized-frame")
@@ -81,7 +87,7 @@ def test_a_custom_size_waits_for_both_sides_and_a_size_is_remembered(workbench, 
     open_stage(page, workbench, "edit")
     open_section(page.locator(".edit-panel"), "size")
     size = page.locator(".edit-panel .size-section")
-    choose(size, SIZE, "custom")
+    size.locator(".pills button", has_text="custom").click()
     width = size.get_by_label("width")
     height = size.get_by_label("height")
     width.fill("")
@@ -93,8 +99,10 @@ def test_a_custom_size_waits_for_both_sides_and_a_size_is_remembered(workbench, 
     assert answer.value.request.post_data_json["size"]["width"] == 40
     expect(page.locator(".hud-chip.saved-size")).to_have_text("→ 40×20")
 
-    # The size and the section left open are both remembered.
+    # The size is remembered, and the size tab is still the one its dock shows.
     page.reload()
     size = page.locator(".edit-panel .size-section")
-    expect(chosen(size, SIZE)).to_have_attribute("data-value", "custom")
+    expect(size.locator(".pills button", has_text="custom")).to_have_attribute(
+        "aria-pressed", "true"
+    )
     expect(size.get_by_label("height")).to_have_value("20")

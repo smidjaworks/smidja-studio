@@ -52,12 +52,13 @@ export function registerOp(type, op) {
 }
 
 export function startHistory(frame) {
-  frame.ops = [{ type: "open", label: "open frame", seq: 0 }];
+  frame.ops = [{ type: "open", label: "open frame", seq: 0, at: Date.now() }];
   frame.cursor = 1;
 }
 
 export function push(frame, op) {
   op.seq = nextSeq();
+  op.at = Date.now();
   frame.ops.length = frame.cursor;
   frame.ops.push(op);
   if (frame.ops.length > HISTORY_CAP + 1) frame.ops.splice(1, frame.ops.length - HISTORY_CAP - 1);

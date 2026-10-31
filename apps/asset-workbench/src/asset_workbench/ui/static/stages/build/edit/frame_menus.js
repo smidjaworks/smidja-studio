@@ -93,8 +93,8 @@ export function makeMenus(env) {
   // A right click on the frame: the menu of the mark under it while the marks show, else the frame's.
   function openFrameMenu(right) {
     const at = { x: right.x, y: right.y };
-    const { settings: s, active: a } = live.current;
-    if (right.p && (effectiveTool() === "anchors" || s.section === "anchors")) {
+    const { active: a } = live.current;
+    if (right.p && (effectiveTool() === "anchors" || live.current.marksShown)) {
       const mark = markAt(marks.entryOf(currentMarks(), a), right.p, live.current.zoom);
       if (mark) {
         setAnchors(mark.kind === "point" ? { place: "point", point: mark.name } : { place: mark.kind });

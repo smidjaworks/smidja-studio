@@ -631,9 +631,26 @@ def chosen(scope, label):
 
 
 def open_section(panel, name):
-    """Opens one of edit's folded panel sections by its head, which folds the one open."""
-    # By the head's title: "size" is also a pixel-grid pill in background.
-    panel.locator(f".fold-head:has(.fold-title:text-is('{name}'))").click()
+    """Shows one of edit's panel tabs (ui/panel_tabs.js) in its dock: a click on the tab, or on its
+    line in the » menu of the strip it waits behind."""
+    panel.locator(".ptabs-strip").first.wait_for()
+    tab = panel.get_by_role("tab", name=name, exact=True)
+    if tab.count():
+        tab.click()
+        return
+    for more in panel.locator(".ptabs-more > button").all():
+        more.click()
+        item = panel.page.get_by_role("menuitem", name=re.compile(rf"^{re.escape(name)}\b"))
+        if item.count():
+            item.first.dispatch_event("mousedown")
+            return
+        more.click()
+    raise AssertionError(f"no tab {name!r} in the panel")
+
+
+def method_tile(panel, name):
+    """Edit's background method tile `name` (a Segmented button), to click or to check its aria-pressed."""
+    return panel.get_by_role("group", name="method").get_by_role("button", name=name, exact=True)
 
 
 # ---- the browser, for the e2e tests (tests/e2e/, pytest-playwright) ---------

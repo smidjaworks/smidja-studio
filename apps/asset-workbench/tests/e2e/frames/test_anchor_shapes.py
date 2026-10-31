@@ -7,9 +7,9 @@ import json
 import re
 from pathlib import Path
 
+from conftest import open_section
 from playwright.sync_api import expect
 
-from conftest import open_section
 from e2e.conftest import import_set, open_stage
 from e2e.frames.test_anchors import at, drag
 from e2e.frames.test_character_size import walker
@@ -48,7 +48,9 @@ def test_shapes_clear_and_undo(workbench, page, tmp_path):
     open_section(panel, "anchors")
     section = panel.locator(".anchors-section")
     expect(section).to_contain_text("4 corners inside 22×30")
-    expect(section.locator(".fold-sum")).to_have_text("hurtbox · hitbox · 1/6")
+    expect(panel.get_by_role("tab", name="anchors", exact=True)).to_have_attribute(
+        "title", "hurtbox · hitbox · 1/6"
+    )
 
     # The ring around the first corner is the mark of an open polygon; Escape lets it go.
     click_all(page, [(10, 10), (20, 10), (20, 20)])
@@ -79,7 +81,9 @@ def test_shapes_clear_and_undo(workbench, page, tmp_path):
     section.get_by_role("button", name="clear", exact=True).click()
     menu = page.get_by_role("menu")
     expect(menu.get_by_role("menuitem", name=re.compile(r"all hurtboxes\s*1"))).to_be_visible()
-    expect(menu.get_by_role("menuitem", name=re.compile(r"all points\s*0"))).to_have_attribute("aria-disabled", "true")
+    expect(menu.get_by_role("menuitem", name=re.compile(r"all points\s*0"))).to_have_attribute(
+        "aria-disabled", "true"
+    )
     menu.get_by_role("menuitem", name=re.compile(r"all hurtboxes")).click()
     expect(page.locator(".mark-chip", has_text="hurtbox")).to_have_count(0)
     expect(page.locator(".mark-chip", has_text="hitbox")).to_have_count(1)
@@ -145,5 +149,7 @@ def test_an_outline_is_kept_as_drawn_and_the_list_selects_the_marks(workbench, p
 
     with page.expect_response("**/build/edit/save") as saved:
         page.get_by_role("button", name=re.compile(r"^save & continue")).click()
-    written = json.loads((Path(saved.value.json()["output"]) / "anchors.json").read_text(encoding="utf-8"))
+    written = json.loads(
+        (Path(saved.value.json()["output"]) / "anchors.json").read_text(encoding="utf-8")
+    )
     assert "hitbox" not in written["frames"]["frame_000"]

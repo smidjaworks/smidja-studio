@@ -459,6 +459,18 @@ not doing. The clip lane's steps wear the job states' colours (`--accent-info` r
 `--accent-ok` done, `--accent-warn` stopped), as the jobs pill does, so a stop reads as
 "needs you", not as a failure.
 
+Edit's panel stopped being an accordion (2026-10-31, canvas 9B/9C). The 2026-10-15 rule, one
+fold open at a time so the panel never scrolls, cost a click every time two parts were wanted
+together (background and size, selection and anchors); the user overturned it. The panel is
+`PanelTabs`: docks of tabs, each dock one tab, the layout the person's and remembered globally, so
+the panel may hold more than fits and each dock's body scrolls on its own. A tab's dot uses the
+job colours' meaning: `--accent-info` for something held (a selection), `--accent-warn` for
+something owed (a frame with no anchors). A drag is never the only way: the tab's menu moves it,
+from the keyboard too. The scope row is one `Segmented` with the same words wherever a tab acts on
+frames, and drives the state that was already there (the batch, the anchors' *apply to*) rather
+than a new one. Method tiles are a `Segmented` option style, not a component: a picture over a
+name is still one choice of a few.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

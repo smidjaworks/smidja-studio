@@ -5,10 +5,10 @@ and while it is held every tool paints inside it."""
 
 from __future__ import annotations
 
+from conftest import open_section
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import open_section
 from e2e.conftest import import_set, open_stage
 
 SIDE = 16
@@ -33,7 +33,9 @@ def sprite(n):
 def open_selection(workbench, page, tmp_path, count=1):
     import_set(workbench, tmp_path, sprite, count=count, name="imp", prefix="sq")
     open_stage(page, workbench, "edit")
-    page.wait_for_function(f"document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === {SIDE}")
+    page.wait_for_function(
+        f"document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === {SIDE}"
+    )
     panel = page.locator(".edit-panel")
     open_section(panel, "selection")
     return panel
@@ -67,7 +69,9 @@ def at(page, x, y):
 
 
 def tool(page, key, name):
-    page.evaluate("document.activeElement && document.activeElement.blur()")  # a key typed into a field is the field's
+    page.evaluate(
+        "document.activeElement && document.activeElement.blur()"
+    )  # a key typed into a field is the field's
     page.keyboard.press(key)
     expect(page.locator(".edit-options .tool-name")).to_have_text(name)
 
@@ -95,12 +99,17 @@ def test_the_band_is_the_sprites_edge_as_wide_as_asked(workbench, page, tmp_path
     expect(chip(page)).to_have_text("30 px selected")
     select(panel, "band", 2)
     expect(chip(page)).to_have_text("52 px selected")
-    expect(panel.locator(".fold-head .fold-sum").nth(1)).to_have_text("52 px · band")
+    # The selection tab says it on hover, and its dot is lit while pixels are held.
+    tab = panel.get_by_role("tab", name="selection", exact=True)
+    expect(tab).to_have_attribute("title", "52 px · band · pixels selected on this frame")
+    expect(tab.locator(".ptabs-dot.info")).to_have_count(1)
     page.keyboard.press("Escape")
     expect(chip(page)).to_have_count(0)
 
 
-def test_mismatch_keeping_the_outline_colour_takes_the_fringe_and_erase_clears_it_undoably(workbench, page, tmp_path):
+def test_mismatch_keeping_the_outline_colour_takes_the_fringe_and_erase_clears_it_undoably(
+    workbench, page, tmp_path
+):
     panel = open_selection(workbench, page, tmp_path)
     # Unlike the pixel further in: the dark outline is always unlike the fill, so it is taken too.
     select(panel, "mismatch", 1, keep=False)
@@ -123,7 +132,9 @@ def test_mismatch_keeping_the_outline_colour_takes_the_fringe_and_erase_clears_i
     assert shown(page) == before
 
 
-def test_fill_on_the_outside_ring_draws_a_new_outline_and_darker_shades_the_band(workbench, page, tmp_path):
+def test_fill_on_the_outside_ring_draws_a_new_outline_and_darker_shades_the_band(
+    workbench, page, tmp_path
+):
     panel = open_selection(workbench, page, tmp_path)
     select(panel, "outside", 1)
     expect(chip(page)).to_have_text("34 px selected")
@@ -142,7 +153,9 @@ def test_fill_on_the_outside_ring_draws_a_new_outline_and_darker_shades_the_band
     assert darker[(4, 6)] == OUTLINE  # one step in: not selected
 
 
-def test_while_a_selection_is_held_the_tools_paint_inside_it_only_and_anywhere_without_one(workbench, page, tmp_path):
+def test_while_a_selection_is_held_the_tools_paint_inside_it_only_and_anywhere_without_one(
+    workbench, page, tmp_path
+):
     panel = open_selection(workbench, page, tmp_path)
     select(panel, "mismatch", 1, keep=True)
     tool(page, "p", "pencil")
@@ -158,11 +171,18 @@ def test_while_a_selection_is_held_the_tools_paint_inside_it_only_and_anywhere_w
     assert shown(page)[(7, 7)] == RED
 
 
-def test_the_selection_stays_through_other_tools_and_a_colour_and_the_chips_x_drops_it(workbench, page, tmp_path):
+def test_the_selection_stays_through_other_tools_and_a_colour_and_the_chips_x_drops_it(
+    workbench, page, tmp_path
+):
     panel = open_selection(workbench, page, tmp_path)
     select(panel, "band", 1)
     expect(ants(page)).to_have_count(1)
-    for key, name in (("b", "restore brush"), ("c", "colour brush"), ("p", "pencil"), ("i", "picker")):
+    for key, name in (
+        ("b", "restore brush"),
+        ("c", "colour brush"),
+        ("p", "pencil"),
+        ("i", "picker"),
+    ):
         tool(page, key, name)
         expect(chip(page)).to_have_text("30 px selected")
         expect(ants(page)).to_have_count(1)
@@ -170,10 +190,14 @@ def test_the_selection_stays_through_other_tools_and_a_colour_and_the_chips_x_dr
     page.get_by_role("button", name="deselect").click()
     expect(chip(page)).to_have_count(0)
     expect(ants(page)).to_have_count(0)
-    expect(panel.locator(".fold-head .fold-sum").nth(1)).to_have_text("none · band 1px")
+    tab = panel.get_by_role("tab", name="selection", exact=True)
+    expect(tab).to_have_attribute("title", "none · band 1px")
+    expect(tab.locator(".ptabs-dot")).to_have_count(0)
 
 
-def test_the_magic_wand_selects_a_colour_region_shift_adds_alt_takes_and_del_erases_it(workbench, page, tmp_path):
+def test_the_magic_wand_selects_a_colour_region_shift_adds_alt_takes_and_del_erases_it(
+    workbench, page, tmp_path
+):
     open_selection(workbench, page, tmp_path)
     tool(page, "w", "magic wand")
     page.mouse.click(*at(page, 12, 7))
@@ -213,7 +237,9 @@ def test_the_lasso_selects_what_its_loop_encloses_and_arrows_nudge_it(workbench,
     first = ants(page).get_attribute("d")
     page.keyboard.press("ArrowRight")
     expect(chip(page)).to_have_text("16 px selected")
-    expect(page.locator(".hud-chip", has_text="frame 1 / 1")).to_be_visible()  # it moved the selection, not the frame
+    expect(
+        page.locator(".hud-chip", has_text="frame 1 / 1")
+    ).to_be_visible()  # it moved the selection, not the frame
     assert ants(page).get_attribute("d") != first
 
 
@@ -232,12 +258,16 @@ def test_alt_with_the_colour_brush_picks_a_colour(workbench, page, tmp_path):
 def test_a_selection_is_made_and_used_on_every_checked_frame(workbench, page, tmp_path):
     panel = open_selection(workbench, page, tmp_path, count=2)
     page.keyboard.press("Control+a")
-    panel.get_by_role("group", name="select").get_by_role("button", name="mismatch", exact=True).click()
+    panel.get_by_role("group", name="select").get_by_role(
+        "button", name="mismatch", exact=True
+    ).click()
     panel.get_by_role("button", name="select on 2 frames").click()
     expect(chip(page)).to_have_text("6 px selected")
     page.keyboard.press("Delete")
     page.keyboard.press("ArrowRight")
     expect(page.locator(".hud-chip", has_text="frame 2 / 2")).to_be_visible()
     expect(chip(page)).to_have_text("6 px selected")
-    page.wait_for_function(f"document.querySelector('canvas.pixels').getContext('2d').getImageData(12, 7, 1, 1).data[3] === 0")
+    page.wait_for_function(
+        "document.querySelector('canvas.pixels').getContext('2d').getImageData(12, 7, 1, 1).data[3] === 0"
+    )
     assert shown(page)[(7, 7)] == FILL
