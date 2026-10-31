@@ -15,7 +15,9 @@ def open_edit(workbench, page, tmp_path):
     blue_set(workbench, tmp_path)
     open_stage(page, workbench, "edit")
     expect(page.locator(".edit-viewport canvas.pixels")).to_be_visible()
-    page.wait_for_function("document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === 16")
+    page.wait_for_function(
+        "document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === 16"
+    )
 
 
 def pick(page, key, name):
@@ -27,10 +29,23 @@ def frame_left(page):
     return page.locator(".frame-wrap").evaluate("el => el.style.left")
 
 
-def test_the_rail_keeps_its_order_and_separators_and_each_tool_brings_its_options(workbench, page, tmp_path):
+def test_the_rail_keeps_its_order_and_separators_and_each_tool_brings_its_options(
+    workbench, page, tmp_path
+):
     open_edit(workbench, page, tmp_path)
     rail = page.locator(".tool-rail")
-    assert rail.locator(".tool .tool-key").all_inner_texts() == ["H", "B", "E", "C", "W", "L", "P", "I", "A", "T"]
+    assert rail.locator(".tool .tool-key").all_inner_texts() == [
+        "H",
+        "B",
+        "E",
+        "C",
+        "W",
+        "L",
+        "P",
+        "I",
+        "A",
+        "T",
+    ]
     expect(rail.locator(".rail-sep")).to_have_count(4)
 
     options = page.locator(".edit-options")
@@ -75,7 +90,9 @@ def test_the_colour_brush_paints_in_the_swatch_colour(workbench, page, tmp_path)
     assert pixel(page, 8, 8) == RED
 
 
-def test_the_eraser_and_the_restore_brush_take_colour_brush_paint_away_too(workbench, page, tmp_path):
+def test_the_eraser_and_the_restore_brush_take_colour_brush_paint_away_too(
+    workbench, page, tmp_path
+):
     open_edit(workbench, page, tmp_path)
     pick(page, "c", "colour brush")
     page.mouse.click(*centre(page, 8, 8))
@@ -92,7 +109,9 @@ def test_the_eraser_and_the_restore_brush_take_colour_brush_paint_away_too(workb
     assert pixel(page, 8, 8) == BLUE
 
 
-def test_the_magic_wand_selects_the_flat_region_it_is_clicked_on_and_del_clears_it(workbench, page, tmp_path):
+def test_the_magic_wand_selects_the_flat_region_it_is_clicked_on_and_del_clears_it(
+    workbench, page, tmp_path
+):
     open_edit(workbench, page, tmp_path)
     pick(page, "w", "magic wand")
     page.mouse.click(*centre(page, 3, 3))

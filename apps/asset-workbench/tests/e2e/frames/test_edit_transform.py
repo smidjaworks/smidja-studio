@@ -131,7 +131,14 @@ def test_two_flips_and_four_quarter_turns_give_the_frame_back(workbench, page, t
       return { moved: flipped !== start, backX, backY, once, turned, back: state(f) === start };
     """,
     )
-    assert result == {"moved": True, "backX": True, "backY": True, "once": [3, 5], "turned": True, "back": True}
+    assert result == {
+        "moved": True,
+        "backX": True,
+        "backY": True,
+        "once": [3, 5],
+        "turned": True,
+        "back": True,
+    }
 
 
 def test_a_quarter_turn_puts_each_pixel_where_it_belongs(workbench, page, tmp_path):
@@ -182,7 +189,9 @@ def test_the_anchors_follow_the_frame(workbench, page, tmp_path):
     assert result["twice"] is True
 
 
-def test_undo_restores_a_turn_and_a_grouped_step_comes_back_on_every_frame(workbench, page, tmp_path):
+def test_undo_restores_a_turn_and_a_grouped_step_comes_back_on_every_frame(
+    workbench, page, tmp_path
+):
     open_edit(workbench, page, tmp_path)
     result = model_run(
         page,
@@ -200,13 +209,22 @@ def test_undo_restores_a_turn_and_a_grouped_step_comes_back_on_every_frame(workb
       return { undone, back, redone, again: state(a) === turnedA, size: [b.width, b.height], steps: a.ops.map((op) => op.type) };
     """,
     )
-    assert result == {"undone": 2, "back": True, "redone": 2, "again": True, "size": [3, 5], "steps": ["open", "transform"]}
+    assert result == {
+        "undone": 2,
+        "back": True,
+        "redone": 2,
+        "again": True,
+        "size": [3, 5],
+        "steps": ["open", "transform"],
+    }
 
 
 # ---- the tool, its keys and the menus ---------------------------------------------------------
 
 
-def test_the_tool_flips_and_turns_at_once_and_a_turn_grows_the_set_in_one_step(workbench, page, tmp_path):
+def test_the_tool_flips_and_turns_at_once_and_a_turn_grows_the_set_in_one_step(
+    workbench, page, tmp_path
+):
     open_edit(workbench, page, tmp_path)
     tool(page, "t", "transform")
     options = page.locator(".edit-options")
@@ -242,7 +260,9 @@ def test_a_free_angle_previews_until_enter_and_esc_drops_it(workbench, page, tmp
     angle = page.locator(".edit-options .transform-angle input")
     angle.fill("30")
     expect(page.locator(".transform-preview")).to_be_visible()
-    expect(page.locator(".transform-box")).to_have_attribute("style", re.compile(r"rotate\(30deg\)"))
+    expect(page.locator(".transform-box")).to_have_attribute(
+        "style", re.compile(r"rotate\(30deg\)")
+    )
     angle.press("Escape")
     expect(page.locator(".transform-preview")).to_have_count(0)
     size_is(page, W, H)
@@ -291,11 +311,15 @@ def test_the_flip_and_turn_keys_work_with_any_tool_in_hand(workbench, page, tmp_
     expect(page.locator(".edit-options .tool-name")).to_have_text("pencil")
 
 
-def test_the_selection_turns_on_the_paint_layer_and_the_frame_keeps_its_size(workbench, page, tmp_path):
+def test_the_selection_turns_on_the_paint_layer_and_the_frame_keeps_its_size(
+    workbench, page, tmp_path
+):
     open_edit(workbench, page, tmp_path, count=1)
     tool(page, "w", "magic wand")
     box = page.locator("canvas.pixels").bounding_box()
-    page.mouse.click(box["x"] + 1.5 * box["width"] / W, box["y"] + 1.5 * box["height"] / H)  # the red pixel
+    page.mouse.click(
+        box["x"] + 1.5 * box["width"] / W, box["y"] + 1.5 * box["height"] / H
+    )  # the red pixel
     expect(page.locator(".hud-chip.selected button").first).to_have_text("1 px selected")
     page.keyboard.press("Shift+H")  # about the selection's middle: a single pixel stays where it is
     assert where(page, RED) == [(1, 1)]
@@ -303,14 +327,16 @@ def test_the_selection_turns_on_the_paint_layer_and_the_frame_keeps_its_size(wor
     page.keyboard.press("Escape")
     tool(page, "l", "lasso")
     # Select the left half's top rows by hand: a lasso round x 0-4, y 0-3.
-    to = lambda x, y: (box["x"] + x * box["width"] / W, box["y"] + y * box["height"] / H)  # noqa: E731 -- a short helper
+    to = lambda x, y: (box["x"] + x * box["width"] / W, box["y"] + y * box["height"] / H)
     page.mouse.move(*to(0.1, 0.1))
     page.mouse.down()
     for x, y in ((4.9, 0.1), (4.9, 3.9), (0.1, 3.9), (0.1, 0.2)):
         page.mouse.move(*to(x, y), steps=3)
     page.mouse.up()
     expect(page.locator(".hud-chip.selected button").first).to_have_text("20 px selected")
-    page.keyboard.press("Shift+H")  # across the selection's middle (x 2.5): the red pixel goes to x 3
+    page.keyboard.press(
+        "Shift+H"
+    )  # across the selection's middle (x 2.5): the red pixel goes to x 3
     size_is(page, W, H)
     assert where(page, RED) == [(3, 1)]
     page.keyboard.press("Control+z")
