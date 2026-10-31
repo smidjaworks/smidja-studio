@@ -20,8 +20,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   read from the latest events). *kept*, in the order the flow uses them: its saved *prompts* (what
   generate renders), its *assets* (every render waiting for review and everything kept, with a
   count of what waits; [assets](assets.md)), the game's *frame sets* from every source
-  ([frame sets](framesets.md)). *plan*: the *catalog* of what the game needs and the *levels* its
-  areas are drawn as ([levels](level.md)). At its foot, apart from the runs, the
+  ([frame sets](framesets.md)). *plan*: the *catalog* of what the game needs, the *levels* its
+  areas are drawn as ([levels](level.md)) and its *story* ([story](story.md)). At its foot, apart from the runs, the
   *game* itself: disk, pipelines, footage sources ([game](game.md)). Every place belongs to the open game, so with
   no game open there is no rail and every address lands on the landing page. The places are data,
   `static/lib/nav.json`, a list of items in rail order (`id`, `label`, `icon` named as `ui/icons.js`

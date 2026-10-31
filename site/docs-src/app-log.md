@@ -6,7 +6,7 @@ It records every change, each call to ComfyUI and the LLM, background renders, a
 
 ## Turning it on
 
-It is off by default. Turn on **show the log button** in settings › log. The trail is kept either way. While the dock is shut, the button counts new errors.
+It is off by default. Turn on **log button in the title bar** in settings › log. The trail is kept either way. While the dock is shut, the button counts new errors.
 
 ## The dock
 

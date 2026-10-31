@@ -21,7 +21,7 @@ What the game needs and how far along each part is: characters and their animati
 - **Add references** from the board, renders, the library, frame sets or a file. A star makes one the portrait.
 - **Rotate** renders the portrait from other sides and adds the views you pick as references.
 - **Make the missing directions**: mirror an existing direction, or render a new view and a clip from it.
-- **Assign to the catalog**: put a library sheet's animation on a character's animation type for the chosen directions.
+- **Assign to the catalog**: put a kept sheet's animation on a character's animation type for the chosen directions.
 - Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. **open in scene** opens it in compose.
 
 ## Game export
@@ -30,4 +30,4 @@ Writes the approved animations into your game's folder for Godot, Unity or plain
 
 ## Auto-tag rules
 
-Rules like "prompt contains fox → tag fox" run when a render is kept to the library. They only add tags.
+Rules like "prompt contains fox → tag fox" run when a render is kept. They only add tags.
