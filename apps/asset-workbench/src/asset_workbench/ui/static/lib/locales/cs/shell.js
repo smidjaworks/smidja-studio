@@ -319,6 +319,8 @@ export default {
   "search {what}": "hledat: {what}",
   "options": "možnosti",
   "nothing matches “{query}”": "„{query}“ nic neodpovídá",
+  "{first} +{n}": "{first} +{n}",
+  "any pipeline": "jakákoli pipeline",
   "custom": "vlastní",
   "show options": "ukázat možnosti",
   "remove {what}": "odstranit {what}",

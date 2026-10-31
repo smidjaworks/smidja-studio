@@ -95,10 +95,10 @@ export const nextId = (prefix) => `${prefix}-${++listSeq}`;
 export const matches = (row, needle) =>
   !needle || [row.label, row.desc, row.detail, row.search].some((t) => t && t.toLowerCase().includes(needle));
 
-export function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit, search, empty }) {
+export function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit, search, empty, multiple = false }) {
   return html`<div class="dd-list" ref=${listRef} id=${id} style=${style} tabindex="-1">
     ${search}
-    <div role="listbox">
+    <div role="listbox" aria-multiselectable=${multiple ? "true" : undefined}>
       ${rows.map((row, i) => {
         const at = hit ? row.label.toLowerCase().indexOf(hit) : -1;
         // A heading over the first row of each group (a frame set's source).

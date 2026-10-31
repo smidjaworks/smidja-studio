@@ -8,6 +8,13 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-31 · Several values from a list are one SelectBox, `multiple`
+The gallery's pipelines were a `Chip` each, which ran off the filter bar once a project had
+used a handful. They are now one chip trigger that opens a list to tick, `SelectBox multiple`,
+rather than a component of its own: it is the same list, keys and placement, only the pick
+toggles and the list stays open. Its chip wrapper is `.dd-chip`: it was `.dd.chip`, and the
+prompt rows' short `.chip` tag (see 2026-10-05) drew a raised square round every idle trigger.
+
 ## 2026-10-29 · Drawing on the board is a thing, and the dock becomes the pen's bar
 Draw does not open a panel or a second toolbar: the dock at the canvas' foot turns into the pen's
 bar where it stands (pen, marker, highlighter, eraser; size; a `ColorBox`; done), so nothing on the

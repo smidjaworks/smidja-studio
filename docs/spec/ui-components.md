@@ -40,6 +40,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | one value from a list                               | `Select` (with its label) / `SelectBox`                              | `<select>`, a button with a popover          |
 | one value from a long list (runs, sets, files)      | `SelectBox` (searches by itself past 8)                              | a scrolling `<div>` of buttons               |
 | a list choice dressed as a filter chip              | `SelectBox variant="chip"`                                           | a `.fchip` that opens a popover              |
+| several values from a list (a filter's pipelines)   | `SelectBox multiple` (with `variant="chip"` in a filter bar)         | a `Chip` per value, which runs off the bar   |
 | free text with suggestions                          | `Combo` / `ComboBox`                                                 | `<input list>` with a `<datalist>`           |
 | a number                                            | `NumberField` (`stepper=${false}` for ids)                           | `<input type="number">`                      |
 | a short line of text                                | `TextField`                                                          | a bare `<input>` styled in place             |

@@ -8,6 +8,7 @@ import { html } from "../lib/html.js";
 import { Segmented } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { Chip } from "../ui/chip.js";
+import { t, tn } from "../lib/i18n.js";
 
 // `busy` narrows to renders whose border is not one flat colour (they key badly in edit).
 // `tab` narrows to the renders of one generate tab (null: every tab's).
@@ -30,7 +31,7 @@ export function pipelineOf(image) {
   return (image.params && image.params.workflow) || null;
 }
 
-// Picked pipelines are alternatives (an image has one pipeline), while kept and
+// Picked pipelines (a multiple SelectBox, so a long list never runs off the bar) are alternatives (an image has one pipeline), while kept and
 // run narrow further, so the three together read as "kept AND from flux OR sdxl AND this run".
 export function applyScope(images, scope, kept, busy = NO_BUSY) {
   return images.filter(
@@ -163,13 +164,6 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy 
   const pipelines = pipelinesOf(images);
   const runs = runsOf(images, kept);
   const labels = runLabels(runs);
-  const togglePipeline = (name) =>
-    onChange({
-      ...scope,
-      pipelines: scope.pipelines.includes(name)
-        ? scope.pipelines.filter((p) => p !== name)
-        : [...scope.pipelines, name],
-    });
   const keptCount = (id) =>
     id === "all" ? images.length : images.filter((image) => kept.has(image.id) === (id === "kept")).length;
 
@@ -182,8 +176,12 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy 
         options=${[{ value: "every", label: html`every tab <span class="mono">${images.length}</span>` },
           ...tabs.map((t) => ({ value: t.id, label: html`${t.name} <span class="mono">${images.filter((image) => tabOf(image) === t.id).length}</span>` }))]} />`}
       ${pipelines.length > 1 && html`${showKept && html`<span class="fbar-sep"></span>`}<span class="hint">pipeline</span>
-        ${pipelines.map(([name, count]) => html`<${Chip} key=${name} on=${scope.pipelines.includes(name)} count=${count}
-          onClick=${() => togglePipeline(name)}>${name}<//>`)}`}
+        <${SelectBox} variant="chip" multiple searchable label="pipeline" placeholder=${t("any pipeline")} value=${scope.pipelines}
+          options=${[
+            { value: "", label: t("any pipeline"), detail: tn(images.length, "{n} image", "{n} images") },
+            ...pipelines.map(([name, count]) => ({ value: name, label: name, detail: tn(count, "{n} image", "{n} images") })),
+          ]}
+          onChange=${(e) => onChange({ ...scope, pipelines: e.currentTarget.value })} />`}
       ${runs.length > 1 && html`<span class="fbar-sep"></span><span class="hint">run</span>
         <${SelectBox} variant="chip" searchable label="run" placeholder="any run" value=${scope.run || ""}
           options=${[
