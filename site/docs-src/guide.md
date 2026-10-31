@@ -10,7 +10,7 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 2. `0:06` **Describe her once.** Write the character as the anchor, say what the variations may change (here only her eyes), and how many. The LLM writes them. See [Prompts](app-prompts.md).
 3. `0:13` **One size and seed.** On render, set the size and a fixed seed, so the two differ only where the prompts do. **Edit optional parameters** opens the workflow's own settings, the negative prompt among them.
 4. `0:30` **Render.** Each prompt renders through ComfyUI, and each picture shows up as it finishes.
-5. `0:59` **See them.** Both land in the gallery, with the seed that made them.
+5. `0:59` **See them.** Both wait for review in the assets, with the seed that made them.
 
 ## Make her walk
 
@@ -28,7 +28,7 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 ![Run 3, 52 seconds](../assets/guide/sheet-and-animation.mp4)
 
 1. `0:00` **Pick more of it.** The same runs, finer still, keep 37 frames of the walk.
-2. `0:08` **Cut them out.** Save the picks, select every frame on edit and remove the background. For pixel art, **halo** with the **pixel grid** keys hard on the art's own grid and leaves no pale rim. The cut frames are a new set; the old one stays. See [Edit](app-edit.md).
+2. `0:08` **Cut them out.** Save the picks, select every frame on edit and remove the background. For pixel art, **halo** with the **pixel grid** (under **more**) keys hard on the art's own grid and leaves no pale rim. The cut frames are a new set; the old one stays. See [Edit](app-edit.md).
 3. `0:22` **Save the sheet.** The frames are packed into a sprite sheet and its atlas. See [Sheet](app-pack.md).
 4. `0:30` **Name the animation.** Call it walk, set its speed, and save it to the sheet. See [Animate](app-animate.md).
 5. `0:40` **Write a gif.** A preview file of the animation, next to the sheet.
@@ -37,6 +37,6 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 
 ![Run 4, 46 seconds](../assets/guide/into-the-catalog.mp4)
 
-1. `0:00` **Make her a character.** Select her renders in the gallery and add them to the catalog under her name and role; one is the portrait, the rest references. See [Catalog](app-catalog.md).
+1. `0:00` **Make her a character.** Select her renders in the assets and add them to the catalog under her name and role; one is the portrait, the rest references. See [Catalog](app-catalog.md).
 2. `0:16` **Give her the walk.** From the sheet, add it to the catalog as Sii's walk.
 3. `0:32` **See her walk.** The catalog's reel plays every animation she has.
