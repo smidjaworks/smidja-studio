@@ -152,11 +152,11 @@ export function SourceField({
           aria-label=${source.label + ": drop or paste a picture here"}>
           <${Thumb} image=${one} text=${overOne ? "drop" : "none"} />
           <button class="btn tonal" disabled=${disabled} onClick=${() => onChoose()}>
-            ${one ? "change" : "choose from gallery"}</button>
+            ${one ? "change" : "choose from assets"}</button>
           ${one && one.kept
             ? html`<span class="source-own">
                 <span class="source-kept" aria-label="where the picture is from">${keptWord(one)} · ${one.label}</span>
-                <button type="button" class="btn text small" disabled=${disabled} onClick=${() => onToGallery(one)}>add to gallery</button></span>`
+                <button type="button" class="btn text small" disabled=${disabled} onClick=${() => onToGallery(one)}>add to assets</button></span>`
             : one && html`<span class="source-own" title=${one.prompt}>
                 <span class="source-detail-head">picture's prompt</span>
                 <span class="source-own-text" aria-label="picture's prompt">${one.prompt}</span></span>`}

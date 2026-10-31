@@ -51,7 +51,7 @@ def test_a_file_from_disk_is_the_start_frame_and_can_be_added_to_the_gallery(
     picture.write_bytes(_png(200))
     open_stage(page, workbench, "generate")
 
-    page.get_by_role("button", name="choose from gallery").click()
+    page.get_by_role("button", name="choose from assets").click()
     dialog = page.get_by_role("dialog", name=re.compile("^choose"))
     dialog.get_by_role("tab", name="from disk").click()
     dialog.get_by_label("choose an image file").set_input_files(str(picture))
@@ -62,7 +62,7 @@ def test_a_file_from_disk_is_the_start_frame_and_can_be_added_to_the_gallery(
     expect(page.get_by_text("choose a source image")).to_have_count(0)
 
     held = len(get_json(workbench.base, "/generate/images.json")["images"])
-    field.get_by_role("button", name="add to gallery").click()
+    field.get_by_role("button", name="add to assets").click()
     expect(page.get_by_text("fox-run.png is in the gallery now")).to_be_visible()
     expect(field.get_by_label("where the picture is from")).to_have_count(0)
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == held + 1
@@ -190,7 +190,7 @@ def test_the_picker_keeps_one_size_on_every_tab(workbench, page, tmp_path):
     _choose(workbench, tmp_path, "wan-i2v.json")
     open_stage(page, workbench, "generate")
 
-    page.get_by_role("button", name="choose from gallery").click()
+    page.get_by_role("button", name="choose from assets").click()
     dialog = page.get_by_role("dialog", name=re.compile("^choose"))
     sizes = []
     for tab in dialog.get_by_role("tab").all():

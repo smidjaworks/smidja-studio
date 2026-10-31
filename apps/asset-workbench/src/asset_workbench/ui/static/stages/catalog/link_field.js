@@ -71,7 +71,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }) {
       onMark=${(item, change) => markLibrary([item.entryId], change)}
       onClick=${(img) => setChosen(img.key)} onUse=${(img) => use(img.key)}
       empty=${{ library: "nothing in the library matches; save sheets and animations to it from the build steps",
-        frameset: "no project has frame sets yet; build one from the gallery or import frames" }} />
+        frameset: "no project has frame sets yet; build one from the assets or import frames" }} />
   </${PickerDialog}>`;
 }
 

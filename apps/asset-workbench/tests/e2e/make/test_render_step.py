@@ -22,6 +22,12 @@ def test_seed_strategy_and_scope_are_on_screen_without_opening_anything(workbenc
     expect(setup.get_by_role("combobox", name="seed scope")).to_be_visible()
     expect(setup.get_by_label("images per prompt")).to_be_visible()
     expect(setup.get_by_role("button", name="random seed")).to_be_visible()
+    # each control is as wide as its column, its value readable (a stray `.dd-box` rule once
+    # shrank every dropdown and number field in the app to 14px)
+    for name in ("seed strategy", "seed scope"):
+        box = setup.get_by_role("combobox", name=name).bounding_box()
+        assert box and box["width"] > 100, (name, box)
+    expect(setup.get_by_role("combobox", name="seed strategy")).to_contain_text("increment")
     # everything else starts folded, each saying on one line what it is set to
     expect(page.locator(".render-folds .fold.open")).to_have_count(0)
     expect(page.get_by_role("button", name=re.compile(r"^palette\s+off"))).to_be_visible()
@@ -90,7 +96,7 @@ def test_the_blocker_pill_takes_the_focus_to_the_slot_in_the_way(workbench, page
     pill = bar.get_by_role("button", name=re.compile("choose a source image"))
     pill.click()
     focused = page.locator(":focus")
-    expect(focused).to_have_text(re.compile("choose from gallery"))
+    expect(focused).to_have_text(re.compile("choose from assets"))
     assert page.evaluate("() => !!document.activeElement.closest('.source-field.warn')")
 
     # one per prompt: the pill goes to the first prompt still without a picture

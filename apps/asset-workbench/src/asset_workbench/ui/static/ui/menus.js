@@ -91,7 +91,7 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
           onMouseMove=${() => !item.disabled && mine !== hi && setHi(mine)}
           onMouseDown=${(e) => { e.preventDefault(); pick(item); }}>
           <span class="dd-main">
-            ${item.check && html`<span class=${"dd-box" + (item.on ? " on" : "")} aria-hidden="true">${item.on && html`<${IconCheck} size="xs" />`}</span>`}
+            ${item.check && html`<span class=${"dd-tick" + (item.on ? " on" : "")} aria-hidden="true">${item.on && html`<${IconCheck} size="xs" />`}</span>`}
             ${item.mark && html`<span class="dd-mark" aria-hidden="true">${item.mark}</span>`}
             ${item.icon && html`<span class="dd-icon" aria-hidden="true">${item.icon}</span>`}
             <span class="dd-label">${item.label}</span>

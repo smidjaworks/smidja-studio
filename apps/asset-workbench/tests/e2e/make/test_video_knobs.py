@@ -63,7 +63,7 @@ def test_a_render_sends_the_clip_s_knobs_to_their_nodes(workbench, page, tmp_pat
     knobs.get_by_label("duration").fill("6")
     knobs.get_by_label("megapixels").fill("0.75")
     knobs.get_by_label("steps").fill("25")
-    page.get_by_role("button", name="choose from gallery").click()
+    page.get_by_role("button", name="choose from assets").click()
     page.get_by_role("dialog", name=re.compile("^choose")).locator(".ptile-pick").first.click()
 
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ clips?$")).click()

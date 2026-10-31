@@ -479,7 +479,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
                   onMany=${(many) => setMany(src.node, many)} />`)}
                 ${missing.length > 0 && html`<p class="hint">${"this workflow starts from a picture; choose "
                   + (missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one")
-                  + ": from the gallery, the library, or drop or paste a picture"}${promptPictures > 0 && promptPictures < prompts.length
+                  + ": from the assets, or drop or paste a picture"}${promptPictures > 0 && promptPictures < prompts.length
                     ? ` · the prompts written from words have no picture of their own` : ""}</p>`}
                 ${sources.length > 1 && promptPictures > 0 && html`<p class="hint">the prompts' own pictures are not filled in: this
                   pipeline takes ${sources.length} pictures, and which one each is for cannot be told</p>`}
