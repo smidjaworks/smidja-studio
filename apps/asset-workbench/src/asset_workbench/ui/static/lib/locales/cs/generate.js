@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 
-// Generate in Czech: the run tabs (stages/generate_tabs.js). "blank", "duplicate {name}", "rename…",
+// Generate in Czech: the run tabs (stages/generate_tabs.js) and the render step's new words (stages/generate.js). "blank", "duplicate {name}", "rename…",
 // "rename {name}", "rename" and "close" are the board's and the shell's words. One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
@@ -22,4 +22,10 @@ export default {
   "the line": "fronta",
   "the tab {name}": "záložka {name}",
   "tab name": "jméno záložky",
+  "what and how to render": "co a jak vykreslit",
+  "change in pipeline": "změnit v kroku pipeline",
+  "optional parameters": "volitelné parametry",
+  "the workflow's saved values": "uložené hodnoty workflow",
+  "{n} changed": { one: "{n} změněn", few: "{n} změněny", other: "{n} změněno" },
+  "these come from the loaded workflow; change one to override its saved value (steps, cfg, sampler, negative prompt)": "pocházejí z načteného workflow; změnou jednoho přepíšete jeho uloženou hodnotu (steps, cfg, sampler, negativní prompt)",
 };

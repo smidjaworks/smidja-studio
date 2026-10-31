@@ -372,4 +372,7 @@ export default {
   "{name} tab": "karta {name}",
   "dock {n}": "dok {n}",
   "the tabs that do not fit": "karty, které se nevešly",
+  "pinned open; unpin it to fold it": "připnuto otevřené; ke sbalení ho odepněte",
+  "unpin {what}": "odepnout {what}",
+  "pin {what} open": "připnout {what} otevřené",
 };

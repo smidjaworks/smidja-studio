@@ -7,7 +7,7 @@
 
 import { html } from "../lib/html.js";
 import { plural } from "../lib/format.js";
-import { IconAlert, IconCheck } from "../ui/icons.js";
+import { IconAlert, IconArrowUp, IconCheck } from "../ui/icons.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
 
 const IMAGES = ["image", "images"];
@@ -26,7 +26,9 @@ export function costLine(prompts, per, seconds, unit = IMAGES) {
 // While a render runs the button stays live: another press waits its turn. While ComfyUI does
 // not answer, a warning line sits on top of the bar; the button stays live and the server says why.
 // `each` says how long one clip is, for a video pipeline whose graph says so.
-export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, unit = IMAGES, each = "", onRender }) {
+// The blocker is a warn pill; with `onBlocker` it is a button (↑) that takes the person to what
+// is in the way (the slot a render waits on).
+export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, unit = IMAGES, each = "", onRender, onBlocker = null }) {
   const { line, note, total } = costLine(prompts, per, seconds, unit);
   return html`<div class="render-bar" role="region" aria-label="render">
     <${ComfyOffline} />
@@ -35,11 +37,12 @@ export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting =
       ${note && html`<span class="hint">${note}</span>`}
     </div>
     <span class="grow"></span>
-    ${!rendering && html`<span class=${"render-state " + (blocker ? "blocked" : "ready")}>
-      ${blocker
-        ? html`<${IconAlert} size="lg" /> ${blocker}`
-        : html`<${IconCheck} size="lg" /> ready`}
-    </span>`}
+    ${!rendering && (blocker
+      ? onBlocker
+        ? html`<button type="button" class="render-state blocked render-blocker" title="show what is in the way"
+            onClick=${onBlocker}><${IconAlert} size="md" /> ${blocker} <${IconArrowUp} size="sm" /></button>`
+        : html`<span class="render-state blocked render-blocker"><${IconAlert} size="md" /> ${blocker}</span>`
+      : html`<span class="render-state ready"><${IconCheck} size="lg" /> ready</span>`)}
     ${!blocker && rendering && html`<span class="render-state ready"><${IconCheck} size="lg" />
       rendering${waiting ? `, ${waiting} waiting` : ""}</span>`}
     <button class="btn filled" disabled=${!!blocker} onClick=${onRender}>

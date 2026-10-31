@@ -747,12 +747,47 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
   padding: 3px 5px; border-radius: 4px; background: var(--kind); color: var(--bg-app);
 }
 .rbox .media-badge { left: 6px; bottom: 6px; }
-/* The generate form as two cards, and the bar pinned under it. */
-.recipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
-.recipe-card { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
-  padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
-.recipe-card .adv-params { margin-top: 4px; }
-.recipe-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+/* FoldSection (ui/fold_section.js): a head that opens it and says, on one line, what it is set to;
+   the line in --accent-info while that is not the default; a pin that keeps it open. */
+.fold-bar { display: flex; align-items: center; }
+.fold-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 16px; border: none;
+  background: none; color: var(--text-body); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  transition: background .15s ease, color .15s ease; }
+.fold-head:hover { background: var(--bg-panel-hover); }
+.fold-head:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.fold.pinned > .fold-bar > .fold-head { cursor: default; }
+.fold.open > .fold-bar > .fold-head { color: var(--text-primary); }
+.fold-chev { display: inline-flex; flex: none; color: var(--text-tertiary); transition: transform .2s ease; }
+.fold.open > .fold-bar .fold-chev { transform: rotate(90deg); }
+.fold-title { flex: none; font-weight: 600; }
+.fold-sum { flex: 1; min-width: 0; font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.fold-sum.changed { color: var(--accent-info); }
+.fold-pin { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; padding: 0;
+  border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; opacity: .55; }
+.fold-bar:hover .fold-pin, .fold-pin:focus-visible, .fold-pin.on { opacity: 1; }
+.fold-pin:hover { background: var(--bg-panel-hover); color: var(--text-primary); }
+.fold-pin.on { color: var(--accent-info); }
+.fold-pin:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.fold-body { animation: fold-open .18s ease-out; }
+@keyframes fold-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fold-body { animation: none; } .fold-chev { transition: none; } }
+
+/* The render step in one column (canvas D3 A2): the essentials in one card, the folds under it, and
+   the bar pinned under the page. */
+.render-setup { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.render-setup .char-bar { margin-bottom: 0; }
+.render-pipe { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.render-pipe .p-icon { display: inline-flex; color: var(--accent-info); flex: none; }
+.render-pipe-name { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.render-knobs { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.render-folds { margin-top: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel);
+  overflow: hidden; }
+.render-folds > .fold + .fold { border-top: 1px solid var(--border-subtle); }
+.render-folds .fold-body { padding: 4px 20px 16px 40px; }
+.render-folds .sweep-bar { margin: 0; padding: 0; border: none; background: none; }
+.render-folds .adv-params { margin-top: 0; }
 .render-bar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   padding: 12px 24px; background: var(--bg-bar); border-top: 1px solid var(--border-strong); }
 .render-cost { display: flex; flex-direction: column; }
@@ -760,6 +795,17 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .render-state { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
 .render-state.blocked { color: var(--accent-warn); }
 .render-state.ready { color: var(--accent-ok); }
+/* What is in the way, as a warn pill; a button (↑) when it can take the person there. */
+.render-blocker { padding: 4px 12px; gap: 6px; border: 1px solid var(--accent-warn); border-radius: 999px;
+  background: var(--accent-warn-bg); font: inherit; font-size: 12px; }
+button.render-blocker { cursor: pointer; }
+button.render-blocker:hover { filter: brightness(1.1); }
+button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+/* A picture slot the render waits on: its label amber, its one picture's well dashed amber. */
+.source-field.warn .source-label, .source-needed { color: var(--accent-warn); }
+.source-needed { font-weight: 400; }
+.source-field.warn .source-thumb:not(.has) { border-color: var(--accent-warn); border-width: 1.5px;
+  background: color-mix(in srgb, var(--accent-warn) 8%, transparent); color: var(--accent-warn); }
 /* The source-image field of the generate step (stages/generate_sources.js). */
 .sources { display: flex; flex-direction: column; gap: 14px; }
 .source-field { display: flex; flex-direction: column; gap: 8px; }
@@ -3335,7 +3381,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .dsc-form > .comfy-offline { margin: 0 0 12px; }
 @media (max-width: 720px) { .comfy-status-label { display: none; } }
 
-/* Generate with a character: one row above the recipe cards. */
+/* Generate with a character: lines in the render step's first card. */
 .char-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 12px;
   border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-panel-raised); }
 .sweep-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 12px;
@@ -3453,19 +3499,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   .pkr-main .pick-detail { flex-basis: auto; width: 100%; box-sizing: border-box; position: static; }
 }
 
-/* Generate's palette: a button that opens a small panel (stages/generate_palette.js). */
-.palette { position: relative; }
-.palette-btn {
-  display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; box-sizing: border-box; padding: 0 10px;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-panel-raised);
-  color: var(--text-primary); font: inherit; font-size: 12.5px; cursor: pointer;
-}
-.palette-btn.open { border-color: var(--accent-info); }
-.palette-btn-label, .palette-off { color: var(--text-secondary); }
-.palette-dots { display: flex; gap: 3px; }
-.palette-dots i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--border-strong); }
-.palette-caret { margin-left: auto; color: var(--text-secondary); }
-.palette-pop { width: 340px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+/* Generate's palette, the body of its fold (stages/generate_palette.js). */
+.palette-panel { display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
 .palette-switch { display: flex; flex-direction: column; gap: 4px; }
 .palette-colours { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .palette-colour { position: relative; display: inline-flex; }
@@ -3480,14 +3515,13 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text-primary);
 }
 .palette-add:disabled { opacity: .4; cursor: default; }
-.palette-tools { display: flex; align-items: center; gap: 10px; }
+.palette-tools { display: inline-flex; align-items: center; gap: 10px; margin-left: 6px; }
 .palette-how { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
-.palette-knob { align-self: end; }
-.palette-pop .check-row, .palette-pop .switch { align-self: flex-start; justify-content: flex-start; text-align: left; }
-.palette-pop .switch-label { font-size: 13px; color: var(--text-primary); }
-.palette-pop .check-row { align-self: stretch; }
-.palette-pop .check-row input { flex: none; width: 16px; height: 16px; }
-.palette-pop .check-row span { flex: 1; min-width: 0; font-size: 13px; }
+.palette-panel .check-row, .palette-panel .switch { align-self: flex-start; justify-content: flex-start; text-align: left; }
+.palette-panel .switch-label { font-size: 13px; color: var(--text-primary); }
+.palette-panel .check-row { align-self: stretch; }
+.palette-panel .check-row input { flex: none; width: 16px; height: 16px; }
+.palette-panel .check-row span { flex: 1; min-width: 0; font-size: 13px; }
 
 /* A character's details / sheets / scenes, and the files each slot is made of. */
 .cat-details { display: contents; }

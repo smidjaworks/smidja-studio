@@ -2,6 +2,10 @@
 
 // Generate stage: with the pipeline already chosen, set the render knobs, queue
 // every prompt through ComfyUI, and watch the images arrive.
+//
+// One column (canvas D3 A2): what a render always needs is always on screen (the pipeline, its
+// picture slots, the count, size, seed, seed strategy and scope); the rest (palette, sweep, the
+// workflow's optional parameters) folds to a line saying what it is set to, a FoldSection each.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -15,13 +19,13 @@ import { isKeptId, keptPicture, useKeptSources } from "../shared/kept_sources.js
 import { RenderBar } from "./generate_bar.js";
 import { tabNames } from "./generate_tabs.js";
 import { CharacterBar, useCharacters } from "./generate_character.js";
-import { PALETTE_OFF, PaletteButton, isPaletteSlot, paletteBlocker, paletteBody, validPalette } from "./generate_palette.js";
-import { SweepPanel } from "./generate_sweep.js";
+import { PALETTE_OFF, PalettePanel, isPaletteSlot, paletteBlocker, paletteBody, paletteSummary, validPalette } from "./generate_palette.js";
+import { NO_SWEEP, SweepPanel, sweepSummary } from "./generate_sweep.js";
 import { ClipKnobs, VIDEO_SIZES, clipLength, initialValues, knobKeys, knobOverrides, useKnobs } from "./generate_knobs.js";
 import { TrackKnobs, trackEach } from "./generate_track.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
-import { Switch } from "../ui/toggles.js";
+import { FoldSection, useFolds } from "../ui/fold_section.js";
 import { Combo, Select } from "../ui/select.js";
 import { NumberField } from "../ui/fields.js";
 import { IconArrowRight, IconComfy, IconDice } from "../ui/icons.js";
@@ -33,6 +37,7 @@ import { pad, plural } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePipelineShape } from "./clip_sources.js";
 import { EmptyState, Loading } from "../ui/empty.js";
+import { t, tn } from "../lib/i18n.js";
 
 // Suggestions only: the size box accepts any WxH.
 const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
@@ -56,7 +61,7 @@ function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
 
-export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab, onChanged, goGallery }) {
+export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab, onChanged, goGallery, goPipeline }) {
   const track = useProgress();
   const { job: anyJob, queued: allQueued, cancel, renders, line } = useJob("generate");
   // The line is the project's; this page is one tab's. A render of another tab is named in
@@ -91,10 +96,15 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
   const [run, setRun] = useState(null);
   const [openAt, setOpenAt] = useState(null);
   const [busy, setBusy] = useState(0); // renders asked for and not yet over, waiting ones too
-  // The "edit optional parameters" panel: the fields come from the loaded
-  // workflow (and ComfyUI's node info), so they are specific to the pipeline.
-  const isBool = (v) => typeof v === "boolean";
-  const [advanced, setAdvanced] = usePref(tk("advanced"), mainPref("advanced", false, isBool), { valid: isBool });
+  // The folds under the essentials, open and pinned as this person left them (every project).
+  const { fold, openFold } = useFolds("generate.folds");
+  const [sweepAxes, setSweepAxes] = useState(NO_SWEEP);
+  // The optional parameters: the fields come from the loaded workflow (and ComfyUI's node info), so
+  // they are specific to the pipeline. Read once their fold is first opened, and kept while it is
+  // folded again, so what was changed still goes with the render.
+  const paramsFold = fold("params");
+  const [paramsWanted, setParamsWanted] = useState(false);
+  useEffect(() => { if (paramsFold.open) setParamsWanted(true); }, [paramsFold.open]);
   const [fields, setFields] = useState([]);
   const [values, setValues] = useState({});
   // A workflow that starts from a picture asks for one per LoadImage node; the
@@ -235,10 +245,10 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
       showBanner(`${pic.label} is in the gallery now`);
     }).catch(showError);
 
-  // Read the workflow's overridable fields when the panel is open, and re-read
-  // them if the pipeline changes while it stays open.
+  // Read the workflow's overridable fields once their fold has been opened, and re-read
+  // them if the pipeline changes.
   useEffect(() => {
-    if (!advanced || !pipeline) { setFields([]); setValues({}); return; }
+    if (!paramsWanted || !pipeline) { setFields([]); setValues({}); return; }
     let alive = true;
     setLoadingParams(true);
     api.generate
@@ -254,7 +264,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
       .catch((e) => alive && showBanner.error(e))
       .finally(() => alive && setLoadingParams(false));
     return () => { alive = false; };
-  }, [pipeline, advanced]);
+  }, [pipeline, paramsWanted]);
 
   const setVal = (key, v) => setValues((prev) => ({ ...prev, [key]: v }));
 
@@ -280,9 +290,12 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
   const aspectSized = !!(knobs && knobs.size && knobs.size.mode === "aspect");
   const length = clipLength(knobs, knobValues);
 
+  // Only what was changed from the workflow's saved value is sent; the rest renders as saved.
+  const isChanged = (f) => String(values[`${f.node}::${f.widget}`] ?? "") !== String(f.value ?? "");
+  const changedParams = optional.filter(isChanged);
   const buildOverrides = () => {
     const overrides = {};
-    for (const f of optional) {
+    for (const f of changedParams) {
       const raw = values[`${f.node}::${f.widget}`];
       if (raw === "" || raw == null) continue;
       const v = paramKind(f).parse(raw);
@@ -293,7 +306,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
   };
 
   const addOverrides = (body) => {
-    const overrides = advanced && fields.length ? buildOverrides() : {};
+    const overrides = buildOverrides();
     for (const [node, widgets] of Object.entries(knobOverrides(knobs, knobValues))) {
       overrides[node] = { ...(overrides[node] || {}), ...widgets };
     }
@@ -395,12 +408,43 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
     return c.mode === "each" ? prompts.map((_, i) => i).filter((i) => !imageOf(c.many[i])) : [];
   });
   const numbers = [...new Set(gapList)].sort((a, b) => a - b).map((i) => pad(i + 1));
+  const paletteBlock = !audio ? paletteBlocker(palette, hasPaletteSlot) : null;
   const blocker = !pipeline ? "choose a pipeline in the pipeline step first"
     : prompts.length === 0 ? "write prompts in the prompts step first"
-    : !audio && paletteBlocker(palette, hasPaletteSlot) ? paletteBlocker(palette, hasPaletteSlot)
+    : paletteBlock ? paletteBlock
     : missing.length === 0 ? null
     : numbers.length ? `${numbers.length === 1 ? "prompt " + numbers[0] + " still needs" : "prompts " + numbers.join(", ") + " still need"} a source image`
     : "choose a source image";
+  // A slot is drawn as what the render waits on only while it is the one thing in the way.
+  const slotsBlock = !!pipeline && prompts.length > 0 && !paletteBlock && missing.length > 0;
+  const blocking = new Set(slotsBlock ? missing.map((m) => m.node) : []);
+
+  // The blocker's ↑: to the first slot in the way (its first empty row, or its choose button),
+  // or into the palette fold.
+  const focusBlocker = () => {
+    if (paletteBlock) {
+      openFold("palette");
+      requestAnimationFrame(() => {
+        const head = document.querySelector(".render-fold-palette .fold-head");
+        if (head) { head.scrollIntoView({ block: "center" }); head.focus({ preventScroll: true }); }
+      });
+      return;
+    }
+    const node = missing[0] && missing[0].node;
+    const root = node != null && document.querySelector(`.source-field[data-node="${CSS.escape(String(node))}"]`);
+    if (!root) return;
+    const target = root.querySelector('.source-row.pick[aria-label$="needs an image"]')
+      || root.querySelector(".source-choose .btn, .source-row .btn");
+    root.scrollIntoView({ block: "center" });
+    if (target) target.focus({ preventScroll: true });
+  };
+
+  // What each fold says while folded, and whether that is other than its default.
+  const paletteLine = paletteSummary(palette, hasPaletteSlot);
+  const sweepLine = sweepSummary(sweepAxes);
+  const paramsLine = changedParams.length
+    ? { summary: tn(changedParams.length, "{n} changed", "{n} changed"), changed: true }
+    : { summary: t("the workflow's saved values"), changed: false };
 
   return html`
     <div class="stage">
@@ -413,91 +457,84 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
         ${!pipeline
           ? html`<${EmptyState} icon=${IconComfy} title="no pipeline chosen">Choose one in the pipeline step first.<//>`
           : html`
-            <${CharacterBar} characters=${characters} value=${character} takesPictures=${sources.length > 0}
-              onChange=${setAsked} />
-            <${SweepPanel} pipeline=${pipeline} renders=${prompts.length * Number(perPrompt || 1)} unit=${unit[1]}
-              disabled=${!!blocker} onSweep=${sweep} />
-            <div class="recipe">
-              <section class="recipe-card" aria-label="what to render">
-                <div class="recipe-label">what</div>
-            <div class="preset-list">
-              <div class="preset on static">
+            <section class="render-setup" aria-label=${t("what and how to render")}>
+              <div class="render-pipe">
                 <span class="p-icon"><${PipelineIcon} type=${preset?.type} size="lg" /></span>
-                <span class="p-name">${preset?.name || pipeline}</span>
+                <span class="render-pipe-name">${preset?.name || pipeline}</span>
                 ${preset && html`<${KindTag} type=${preset.type} />`}
+                <span class="grow"></span>
+                ${goPipeline && html`<button type="button" class="btn text small" onClick=${goPipeline}>
+                  ${t("change in pipeline")} <${IconArrowRight} size="sm" /></button>`}
               </div>
-            </div>
-            <p class="hint">change the pipeline in the pipeline step</p>
-            ${sources.length > 0 && html`<div class="sources">
-              ${sources.map((src, n) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
-                prompts=${prompts} images=${pictures} imageOf=${imageOf} disabled=${false}
-                keep=${keep} onOne=${(id) => setOne(src.node, id)} onToGallery=${toGallery} onError=${showError}
-                pasteHere=${n === 0 && !picking}
-                fromPrompts=${sources.length === 1 && promptPictures ? fromPrompts : null}
-                onMode=${(mode) => setMode(src.node, mode)}
-                onChoose=${(index, onChosen) => setPicking({ node: src.node, index: index ?? null, onChosen })}
-                onMany=${(many) => setMany(src.node, many)} />`)}
-              ${missing.length > 0 && html`<p class="hint">${"this workflow starts from a picture; choose "
-                + (missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one")
-                + ": from the gallery, the library, or drop or paste a picture"}${promptPictures > 0 && promptPictures < prompts.length
-                  ? ` · the prompts written from words have no picture of their own` : ""}</p>`}
-              ${sources.length > 1 && promptPictures > 0 && html`<p class="hint">the prompts' own pictures are not filled in: this
-                pipeline takes ${sources.length} pictures, and which one each is for cannot be told</p>`}
-            </div>`}
+              <${CharacterBar} characters=${characters} value=${character} takesPictures=${sources.length > 0}
+                onChange=${setAsked} />
+              ${sources.length > 0 && html`<div class="sources">
+                ${sources.map((src, n) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
+                  prompts=${prompts} images=${pictures} imageOf=${imageOf} disabled=${false}
+                  keep=${keep} onOne=${(id) => setOne(src.node, id)} onToGallery=${toGallery} onError=${showError}
+                  pasteHere=${n === 0 && !picking} warn=${blocking.has(src.node)}
+                  fromPrompts=${sources.length === 1 && promptPictures ? fromPrompts : null}
+                  onMode=${(mode) => setMode(src.node, mode)}
+                  onChoose=${(index, onChosen) => setPicking({ node: src.node, index: index ?? null, onChosen })}
+                  onMany=${(many) => setMany(src.node, many)} />`)}
+                ${missing.length > 0 && html`<p class="hint">${"this workflow starts from a picture; choose "
+                  + (missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one")
+                  + ": from the gallery, the library, or drop or paste a picture"}${promptPictures > 0 && promptPictures < prompts.length
+                    ? ` · the prompts written from words have no picture of their own` : ""}</p>`}
+                ${sources.length > 1 && promptPictures > 0 && html`<p class="hint">the prompts' own pictures are not filled in: this
+                  pipeline takes ${sources.length} pictures, and which one each is for cannot be told</p>`}
+              </div>`}
+              ${knobs && !audio && html`<${ClipKnobs} knobs=${knobs} values=${knobValues} onChange=${setKnobValues} />`}
+              ${knobs && audio && html`<${TrackKnobs} track=${knobs.track} values=${knobValues.track || {}}
+                onChange=${(track) => setKnobValues((prev) => ({ ...prev, track }))} />`}
+              <div class="fields render-knobs">
+                <${NumberField} label=${unit[1] + " per prompt"} min="1" max="64" unit=${unit[1]} value=${perPrompt}
+                  onInput=${(e) => choosePerPrompt(e.currentTarget.value)} />
+                ${audio ? null : aspectSized
+                  ? html`<div class="knob"><span class="knob-label">size</span>
+                      <span class="hint">set by the aspect ratio and megapixels above (${knobs.size.source})</span></div>`
+                  : html`<${Combo} label="size (optional, WxH)" value=${size}
+                      placeholder=${knobs && knobs.size ? `${knobs.size.width}x${knobs.size.height}` : kind === "video" ? "832x480" : "768x768"}
+                      options=${kind === "video" ? VIDEO_SIZES : SIZES} onInput=${(e) => chooseSize(e.currentTarget.value)} />`}
+                <${NumberField} label="seed" min="0" stepper=${false} value=${seed}
+                  title="the seed the first image starts from; the dice picks a random one"
+                  action=${{ icon: IconDice, label: "random seed", disabled: false,
+                    onClick: () => setSeed(String(randomSeed())) }}
+                  onInput=${(e) => setSeed(e.currentTarget.value)} />
+                <${Select} label="seed strategy" value=${strategy} options=${STRATEGIES}
+                  onChange=${(e) => setStrategy(e.currentTarget.value)} />
+                ${!audio && html`<${Select} label="seed scope" value=${scope} options=${SCOPES}
+                  onChange=${(e) => setScope(e.currentTarget.value)} />`}
+              </div>
+            </section>
 
-              </section>
-              <section class="recipe-card" aria-label="how to render">
-                <div class="recipe-label">how</div>
-            ${knobs && !audio && html`<${ClipKnobs} knobs=${knobs} values=${knobValues} onChange=${setKnobValues} />`}
-            ${knobs && audio && html`<${TrackKnobs} track=${knobs.track} values=${knobValues.track || {}}
-              onChange=${(track) => setKnobValues((prev) => ({ ...prev, track }))} />`}
-            <div class="fields">
-              ${audio ? null : aspectSized
-                ? html`<div class="knob"><span class="knob-label">size</span>
-                    <span class="hint">set by the aspect ratio and megapixels above (${knobs.size.source})</span></div>`
-                : html`<${Combo} label="size (optional, WxH)" value=${size}
-                    placeholder=${knobs && knobs.size ? `${knobs.size.width}x${knobs.size.height}` : kind === "video" ? "832x480" : "768x768"}
-                    options=${kind === "video" ? VIDEO_SIZES : SIZES} onInput=${(e) => chooseSize(e.currentTarget.value)} />`}
-              <${NumberField} label=${unit[1] + " per prompt"} min="1" max="64" unit=${unit[1]} value=${perPrompt}
-                onInput=${(e) => choosePerPrompt(e.currentTarget.value)} />
-              <${NumberField} label="base seed" min="0" stepper=${false} value=${seed}
-                title="the seed the first image starts from; the dice picks a random one"
-                action=${{ icon: IconDice, label: "random seed", disabled: false,
-                  onClick: () => setSeed(String(randomSeed())) }}
-                onInput=${(e) => setSeed(e.currentTarget.value)} />
-              <${Select} label="seed strategy" value=${strategy} options=${STRATEGIES}
-                onChange=${(e) => setStrategy(e.currentTarget.value)} />
-              ${!audio && html`<${Select} label="seed scope" value=${scope} options=${SCOPES}
-                onChange=${(e) => setScope(e.currentTarget.value)} />`}
-              ${kind !== "video" && !audio && html`<div class="knob palette-knob">
-                <${PaletteButton} value=${palette} onChange=${setPalette} hasSlot=${hasPaletteSlot} pictures=${pictures} /></div>`}
-            </div>
-
-            <div class="adv-params">
-              <${Switch} label="edit optional parameters"
-                title="override the workflow's saved steps, cfg, sampler and negative prompt"
-                checked=${advanced}
-                onChange=${(e) => setAdvanced(e.currentTarget.checked)} />
-              <p class="hint">
-                ${advanced
-                  ? "these come from the loaded workflow; leave them to render with its saved values"
-                  : "off: each prompt renders with the workflow's saved values"}
-              </p>
-              ${advanced &&
-              (loadingParams
-                ? html`<${Loading} inline>reading the workflow…<//>`
-                : fields.length === 0
-                ? html`<p class="hint">this workflow exposes no overridable parameters</p>`
-                : html`
-                  ${!paramsLive &&
-                  html`<p class="hint">ComfyUI offline — showing saved values; sampler and scheduler are free text</p>`}
-                  <div class="fields">${optional.map(paramField)}</div>
-                  ${skipped.length > 0 &&
-                  html`<p class="note">note: left ${skipped.join(", ")} unchanged — the
-                    mapped node has no such widget. Pin it in the pipeline step.</p>`}
-                `)}
-            </div>
-              </section>
+            <div class="render-folds">
+              ${kind !== "video" && !audio && html`<${FoldSection} title="palette" className="render-fold-palette"
+                summary=${paletteLine.summary} changed=${paletteLine.changed} ...${fold("palette")}>
+                <${PalettePanel} value=${palette} onChange=${setPalette} hasSlot=${hasPaletteSlot} pictures=${pictures} />
+              <//>`}
+              <${FoldSection} title="sweep" summary=${sweepLine.summary} changed=${sweepLine.changed} ...${fold("sweep")}>
+                <${SweepPanel} pipeline=${pipeline} open=${fold("sweep").open} axes=${sweepAxes} onAxes=${setSweepAxes}
+                  renders=${prompts.length * Number(perPrompt || 1)} unit=${unit[1]} disabled=${!!blocker} onSweep=${sweep} />
+              <//>
+              <${FoldSection} title=${t("optional parameters")} summary=${paramsLine.summary} changed=${paramsLine.changed}
+                ...${paramsFold}>
+                <div class="adv-params">
+                  <p class="hint">${t("these come from the loaded workflow; change one to override its saved value (steps, cfg, sampler, negative prompt)")}</p>
+                  ${loadingParams
+                    ? html`<${Loading} inline>reading the workflow…<//>`
+                    : fields.length === 0
+                    ? html`<p class="hint">this workflow exposes no overridable parameters</p>`
+                    : html`
+                      ${!paramsLive &&
+                      html`<p class="hint">ComfyUI offline — showing saved values; sampler and scheduler are free text</p>`}
+                      <div class="fields">${optional.map(paramField)}</div>
+                      ${skipped.length > 0 &&
+                      html`<p class="note">note: left ${skipped.join(", ")} unchanged — the
+                        mapped node has no such widget. Pin it in the pipeline step.</p>`}
+                    `}
+                </div>
+              <//>
             </div>
           `}
       </div>
@@ -540,7 +577,8 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
       <${RenderBar} prompts=${prompts.length} per=${per} seconds=${seconds} blocker=${blocker} unit=${unit}
         each=${knobs && audio ? trackEach(knobs.track, knobValues.track || {})
           : length && length.seconds ? `≈ ${Number(length.seconds.toFixed(1))} s each` : ""}
-        rendering=${rendering} waiting=${queued.length} onRender=${queue} />
+        rendering=${rendering} waiting=${queued.length} onRender=${queue}
+        onBlocker=${slotsBlock || paletteBlock ? focusBlocker : null} />
       ${picking != null && html`<${ImagePicker} images=${pictures}
         title=${"choose " + (sources.find((s) => s.node === picking.node)?.label || "a source image") +
           (picking.index == null ? "" : " for prompt " + (picking.index + 1))}
