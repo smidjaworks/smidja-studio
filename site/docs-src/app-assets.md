@@ -8,6 +8,7 @@ Everything generate made and everything the game keeps, in one place. A new rend
 - The review state: **to review**, **kept**, **dropped** or **all**, each with its count. Then the kind (stills, clips, tracks, sheets, animations), the pipelines, sort, tile size and layout.
 - Layouts: by run, a grid, grouped by prompt, grouped by look, or a table per sweep.
 - **Keep shown** keeps everything the search shows; a run's **keep these** keeps that run.
+- **Review N →** goes through what waits one picture at a time, with its details beside it and the whole queue in a strip below. **Side by side** shows the next one too. When a render finishes, its toast offers **review N →** for that run.
 - Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, edit, rotate, build sprites, add to the catalog or remove.
 - Open a picture for its details (its size in pixels and on disk among them), its history, and more like it. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …).
 - **Compare** shows two to four renders side by side or overlaid, with the words their prompts don't share marked.
@@ -39,3 +40,5 @@ Every render, kept picture and frame set remembers what it was made from. The vi
 ## Keys
 
 Arrows move, **k** or **space** keeps, **d** drops, **s** stars, **x** selects, **Del** removes, **Enter** opens, **Esc** clears, **-** and **=** change the tile size.
+
+In the review: **k** keeps, **x** drops, **s** stars, **→** skips, **←** goes back, **Esc** returns to the assets. Both sets can be rebound in settings › keys.

@@ -27,6 +27,7 @@ export const SCOPES = [
   ["board.page", w("board page")],
   ["board.pick", w("board: what the writer reads")],
   ["assets", w("assets")],
+  ["review", w("review")],
   ["compare", w("compare")],
   ["framesets", w("frame sets")],
   ["viewer", w("viewer")],

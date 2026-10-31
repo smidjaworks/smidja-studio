@@ -14,7 +14,8 @@ step and the library place of before are this one place.
   a badge of what waits for review in the open game. Game-wide: every project's renders, `project:`
   narrows to one.
 - **Head** (`PageHead`): *assets*, a count line (*N to review · N kept*), *copy from another game…*,
-  *keep shown (N)*.
+  *keep shown (N)*, and a filled *review N →* that opens the review stage on what waits within the
+  search (off while nothing does).
 - **Review state** (`Segmented`, `?state=`): *to review* (orange dot on each tile), *kept*,
   *dropped*, *all*, each with the server's count within the other picks. With none asked for the
   place opens on what waits, else on what is kept. A dropped tile is dimmed; its ⋯ menu restores it.
@@ -40,6 +41,17 @@ step and the library place of before are this one place.
 - **Keys** (the `assets` scope of the keymap, `lib/keymaps.js`, rebound in settings › keys; the
   hints read it): arrows move, `k` / space keep, `d` drop, `s` star, `x` select, `p` plays a track,
   Del removes, click / shift-click select, Enter details, Esc clears, `-` / `=` tile size.
+- **Review stage** (`stages/assets_review.js`, `ReviewStage`; canvas U2): what waits within the
+  search, one picture at a time. A `Dialog` that fills the window (`.review-shell`): the picture
+  on the checker, its prompt and facts at the right with *drop* / star / *skip* / *keep* (filled),
+  and the queue as a strip at the foot (`.review-cell` kept green, dropped dim, skipped grey, the
+  one now ringed; a cell goes to it) with *N still to do*. Keys, the `review` scope (rebindable):
+  `k` keep, `x` drop, `s` star, → skip, ← back, Esc back to the assets. *one / side by side*
+  (`review.mode`, remembered) shows the next one beside. The queue is read once as it opens (up
+  to 1000), so a decision never moves what is shown; deciding the last says *kept N · dropped N
+  · skipped N*. It is in the address (`?review=1`); leaving waits for the decisions still on
+  their way, then reads the assets again. A render that ends well says so in a toast (`app.js`,
+  key `review`) whose *review N →* opens the stage on that run (`run:` and `?review=1`).
 - **Tiles** (`shared/asset_tile.js`, `AssetTile` over `shared/imagetile.js`'s card; one tile for
   every state): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
@@ -227,14 +239,14 @@ it was used. `GET /lineage.json`.
 `lineage.py`.
 
 ## Code map
-- `static/stages/assets.js` (the place), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
+- `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
 - `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
   likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`), `tests/e2e/gallery/` (`test_assets_page.py`, `test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`), `tests/e2e/gallery/` (`test_assets_page.py`, `test_assets_review.py`, `test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2 built: edit renders with a
@@ -288,6 +300,10 @@ it was used. `GET /lineage.json`.
   did), and the `gallery` and `library` keymap scopes (one `assets` scope; their rebinds are not
   carried over). The generate stepper's gallery step went; its last step hands over to the
   assets. The review stage (U2) and one viewer with *show…* menus (7A + 6A) are steps 3 and 4.
+- 2026-10-31, assets canvas, step 3: the review stage (U2). Drop is `x` there, as the canvas has
+  it, while the grid keeps `d` (`x` selects in the grid); the two are separate scopes. The queue
+  is read once as the stage opens, not followed, so a render finishing meanwhile waits for the
+  next review.
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the library's head is a `PageHead`, its empty state and the
   gallery's no-match an `EmptyState` (centred, with an icon), its drawer the shared floating
   `Drawer` (3B), the viewer's parameters a stacked `Facts` list (4B).

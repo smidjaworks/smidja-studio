@@ -48,6 +48,7 @@ import { CopyFromGame } from "../shared/copy_from_game.js";
 import { AssetsSearch, countText, runTitle, valuesOf, withValues } from "../shared/assets_search.js";
 import { groupByPrompt } from "../shared/gallery_scope.js";
 import { pipelineTitle } from "./generate_tabs.js";
+import { ReviewStage } from "./assets_review.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 const PAGE = 120;
@@ -245,7 +246,8 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
     : shown;
 
   // ---- keep, drop, back to review ----------------------------------------------------
-  const setStateOf = (chosen, next) => {
+  // `quiet` says nothing on the way (the review stage keeps its own count).
+  const setStateOf = (chosen, next, { quiet = false } = {}) => {
     const ids = chosen.map((item) => item.id);
     if (!ids.length) return Promise.resolve(false);
     const call = next === "kept" && ids.length > 1
@@ -256,10 +258,11 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
       const moved = new Set(r.changed);
       pages.setEntries((now) => now.map((item) => (moved.has(item.id) ? { ...item, state: next } : item)));
       const notes = (r.notes || []).join("; ");
-      if (next === "kept") showBanner.done(tn(moved.size, "kept {n} in the library", "kept {n} in the library") + (notes ? ` · ${notes}` : ""));
+      if (quiet) { if (notes) showBanner(notes); }
+      else if (next === "kept") showBanner.done(tn(moved.size, "kept {n} in the library", "kept {n} in the library") + (notes ? ` · ${notes}` : ""));
       else if (next === "dropped") showBanner(tn(moved.size, "dropped {n}", "dropped {n}"));
       else showBanner(tn(moved.size, "{n} back to review", "{n} back to review"));
-      changed();
+      if (!quiet) changed();
       return true;
     }).catch((e) => { fail(e); return false; });
   };
@@ -479,6 +482,14 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   const saveCollection = (name) => api.library.saveCollection(name, query.trim())
     .then((r) => { showBanner(t("saved the search “{name}”", { name: r.collection.name })); changed(); return true; })
     .catch((e) => { fail(e); return false; });
+  // The review stage (U2) is in the address (?review=1), so a toast's link opens it and Back
+  // leaves it; the assets are read again on the way out.
+  const reviewing = useHashParam("review") === "1";
+  const closeReview = () => {
+    dropHashParam("review");
+    changed();
+    pages.reload();
+  };
   const dropCollection = (c) => api.library.removeCollection(c.id).then(changed).catch(fail);
 
   return html`<div class="stage assets">
@@ -487,7 +498,14 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
       <button type="button" class="btn tonal small" onClick=${() => setCopying(true)}>${t("copy from another game…")}</button>
       <button type="button" class="btn tonal small" disabled=${notKept.length === 0}
         onClick=${() => keepAll(shown)}>${t("keep shown ({n})", { n: notKept.length })}</button>
+      <button type="button" class="btn filled small review-open" disabled=${waiting === 0}
+        title=${t("one at a time: k keeps, x drops, → skips")}
+        onClick=${() => setHashParams({ review: "1" }, { push: true })}>${tn(waiting, "review {n} →", "review {n} →")}</button>
     <//>
+    ${reviewing && html`<${ReviewStage} query=${[narrowing, "state:review"].filter(Boolean).join(" ")} sort=${sort}
+      srcOf=${srcOf} onState=${(item, next) => setStateOf([item], next, { quiet: true })}
+      onStar=${(item) => api.assets.mark([item.id], { starred: !item.starred }).catch(fail)}
+      onClose=${closeReview} onError=${fail} />`}
     ${copying && html`<${CopyFromGame} kind="library" onCopied=${() => { changed(); pages.reload(); }}
       onClose=${() => setCopying(false)} />`}
     <div class="stage-body">

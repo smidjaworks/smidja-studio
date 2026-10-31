@@ -66,6 +66,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `pipeline:`, `tab:`, `run:`, `seed:`, `busy:`, `date:`, `size:`, `w:`, `h:`, `bytes:`,
   `used:`, `from:`, `like:` and `character:`. API 2.0.0: `gallery/keep`, `keep-all` and
   `save` are removed.
+- **Review one at a time** (assets, step 3): *review N →* in the assets' head opens what
+  waits for review one picture at a time, its prompt and facts beside it and the queue as a strip
+  at the foot (kept, dropped, skipped, now, to do). `k` keeps, `x` drops, `s` stars, → skips,
+  ← goes back, Esc returns (the `review` key scope, rebindable); *side by side* shows the next
+  one too. A finished render's toast offers *review N →* for its run.
 - **One assets place** (assets, step 2): the gallery step and the library place are one place
   in the rail, *assets*, with a count of what waits for review. It opens on what waits, grouped
   by run; *to review*, *kept*, *dropped* and *all* switch the state, and a dropped render is

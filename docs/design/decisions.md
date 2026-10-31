@@ -492,6 +492,15 @@ section someone always wants against a stray click. The render bar's blocker bec
 blocks is on the page, a button with ↑ that moves the focus there: a blocker that names a thing
 should also lead to it.
 
+## The review stage (assets canvas, 2026-10-31)
+
+Review (U2) is a part of its own, `ReviewStage`, not the lightbox with keep added: the lightbox
+shows one item and its tabs, while review is about the queue, so its strip at the foot is the
+part that matters (what is kept, dropped, skipped, still to do). It fills the window as compare
+does (`.review-shell` copies `.cmp-shell`) and colours the strip with the state tokens already
+there (`--accent-ok` kept, dimmed dropped), so it adds no token. Its keys are their own scope,
+`review`, since `x` drops there and selects in the grid.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
