@@ -65,10 +65,9 @@ defineKeys("edit.tools", {
   "tool.picker": { keys: ["i"], label: "picker" },
   "tool.anchors": { keys: ["a"], label: "anchors" },
   "tool.transform": { keys: ["t"], label: "transform" },
-  transformTurn: { keys: ["enter", "escape"], label: "transform: apply the turn, drop it", fixed: true, hint: false },
   pencilSize: { keys: ["[", "]"], label: "pencil: the next size", fixed: true, hint: false },
   nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "nudge the selection or a mark (shift: 8 px)", fixed: true, hint: false },
-  anchorDraft: { keys: ["enter", "backspace", "escape"], label: "anchors: close the shape, drop a corner, drop the draft", fixed: true, hint: false },
+  anchorDraft: { keys: ["enter", "backspace", "escape"], label: "anchors: close the shape, drop a corner, drop the draft; transform: apply the turn, drop it", fixed: true, hint: false },
   anchorDelete: { keys: ["delete"], label: "anchors: delete the mark", fixed: true, hint: false },
   anchorCopy: { keys: ["ctrl+d"], label: "anchors: copy the previous frame's marks", fixed: true, hint: false },
 });
