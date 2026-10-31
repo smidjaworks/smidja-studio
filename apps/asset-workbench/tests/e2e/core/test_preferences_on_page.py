@@ -10,12 +10,16 @@ from playwright.sync_api import expect
 from e2e.conftest import built_and_saved, choose_pipeline, open_assets, open_stage, rendered
 
 
-def _remembered(workbench, key):
-    """Wait for the page's debounced send, then what both files hold under ``key``."""
+def _remembered(workbench, key, both=False):
+    """Wait for the page's debounced send, then what both files hold under ``key``.
+
+    ``both``: wait for the project's file too. The page sends the two scopes as two requests,
+    so the global one can be in while the project's is still on its way.
+    """
     data = {}
     for _ in range(50):
         data = get_json(workbench.base, "/preferences.json")
-        if key in data["global"]:
+        if key in data["global"] and (not both or key in (data["project"] or {})):
             break
         time.sleep(0.1)
     return data["global"].get(key), (data["project"] or {}).get(key)
@@ -47,7 +51,7 @@ def test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared(workbe
     size = page.get_by_label("size (optional, WxH)")
     size.fill("640x640")
     size.blur()
-    assert _remembered(workbench, "generate.size.image") == ("640x640", "640x640")
+    assert _remembered(workbench, "generate.size.image", both=True) == ("640x640", "640x640")
 
     page.reload()
     expect(page.get_by_label("size (optional, WxH)")).to_have_value("640x640")
