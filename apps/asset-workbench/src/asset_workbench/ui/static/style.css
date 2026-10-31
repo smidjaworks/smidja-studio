@@ -632,7 +632,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 }
 
 /* Image tiles: renders and the standing library, on a checkerboard so
-   transparency shows. The kept ones carry a green outline. */
+   transparency shows. */
 /* The pipeline chooser (stages/pipeline_dialog.js): a filter, then one row per preset under
    its kind's name, the row's icon and group name in the kind's colour. */
 .dialog.pipe-dialog { width: min(600px, 94vw); height: min(640px, 84vh); max-height: none; }
@@ -869,8 +869,8 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .gallery-tile.static { cursor: default; }
 .gallery-tile.static:hover { border-color: var(--border-strong); }
 /* Every state draws on the tile's one edge (its border plus an inset shadow), never a second
-   ring: kept is green, selected is blue and wins over kept, the cursor thickens whichever it is. */
-.gallery-tile.kept { border-color: var(--accent-ok); box-shadow: inset 0 0 0 1px var(--accent-ok); }
+   ring: selected is blue, the cursor thickens it. Kept leaves the edge alone (a grid of kept
+   pictures all ringed green is clutter); its mark in the caption turns green instead. */
 .gallery-tile.kept .kept-mark { color: var(--accent-ok); }
 .gallery-tile .thumb {
   position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1;
@@ -2132,8 +2132,7 @@ video.lbx-img { background: #000; }
 }
 /* The keyboard cursor on a plain tile: a brighter edge, quieter than a selection. */
 .gallery-tile.cursor { border-color: var(--text-tertiary); box-shadow: inset 0 0 0 1px var(--text-tertiary); }
-/* On a kept or selected tile it thickens that edge rather than adding a ring of its own. */
-.gallery-tile.cursor.kept { box-shadow: inset 0 0 0 2px var(--accent-ok); }
+/* On a selected tile it thickens that edge rather than adding a ring of its own. */
 .gallery-tile.cursor.picked { border-color: var(--accent-info); box-shadow: inset 0 0 0 2px var(--accent-info); }
 /* Pinned to the bottom of the view like the render bar, so they are in sight however many images
    there are; the negative margins stretch the bar over the stage body's padding. */
@@ -2332,9 +2331,9 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 /* What a place shows (assets canvas 7A + 6A): a menu's tick rows (MenuButton `check` items, a
    box before the label that stays open), the settings' check grid, and a tile with no words. */
 .dd-opt.check .dd-main { gap: 8px; }
-.dd-box { flex: none; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border-strong);
+.dd-tick { flex: none; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border-strong);
   display: inline-flex; align-items: center; justify-content: center; color: var(--bg-app); }
-.dd-box.on { background: var(--accent-info); border-color: var(--accent-info); }
+.dd-tick.on { background: var(--accent-info); border-color: var(--accent-info); }
 .show-menu .btn { gap: 6px; }
 .check-grid { border-collapse: collapse; width: 100%; font-size: 13px; }
 .check-grid th, .check-grid td { padding: 6px 10px; border-top: 1px solid var(--border-subtle); }

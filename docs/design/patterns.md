@@ -149,7 +149,8 @@ The gallery, the library, frame sets and pick are grids of tiles.
   8px corners, the picture contained on a checker or the panel, a caption line
   under it. Hover lifts the border one step.
 - A click opens the viewer (`Lightbox`); ctrl or shift click, or the box, selects.
-- Selected is an `--accent-info` border; kept an `--accent-ok` border and mark; a
+- Selected is an `--accent-info` border; kept only an `--accent-ok` mark (no border: a grid of kept
+  tiles all ringed green is clutter); a
   kind badge in its kind colour.
 - With a selection, the bulk bar floats above the key hints (`KeyHints dock=`);
   selecting moves no tile. Its actions are text buttons; one that removes ends in

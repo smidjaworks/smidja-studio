@@ -185,7 +185,7 @@ def test_generate_wears_the_kind_and_its_source_image_hint_reads_as_words(
     expect(page.locator(".render-pipe .kind-tag")).to_have_text("video")
     expect(
         page.get_by_text(
-            "this workflow starts from a picture; choose one: from the gallery, the library, or drop or paste a picture"
+            "this workflow starts from a picture; choose one: from the assets, or drop or paste a picture"
         )
     ).to_be_visible()
     # Counted in the pipeline's own word.

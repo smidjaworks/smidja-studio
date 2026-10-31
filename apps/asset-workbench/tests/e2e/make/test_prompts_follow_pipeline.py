@@ -157,7 +157,7 @@ def test_the_start_frame_picker_on_generate_shows_each_picture_s_prompt(workbenc
     _choose(workbench, tmp_path, "wan-i2v.json")
     open_stage(page, workbench, "generate")
 
-    page.get_by_role("button", name="choose from gallery").click()
+    page.get_by_role("button", name="choose from assets").click()
     dialog = page.get_by_role("dialog", name=re.compile("^choose"))
     expect(dialog.locator(".ptile-pick").first).to_have_attribute(
         "title", re.compile(r"a sprite variation \d")
@@ -201,7 +201,7 @@ def test_generate_shows_the_prompt_each_clip_was_written_from_while_choosing_and
     expect(detail.get_by_label("written from")).to_have_count(0)
 
     page.get_by_role("radio", name="same for every prompt").click()
-    page.get_by_role("button", name="choose from gallery").click()
+    page.get_by_role("button", name="choose from assets").click()
     page.get_by_role("dialog", name=re.compile("^choose")).locator(".ptile-pick").first.click()
     expect(page.locator(".source-field").get_by_label("picture's prompt")).to_have_text(
         re.compile(r"a sprite variation \d")

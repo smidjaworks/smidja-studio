@@ -505,7 +505,7 @@ there (`--accent-ok` kept, dimmed dropped), so it adds no token. Its keys are th
 
 *show…* is a `MenuButton` whose items tick (`check`), not a popover of `Check`s: it opens, keys
 and closes like every other menu, and a tick row only differs in leaving the list open, so a few
-parts change in one go. Its box is drawn in the menu (`.dd-box`) because a native checkbox inside a
+parts change in one go. Its box is drawn in the menu (`.dd-tick`) because a native checkbox inside a
 `menuitemcheckbox` would be a second control for assistive technology. The settings' grid is a
 real table of `Check`s instead, since there each cell is a field kept as it changes, and a new
 row kind (`check grid`) in the registry rather than a page row, so the server describes and

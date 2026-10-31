@@ -12,6 +12,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- Every dropdown and number field shrank to a 14px box (the render step's size, seed, seed strategy and scope looked empty): the show… menus' tick box had taken the controls' own class name; it is `.dd-tick` now.
+- Kept tiles no longer wear a green outline; the green keep mark in the caption says it.
+- The render step's picture slots offer "choose from assets" and "add to assets", no longer the gallery.
 - **An address typed or followed keeps its query**: going to `#/assets?state=kept` from the
   catalog could land on `#/assets` with the state lost, when the page wrote its own place (a
   catalog tab read late) just before it took the new address in. The page now writes the address

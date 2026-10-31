@@ -634,7 +634,7 @@ def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_t
     expect(page.get_by_text("starts from a picture")).to_be_visible()
     expect(render).to_be_disabled()
 
-    page.get_by_role("button", name="choose from gallery").click()
+    page.get_by_role("button", name="choose from assets").click()
     page.locator(".ptile-pick").first.click()
     expect(page.locator(".source-thumb img")).to_have_count(1)
     expect(render).to_be_enabled()
@@ -1407,8 +1407,14 @@ def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_relo
     expect(tiles.nth(0)).to_have_class(re.compile(r"\bcursor\b"))
     page.keyboard.press("k")
     expect(tiles.nth(0)).to_have_class(re.compile(r"\bkept\b"))
-    # Kept under the cursor, the green edge thickens; no ring is drawn outside it either.
+    # Kept draws no green edge of its own (only the caption's mark), and no ring outside it either.
     assert tiles.nth(0).evaluate("e => getComputedStyle(e).outlineStyle") == "none"
+    page.keyboard.press("ArrowRight")
+    ok = page.evaluate("getComputedStyle(document.body).getPropertyValue('--accent-ok')").strip()
+    assert ok not in tiles.nth(0).evaluate(
+        "e => getComputedStyle(e).boxShadow + getComputedStyle(e).borderColor"
+    )
+    page.keyboard.press("ArrowLeft")
     page.keyboard.press("ArrowRight")
     page.keyboard.press("k")
     page.keyboard.press("x")
