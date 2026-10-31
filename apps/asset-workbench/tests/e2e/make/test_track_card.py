@@ -10,7 +10,7 @@ import shutil
 from conftest import SAMPLES, TrackComfyClient, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, seed_prompts
+from e2e.conftest import eventually, open_stage, seed_prompts
 
 MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3_text_to_song.json"
 
@@ -63,9 +63,9 @@ def test_a_render_sends_the_track_s_length_and_decode_to_their_nodes(workbench, 
 
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ tracks?$")).click()
 
-    expect(
-        page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ tracks?$"))
-    ).to_be_enabled(timeout=15000)
+    # The button is enabled again before the click's render has reached ComfyUI as often as
+    # after; what to wait for is the graph ComfyUI was sent.
+    eventually(lambda: any(c.graphs for c in clients), seconds=15)
     graph = next(c.graphs[0] for c in clients if c.graphs)
     assert graph["37:13"]["inputs"]["max_duration"] == 30
     assert graph["37:43"]["inputs"]["switch"] is False
