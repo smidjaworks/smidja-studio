@@ -74,9 +74,10 @@ function sendOverwrite(on) {
 }
 
 // The refusal of a save that would overwrite, as a question: "<file> already
-// exists" and where. The save is held until the person answers.
-function ReplaceAsk({ message, onAnswer }) {
-  const [what, ...rest] = message.split(";")[0].split(" already exists");
+// exists" and where (the refusal's path: a file, or the folder pick and edit save
+// into). The save is held until the person answers.
+function ReplaceAsk({ path, onAnswer }) {
+  const what = String(path || "");
   const leaf = folderName(what);
   return html`<div class="replace-ask" role="alert">
     <div class="replace-ask-text">
@@ -261,7 +262,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
   // The pages' api.js asks this before giving up on a refused overwrite; the save
   // it holds is sent again, allowed to replace, if the answer is yes.
   useEffect(
-    () => onExists((message) => new Promise((resolve) => setAsking({ message, resolve }))),
+    () => onExists((refusal) => new Promise((resolve) => setAsking({ path: refusal.params.path, resolve }))),
     [],
   );
   // ... and this before a step it cannot undo, such as removing an animation from the sheet.
@@ -412,7 +413,7 @@ export function BuildStage({ name, version, animationsAsk = 0, game, onSaved, on
     <${SetBar} step=${name} state=${state} game=${game} replace=${replace} onReplace=${setReplace}
       onOpen=${open} onNewSet=${onNewSet} newer=${newer} onAddNewer=${addNewer}
       onImport=${importFrom} onThisSet=${thisSet} onFootage=${onFootage} />
-    ${asking && html`<${ReplaceAsk} message=${asking.message} onAnswer=${answer} />`}
+    ${asking && html`<${ReplaceAsk} path=${asking.path} onAnswer=${answer} />`}
     ${confirming && html`<${ConfirmDialog} title=${confirming.title} body=${confirming.body} action=${confirming.action || "remove"}
       onConfirm=${() => confirmed(true)} onClose=${() => confirmed(false)} />`}
     <div class="project build-scope">

@@ -6,6 +6,7 @@ from __future__ import annotations
 import random
 import re
 
+import pytest
 from conftest import choose, post_json
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect
@@ -134,6 +135,25 @@ def test_saving_picks_goes_on_to_edit(workbench, page, tmp_path):
         "button", name="save 2 picks →"
     ).click()
     expect(page.locator(".step.on .step-name")).to_have_text("edit", timeout=10000)
+
+
+@pytest.mark.allow_problems
+def test_saving_picks_over_an_earlier_save_asks_before_replacing_it(workbench, page, tmp_path):
+    two_runs(workbench, tmp_path)
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0]})[0] == 200
+    open_stage(page, workbench, "pick")
+    expect(page.locator(PICK_THUMBS)).to_have_count(6)
+    ask = page.locator(".replace-ask")
+
+    # The folder the earlier save filled is refused as save.not_empty: asked, not shown as an error.
+    page.get_by_role("region", name="your picks").get_by_role(
+        "button", name="save 2 picks →"
+    ).click()
+    expect(ask).to_contain_text("poses already exists")
+    ask.get_by_role("button", name="replace", exact=True).click()
+    expect(ask).to_have_count(0)
+    expect(page.locator(".step.on .step-name")).to_have_text("edit", timeout=10000)
+    assert [p for p in page.problems if not p.startswith("409 ")] == []
 
 
 def test_run_grouping_folds_away_and_its_summary_follows_the_knobs(workbench, page, tmp_path):
