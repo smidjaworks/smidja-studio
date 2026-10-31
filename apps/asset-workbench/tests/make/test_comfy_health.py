@@ -1,7 +1,15 @@
 """Whether ComfyUI answers: the page polls for it, and a render or a describe is refused at
 once while it does not, instead of being put in line to fail."""
 
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 from conftest import FakeComfyClient, get_json, post_json
+
+from asset_workbench.services import comfy_service
+from comfy_batch.client import ComfyClient
 
 
 class Down(FakeComfyClient):
@@ -73,3 +81,65 @@ def test_offline_the_panels_still_open_without_asking_for_node_info(workbench):
         "values": {},
     }
     assert get_json(workbench.base, "/generate/params?workflow=flux.json")["live"] is False
+
+
+class SlowNodeInfo(BaseHTTPRequestHandler):
+    """A ComfyUI that answers one request at a time and takes a while over /object_info, as the
+    real one does: it builds the node info on its one event loop, seconds on a big install."""
+
+    info_seconds = 1.0
+    started = None  # a threading.Event, set as /object_info starts
+    asked: list[str] = []
+
+    def do_GET(self):
+        self.asked.append(self.path)
+        if self.path == "/object_info":
+            self.started.set()
+            time.sleep(self.info_seconds)
+            body = FakeComfyClient().object_info()
+        else:
+            body = {"system": {"comfyui_version": "0.3.99"}, "devices": []}
+        data = json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+def test_comfyui_busy_sending_its_node_info_is_not_called_offline(workbench, monkeypatch):
+    # The check waits less than the node info takes, as a real check does on a big install.
+    monkeypatch.setattr(comfy_service, "HEALTH_TIMEOUT_S", 0.3)
+    SlowNodeInfo.started = threading.Event()
+    SlowNodeInfo.asked = []
+    comfy = HTTPServer(("127.0.0.1", 0), SlowNodeInfo)  # one request at a time
+    serving = threading.Thread(target=comfy.serve_forever, daemon=True)
+    serving.start()
+    try:
+        workbench.fakes.comfy = lambda: ComfyClient(f"http://127.0.0.1:{comfy.server_port}")
+        answers = {}
+
+        def ask(path):
+            answers[path] = get_json(workbench.base, path)
+
+        params, knobs = "/generate/params?workflow=flux.json", "/generate/knobs?workflow=flux.json"
+        opening = [threading.Thread(target=ask, args=(p,)) for p in (params, knobs)]
+        opening[0].start()
+        assert SlowNodeInfo.started.wait(5)
+        opening[1].start()
+
+        # The page's poll, asked again while ComfyUI is busy with the node info.
+        assert get_json(workbench.base, "/comfy/health?force=true")["ok"] is True
+        for thread in opening:
+            thread.join(10)
+
+        # Both panels got ComfyUI's real choices, from one ask.
+        assert answers[params]["live"] is True
+        assert answers[knobs]["live"] is True
+        assert SlowNodeInfo.asked.count("/object_info") == 1
+    finally:
+        comfy.shutdown()
+        comfy.server_close()

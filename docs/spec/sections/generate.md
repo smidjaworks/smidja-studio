@@ -51,7 +51,11 @@ per setup, shown on every generate step.
   lyrics, its length cap and its decode (tiled or in one go), read by `read_shape`.
 - `GET /generate/compat` says, by ref, which nodes (`missing`) and which choices (`values`, such
   as a model not in its folder) a workflow needs that the server lacks; the ComfyUI health check
-  (`/comfy/health`) warns while it does not answer and renders are refused at once.
+  (`/comfy/health`) warns while it does not answer and renders are refused at once. ComfyUI's
+  node info (`/object_info`, behind compat, `/generate/params` and `/generate/knobs`) is asked
+  through `ComfyService.object_info`, one ask at a time and shared by whoever waited for it;
+  while it is being answered the health check keeps its last answer, since ComfyUI builds it
+  on its one event loop and a check sent then would time out and call a busy ComfyUI offline.
 - A **describe** pipeline (vision) is a separate preset, chosen in the describe dialogs. The one a
   describe was asked to use is saved as the `describe_workflow` setting, so every later describe
   (the dialogs, likeness, describe-from-image) starts from it; settings has no field of its own.
