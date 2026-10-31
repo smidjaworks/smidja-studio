@@ -13,6 +13,7 @@ import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { plural } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
+import { IconPlay } from "../ui/icons.js";
 
 export const COUNTS = [1, 2, 4, 8];
 
@@ -82,6 +83,8 @@ export function useRowRender({ rows, apply, onChanged }) {
     coverage, states, per, setPer, ready, todo,
     rendering: (at) => inLine.has(states[at]?.slot),
     renderOne: (at) => render([states[at].slot]),
+    // Several rows at once (the prompts step's selection); a culled or blank one is left out.
+    renderSome: (ats) => render(ats.map((at) => states[at]?.slot).filter((slot) => slot != null)),
     renderTodo: () => render(todo.map((s) => s.slot)),
   };
 }
@@ -90,7 +93,9 @@ const STATE_TEXT = { current: "rendered", edited: "edited, not rendered", never:
 
 // The line at the head of the list: how many prompts are behind their renders, and the
 // one button that brings them up to date.
-export function StaleNote({ rr }) {
+// `primary` false draws its button tonal, on a view whose one filled button is another (the
+// prompts step's write button).
+export function StaleNote({ rr, primary = true }) {
   // Before the first render there is nothing to be behind and no settings to reuse.
   if (!rr.ready) return null;
   const changed = rr.todo.filter((s) => s.state === "edited").length;
@@ -108,15 +113,28 @@ export function StaleNote({ rr }) {
     <span class="hint rr-per">images each
       <${SelectBox} label="images for each prompt" value=${String(rr.per)} options=${COUNTS.map(String)}
         onChange=${(e) => rr.setPer(Number(e.currentTarget.value))} /></span>
-    <button type="button" class="btn filled small" disabled=${rr.todo.length === 0}
+    <button type="button" class=${"btn small " + (primary ? "filled" : "tonal")} disabled=${rr.todo.length === 0}
       onClick=${rr.renderTodo}>render the ${rr.todo.length}</button>
   </div>`;
 }
 
-// On one row: where it stands, and its own render button.
-export function RowRender({ rr, at }) {
+// What a row's state is called (rendered, edited since, never rendered), as `state` names it;
+// null for none (skipped, or nothing rendered in this project yet).
+export const renderStateOf = (rr, at) => {
+  const s = rr.states[at];
+  return rr.ready && s && STATE_TEXT[s.state] ? s.state : null;
+};
+
+// On one row: where it stands, and its own render button. `compact` (the prompts step's table)
+// is the button alone, an icon with its count, the state being the table's own column.
+export function RowRender({ rr, at, compact = false }) {
   const s = rr.states[at];
   if (!rr.ready || !s || s.state === "skipped") return null;
+  if (compact) {
+    return html`<button type="button" class="icon-btn rr-icon" disabled=${rr.rendering(at)}
+      aria-label=${`render prompt ${at + 1}, ${plural(rr.per, "image")}`} title=${`render ×${rr.per}`}
+      onClick=${() => rr.renderOne(at)}><${IconPlay} size="sm" /><span class="mono">×${rr.per}</span></button>`;
+  }
   return html`<span class="row-render">
     <span class=${"render-state " + s.state}>${STATE_TEXT[s.state]}</span>
     <button type="button" class=${"btn small " + (s.state === "current" ? "tonal" : "filled")}
@@ -128,9 +146,18 @@ export function RowRender({ rr, at }) {
 
 // The newest takes of a row, small, under its text. A take is the image itself, so it
 // opens in the gallery's viewer through the stage's `onOpen`.
-export function RowTakes({ rr, at, onOpen }) {
+// `compact` (the prompts step's table) is up to three small thumbs, the whole a button to assets.
+export function RowTakes({ rr, at, onOpen, compact = false }) {
   const s = rr.states[at];
   if (!s || (s.takes.length === 0 && s.earlier === 0)) return null;
+  if (compact) {
+    const said = s.takes.length ? plural(s.takes.length, "take") : "earlier takes only";
+    return html`<button type="button" class="row-takes compact" onClick=${onOpen}
+      title=${`${said} · open in assets`} aria-label=${`${said} of prompt ${at + 1}, open in assets`}>
+      ${s.takes.slice(0, 3).map((id) => html`<${Thumb} key=${id} item=${renderRef(id)} w=${64} />`)}
+      ${s.takes.length === 0 && html`<span class="hint">${s.earlier}</span>`}
+    </button>`;
+  }
   return html`<div class="row-takes">
     ${s.takes.map((id) => html`<${Thumb} key=${id} item=${renderRef(id)} w=${80} alt="a render of this prompt" />`)}
     <button type="button" class="btn text small" onClick=${onOpen}>

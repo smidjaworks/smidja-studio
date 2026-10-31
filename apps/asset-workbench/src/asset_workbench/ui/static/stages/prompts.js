@@ -1,22 +1,33 @@
 "use strict";
 
 // Prompts stage: an anchor and a count -> a batch of variation prompts written
-// by the LLM, which the user then edits and culls before saving the batch.
+// by the LLM, which the user then edits and culls; the list is saved as it is edited.
+// The list is the page (prompts canvas 2026-10-31, P1B2): the writer is one line over it, its
+// rules and axes folded under it, and the batch a table with a select column, a bulk bar, rows
+// edited in place and the keys of the `prompts` scope.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { t, tn, w } from "../lib/i18n.js";
+import { defineKeys, useKeymap } from "../lib/keymap.js";
 import { useJob, useProgress } from "../state/progress.js";
 import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
 import { useBanner } from "../ui/banner.js";
 import { takeOfferedPrompt } from "../state/prompt_offer.js";
-import { Segmented } from "../ui/toggles.js";
-import { Select } from "../ui/select.js";
+import { Check, Segmented } from "../ui/toggles.js";
+import { SelectBox } from "../ui/select.js";
 import { NumberField, TextField } from "../ui/fields.js";
+import { MenuButton, SplitButton } from "../ui/menus.js";
+import { FoldSection, useFolds } from "../ui/fold_section.js";
+import { KeyHints } from "../ui/key_hints.js";
+import { EmptyState, NoMatch } from "../ui/empty.js";
 import { TARGET_MODELS } from "../lib/target_models.js";
-import { IconBookmark, IconImage, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
+import { IconBookmark, IconImage, IconMore, IconPlus, IconText } from "../ui/icons.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
+import { SelectionBar, RemoveSelected } from "../shared/marks.js";
+import { RemoveDialog } from "../shared/remove_dialog.js";
 import { DescribeDialog } from "./describe_dialog.js";
-import { Composer, PasteDialog } from "./own_prompts.js";
+import { OwnPromptsDialog } from "./own_prompts.js";
 import { RefinePanel } from "./refine_panel.js";
 import { recordOf, useRefineLoops } from "../state/refine.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
@@ -34,14 +45,22 @@ import { SONG_MODES } from "./prompt_song.js";
 import { CopyToTab } from "./prompt_copy.js";
 import { BatchRow, tagsOf } from "./batch_row.js";
 
+// The step's keys (settings › keys, `prompts`): a cursor over the table's rows, and what it does
+// to the row it is on. Escape clears the selection first, then the cursor.
+defineKeys("prompts", {
+  move: { keys: ["arrowup", "arrowdown"], label: w("move"), fixed: true },
+  select: { keys: ["x"], label: w("select") },
+  edit: { keys: ["enter"], label: w("edit the row in place"), fixed: true },
+  render: { keys: ["r"], label: w("render") },
+  remove: { keys: ["d"], label: w("delete") },
+  clear: { keys: ["escape"], label: w("clear the selection"), fixed: true },
+});
+
 // What generate does once a batch exists. "replace" is the only one that throws
 // work away, so it alone leaves an undo behind.
-const MODES = [
-  ["add", "add to batch", IconPlus],
-  ["refill", "refill culled", IconRefresh],
-  ["replace", "replace all", IconTrash],
-];
 const UNDO_MS = 30000;
+// How long the list rests after a change before it is saved.
+const SAVE_MS = 600;
 let rewriteSeq = 0;
 let rowSeq = 0;
 
@@ -52,6 +71,7 @@ let rowSeq = 0;
 // `lyrics` are what a song's caption is sung with (prompt_song.js).
 const plain = ({ label, prompt, lyrics, axes, yours, refine, source, from_library }) =>
   ({ label, prompt, lyrics: lyrics || undefined, axes, yours, refine, source, from_library });
+const folded = (text) => (text || "").toLowerCase().replace(/\s+/g, " ").trim();
 
 export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, onChanged, onContinue, onGallery }) {
   const track = useProgress();
@@ -91,11 +111,18 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   // The library prompt the anchor came from, so the variations written from it are filed under it.
   const [fromLibrary, setFromLibrary] = useState(null);
   const [describeUndo, setDescribeUndo] = useState(null);
-  // Writing prompts by hand: the composer at the end of the list, and the paste dialog.
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [pasteOpen, setPasteOpen] = useState(false);
+  // Writing prompts by hand: the "+ my own" dialog (own_prompts.js).
+  const [ownOpen, setOwnOpen] = useState(false);
+  // The table: the rows selected and the keyboard's row (by `rid`), and the filter typed over it.
+  const [selected, setSelected] = useState(() => new Set());
+  const [cursorRid, setCursorRid] = useState(null);
+  const [filter, setFilter] = useState("");
+  const [removing, setRemoving] = useState(null);
+  // The texts of the renders kept in assets, folded, so a row whose render was kept says so.
+  const [keptTexts, setKeptTexts] = useState(() => new Set());
+  const folds = useFolds("prompts.folds");
   // The row being refined (see refine_panel.js), by its `rid`: its place in the list moves when
-  // "apply" drops culled rows or a row is removed, and the panel must stay on the same prompt.
+  // a culled row is dropped or a row is removed, and the panel must stay on the same prompt.
   const [refineRid, setRefineRid] = useState(null);
   // The refine loops, which carry on with their panel shut and outlive this page (state/refine.js).
   const loops = useRefineLoops();
@@ -126,25 +153,27 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const [kindNoteShut, setKindNoteShut] = useState(false);
   const fromPictures = shape.fromPictures && !wordsOpen;
 
-  // What the server holds, as the page last saw it; leaving with a different list applies it, so a
-  // removed, culled or edited prompt does not come back on the next step (or the next visit).
+  // What the server holds, as the page last sent or read it. The list is saved as it is edited:
+  // a moment after a change the kept rows go to the server, which keeps them in the tab's
+  // prompts.json; leaving sends what is still unsent, so nothing typed is lost.
   const synced = useRef(null);
   const latest = useRef({ rows: [], reference: null, busy: false });
   const project = useRef(api.projects.opened());
+  // The kept rows and the picture they were made from, as one string to compare.
+  const snapshot = (list, picture) => JSON.stringify([list.filter((r) => !r.culled).map(plain), picture || null]);
   useEffect(() => () => {
     const { rows: now, reference: picture, busy: writingNow } = latest.current;
-    const kept = now.filter((r) => !r.culled).map(plain);
-    // Left for another project: the server already writes to that one, so this list stays unapplied.
+    // Left for another project: the server already writes to that one, so this list stays unsent.
     if (api.projects.opened() !== project.current) return;
-    if (writingNow || synced.current === null || JSON.stringify(kept) === synced.current) return;
-    api.prompts.edit(kept, picture).catch((e) => showBanner.error(e)); // the page is gone; the toast is not
+    if (writingNow || synced.current === null || snapshot(now, picture) === synced.current) return;
+    api.prompts.edit(now.filter((r) => !r.culled).map(plain), picture).catch((e) => showBanner.error(e)); // the page is gone; the toast is not
   }, []);
 
   useEffect(() => {
     api.prompts
       .read()
       .then((data) => {
-        synced.current = JSON.stringify(data.prompts.map(plain));
+        synced.current = snapshot(data.prompts, data.request?.image);
         // A prompt sent from the details view joins the list as one of the person's own.
         const offer = takeOfferedPrompt();
         const first = Math.max(-1, ...data.prompts.map((r) => r.index)) + 1;
@@ -163,6 +192,19 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       .catch((e) => showBanner.error(e));
   }, []);
 
+  // Saved as edited: a rest after the last change, while the writer is not writing.
+  useEffect(() => {
+    if (synced.current === null || writing || rows.some((r) => !r.rid)) return undefined;
+    const now = snapshot(rows, reference);
+    if (now === synced.current) return undefined;
+    const timer = setTimeout(() => {
+      synced.current = now;
+      api.prompts.edit(rows.filter((r) => !r.culled).map(plain), reference)
+        .then(() => onChanged && onChanged()).catch((e) => showBanner.error(e));
+    }, SAVE_MS);
+    return () => clearTimeout(timer);
+  }, [rows, reference, writing]);
+
   // The target model follows the pipeline's kind until the person picks one themselves.
   useEffect(() => {
     const wanted = TARGET_FOR_KIND[shape.kind];
@@ -179,15 +221,18 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   };
   const loadStyles = () =>
     api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner.error(e));
-  useEffect(() => { loadSaved(); loadStyles(); }, []);
+  const loadKept = () => api.assets.search("state:kept", { limit: 1000 })
+    .then((d) => setKeptTexts(new Set((d.entries || []).map((e) => folded(e.prompt)).filter(Boolean))))
+    .catch(() => {});
+  useEffect(() => { loadSaved(); loadStyles(); loadKept(); }, []);
 
   // The undo is a toast with the button; it and the rows it keeps go after a while, the rows
   // being only worth keeping briefly.
   useEffect(() => {
     if (!undo) return undefined;
     const close = showBanner.done(undo.message, { ms: UNDO_MS, action: { label: "undo", onClick: undoReplace } });
-    const t = setTimeout(() => setUndo(null), UNDO_MS);
-    return () => { clearTimeout(t); close(); };
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => { clearTimeout(timer); close(); };
   }, [undo]);
 
   // Every row has a stable `rid` for the page's own bookkeeping; it is not sent to the server.
@@ -202,7 +247,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     : mode === "refill" && (!culledCount || fromPictures) ? "add" : mode;
   const toWrite = effective === "refill" ? culledCount : Number(count);
   // A video pipeline is written for in clips, whatever starts them.
-  const unitWord = shape.kind === "video" ? "clip prompts" : "prompts";
+  const clips = shape.kind === "video";
 
   // One call to the writer. Every row goes along as "already written" (culled
   // ones too, so a rejected idea is not written again); `place` says what to do
@@ -339,11 +384,11 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     setRows((rs) => rs.map((r, i) => (i !== index ? r
       : r.prompt === text ? { ...r, refine }
       : { ...r, prompt: text, refine, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags } })));
-  // The panel's history goes onto its row and to the server with the other edits; it is written
-  // to the saved batch by "save prompts", like every other change to a row.
+  // The panel's history goes onto its row and to the server at once.
   const saveRefines = (updates) => {
     const next = rows.map((r, i) => (updates.has(i) ? { ...r, refine: updates.get(i) } : r));
     setRows(next);
+    synced.current = snapshot(next, reference);
     api.prompts.edit(next.filter((r) => !r.culled).map(plain), reference).catch((e) => showBanner.error(e));
   };
   const saveRefine = (index, refine) => saveRefines(new Map([[index, refine]]));
@@ -374,29 +419,27 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     setRows((rs) => rs.map((r, i) => (i !== index ? r
       : { ...r, prompt: text, regen: false, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags } })));
   const keepOld = (index) =>
-    setRows((rs) => rs.map((r, i) => (i === index ? { ...r.old } : r)));
+    setRows((rs) => rs.map((r, i) => (i === index ? { ...r.old, rid: r.rid } : r)));
   const undoReplace = () => {
     const { rows: previous } = undo;
     setUndo(null);
     setRows(previous);
-    // A replace changed the batch on the server; a style only changed this page's rows.
-    // No picture is sent: undoing a replace does not change what the batch was made from.
-    if (undo.sync) api.prompts.edit(previous.map(plain)).catch((e) => showBanner.error(e));
   };
 
   const yoursCount = rows.filter((r) => r.yours).length;
   // Added after what is there. A missing label takes the next "Variation N", as the writer's do.
-  const addOwn = (items) =>
+  const addOwn = (items, tags = []) =>
     setRows((rs) => {
       const first = Math.max(-1, ...rs.map((r) => r.index)) + 1;
       return [...rs, ...items.map(({ label, prompt, axes }, k) => ({
-        index: first + k, label: label || `Variation ${rs.length + k + 1}`, prompt, axes: axes || [], tags: [], yours: true, fresh: true,
+        index: first + k, label: label || `Variation ${rs.length + k + 1}`, prompt, axes: axes || [], tags: [...tags], yours: true, fresh: true,
       }))];
     });
-  const addPasted = (items, skipped) => {
-    addOwn(items);
-    setPasteOpen(false);
-    showBanner.done(`added ${plural(items.length, "prompt")} of your own` + (skipped ? ` · ${skipped} already there` : ""));
+  const addFromDialog = (items, { tags, save: alsoSave }) => {
+    addOwn(items, tags);
+    setOwnOpen(false);
+    showBanner.done(tn(items.length, "added {n} prompt of your own", "added {n} prompts of your own"));
+    if (alsoSave) saveToLibrary(items.map((item) => ({ ...item, tags })));
   };
   // Your own prompt becomes the anchor, so the writer can make variations of it. The old
   // anchor and rules are kept for the same one-step undo "from an image" has.
@@ -416,16 +459,27 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const tagRow = (index, change) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r, tags: change(tagsOf(r)) } : r)));
   const removeRow = (index) => setRows((rs) => rs.filter((_, i) => i !== index));
-  // Culling and expand-to-edit are client-only; they ride on the row objects
+  // Culling and the open parts of a row are client-only; they ride on the row objects
   // and are stripped before a batch is sent back to the server.
   const toggle = (index, key) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r, [key]: !r[key] } : r)));
+  // Editing in place: what the row was is kept, so Escape leaves it as it was.
+  const startEdit = (index) => {
+    setCursorRid(rows[index]?.rid || null);
+    setRows((rs) => rs.map((r, i) => (i === index
+      ? { ...r, editing: true, before: { label: r.label, prompt: r.prompt, lyrics: r.lyrics, tags: r.tags } }
+      : r.editing ? { ...r, editing: false, before: undefined } : r)));
+  };
+  const leaveEdit = (index, keepIt) =>
+    setRows((rs) => rs.map((r, i) => (i !== index ? r
+      : keepIt || !r.before ? { ...r, editing: false, before: undefined }
+      : { ...r, ...r.before, editing: false, before: undefined })));
   const copyRow = (prompt) => {
     copyText(prompt).then((ok) => ok && showBanner.done("prompt copied"));
   };
 
-  // Only the kept prompts are committed; a culled one stays in the list until
-  // then, so a review is reversible right up to apply/save.
+  // Only the kept prompts are committed; a culled one stays in the list until the
+  // page drops it (a render, refine or download), so a review is reversible until then.
   const kept = () => rows.filter((r) => !r.culled);
   latest.current = { rows, reference, busy: writing };
   const apply = () =>
@@ -433,7 +487,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       .edit(kept().map(plain), reference)
       // The server keeps the order, so each row gets back the tags and the identity it had.
       .then((data) => {
-        synced.current = JSON.stringify(data.prompts.map(plain));
+        synced.current = snapshot(data.prompts, reference);
         const sent = kept();
         setRows(data.prompts.map((row, i) => ({ ...row, tags: tagsOf(sent[i] || {}), rid: (sent[i] || {}).rid })));
         onChanged && onChanged();
@@ -441,7 +495,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       .catch((e) => showBanner.error(e));
 
   // Render from the list: one row, or all that are behind their renders.
-  const rr = useRowRender({ rows, apply, onChanged });
+  const rr = useRowRender({ rows, apply, onChanged: () => { loadKept(); onChanged && onChanged(); } });
 
   // The list is committed before the panel opens, so the slot it renders under is the one the page
   // shows; nothing moves while a round runs.
@@ -526,7 +580,8 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       const head = replaceAnchor ? "" : anchor.trim().replace(/[\s,]+$/, "");
       setAnchor([head, forAnchor.join(", ")].filter(Boolean).join(", "));
     }
-    if (forRules.length) setRules([rules.trim(), ...forRules].filter(Boolean).join("\n"));
+    // The rules fold opens to show the lines that went into it.
+    if (forRules.length) { setRules([rules.trim(), ...forRules].filter(Boolean).join("\n")); folds.openFold("rules"); }
     if (source.image) { setReference(source.image); setReferenceGone(false); }
     setFromPrompt(null);
     showBanner.done(`inserted ${forAnchor.length + forRules.length} lines from ${source.name}`);
@@ -539,43 +594,163 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     setDescribeUndo(null);
   };
 
-  const save = () =>
-    apply()
-      .then(() => api.prompts.save())
-      .then((r) => { showBanner.done(`saved to ${r.output}`); onContinue && onContinue(); })
-      .catch((e) => showBanner.error(e));
-
-  // Edits are applied first so the file is what the page shows, not the last save.
+  // Edits are sent first so the file is what the page shows.
   const exportFile = () =>
     apply()
       .then(() => api.prompts.exportFile())
       .then((blob) => { saveBlob(blob, "prompts.json"); showBanner.done("exported prompts.json"); })
       .catch((e) => showBanner.error(e));
 
+  // ---- the table: filter, selection, the keyboard's row ----
+
+  const needle = folded(filter);
+  const shown = rows.map((row, i) => i).filter((i) => !needle
+    || folded(rows[i].prompt).includes(needle) || folded(rows[i].label).includes(needle));
+  const chosenIdx = rows.map((r, i) => (selected.has(r.rid) ? i : -1)).filter((i) => i >= 0);
+  const chosenRows = chosenIdx.map((i) => rows[i]);
+  // A row gone (removed, replaced) leaves the selection.
+  useEffect(() => {
+    const live = new Set(rows.map((r) => r.rid));
+    if ([...selected].some((rid) => !live.has(rid))) setSelected(new Set([...selected].filter((rid) => live.has(rid))));
+    if (cursorRid && !live.has(cursorRid)) setCursorRid(null);
+  }, [rows]);
+  const select = (index, on) => setSelected((now) => {
+    const next = new Set(now);
+    const rid = rows[index].rid;
+    if (on) next.add(rid); else next.delete(rid);
+    return next;
+  });
+  const allShown = shown.length > 0 && shown.every((i) => selected.has(rows[i].rid));
+  const selectShown = (on) => setSelected(on ? new Set([...selected, ...shown.map((i) => rows[i].rid)]) : new Set());
+  const cursorAt = cursorRid ? rows.findIndex((r) => r.rid === cursorRid) : -1;
+  const point = (index) => setCursorRid(rows[index]?.rid || null);
+  const kRendered = rows.filter((r, i) => !r.culled && rr.states[i]?.state === "current").length;
+  const keptRow = (row) => !row.culled && keptTexts.has(folded(row.prompt));
+  const kKept = rows.filter(keptRow).length;
+
+  useKeymap("prompts", {
+    move: (e) => {
+      if (!shown.length) return false;
+      const at = shown.indexOf(cursorAt);
+      const next = e.key === "ArrowUp" ? (at <= 0 ? 0 : at - 1) : at < 0 ? 0 : Math.min(shown.length - 1, at + 1);
+      e.preventDefault();
+      setCursorRid(rows[shown[next]].rid);
+      const el = document.querySelectorAll(".ptable tbody.prow")[next];
+      if (el) el.scrollIntoView({ block: "nearest" });
+      return true;
+    },
+    select: () => (cursorAt < 0 ? false : (select(cursorAt, !selected.has(cursorRid)), true)),
+    edit: (e) => {
+      if (cursorAt < 0 || rows[cursorAt].culled || rows[cursorAt].editing) return false;
+      e.preventDefault();
+      startEdit(cursorAt);
+      return true;
+    },
+    render: () => (cursorAt < 0 || !rr.ready ? false : (rr.renderOne(cursorAt), true)),
+    remove: () => {
+      if (cursorAt < 0) return false;
+      // The cursor moves on to the next row shown (or the one before, at the end).
+      const at = shown.indexOf(cursorAt);
+      const next = shown[at + 1] ?? shown[at - 1];
+      setCursorRid(next === undefined ? null : rows[next].rid);
+      removeRow(cursorAt);
+      return true;
+    },
+    clear: () => {
+      if (selected.size) { setSelected(new Set()); return true; }
+      if (cursorRid) { setCursorRid(null); return true; }
+      return false;
+    },
+  }, { active: !ownOpen && !removing && !libraryOpen && refineAt < 0 && !describeOpen && picking === null });
+
+  // ---- the writer's line ----
+
+  const writeLabel = writing ? t("writing…")
+    : fromPictures
+      ? effective === "replace" && rows.length ? t("replace all {n}", { n: rows.length })
+        : tn(clipPics.length, "write {n} clip prompt", "write {n} clip prompts")
+    : effective === "refill" ? t("refill {n} culled", { n: toWrite })
+    : effective === "replace" ? (rows.length ? t("replace all {n}", { n: rows.length }) : t("write {n}", { n: toWrite }))
+    : t("add {n}", { n: toWrite });
+  const writeItems = [
+    { id: "add", label: t("add"), on: effective === "add", disabled: rows.length === 0,
+      desc: clips && fromPictures
+        ? t("adds the clip prompts after the {n} you have", { n: rows.length })
+        : t("writes {count} new after the {n} you have", { count: toWrite, n: rows.length }) },
+    ...(fromPictures ? [] : [{ id: "refill", label: t("refill culled · {n}", { n: culledCount }), on: effective === "refill",
+      disabled: !culledCount,
+      desc: culledCount ? t("rewrites only the {n} culled; the rest stay", { n: culledCount }) : t("cull a prompt first") }]),
+    { id: "replace", label: t("replace all"), on: effective === "replace" && rows.length > 0, danger: true, disabled: rows.length === 0,
+      desc: yoursCount
+        ? t("throws away all {n}, including your {yours} own, and writes a fresh batch; you can undo it", { n: rows.length, yours: yoursCount })
+        : t("throws away all {n} and writes a fresh batch; you can undo it", { n: rows.length }) },
+  ];
+  const ideaLabel = music && song === "lyrics" ? t("your lyrics (and a line on the style, if you like)")
+    : music ? t("the song: what it is for, its mood, its voice")
+    : shape.kind === "video" && !shape.needsPicture ? t("the subject and what happens (no picture to start from)")
+    : t("write about");
+  const axesList = axes.split(",").map((a) => a.trim()).filter(Boolean);
+  const foldSummary = [
+    rules.trim() && t("rules: {rules}", { rules: rules.trim().split("\n")[0] }),
+    axesList.length && t("axes: {axes}", { axes: axesList.join(", ") }),
+  ].filter(Boolean).join(" · ") || t("none");
+  const madeFrom = (fromPrompt || reference) && html`<div class="writer-from">
+    ${fromPrompt
+      ? html`<span class="hint">made from <b>${fromPrompt}</b></span>`
+      : html`${!referenceGone && html`<${Thumb} src=${api.prompts.referenceUrl(reference.file, 64)} lazy=${false}
+          onError=${() => setReferenceGone(true)} />`}
+        <span class="hint">made from <b>${reference.name}</b>${reference.origin ? ` · ${reference.origin}` : ""}</span>
+        ${referenceGone
+          ? html`<span class="hint">image no longer stored</span>`
+          : html`<button type="button" class="btn text small" onClick=${() => setDescribeOpen("again")}>ask again</button>`}`}
+    ${describeUndo && html`<button type="button" class="btn text small" onClick=${undoDescribe}>undo insert</button>`}
+  </div>`;
+
+  const moreItems = [
+    { id: "save-all", label: kept().length < rows.length ? t("add kept to saved prompts") : t("add all to saved prompts"),
+      disabled: kept().length === 0, icon: html`<${IconBookmark} size="sm" />` },
+    { id: "download", label: t("download prompts.json"), desc: t("for forge-prompts and comfy-batch"), disabled: rows.length === 0 },
+  ];
+  const pickMore = (id) => (id === "save-all" ? saveToLibrary(kept()) : exportFile());
+
+  const bulk = selected.size > 0 && html`<${SelectionBar} count=${selected.size} label=${t("selected prompts")}
+      onClear=${() => setSelected(new Set())}>
+    <span class="bulk-group">
+      ${rr.ready && html`<button type="button" class="btn tonal small" onClick=${() => rr.renderSome(chosenIdx)}>
+        ${t("render ×{per}", { per: rr.per })}</button>`}
+      <button type="button" class="btn tonal small" onClick=${() => saveToLibrary(chosenRows)}>
+        <${IconBookmark} size="sm" /> ${t("add to saved prompts")}</button>
+      ${tabs && html`<${CopyToTab} tabs=${tabs} workflows=${workflows} prompts=${chosenRows} onDone=${onTabsChanged} />`}
+    </span>
+    <${RemoveSelected} count=${selected.size} onClick=${() => setRemoving(chosenRows.map((r) => r.rid))} />
+  <//>`;
+
   // What a row does, by name (batch_row.js).
   const rowActs = {
     variationsOf, openRefine, keepOld, toggle, editRow, tagRow, useEdited, rewrite, copyRow, saveToLibrary, removeRow, useLoopProposal,
     choosePicture: (i) => { loadImages(); setPicking(i); },
+    select, startEdit, leaveEdit, point,
   };
+
+  // What generate does with the writer's line: the main action, or the clip prompts'.
+  const runWrite = () => (fromPictures ? writeClips(clipPics) : generate());
+  const canWrite = !writing && (fromPictures ? clipPics.length > 0 : anchor.trim() && toWrite > 0);
+
   return html`
     <div class="stage prompts-stage">
       <div class="stage-head">
-        <span class="stage-title">write variation prompts</span>
+        <span class="stage-title">${t("write variation prompts")}</span>
         <${KindChip} preset=${shape.preset} />
-        <span class="grow"></span>
-        <button type="button" class=${"btn tonal small" + (libraryOpen ? " on" : "")} aria-expanded=${libraryOpen}
-          onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size="sm" /> saved prompts
-          <span class="pcount">${saved.total + styles.length}</span></button>
       </div>
-      <div class="stage-body">
+      <div class="stage-body writer-body">
         ${shape.fromPictures && !kindNoteShut && rows.some((r) => !r.culled) && !rows.some((r) => r.source) && html`<div class="kind-note" role="status">
           <${IconImage} size="lg" />
           <span>These ${kept().length} prompts were written for pictures. <b>${shape.preset.name.replace(/\.json$/, "")}</b> makes a clip from a picture${
             picturesOf(rows, images).length ? `, and ${picturesOf(rows, images).length} of their renders are here to start from` : ""}.</span>
           <span class="grow"></span>
-          <button type="button" class="btn filled small" disabled=${writing}
+          <button type="button" class="btn tonal small" disabled=${writing}
             onClick=${() => { setWordsOpen(false); setClipPics(picturesOf(rows, images)); setPicking("clips"); }}>turn them into clip prompts</button>
-          <button type="button" class="btn tonal small" onClick=${() => setKindNoteShut(true)}>keep them as they are</button>
+          <button type="button" class="btn text small" onClick=${() => setKindNoteShut(true)}>keep them as they are</button>
         </div>`}
         ${shape.fromPictures && html`<${ClipPanel} images=${images} chosen=${clipPics} note=${motion} onNote=${setMotion}
           bases=${bases} onBase=${(id, text) => setBases((now) => {
@@ -585,140 +760,108 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
           })}
           disabled=${writing} onChoose=${() => { loadImages(); setPicking("clips"); }}
           kept=${keep.kept} onFiles=${addClipFiles}
-          onRemove=${(id) => setClipPics((now) => now.filter((x) => x !== id))} />
-          <button type="button" class="btn text small words-fold" aria-expanded=${wordsOpen}
-            onClick=${() => setWordsOpen(!wordsOpen)}>${wordsOpen ? "back to pictures" : "or start from words (anchor prompt, from an image)"}</button>`}
-        ${(!shape.fromPictures || wordsOpen) && html`<label class="field"><span>${
-          music && song === "lyrics" ? "your lyrics (and a line on the style, if you like)"
-          : music ? "the song: what it is for, its mood, its voice"
-          : shape.kind === "video" && !shape.needsPicture ? "anchor: the subject and what happens (no picture to start from)" : "anchor prompt (or a rough idea)"}</span>
-          <textarea ref=${anchorRef} value=${anchor} onInput=${(e) => setAnchor(e.target.value)}
-            placeholder=${music ? "a calm temple theme for a fox spirit platformer, female alto, koto and soft strings"
-              : "A 2D pixel art sprite of a deer, side view, flat white background"}></textarea></label>`}
-        ${music && html`<div class="knob song-mode">
-          <span class="knob-label">what the writer is given</span>
-          <${Segmented} label="what the writer is given" value=${song} onChange=${setSong}
-            options=${SONG_MODES.map(([value, label, title]) => ({ value, label, title }))} />
-        </div>`}
-        ${(!shape.fromPictures || wordsOpen) && html`<div class="describe-row">
-          <button type="button" class="btn tonal small" onClick=${() => setDescribeOpen("new")}>
-            <${IconImage} size="sm" /> from an image</button>
-          ${(fromPrompt || reference) && html`<span class="made-from">
-            ${fromPrompt
-              ? html`<span class="hint">made from <b>${fromPrompt}</b></span>`
-              : html`${!referenceGone && html`<${Thumb} src=${api.prompts.referenceUrl(reference.file, 64)} lazy=${false}
-                  onError=${() => setReferenceGone(true)} />`}
-                <span class="hint">made from <b>${reference.name}</b>${reference.origin ? ` · ${reference.origin}` : ""}</span>
-                ${referenceGone
-                  ? html`<span class="hint">image no longer stored</span>`
-                  : html`<button type="button" class="btn tonal small" onClick=${() => setDescribeOpen("again")}>ask again</button>`}`}
-            ${describeUndo && html`<button type="button" class="btn text small" onClick=${undoDescribe}>undo insert</button>`}
-          </span>`}
-        </div>`}
-        <label class="field"><span>rules for the writer (optional)</span>
-          <textarea value=${rules} onInput=${(e) => setRules(e.target.value)}
-            placeholder="keep each prompt under 40 words, no background description, no wings"></textarea>
-          <span class="hint">length, style, things to leave out; applied to every variation</span></label>
-        <div class="fields">
-          <${Select} label="target model" value=${target}
-            title=${!targetPinned && TARGET_FOR_KIND[shape.kind] === target ? "from the pipeline: " + shape.kind + " is written for " + target : ""}
-            options=${TARGET_MODELS}
-            onChange=${(e) => { setTarget(e.currentTarget.value); setTargetPinned(true); }} />
-          <${TextField} label="axes (optional, comma-separated)" value=${axes}
-            placeholder="element, rarity tier"
-            onInput=${(e) => setAxes(e.currentTarget.value)} />
-        </div>
-        <div class=${"genbar" + (fromPictures ? " clips" : "")}>
-          ${rows.length > 0 && html`<${Segmented} className="genmodes" label="what generate does" value=${effective} onChange=${setMode}
-            options=${MODES.filter(([id]) => !(fromPictures && id === "refill")).map(([id, text, Ico]) => ({
-              value: id,
-              disabled: id === "refill" && !culledCount,
-              title: id === "refill" && !culledCount ? "cull a prompt first" : "",
-              label: html`<${Ico} size="md" />${text}${id === "refill" && html`<span class="pcount">${culledCount}</span>`}`,
-            }))} />`}
-          ${fromPictures
-            ? html`<span class="clip-count">one prompt per picture · <b>${plural(clipPics.length, "picture")}</b></span>`
-            : html`<${NumberField} label=${effective === "add" ? "how many more" : "how many"} min="1"
+          onRemove=${(id) => setClipPics((now) => now.filter((x) => x !== id))} />`}
+        <section class="writer" aria-label=${t("write prompts")}>
+          <div class="writer-line">
+            ${fromPictures
+              ? html`<div class="writer-idea clips"><span class="hint">${tn(clipPics.length, "one prompt per picture · {n} picture", "one prompt per picture · {n} pictures")}</span>
+                  <span class="grow"></span>
+                  <button type="button" class="btn text small" onClick=${() => setWordsOpen(true)}>${t("or start from words")}</button></div>`
+              : html`<label class="writer-idea">
+                  <span class="writer-cue">${ideaLabel}</span>
+                  <textarea ref=${anchorRef} rows="1" value=${anchor} aria-label=${ideaLabel === t("write about") ? t("anchor prompt (or a rough idea)") : ideaLabel}
+                    onInput=${(e) => setAnchor(e.target.value)}
+                    placeholder=${music ? "a calm temple theme for a fox spirit platformer, female alto, koto and soft strings"
+                      : t("a deer, side view, pixel art")}></textarea>
+                  <button type="button" class="btn text small" onClick=${() => setDescribeOpen("new")}>
+                    <${IconImage} size="sm" /> ${t("from an image")}</button>
+                </label>`}
+            <div class="writer-model"><${SelectBox} label=${t("target model")} value=${target} options=${TARGET_MODELS}
+              onChange=${(e) => { setTarget(e.currentTarget.value); setTargetPinned(true); }} /></div>
+            ${!fromPictures && html`<div class="writer-count"><${NumberField} label=${t("how many")} min="1"
               value=${toWrite} disabled=${effective === "refill"}
-              onInput=${(e) => setCount(e.currentTarget.value)} />`}
-          <span class="grow"></span>
-          ${fromPictures
-            ? html`<button class=${"btn filled" + (effective === "replace" && rows.length ? " danger" : "")}
-                disabled=${writing || clipPics.length === 0} onClick=${() => writeClips(clipPics)}>
-                ${writing ? "writing…" : effective === "replace" && rows.length
-                  ? `replace all ${rows.length} with ${clipPics.length} clip prompts`
-                  : `write ${plural(clipPics.length, "clip prompt")}`}</button>`
-            : html`<button class=${"btn filled" + (effective === "replace" && rows.length ? " danger" : "")}
-            disabled=${writing || !anchor.trim() || !toWrite} onClick=${generate}>
-            ${writing ? "writing…" : effective === "add" ? `add ${toWrite} ${unitWord}`
-              : effective === "refill" ? `refill ${toWrite} culled`
-              : rows.length ? `replace all ${rows.length}` : "generate"}</button>`}
-          ${fromPictures && html`<p class="hint genhelp">${clipPics.length === 0
-            ? "Choose the renders to start from; each becomes one clip prompt, and generate starts each clip from its picture."
-            : effective === "replace" && rows.length
-            ? `Throws away all ${rows.length} and writes ${clipPics.length} clip prompts. You can undo it afterwards.`
-            : `Adds ${clipPics.length} after the ${rows.length} you have. Each keeps its picture, so generate starts each clip from it.`}</p>`}
-          ${!fromPictures && rows.length > 0 && html`<p class="hint genhelp">${
-            effective === "add"
-              ? `Writes ${toWrite} new after the ${rows.length} you have. Yours stay, and the writer sees them so it does not repeat one.`
-              : effective === "refill"
-              ? `Rewrites only the ${culledCount} culled. The ${rows.length - culledCount} you kept stay, and the writer sees them all, culled ones too.`
-              : `Throws away all ${rows.length}, ${yoursCount ? `including your ${yoursCount} own,` : "kept ones too,"} and writes a fresh batch. ${
-                yoursCount ? "Use add to batch to keep them. " : ""}You can undo it afterwards.`}</p>`}
-        </div>
-        ${rows.length === 0 && !composerOpen && html`<div class="own-start">
-          <div class="own-or"><span>or skip the writer</span></div>
-          <div class="actions">
-            <button type="button" class="btn tonal" onClick=${() => setComposerOpen(true)}><${IconPlus} size="md" /> write a prompt myself</button>
-            <button type="button" class="btn tonal" onClick=${() => setPasteOpen(true)}>paste a list of prompts</button>
-            <span class="hint">Your prompts go straight into the batch, no model needed.</span>
+              onInput=${(e) => setCount(e.currentTarget.value)} /></div>`}
+            <${SplitButton} filled danger=${effective === "replace" && rows.length > 0} label=${writeLabel}
+              disabled=${!canWrite} onClick=${runWrite}
+              menuLabel=${t("what generate does")} menuDisabled=${rows.length === 0 || writing}
+              items=${writeItems} onPick=${setMode} />
           </div>
-        </div>`}
+          ${shape.fromPictures && wordsOpen && html`<button type="button" class="btn text small words-fold"
+            onClick=${() => setWordsOpen(false)}>${t("back to pictures")}</button>`}
+          ${music && html`<div class="knob song-mode">
+            <span class="knob-label">what the writer is given</span>
+            <${Segmented} label="what the writer is given" value=${song} onChange=${setSong}
+              options=${SONG_MODES.map(([value, label, title]) => ({ value, label, title }))} />
+          </div>`}
+          ${madeFrom}
+          <${FoldSection} title=${t("rules and axes")} summary=${foldSummary} changed=${!!(rules.trim() || axesList.length)}
+            ...${folds.fold("rules")}>
+            <label class="field"><span>rules for the writer (optional)</span>
+              <textarea value=${rules} onInput=${(e) => setRules(e.target.value)}
+                placeholder="keep each prompt under 40 words, no background description, no wings"></textarea>
+              <span class="hint">length, style, things to leave out; applied to every variation</span></label>
+            <${TextField} label="axes (optional, comma-separated)" value=${axes}
+              placeholder="element, rarity tier"
+              onInput=${(e) => setAxes(e.currentTarget.value)} />
+          <//>
+        </section>
+        ${job && html`<${PromptsJob} job=${job} count=${Number(count)} onStop=${cancel} />`}
+        ${!job && incomplete && html`<${PromptsOutcome} incomplete=${incomplete} received=${rows.length} wanted=${incomplete.wanted}
+          onKeep=${() => setIncomplete(null)} onRetry=${generate} />`}
       </div>
 
-      ${!job && incomplete &&
-      html`<div class="stage-body">
-        <${PromptsOutcome} incomplete=${incomplete} received=${rows.length} wanted=${incomplete.wanted}
-          onKeep=${() => setIncomplete(null)} onRetry=${generate} />
-      </div>`}
-
-      ${(rows.length > 0 || composerOpen) &&
-      html`<div class="stage-head section">
-          <span class="stage-title">prompts</span>
+      <div class="stage-head section ptable-head" role="group" aria-label=${t("the prompts")}>
+          <span class="stage-title">${t("prompts")}</span>
           <span class="pcount">${rows.length}</span>
-          ${yoursCount > 0 && html`<span class="pcount you">${yoursCount} yours</span>`}
-          ${kept().length < rows.length &&
-          html`<span class="pcount keep">${kept().length} keep</span>`}
+          ${rows.length > 0 && html`<span class="hint">${t("{rendered} rendered · {kept} kept · saved as you edit", { rendered: kRendered, kept: kKept })}${
+            yoursCount ? " · " + t("{n} yours", { n: yoursCount }) : ""}${culledCount ? " · " + t("{n} culled", { n: culledCount }) : ""}</span>`}
           <span class="grow"></span>
-          <div class="actions">
-            <button class="btn tonal" onClick=${() => setComposerOpen(true)}><${IconPlus} size="md" /> add my own</button>
-            ${tabs && html`<${CopyToTab} tabs=${tabs} workflows=${workflows} prompts=${kept()} onDone=${onTabsChanged} />`}
-            <button class="btn tonal" disabled=${kept().length === 0}
-              title="keep these prompts for other projects" onClick=${() => saveToLibrary(kept())}>
-              add ${kept().length < rows.length ? "kept" : "all"} to saved prompts</button>
-            <button class="btn tonal" disabled=${rows.length === 0} onClick=${apply}>apply edits</button>
-            <button class="btn filled" disabled=${rows.length === 0} onClick=${save}>save prompts</button>
-            <button class="btn tonal" disabled=${rows.length === 0}
-              title="download prompts.json, for forge-prompts and comfy-batch" onClick=${exportFile}>download</button>
-          </div>
-        </div>
-        <div class="stage-body">
-          <${StaleNote} rr=${rr} />
-          <div class="plist">
-            ${rows.map((row, i) => html`<${BatchRow} key=${row.index} row=${row} i=${i} rows=${rows}
-              loop=${refining[i]} loops=${loops} rr=${rr} music=${music} shape=${shape} writing=${writing}
-              knownTags=${knownTags} target=${target} rules=${rules} onGallery=${onGallery} acts=${rowActs} />`)}
-            ${composerOpen && html`<${Composer} nextLabel=${`Variation ${rows.length + 1}`} onAdd=${addOwn}
-              onPaste=${() => setPasteOpen(true)} onClose=${() => setComposerOpen(false)} />`}
-          </div>
-        </div>`}
+          ${rows.length > 0 && html`<${TextField} bare className="select text ptable-filter" ariaLabel=${t("filter the prompts")}
+            placeholder=${t("filter")} value=${filter} onInput=${(e) => setFilter(e.currentTarget.value)} />`}
+          <button type="button" class="btn tonal small" onClick=${() => setOwnOpen(true)}><${IconPlus} size="sm" /> ${t("my own")}</button>
+          <button type="button" class=${"btn tonal small" + (libraryOpen ? " on" : "")} aria-expanded=${libraryOpen}
+            onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size="sm" /> saved prompts
+            <span class="pcount">${saved.total + styles.length}</span></button>
+          <${MenuButton} label=${t("more for the prompts")} icon=${html`<${IconMore} size="md" />`} items=${moreItems} onPick=${pickMore} />
+      </div>
+      <div class="stage-body ptable-body">
+        <${StaleNote} rr=${rr} primary=${false} />
+        ${rows.length === 0
+          ? html`<${EmptyState} inline icon=${IconText} title=${t("no prompts yet")}
+              action=${html`<button type="button" class="btn tonal small" onClick=${() => setOwnOpen(true)}><${IconPlus} size="sm" /> ${t("write my own")}</button>`}>
+              ${t("Write some with the line above, or add your own: no model needed.")}<//>`
+          : shown.length === 0
+          ? html`<${NoMatch} inline title=${t("no prompt matches “{filter}”", { filter })} clear=${t("clear the filter")}
+              onClear=${() => setFilter("")} />`
+          : html`<div class="plist"><table class="ptable" aria-label=${t("prompts")}>
+              <thead><tr>
+                <th class="pt-sel"><${Check} ariaLabel=${t("select every prompt shown")} checked=${allShown}
+                  onChange=${(e) => selectShown(e.currentTarget.checked)} /></th>
+                <th class="pidx" aria-label=${t("number")}></th>
+                <th class="plabel">${t("label")}</th>
+                <th>${t("prompt")}</th>
+                <th class="pt-takes">${t("takes")}</th>
+                <th class="pt-state">${t("state")}</th>
+                <th class="rowacts" aria-label=${t("actions")}></th>
+              </tr></thead>
+              ${shown.map((i) => {
+                const row = rows[i];
+                return html`<${BatchRow} key=${row.rid || row.index} row=${row} i=${i} rows=${rows}
+                  loop=${refining[i]} loops=${loops} rr=${rr} music=${music} shape=${shape} writing=${writing}
+                  knownTags=${knownTags} target=${target} rules=${rules} onGallery=${onGallery} acts=${rowActs}
+                  selected=${selected.has(row.rid)} cursor=${row.rid === cursorRid} kept=${keptRow(row)} />`;
+              })}
+            </table></div>`}
+        ${rows.length > 0 && html`<${KeyHints} scope="prompts" dock=${bulk} />`}
+      </div>
 
-      ${job &&
-      html`<div class="stage-body">
-        <${PromptsJob} job=${job} count=${Number(count)} onStop=${cancel} />
-      </div>`}
+      ${ownOpen && html`<${OwnPromptsDialog} rows=${rows} knownTags=${knownTags} onAdd=${addFromDialog} onClose=${() => setOwnOpen(false)} />`}
 
-      ${pasteOpen && html`<${PasteDialog} rows=${rows} onAdd=${addPasted} onClose=${() => setPasteOpen(false)} />`}
+      ${removing && html`<${RemoveDialog} what=${tn(removing.length, "{n} prompt", "{n} prompts")}
+        action=${tn(removing.length, "remove {n} prompt", "remove {n} prompts")}
+        stays=${t("Their renders stay in assets, and saved prompts are not touched.")}
+        onConfirm=${() => { setRows((rs) => rs.filter((r) => !removing.includes(r.rid))); setSelected(new Set()); }}
+        onClose=${() => setRemoving(null)} />`}
 
       ${libraryOpen && html`<${PromptLibrary} count=${saved.total} revision=${revision} styles=${styles} rules=${rules}
         hasPrompts=${rows.some((r) => !r.culled)} replaceable=${editing.length === 1}

@@ -85,6 +85,21 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Generate's prompts step is the list** (prompts canvas 2026-10-31, P1B2): the writer is one
+  line over it (idea with *from an image* inside, target model, how many, and a split write button
+  that says *add 8*, *refill 2 culled* or *replace all 8*, its caret switching the way), the rules
+  and axes folded under it with their values. The batch is a table: a select column, number,
+  label, the text on one line, small takes, a state (new, yours, rendered, edited, kept, culled)
+  and the row's actions on hover. Selected rows render, go to saved prompts, copy to a tab or are
+  removed from a selection bar; a row is edited in place (Enter keeps, Esc leaves); ↑ ↓ x Enter r d
+  are a new `prompts` key scope. The list saves as it is edited: `POST /prompts/edit` writes the
+  tab's prompts.json, and *apply edits* and *save prompts* are gone. `SplitButton` joins the
+  shared components.
+- **+ my own is one dialog** (O1B2): one field reads braces as a matrix and a pasted list as one
+  prompt an item, lists what it will add with a box to leave each out, takes a label, tags and
+  *also add them to the game's saved prompts*, and has a hideable *ways to write several* card with
+  examples to try. A matrix row's label is its words joined by ` · ` (`fire · fox`). The composer
+  at the end of the list and the paste dialog are gone.
 - **Keeping a render saves it** (assets, step 1): whether a render is to review, kept or
   dropped is held in the game's catalog (revision 0021), and keeping one writes it to the
   library at once; *save kept* and `kept.json` are gone (what a project's `kept.json` held is

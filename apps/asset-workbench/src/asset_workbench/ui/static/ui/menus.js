@@ -104,6 +104,37 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
   </div>`;
 }
 
+// A button with a main action and, joined to it, a caret that opens other ways (prompts canvas
+// 2026-10-31, P1B2): the prompts step's write button says what it does ("add 8") and its menu
+// changes which way it goes (add, refill culled, replace all). `label` is the main button's
+// words and `onClick` its action; `menuLabel` names the caret, `items` and `onPick` are
+// MenuButton's (the item `on` is the way chosen now). `filled` makes the main button the view's
+// one filled button (`danger` red for a way that throws work away); otherwise both are tonal.
+/**
+ * @param {{
+ *   label: Children,
+ *   onClick: () => void,
+ *   menuLabel: string,
+ *   items: ReadonlyArray<MenuItem>,
+ *   onPick: (id: string) => void,
+ *   disabled?: boolean,
+ *   menuDisabled?: boolean,
+ *   filled?: boolean,
+ *   danger?: boolean,
+ *   title?: string,
+ *   className?: string,
+ * }} props
+ */
+export function SplitButton({ label, onClick, menuLabel, items, onPick, disabled = false, menuDisabled = false, filled = false, danger = false, title, className = "" }) {
+  const look = filled ? "filled" : "tonal";
+  return html`<span class=${"split split-btn " + look + (danger ? " danger" : "") + (className ? " " + className : "")}>
+    <button type="button" class=${"btn " + look + (danger ? " danger" : "")} disabled=${disabled} title=${title}
+      onClick=${onClick}>${label}</button>
+    <${MenuButton} label=${menuLabel} icon=${html`<${IconChevronDown} size="md" />`} disabled=${menuDisabled}
+      items=${items} onPick=${onPick} />
+  </span>`;
+}
+
 // MenuButton's list opened at the pointer instead of under a button: a right-click's. `at` is the
 // press in the window ({ x, y }); items are MenuButton's, plus `key`, the shortcut drawn at the
 // right, and `on`, a tick. An item's `desc` is a second line under its label, as in MenuButton,

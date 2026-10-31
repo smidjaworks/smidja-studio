@@ -15,6 +15,7 @@ import gallery from "./cs/gallery.js";
 import lane from "./cs/lane.js";
 import lineup from "./cs/lineup.js";
 import generate from "./cs/generate.js";
+import prompts from "./cs/prompts.js";
 import rotate from "./cs/rotate.js";
 import shell from "./cs/shell.js";
 import story from "./cs/story.js";
@@ -23,5 +24,5 @@ import updates from "./cs/updates.js";
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...edit, ...editTransform, ...generate, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane },
 };

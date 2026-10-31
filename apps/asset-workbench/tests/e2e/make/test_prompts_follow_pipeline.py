@@ -6,10 +6,17 @@ from __future__ import annotations
 
 import re
 
-from conftest import post_json
+from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, hold_comfy, open_stage, pick_on_filmstrip, seed_prompts
+from e2e.conftest import (
+    choose_pipeline,
+    eventually,
+    hold_comfy,
+    open_stage,
+    pick_on_filmstrip,
+    seed_prompts,
+)
 from e2e.make.test_pipeline_kind import _video_graph, _write
 
 
@@ -29,7 +36,7 @@ def test_an_image_pipeline_keeps_the_words_and_writes_for_qwen(workbench, page):
     open_stage(page, workbench, "prompts")
 
     expect(page.locator(".stage-head .kind-chip")).to_contain_text("image")
-    expect(page.get_by_text("anchor prompt (or a rough idea)")).to_be_visible()
+    expect(page.get_by_label("anchor prompt (or a rough idea)")).to_be_visible()
     expect(page.get_by_role("region", name="source pictures")).to_have_count(0)
     expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("qwen"))
 
@@ -46,9 +53,9 @@ def test_a_picture_to_video_pipeline_starts_from_pictures_and_generate_starts_ea
     panel = page.get_by_role("region", name="source pictures")
     expect(panel).to_be_visible()
     # The words fold away under the pictures, and come back when asked for.
-    expect(page.get_by_text("anchor prompt (or a rough idea)")).to_have_count(0)
+    expect(page.get_by_label("anchor prompt (or a rough idea)")).to_have_count(0)
     page.get_by_role("button", name="or start from words").click()
-    expect(page.get_by_text("anchor prompt (or a rough idea)")).to_be_visible()
+    expect(page.get_by_label("anchor prompt (or a rough idea)")).to_be_visible()
     page.get_by_role("button", name="back to pictures").click()
 
     panel.get_by_role("button", name="choose pictures").click()
@@ -65,7 +72,8 @@ def test_a_picture_to_video_pipeline_starts_from_pictures_and_generate_starts_ea
     expect(rows).to_have_count(10)
     expect(rows.nth(8).locator(".row-source-tag")).to_have_text(re.compile(r"from V\d+'s picture"))
     expect(rows.nth(8).locator(".plabel")).to_have_text(re.compile(r"V\d+ · clip"))
-    page.get_by_role("button", name="save prompts").click()
+    # Saved as edited: wait for the list to reach the server.
+    eventually(lambda: len(get_json(workbench.base, "/prompts.json")["prompts"]) == 10)
 
     open_stage(page, workbench, "generate")
     expect(page.locator(".source-from")).to_have_text("filled from prompts · 2 of 10")
@@ -99,12 +107,12 @@ def test_a_video_pipeline_without_a_start_frame_takes_words_written_as_clips(
 
     expect(page.locator(".stage-head .kind-chip")).to_contain_text("a clip per prompt")
     expect(page.get_by_role("region", name="source pictures")).to_have_count(0)
-    expect(page.get_by_text("anchor: the subject and what happens")).to_be_visible()
+    expect(
+        page.get_by_label("the subject and what happens (no picture to start from)")
+    ).to_be_visible()
     expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("h3"))
     page.locator("textarea").first.fill("a fox girl runs through snow")
-    expect(
-        page.get_by_role("main").get_by_role("button", name="generate", exact=True)
-    ).to_be_enabled()
+    expect(page.get_by_role("button", name=re.compile(r"^write \d+$"))).to_be_enabled()
 
 
 def test_choosing_pictures_shows_the_prompt_each_was_made_from(workbench, page, tmp_path):
@@ -183,7 +191,8 @@ def test_generate_shows_the_prompt_each_clip_was_written_from_while_choosing_and
     panel.get_by_label("base prompt for picture 1").fill("a fox girl in a red cloak, side view")
     page.get_by_role("button", name="write 1 clip prompt").click()
     expect(page.locator(".prow")).to_have_count(9)
-    page.get_by_role("button", name="save prompts").click()
+    # Saved as edited: wait for the list to reach the server.
+    eventually(lambda: len(get_json(workbench.base, "/prompts.json")["prompts"]) == 9)
 
     open_stage(page, workbench, "generate")
     clip = page.get_by_role("list", name="prompts").get_by_role("button").last

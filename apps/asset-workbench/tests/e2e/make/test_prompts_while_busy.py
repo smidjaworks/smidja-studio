@@ -28,7 +28,7 @@ def _hold_the_writer(workbench):
 
 def _add(page):
     page.get_by_label("anchor prompt (or a rough idea)").fill("a deer")
-    page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
+    page.get_by_role("button", name=re.compile(r"^(add|write) \d+$")).click()
 
 
 def test_the_prompts_stay_on_screen_while_more_are_written(workbench, page):
@@ -82,13 +82,13 @@ def test_one_rows_render_leaves_the_other_rows_free_to_render(workbench, page):
     expect(rows).to_have_count(8)
     reached, release = hold_comfy(workbench, at=None)
 
-    rows.nth(0).locator(".row-render button").click()
+    rows.nth(0).locator(".rr-icon").click()
     assert reached.wait(10)
-    expect(rows.nth(0).locator(".row-render button")).to_be_disabled()
-    expect(rows.nth(1).locator(".row-render button")).to_be_enabled()
-    rows.nth(1).locator(".row-render button").click()
-    expect(rows.nth(1).locator(".row-render button")).to_be_disabled()
+    expect(rows.nth(0).locator(".rr-icon")).to_be_disabled()
+    expect(rows.nth(1).locator(".rr-icon")).to_be_enabled()
+    rows.nth(1).locator(".rr-icon").click()
+    expect(rows.nth(1).locator(".rr-icon")).to_be_disabled()
 
     release.set()
-    expect(rows.nth(0).locator(".row-render button")).to_be_enabled(timeout=15000)
-    expect(rows.nth(1).locator(".row-render button")).to_be_enabled(timeout=15000)
+    expect(rows.nth(0).locator(".rr-icon")).to_be_enabled(timeout=15000)
+    expect(rows.nth(1).locator(".rr-icon")).to_be_enabled(timeout=15000)

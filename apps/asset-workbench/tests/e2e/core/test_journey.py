@@ -20,7 +20,7 @@ from conftest import get_json, problems_beyond_no_project
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, step
+from e2e.conftest import eventually, open_stage, step
 
 
 def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, browser, tmp_path):
@@ -135,10 +135,11 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     # The writer turns the anchor into a batch, which is saved.
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
     page.get_by_label("anchor prompt (or a rough idea)").fill("a 2D pixel art deer, side view")
-    page.get_by_role("main").get_by_role("button", name="generate", exact=True).click()
+    page.get_by_role("button", name=re.compile(r"^write \d+$")).click()
     expect(page.locator(".prow")).to_have_count(8)
     expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
-    page.get_by_role("button", name="save prompts").click()
+    # Saved as edited: wait for the list to reach the server.
+    eventually(lambda: len(get_json(wb.base, "/prompts.json")["prompts"]) == 8)
     expect(step(page, "render")).to_be_enabled()
     step(page, "render").click()
 

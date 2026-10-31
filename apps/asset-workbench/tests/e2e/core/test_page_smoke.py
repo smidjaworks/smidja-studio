@@ -499,7 +499,7 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     page.locator(".step").filter(
         has=page.locator(".step-name", has_text=re.compile(r"^prompts$"))
     ).click()
-    page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
+    page.get_by_role("button", name=re.compile(r"^(add|write) \d+$")).click()
     assert prompts_reached.wait(10)
 
     # Both jobs are live and neither is on screen, so the title bar's pill lists both.
@@ -837,7 +837,8 @@ def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(wor
     rows.nth(0).get_by_label("add to saved prompts").click()
     expect(page.get_by_role("button", name=re.compile(r"^saved prompts\s*1$"))).to_be_visible()
     # Saving the whole batch skips the one already there and says so.
-    page.get_by_role("button", name="add all to saved prompts").click()
+    page.get_by_role("button", name="more for the prompts").click()
+    page.get_by_role("menuitem", name="add all to saved prompts").click()
     expect(page.get_by_text("already there")).to_be_visible()
     expect(page.get_by_role("button", name=re.compile(r"^saved prompts\s*8$"))).to_be_visible()
 
@@ -855,7 +856,7 @@ def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(wor
 
     third_text = rows.nth(2).locator(".ptext").inner_text()
     assert third_text != first_text
-    rows.nth(2).get_by_title("edit").click()
+    rows.nth(2).locator(".ptext").click()
     # The newest saved prompt is listed first, so the last one is the batch's first.
     drawer.get_by_role("button", name="replace").last.click()
     expect(rows.nth(2).locator(".ptext")).to_have_text(first_text)
@@ -1003,12 +1004,12 @@ def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_fi
 
     open_stage(page, workbench, "prompts")
     first = page.locator(".prow").nth(0)
-    first.get_by_title("edit").click()
+    first.locator(".ptext").click()
     tag_box = first.get_by_label("add a tag")
     tag_box.fill("Enemy")
     tag_box.press("Enter")
+    expect(first.locator(".tagedit .tag-chip")).to_contain_text("enemy")
     first.get_by_role("button", name="done").click()
-    expect(first.locator(".pbody > .tag-row .tag-chip")).to_have_text("enemy")
 
     first.get_by_label("add to saved prompts").click()
     expect(page.get_by_role("button", name=re.compile(r"^saved prompts\s*1$"))).to_be_visible()
@@ -1046,6 +1047,7 @@ def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_pro
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
 
     open_stage(page, workbench, "prompts")
+    page.get_by_role("button", name=re.compile("^rules and axes")).click()
     rules = page.get_by_label("rules for the writer (optional)")
     rules.fill("flat white background")
     page.get_by_role("button", name=re.compile(r"^saved prompts")).click()
@@ -1135,7 +1137,7 @@ def test_a_picture_is_described_and_the_ticked_lines_land_in_the_anchor_and_the_
     expect(dialog).to_have_count(0)
     expect(anchor).to_have_value("a deer, a fox girl with orange hair")
     expect(page.get_by_label("rules for the writer (optional)")).to_have_value("16-bit pixel art")
-    expect(page.locator(".made-from")).to_contain_text("made from")
+    expect(page.locator(".writer-from")).to_contain_text("made from")
 
     page.get_by_role("button", name="undo insert").click()
     expect(anchor).to_have_value("a deer")
@@ -1223,27 +1225,21 @@ def test_a_picture_is_used_on_double_click_and_offered_again_next_time(workbench
 # ---- prompts written by hand -------------------------------------------------
 
 
-def test_prompts_are_written_by_hand_one_after_another_and_saved_as_yours(workbench, page):
+def own_prompts(page, text):
+    """Adds `text` through "+ my own", as the dialog reads it."""
+    page.get_by_role("button", name="my own").first.click()
+    dialog = page.get_by_role("dialog", name="add your own prompts")
+    dialog.get_by_label("your prompt").fill(text)
+    dialog.get_by_label("your prompt").press("Control+Enter")
+    expect(dialog).to_have_count(0)
+
+
+def test_prompts_are_written_by_hand_and_saved_as_yours(workbench, page):
     open_stage(page, workbench, "prompts")
-    page.get_by_role("button", name="write a prompt myself").click()
-    box = page.get_by_label("your prompt")
-    box.fill("a deer with a lantern")
-    box.press("Enter")
-
-    # Enter adds it and leaves the next one open and empty, ready to type.
-    expect(page.locator(".prow")).to_have_count(1)
-    expect(box).to_have_value("")
-    expect(box).to_be_focused()
-    box.fill("a deer asleep")
-    box.press("Enter")
+    own_prompts(page, "a deer with a lantern\na deer asleep")
     expect(page.locator(".prow")).to_have_count(2)
-    expect(page.locator(".pcount.you")).to_have_text("2 yours")
-    expect(page.locator(".prow").first.locator(".yourtag")).to_be_visible()
-
-    box.press("Escape")
-    expect(page.get_by_role("group", name="write your own prompt")).to_have_count(0)
-    page.get_by_role("button", name="apply edits").click()
-    # The click returns before the edit reaches the server.
+    expect(page.locator(".ptable-head")).to_contain_text("2 yours")
+    # Saved as edited: no button to press.
     eventually(
         lambda: (
             [
@@ -1253,63 +1249,59 @@ def test_prompts_are_written_by_hand_one_after_another_and_saved_as_yours(workbe
             == [("a deer with a lantern", True), ("a deer asleep", True)]
         )
     )
-
-
-def test_cancelling_the_composer_drops_the_draft_but_keeps_what_was_added(workbench, page):
+    # New this visit; back on the step later they read as yours.
     open_stage(page, workbench, "prompts")
-    page.get_by_role("button", name="write a prompt myself").click()
-    box = page.get_by_label("your prompt")
-    box.fill("a deer with a lantern")
-    box.press("Enter")
-    box.fill("a half-typed idea")
+    expect(page.locator(".prow").first.locator(".pstate")).to_have_text("yours")
 
-    page.get_by_role("button", name="cancel").click()
 
-    expect(page.get_by_role("group", name="write your own prompt")).to_have_count(0)
-    expect(page.locator(".prow")).to_have_count(1)
-    expect(page.locator(".prow")).to_contain_text("a deer with a lantern")
+def test_cancelling_the_dialog_adds_nothing(workbench, page):
+    open_stage(page, workbench, "prompts")
+    page.get_by_role("button", name="my own").first.click()
+    dialog = page.get_by_role("dialog", name="add your own prompts")
+    dialog.get_by_label("your prompt").fill("a half-typed idea")
+    dialog.get_by_role("button", name="cancel").click()
+    expect(dialog).to_have_count(0)
+    expect(page.locator(".prow")).to_have_count(0)
 
 
 def test_a_pasted_numbered_list_is_split_and_a_repeated_prompt_is_left_out(workbench, page):
     open_stage(page, workbench, "prompts")
-    page.get_by_role("button", name="paste a list of prompts").click()
-    dialog = page.get_by_role("dialog", name="paste prompts")
-    dialog.get_by_label("prompts to paste").fill(
+    page.get_by_role("button", name="my own").first.click()
+    dialog = page.get_by_role("dialog", name="add your own prompts")
+    dialog.get_by_label("your prompt").fill(
         "1. a deer with a lantern\n2) a deer asleep\n3. a deer with a lantern\n4. deer"
     )
 
     expect(dialog.locator(".own-item")).to_have_count(4)
-    expect(dialog).to_contain_text("detected: numbered list")
-    expect(dialog).to_contain_text("very short")
+    expect(dialog).to_contain_text("a numbered list: one prompt per item")
+    expect(dialog).to_contain_text("repeated above")
     dialog.get_by_role("button", name="add 3 prompts").click()
     expect(page.locator(".prow")).to_have_count(3)
-    expect(page.locator(".prow .yourtag")).to_have_count(3)
+    expect(page.locator(".prow .pstate")).to_have_text(["new", "new", "new"])
 
     # Pasting the same list again adds nothing: every prompt is already in the batch.
-    page.get_by_role("button", name="add my own").click()
-    page.get_by_role("button", name="paste several at once →").click()
-    dialog = page.get_by_role("dialog", name="paste prompts")
-    dialog.get_by_label("prompts to paste").fill("a deer asleep\n\na deer with a lantern")
+    page.get_by_role("button", name="my own").first.click()
+    dialog.get_by_label("your prompt").fill("a deer asleep\n\na deer with a lantern")
+    expect(dialog).to_contain_text("already in the batch")
     expect(dialog.get_by_role("button", name="add 0 prompts")).to_be_disabled()
 
 
 def test_replace_all_warns_about_your_own_prompts_and_variations_start_from_one(workbench, page):
     open_stage(page, workbench, "prompts")
     page.get_by_label("anchor prompt (or a rough idea)").fill("a fox")
-    page.get_by_role("main").get_by_role("button", name="generate", exact=True).click()
+    page.get_by_role("button", name=re.compile(r"^write \d+$")).click()
     expect(page.locator(".prow")).to_have_count(8)
-    page.get_by_role("button", name="add my own").click()
-    box = page.get_by_label("your prompt")
-    box.fill("a fox in the snow")
-    box.press("Enter")
-    box.press("Escape")
+    own_prompts(page, "a fox in the snow")
 
-    page.get_by_role("button", name="replace all").click()
-    expect(page.locator(".genhelp")).to_contain_text("including your 1 own")
+    page.get_by_role("button", name="what generate does").click()
+    replace = page.get_by_role("menuitem", name=re.compile("^replace all"))
+    expect(replace).to_contain_text("including your 1 own")
+    replace.click()
+    expect(page.get_by_role("button", name="replace all 9")).to_be_visible()
 
     page.get_by_role("button", name="write variations of this one").click()
     expect(page.get_by_label("anchor prompt (or a rough idea)")).to_have_value("a fox in the snow")
-    expect(page.locator(".made-from")).to_contain_text("your prompt")
+    expect(page.locator(".writer-from")).to_contain_text("your prompt")
     page.get_by_role("button", name="undo insert").click()
     expect(page.get_by_label("anchor prompt (or a rough idea)")).to_have_value("a fox")
 
@@ -1318,11 +1310,7 @@ def _described_and_saved(workbench, page):
     """A batch with one prompt of your own, made from the first render by a question of your own, saved."""
     rendered(workbench)
     open_stage(page, workbench, "prompts")
-    page.get_by_role("button", name="add my own").click()
-    box = page.get_by_label("your prompt")
-    box.fill("a deer")
-    box.press("Enter")
-    box.press("Escape")
+    own_prompts(page, "a deer")
     page.get_by_role("button", name="from an image").click()
     dialog = page.get_by_role("dialog", name="describe an image")
     dialog.locator(".ptile-pick").first.click()
@@ -1331,8 +1319,9 @@ def _described_and_saved(workbench, page):
     dialog.get_by_role("button", name="describe", exact=True).click()
     expect(dialog.locator(".dsc-row")).to_have_count(3)
     dialog.get_by_role("button", name="insert 3").click()
-    page.get_by_role("button", name="apply edits").click()
-    expect(page.locator(".made-from")).to_contain_text("made from")
+    expect(page.locator(".writer-from")).to_contain_text("made from")
+    # Saved as edited: the picture goes to the server with the list.
+    eventually(lambda: get_json(workbench.base, "/prompts.json")["request"].get("image"))
 
 
 def test_the_picture_a_batch_was_made_from_comes_back_after_a_reload_is_asked_again_and_is_missed_once_gone(
@@ -1344,7 +1333,7 @@ def test_the_picture_a_batch_was_made_from_comes_back_after_a_reload_is_asked_ag
 
     # After a reload the batch still says what it was made from, and the picture can be asked again.
     page.reload()
-    made = page.locator(".made-from")
+    made = page.locator(".writer-from")
     expect(made).to_contain_text("made from")
     expect(made).to_contain_text("renders")
     expect(made.locator("img")).to_be_visible()
@@ -1372,7 +1361,7 @@ def test_the_picture_a_batch_was_made_from_comes_back_after_a_reload_is_asked_ag
     # A fresh browser, as after a restart: this one has not cached the thumbnail.
     later = browser.new_context().new_page()
     open_stage(later, workbench, "prompts")
-    gone = later.locator(".made-from")
+    gone = later.locator(".writer-from")
     expect(gone).to_contain_text("image no longer stored")
     expect(gone.get_by_role("button", name="ask again")).to_have_count(0)
 
@@ -1478,7 +1467,8 @@ def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_re
     rows = page.locator(".prow")
     expect(rows).to_have_count(rows_before + 1)
     new = rows.last
-    expect(new.locator(".yourtag")).to_be_visible()
+    # Added this visit, so new; after a reload it reads yours.
+    expect(new.locator(".pstate")).to_have_text("new")
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before
 
     render = new.get_by_role("button", name=re.compile(r"render prompt .*?(\d+) images"))
@@ -1488,7 +1478,7 @@ def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_re
         )
     )
     render.click()
-    expect(new.locator(".render-state")).to_have_text("rendered")
+    expect(new.locator(".pstate")).to_have_text("rendered")
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before + per
 
 
@@ -1497,21 +1487,21 @@ def test_a_prompt_is_edited_and_rendered_from_its_row_without_leaving_the_list(w
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
     open_stage(page, workbench, "prompts")
     first = page.locator(".prow").first
-    expect(first.locator(".render-state")).to_have_text("rendered")
+    expect(first.locator(".pstate")).to_have_text("rendered")
     expect(page.locator(".stale-note")).to_have_count(0)
 
     # Editing the words puts the row, and a note above the list, out of date.
     first.locator(".ptext").click()
     first.locator("textarea").fill("a deer with silver fur")
     first.get_by_role("button", name="done").click()
-    expect(first.locator(".render-state")).to_have_text("edited, not rendered")
+    expect(first.locator(".pstate")).to_have_text("edited")
     expect(page.locator(".stale-note")).to_contain_text("1 prompt changed")
 
     # One click renders that prompt only, with the last run's settings.
     page.get_by_role("combobox", name="images for each prompt").click()
     page.get_by_role("option", name="2", exact=True).click()
     first.get_by_role("button", name=re.compile(r"render prompt 1")).click()
-    expect(first.locator(".render-state")).to_have_text("rendered")
+    expect(first.locator(".pstate")).to_have_text("rendered")
     expect(first.locator(".row-takes img")).to_have_count(2)
     expect(page.locator(".stale-note")).to_have_count(0)
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 2
@@ -1704,7 +1694,6 @@ def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the
     reopened.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
 
     # The history goes into prompts.json with the prompt, and is there after a reload.
-    page.get_by_role("button", name="save prompts").click()
     on_disk = workbench.project / ".asset-workbench" / "prompts.json"
     eventually(lambda: "refine" in json.loads(on_disk.read_text(encoding="utf-8"))["prompts"][0])
     saved = json.loads(on_disk.read_text(encoding="utf-8"))
@@ -1770,7 +1759,7 @@ def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbenc
             release.wait(20)
 
     workbench.fakes.llm = lambda: StreamingCompleter(on_chunk=hold_the_first_chunk)
-    page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
+    page.get_by_role("button", name=re.compile(r"^(add|write) \d+$")).click()
     assert reached.wait(10)
 
     # The stage is on screen, so its panel shows the job and the title bar has no pill for it.

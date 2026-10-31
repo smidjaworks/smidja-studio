@@ -71,6 +71,8 @@ def test_prompts_are_copied_to_another_tab_after_its_own(workbench, page):
     _second_tab(workbench, "a hare")
     open_stage(page, workbench, "prompts")
 
+    # Copy to tab sits in the selection bar: select every row first.
+    page.get_by_role("checkbox", name="select every prompt shown").check()
     page.get_by_role("button", name="copy to tab").click()
     page.get_by_role("menuitem").filter(has_text="tab 2").first.click()
 

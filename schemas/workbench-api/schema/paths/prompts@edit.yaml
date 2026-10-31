@@ -2,6 +2,9 @@ post:
   tags:
   - Prompts
   summary: Replace the batch with an edited one
+  description: >-
+    The page's list as edited, kept at once in the tab's prompts.json, so the batch is saved as
+    it is edited (an empty list too). No activity is recorded; that is save's.
   operationId: editPrompts
   requestBody:
     required: true

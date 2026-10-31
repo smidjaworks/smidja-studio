@@ -8,28 +8,60 @@ kind: an image pipeline is written for in words; a video pipeline that starts fr
 written for from pictures; a video pipeline without one takes words written for a clip.
 
 ## What the person sees
-- **Writer**: anchor, count, target model (`qwen` for image, `h3` for video, `music` for audio,
-  until another is picked), optional axes (comma-separated) and rules, and what generate does with a batch that
-  exists: *add to batch*, *refill culled*, *replace all* (the only one that throws work away, so it
-  alone leaves a 30-second undo). A row can be rewritten on its own, steered by a quick nudge (shorter,
+- **The list is the page** (prompts canvas 2026-10-31, https://claude.ai/artifact/LQfcioUxgCRoUssK87KNPA,
+  P1B2): the writer is one line over the list and the batch a table under it.
+- **Writer** (`.writer`): one line of the idea field (*write about …*, with *from an image* inside
+  it; for music, the song or the lyrics), the target model (`qwen` for image, `h3` for video,
+  `music` for audio, until another is picked), how many, and the write button, a `SplitButton`
+  that says what it does: *add 8*, *refill 2 culled*, *replace all 8* (red; the only one that
+  throws work away, so it alone leaves a 30-second undo), or *write 8* for a first batch. Its caret
+  switches the way (each with a line on what it does) and never writes. The rules and axes
+  (comma-separated) fold under it in a `FoldSection` whose line says their values, *none* when
+  empty, remembered open or shut (`prompts.folds`). A picture the batch was made from, or *made
+  from your prompt*, is said under the line with *ask again* and *undo insert*. It is the step's
+  one filled button (D7). A row can be rewritten on its own, steered by a quick nudge (shorter,
   different pose, more detail, change the element) or a nudge typed in free words. The rewrite panel
   has two modes: *new variation* (the writer writes a fresh one, seeing the others) and *edit this
   one* (`shared/prompt_chat.js`): say what to change, see the prompt with only that changed as a word
   diff, keep asking, then *use this*; the row keeps the old text for *keep old*.
-- **Rows**: label, prompt text (edit in place), copy, *add to saved prompts* (the bookmark; *add all* / *add kept to saved prompts* in the foot), rewrite, refine, keep /
-  cull, remove. A row shows `yours` (written by hand), `from saved prompts` (variations written from it are
-  filed under it), and `refined · N rounds`. Rows write through `prompts.json` (`label`, `prompt`,
-  `axes`, `yours`, `refine`, `source`, `from_library`); tags belong to the library, not the batch.
-- **Your own prompts** (`own_prompts.js`): a composer at the end of the list, or a pasted list split
-  by blank line, one per line, or a numbered list (the mode is detected). No model involved.
+- **The table** (`.ptable`, a `tbody.prow` per prompt, `batch_row.js`): a `Check` to select it, its
+  number, label, the text on one line, its takes (up to three 28px thumbs, a button to assets),
+  its state and its actions. The state is one of *culled*, *kept* (a render with its text was kept
+  in assets), *rendered*, *edited* (since its render), *new* / *rewritten*, *yours*, *saved* (from
+  saved prompts). The actions are icon buttons shown on the hovered row and the keyboard's row:
+  render ×N, refine, rewrite, *write variations of this one* (yours and saved ones), copy, *add to
+  saved prompts*, keep / cull, remove. What must show stays under the text: *keep old* after a
+  rewrite, *refined · N rounds*, a clip prompt's picture, a song's sections. The rewrite box and a
+  refine loop open in a full-width row under it.
+- **Head**: the count, *N rendered · N kept · saved as you edit* (and yours, culled), a filter
+  (label or text), *+ my own*, *saved prompts* (the drawer) and ⋯ (*add all* / *add kept to saved
+  prompts*, *download prompts.json*).
+- **Selecting** rows brings the assets' kind of selection bar, docked over the key hints: *render ×N*,
+  *add to saved prompts*, *copy to tab*, and *remove N…* (asked first with `RemoveDialog`). The
+  head's box selects every row shown; Esc clears.
+- **Editing in place**: a click on the text, or Enter on the keyboard's row, opens label, text (a
+  song's caption and lyrics), tags, its axes and *an earlier version · keep old* under the row.
+  Enter keeps it (Shift Enter a new line), Esc leaves it as it was.
+- **Keys** (`prompts` scope, settings › keys): ↑ ↓ move the row, x selects it, Enter edits it, r
+  renders it, d deletes it and moves on to the next, Esc clears the selection, then the row.
+- **Saved as you edit**: a moment after a change the kept rows go to `POST /prompts/edit`, which
+  writes the tab's prompts.json; *apply edits* and *save prompts* went. Rows write `label`, `prompt`,
+  `axes`, `yours`, `refine`, `source`, `from_library`; tags belong to the library, not the batch.
+- **Your own prompts** (`own_prompts.js`, canvas O1B2): *+ my own* opens a dialog of one field. What
+  it makes is read from it, with no switch: braces are a matrix, a pasted numbered or bulleted list,
+  blank-line blocks or one a line split into one prompt each (said under the field), anything else
+  is one prompt. Under the field the prompts it adds, each with its label and a box to leave it
+  out; one already in the batch or repeated above is left out and says so. A typed label goes in
+  front; tags (the tag editor) go on every one; *also add them to the game's saved prompts* keeps
+  them there too. Beside it the *ways to write several* card (hideable, `prompts.own.helper`) with
+  *try* on `{red|blue} slime`, `{fire|ice} {fox|wolf}`, `{big|} slime`, a numbered list, and how
+  `\{ \| \}` are written. Ctrl Enter adds, Esc closes; the button says *add N prompts*. No model involved.
 - **Prompt matrix** (canvas G3, `expand` / `matrixRows` in `own_prompts.js`): a choice in braces,
-  `{fire|ice|storm} {fox|wolf}`, in the composer or a pasted prompt is every combination, the
-  first choice changing slowest. The composer shows the axes, `3 × 2 = 6 prompts` and the first
-  six before anything is added, and its button says how many. Each row is labelled with the words
-  it took (`<label> · fire fox` when a label is typed) and keeps them as its `axes`, drawn as
-  chips. A brace with one word, or never closed, is said as written; `\{`, `\}` and `\|` are the
-  characters. More than `MATRIX_ASK` (64) waits for a tick (*yes, all N*); more than `MATRIX_MAX`
-  (512) is refused.
+  `{fire|ice|storm} {fox|wolf}`, is every combination, the first choice changing slowest. Each row
+  is labelled with the words it took (`fire · fox`, `<label> · fire · fox` when a label is typed)
+  and keeps them as its `axes`. A brace with one word, or never closed, is said as written; `\{`,
+  `\}` and `\|` are the characters. More than `MATRIX_ASK` (64) waits for a tick (*yes, all N*);
+  more than `MATRIX_MAX` (512) is refused.
 - **From an image** (`describe_dialog.js`): pick a picture (the shared picker, `pickers.md`) and what to look for (labelled lines or
   free text, short / normal / long, temperature); the answer comes back as lines to tick and insert
   into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline.
@@ -52,7 +84,7 @@ written for from pictures; a video pipeline without one takes words written for 
   ... prompt" changes the row and the stage keeps the old one for "keep old". A row can compare its
   rounds in a table and match a reference picture.
 - **Export**: download `prompts.json` for forge-prompts and comfy-batch.
-- **Copy to tab ▾** (canvas 2026-10-24, D), in the list's head: the kept prompts go after another
+- **Copy to tab ▾** (canvas 2026-10-24, D), in the selection bar: the selected prompts go after another
   generate tab's own (`POST /generate/tabs/{id}/prompts`), each row's second line saying what that
   tab's pipeline wants of them (a start picture, lyrics); or *a new tab with these prompts…*, which
   opens on its pipeline step. They stay in this tab too.
@@ -76,8 +108,9 @@ written for from pictures; a video pipeline without one takes words written for 
 ## State
 - The batch is the active generate tab's ([generate](generate.md), Tabs): the first tab's is
   `prompts.json` in the project's `.asset-workbench/`, another's `tabs/<id>/prompts.json`
-  (`prompts_stage.py`), including the picture it was made from. Save records a `prompts` activity
-  event. A refine loop belongs to its tab's prompt (`tab` on the session) and runs as that tab's.
+  (`prompts_stage.py`), including the picture it was made from. Every edit writes it
+  (`PromptsStage.keep`); `POST /prompts/save` (the board's make, a new tab with prompts) also records a
+  `prompts` activity event, which the step no longer does. A refine loop belongs to its tab's prompt (`tab` on the session) and runs as that tab's.
 - **While the writer works** the list stays on screen, with the live job under it where added
   prompts land. A write belongs to the tab it was started in (`tab` on the job, `useJob(stage,
   {tab})`): another tab's prompts step neither shows it nor waits on it. A row's *render ×N* waits
@@ -111,11 +144,18 @@ remove, collections), `refine.py`, `describe.py`, `games.py` (another game's pro
   `catalog/repository/prompts.py`
 - Prompt-writing skills: `minimax-h3-prompt`, `minimax-music3-prompt`, `qwen-image-prompt`,
   `sprite-prompt-variations`. prompt-forge's `music` target (`resources/music.md`) is the last's contract.
-- Tests: `tests/e2e/make/test_prompt_matrix.py`, `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
+- Tests: `tests/e2e/make/test_prompts_table.py`, `tests/e2e/make/test_prompt_matrix.py`, `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
   `tests/e2e/make/test_prompts_follow_pipeline.py`, `tests/e2e/make/test_prompt_chat.py`,
   `tests/e2e/make/test_song_prompts.py`, `tests/make/test_music_pipeline.py`.
 
 ## Decisions and open
+- 2026-10-31, prompts canvas (https://claude.ai/artifact/LQfcioUxgCRoUssK87KNPA), P1B2 and O1B2 built,
+  in the app's own parts rather than the boards' drawing: the head is a stage head, the table's head
+  `.game-table`'s; the selection bar docks over the key hints as the assets' does and ends in *remove
+  N…* asked first (the board drew it under the head with a bare *delete*); the row's *rewrite* and
+  *write variations of this one* stay as icon buttons beside the drawn six; the edit opens under the
+  row rather than over its cells, so the text stays readable. The step's activity event went with
+  *save prompts*. Board G (saved prompts under the game page) is not picked.
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G3 built. Left out from the board:
   naming the axes (`element: fire`) and the gallery's *by prompt* grouping by one axis; a row
   keeps the words, not what they are.
