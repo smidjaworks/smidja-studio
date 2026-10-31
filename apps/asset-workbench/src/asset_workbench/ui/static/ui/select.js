@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconChevronDown } from "./icons.js";
-import { t } from "../lib/i18n.js";
+import { t, tx } from "../lib/i18n.js";
 import {
   Options, SEARCH_AFTER, changed, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
 } from "./anchored_list.js";
@@ -17,6 +17,9 @@ import {
 // under (rows of a group follow each other) and `action` for a last row that does rather than chooses. A long list opens
 // with a search field (`searchable` forces it either way). `variant="chip"` draws the box as
 // a filter-bar chip, lit when a value other than "" is chosen; `placeholder` names "".
+// `multiple` takes and answers an array of values: a pick ticks or unticks its row and the list
+// stays open, the row whose value is "" (when there is one) clears them all, and the box reads
+// the one chosen, or the first and how many more.
 /**
  * @param {{
  *   value: any,
@@ -28,10 +31,11 @@ import {
  *   variant?: "box" | "chip",
  *   placeholder?: string,
  *   className?: string,
+ *   multiple?: boolean,
  * }} props
  */
 export function SelectBox({
-  value, options, onChange, label, disabled, searchable, variant = "box", placeholder = "", className = "",
+  value, options, onChange, label, disabled, searchable, variant = "box", placeholder = "", className = "", multiple = false,
 }) {
   const rows = normalize(options);
   const [open, setOpen] = useState(false);
@@ -49,11 +53,13 @@ export function SelectBox({
   useScrollToHighlight(listRef, open, hi);
   const style = useAnchoredList(boxRef, listRef, open);
 
-  const current = rows.findIndex((r) => r.value === String(value));
+  const values = multiple ? (Array.isArray(value) ? value : []).map(String) : [];
+  const isOn = (row) => (multiple ? (row.value === "" ? values.length === 0 : values.includes(row.value)) : row.value === String(value));
+  const current = multiple ? -1 : rows.findIndex((r) => r.value === String(value));
   const show = (start = "") => {
     setQuery(start);
     const from = start ? rows.filter((r) => matches(r, start.toLowerCase())) : rows;
-    setHi(Math.max(0, start ? 0 : from.findIndex((r) => r.value === String(value))));
+    setHi(Math.max(0, start ? 0 : from.findIndex(isOn)));
     setOpen(true);
   };
   const close = (refocus) => {
@@ -61,7 +67,11 @@ export function SelectBox({
     setQuery("");
     if (refocus && boxRef.current) boxRef.current.focus();
   };
-  const pick = (row) => { onChange(changed(row.value)); close(true); };
+  const pick = (row) => {
+    if (!multiple) { onChange(changed(row.value)); close(true); return; }
+    // Several values: a row ticks or unticks, the "" row clears; the list stays open for more.
+    onChange(changed(row.value === "" ? [] : values.includes(row.value) ? values.filter((v) => v !== row.value) : [...values, row.value]));
+  };
   useEffect(() => { if (open && withSearch && searchRef.current) searchRef.current.focus(); }, [open]);
 
   const keys = (e) => {
@@ -87,6 +97,7 @@ export function SelectBox({
       close(false);
     } else if (!open && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") {
       if (withSearch) { e.preventDefault(); return show(e.key); }
+      if (multiple) return; // typing never ticks a row by itself
       // Typing jumps to the next row starting with what was typed, like a native select.
       const now = Date.now();
       const sofar = typed.current;
@@ -98,19 +109,24 @@ export function SelectBox({
   };
 
   const chip = variant === "chip";
-  const text = current >= 0 ? rows[current].label : String(value ?? "") || placeholder;
+  const chosen = rows.filter((r) => r.value !== "" && values.includes(r.value));
+  const text = multiple
+    ? chosen.length === 0 ? placeholder
+      : chosen.length === 1 ? chosen[0].label : tx("{first} +{n}", { first: chosen[0].label, n: chosen.length - 1 })
+    : current >= 0 ? rows[current].label : String(value ?? "") || placeholder;
+  const lit = multiple ? values.length > 0 : !!value;
   const search = withSearch && html`<input ref=${searchRef} type="text" class="dd-search" value=${query}
     placeholder=${t("search")} aria-label=${t("search {what}", { what: label || t("options") })} aria-controls=${id}
     onInput=${(e) => { setQuery(e.currentTarget.value); setHi(0); }} />`;
 
   // Focus leaving the whole control (a click elsewhere, Tab) closes the list; the list itself
   // takes focus when its scrollbar is used, so that does not.
-  return html`<div class=${"dd" + (chip ? " chip" : "") + (className ? " " + className : "")} ref=${wrapRef}
+  return html`<div class=${"dd" + (chip ? " dd-chip" : "") + (className ? " " + className : "")} ref=${wrapRef}
       onKeyDown=${keys}
       onFocusOut=${(e) => { if (open && !(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) close(false); }}>
     <button type="button" ref=${boxRef} disabled=${disabled} role="combobox"
-      class=${chip ? "fchip dd-chipbox" + (value ? " on" : "") + (open ? " open" : "") : "dd-box" + (open ? " open" : "")}
-      aria-haspopup="listbox" aria-expanded=${open} aria-controls=${id} aria-label=${label} data-value=${String(value ?? "")}
+      class=${chip ? "fchip dd-chipbox" + (lit ? " on" : "") + (open ? " open" : "") : "dd-box" + (open ? " open" : "")}
+      aria-haspopup="listbox" aria-expanded=${open} aria-controls=${id} aria-label=${label} data-value=${multiple ? values.join(",") : String(value ?? "")}
       onClick=${() => (open ? close(false) : show())}>
       <span class="dd-value">${text}</span>
       <span class=${"dd-chev" + (open ? " up" : "")}><${IconChevronDown} size=${chip ? "sm" : "md"} /></span>
@@ -118,7 +134,7 @@ export function SelectBox({
     ${open && rows.length > 0 &&
     html`<${Options} listRef=${listRef} id=${id} style=${style} rows=${shown} hi=${hi} onPick=${pick} onHover=${setHi}
       hit=${needle} search=${search} empty=${t("nothing matches “{query}”", { query: query.trim() })}
-      isOn=${(r) => r.value === String(value)} />`}
+      isOn=${isOn} multiple=${multiple} />`}
   </div>`;
 }
 

@@ -948,10 +948,24 @@ def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(16)
 
-    page.get_by_role("button", name=re.compile(r"^other\.json\s*8$")).click()
+    # The pipelines are one multiple choice: a pick ticks its row and the list stays open.
+    pipeline = page.get_by_role("combobox", name="pipeline")
+    expect(pipeline).to_have_text("any pipeline")
+    pipeline.click()
+    expect(page.get_by_role("listbox")).to_have_attribute("aria-multiselectable", "true")
+    page.get_by_role("option", name=re.compile(r"^other\.json")).click()
     expect(tiles).to_have_count(8)
+    expect(page.get_by_role("option", name=re.compile(r"^other\.json"))).to_have_attribute(
+        "aria-selected", "true"
+    )
+    page.keyboard.press("Escape")
+    expect(pipeline).to_have_text("other.json")
     run = page.get_by_role("combobox", name="run")
     expect(run).to_have_text("any run")
+    # An idle chip trigger is the chip alone: nothing drawn round it (the prompt rows' .chip
+    # tag once put a raised square behind it).
+    expect(page.locator(".dd", has=run)).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    expect(page.locator(".dd", has=run)).to_have_css("border-top-width", "0px")
     run.click()
     expect(page.get_by_role("option")).to_have_count(3)  # any run, and the two runs
     page.get_by_role("option").nth(1).click()

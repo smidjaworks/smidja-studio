@@ -1703,9 +1703,10 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .dd-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dd-detail { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dd-empty { padding: 8px 10px; font-size: 12px; color: var(--text-tertiary); }
-/* The chip trigger (variant="chip"), for a filter bar. */
-.dd.chip { min-width: 0; display: inline-block; }
-.dd.chip .dd-chipbox { display: inline-flex; align-items: center; gap: 4px; max-width: 260px; font-family: var(--font-ui); }
+/* The chip trigger (variant="chip"), for a filter bar. Its wrapper is .dd-chip, not .chip: the
+   prompt rows' .chip tag would draw a raised square round the trigger. */
+.dd.dd-chip { min-width: 0; display: inline-block; }
+.dd.dd-chip .dd-chipbox { display: inline-flex; align-items: center; gap: 4px; max-width: 260px; font-family: var(--font-ui); }
 .dd-chipbox .dd-value { padding: 0; display: inline; }
 .dd-chipbox .dd-chev { width: auto; display: inline-flex; color: inherit; }
 .dd-chipbox.open { outline: 2px solid var(--accent-info); outline-offset: 1px; }

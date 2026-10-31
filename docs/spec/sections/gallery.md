@@ -11,8 +11,9 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
   edit stay folded), *by look*, *by sweep* (only when a sweep exists; one table per sweep, rows by
   columns, the same seeds in every cell).
 - **Filters** (`shared/gallery_scope.js`): kept / not kept (remembered), the generate tab (every tab
-  or one, canvas 2026-10-24 F, shown while renders come from more than one tab), pipelines, runs,
-  text search,
+  or one, canvas 2026-10-24 F, shown while renders come from more than one tab), pipelines (one
+  `SelectBox multiple` chip, *any pipeline* until some are ticked; a chip each ran off the bar),
+  runs, text search,
   star and tag filters; once the full bars scroll away a slim row stands in with a chip per active
   filter (`gallery_top.js`). Sort: rendered, ... (remembered).
 - **Keys** (the `gallery` scope of the keymap, `lib/keymap.js`, rebound in settings › keys; the
