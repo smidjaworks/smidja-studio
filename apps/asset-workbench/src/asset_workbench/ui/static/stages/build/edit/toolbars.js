@@ -12,7 +12,7 @@ import { keyOf } from "../../../lib/keymap.js";
 
 // `tool` is the record of the tool in effect -- the hand while space is
 // held, the restore brush while alt is -- not just the one selected.
-export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, checkedCount = 0, palette, sample = null, shades = null }) {
+export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, checkedCount = 0, palette, sample = null, shades = null, transform = null }) {
   return html`<div class="edit-options">
     <span class="tool-name">
       <span class="tool-glyph"><${tool.Icon} size="sm" /></span>
@@ -20,7 +20,7 @@ export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUn
     </span>
     <span class="vsep"></span>
     ${tool.Options &&
-    html`<${tool.Options} tool=${tool} settings=${settings} setSettings=${setSettings} checkedCount=${checkedCount} palette=${palette} sample=${sample} shades=${shades} />`}
+    html`<${tool.Options} tool=${tool} settings=${settings} setSettings=${setSettings} checkedCount=${checkedCount} palette=${palette} sample=${sample} shades=${shades} transform=${transform} />`}
     <span class="grow"></span>
     <button class="square-btn" title="undo (ctrl+z)" disabled=${!canUndo} onClick=${onUndo}>
       <${IconUndo} size="md" />

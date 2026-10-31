@@ -1730,6 +1730,10 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .ctx-menu { min-width: 220px; max-width: 320px; }
 .ctx-menu .dd-main { width: 100%; }
 .ctx-key { margin-left: auto; padding-left: 16px; flex: none; font: 11px var(--font-mono); color: var(--text-tertiary); }
+/* A submenu (an item's `items`): its row ends in a chevron, its list opens beside the row. */
+.ctx-key.ctx-more { display: inline-flex; padding-left: 8px; }
+.ctx-key + .ctx-key.ctx-more { margin-left: 0; }
+.ctx-menu.ctx-sub { min-width: 200px; }
 .ctx-head { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; padding: 6px 10px; border-bottom: 1px solid var(--border-subtle);
   font-size: 11px; color: var(--text-secondary); }
 .ctx-swatch { flex: none; width: 22px; height: 22px; border: 1px solid var(--border-strong); border-radius: 4px; }

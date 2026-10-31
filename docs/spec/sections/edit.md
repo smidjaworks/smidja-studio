@@ -10,13 +10,32 @@ PNG per frame, which pack and animate read next.
 - **Options bar** (top) follows the tool in hand: brush size, hardness, opacity, pen pressure,
   colour; magic wand tolerance and contiguous, and for the wand and the lasso `new | add ⇧ |
   take ⌥`; for anchors, the shape row, *apply to* (this
-  frame / checked / all frames), follow-the-feet for the pivot. Undo and redo sit here.
+  frame / checked / all frames), follow-the-feet for the pivot; for the transform, the flips and
+  quarter turns, the angle, *edges* (grow canvas / crop), *pixels* (nearest / smooth) and *apply to*
+  (this frame and the checked / selection / every frame). Undo and redo sit here.
 - **Tool rail** (left): hand `h`, restore brush `b`, eraser `e`, colour brush `c`, magic wand
-  `w`, lasso `l`, pencil `p`, picker `i`, anchors `a`. Space holds the hand, the middle button pans
+  `w`, lasso `l`, pencil `p`, picker `i`, anchors `a`, transform `t`. Space holds the hand, the middle button pans
   under any tool, alt turns the eraser into the restore brush and the pencil and the colour brush
   into the picker, `[ ]` resize the brush. The colour brush paints on the layer picked in the
   layers strip; the eraser and the restore brush fade every paint layer as well as changing the
   mask, so what is erased is gone from the frame (F1), whichever layer is picked.
+- **Transform** (canvas 2026-10-30, 11A + 11B; `transforming.js`, the arithmetic in
+  `model/transform.js`): flip across `shift+H`, flip down `shift+V`, turn left 90° `ctrl+[`, turn
+  right 90° `ctrl+]`, keys of the edit scope heard with any tool in hand. With the tool in hand they
+  act on its *apply to*; otherwise on the selection when this frame has one, else on this frame and
+  the checked. Flips and quarter turns land at once. A free angle (typed in the options bar, or
+  dragged round the frame, shift in 15° steps) shows a dashed box with a rotate handle over a
+  preview of the turn; `enter` applies it, `esc` drops it, a change of tool or frame drops it.
+  Positive is clockwise. *nearest* keeps the frame's own colours (flips and quarter turns are exact
+  either way); *smooth* is bilinear on premultiplied colour. A frame's source and every layer turn
+  with it, its anchors (pivot, boxes, points; a box turned by other than a quarter becomes a
+  polygon) and its selection too. *selection* turns only the selected pixels: lifted as they show,
+  their hole cut as *erase* cuts it, turned about the selection's middle and laid on the paint
+  layer, the frame's size kept. **A set keeps one size**: with *grow canvas* a turned frame takes
+  its turned bounding box (sides swapped for a quarter turn; other angles rounded up to the
+  original side's parity, never smaller); when any frame's size changes, the whole set is loaded
+  and every frame grows to the largest width and height, centred, in the same step. *crop* keeps
+  every size. Several frames turned at once are one undo step on all of them.
 - **Layers strip** (left of the picture, next to the rail; `layers_strip.js`, canvas 2026-10-25,
   B2): one row per layer of the set's layout, top drawn on top, the source locked at the bottom.
   Each row has a thumbnail of the layer on this frame, its name (double-click or F2 renames), its
@@ -60,13 +79,16 @@ PNG per frame, which pack and animate read next.
     `outline`), *select this region* or *this colour everywhere* (the wand at the tolerance in the
     settings); with a selection its actions (erase, fill, recolour, darker, lighter, invert,
     deselect), without one *select the whole sprite* and *its edge* (band 1 px); undo, redo, real
-    size, fit, pixel grid. A right press that moves is the tool's right drag instead.
+    size, fit, pixel grid, and *transform ›* (a submenu: flip across, flip down, turn left 90°,
+    turn right 90°, turn 180°, *turn by…* — the shared dialog asking the angle, edges and pixels —
+    and *on every frame…*, the same dialog asking which transform too). A right press that moves is the tool's right drag instead.
   - *on an anchor mark*, while the marks show (anchors tool or section): copy it to the next frame,
     the checked or every frame; snap a pivot to the foot line; a box's other shapes (rect, ellipse,
     capsule) or *make convex*; delete. The press selects the mark too. Undone with the marks' undo.
   - *on a filmstrip tile*: check or uncheck it, check from it to the end, check every frame; copy
     anchors from the frame before, take its anchors off, remove the background on that frame alone,
-    reset its hand work; copy it as a PNG.
+    reset its hand work; copy it as a PNG; *flip the N checked frames* and *turn the N checked
+    frames…* (*flip this frame*, *turn this frame…* with none checked).
 - **Canvas**: the frame at its own pixels on a checkerboard; zoom 0.25x-32x (`+ - 0 1`, wheel; from
   1x up in whole steps), `1:1` in the zoom box for the real size, and a pixel grid switch (`#`,
   drawn from 8x). HUD chips for frame number, size, the saved size, batch size, the character's
@@ -176,9 +198,11 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   whole set first, since they change every frame's pixels; deleting keeps the held frames'
   pixels in the op, and a frame not held keeps its own on disk, where the layout leaves them out.
 - **History** (`model/history.js`): per frame, ops with a cursor (cap 40). An op type is a
-  record in `OPS`; there are two: `patch` (a rect of some layers, before and after: a stroke, a
-  pencil line, an action on the selection) and `swap` (the whole source and stack: a key, a reset,
-  kept work laid on). A tool records through an **edit session** (`model/session.js`): it keeps
+  record in `OPS`; there are three: `patch` (a rect of some layers, before and after: a stroke, a
+  pencil line, an action on the selection), `swap` (the whole source and stack: a key, a reset,
+  kept work laid on) and `transform` (a swap that changes the frame's size too, and carries its
+  anchors and selection with it). An op may carry a `group`: undo and redo step every frame holding
+  that group at once (`stepGroup`), so a transform of several frames is one step. A tool records through an **edit session** (`model/session.js`): it keeps
   each target's before, grows the rect it touched, draws it and commits one patch per frame.
 - Per-folder frame store (`store.js`), module state on purpose, so a stage switch remounts the
   component without losing work. Dropped when the folder's revision moves on. Tool settings
@@ -198,7 +222,10 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   and new work under its name moves it to `.edit/aside/`. The foot says "work kept · 12:04"
   ("keeping work…", or "work not kept: …" in red). Not in the audit log, being sent on every stroke.
 - The wire: a frame's work is `{source: {op, knobs} | null, layers: [{id, kind, png, visible,
-  opacity}]}` with only the layers that differ from how they start; the first format
+  opacity}]}` with only the layers that differ from how they start; a turned or flipped frame's
+  source is `{op: "transform", png}`, the turned source baked in (its own size; the server takes
+  it as the frame's base, checks the layers and anchors against its size, and keys it when a key
+  is asked for; the page's in-place key refuses a turned frame); the first format
   (`{key, mask, paint}`) is still read, as the stack it stands for (`layers.upgrade`), and writes
   byte-identical cutouts. At most 16 layers, ids `[a-z][a-z0-9_-]{0,31}`. The layout is
   `{layers: [{id, kind, name, visible, opacity}], active}` (`EditLayout`, `edit.decode_layout`;
@@ -239,12 +266,14 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
   (the selection's rules and actions + the ants), `toolbars.js`, `panel.js`, `filmstrip.js`,
   `sizestrip.js`, `resized.js`, `compare.js`, `menus.js` (the right-click menus' items),
   `anchors.js` (the marks' arithmetic + the overlay), `pills.js` (a captioned `Segmented`),
-  `layers_strip.js` (the strip, props only), `layering.js` (its actions, `makeLayering(env)`)
+  `layers_strip.js` (the strip, props only), `layering.js` (its actions, `makeLayering(env)`),
+  `transforming.js` (flips and turns, `makeTransforming(env)`), `transform_dialog.js` (`TurnDialog`)
 - `static/stages/build/edit/model/`: `layers.js` (kinds, roles, composite, the wire), `history.js`
   (op types, the cursor, the op count), `layout.js` (the set's layout, `conform`, its ops),
-  `session.js` (a tool's edit), `mask.js` (mask arithmetic)
+  `session.js` (a tool's edit), `mask.js` (mask arithmetic), `transform.js` (flip and turn
+  geometry, resampling, the anchors' mapping)
 - `static/stages/build/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
-  colour, `wand.js`, `lasso.js` (and the arrows' nudge), `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
+  colour, `wand.js`, `lasso.js` (and the arrows' nudge), `pencil.js`, `picker.js`, `anchors.js`, `transform.js`), `paint.js` (the maths), `options.js`
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
 - `panel.js` `EditPanel`: the folding sections are one list (`SECTIONS`); `index.js` hands each its
   props as `parts[id]` and the save row as `foot`, so a new section is one entry and one part
@@ -257,7 +286,7 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
   test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,
-  test_edit_layers}.py`.
+  test_edit_layers,test_edit_transform}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a
@@ -345,3 +374,11 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   (I2, S2, N2, L2): the anchors fold's *no marks on this frame* is an inline `EmptyState`; the
   canvas waits with *reading the frame…*, the steps with *reading the steps…* and the size strip
   with *measuring the frames…*, all `Loading`.
+- 2026-10-30, transform (canvas https://claude.ai/artifact/Yb8yx3ZZhxehEorkVy9zib, 11A + 11B
+  built): a tool on the rail and the same operations in the frame's and the filmstrip's menus.
+  Keys: `shift+H` / `shift+V` (Aseprite's; `h` is the hand) and `ctrl+[` / `ctrl+]` (plain `[ ]`
+  size the brush). The turn happens on the page and its result is sent as the frame's source, not
+  replayed on the server, so the saved frame is the one shown. A set keeps one size: grow canvas
+  grows every frame to the largest, centred (sprite sheets want one cell). `ContextMenu` grew
+  submenus for it. Open: *reset frame* does not take a turn's anchors back; the history panel's jump
+  is per frame, not by group.

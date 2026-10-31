@@ -34,9 +34,12 @@
 //   anchors    the anchors tool's placing work (placing.js) and the half-made shapes: start,
 //              corners(), loop(), rubber, dropDraft, dropCorner, closePolygon, acceptLoop, nudge,
 //              stepMarks, history(which), acts
+//   transform  the transform tool's free turn (transforming.js): angle() and setAngle(a) the angle
+//              previewed, centre() what it turns about, pending(), apply(), cancel()
 //   ui         banner(message, isError)
 
 import anchors from "./anchors.js";
+import transform from "./transform.js";
 import { colour, eraser, restore } from "./brush.js";
 import hand from "./hand.js";
 import lasso from "./lasso.js";
@@ -44,7 +47,7 @@ import pencil from "./pencil.js";
 import picker from "./picker.js";
 import wand from "./wand.js";
 
-export const TOOLS = [hand, restore, eraser, colour, wand, lasso, pencil, picker, anchors];
+export const TOOLS = [hand, restore, eraser, colour, wand, lasso, pencil, picker, anchors, transform];
 
 // The tool record for an id; the eraser when the id is unknown.
 export function toolById(id) {

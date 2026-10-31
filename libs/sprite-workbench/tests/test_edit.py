@@ -512,7 +512,9 @@ def test_two_layers_with_one_id_and_an_unknown_source_are_refused(stage):
     ]
     with pytest.raises(ValueError, match="two layers called a"):
         stage.save({0: {"layers": twice}})
-    with pytest.raises(ValueError, match="source of frame 0 must be one of remove-background"):
+    with pytest.raises(
+        ValueError, match="source of frame 0 must be one of remove-background, transform"
+    ):
         stage.save({0: {"source": {"op": "upscale"}, "layers": []}})
 
 
@@ -525,3 +527,54 @@ def test_the_first_format_upgrades_to_a_stack():
     }
     stack = {"source": None, "layers": []}
     assert upgrade(stack) is stack
+
+
+def turned(index: int) -> Image.Image:
+    """Frame ``index`` as the page turns it right: what a transform sends as the source."""
+    return drawn(index).convert("RGBA").transpose(Image.Transpose.ROTATE_270)
+
+
+def test_a_turned_frame_is_its_own_source_at_its_own_size(frames, tmp_path):
+    stage = EditStage(frames, output=tmp_path / "out", force=True)
+    wide = Image.new("RGBA", (SIZE + 8, SIZE), (0, 0, 0, 0))
+    wide.paste(turned(0), (4, 0))
+    paint = Image.new("RGBA", wide.size, (0, 0, 0, 0))
+    paint.putpixel((1, 1), (0, 0, 255, 255))
+    work = {
+        "source": {"op": "transform", "png": data_url(wide)},
+        "layers": [{"id": "paint", "kind": "pixels", "png": data_url(paint)}],
+    }
+    marks = {"frames": {"0": {"pivot": [SIZE + 6, 10]}}}
+    summary = stage.save({0: work}, anchors=marks)
+
+    with Image.open(stage.output / "frame_000000.png") as written:
+        assert written.size == (SIZE + 8, SIZE)
+        assert written.getpixel((1, 1)) == (0, 0, 255, 255)  # the paint, on the turned frame
+        assert written.getpixel((34, 20)) == wide.getpixel((34, 20))
+    assert summary["keyed"] == 0
+    # The anchors are checked against the turned frame's size, not the original's.
+    assert summary["anchors"] == 1
+
+
+def test_a_layer_must_be_the_turned_frames_size(stage):
+    wide = data_url(Image.new("RGBA", (SIZE + 8, SIZE)))
+    square = data_url(Image.new("RGBA", (SIZE, SIZE)))
+    work = {
+        "source": {"op": "transform", "png": wide},
+        "layers": [{"id": "paint", "kind": "pixels", "png": square}],
+    }
+    with pytest.raises(ValueError, match="paint for frame 0 is 64x64; the frame is 72x64"):
+        stage.save({0: work})
+
+
+def test_a_key_on_a_turned_frame_keys_the_turned_picture(stage):
+    work = {"source": {"op": "transform", "png": data_url(turned(1))}, "layers": []}
+    images, _ = stage.composed_set({"1": work}, key={}, indices=[1])
+
+    # The square stands where the turn put it, and the white around it is keyed away.
+    reference = turned(1)
+    assert images[1].size == reference.size
+    assert images[1].getpixel((0, 0))[3] == 0
+    every = [(x, y) for x in range(SIZE) for y in range(SIZE)]
+    solid = next(xy for xy in every if reference.getpixel(xy)[:3] == (200, 30, 30))
+    assert images[1].getpixel(solid)[3] == 255

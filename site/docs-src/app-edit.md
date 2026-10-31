@@ -4,10 +4,11 @@ Turn the picked frames into clean cutouts. You can paint, remove the background,
 
 ## Tools
 
-Hand **h**, restore brush **b**, eraser **e**, colour brush **c**, magic wand **w**, lasso **l**, pencil **p**, colour picker **i**, anchors **a**. Hold **space** to pan. **[** and **]** change the brush size. The options bar at the top changes with the tool.
+Hand **h**, restore brush **b**, eraser **e**, colour brush **c**, magic wand **w**, lasso **l**, pencil **p**, colour picker **i**, anchors **a**, transform **t**. Hold **space** to pan. **[** and **]** change the brush size. The options bar at the top changes with the tool.
 
 - The **pencil** draws whole pixels, 1 to 4 wide. Right-drag erases.
 - The **picker** also shows the nearby shades under the pointer as chips.
+- The **transform** flips and turns. **Shift+H** flips across, **Shift+V** flips down, **Ctrl+[** and **Ctrl+]** turn by 90°; these keys work with any tool. Type an angle or drag round the frame to turn it freely, then press **Enter** to apply or **Esc** to cancel. A turn can grow the canvas or crop. Every frame of a set stays one size, so when one frame grows the others grow with it. A turn on several frames is one undo.
 - The **wand** and **lasso** select pixels, as in Photoshop: **shift** adds and **alt** takes away. While a selection is held, every tool paints only inside it. **Del** erases the selection, **Esc** drops it.
 
 ## Layers
@@ -28,6 +29,6 @@ A bar per frame shows the character's height against the median. **Normalise…*
 
 ## Other
 
-- Right-click the frame, an anchor or a filmstrip tile for quick actions.
+- Right-click the frame, an anchor or a filmstrip tile for quick actions. The frame's menu has a **transform** submenu, with **turn by…** for any angle and **on every frame…**.
 - Zoom from 0.25× to 32×, with a pixel grid from 8×.
 - The first press of **save** writes the cutouts; the second goes on to the next step.
