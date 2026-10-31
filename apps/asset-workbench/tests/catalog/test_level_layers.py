@@ -49,8 +49,7 @@ class LayersComfyClient(FakeComfyClient):
 
 def _kept_picture(workbench):
     image = render(workbench, count=1)[0]
-    post_json(workbench.base, "/gallery/keep", {"id": image["id"]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [image["id"]], "state": "kept"})
     return next(
         e
         for e in get_json(workbench.base, "/library.json")["entries"]

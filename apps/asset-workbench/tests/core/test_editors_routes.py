@@ -66,8 +66,8 @@ def test_opening_a_render_with_no_project_open_is_refused(bare_workbench):
 
 def test_opening_a_kept_render_from_the_library_starts_the_editor(workbench):
     image = _render(workbench)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [image]})
-    assert post_json(workbench.base, "/gallery/save", {})[0] == 200
+    keep = {"ids": [image], "state": "kept"}
+    assert post_json(workbench.base, "/assets/state", keep)[0] == 200
     (entry,) = get_json(workbench.base, "/library.json")["entries"]
     status, answer = post_json(
         workbench.base,

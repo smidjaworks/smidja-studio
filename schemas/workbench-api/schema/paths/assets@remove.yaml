@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Assets
+  summary: Remove assets for good
+  description: >-
+    A render of the open game is deleted, its file too unless a kept entry is that file; every
+    asset is forgotten. A kept file that is no render's (a library copy, a sheet) stays on disk.
+    An unknown id removes nothing.
+  operationId: removeAssets
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/AssetsRemoved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

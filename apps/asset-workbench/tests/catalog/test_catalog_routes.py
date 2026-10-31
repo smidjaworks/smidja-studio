@@ -665,8 +665,7 @@ def test_pictures_of_every_kind_are_added_in_the_order_picked_and_one_made_the_p
     _, made = post_json(
         workbench.base, "/catalog/characters/from-images", {"name": "Mira", "render_ids": ids[:1]}
     )
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [ids[1]]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [ids[1]], "state": "kept"})
     entry = next(
         e for e in get_json(workbench.base, "/library.json")["entries"] if e["render_id"] == ids[1]
     )

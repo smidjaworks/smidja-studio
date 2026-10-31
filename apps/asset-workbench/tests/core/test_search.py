@@ -69,8 +69,7 @@ def test_saved_prompts_and_library_entries_are_asked_in_their_own_query(workbenc
         {"prompts": [{"prompt": "a red fox in the snow", "label": "snow fox"}]},
     )
     images = render(workbench, count=2)  # the fake writer answers "a sprite variation N"
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [i["id"] for i in images]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [i["id"] for i in images], "state": "kept"})
 
     prompts = [h for h in search(workbench.base, "snow") if h["kind"] == "prompt"]
     kept = [h for h in search(workbench.base, "sprite") if h["kind"] == "library"]

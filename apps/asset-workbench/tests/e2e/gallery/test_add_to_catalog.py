@@ -110,8 +110,7 @@ def test_a_reference_can_be_removed_from_the_catalog_and_the_library_copy_stays(
 
 def test_library_pictures_make_a_character_that_links_those_entries(workbench, page):
     ids = rendered(workbench)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": ids[:3], "state": "kept"})
     entries = get_json(workbench.base, "/library.json")["entries"]
     page.set_viewport_size({"width": 1400, "height": 900})
     page.goto(f"{workbench.base}/#/library")

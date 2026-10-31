@@ -538,7 +538,8 @@ ErrorCode:
     - level.split_not_picture
     - project.no_folder
     - project.folder_gone
-    - library.nothing_kept
+    - assets.bad_state
+    - assets.unknown
     - render.no_longer_held
     - library.save_failed
     - library.keep_failed

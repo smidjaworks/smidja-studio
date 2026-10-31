@@ -316,14 +316,35 @@ export const generate = {
   exportFolder: (ids, folder) => postJson("/generate/export-folder", { ids, folder }),
 };
 
+// The open game's renders and kept files in one place, by review state (to_review, kept, dropped).
+export const assets = {
+  // `q` is the search text (state:review kind:still pipeline:flux seed:40..60 walk); every state
+  // unless it names some. `sort` newest, oldest, starred or kept; `limit` pages the answer.
+  /**
+   * @param {string} [q]
+   * @param {{ sort?: string, limit?: number, offset?: number }} [page]
+   * @returns {Promise<Answer<"listAssets">>}
+   */
+  search: (q, { sort, limit, offset } = {}) => getJson(`/assets.json${query({
+    q: q || null, sort: sort || null, limit, offset: offset || null,
+  })}`),
+  /** @returns {Promise<Answer<"assetsCounts">>} */
+  facets: (q) => getJson(`/assets/facets${query({ q: q || null })}`),
+  // Keep (saved to the library at once), drop, or send back to review.
+  /** @returns {Promise<Answer<"setAssetState">>} */
+  state: (ids, state, progressId) => postJson("/assets/state", { ids, state }, watching(progressId)),
+  /** @returns {Promise<Answer<"markAssets">>} */
+  mark: (ids, change) => postJson("/assets/mark", { ids, ...change }),
+  /** @returns {Promise<Answer<"removeAssets">>} */
+  remove: (ids) => postJson("/assets/remove", { ids }),
+};
+
 export const gallery = {
-  /** @returns {Promise<Answer<"keepRender">>} */
-  keep: (id, keep) => postJson("/gallery/keep", { id, keep }),
-  // keep=false discards them all, so "discard selected" is one call too.
-  /** @returns {Promise<Answer<"keepRenders">>} */
-  keepAll: (ids, keep = true) => postJson("/gallery/keep-all", { ids, keep }),
-  /** @returns {Promise<Answer<"saveKeeps">>} */
-  save: (progressId) => postJson("/gallery/save", {}, watching(progressId)),
+  // A render's asset has the render's id, so keeping one keeps (saves) it.
+  /** @returns {Promise<Answer<"setAssetState">>} */
+  keep: (id, keep) => assets.state([id], keep ? "kept" : "to_review"),
+  /** @returns {Promise<Answer<"setAssetState">>} */
+  keepAll: (ids, keep = true) => assets.state(ids, keep ? "kept" : "to_review"),
   // The "by look" groups: read the saved ones, group renders afresh, fold one into another.
   /** @returns {Promise<Answer<"getLooks">>} */
   looks: () => getJson("/gallery/looks"),

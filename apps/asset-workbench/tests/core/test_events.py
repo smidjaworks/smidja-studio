@@ -131,8 +131,7 @@ def test_saving_prompts_rendering_and_keeping_each_record_an_event(workbench):
     post_json(workbench.base, "/prompts/save", {})
     _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     ids = [image["id"] for image in rendered["images"][:2]]
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": ids, "state": "kept"})
 
     events = get_json(workbench.base, "/events.json")["events"]
     # Newest first: the kept save, the render, the prompts save.
@@ -157,8 +156,8 @@ def test_discarding_many_at_once_and_the_kept_ids_coming_back_with_the_images(wo
     held = render(workbench)
     ids = [image["id"] for image in held[:4]]
 
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3], "keep": False})
+    post_json(workbench.base, "/assets/state", {"ids": ids, "state": "kept"})
+    post_json(workbench.base, "/assets/state", {"ids": ids[:3], "state": "to_review"})
 
     # A reloaded page learns what was kept from the same call that lists the images.
     assert get_json(workbench.base, "/generate/images.json")["kept"] == [ids[3]]

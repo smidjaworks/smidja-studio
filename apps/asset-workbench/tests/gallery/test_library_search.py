@@ -190,8 +190,7 @@ def test_an_empty_library_answers_without_making_a_file(db):
 
 def test_the_routes_page_count_and_count_collections(workbench):
     images = render(workbench, count=3)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [i["id"] for i in images]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [i["id"] for i in images], "state": "kept"})
     entries = get_json(workbench.base, "/library.json")["entries"]
     first = entries[0]["id"]
     post_json(workbench.base, "/library/mark", {"ids": [first], "add_tags": ["frost"]})
@@ -213,15 +212,17 @@ def test_the_routes_page_count_and_count_collections(workbench):
     assert [(c["name"], c["count"]) for c in collections] == [("Frost", 1)]
 
 
-def test_renders_named_are_kept_in_the_library_apart_from_what_is_marked_kept(workbench):
+def test_renders_named_are_kept_in_the_library_as_their_assets(workbench):
     images = render(workbench, count=3)
     ids = [i["id"] for i in images]
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[2:]})
+    get_json(workbench.base, "/assets.json")  # every render is an asset to review now
 
     status, kept = post_json(workbench.base, "/library/keep", {"render_ids": ids[1::-1]})
     assert status == 200
     entries = get_json(workbench.base, "/library.json")["entries"]
     assert {e["render_id"] for e in entries} == set(ids[:2])
+    # The asset a render had becomes its library entry: the id stays.
+    assert kept["ids"] == [ids[1], ids[0]]
     by_render = {e["render_id"]: e["id"] for e in entries}
     assert kept["ids"] == [by_render[ids[1]], by_render[ids[0]]]
     # Asked again, nothing is added and the same entries are answered.

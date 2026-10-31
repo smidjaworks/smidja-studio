@@ -1,27 +1,64 @@
-"""The library's search box: ``tag:fox -tag:old project:"fox girl" kind:sheet starred:yes missing:yes walk``.
+"""The assets' search box: ``state:review tag:fox -tag:old pipeline:flux seed:40..60 walk``.
 
-The same words-and-terms shape as the prompt library's (``prompt_query``), with the library's
-own keys. ``project``, ``tag`` and ``label`` work as there; ``kind`` keeps any of the kinds
-listed, ``starred:yes`` the starred entries and ``missing:yes`` those whose file is gone. A
-term the box does not know, ``http://x``, is an ordinary word, so a prompt with a colon in it
-can still be found. Collections are such strings kept under a name.
+The same words-and-terms shape as the prompt library's (``prompt_query``), with the assets' own
+keys. A term the box does not know, ``http://x``, is an ordinary word, so a prompt with a colon
+in it can still be found; so is a known key with a value it cannot read (``seed:many``).
+Collections are such strings kept under a name. The keys, and what each keeps:
+
+- ``tag:`` / ``-tag:`` all of these tags, none of those; ``project:`` / ``-project:`` made in
+  any of these projects (games) or none of those; ``label:`` in its name.
+- ``kind:`` still, clip, track, sheet, animation (any of them).
+- ``state:`` to review (``review``), kept, dropped (any of them); ``all`` is every state.
+- ``pipeline:`` / ``-pipeline:`` made by a pipeline whose file name holds this; ``tab:`` from
+  this generate tab (its id); ``run:`` from this run (its folder, ``run-20261031-080412``).
+- ``seed:`` 42, or a range ``40..60``.
+- ``starred:yes``, ``missing:yes`` (its file is gone), ``busy:yes`` (its border is not one flat
+  colour; pictures only).
+- ``date:`` today, yesterday, week (the last seven days), 2026-10-30, or a range of days
+  ``2026-10-01..2026-10-15`` (``10-01..10-15`` is this year); a day is the local one.
+- ``size:`` square, tall, wide, or ``>=512`` (its longer side); ``w:`` and ``h:`` ``>=512``,
+  ``<300``, ``=64`` against the width and height in px.
+- ``bytes:`` ``>2mb``, ``<500kb``, ``>=1000`` against the file's size.
+- ``used:`` catalog, frameset, level, board, or none (used by none of them).
+- ``from:<id>`` made from that asset (its history); ``like:<id>`` in the same look group as that
+  asset (the gallery's *by look*); ``character:<name>`` a picture of that catalog character.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from .prompt_query import TERM
 
 KINDS = ("still", "clip", "track", "sheet", "animation")
+STATES = ("to_review", "kept", "dropped")
 YES = {"yes", "true", "1", "on"}
+USES = ("catalog", "frameset", "level", "board", "none")
+SHAPES = ("square", "tall", "wide")
+# What ``state:`` reads, by what may be typed.
+STATE_WORDS = {
+    "to_review": "to_review",
+    "to-review": "to_review",
+    "to review": "to_review",
+    "review": "to_review",
+    "new": "to_review",
+    "kept": "kept",
+    "keep": "kept",
+    "dropped": "dropped",
+    "drop": "dropped",
+}
+_COMPARE = re.compile(r"^(>=|<=|>|<|=)?\s*(\d+(?:\.\d+)?)\s*([kmg]?b?)?$")
+_UNITS = {"": 1, "b": 1, "k": 1024, "kb": 1024, "m": 1024**2, "mb": 1024**2, "g": 1024**3}
+_UNITS["gb"] = 1024**3
+_DAY = re.compile(r"^(?:(\d{4})-)?(\d{1,2})-(\d{1,2})$")
 
 
 @dataclass
 class LibraryQuery:
-    words: list[str] = field(
-        default_factory=list
-    )  # every one must appear in the prompt, label, project or a tag
+    # every one must appear in the prompt, label, project or a tag
+    words: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)  # all of them
     not_tags: list[str] = field(default_factory=list)
     projects: list[str] = field(default_factory=list)  # any of them
@@ -30,6 +67,24 @@ class LibraryQuery:
     kinds: list[str] = field(default_factory=list)  # any of them
     starred: bool = False
     missing: bool = False
+    # The review state: any of them; empty is "the caller's default" (``all_states`` says every).
+    states: list[str] = field(default_factory=list)
+    all_states: bool = False
+    pipelines: list[str] = field(default_factory=list)  # any of them, as part of the file name
+    not_pipelines: list[str] = field(default_factory=list)
+    tabs: list[str] = field(default_factory=list)  # any of them
+    runs: list[str] = field(default_factory=list)  # any of them
+    seed: tuple[int, int] | None = None  # from, to (both in)
+    busy: bool = False
+    days: tuple[str, str] | None = None  # the first and the last local day, YYYY-MM-DD
+    shapes: list[str] = field(default_factory=list)  # all of them (two can never both hold)
+    # (side, op, px): side is "long" (size:), "w" or "h".
+    sizes: list[tuple[str, str, float]] = field(default_factory=list)
+    bytes: list[tuple[str, float]] = field(default_factory=list)  # (op, bytes)
+    used: list[str] = field(default_factory=list)  # any of them
+    made_from: list[str] = field(default_factory=list)  # asset ids; each must hold
+    like: list[str] = field(default_factory=list)  # asset ids; each must hold
+    characters: list[str] = field(default_factory=list)  # names or ids; any of them
 
     def is_empty(self) -> bool:
         return not any(
@@ -43,37 +98,159 @@ class LibraryQuery:
                 self.kinds,
                 self.starred,
                 self.missing,
+                self.states,
+                self.all_states,
+                self.pipelines,
+                self.not_pipelines,
+                self.tabs,
+                self.runs,
+                self.seed,
+                self.busy,
+                self.days,
+                self.shapes,
+                self.sizes,
+                self.bytes,
+                self.used,
+                self.made_from,
+                self.like,
+                self.characters,
             )
         )
 
+    def needs_disk(self) -> bool:
+        """Does a term ask what only the disk or another file can answer (see ``services/assets``)?"""
+        return bool(
+            self.missing or self.busy or self.used or self.made_from or self.like or self.characters
+        )
 
-def parse(text: str) -> LibraryQuery:
+
+def _compare(text: str, *, units: bool = False) -> tuple[str, float] | None:
+    """``>=512`` as (">=", 512.0); ``>2mb`` as (">", 2097152.0) when ``units``; None when unread."""
+    match = _COMPARE.match(text.replace(" ", ""))
+    if match is None:
+        return None
+    op, number, unit = match.group(1) or "=", float(match.group(2)), (match.group(3) or "")
+    if unit and not units:
+        return None
+    if units:
+        if unit not in _UNITS:
+            return None
+        number *= _UNITS[unit]
+    return op, number
+
+
+def _seed(text: str) -> tuple[int, int] | None:
+    low, dots, high = text.partition("..")
+    try:
+        first = int(low)
+        return (first, int(high)) if dots else (first, first)
+    except ValueError:
+        return None
+
+
+def _day(text: str, today: date) -> date | None:
+    match = _DAY.match(text)
+    if match is None:
+        return None
+    year = int(match.group(1)) if match.group(1) else today.year
+    try:
+        return date(year, int(match.group(2)), int(match.group(3)))
+    except ValueError:
+        return None
+
+
+def _days(text: str, today: date) -> tuple[str, str] | None:
+    """The first and last local day ``date:`` names, or None when it names none."""
+    if text == "today":
+        first = last = today
+    elif text == "yesterday":
+        first = last = today - timedelta(days=1)
+    elif text in ("week", "this week"):
+        first, last = today - timedelta(days=6), today
+    elif ".." in text:
+        low, _, high = text.partition("..")
+        first, last = _day(low, today), _day(high, today)
+        if first is None or last is None:
+            return None
+    else:
+        first = last = _day(text, today)
+        if first is None:
+            return None
+    if last < first:
+        first, last = last, first
+    return first.isoformat(), last.isoformat()
+
+
+def parse(text: str, *, today: date | None = None) -> LibraryQuery:
     """Read a search string; a malformed one still means something rather than raising."""
+    today = today or date.today()
     query = LibraryQuery()
     for match in TERM.finditer(text or ""):
         minus, key, quoted, bare = match.groups()
         value = (quoted if quoted is not None else bare or "").strip()
         key = (key or "").lower()
         word = value.casefold()
-        if key == "tag" and value:
-            (query.not_tags if minus else query.tags).append(word)
-        elif key == "project" and value:
-            (query.not_projects if minus else query.projects).append(word)
-        elif key == "label" and value and not minus:
-            query.labels.append(word)
-        elif key == "kind" and not minus and word in KINDS:
-            query.kinds.append(word)
-        elif key == "starred" and not minus and value:
-            query.starred = word in YES
-        elif key == "missing" and not minus and value:
-            query.missing = word in YES
-        else:
-            # not a term: the whole thing, key and dash included, is a word to find
-            plain = (
-                (quoted if quoted is not None and not key and not minus else match.group(0))
-                .strip('"')
-                .strip()
-            )
-            if plain:
-                query.words.append(" ".join(plain.split()).casefold())
+        if _term(query, key, word, bool(minus), today):
+            continue
+        # not a term: the whole thing, key and dash included, is a word to find
+        plain = (
+            (quoted if quoted is not None and not key and not minus else match.group(0))
+            .strip('"')
+            .strip()
+        )
+        if plain:
+            query.words.append(" ".join(plain.split()).casefold())
     return query
+
+
+def _term(query: LibraryQuery, key: str, word: str, minus: bool, today: date) -> bool:
+    """Put one ``key:word`` term on ``query``; False when it is no term (so it is a word)."""
+    if not key or not word:
+        return False
+    if key == "tag":
+        (query.not_tags if minus else query.tags).append(word)
+    elif key == "project":
+        (query.not_projects if minus else query.projects).append(word)
+    elif key == "pipeline":
+        (query.not_pipelines if minus else query.pipelines).append(word)
+    elif minus:
+        return False
+    elif key == "label":
+        query.labels.append(word)
+    elif key == "kind" and word in KINDS:
+        query.kinds.append(word)
+    elif key == "starred":
+        query.starred = word in YES
+    elif key == "missing":
+        query.missing = word in YES
+    elif key == "busy":
+        query.busy = word in YES
+    elif key == "state" and word in ("all", "any"):
+        query.all_states = True
+    elif key == "state" and word in STATE_WORDS:
+        query.states.append(STATE_WORDS[word])
+    elif key == "tab":
+        query.tabs.append(word)
+    elif key == "run":
+        query.runs.append(word)
+    elif key == "seed" and (seed := _seed(word)) is not None:
+        query.seed = seed
+    elif key == "date" and (days := _days(word, today)) is not None:
+        query.days = days
+    elif key == "size" and word in SHAPES:
+        query.shapes.append(word)
+    elif key in ("size", "w", "h") and (found := _compare(word)) is not None:
+        query.sizes.append(("long" if key == "size" else key, *found))
+    elif key == "bytes" and (found := _compare(word, units=True)) is not None:
+        query.bytes.append(found)
+    elif key == "used" and word in USES:
+        query.used.append(word)
+    elif key == "from":
+        query.made_from.append(word)
+    elif key == "like":
+        query.like.append(word)
+    elif key == "character":
+        query.characters.append(word)
+    else:
+        return False
+    return True

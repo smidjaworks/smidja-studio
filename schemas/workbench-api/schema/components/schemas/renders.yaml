@@ -202,7 +202,7 @@ RenderState:
           description: Whether a render is running now, so a reloaded page can see it is.
         kept:
           type: array
-          description: The renders already marked to keep.
+          description: The renders the library holds (kept in the assets).
           items:
             type: string
       required:
@@ -774,10 +774,6 @@ DeletedRenders:
       type: integer
       minimum: 0
       description: How many renders left the gallery.
-    kept:
-      type: integer
-      minimum: 0
-      description: How many renders are marked to keep now.
     left:
       type: array
       description: Files that could not be deleted from disk; their renders are gone all the same.

@@ -3,7 +3,7 @@ post:
   - Renders
   summary: Delete renders
   description: >-
-    Drops the renders from the gallery and the kept set and deletes their files.
+    Drops the renders (their assets rows go at the next read) and deletes their files.
     Copies already saved to the library are files of their own and stay. A bad id
     deletes nothing.
   operationId: deleteRenders

@@ -116,6 +116,24 @@ class GalleryService:
         with self._db.reading() as session:
             return None if session is None else LibraryRepository(session).entry(entry_id)
 
+    def rows(self, ids: list[str]) -> list[dict]:
+        """The assets rows of ``ids`` that there are, in any state, in the order asked."""
+        with self._db.reading() as session:
+            return [] if session is None else LibraryRepository(session).rows(ids)
+
+    def row_of(self, render_id: str, folder: str | Path) -> str | None:
+        """The id of the row a render of the game in ``folder`` has, in any state, if it has one."""
+        here = str(Path(folder).resolve())
+        with self._db.reading() as session:
+            return None if session is None else LibraryRepository(session).row_of(render_id, here)
+
+    def kept_renders(self, folder: str | Path) -> set[str]:
+        """The render ids of the game in ``folder`` that the library holds (kept)."""
+        here = str(Path(folder).resolve())
+        with self._db.reading() as session:
+            rows = [] if session is None else LibraryRepository(session).render_rows()
+        return {rid for _, rid, path, state, _ in rows if rid and state == "kept" and path == here}
+
     def id_of(self, file: str | Path) -> str | None:
         """The entry that holds ``file`` (as an entry records it: resolved), if one does."""
         with self._db.reading() as session:
@@ -134,6 +152,15 @@ class GalleryService:
     def use_rules(self, rules) -> None:
         """Where the catalog's auto-tag rules come from (a callable); entries recorded after this carry their tags."""
         self._rules = rules
+
+    def rules(self) -> list[dict]:
+        """The catalog's auto-tag rules now; none when there is no way to read them, or it fails."""
+        if self._rules is None:
+            return []
+        try:
+            return self._rules()
+        except Exception:  # noqa: BLE001 -- an unreadable catalog must not stop a keep
+            return []
 
     def append(self, entries: list[dict]) -> None:
         """Record entries; one for a file already held updates that entry (see ``LibraryRepository.add``)."""

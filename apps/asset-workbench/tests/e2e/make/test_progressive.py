@@ -53,8 +53,8 @@ def test_the_arrow_keys_draw_the_next_batch_when_they_reach_the_end(workbench, p
 
 def test_the_library_draws_its_next_batch_on_its_own(workbench, page):
     ids = _renders(workbench, 16)  # 128 renders kept, more than the library's 120 a batch
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
-    assert post_json(workbench.base, "/gallery/save", {})[1]["saved"] == len(ids)
+    kept = post_json(workbench.base, "/assets/state", {"ids": ids, "state": "kept"})[1]
+    assert len(kept["changed"]) == len(ids)
     page.set_viewport_size({"width": 1300, "height": 800})
     open_stage(page, workbench, "gallery")
     page.locator(".place-library").click()

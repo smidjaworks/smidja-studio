@@ -1,4 +1,5 @@
-"""The library: every kept image of the game, a still, a clip, a track, a sheet or an animation.
+"""The assets: every kept image of the game (the library), a still, a clip, a track, a sheet or an
+animation, and the renders nobody has judged yet or that were dropped (``state``, revision 0021).
 
 Not part of the catalog document (``dump``/``restore``): the catalog links to library entries,
 and restoring a catalog must not take the images away. They share the file, and its migrations.
@@ -21,6 +22,7 @@ class LibraryEntry(SQLModel, table=True):
         Index("ix_library_entries_render_id", "render_id"),
         Index("ix_library_entries_project", "project"),
         Index("ux_library_entries_file", "file", unique=True),
+        Index("ix_library_entries_state", "state"),
     )
 
     # Eight hex characters as new ones are made; entries carried over from sprite-workbench are longer.
@@ -37,6 +39,12 @@ class LibraryEntry(SQLModel, table=True):
     # The render it was kept from, so a render kept twice is found and reused.
     render_id: str | None = Field(default=None, sa_column=Column(VARCHAR(40), nullable=True))
     starred: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))
+    # Has anyone judged it: ``kept`` (the library), ``to_review`` (a render of the game's, a mirror
+    # of its images.json entry) or ``dropped`` (put aside; its file stays). See services/assets.py.
+    state: str = Field(
+        default="kept",
+        sa_column=Column(VARCHAR(12), nullable=False, server_default="kept"),
+    )
     # The rest of the entry as it was recorded: seed, params, provenance, sizes, the project's folder.
     extra: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
 

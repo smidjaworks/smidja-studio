@@ -46,8 +46,8 @@ def test_what_is_not_one_picture_is_refused(workbench):
 
 def test_a_library_picture_is_kept_by_its_entry(workbench):
     image = render(workbench, count=1)[0]
-    post_json(workbench.base, "/gallery/keep", {"id": image["id"], "keep": True})
-    assert post_json(workbench.base, "/gallery/save", {})[0] == 200
+    keep = {"ids": [image["id"]], "state": "kept"}
+    assert post_json(workbench.base, "/assets/state", keep)[0] == 200
     entry = get_json(workbench.base, "/library.json")["entries"][0]
 
     status, kept = post_json(workbench.base, "/generate/sources/keep", {"library_id": entry["id"]})

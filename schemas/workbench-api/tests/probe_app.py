@@ -451,7 +451,13 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/generate/backgrounds.json")
     s.call("POST", "/generate/queue", body={"workflow": image_ref})  # 502: ComfyUI is nowhere
     s.call("POST", "/generate/more", body={"image_id": "nope"})  # 400: never rendered
-    s.call("POST", "/gallery/save")  # 400: nothing kept
+    s.call("GET", "/assets.json")
+    s.call("GET", "/assets.json", "/assets.json?q=state%3Areview%20seed%3A1..9&limit=5")
+    s.call("GET", "/assets/facets")
+    s.call("POST", "/assets/state", body={"ids": ["nope"], "state": "kept"})  # 404
+    s.call("POST", "/assets/state", body={"ids": [], "state": "kept"})  # 400
+    s.call("POST", "/assets/mark", body={"ids": ["nope"], "starred": True})  # 404
+    s.call("POST", "/assets/remove", body={"ids": ["nope"]})  # 404
     s.call("GET", "/gallery/looks")
     s.call("GET", "/library.json")
     s.call("GET", "/library.json", "/library.json?kind=sheet")
@@ -522,6 +528,11 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/build/frames/open", body={"name": "nope"})  # 404
     library = s.call("GET", "/library.json")
     sheet = next(e for e in library["entries"] if e["kind"] == "sheet")
+    s.call("POST", "/assets/mark", body={"ids": [sheet["id"]], "add_tags": ["walk"]})
+    s.call("POST", "/assets/state", body={"ids": [sheet["id"]], "state": "dropped"})
+    s.call("POST", "/assets/state", body={"ids": [sheet["id"]], "state": "kept"})
+    s.call("GET", "/assets.json", "/assets.json?q=kind%3Asheet%20used%3Anone%20size%3Awide")
+    s.call("GET", "/assets/facets", "/assets/facets?q=state%3Akept")
     history = s.call("GET", "/lineage.json", f"/lineage.json?kind=library&id={sheet['id']}")
     s.call("GET", "/lineage.json", "/lineage.json?kind=frameset&id=walk-left")
     s.call("GET", "/lineage.json", "/lineage.json?kind=render&id=nope")  # nothing recorded

@@ -35,7 +35,7 @@ _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 
 
 class SaveFlow:
-    """The steps after the review stage picks what to keep."""
+    """What keeping does: a render, a board picture or a rotate's view into the library."""
 
     def __init__(
         self,
@@ -49,13 +49,19 @@ class SaveFlow:
         self._settings = settings
         self._on_save = on_save
 
-    def keep(self, studio: Studio, report: Report | None = None) -> dict:
-        """Copy the kept images to the library and record them; ``report`` hears each one done."""
-        kept = studio.review.kept_images(studio.generate.snapshot())
-        if not kept:
-            raise Invalid("library.nothing_kept", "nothing is kept")
-        entries, notes = self._copy_in(studio, kept, report)
-        return self._record(entries, notes)
+    def keep_rows(
+        self, studio: Studio, rows: list[tuple[str, dict]], report: Report | None = None
+    ) -> dict:
+        """Keep renders that wait in the assets: each ``(row id, render)`` is copied to the
+        library folder (when one is set) and its row becomes the library entry, keeping the id.
+        ``report`` hears each one done. Which row ids were kept, and the notes."""
+        if not rows:
+            return {"saved": 0, "kept": [], "notes": []}
+        entries, notes = self._copy_in(
+            studio, [image for _, image in rows], report, ids=[row_id for row_id, _ in rows]
+        )
+        result = self._record(entries, notes)
+        return {**result, "kept": [entry["id"] for entry in entries]}
 
     def library_entries(self, studio: Studio, render_ids: list[str]) -> list[dict]:
         """The library entry of each render, in order; one not there yet is saved first.
@@ -139,9 +145,14 @@ class SaveFlow:
         return [library[landed(p)] for p in pictures]
 
     def _copy_in(
-        self, studio: Studio, images: list[dict], report: Report | None = None
+        self,
+        studio: Studio,
+        images: list[dict],
+        report: Report | None = None,
+        ids: list[str] | None = None,
     ) -> tuple[list[dict], list[str]]:
-        """Copy ``images`` into the library folder and make their entries (not yet recorded).
+        """Copy ``images`` into the library folder and make their entries (not yet recorded),
+        each with its id in ``ids`` when given (the assets row it becomes).
 
         One already in the library is left out, and counted in the first note.
         """
@@ -184,6 +195,11 @@ class SaveFlow:
             entry = gallery.make_entry(
                 image, recorded, project_label=label, project_path=studio.folder
             )
+            if ids is not None:
+                entry["id"] = ids[done]
+            elif image.get("id"):
+                # A render waiting in the assets becomes its row, which keeps its id.
+                entry["id"] = self._gallery.row_of(image["id"], studio.folder) or entry["id"]
             origin = _kept_from(studio, image, entry)
             if origin is not None:
                 entry["origin"] = origin

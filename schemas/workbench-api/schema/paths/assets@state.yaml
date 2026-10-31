@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Assets
+  summary: Keep, drop or send back to review
+  description: >-
+    `kept` saves to the library at once (there is no save step): a render is copied into the
+    library folder when one is set and its row becomes the library entry, keeping its id, and
+    the auto-tag rules tag it. `dropped` puts assets aside; the file stays. `to_review` undoes
+    either. Watchable while keeping: one step per render.
+  operationId: setAssetState
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/AssetStateBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/AssetStateChange
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

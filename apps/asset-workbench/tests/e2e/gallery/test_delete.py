@@ -127,8 +127,7 @@ def test_the_viewer_foot_keeps_full_file_and_remove_in_its_more_menu(workbench, 
 
 def test_delete_in_the_library_removes_the_focused_item_after_asking(workbench, page):
     ids = rendered(workbench)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": ids[:3], "state": "kept"})
     page.goto(f"{workbench.base}/#/library")
     tiles = page.locator(".library .gallery-tile")
     expect(tiles).to_have_count(3)

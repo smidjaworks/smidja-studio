@@ -317,8 +317,7 @@ def test_an_auto_tag_rule_is_added_in_setup_and_run_on_what_the_library_already_
     from conftest import render
 
     images = render(workbench, count=2)
-    post_json(workbench.base, "/gallery/keep", {"id": images[0]["id"]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [images[0]["id"]], "state": "kept"})
     open_catalog(workbench, page, "Setup")
 
     page.get_by_role("button", name="rule", exact=True).click()

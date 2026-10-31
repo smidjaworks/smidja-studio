@@ -272,7 +272,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -377,11 +377,41 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
 - `library.json` of earlier versions was imported once (ids, dates and order kept) and is no longer
   read.
 - Search is SQL: `catalog/library_query.py` reads the library's search text (the prompt library's
-  terms plus `kind:`, `starred:yes`, `missing:yes`) and `LibraryRepository._matches` turns it into
-  conditions, as `PromptRepository._matches` does. `search` sorts (kept, newest, oldest, starred)
-  and pages; `facets` counts kinds, projects and tags over the library and stars and tags within a
-  search. `missing:yes` is the one term the disk answers: the service checks the files of what the
-  rest matched and narrows to those ids.
+  terms plus `kind:`, `starred:yes`, `missing:yes` and the assets terms below) and
+  `LibraryRepository._matches` turns it into conditions, as `PromptRepository._matches` does.
+  `search` sorts (kept, newest, oldest, starred) and pages; `facets` counts kinds, projects, tags,
+  generate tabs, runs, pipelines and the three states. `missing:yes`, `busy:yes`, `used:`, `from:`,
+  `like:` and `character:` are answered outside the one query (the disk, the background jobs, the
+  catalog's links, the lineage, the looks): the service narrows what the rest matched to ids.
+
+### Review state (revision 0021)
+
+The gallery and the library are one place, *assets* (assets canvas 2026-10-31,
+https://claude.ai/artifact/Yb8yx3ZZhxehEorkVy9zib), so a render waits for review in the same
+table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, indexed) is
+`to_review`, `kept` or `dropped`. Every reader that was the library's (`entries`, `files`,
+`search`, `facets`, the pickers, the catalog's links) reads only `kept` unless asked for more.
+
+- A `to_review` or `dropped` row mirrors a render in a project's `images.json`
+  (`services/assets.py`, `AssetsService.sync`): rows are added for renders not yet held (with the
+  render's id when it is free; a picture imported from disk is `kept` at once, pointing at the
+  render's file), their marks and fields follow the render, and a row whose render is gone goes.
+  It runs when `images.json` has changed since the last read (by its time, size and count), on
+  the first read of the assets after that, not in the background.
+- Keeping is saving: a row set `kept` is copied into the library the way a save did (the file
+  copied into the game's library folder, the auto-tag rules applied, `kept` recorded in the
+  activity), and the row becomes its entry, keeping its id. Kept again it changes nothing; set
+  back to `to_review` or `dropped` it only changes state (the file stays where it was kept).
+  *Remove for good* deletes the row and, for a render, its file, as removing did.
+- The revision adds the column with a plain `ADD COLUMN` (no table rebuild, which would take the
+  tags with it), so every existing entry is `kept`. A project's `kept.json` (the kept marks of
+  the gallery before) is read once, its renders kept, and the file removed. The downgrade
+  deletes the rows that are not kept before dropping the column.
+- Search terms: `state:` (`review`, `kept`, `dropped`, `all`), `pipeline:` (minus too), `tab:`,
+  `run:`, `seed:` (one or `a..b`), `busy:yes`, `date:` (`today`, `yesterday`, `week`, a day,
+  `a..b`), `size:` (`square`, `tall`, `wide`, `>=N`), `w:` and `h:` (`>N`, `<N`, `N`),
+  `bytes:` (`>2mb`), `used:` (`catalog`, `level`, `board`, `frameset`, `none`), `from:<id>`,
+  `like:<id>`, `character:<name>`. A term that does not read stays a word.
 
 ### Lineage (revision 0012)
 

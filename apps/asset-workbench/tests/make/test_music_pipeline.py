@@ -199,8 +199,7 @@ def test_a_library_track_s_peaks_are_read_as_a_render_s_are(workbench, tmp_path)
     capture_comfy(workbench, TrackComfyClient)
     _, data = post_json(workbench.base, "/generate/queue", {"workflow": "project:music3.json"})
     track = data["images"][-1]["id"]
-    post_json(workbench.base, "/gallery/keep", {"id": track})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [track], "state": "kept"})
     entry = next(
         e
         for e in get_json(workbench.base, "/library.json")["entries"]

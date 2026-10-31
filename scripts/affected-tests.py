@@ -66,10 +66,11 @@ SOURCE_AREAS = [
     (r"services/catalog_links\.py", {"catalog", "frames"}),
     (r"llm|providers\.py|services/llm_service\.py", {"llm", "make", "refine"}),
     (
-        r"review_stage\.py|gallery\.py|marks\.py|lineage\.py"
-        r"|services/(gallery_service|looks|likeness_service|backgrounds|lineage_service|file_facts)\.py"
-        r"|web/routes/(gallery|looks|lineage)\.py"
-        r"|ui/static/stages/gallery|ui/static/panels/library\.js"
+        r"gallery\.py|marks\.py|lineage\.py|catalog/(library_query|repository/library|db/library)"
+        r"|services/(assets|gallery_service|looks|likeness_service|backgrounds|lineage_service"
+        r"|file_facts)\.py"
+        r"|web/routes/(assets|gallery|looks|lineage)\.py"
+        r"|ui/static/stages/gallery|ui/static/panels/(library|assets)\w*\.js"
         r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope)\.js",
         {"gallery"},
     ),

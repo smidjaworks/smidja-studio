@@ -1,0 +1,59 @@
+get:
+  tags:
+  - Assets
+  summary: The assets, searched
+  description: >
+    The open game's renders and kept files in one place, a page at a time, each told whether
+    its file is still on disk and its review `state`. `q` is the library's search
+    (`/library.json`) and more: `state:` to review (`review`), kept, dropped or all; `pipeline:`
+    (part of the pipeline's file name, `-pipeline:` leaves it out), `tab:` (a generate tab's id),
+    `run:` (a run's folder); `seed:42` or `seed:40..60`; `busy:yes` (a picture whose border is
+    not one flat colour); `date:` today, yesterday, week, `2026-10-30` or a range of days
+    `2026-10-01..2026-10-15`; `size:` square, tall, wide or `>=512` (the longer side), `w:` and
+    `h:` with `>=`, `<=`, `>`, `<` or `=`; `bytes:>2mb`; `used:` catalog, frameset, level,
+    board or none; `from:<id>` (made from that asset), `like:<id>` (in that asset's look group)
+    and `character:<name>` (a catalog character's pictures and what was made from them). A
+    term it cannot read is a word to find.
+  operationId: listAssets
+  parameters:
+  - name: q
+    in: query
+    required: false
+    description: >-
+      The search (see `/assets.json`); every state unless it names some.
+    schema:
+      type: string
+      maxLength: 500
+  - name: sort
+    in: query
+    required: false
+    description: >-
+      `newest` and `oldest` go by when it was made or kept; `kept` is the order kept in;
+      `starred` puts the starred ones first, then newest.
+    schema:
+      type: string
+      enum: [kept, newest, oldest, starred]
+      default: newest
+  - name: limit
+    in: query
+    required: false
+    description: At most this many; all of them when left out.
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 1000
+  - name: offset
+    in: query
+    required: false
+    description: Skip this many matches, for the next page.
+    schema:
+      type: integer
+      minimum: 0
+      default: 0
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/LibraryEntries

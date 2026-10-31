@@ -31,10 +31,9 @@ def test_the_header_stays_and_the_filters_fold_into_one_row(workbench, page):
     expect(slim).to_have_count(0)
 
     _scroll(page, 100000)
-    save = page.get_by_role("button", name="save kept")
     layout = page.get_by_role("group", name="layout").get_by_role("button", name="by prompt")
     expect(slim).to_be_visible()
-    assert save.evaluate(SHOWN_AT_ITS_MIDDLE) and layout.evaluate(SHOWN_AT_ITS_MIDDLE)
+    assert layout.evaluate(SHOWN_AT_ITS_MIDDLE)
     expect(slim).to_contain_text("no filters")
 
     # The slim search is the same search: typing in it narrows the tiles.

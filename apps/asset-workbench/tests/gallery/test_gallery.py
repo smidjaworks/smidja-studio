@@ -63,8 +63,8 @@ def test_an_entry_reads_back_as_it_was_recorded_in_the_order_kept(tmp_path, db):
     service.append([second])
 
     assert [e["id"] for e in service.annotated_entries()] == ["a1", "b2"]
-    assert service.entry("a1") == {**first, "starred": False, "tags": []}
-    assert service.entry("b2") == {**second, "starred": False, "tags": []}
+    assert service.entry("a1") == {**first, "starred": False, "tags": [], "state": "kept"}
+    assert service.entry("b2") == {**second, "starred": False, "tags": [], "state": "kept"}
     assert service.annotated_entries()[0]["kind"] == "still"  # saved before kinds existed
 
 

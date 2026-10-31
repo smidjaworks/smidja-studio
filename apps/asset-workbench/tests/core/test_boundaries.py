@@ -78,10 +78,11 @@ AREAS = {
         "web/routes/framesets",
     ],
     "gallery": [
-        "review_stage",
+        "services/assets",
         "services/lineage_service",
         "services/looks",
         "services/likeness_service",
+        "web/routes/assets",
         "web/routes/gallery",
         "web/routes/lineage",
         "web/routes/looks",

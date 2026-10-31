@@ -8,6 +8,7 @@ The entries live in the catalog's file (``services/gallery_service.py``).
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 from comfy_batch import media_of
@@ -43,7 +44,71 @@ def make_entry(
         **({"params": image["params"]} if image.get("params") else {}),
         **({"render_id": image["id"]} if image.get("id") else {}),
         **({"project_path": str(Path(project_path).resolve())} if project_path else {}),
+        **_where_made(image),
         **marks_of(image),
+    }
+
+
+# The first generate tab's id (``tabs.MAIN``): a render from before tabs was made there.
+FIRST_TAB = "1"
+_RUN_STAMP = "run-%Y%m%d-%H%M%S"
+
+
+def run_of(file: str | Path) -> str | None:
+    """The run a render was made in: its ``renders/run-<time>/`` folder's name, or None."""
+    name = Path(file).parent.name
+    return name if name.startswith("run-") else None
+
+
+def _where_made(image: dict) -> dict:
+    """The generate tab and run a render was made in, as the assets filter and group by them."""
+    if not image.get("id") or image.get("imported"):
+        return {}
+    run = run_of(image.get("file", ""))
+    return {"tab": str(image.get("tab") or FIRST_TAB), **({"run": run} if run else {})}
+
+
+def _made_at(file: Path) -> str:
+    """When a render was made: its run folder's time (local, as it was named), else the file's."""
+    run = run_of(file)
+    try:
+        if run is not None:
+            made = datetime.strptime(run[:19], _RUN_STAMP).astimezone(UTC)
+        else:
+            made = datetime.fromtimestamp(file.stat().st_mtime, UTC)
+    except (ValueError, OSError):
+        return clock.now()
+    return made.isoformat(timespec="seconds")
+
+
+def render_row(
+    image: dict, *, entry_id: str, project_label: str, project_path: Path, state: str
+) -> dict:
+    """The assets row of a held render (``services/assets.py``): the render as images.json holds
+    it, and what the assets search reads (its kind, tab, run, sizes, folder, when it was made).
+
+    The row mirrors the render until it is kept; keeping makes it the library entry
+    (``make_entry``), and the id stays.
+    """
+    file = Path(image["file"]).resolve()
+    media = image.get("media") or media_of(str(file))
+    params = image.get("params") or {}
+    rest = {k: v for k, v in image.items() if k not in ("id", "file", "prompt_index")}
+    return {
+        **rest,
+        "id": entry_id,
+        "file": str(file),
+        "kind": KIND_OF_MEDIA.get(media, "still"),
+        "prompt": image.get("prompt", ""),
+        "label": image.get("label", ""),
+        "project": project_label,
+        "created": _made_at(file),
+        "render_id": image["id"],
+        "project_path": str(Path(project_path).resolve()),
+        **({k: params[k] for k in ("width", "height") if params.get(k)}),
+        **_where_made(image),
+        **marks_of(image),
+        "state": state,
     }
 
 

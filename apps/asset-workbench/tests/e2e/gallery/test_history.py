@@ -42,8 +42,7 @@ def chain(workbench, tmp_path):
     )
     workbench.fakes.comfy = FakeComfyClient
     clip = rendered["images"][-1]["id"]
-    post_json(base, "/gallery/keep-all", {"ids": [still]})
-    post_json(base, "/gallery/save", {})
+    post_json(base, "/assets/state", {"ids": [still], "state": "kept"})
     post_json(
         base,
         "/build/frames/import",

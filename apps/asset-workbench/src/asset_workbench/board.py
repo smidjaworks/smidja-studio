@@ -559,6 +559,14 @@ class Boards:
         """Vector files no drawing names, on any board, removed or not: the disk place's to prune."""
         return self.vectors.unused({i["vector"] for i in self._every_item() if "vector" in i})
 
+    def library_refs(self) -> set[str]:
+        """The library entries the boards' pictures point at (removed boards' too)."""
+        return {
+            item["source"]["ref"]
+            for item in self._every_item()
+            if isinstance(item.get("source"), dict) and item["source"].get("kind") == "library"
+        }
+
     def _every_item(self) -> list[dict]:
         state = self.state()
         return [
