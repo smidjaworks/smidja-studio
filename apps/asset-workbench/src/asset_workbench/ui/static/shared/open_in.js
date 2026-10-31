@@ -13,6 +13,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { pref, setPref } from "../lib/prefs.js";
+import { folderName } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { MenuButton } from "../ui/menus.js";
 import { IconExternal } from "../ui/icons.js";
@@ -82,7 +83,7 @@ export const markOf = (row) => row.mark || row.id.slice(0, 2);
 export function canOpen(row, file) {
   const opens = row.opens || [];
   if (opens.includes("*")) return true;
-  const name = String(file || "").split(/[\\/]/).pop() || "";
+  const name = folderName(file || "");
   const dot = name.lastIndexOf(".");
   return dot > 0 && opens.includes(name.slice(dot).toLowerCase());
 }
