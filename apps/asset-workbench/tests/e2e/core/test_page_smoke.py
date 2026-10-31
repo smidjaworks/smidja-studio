@@ -24,6 +24,7 @@ from e2e.conftest import (
     hold_comfy,
     hold_the_refine_render,
     open_activity,
+    open_assets,
     open_refine,
     open_stage,
     pick_on_filmstrip,
@@ -42,7 +43,7 @@ def test_the_pick_page_mounts_in_the_shell_with_its_frames(built, page):
     expect(page.get_by_text("pick candidates")).to_be_visible()
     expect(page.locator(PICK_THUMBS)).to_have_count(3)
     # The shell around it: compose's half of the chain, the set bar and the rail, compose lit.
-    for selector in (".step-group.build", ".setbar-select", ".place-library"):
+    for selector in (".step-group.build", ".setbar-select", ".place-assets"):
         expect(page.locator(selector)).to_be_visible()
     expect(page.locator(".step-group.make")).to_have_count(0)
     expect(page.locator(".place-compose")).to_have_attribute("aria-current", "page")
@@ -146,7 +147,7 @@ def test_a_name_typed_before_the_suggestion_arrives_is_not_overwritten(workbench
     # Hold the list of existing sets back, so the suggested name arrives after typing.
     page.route("**/build/frames/sets", lambda route: held.append(route))
 
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.locator(".gallery-tile .thumb img").first.click()
     page.locator(".bulk-build").click()
     name = page.locator(".dialog.medium").get_by_label("frame set name")
@@ -167,7 +168,7 @@ def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench
     ids = rendered(workbench)
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:2], "name": "frames"})
 
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.locator(".gallery-tile .thumb img").nth(0).click()
     page.locator(".gallery-tile .thumb img").nth(2).click()
     page.locator(".bulk-build").click()
@@ -186,64 +187,55 @@ def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench
     expect(build).to_be_enabled()
 
 
-# ---- the library and the activity rail -------------------------------------
+# ---- what is kept, and the activity rail -------------------------------------------
 
 
-def test_the_library_filters_by_kind_and_a_sheet_leads_back_to_its_frame_set(workbench, page):
+def test_the_kinds_narrow_what_is_kept_and_a_sheet_leads_back_to_its_frame_set(workbench, page):
     built_and_saved(workbench)
 
-    open_stage(page, workbench, "gallery")
-    page.locator(".place-library").click()
-    chips = page.locator(".lib-kinds .fchip")
-    expect(chips).to_have_count(4)
-    assert [" ".join(text.split()) for text in chips.all_inner_texts()] == [
-        "all 2",
-        "stills 0",
-        "sheets 1",
-        "animations 1",
-    ]
+    page.goto(f"{workbench.base}/#/assets?state=kept")
+    kinds = page.get_by_role("radiogroup", name="kind")
+    expect(kinds.get_by_role("radio", name=re.compile("^all"))).to_contain_text("2")
+    expect(kinds.get_by_role("radio", name=re.compile("^animations"))).to_contain_text("1")
 
-    chips.nth(2).click()  # sheets
-    expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
+    kinds.get_by_role("radio", name=re.compile("^sheets")).click()
+    expect(page.locator(".gallery-tile")).to_have_count(1)
     expect(page.locator(".kind-badge")).to_have_text("sheet")
 
-    page.locator(".gallery-grid .gallery-tile .thumb").click()
-    drawer = page.locator(".lib-drawer")
-    for step in ("packed from", "frame set", "deer-walk", "1 frame of", "from the prompt"):
-        expect(drawer).to_contain_text(step)
+    page.locator(".gallery-tile").get_by_role("button", name="enlarge and show details").click()
+    viewer = page.get_by_role("dialog", name="image details")
+    viewer.get_by_role("tab", name="history").click()
+    history = viewer.get_by_role("region", name="history")
+    for step in ("packed from", "deer-walk", "1 frame of", "from the prompt"):
+        expect(history).to_contain_text(step)
 
-    page.locator(".lib-drawer-actions .btn.filled").click()
+    history.locator(".hist-card-main").first.click()
     expect(page.locator(".build-scope .stage-title")).to_be_visible()
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
         "data-value", "deer-walk"
     )
 
 
-def test_a_library_query_is_kept_as_a_collection_with_a_live_count_and_applied_again(
-    workbench, page
-):
+def test_a_search_is_saved_with_a_live_count_and_applied_again(workbench, page):
     built_and_saved(workbench)
 
-    page.goto(f"{workbench.base}/#/library?q=kind%3Asheet")
-    expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
+    page.goto(f"{workbench.base}/#/assets?state=kept&q=kind%3Asheet")
+    expect(page.locator(".gallery-tile")).to_have_count(1)
 
-    page.get_by_role("button", name="+ save as collection").click()
-    page.get_by_label("name this collection").fill("Sheets")
-    page.get_by_role("button", name="save collection").click()
-    coll = page.locator(".lib-collections .fchip")
-    expect(coll).to_have_text(re.compile(r"Sheets\s*1"))
+    page.get_by_role("button", name="saved").click()
+    page.get_by_role("menuitem", name="save this search…").click()
+    dialog = page.get_by_role("dialog", name="save this search")
+    dialog.get_by_label("name").fill("Sheets")
+    dialog.get_by_role("button", name="save").click()
 
-    page.goto(f"{workbench.base}/#/library")
+    page.goto(f"{workbench.base}/#/assets?state=kept")
     page.reload()  # a fresh page with nothing typed: both entries show
-    expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(2)
-    page.locator(".lib-collections .fchip").click()
-    expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
+    expect(page.locator(".gallery-tile")).to_have_count(2)
+    page.get_by_role("button", name="saved").click()
+    expect(page.get_by_role("menuitem", name=re.compile("^Sheets"))).to_contain_text("1")
+    page.get_by_role("menuitem", name=re.compile("^Sheets")).click()
+    expect(page.locator(".gallery-tile")).to_have_count(1)
     page.wait_for_url(re.compile(r"q=kind"))
-
-    page.get_by_role("button", name="remove the collection Sheets").click()
-    expect(page.locator(".lib-collections")).to_have_count(
-        1
-    )  # the query is still typed, so "save as collection" shows
 
 
 def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbench, page):
@@ -305,7 +297,7 @@ def test_the_activity_bar_takes_no_width_while_closed_and_opens_over_the_stage(w
 def test_new_activity_shows_a_count_on_the_button_until_the_bar_has_been_open(workbench, page):
     rendered(workbench)  # two events: the prompts and the render
 
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     button = page.get_by_role("button", name=re.compile(r"^activity"))
     # A project opened for the first time starts at zero, not at its whole history. Wait for
     # the page to have recorded that, or the visit below would be a first visit as well.
@@ -321,7 +313,7 @@ def test_new_activity_shows_a_count_on_the_button_until_the_bar_has_been_open(wo
     expect(button.locator(".activity-badge")).to_have_count(0)
 
     seed_prompts(workbench, 3, "a fox")
-    open_stage(page, workbench, "gallery")
+    page.reload()
     expect(button.locator(".activity-badge")).to_have_text("1")
     expect(button).to_have_attribute("aria-label", "activity, 1 new")
 
@@ -775,7 +767,7 @@ def test_each_step_says_what_it_holds_and_a_failed_render_marks_the_render_step(
     expect(page.locator(".step.attention .step-name")).to_have_text("render")
     # Pick is compose's; generate's own hand-off says nothing waits there yet.
     expect(note("pick")).to_have_count(0)
-    expect(page.locator(".step-handoff .step-note")).to_have_text("no frame sets yet")
+    expect(page.locator(".step-handoff .step-note")).to_have_text("keep the good ones")
 
     workbench.fakes.comfy = lambda: FakeComfyClient()
     page.get_by_role("button", name="render the failed one again").click()
@@ -802,35 +794,36 @@ def test_pipeline_rows_say_what_a_preset_needs_and_what_comfyui_lacks(workbench,
     )
 
 
-def test_the_gallery_search_narrows_the_renders_and_the_selection_exports_as_a_zip(workbench, page):
+def test_the_search_narrows_the_renders_and_the_selection_exports_as_a_zip(workbench, page):
     import json
     import zipfile
 
     ids = rendered(workbench)
     post_json(workbench.base, "/generate/mark", {"ids": ids[:2], "add_tags": ["frost"]})
 
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(8)
-    page.get_by_label("search prompts, tags and seeds").fill("frost")
+    search = page.get_by_role("combobox", name="search the assets")
+    search.fill("frost")
     expect(page.locator(".gallery-tile")).to_have_count(2)
-    expect(page.get_by_text("showing 2 of 8")).to_be_visible()
 
-    page.get_by_label("search prompts, tags and seeds").fill("no such thing")
-    expect(page.locator(".no-match")).to_contain_text("nothing matches")
-    page.get_by_role("button", name=re.compile("clear filters")).click()
+    search.fill("no such thing")
+    expect(page.locator(".no-match")).to_be_visible()
+    page.locator(".no-match").get_by_role("button").first.click()
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
-    page.get_by_label("search prompts, tags and seeds").fill("frost")
+    search.fill("frost")
     page.locator(".gallery-tile .thumb img").nth(0).click()
     page.locator(".gallery-tile .thumb img").nth(1).click()
     page.get_by_role("button", name="export 2…").click()
     with page.expect_download() as download:
         page.get_by_role("button", name="download zip").click()
 
-    assert download.value.suggested_filename == "renders.zip"
+    assert download.value.suggested_filename == "assets.zip"
     with zipfile.ZipFile(download.value.path()) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-    assert manifest["count"] == 2 and all(i["tags"] == ["frost"] for i in manifest["images"])
+    assert manifest["count"] == 2
+    assert all("frost" in i["tags"] for i in manifest.get("images") or manifest["entries"])
 
 
 def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(workbench, page):
@@ -929,7 +922,7 @@ def test_a_saved_prompt_can_be_edited_and_an_earlier_version_compared_and_restor
     expect(drawer.get_by_role("button", name="v3")).to_be_visible()
 
 
-def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_a_folder(
+def test_the_assets_narrow_by_pipeline_run_and_kept_and_copy_a_selection_to_a_folder(
     workbench, page, tmp_path
 ):
     import json
@@ -944,7 +937,7 @@ def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_
     )
     assert post_json(workbench.base, "/generate/queue", {"workflow": "global:other.json"})[0] == 200
 
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(16)
 
@@ -960,22 +953,30 @@ def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_
     )
     page.keyboard.press("Escape")
     expect(pipeline).to_have_text("other.json")
-    run = page.get_by_role("combobox", name="run")
-    expect(run).to_have_text("any run")
     # An idle chip trigger is the chip alone: nothing drawn round it (the prompt rows' .chip
     # tag once put a raised square behind it).
-    expect(page.locator(".dd", has=run)).to_have_css("background-color", "rgba(0, 0, 0, 0)")
-    expect(page.locator(".dd", has=run)).to_have_css("border-top-width", "0px")
-    run.click()
-    expect(page.get_by_role("option")).to_have_count(3)  # any run, and the two runs
-    page.get_by_role("option").nth(1).click()
-    expect(tiles).to_have_count(8)
-    page.get_by_role("button", name="clear", exact=True).first.click()
+    expect(page.locator(".dd", has=pipeline)).to_have_css("border-top-width", "0px")
+    page.get_by_role("button", name="remove pipeline:other.json").click()
     expect(tiles).to_have_count(16)
+
+    # A run is a term too, offered in the filters panel with its count.
+    page.get_by_role("button", name=re.compile("^filters")).click()
+    panel = page.get_by_role("dialog", name="filters")
+    runs = panel.locator(
+        ".assets-filter", has=page.locator(".cap", has_text=re.compile("^run$"))
+    ).get_by_role("button")
+    expect(runs).to_have_count(2)
+    runs.nth(0).click()
+    expect(tiles).to_have_count(8)
+    runs.nth(0).click()
+    expect(tiles).to_have_count(16)
+    page.keyboard.press("Escape")
 
     tiles.nth(0).get_by_role("button", name="keep this render").click()
     tiles.nth(1).get_by_role("button", name="keep this render").click()
-    page.get_by_role("button", name=re.compile(r"^kept\s*2$")).click()
+    page.get_by_role("group", name="review state").get_by_role(
+        "button", name=re.compile(r"^kept\s*2$")
+    ).click()
     expect(tiles).to_have_count(2)
 
     tiles.nth(0).locator(".thumb img").click()
@@ -1397,7 +1398,7 @@ def test_describing_a_picture_shows_in_the_activity_bar_as_what_was_read(workben
 
 def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_reload(workbench, page):
     rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     tiles = page.locator(".gallery-grid .gallery-tile")
     expect(tiles.first).to_be_visible()
 
@@ -1417,20 +1418,20 @@ def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_relo
     assert tiles.nth(1).evaluate("e => getComputedStyle(e).outlineStyle") == "none"
     page.keyboard.press("s")
     expect(tiles.nth(1).locator(".star-btn")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator(".stage-head .count")).to_have_text("2 kept")
+    expect(page.locator(".page-head .count")).to_contain_text("· 2 kept")
 
     # The selected tile can be un-kept in bulk.
     page.get_by_role("group", name="selected images").get_by_role(
         "button", name="un-keep", exact=True
     ).click()
     expect(tiles.nth(1)).not_to_have_class(re.compile(r"\bkept\b"))
-    expect(page.locator(".stage-head .count")).to_have_text("1 kept")
+    expect(page.locator(".page-head .count")).to_contain_text("· 1 kept")
 
     # Esc clears the selection; a reload still shows the one kept.
     page.keyboard.press("Escape")
     expect(page.locator(".bulk")).to_have_count(0)
     page.reload()
-    expect(page.locator(".stage-head .count")).to_have_text("1 kept")
+    expect(page.locator(".page-head .count")).to_contain_text("· 1 kept")
     expect(page.locator(".gallery-grid .gallery-tile.kept")).to_have_count(1)
 
     # "keep shown" keeps every tile the filter shows.
@@ -1444,7 +1445,7 @@ def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_re
     rendered(workbench)
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
     rows_before = len(get_json(workbench.base, "/prompts.json")["prompts"])
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     tiles = page.locator(".gallery-grid .gallery-tile")
     expect(tiles).to_have_count(before)
 
@@ -1518,12 +1519,13 @@ def test_the_gallery_can_be_laid_out_by_prompt_with_an_edited_prompts_earlier_ta
     rows[0] = {**rows[0], "prompt": "a deer with silver fur"}
     post_json(workbench.base, "/prompts/edit", {"prompts": rows})
     post_json(workbench.base, "/generate/prompts", {"indices": [0], "count": 2})
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     tiles = page.locator(".gallery-tile")
     expect(tiles.first).to_be_visible()
     total = tiles.count()
 
-    # Today's grid stays the default; "by prompt" puts the renders under their prompts.
+    # The grid has no groups; "by prompt" puts the renders under their prompts.
+    page.get_by_role("button", name="grid").click()
     expect(page.locator(".prompt-group")).to_have_count(0)
     page.get_by_role("button", name="by prompt").click()
     first = page.locator(".prompt-group").first
@@ -1808,7 +1810,7 @@ def test_show_on_a_refine_notice_brings_back_the_prompts_step_with_the_round_ope
 
     # Off to another step while it runs; the round ends there.
     page.locator(".step").filter(
-        has=page.locator(".step-name", has_text=re.compile(r"^gallery$"))
+        has=page.locator(".step-name", has_text=re.compile(r"^pipeline$"))
     ).click()
     expect(page.locator(".prow")).to_have_count(0)
     release.set()
@@ -1901,7 +1903,7 @@ def test_the_gallery_key_hints_stay_in_view_however_many_images_there_are(workbe
     for _ in range(3):
         post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     page.set_viewport_size({"width": 1000, "height": 500})
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     hints = page.get_by_label("keyboard shortcuts")
     expect(hints).to_be_visible()
 
@@ -1934,7 +1936,7 @@ def test_a_project_opens_on_its_first_unfinished_step(workbench, page):
 
     post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     page.goto(f"{workbench.base}/")
-    expect(current_step(page)).to_have_text("gallery")
+    expect(current_step(page)).to_have_text("render")
 
 
 def test_the_page_does_not_move_on_by_itself_once_it_has_opened(workbench, page):

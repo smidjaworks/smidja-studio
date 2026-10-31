@@ -10,7 +10,7 @@ the decisions already made without re-reading the whole app.
 | board     | [board.md](board.md)         | the idea board: pictures, markdown notes, groups, relations         |
 | prompts   | [prompts.md](prompts.md)     | prompts step, prompt library, refine loop                           |
 | generate  | [generate.md](generate.md)   | pipeline step, render knobs, the server-kept render line            |
-| gallery   | [gallery.md](gallery.md)     | cull renders, looks, compare, hand-offs, the library, item history  |
+| assets    | [assets.md](assets.md)       | review renders, keep, search, looks, compare, hand-offs, history    |
 | pickers   | [pickers.md](pickers.md)     | every place a picture is chosen: one tile, one body, one pane       |
 | build     | [build.md](build.md)         | frame sets, the set bar, and how the build steps are hosted         |
 | framesets | [framesets.md](framesets.md) | the place that lists the game's sets: size, used by, remove         |
@@ -26,7 +26,7 @@ the decisions already made without re-reading the whole app.
 | story     | [story.md](story.md)         | acts, quests and steps; what each owes the catalog; the map         |
 | log       | [log.md](log.md)             | the audit trail: what is recorded, `@audited`, the bottom dock      |
 
-The board comes first; the make half runs shell, prompts, generate, gallery; the build half runs build, pick, edit,
+The board comes first; the make half runs shell, prompts, generate, assets; the build half runs build, pick, edit,
 pack, animate, compose. Read [build.md](build.md) before any build step: it says how each one
 finds its frames and why derived sets are never edits in place.
 

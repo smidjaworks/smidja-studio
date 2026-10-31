@@ -45,6 +45,18 @@ def test_every_render_is_an_asset_to_review_with_its_id_and_where_it_was_made(wo
     assert get_json(workbench.base, "/library.json")["entries"] == []  # the library is kept only
 
 
+def test_a_render_keeps_its_prompt_row_waiting_and_once_kept(workbench):
+    images = render(workbench, count=2)
+    by_id = {i["id"]: i["prompt_index"] for i in images}
+
+    waiting = assets(workbench, "state:review")["entries"]
+    state(workbench, [images[1]["id"]], "kept")
+    kept = assets(workbench, "state:kept")["entries"]
+
+    assert {e["id"]: e["prompt_index"] for e in waiting} == by_id  # "by prompt" lays them out
+    assert kept[0]["prompt_index"] == by_id[images[1]["id"]]
+
+
 def test_a_library_entry_from_before_is_kept_and_its_render_is_not_to_review(workbench):
     images = render(workbench, count=2)
     # What saving did before the assets: an entry pointing at the render, made outside them.

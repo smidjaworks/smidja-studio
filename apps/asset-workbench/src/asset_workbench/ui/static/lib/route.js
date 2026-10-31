@@ -2,12 +2,13 @@
 // 404s stay as they are:
 //
 //   #/projects[/<id>]/generate[/<step>]      #/projects[/<id>]/compose[/<step>]
-//   #/board   #/catalog[/<tab>]   #/library   #/prompts   #/framesets   #/game[?tab=<tab>]   #/levels[?level=<area id>]
+//   #/board   #/catalog[/<tab>]   #/assets   #/prompts   #/framesets   #/game[?tab=<tab>]   #/levels[?level=<area id>]
 //
 // Generate and compose are the two halves of a project's steps; a step is named as the stepper
 // names it (the generate step is "render", the compose step "scene"). Older links still open:
 // #/projects[/<id>]/workflow[/<step>] with a step's id, and the catalog as a view of a project
-// (#/projects[/<id>]/catalog[/<tab>]), now the place it is; #/disk, now the game place's first tab.
+// (#/projects[/<id>]/catalog[/<tab>]), now the place it is; #/disk, now the game place's first tab;
+// #/library and the gallery step (#/projects[/<id>]/generate/gallery), now the assets place.
 //
 // then `?key=value` for what a page keeps on top of that (the open image, the library's filters).
 // The path is the App's; the query belongs to whichever page wrote it, and a new path drops it.
@@ -21,6 +22,24 @@ function split(hash) {
   const body = String(hash || "").replace(/^#/, "");
   const at = body.indexOf("?");
   return { path: at < 0 ? body : body.slice(0, at), query: new URLSearchParams(at < 0 ? "" : body.slice(at + 1)) };
+}
+
+// The library's old address, #/library[?…], is the assets on what is kept (which is what the
+// library was), and the gallery step's (…/generate/gallery[?image=…]) the assets on everything,
+// its open image the open item: spelt so in place, before anything reads the address.
+export function respellOld() {
+  const { path, query } = split(location.hash);
+  const parts = path.replace(/^\/?/, "").split("/").filter(Boolean);
+  const library = parts.length === 1 && parts[0] === "library";
+  const gallery = parts[0] === "projects" && parts[parts.length - 1] === "gallery";
+  if (!library && !gallery) return;
+  if (query.has("image")) {
+    if (!query.has("item")) query.set("item", query.get("image"));
+    query.delete("image");
+  }
+  if (!query.has("state")) query.set("state", library ? "kept" : "all");
+  history.replaceState(history.state, "", "#/assets?" + query.toString());
+  window.dispatchEvent(new Event(PARAMS_EVENT));
 }
 
 export function hashPath(hash) {
@@ -76,6 +95,7 @@ export function parseRoute(hash, stepNames, tabNames = []) {
   if (Object.hasOwn(HALF_OF_VIEW, rest[0]) && rest.length <= 2) {
     const half = HALF_OF_VIEW[rest[0]];
     if (rest.length === 1) return route({ projectId, half });
+    if (rest[1] === "gallery") return route({ place: "assets" });
     // The old address used a step's id; the new one its name. Both open it.
     const stage = rest[0] === "workflow" ? rest[1] : STEP_OF_SEGMENT[rest[1]] || rest[1];
     return stepNames.includes(stage) ? route({ projectId, stage, half }) : null;
@@ -117,6 +137,17 @@ export function dropHashParam(key) {
   }
   setHashParams({ [key]: null });
   return false;
+}
+
+// Call `listener` whenever the address's query may have changed (a new hash, or setHashParams);
+// the unsubscribe comes back.
+export function onHashParams(listener) {
+  window.addEventListener("hashchange", listener);
+  window.addEventListener(PARAMS_EVENT, listener);
+  return () => {
+    window.removeEventListener("hashchange", listener);
+    window.removeEventListener(PARAMS_EVENT, listener);
+  };
 }
 
 // One query value, read from the address and kept in step with it (Back, a pasted link, other writers).

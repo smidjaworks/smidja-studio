@@ -4,13 +4,11 @@ range, and the frame shown can be saved to the gallery as a picture."""
 
 from __future__ import annotations
 
-import re
-
 import pytest
 from conftest import SAMPLES, MediaComfyClient, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, seed_prompts
+from e2e.conftest import open_assets, seed_prompts
 
 
 @pytest.fixture
@@ -25,7 +23,7 @@ def fox_clip(workbench, monkeypatch):
 
 
 def _open(page, workbench):
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
@@ -74,6 +72,6 @@ def test_the_frame_shown_is_saved_to_the_gallery_as_a_picture(workbench, page, f
 
     player.get_by_role("button", name="save this frame to the gallery").click()
 
-    expect(page.get_by_text(re.compile("saved frame 2 to the gallery"))).to_be_visible()
+    expect(page.get_by_text("saved the frame; it waits for review")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.locator(".gallery-tile")).to_have_count(tiles + 1)

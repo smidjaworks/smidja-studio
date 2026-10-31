@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
-from e2e.conftest import import_set, open_stage
+from e2e.conftest import import_set, open_assets
 
 
 def figure(tall, clear_below=0, width=12):
@@ -395,7 +395,7 @@ def test_the_sides_lay_a_character_out_as_the_game_is_seen(workbench, page, tmp_
     )
 
     # Game › about says how the game is seen; nothing is set at first.
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.locator(".place-game").click()
     page.get_by_role("tab", name="about").click()
     view = page.get_by_role("group", name="view")

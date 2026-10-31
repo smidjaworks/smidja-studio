@@ -70,7 +70,7 @@ GROUPS = [
             ("board", "Idea board", "pictures, notes, groups and links for a game"),
             ("prompts", "Prompts", "a batch written by an LLM, the prompt library, refine"),
             ("generate", "Generate", "pipelines and the render line: images, clips, music"),
-            ("gallery", "Gallery", "keep, compare and group renders; the library; history"),
+            ("assets", "Assets", "review renders, keep them, search what is kept; history"),
         ],
     ),
     (

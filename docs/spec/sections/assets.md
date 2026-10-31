@@ -1,28 +1,50 @@
-# Gallery and library
+# Assets
 
 ## Purpose
-Cull what generate made: keep the renders worth saving, star and tag it, compare variants, group by
-look, and hand the keepers on. **Kept** means "save it to the library"; a **star** is "I like this",
-a separate mark. The **library** is the place of every image ever kept in the open game. From here
-the work leaves for the build half (build sprites) or the catalog (add to the catalog).
+Review what generate made and keep what the game holds, in one place of the rail (assets canvas
+2026-10-31, https://claude.ai/artifact/Yb8yx3ZZhxehEorkVy9zib, U1 + U4). A render arrives **to
+review**; **keep** saves it (there is no separate save), **drop** puts it aside, restorable or
+removed for good. A **star** is "I like this", a separate mark. What is kept is what the library
+was: every picture, clip, track, sheet and animation kept in the open game. From here the work
+leaves for the build half (*build sprites →*) or the catalog (*add to the catalog…*). The gallery
+step and the library place of before are this one place.
 
-## Gallery (a project step)
-- **Layouts**: grid, *by prompt* (under the prompt that made them; earlier takes from before a prompt
-  edit stay folded), *by look*, *by sweep* (only when a sweep exists; one table per sweep, rows by
+## The place (`stages/assets.js`)
+- **Rail**: `assets` in the *kept* run (`lib/nav.json`, grid icon, `aliases: ["#/library"]`), with
+  a badge of what waits for review in the open game. Game-wide: every project's renders, `project:`
+  narrows to one.
+- **Head** (`PageHead`): *assets*, a count line (*N to review · N kept*), *copy from another game…*,
+  *keep shown (N)*.
+- **Review state** (`Segmented`, `?state=`): *to review* (orange dot on each tile), *kept*,
+  *dropped*, *all*, each with the server's count within the other picks. With none asked for the
+  place opens on what waits, else on what is kept. A dropped tile is dimmed; its ⋯ menu restores it.
+- **Kind** (`ChipGroup`, `?kind=`), **pipelines** (`SelectBox multiple`, writes `pipeline:` terms,
+  shown while more than one made what is listed), **search** (`AssetsSearch`, below), sort
+  (*newest first*, *oldest first*, *starred first*, *kept first*), tile size, layout.
+- **Layouts** (`assets.layout`, remembered): *by run* (the default: a group per run, newest first,
+  its date and generate tab as the head and *keep these N*), grid, *by prompt* (under the prompt
+  that made them), *by look*, and *by sweep* while a sweep exists (one table per sweep, rows by
   columns, the same seeds in every cell).
-- **Filters** (`shared/gallery_scope.js`): kept / not kept (remembered), the generate tab (every tab
-  or one, canvas 2026-10-24 F, shown while renders come from more than one tab), pipelines (one
-  `SelectBox multiple` chip, *any pipeline* until some are ticked; a chip each ran off the bar),
-  runs, text search,
-  star and tag filters; once the full bars scroll away a slim row stands in with a chip per active
-  filter (`gallery_top.js`). Sort: rendered, ... (remembered).
-- **Keys** (the `gallery` scope of the keymap, `lib/keymap.js`, rebound in settings › keys; the
-  hints read it): arrows move, `k` keep, `s` star, `x` select, Del removes, click / shift-click select,
-  Enter details, Esc clears, `-` / `=` tile size.
-- **Tiles** (`shared/asset_tile.js`, `AssetTile` over `shared/imagetile.js`'s card; the library
-  draws the same tile): a square picture on the checker (contain), then a caption row
+- **Search** (`shared/assets_search.js`, `AssetsSearch` over `ui/query_input.js`): one text, the
+  server's grammar (`catalog/library_query.py`): a finished `key:value` term is a chip (key dim, value
+  bright, ×; a minus term `-tag:old` drawn as one that takes away). As a word is typed the box
+  offers the keys (`tag:`, `project:`, `pipeline:`, `tab:`, `run:`, `seed:`, `starred:`, `busy:`,
+  `missing:`, `date:`, `size:`, `w:`, `h:`, `bytes:`, `used:`, `character:`), then each key's values
+  with how many hold it (↑↓, Enter, Tab takes the lit one). *filters* (a count of the filter terms)
+  opens a `Drawer` of chip rows (project, generate tab, run, pipeline, tags, not tags, marks, date,
+  size, used) that add or take away terms; *saved ▾* lists the collections (a saved search with its
+  count), *save this search…* and *remove a saved search…*. Every control writes terms into the one
+  text, so a saved search is what the box holds. The state, kind, search and sort are in the address
+  (`?state=&kind=&q=&sort=`); one written from outside while the place is open (a link, Back) is
+  followed.
+- **Keys** (the `assets` scope of the keymap, `lib/keymaps.js`, rebound in settings › keys; the
+  hints read it): arrows move, `k` / space keep, `d` drop, `s` star, `x` select, `p` plays a track,
+  Del removes, click / shift-click select, Enter details, Esc clears, `-` / `=` tile size.
+- **Tiles** (`shared/asset_tile.js`, `AssetTile` over `shared/imagetile.js`'s card; one tile for
+  every state): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
-  image programs, then the ⋯ menu: edit with a pipeline (pictures), rotate (a picture), add to the catalog, then a red *remove…* last; remove is offered
+  image programs, then the ⋯ menu: edit with a pipeline (pictures), rotate (a picture), add to the
+  catalog, assign to catalog… (a kept sheet or animation), drop / restore, then a red *remove…* last; remove is offered
   only there). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
@@ -30,8 +52,8 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
   drawn by the page from the track's peaks (`GET /generate/peaks/{id}`, `GET /library/peaks/{id}`;
   any other file is decoded in the browser): the part heard in the accent, the rest grey, never
   the audio kind's teal.
-  - Everywhere a track is a picture: the library grid and the batch viewer are the tile below;
-    the render lists' squares, the library drawer, pickers, a character's references and any
+  - Everywhere a track is a picture: the assets grid and the batch viewer are the tile below;
+    the render lists' squares, pickers, a character's references and any
     other `Thumb` whose item names its media are `TrackWave`, the bars still. Where the page only
     has an id (the activity rail, a row's takes, a saved prompt's row, the landing cards) the
     server's thumbnail is a PNG of grey bars on nothing, so the theme shows through it.
@@ -64,27 +86,32 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
     stray past the flag (10 %) from their median; the button then opens that step (*open pick →*,
     *open edit →*, *open the sheet →*). Closed while it runs, it stops after the step under way; *save this frame to the gallery* keeps the frame shown as a new picture (through
     keep-source + to-gallery). Compare and the assign dialog still use the browser's own player.
-- **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered (`gallery.tiles`); only a
+- **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered for the whole workbench
+  (`assets.tiles`, global); only a
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (edit with a pipeline; rotate, with one picture chosen; add to the catalog, compare), one orange **build sprites**, then a red **remove N…** last. It floats over the grid,
+  (edit with a pipeline; rotate, with one picture chosen; add to the catalog, compare), one orange
+  **build sprites →**, then a red **remove N…** last. Build, compare, edit and the contact sheet take
+  the open project's renders; what else was chosen is left out, said in the banner. It floats over the grid,
   docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
-  move a tile, or the second click of a double-click lands on another image. The library and frame
-  sets dock theirs the same way.
+  move a tile, or the second click of a double-click lands on another image. Frame sets dock
+  theirs the same way.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
   an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
   `editors.yaml`; the program works on a copy). A program is offered only for the file types it
   opens (each built-in one's list in `services/editors.py`, `opens:` in `editors.yaml`, the common
   pictures when unsaid), so a clip or a track gets only the programs that read it, or no icon; the
-  server refuses any other with `editor.cannot_open`. The open image is in the address (`?image=<id>`).
+  server refuses any other with `editor.cannot_open`. The open item is in the address (`?item=<id>`).
+  A render held in the open project shows its render's history, kept or not (keeping made no new
+  item: the row has the render's id); anything else the library entry's.
 - **Compare** (`gallery_compare.js`): two to four renders, *side by side* (each column keeps
   and stars, shows seed and its prompt with the words the others do not share marked) or *overlaid*
   (a slider, a flicker or the difference; B steps through the rest).
 - **By look** (`gallery_looks.js`): the describe pipeline describes each render and the writer's
   model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
   renamed or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
-  layout and goes to the library with a kept render. Renders that arrived since wait under *not grouped yet*.
+  layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
 - **Hand-offs**:
   - *Build sprites* (`shared/handoff.js`): copies chosen renders into a frame set (name, order
     given / prompt / seed, new / add / replace) and opens the build half on it. *Check they match*
@@ -147,45 +174,29 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
 
-## Library (a place in the rail)
-Every image kept in the open game (`panels/library.js`), outside the steps.
-Search by prompt, tag, project and label with the same query terms as the prompt library (`tag:`,
-`project:`, `label:`, `-tag:`, `-project:`, quoted phrases; plus `kind:`, `starred:yes`,
-`missing:yes`), sort, a kinds toggle, and **collections** (a collection's × asks with the shared
-`RemoveDialog`, as do removing renders and library items): a named query saved
-with live counts. The star / tag filter, bulk bar and viewer work as in the gallery. A drawer shows
-where an image came from: the shared `Drawer`, floating over the grid on a light scrim that
-still takes clicks, Escape closes it, its *open the frame set* / *the renders* in its foot. A sheet's or an animation's tile menu has *assign to catalog…*, which
-puts it on a character's anim type (`AssignDialog`, [catalog](catalog.md)). A still's ⋯ menu, the
-viewer and the selection bar's *more* have *rotate…* and *add to the catalog…*, as in the gallery
-(clips, tracks, sheets, animations and missing files are left out): *add to the catalog* links the
-library entries as they are (`library_ids`, `fromLibrary`, no *check they match*,
-which reads renders); *rotate* copies the picture into the project's sources first (its clip, when asked, starts from
-that copy). *copy from another
-game…* (`shared/copy_from_game.js`) shows another game's library to tick and copy here (`POST
-/library/copy`: the same file, prompt, stars and tags).
+## What is kept
+A sheet's or an animation's tile menu has *assign to catalog…*, which puts it on a character's anim
+type (`AssignDialog`, [catalog](catalog.md)). *Add to the catalog* links kept entries as they are
+(`library_ids`, `fromLibrary`, no *check they match*, which reads renders) and renders here through
+`fromRenders`; *rotate* copies a kept picture into the project's sources first (its clip, when
+asked, starts from that copy). *copy from another game…* (`shared/copy_from_game.js`) shows another
+game's kept items to tick and copy here (`POST /library/copy`: the same file, prompt, stars and tags).
+Removing asks with the shared `RemoveDialog`: a render held here is deleted with its file, a kept
+item is forgotten (its file stays).
 
 The server searches, sorts, pages and counts (`catalog/library_query.py`); the page parses nothing.
 Every pick (kind, project, file missing, the star and tag filter) is a term added to the search text,
 so a collection is the same query the box holds. The list comes 120 at a time, the next page as the
 end is scrolled near, or when the viewer or a deep `item=` link goes past what is loaded. The counts
 (kinds, missing, suggestions; the star and tag filter's counts within the other picks) come
-from `GET /library/facets`, each collection's from `/library-collections.json`. Selection and the
+from `GET /assets/facets`, each collection's from `/library-collections.json`. Selection and the
 bulk bar work on what is loaded.
-A tile is the gallery's (`AssetTile`, the same card, caption row and icon row, at the library's
-tile size), with two differences passed as props: the seed is not shown (`showSeed` false; a
-kept picture's seed says nothing in the library, and it stays in the viewer's details), and the
-caption says what the image is (its size when known, else its frames, label or kind) with the
-date at its end (`showDate`) where the gallery has keep. A sheet or an animation wears its kind
-top left, a clip or a track the gallery's media badge. A click opens the drawer (the tile is
-outlined while it is open) and the tick on the picture selects, where the gallery's click
-selects. The project is in the tooltip and the drawer; the drawer's first line adds the file's size on
-disk. The viewer's parameters show *size* (width × height) and *file size* for every render and
-library entry, read from the file as it is held or kept (`services/file_facts.py`); the ones recorded
+A tile is `AssetTile`; a kept item wears its kind top left when it is a sheet or an animation,
+a clip or a track the media badge, a busy background its warning, and while more than one pipeline
+made what is listed each render the pipeline that made it. The viewer's parameters show *size*
+(width × height) and *file size*, read from the file (`services/file_facts.py`); the ones recorded
 before that are filled in by a background backfill as the game is opened (see
-[catalog](../catalog.md#library-revisions-0010-0011)). Remove is the last line of the tile's ⋯
-menu, an entry whose file is missing included (its *open in* is not drawn). The tile size is remembered for the whole
-workbench (`library.tiles`, global), not per game.
+[catalog](../catalog.md#library-revisions-0010-0011)).
 
 ## Item history (lineage)
 Each render, library entry and frame set records what it was made from (`lineage.py`, rows of the
@@ -216,15 +227,14 @@ it was used. `GET /lineage.json`.
 `lineage.py`.
 
 ## Code map
-- `static/stages/gallery.js`, `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`,
-  `gallery_top.js`; `static/panels/library.js`
-- `static/shared/`: `asset_tile.js` (both grids' tile), `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
+- `static/stages/assets.js` (the place), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
+- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
   likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/`, `tests/e2e/gallery/` (`test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`), `tests/e2e/gallery/` (`test_assets_page.py`, `test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2 built: edit renders with a
@@ -271,6 +281,13 @@ it was used. `GET /lineage.json`.
   review state moved into the catalog (`library_entries.state`) and keeping is saving, so
   `gallery/keep`, `keep-all`, `save` and `kept.json` are gone; `assets.json` lists every state
   with the extended search (`tests/gallery/test_assets.py`).
+- 2026-10-31, assets canvas, step 2: the gallery step and the library place are one place,
+  *assets* (U1 + U4). Gone: the slim folded filter row (`gallery_top.js`; the search's chips and
+  the *filters* count stand in), the *as rendered* sort (*oldest first*), the library's drawer
+  (the viewer's history tab), the library's own tile click (a click selects, as the gallery's
+  did), and the `gallery` and `library` keymap scopes (one `assets` scope; their rebinds are not
+  carried over). The generate stepper's gallery step went; its last step hands over to the
+  assets. The review stage (U2) and one viewer with *show…* menus (7A + 6A) are steps 3 and 4.
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the library's head is a `PageHead`, its empty state and the
   gallery's no-match an `EmptyState` (centred, with an icon), its drawer the shared floating
   `Drawer` (3B), the viewer's parameters a stacked `Facts` list (4B).

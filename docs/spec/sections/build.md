@@ -120,7 +120,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 ## Decisions and open
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2: *edit with Qwen…* is
   *edit with a pipeline…*, named for no one model; it lists every image pipeline that takes a
-  picture, and the renders in the gallery have it too ([gallery](gallery.md)).
+  picture, and the renders in the gallery have it too ([assets](assets.md)).
 - The standing height of the catalog character the set belongs to (`/catalog/standing.json`) is
   passed to the pages as `standing`, so pick, edit and normalise offer it as a target.
 - Edit with a pipeline (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a

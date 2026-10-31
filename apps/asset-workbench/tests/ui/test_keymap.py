@@ -32,8 +32,7 @@ USE_KEYS_ALLOWED = {
 
 # Places whose KeyHints must read a scope (a hand list drifts from the keys).
 HINTS_WITH_SCOPE = [
-    "app:stages/gallery.js",
-    "app:panels/library.js",
+    "app:stages/assets.js",
     "app:panels/frame_sets.js",
     "app:panels/board/board.js",
     "app:panels/level_editor.js",

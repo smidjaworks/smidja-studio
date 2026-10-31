@@ -8,6 +8,15 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-31 · The assets search is one text; every control writes terms into it
+The assets canvas (U4, https://claude.ai/artifact/Yb8yx3ZZhxehEorkVy9zib) puts the gallery's filter bar and the
+library's search into one box of chips. The pipeline `SelectBox`, the *filters* drawer and *saved* all read and
+write terms of the search text rather than keeping state of their own, so a link, a saved search and a search
+typed by hand are the same thing and the server is the only parser. The review state and the kind stay outside
+the box (a `Segmented` and a `ChipGroup`), since one of each is always in force. A minus term is drawn on the
+danger tint, the one chip that takes away; a render to review wears a dot rather than a badge, so the tile's
+corners stay for the kind and pipeline badges.
+
 ## 2026-10-31 · Several values from a list are one SelectBox, `multiple`
 The gallery's pipelines were a `Chip` each, which ran off the filter bar once a project had
 used a handful. They are now one chip trigger that opens a list to tick, `SelectBox multiple`,

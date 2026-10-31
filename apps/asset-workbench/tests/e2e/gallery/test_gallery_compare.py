@@ -6,7 +6,7 @@ import re
 
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, rendered
+from e2e.conftest import open_assets, rendered
 
 
 def _select(page, indices):
@@ -17,7 +17,7 @@ def _select(page, indices):
 
 def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, page):
     rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
     _select(page, [0])
@@ -43,11 +43,11 @@ def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, 
     expect(columns.nth(0).get_by_role("button", name="kept")).to_have_attribute(
         "aria-pressed", "true"
     )
-    expect(page.locator(".stage-head .count")).to_have_text("1 kept")
+    expect(page.locator(".page-head .count")).to_contain_text("· 1 kept")
     columns.nth(2).get_by_role("button", name="keep").click()
-    expect(page.locator(".stage-head .count")).to_have_text("2 kept")
+    expect(page.locator(".page-head .count")).to_contain_text("· 2 kept")
     columns.nth(2).get_by_role("button", name="kept").click()  # the same button toggles
-    expect(page.locator(".stage-head .count")).to_have_text("1 kept")
+    expect(page.locator(".page-head .count")).to_contain_text("· 1 kept")
     columns.nth(1).get_by_role("button", name=re.compile("^star render 2")).click()
     expect(
         columns.nth(1).get_by_role("button", name=re.compile("^unstar render 2"))
@@ -72,7 +72,7 @@ def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, 
 
 def test_two_overlaid_with_a_slider_a_flicker_and_their_difference(workbench, page):
     rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(8)
     _select(page, [1, 3, 4])
     page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
@@ -100,6 +100,6 @@ def test_two_overlaid_with_a_slider_a_flicker_and_their_difference(workbench, pa
     expect(view.locator(".cmp-layer.diff")).to_have_count(1)
 
     view.get_by_role("button", name="keep A").click()
-    expect(page.locator(".stage-head .count")).to_have_text("1 kept")
+    expect(page.locator(".page-head .count")).to_contain_text("· 1 kept")
     view.get_by_role("button", name="close").click()
     expect(view).to_have_count(0)

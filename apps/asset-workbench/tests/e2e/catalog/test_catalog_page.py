@@ -10,11 +10,11 @@ import pytest
 from conftest import get_json, post_json, problems_beyond_no_project
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage
+from e2e.conftest import open_assets, open_stage
 
 
 def open_catalog(workbench, page, tab="Coverage"):
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile(rf"^{tab}")).click()
 
@@ -46,7 +46,7 @@ def enemy(workbench, directions=2):
 
 
 def test_the_catalog_is_a_place_in_the_rail_whose_tabs_sit_where_the_steps_were(workbench, page):
-    open_stage(page, workbench, "gallery")
+    open_stage(page, workbench, "generate")
     steps = page.get_by_role("navigation", name="stages")
     expect(steps).to_be_visible()
     # The generate tabs come in after the steps and sit over them: measure once they are there.
@@ -271,7 +271,7 @@ def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
     open_catalog(workbench, page, "Assets")
 
     page.get_by_role("button", name="Prop", exact=False).first.click()
-    page.get_by_role("button", name=re.compile(r"^\+?\s*asset")).click()
+    page.get_by_role("button", name=re.compile(r"^\+?\s*asset$")).click()
     drawer = page.get_by_role("dialog", name="New asset")
     drawer.get_by_label("name", exact=True).fill("Lantern")
     drawer.get_by_role("button", name="add", exact=True).click()

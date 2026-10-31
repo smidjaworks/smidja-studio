@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, rendered
+from e2e.conftest import open_assets, rendered
 
 
 def test_selecting_a_tile_moves_no_tile_and_the_bar_floats_over_the_grid(workbench, page):
     rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(8)
     before = [tiles.nth(i).bounding_box() for i in range(8)]

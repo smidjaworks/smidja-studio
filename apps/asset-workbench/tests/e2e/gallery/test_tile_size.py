@@ -8,7 +8,7 @@ import re
 from conftest import post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, rendered
+from e2e.conftest import open_assets, rendered
 
 
 def _width(locator):
@@ -25,7 +25,7 @@ def _overflowing(tiles):
 def test_the_gallery_switch_changes_the_tile_size_and_is_remembered(workbench, page):
     rendered(workbench)
     page.set_viewport_size({"width": 1400, "height": 900})
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(8)
     size = page.get_by_role("group", name="tile size")
@@ -47,7 +47,7 @@ def test_the_gallery_switch_changes_the_tile_size_and_is_remembered(workbench, p
 
 def test_minus_and_equals_step_the_size(workbench, page):
     rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(8)
     page.locator(".stage-title").click()  # the page has the keys, as after any click on it
     size = page.get_by_role("group", name="tile size")
@@ -66,7 +66,7 @@ def test_library_tiles_fit_their_column_and_offer_remove_once(workbench, page):
     post_json(workbench.base, "/assets/state", {"ids": ids[:3], "state": "kept"})
     page.set_viewport_size({"width": 980, "height": 800})
     page.goto(f"{workbench.base}/#/library")
-    tiles = page.locator(".library .gallery-tile")
+    tiles = page.locator(".assets .gallery-tile")
     expect(tiles).to_have_count(3)
 
     assert _overflowing(tiles) == 0

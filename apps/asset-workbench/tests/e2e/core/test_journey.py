@@ -75,13 +75,18 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         page.keyboard.press("Escape")
         expect(page.locator(".rail")).to_have_count(0)
 
-        # It is in the library as a sheet, and leads back to the frame set it came from.
-        page.locator(".place-library").click()
-        page.locator(".lib-kinds .fchip", has_text="sheets").click()
-        expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
-        page.locator(".gallery-grid .gallery-tile .thumb").click()
-        expect(page.locator(".lib-drawer")).to_contain_text("walk")
-        page.locator(".lib-drawer-actions .btn.filled").click()
+        # It is kept as a sheet, and leads back to the frame set it came from.
+        page.locator(".place-assets").click()
+        page.get_by_role("radiogroup", name="kind").get_by_role(
+            "radio", name=re.compile("^sheets")
+        ).click()
+        expect(page.locator(".gallery-tile")).to_have_count(1)
+        page.locator(".gallery-tile").get_by_role("button", name="enlarge and show details").click()
+        viewer = page.get_by_role("dialog", name="image details")
+        viewer.get_by_role("tab", name="history").click()
+        history = viewer.get_by_role("region", name="history")
+        expect(history).to_contain_text("walk")
+        history.locator(".hist-card-main").first.click()
         expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
             "data-value", "walk"
         )
@@ -141,9 +146,9 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rbox img")).to_have_count(8)
-    step(page, "gallery").click()
+    page.locator(".step-handoff").click()  # review 8 in assets
 
-    # Keep three, then build a frame set from them.
+    # Choose three, then build a frame set from them.
     tiles = page.locator(".gallery-grid .gallery-tile")
     expect(tiles).to_have_count(8)
     for index in range(3):

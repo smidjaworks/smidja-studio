@@ -1,5 +1,5 @@
-"""Deleting renders from the gallery, by the Delete key, a tile's button, the selection bar and
-the viewer, always asked first; and removing items from the library the same way."""
+"""Removing assets for good, by the Delete key, a tile's menu, the selection bar and the viewer,
+always asked first: a render's file goes, a kept item is forgotten."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import re
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, rendered
+from e2e.conftest import open_assets, rendered
 
 
 def _ids(workbench):
@@ -18,7 +18,7 @@ def _ids(workbench):
 def _gallery(workbench, page):
     rendered(workbench)
     page.set_viewport_size({"width": 1400, "height": 900})
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(8)
     page.locator(".stage-title").click()  # the page has the keys, as after any click on it
 
@@ -100,7 +100,7 @@ def test_delete_in_the_viewer_moves_it_on_to_the_next_render(workbench, page):
     expect(viewer).to_be_visible()  # Enter answered the question; it did not reach the viewer
     expect(page.locator(".gallery-tile")).to_have_count(7)
     assert first not in _ids(workbench)
-    assert f"image={second}" in page.url
+    assert f"item={second}" in page.url
 
 
 def test_the_viewer_foot_keeps_full_file_and_remove_in_its_more_menu(workbench, page):
@@ -125,16 +125,16 @@ def test_the_viewer_foot_keeps_full_file_and_remove_in_its_more_menu(workbench, 
     assert max(heights) < 40
 
 
-def test_delete_in_the_library_removes_the_focused_item_after_asking(workbench, page):
+def test_delete_among_the_kept_removes_the_selected_item_after_asking(workbench, page):
     ids = rendered(workbench)
     post_json(workbench.base, "/assets/state", {"ids": ids[:3], "state": "kept"})
-    page.goto(f"{workbench.base}/#/library")
-    tiles = page.locator(".library .gallery-tile")
+    page.goto(f"{workbench.base}/#/library")  # the old address opens on what is kept
+    tiles = page.locator(".assets .gallery-tile")
     expect(tiles).to_have_count(3)
 
-    tiles.nth(0).locator(".cap").first.click()  # opens its drawer: the focused item
+    tiles.nth(0).locator("img").click()  # selects it
     page.keyboard.press("Delete")
-    page.get_by_role("alertdialog", name=re.compile(r"from the library\?$")).get_by_role(
+    page.get_by_role("alertdialog", name=re.compile(r"^remove .*\?$")).get_by_role(
         "button", name="remove"
     ).click()
 

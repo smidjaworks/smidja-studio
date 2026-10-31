@@ -1,4 +1,4 @@
-"""Add to the catalog: renders chosen in the gallery, or pictures in the library, become a
+"""Add to the catalog: renders waiting in the assets, or pictures kept there, become a
 character, an asset or a background, from a tile's ⋯ menu, from the selection bar and from the
 lightbox."""
 
@@ -9,13 +9,13 @@ import re
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, rendered
+from e2e.conftest import open_assets, rendered
 
 
 def _gallery(workbench, page):
     rendered(workbench)
     page.set_viewport_size({"width": 1400, "height": 900})
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
 
@@ -108,20 +108,21 @@ def test_a_reference_can_be_removed_from_the_catalog_and_the_library_copy_stays(
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
 
 
-def test_library_pictures_make_a_character_that_links_those_entries(workbench, page):
+def test_kept_pictures_make_a_character_that_links_those_entries(workbench, page):
     ids = rendered(workbench)
     post_json(workbench.base, "/assets/state", {"ids": ids[:3], "state": "kept"})
     entries = get_json(workbench.base, "/library.json")["entries"]
     page.set_viewport_size({"width": 1400, "height": 900})
-    page.goto(f"{workbench.base}/#/library")
-    tiles = page.locator(".library .gallery-tile")
+    page.goto(f"{workbench.base}/#/assets?state=kept")
+    tiles = page.locator(".assets .gallery-tile")
     expect(tiles).to_have_count(3)
 
     tiles.nth(0).locator(".item-menu button").click()
     expect(page.get_by_role("menuitem", name="rotate…")).to_be_visible()
     page.keyboard.press("Escape")
     for i in (0, 2):
-        tiles.nth(i).get_by_role("button", name="select for bulk marks").click()
+        tiles.nth(i).locator(".thumb img").click()
+    expect(page.get_by_role("group", name="selected images")).to_contain_text("2 selected")
     _add_to_catalog(page)
     dialog = page.get_by_role("dialog", name="add to the catalog")
     expect(dialog).to_contain_text("add to the catalog from 2 images")

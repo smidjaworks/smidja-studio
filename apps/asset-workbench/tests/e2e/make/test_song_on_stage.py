@@ -8,7 +8,7 @@ import shutil
 from conftest import SAMPLES, TrackComfyClient, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage
+from e2e.conftest import open_assets
 
 MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3_text_to_song.json"
 BALLAD = "[verse]\nMoss on the stairs\nBells in the cedar\n[chorus]\nCarry me home"
@@ -37,7 +37,7 @@ def test_a_sung_track_is_marked_and_its_lyrics_are_on_the_stage(workbench, page,
     )
     workbench.fakes.comfy = TrackComfyClient
     post_json(workbench.base, "/generate/queue", {"workflow": "project:music3.json"})
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
 
     tile = page.locator(".gallery-tile").first
     expect(tile.locator(".track-sung")).to_have_text("sung")

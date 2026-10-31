@@ -35,11 +35,14 @@
     "title": "the open game's saved prompts and styles"
   },
   {
-    "id": "library",
-    "label": "library",
-    "icon": "library",
-    "path": "#/library",
-    "title": "every image, sheet and animation saved in the open game"
+    "id": "assets",
+    "label": "assets",
+    "icon": "grid",
+    "path": "#/assets",
+    "aliases": [
+      "#/library"
+    ],
+    "title": "what the game made and keeps: renders to review, kept pictures, sheets and animations"
   },
   {
     "id": "framesets",
@@ -76,7 +79,9 @@
     "icon": "sliders",
     "path": "#/game",
     "group": "foot",
-    "aliases": ["#/disk"],
+    "aliases": [
+      "#/disk"
+    ],
     "title": "the open game: what it takes on disk, its pipelines, the footage it reads"
   }
 ]

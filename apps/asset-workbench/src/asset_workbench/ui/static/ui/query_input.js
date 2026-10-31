@@ -13,7 +13,9 @@ import { Options, nextId, normalize, useAnchoredList, useScrollToHighlight } fro
 // the same. A term becomes a chip when it is finished (a space after it, Enter, or picked from
 // the list); Backspace in an empty box turns the last chip back into text to edit. `keys` are
 // the words that make a term a chip; `suggestions` are options ("tag:idle", with a `desc` such
-// as a count) offered under the box as the last word is typed.
+// as a count) offered under the box as the last word is typed; a `partial` one ("tag:") is a key
+// that goes into the box to be finished rather than a chip. A chip reads its key dim and its value
+// bright, and a minus term (`-tag:old`) is drawn as one that takes away. Tab takes the offer lit.
 const QUERY_TERM = /(-?)(?:([A-Za-z]+):)?(?:"([^"]*)"|(\S+))/g;
 
 function splitQuery(text, keys) {
@@ -25,6 +27,15 @@ function splitQuery(text, keys) {
     (keys.includes(name) && value && (!minus || name !== "label") ? chips : rest).push(raw);
   }
   return { chips, rest: rest.join(" ") };
+}
+
+// A chip's words: its key dim, its value bright (quotes dropped).
+/** @param {string} chip */
+function chipText(chip) {
+  const at = chip.indexOf(":");
+  if (at < 0) return chip;
+  const value = chip.slice(at + 1).replace(/^"|"$/g, "");
+  return html`<span class="query-chip-key">${chip.slice(0, at + 1)}</span><span class="query-chip-value">${value}</span>`;
 }
 
 const flatten = (text) => String(text ?? "").trim().split(/\s+/).join(" ");
@@ -83,7 +94,14 @@ export function QueryInput({ value, onChange, keys, suggestions, placeholder, la
     set([...chips, ...made.chips], made.rest ? made.rest + " " : "");
   };
   const pick = (row) => {
-    set([...chips, row.value], draft.slice(0, draft.length - fragment.length));
+    const before = draft.slice(0, draft.length - fragment.length);
+    if (row.partial) {
+      set(chips, before + row.value);
+      setAll(false); setHi(-1); setOpen(true);
+      if (inputRef.current) inputRef.current.focus();
+      return;
+    }
+    set([...chips, row.value], before);
     setOpen(false); setAll(false); setHi(-1);
   };
   const typed = (text) => {
@@ -101,6 +119,9 @@ export function QueryInput({ value, onChange, keys, suggestions, placeholder, la
       e.preventDefault();
       if (!visible) { setAll(true); setOpen(true); setHi(-1); return; }
       setHi((h) => (h + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
+    } else if (e.key === "Tab" && visible && !e.shiftKey) {
+      e.preventDefault();
+      pick(shown[hi >= 0 ? hi : 0]);
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (visible && hi >= 0 && shown[hi]) pick(shown[hi]);
@@ -120,7 +141,7 @@ export function QueryInput({ value, onChange, keys, suggestions, placeholder, la
       onFocusOut=${(e) => { if (!(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) { setOpen(false); setAll(false); } }}>
     <div class=${"dd-box combo query-box" + (visible ? " open" : "")} ref=${boxRef}
       onClick=${() => inputRef.current && inputRef.current.focus()}>
-      ${chips.map((chip) => html`<span class="tag-chip live" key=${chip}>${chip}
+      ${chips.map((chip) => html`<span class=${"tag-chip live query-chip" + (chip.startsWith("-") ? " minus" : "")} key=${chip}>${chipText(chip)}
         <button type="button" aria-label=${t("remove {what}", { what: chip })} onClick=${(e) => { e.stopPropagation(); drop(chip); }}>
           <${IconX} size="xs" /></button></span>`)}
       <input type="text" class="dd-input" ref=${inputRef} value=${draft}

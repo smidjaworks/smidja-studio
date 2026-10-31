@@ -11,7 +11,7 @@ import { folderName } from "./lib/format.js";
 import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
 import { loadPrefs, pref, setPref } from "./lib/prefs.js";
 import { applyRememberedLanguage } from "./lib/language.js";
-import { formatRoute, hashPath, parseRoute, setHashParams } from "./lib/route.js";
+import { formatRoute, hashPath, parseRoute, respellOld, setHashParams } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { JobsPill, ProgressProvider, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
@@ -32,10 +32,9 @@ import { Landing } from "./stages/landing.js";
 import { PipelineStage } from "./stages/pipeline.js";
 import { PromptsStage } from "./stages/prompts.js";
 import { GenerateStage } from "./stages/generate.js";
-import { GenerateTabs } from "./stages/generate_tabs.js";
+import { GenerateTabs, tabNames } from "./stages/generate_tabs.js";
 import { PipelineDialog } from "./stages/pipeline_dialog.js";
-import { GalleryStage } from "./stages/gallery.js";
-import { LibraryView } from "./panels/library.js";
+import { AssetsView } from "./stages/assets.js";
 import { OPEN_ITEM_EVENT } from "./shared/history.js";
 import { PLACES, PlacesRail } from "./panels/places.js";
 import { Stepper } from "./panels/stepper.js";
@@ -69,7 +68,6 @@ const STEPS = [
   { id: "pipeline", name: w("pipeline"), half: "make" },
   { id: "prompts", name: w("prompts"), half: "make" },
   { id: "generate", name: w("render"), half: "make" },
-  { id: "gallery", name: w("gallery"), half: "make" },
   { id: "pick", name: w("pick"), half: "build", event: "picked" },
   { id: "edit", name: w("edit"), half: "build", event: "cutout" },
   // The sheet step packs the frames and names the animations the sheet carries.
@@ -156,6 +154,7 @@ const ASKED = new URLSearchParams(location.search);
 // resumes on its first unfinished step (see resumeStage).
 // The hash (#/projects/workflow/gallery) says where the page was when it was reloaded; ?stage= stays as an alias.
 const TAB_NAMES = TABS.map(([id]) => id);
+respellOld();
 const INITIAL_ROUTE = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
 const ASKED_STAGE = STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : null;
 // The hash's step is for the project the page was reloaded on, once; ?stage= is for every project.
@@ -166,7 +165,7 @@ const HASH_STAGE = INITIAL_ROUTE?.stage || (INITIAL_ROUTE?.half === "build" ? "p
 export function resumeStage({ studio, pipeline, buildOnly }) {
   const stages = studio ? studio.stages : {};
   if (buildOnly) return "pick";
-  if ((stages.generate?.count || 0) > 0) return "gallery";
+  if ((stages.generate?.count || 0) > 0) return "generate";
   if (pipeline && (stages.prompts?.count || 0) > 0) return "generate";
   return pipeline ? "prompts" : "pipeline";
 }
@@ -181,12 +180,12 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState(null);
   // The rail's places. "projects" stands for generate and compose, the open project's steps:
-  // which of the two is lit follows the step shown. The library, the prompts and the catalog
+  // which of the two is lit follows the step shown. The assets, the prompts and the catalog
   // are shared by every project and open with one or without.
   const [place, setPlace] = useState(INITIAL_ROUTE?.place ?? "projects");
   const catalogOpen = place === "catalog";
   const inProjects = place === "projects";
-  const setLibraryOpen = (on) => setPlace(on ? "library" : "projects");
+  const setLibraryOpen = (on) => setPlace(on ? "assets" : "projects");
   // Closed until asked for: `activityOpen` shows it over the stage, `pinned` docks it beside.
   // Closed, the drawer slides out by itself (the shared Drawer's `open`).
   const [activityOpen, setActivityOpen] = useState(false);
@@ -227,7 +226,7 @@ function App() {
   };
   const jumpFromActivity = (stageName) => {
     if (!pinned) hideActivity();
-    if (stageName === "library") setLibraryOpen(true);
+    if (["assets", "library", "gallery"].includes(stageName)) setLibraryOpen(true);
     else { setPlace("projects"); setStage(activeId, stageName); }
   };
   const closeActivity = () => { if (pinned) setPin(false); else hideActivity(); };
@@ -436,6 +435,7 @@ function App() {
   }, [place, stage, inProjects, listedActive, catalog.tab, projectSettled]);
   useEffect(() => {
     const onHash = () => {
+      respellOld();
       const route = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
       if (!route) return;
       const target = route.projectId && route.projectId !== activeId && entries.some((e) => e.id === route.projectId)
@@ -485,6 +485,15 @@ function App() {
     setStage(activeId, last || (half === "build" ? "pick" : resumeStage({ studio, pipeline: activePipeline, buildOnly: false })));
   };
 
+  // The assets opened on what `params` ask (?state=&q=): the address is written whole first, so
+  // the place reads them from it as it is drawn again.
+  const visitAssets = (params) => {
+    const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+    history.pushState(null, "", formatRoute({ place: "assets" }) + (query ? "?" + query : ""));
+    setPlace("assets");
+    setVisit((n) => n + 1);
+  };
+
   // The game place opened on one of its tabs ("manage pipelines…"): the address is written whole
   // first, so the place reads its tab from it.
   const visitGame = (tab) => {
@@ -522,6 +531,17 @@ function App() {
     bump();
   };
   const tabError = (e) => showBanner.error(e);
+  // Each generate tab's name by id, open or closed, for the assets' run groups and filters.
+  const genTabNames = genTabs
+    ? Object.fromEntries(Object.entries(tabNames([...genTabs.tabs, ...genTabs.closed], workflows)).map(([id, named]) => [id, named.name]))
+    : {};
+  // How many renders wait for review in the open game: the assets' badge and generate's hand-off.
+  const [toReview, setToReview] = useState(0);
+  const [assetsTick, setAssetsTick] = useState(0);
+  useEffect(() => {
+    if (!studio) { setToReview(0); return; }
+    api.assets.facets("state:review").then((d) => setToReview(d.states.to_review)).catch(() => {});
+  }, [studio && studio.folder, version, assetsTick, liveJob && liveJob.id, liveJob && liveJob.running]);
   const openGenTab = (id) => api.generate.openTab(id).then((d) => takeTabs(d)).catch(tabError);
   // A new tab opens on the step it needs next: a pipeline, else prompts; a copy stays where it is.
   // A duplicate's knobs were copied on the server, so the remembered choices are read again first.
@@ -529,7 +549,7 @@ function App() {
     .then((d) => loadPrefs().then(() => takeTabs(d, start === "this" ? null : opts.pipeline ? "prompts" : "pipeline")))
     .catch(tabError);
   const closeGenTab = (id) => api.generate.closeTab(id)
-    .then((d) => { takeTabs(d); showBanner.done(t("closed the tab; its renders stay in the gallery, and + new tab can reopen it")); })
+    .then((d) => { takeTabs(d); showBanner.done(t("closed the tab; its renders stay in the assets, and + new tab can reopen it")); })
     .catch(tabError);
   const reopenGenTab = (id) => api.generate.reopenTab(id).then((d) => takeTabs(d)).catch(tabError);
   // Renamed in its dialog, which shows a refusal itself, so the error is not caught here.
@@ -593,28 +613,24 @@ function App() {
   function openRenders(lineage) {
     api.projects
       .openPath(lineage.project_path)
-      .then(([data, id]) => landOn(data, id, "gallery"))
+      .then(([data, id]) => { landOn(data, id, null); setPlace("assets"); })
       .catch((e) => showBanner.error(e));
   }
 
   // A step of an item's history was opened (shared/history.js): go where the item is and
-  // open it there. A render of another project opens that project's gallery.
+  // open it there: a render, or a kept picture, in the assets (a render's asset has its id).
   function openHistoryNode(node) {
     const show = (params, there) => {
       if (there) setHashParams(params, { push: true });
       else pendingParams.current = params;
     };
-    if (node.kind === "library") {
-      show({ item: node.id }, place === "library");
-      setPlace("library");
-    } else if (node.kind === "frameset") {
+    if (node.kind === "frameset") {
       openFrameSet({ project_path: node.project, set: node.id });
-    } else if (node.here) {
-      show({ image: node.id }, inProjects && stage === "gallery");
-      setPlace("projects");
-      setStage(activeId, "gallery");
+    } else if (node.kind === "library" || node.here) {
+      show({ item: node.id, state: "all" }, place === "assets");
+      setPlace("assets");
     } else {
-      pendingParams.current = { image: node.id };
+      pendingParams.current = { item: node.id, state: "all" };
       openRenders({ project_path: node.project });
     }
   }
@@ -650,7 +666,7 @@ function App() {
       setPlace("catalog");
     } else if (hit.kind === "library") {
       // Narrowed by what was typed, so the entry is among what the library shows, and opened.
-      visitPlace("library", { q: hit.q, item: hit.id });
+      visitPlace("assets", { q: hit.q, item: hit.id, state: "all" });
     } else if (hit.kind === "prompt") {
       setPref("prompts_place.query", hit.q || "", { scope: "global" });
       visitPlace("prompts", { item: hit.id });
@@ -727,7 +743,6 @@ function App() {
       activePipeline && "pipeline",
       (s.prompts?.count || 0) > 0 && "prompts",
       (s.generate?.count || 0) > 0 && "generate",
-      (s.gallery?.kept || 0) > 0 && "gallery",
       ...builtDone,
     ].filter(Boolean)
   );
@@ -743,8 +758,6 @@ function App() {
     prompts: (s.prompts?.count || 0) > 0 ? tn(s.prompts.count, "{n} prompt", "{n} prompts") : t("none yet"),
     generate: failedImages > 0 ? t("{n} failed, retry", { n: failedImages })
       : (s.generate?.count || 0) > 0 ? tn(s.generate.count, "{n} image", "{n} images") : "",
-    gallery: (s.gallery?.kept || 0) > 0 ? t("{n} kept", { n: s.gallery.kept })
-      : (s.generate?.count || 0) > 0 ? tn(s.generate.count, "{n} image", "{n} images") : "",
     pick: activeFrames ? tn(activeFrames.count, "{n} frame", "{n} frames") : t("needs frames"),
   };
   for (const name of ["edit", "pack", "compose"]) if (done.has(name)) notes[name] = t("saved");
@@ -757,23 +770,24 @@ function App() {
   // before the window.
   const sets = studio?.build?.sets || [];
   const waiting = sets.filter((x) => x.waits_for_pick);
-  const badges = waiting.length
-    ? { compose: { count: waiting.length, title: tn(waiting.length, "{n} frame set not picked yet", "{n} frame sets not picked yet") } }
-    : {};
+  const badges = {
+    ...(waiting.length ? { compose: { count: waiting.length, title: tn(waiting.length, "{n} frame set not picked yet", "{n} frame sets not picked yet") } } : {}),
+    ...(toReview > 0 ? { assets: { count: toReview, title: tn(toReview, "{n} render to review", "{n} renders to review") } } : {}),
+  };
+  // Generate ends where its renders are reviewed: the assets, on what waits there.
   const handoff = {
-    note: waiting.length ? tn(waiting.length, "{n} frame set waiting", "{n} frame sets waiting")
-      : activeFrames ? `${activeSet} · ${tn(activeFrames.count, "{n} frame", "{n} frames")}`
-      : t("no frame sets yet"),
-    onClick: () => goPlace("compose"),
+    label: toReview > 0 ? tn(toReview, "review {n} in assets", "review {n} in assets") : t("on to assets"),
+    title: t("review the renders: keep the good ones"),
+    note: toReview > 0 ? t("keep the good ones") : t("nothing waits for review"),
+    onClick: () => visitAssets({ state: "to_review" }),
   };
 
   // The guided chain: a step the project is not ready for is not clickable.
-  // Generate needs a pipeline and saved prompts; gallery needs renders; the
-  // build steps need a frame set, which the gallery's "build sprites" makes.
+  // Generate needs a pipeline and saved prompts; the build steps need a frame set, which the
+  // assets' "build sprites" makes.
   const blocked = new Set();
   const why = {};
   if (!(activePipeline && (s.prompts?.count || 0) > 0)) blocked.add("generate");
-  if (!((s.generate?.count || 0) > 0)) blocked.add("gallery");
   // The build steps are never locked: with no frame set they open a start page
   // (import a folder or a video, or build from renders), so the build half works alone.
 
@@ -813,14 +827,11 @@ function App() {
     prompts: () => html`<${PromptsStage} key=${"tab:" + genTabs?.active} pipeline=${activePipeline} onChanged=${bump}
       tabs=${genTabs} workflows=${workflows} onTabsChanged=${(d, step) => (step ? takeTabs(d, step) : setGenTabs(d))}
       onContinue=${() => setStage(activeId, "generate")}
-      onGallery=${() => setStage(activeId, "gallery")} />`,
+      onGallery=${() => visitAssets({ state: "all", q: "tab:" + (genTabs?.active ?? "1") })} />`,
     generate: () => html`<${GenerateStage} key=${"tab:" + genTabs?.active} tab=${genTabs?.active ?? "1"}
       tabs=${genTabs} workflows=${workflows} onTab=${openGenTab} pipeline=${activePipeline} onChanged=${bump}
-      goGallery=${() => setStage(activeId, "gallery")} goPipeline=${() => setStage(activeId, "pipeline")} />`,
-    gallery: () => html`<${GalleryStage} tabs=${genTabs} workflows=${workflows} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
-      onCatalog=${madeInCatalog}
-      onToPrompts=${() => setStage(activeId, "prompts")}
-      onBuilt=${built} />`,
+      goGallery=${() => visitAssets({ state: "to_review", q: "tab:" + (genTabs?.active ?? "1") })}
+      goPipeline=${() => setStage(activeId, "pipeline")} />`,
   };
   // The open game's name, as its tab shows it.
   const gameLabel = (tabs.find((t) => t.id === activeId) || {}).label;
@@ -833,7 +844,7 @@ function App() {
     onManage=${() => setPlace("framesets")}
     onFootage=${activeId ? () => setSourcesAsk({ adding: true }) : null}
     game=${(tabs.find((t) => t.id === activeId) || {}).label}
-    onNewSet=${() => setStage(activeId, "gallery")}
+    onNewSet=${() => setLibraryOpen(true)}
     onStart=${(step) => setStage(activeId, step)} />`;
   // A character, an asset or a background in the catalog, open there (its form, or its drawer).
   const openInCatalog = (kind, id) => {
@@ -866,8 +877,9 @@ function App() {
       tabs=${genTabs} workflows=${workflows} onTabs=${(d) => takeTabs(d)}
       onOpenTab=${(id) => api.generate.openTab(id).then((d) => { setPlace("projects"); takeTabs(d, "prompts"); }).catch(tabError)}
       onCatalog=${openInCatalog} />`,
-    library: () => html`<${LibraryView} key=${"library:" + visit + ":" + activeId} game=${gameLabel} onOpenSet=${openFrameSet} onOpenRenders=${openRenders}
-      onCatalog=${madeInCatalog} />`,
+    assets: () => html`<${AssetsView} key=${"assets:" + visit + ":" + activeId} game=${gameLabel} folder=${studio && studio.folder}
+      tabNames=${genTabNames} workflows=${workflows} onChanged=${() => setAssetsTick((n) => n + 1)} onBuilt=${built} onCatalog=${madeInCatalog}
+      onToPrompts=${() => { setPlace("projects"); setStage(activeId, "prompts"); }} />`,
     prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit + ":" + activeId} game=${gameLabel} />`,
     framesets: () => html`<${FrameSetsPlace} game=${gameLabel} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
       onBack=${() => setPlace("projects")} />`,

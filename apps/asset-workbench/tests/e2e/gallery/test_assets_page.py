@@ -1,0 +1,208 @@
+"""The assets place (assets canvas 2026-10-31, U1 + U4): renders wait to review, keeping saves
+them, the state and the search narrow on the server, and the old addresses come here."""
+
+from __future__ import annotations
+
+import re
+
+from conftest import get_json, post_json
+from playwright.sync_api import expect
+
+from e2e.conftest import open_assets, render_runs, rendered
+from e2e.core.test_controls import SHOWN_AT_ITS_MIDDLE
+
+
+def _scroll(page, to):
+    page.locator(".work-main").evaluate(f"(el) => el.scrollTo(0, {to})")
+
+
+def _marked(page, workbench, ids, **change):
+    """Mark rows once the page has read them into the catalog, and read the page again."""
+    open_assets(page, workbench)
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+    post_json(workbench.base, "/assets/mark", {"ids": ids, **change})
+    page.reload()
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+
+
+def _segment(page, name):
+    return page.get_by_role("group", name="review state").get_by_role(
+        "button", name=re.compile(f"^{name}")
+    )
+
+
+def test_it_opens_on_what_waits_for_review_grouped_by_run_newest_first(workbench, page):
+    render_runs(workbench, runs=2)
+    page.goto(f"{workbench.base}/#/assets")
+
+    expect(_segment(page, "to review")).to_have_attribute("aria-pressed", "true")
+    expect(_segment(page, "to review")).to_contain_text("16")
+    runs = page.locator(".run-group")
+    expect(runs).to_have_count(2)
+    expect(runs.nth(0).locator(".gallery-tile")).to_have_count(8)
+    expect(page.locator(".review-dot")).to_have_count(16)
+    expect(page.locator(".place-assets .place-badge")).to_have_text("9+")
+
+
+def test_keeping_saves_at_once_and_the_tile_leaves_what_waits(workbench, page):
+    ids = rendered(workbench)
+    page.goto(f"{workbench.base}/#/assets")
+    tiles = page.locator(".gallery-tile")
+    expect(tiles).to_have_count(8)
+
+    tiles.nth(0).get_by_role("button", name="keep this render").click()
+    expect(page.locator(".page-head .count")).to_contain_text("· 1 kept")
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    assert len(entries) == 1 and entries[0]["id"] in ids  # saved, with the render's id
+
+    _segment(page, "kept").click()
+    expect(tiles).to_have_count(1)
+    expect(page.locator(".review-dot")).to_have_count(0)
+    expect(page.locator(".place-assets .place-badge")).to_have_text("7")
+
+
+def test_keep_shown_keeps_what_the_search_shows(workbench, page):
+    rendered(workbench)
+    page.goto(f"{workbench.base}/#/assets")
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+    search = page.get_by_role("combobox", name="search the assets")
+    search.fill("variation 3")
+    expect(page.locator(".gallery-tile")).to_have_count(1)
+
+    page.get_by_role("button", name="keep shown (1)").click()
+
+    expect(page.locator(".page-head .count")).to_contain_text("· 1 kept")
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 1
+
+
+def test_a_finished_term_is_a_chip_and_a_minus_one_takes_away(workbench, page):
+    ids = rendered(workbench)
+    _marked(page, workbench, ids[:2], add_tags=["fox"])
+    search = page.get_by_role("combobox", name="search the assets")
+
+    search.fill("tag:fox ")
+    chip = page.locator(".query-chip")
+    expect(chip).to_have_count(1)
+    expect(chip.locator(".query-chip-key")).to_have_text("tag:")
+    expect(chip.locator(".query-chip-value")).to_have_text("fox")
+    expect(page.locator(".gallery-tile")).to_have_count(2)
+
+    page.get_by_role("button", name="remove tag:fox").click()
+    search.fill("-tag:fox ")
+    expect(page.locator(".query-chip.minus")).to_have_count(1)
+    expect(page.locator(".gallery-tile")).to_have_count(6)
+    assert "q=-tag%3Afox" in page.url
+
+
+def test_typing_offers_keys_then_values_with_their_counts(workbench, page):
+    ids = rendered(workbench)
+    _marked(page, workbench, ids[:3], add_tags=["fox"])
+    search = page.get_by_role("combobox", name="search the assets")
+
+    search.fill("tag")
+    tag_key = page.get_by_role("option", name=re.compile(r"^tag:"))
+    expect(tag_key.first).to_be_visible()
+    search.press("Tab")  # takes the key into the box, to be finished
+    expect(search).to_have_value("tag:")
+
+    search.press_sequentially("fo")
+    offer = page.get_by_role("option", name=re.compile(r"^tag:fox"))
+    expect(offer).to_contain_text("3")
+    search.press("Tab")
+    expect(page.locator(".query-chip")).to_have_count(1)
+    expect(page.locator(".gallery-tile")).to_have_count(3)
+
+
+def test_the_filters_panel_adds_terms_and_counts_them(workbench, page):
+    ids = rendered(workbench)
+    _marked(page, workbench, ids[:1], starred=True)
+
+    button = page.get_by_role("button", name=re.compile("^filters"))
+    button.click()
+    panel = page.get_by_role("dialog", name="filters")
+    panel.get_by_role("button", name=re.compile("^starred")).click()
+
+    expect(page.locator(".gallery-tile")).to_have_count(1)
+    expect(button).to_contain_text("1")  # one term is a filter
+    expect(page.locator(".query-chip")).to_have_text("starred:yes")
+
+
+def test_a_search_is_saved_and_picked_from_saved(workbench, page):
+    ids = rendered(workbench)
+    _marked(page, workbench, ids[:2], add_tags=["fox"])
+    search = page.get_by_role("combobox", name="search the assets")
+    search.fill("tag:fox ")
+    expect(page.locator(".gallery-tile")).to_have_count(2)
+
+    page.get_by_role("button", name="saved").click()
+    page.get_by_role("menuitem", name="save this search…").click()
+    dialog = page.get_by_role("dialog", name="save this search")
+    dialog.get_by_label("name").fill("foxes")
+    dialog.get_by_role("button", name="save").click()
+
+    page.get_by_role("button", name="remove tag:fox").click()
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+    page.get_by_role("button", name="saved").click()
+    page.get_by_role("menuitem", name=re.compile("^foxes")).click()
+    expect(page.locator(".gallery-tile")).to_have_count(2)
+
+
+def test_drop_puts_one_aside_and_restore_brings_it_back(workbench, page):
+    rendered(workbench)
+    page.goto(f"{workbench.base}/#/assets")
+    tiles = page.locator(".gallery-tile")
+    expect(tiles).to_have_count(8)
+    page.locator(".stage-title").click()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("d")
+
+    expect(tiles).to_have_count(8)  # still shown until the view is read again
+    expect(_segment(page, "dropped")).to_contain_text("1")
+    _segment(page, "dropped").click()
+    expect(tiles).to_have_count(1)
+    expect(tiles.nth(0)).to_have_class(re.compile(r"\basset-dropped\b"))
+    tiles.nth(0).locator(".item-menu button").click()
+    page.get_by_role("menuitem", name="restore").click()
+    expect(_segment(page, "to review")).to_contain_text("8")
+
+
+def test_the_old_addresses_open_the_assets(workbench, page):
+    ids = rendered(workbench)
+    post_json(workbench.base, "/assets/state", {"ids": ids[:2], "state": "kept"})
+
+    page.goto(f"{workbench.base}/#/library")
+    expect(page).to_have_url(re.compile(r"#/assets\?.*state=kept"))
+    expect(page.locator(".place-assets.on")).to_be_visible()
+    expect(page.locator(".gallery-tile")).to_have_count(2)
+
+    page.goto(f"{workbench.base}/#/projects/generate/gallery?image={ids[4]}")
+    viewer = page.get_by_role("dialog", name="image details")
+    expect(viewer).to_be_visible()
+    expect(page).to_have_url(re.compile(f"#/assets\\?.*item={ids[4]}"))
+
+
+def test_generate_ends_on_reviewing_in_the_assets(workbench, page):
+    rendered(workbench)
+    page.goto(f"{workbench.base}/#/projects/generate/render")
+    handoff = page.locator(".step-handoff")
+    expect(handoff).to_contain_text("review 8 in assets")
+    expect(page.locator(".step", has_text="gallery")).to_have_count(0)
+
+    handoff.click()
+    expect(page.locator(".place-assets.on")).to_be_visible()
+    expect(_segment(page, "to review")).to_have_attribute("aria-pressed", "true")
+
+
+def test_the_selection_bar_floats_above_the_key_hints_while_scrolled(workbench, page):
+    render_runs(workbench, runs=2)
+    page.set_viewport_size({"width": 1100, "height": 560})
+    open_assets(page, workbench)
+    expect(page.locator(".gallery-tile")).to_have_count(16)
+    _scroll(page, 100000)
+
+    page.locator(".gallery-tile").last.locator(".thumb img").click()
+    bulk = page.get_by_role("group", name="selected images")
+    expect(bulk).to_be_visible()
+    assert bulk.evaluate("(el) => !!el.closest('.key-hints')")
+    assert bulk.get_by_role("button", name="keep", exact=True).evaluate(SHOWN_AT_ITS_MIDDLE)
+    expect(bulk.get_by_role("button", name=re.compile("^build sprites"))).to_be_visible()

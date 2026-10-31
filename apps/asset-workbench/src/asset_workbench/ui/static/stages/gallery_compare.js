@@ -60,7 +60,7 @@ function Columns({ items, focus, setFocus, kept, onKeep, onStar, onDrop }) {
   return html`<div class="cmp-cols" style=${`grid-template-columns: repeat(${items.length}, minmax(0, 1fr))`}>
     ${items.map((item, i) => html`<section key=${item.id} class=${"cmp-col" + (i === focus ? " focus" : "")}
         aria-label=${`render ${i + 1}, seed ${item.seed}`} onClick=${() => setFocus(i)}>
-      <div class="cmp-media"><${Media} item=${item} src=${api.generate.imageUrl(item.id)} className="cmp-img" /></div>
+      <div class="cmp-media"><${Media} item=${item} src=${item.src || api.generate.imageUrl(item.id)} className="cmp-img" /></div>
       <${Prompt} item=${item} items=${items} />
       <div class="cmp-actions">
         <span class="mono hint">seed ${item.seed}</span>
@@ -109,7 +109,7 @@ function Overlay({ items, kept, onKeep }) {
     setSplit(Math.round(clamp(((event.clientX - rect.left) / rect.width) * 100, 0, 100)));
   };
   const nextB = () => setB((at) => (at + 1 < items.length ? at + 1 : 1));
-  const src = (item) => api.generate.imageUrl(item.id);
+  const src = (item) => item.src || api.generate.imageUrl(item.id);
 
   return html`<div class="cmp-overlay">
     <div class=${"cmp-stack " + view} ref=${box} onPointerDown=${view === "slider" ? drag : undefined}

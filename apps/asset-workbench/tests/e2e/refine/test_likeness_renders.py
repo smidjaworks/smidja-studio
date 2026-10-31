@@ -9,7 +9,7 @@ import re
 from conftest import FakeCompleter, get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, seed_prompts
+from e2e.conftest import open_assets, seed_prompts
 
 
 class _SaysTheSecondIsOdd(FakeCompleter):
@@ -43,7 +43,7 @@ def _rendered(workbench):
 def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(workbench, page):
     _rendered(workbench)
     workbench.fakes.llm = _SaysTheSecondIsOdd
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     for k in range(4):
         page.locator(".gallery-tile").nth(k).locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
@@ -72,7 +72,7 @@ def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(wo
 
 def test_fewer_than_three_renders_cannot_be_checked_and_say_why(workbench, page):
     _rendered(workbench)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     for k in range(2):
         page.locator(".gallery-tile").nth(k).locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
@@ -87,7 +87,7 @@ def test_fewer_than_three_renders_cannot_be_checked_and_say_why(workbench, page)
 def test_the_gallery_groups_renders_by_look_keeps_a_group_merges_and_remembers(workbench, page):
     ids = _rendered(workbench)
     workbench.fakes.llm = _TwoLooks
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
 
     looks = page.get_by_role("region", name="by look")
@@ -100,7 +100,7 @@ def test_the_gallery_groups_renders_by_look_keeps_a_group_merges_and_remembers(w
     expect(looks.get_by_role("region", name="look C")).to_contain_text("not placed by the model")
 
     a.get_by_role("button", name="keep all 3").click()
-    expect(page.locator(".stage-head .count")).to_have_text("3 kept")
+    expect(page.locator(".page-head .count")).to_contain_text("· 3 kept")
 
     looks.get_by_role("region", name="look B").get_by_role("button", name="merge into A").click()
     expect(a.locator(".gallery-tile")).to_have_count(4)
@@ -116,7 +116,7 @@ def test_the_gallery_groups_renders_by_look_keeps_a_group_merges_and_remembers(w
 def test_each_look_tags_its_renders_which_can_be_filtered_renamed_and_merged(workbench, page):
     ids = _rendered(workbench)
     workbench.fakes.llm = _TwoLooks
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     looks.get_by_role("button", name=f"group {len(ids)} by look").click()
@@ -127,10 +127,10 @@ def test_each_look_tags_its_renders_which_can_be_filtered_renamed_and_merged(wor
 
     # The tag is a tag like any other: the filter finds the look in the plain grid too.
     page.get_by_role("group", name="layout").get_by_role("button", name="grid").click()
-    tags = page.get_by_role("group", name="filter by star and tag")
-    tags.get_by_role("button", name="look-a 3").click()
+    search = page.get_by_role("combobox", name="search the assets")
+    search.fill("tag:look-a ")
     expect(page.locator(".gallery-tile")).to_have_count(3)
-    tags.get_by_role("button", name="look-a 3").click()
+    page.get_by_role("button", name="remove tag:look-a").click()
 
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     a.get_by_role("button", name="tag look-a, rename it").click()
@@ -158,7 +158,7 @@ def test_the_renders_are_shown_before_grouping_and_the_ticked_ones_are_what_is_g
 ):
     _rendered_many(workbench, 1)
     workbench.fakes.llm = _TwoLooks
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     expect(looks.locator(".gallery-tile")).to_have_count(8)
@@ -181,7 +181,7 @@ def test_the_renders_are_shown_before_grouping_and_the_ticked_ones_are_what_is_g
 
 def test_one_or_two_ticked_renders_cannot_be_grouped_and_say_how_to_go_on(workbench, page):
     _rendered_many(workbench, 1)
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     for k in range(2):
@@ -196,7 +196,7 @@ def test_one_or_two_ticked_renders_cannot_be_grouped_and_say_how_to_go_on(workbe
 def test_more_than_32_shown_groups_the_first_32_instead_of_being_disabled(workbench, page):
     _rendered_many(workbench, 5)
     workbench.fakes.llm = _TwoLooks
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     expect(looks).to_contain_text("40 shown")
@@ -220,7 +220,7 @@ class _FilesTheNew(FakeCompleter):
 def test_renders_not_grouped_yet_are_added_to_the_looks_that_exist(workbench, page):
     _rendered_many(workbench, 1)
     workbench.fakes.llm = _FilesTheNew
-    open_stage(page, workbench, "gallery")
+    open_assets(page, workbench)
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     for k in range(4):
