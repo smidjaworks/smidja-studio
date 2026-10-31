@@ -367,6 +367,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "settings.target_unknown": ("allowed",),
     "settings.not_bool": ("key",),
     "settings.update_check_unknown": ("allowed",),
+    "settings.not_a_grid": ("key",),
+    "settings.grid_unknown": ("key", "unknown"),
     "update.not_installed": (),
     "update.none": (),
     "update.no_setup": ("version",),

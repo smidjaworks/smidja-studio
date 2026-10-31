@@ -7,6 +7,7 @@ Wherever you choose a picture the app already has, you get the same picker.
 - Tabs for where pictures come from: renders, library, frame sets, from disk. Only the tabs that fit the place are shown.
 - A search, a starred filter and tags. Renders are grouped by run, newest first.
 - Tiles in three sizes. A dialog picker has a side pane with the picture's prompt and seed.
+- **Show…** picks what the tiles say, for every picker; settings › gallery holds the defaults.
 
 ## Using it
 

@@ -12,6 +12,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **An address typed or followed keeps its query**: going to `#/assets?state=kept` from the
+  catalog could land on `#/assets` with the state lost, when the page wrote its own place (a
+  catalog tab read late) just before it took the new address in. The page now writes the address
+  only over one it wrote or took in itself.
 - **The source pictures panel lays out again**: its heading shared a class with the clip
   player's playhead, so on a picture-to-video tab it shrank to a 2 px orange line with its hint
   running down one word a line.
@@ -66,6 +70,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `pipeline:`, `tab:`, `run:`, `seed:`, `busy:`, `date:`, `size:`, `w:`, `h:`, `bytes:`,
   `used:`, `from:`, `like:` and `character:`. API 2.0.0: `gallery/keep`, `keep-all` and
   `save` are removed.
+- **Show… and settings › gallery** (assets, step 4): the assets and every picker have a
+  *show…* menu (an eye) of what the tiles say: title, seed, kind, date, size, file size,
+  pipeline, tab, keep and star. Each place remembers its choice; *reset to defaults* goes back
+  to settings › gallery, a grid of those parts by place, with one for the viewer's sections.
+  The viewer is one for every asset: a *file* section (size, file size, kind, saved), a *made
+  from* tab, and an eye in its head that hides sections; an empty prompt is left out.
+  `tile_parts` and `viewer_sections` in `/settings`, and a `check grid` row kind.
 - **Review one at a time** (assets, step 3): *review N →* in the assets' head opens what
   waits for review one picture at a time, its prompt and facts beside it and the queue as a strip
   at the foot (kept, dropped, skipped, now, to do). `k` keeps, `x` drops, `s` stars, → skips,

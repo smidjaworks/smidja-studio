@@ -49,6 +49,8 @@ import { AssetsSearch, countText, runTitle, valuesOf, withValues } from "../shar
 import { groupByPrompt } from "../shared/gallery_scope.js";
 import { pipelineTitle } from "./generate_tabs.js";
 import { ReviewStage } from "./assets_review.js";
+import { ShowMenu } from "../shared/show_menu.js";
+import { useShown } from "../lib/show_parts.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 const PAGE = 120;
@@ -165,6 +167,8 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   const [sort, setSort] = useState(SORTS.some(([id]) => id === asked.sort) ? asked.sort : "newest");
   const [layout, setLayout] = usePref("assets.layout", "run", { valid: (l) => LAYOUTS.some(([id]) => id === l) });
   const [tiles, setTiles] = useTileSize("assets", "global");
+  // What a tile says here (show…, or settings › gallery's defaults).
+  const parts = useShown("tiles", "assets").on;
   const [copying, setCopying] = useState(false);
   const [revision, setRevision] = useState(0);
   const changed = () => { setRevision((n) => n + 1); if (onChanged) onChanged(); };
@@ -439,12 +443,12 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   };
   const tile = (item, i) => html`<${AssetTile} key=${item.id} item=${item} at=${i} cursor=${i === cursor}
     src=${api.library.thumbUrl(item.id, 320)} playSrc=${api.library.imageUrl(item.id)}
-    showSeed=${kindOf(item) === "still" && item.state !== "kept"} showDate=${item.state === "kept"}
+    parts=${parts} tabName=${(tab) => tabNames[tab] || tab}
     className=${"asset-" + (item.state || "kept")}
     kept=${item.state === "kept"} selected=${marked.selected.has(item.id)}
     onClick=${(e) => clickTile(e, item, i)}
     overlay=${html`${item.state === "to_review" && html`<span class="review-dot" title=${t("to review")}></span>`}
-      ${badged && pipelineOf(item) && html`<span class="pipeline-badge" title=${pipelineOf(item)}>${pipelineTitle(workflows, pipelineOf(item))}</span>`}
+      ${parts.has("pipeline") && badged && pipelineOf(item) && html`<span class="pipeline-badge" title=${pipelineOf(item)}>${pipelineTitle(workflows, pipelineOf(item))}</span>`}
       ${busyOf(item) && busyOf(item).busy && html`<span class="busy-badge"
         title=${t("busy background: {n}% of the border is off its main colour, so edit's sampled key will leave some of it",
           { n: Math.round(busyOf(item).off * 100) })}>${t("busy bg")}</span>`}`}
@@ -534,6 +538,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
               <div class="lib-pick"><span>${t("sort")}</span>
                 <${SelectBox} label=${t("sort")} value=${sort} onChange=${(e) => setSort(e.currentTarget.value)}
                   options=${SORTS.map(([id, label]) => [id, tw(label)])} /></div>
+              <${ShowMenu} place="assets" />
               <${TileSize} value=${tiles} onChange=${setTiles} />
               <${Segmented} label=${t("layout")} value=${layout} onChange=${setLayout}
                 options=${LAYOUTS.filter(([id]) => id !== "sweep" || hasSweeps(shown) || layout === "sweep").map(([id, label]) => [id, tw(label)])} />
@@ -603,7 +608,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
           thumb: api.library.thumbUrl(rotating.id, 320), step: rotating.label ? assetWhat(rotating) : "" }
         : { key: "library:" + rotating.id, name: rotating.label || assetWhat(rotating, { seed: false }), library: rotating.id,
           seed: rotating.seed ?? null, thumb: api.library.thumbUrl(rotating.id, 320), step: "" }} />`}
-    ${open !== null && lightboxItems.length > 0 && html`<${Lightbox} items=${lightboxItems} index=${at}
+    ${open !== null && lightboxItems.length > 0 && html`<${Lightbox} items=${lightboxItems} index=${at} place="assets"
       onIndex=${setOpen} onClose=${() => setOpen(null)}
       onKeep=${(item) => toggleKeep(item)} kept=${lightboxItems[at].state === "kept"}
       onMore=${moreLike}

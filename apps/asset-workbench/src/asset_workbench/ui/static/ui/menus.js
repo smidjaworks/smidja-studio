@@ -14,7 +14,9 @@ import { EDGE, nextId, useAnchoredList, useScrollToHighlight } from "./anchored_
 // used last, which is where the list opens. `onPick(id)` hears the chosen one. Placed, closed
 // and keyed like SelectBox. With `icon` the trigger is a bare icon button (named by `label`,
 // which is then only for assistive technology) instead of a tonal one; `caret` draws a chevron
-// after the label, for a menu named in words ("this set", "+ add").
+// after the label, for a menu named in words ("this set", "+ add"). An item with `check` is a
+// tick row (a *show…* menu's parts, assets canvas 2026-10-31, 7A): a box before its label, ticked
+// while `on`, and picking it leaves the list open, so several can be changed in one go.
 /**
  * @param {{
  *   label: Children,
@@ -43,7 +45,11 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
     setHi(last >= 0 ? last : Math.max(0, acts.findIndex((a) => !a.disabled)));
     setOpen(true);
   };
-  const pick = (item) => { if (item.disabled) return; close(true); onPick(item.id); };
+  const pick = (item) => {
+    if (item.disabled) return;
+    if (!item.check) close(true);
+    onPick(item.id);
+  };
   const step = (by) => {
     let at = hi;
     for (let n = 0; n < acts.length; n++) {
@@ -79,15 +85,17 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
       ${items.map((item, n) => {
         if (item === "divider") return html`<div key=${"d" + n} class="dd-divider" role="separator"></div>`;
         const mine = ++at;
-        return html`<div key=${item.id} role="menuitem" aria-disabled=${!!item.disabled}
-          class=${"dd-opt two" + (mine === hi ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
+        return html`<div key=${item.id} role=${item.check ? "menuitemcheckbox" : "menuitem"} aria-disabled=${!!item.disabled}
+          aria-checked=${item.check ? !!item.on : undefined}
+          class=${"dd-opt two" + (item.check ? " check" : "") + (mine === hi ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
           onMouseMove=${() => !item.disabled && mine !== hi && setHi(mine)}
           onMouseDown=${(e) => { e.preventDefault(); pick(item); }}>
           <span class="dd-main">
+            ${item.check && html`<span class=${"dd-box" + (item.on ? " on" : "")} aria-hidden="true">${item.on && html`<${IconCheck} size="xs" />`}</span>`}
             ${item.mark && html`<span class="dd-mark" aria-hidden="true">${item.mark}</span>`}
             ${item.icon && html`<span class="dd-icon" aria-hidden="true">${item.icon}</span>`}
             <span class="dd-label">${item.label}</span>
-            ${item.on && html`<span class="dd-check"><${IconCheck} size="sm" /></span>`}
+            ${item.on && !item.check && html`<span class="dd-check"><${IconCheck} size="sm" /></span>`}
           </span>
           ${item.desc && html`<span class="dd-detail">${item.desc}</span>`}
         </div>`;

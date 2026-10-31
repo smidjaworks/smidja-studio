@@ -553,6 +553,8 @@ ErrorCode:
     - settings.target_unknown
     - settings.not_bool
     - settings.update_check_unknown
+    - settings.not_a_grid
+    - settings.grid_unknown
     - update.not_installed
     - update.none
     - update.no_setup

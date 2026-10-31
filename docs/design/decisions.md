@@ -501,6 +501,16 @@ does (`.review-shell` copies `.cmp-shell`) and colours the strip with the state 
 there (`--accent-ok` kept, dimmed dropped), so it adds no token. Its keys are their own scope,
 `review`, since `x` drops there and selects in the grid.
 
+## What a place shows (assets canvas, 2026-10-31)
+
+*show…* is a `MenuButton` whose items tick (`check`), not a popover of `Check`s: it opens, keys
+and closes like every other menu, and a tick row only differs in leaving the list open, so a few
+parts change in one go. Its box is drawn in the menu (`.dd-box`) because a native checkbox inside a
+`menuitemcheckbox` would be a second control for assistive technology. The settings' grid is a
+real table of `Check`s instead, since there each cell is a field kept as it changes, and a new
+row kind (`check grid`) in the registry rather than a page row, so the server describes and
+checks it like any other setting.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

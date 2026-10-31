@@ -415,6 +415,7 @@ SECTIONS = [
     "ComfyUI",
     "LLM",
     "library",
+    "gallery",
     "programs",
     "appearance",
     "keys",

@@ -25,9 +25,11 @@ import { NumberField, TextField } from "../ui/fields.js";
 import { TARGET_MODELS } from "../lib/target_models.js";
 import { OptionCards } from "../ui/options.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
+import { CheckGrid } from "../ui/check_grid.js";
+import { resetAllShown } from "../lib/show_parts.js";
 import { THEMES, useTheme } from "../lib/hooks.js";
 import {
-  IconComfy, IconDownload, IconExternal, IconKeyboard, IconLibrary, IconPalette, IconSearch, IconSliders, IconSparkles, IconTerminal, IconUndo,
+  IconComfy, IconDownload, IconExternal, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconSearch, IconSliders, IconSparkles, IconTerminal, IconUndo,
 } from "../ui/icons.js";
 import { KeyCapture } from "../ui/key_capture.js";
 import { ConfirmDialog } from "../shared/confirm.js";
@@ -50,6 +52,7 @@ const SECTIONS = [
   { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts") },
   w("workbench"),
   { id: "library", name: w("library"), icon: IconLibrary, about: w("where kept pictures land, for every game") },
+  { id: "gallery", name: w("gallery"), icon: IconGrid, about: w("what tiles and the viewer show in each place; a place's show… menu changes it there") },
   { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
   { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
   { id: "keys", name: w("keys"), icon: IconKeyboard, about: w("what each key does, in every place; click a key to change it") },
@@ -241,6 +244,9 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     choice: (r) => html`<${SelectBox} label=${tw(r.label)} value=${form[r.id] ?? r.options?.[0]?.value}
       options=${(r.options ?? []).map((o) => [o.value, tw(o.label)])} onChange=${(e) => pick(r.id, e.currentTarget.value)} />`,
     switch: (r) => html`<${Switch} ariaLabel=${tw(r.label)} checked=${!!form[r.id]} onChange=${(e) => pick(r.id, e.currentTarget.checked)} />`,
+    "check grid": (r) => html`<${CheckGrid} label=${tw(r.label)} value=${form[r.id] || {}}
+      rows=${(r.rows ?? []).map((o) => [o.value, tw(o.label)])} columns=${(r.columns ?? []).map((o) => [o.value, tw(o.label)])}
+      onChange=${(v) => pick(r.id, v)} />`,
   };
   // By id, the rows drawn their own way: a host with its test, the provider cards, the key (a
   // secret has no kind control: it is written only on "store key"), a choice named from the list
@@ -369,6 +375,10 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     if (id === "updates") return html`${head(page)}<${UpdatesSection} />
       <${SettingGroup} label=${tw(page.name)}>${rowsOf(id).map((r) => row(r.id))}<//>`;
     if (id === "programs") return html`${head(page, html`<${DetectAll} />`)}<${ProgramsSection} />`;
+    if (id === "gallery") return html`${head(page, html`<button type="button" class="btn small text"
+        title=${t("each place's show… choice is forgotten, so it shows what is ticked here")}
+        onClick=${() => { resetAllShown(); showBanner.done(t("every place shows these defaults again")); }}>${t("reset every place to these")}</button>`)}
+      <${SettingGroup} label=${tw(page.name)}>${rowsOf(id).map((r) => row(r.id))}<//>`;
     if (id === "keys") return html`${head(page, html`<button type="button" class="btn small text" onClick=${() => setResetting("keys")}>${t("reset all…")}</button>`)}
       <p class="set-quiet">${t("Escape, Enter, the arrows and a held key stay as they are")}</p>
       ${scopes.map((s) => html`<${SettingGroup} key=${s.id} label=${tw(s.name)} title=${tw(s.name)}>${keyRows(s)}<//>`)}`;

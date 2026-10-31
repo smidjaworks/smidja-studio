@@ -137,7 +137,10 @@ function countMade(item) {
   return (item.children || []).length;
 }
 
-export function History({ kind, id, project = null, onOpen = openHistoryItem, empty }) {
+// `part`: "both" (the chain back and what was made from it) or "back" (the viewer's *made from*
+// tab: the chain alone).
+export function History({ kind, id, project = null, onOpen = openHistoryItem, empty, part = "both" }) {
+  const name = part === "back" ? "made from" : "history";
   const [state, setState] = useState({ loading: true });
   const [unfolded, setUnfolded] = useState(false);
   useEffect(() => {
@@ -152,21 +155,21 @@ export function History({ kind, id, project = null, onOpen = openHistoryItem, em
   }, [kind, id, project]);
 
   const head = (summary) => html`<div class="lbx-block-head">
-    <span class="lbx-label">history</span><span class="grow"></span>
+    <span class="lbx-label">${name}</span><span class="grow"></span>
     ${summary && html`<span class="hint hist-summary">${summary}</span>`}
   </div>`;
 
   if (state.loading)
-    return html`<section class="lbx-block hist" aria-label="history" aria-busy="true">${head("")}
+    return html`<section class="lbx-block hist" aria-label=${name} aria-busy="true">${head("")}
       <div class="hist-skeleton"><span></span><span></span></div></section>`;
   if (state.error)
-    return html`<section class="lbx-block hist" aria-label="history">${head("")}<p class="hint">${state.error}</p></section>`;
+    return html`<section class="lbx-block hist" aria-label=${name}>${head("")}<p class="hint">${state.error}</p></section>`;
 
   const item = state.data.recorded ? state.data.item : null;
   const { levels, root } = item ? chainOf(item) : { levels: [], root: null };
-  const made = item ? item.children || [] : [];
+  const made = item && part !== "back" ? item.children || [] : [];
   if (!levels.length && !made.length)
-    return html`<section class="lbx-block hist" aria-label="history">${head("")}
+    return html`<section class="lbx-block hist" aria-label=${name}>${head("")}
       <${EmptyState} inline className="hist-empty" icon=${IconClock} title="no history yet">${empty
         || "Nothing went into this but its prompt, and nothing has been made from it yet."}<//>
     </section>`;
@@ -179,7 +182,7 @@ export function History({ kind, id, project = null, onOpen = openHistoryItem, em
   ].filter(Boolean).join(" · ");
   const prompt = !folded && root && root !== item && root.kind === "render" && root.prompt;
 
-  return html`<section class="lbx-block hist" aria-label="history">
+  return html`<section class="lbx-block hist" aria-label=${name}>
     ${head(summary)}
     ${levels.length > 0 && html`<ol class="hist-chain" aria-label="made from">
       ${shownLevels.map((links, depth) => html`<li key=${depth} class="hist-level">

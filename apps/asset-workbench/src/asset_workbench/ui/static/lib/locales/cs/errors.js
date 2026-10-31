@@ -530,6 +530,8 @@ export default {
   "settings.not_a_folder": "{key} není složka: {path}",
   "settings.not_bool": "{key} musí být true nebo false",
   "settings.update_check_unknown": "update_check musí být jedno z {allowed}",
+  "settings.not_a_grid": "{key} musí přiřadit místům seznamy",
+  "settings.grid_unknown": "{key} nezná {unknown}",
   "update.not_installed": "tato kopie nebyla nainstalována instalátorem; aktualizujte ji tam, odkud běží",
   "update.none": "není žádná novější verze ke stažení",
   "update.no_setup": "vydání {version} nemá instalátor a kontrolní součet ke stažení",
