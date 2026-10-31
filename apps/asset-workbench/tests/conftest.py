@@ -16,6 +16,7 @@ for _pool in (
     os.environ.setdefault(_pool, os.environ.get("AW_TEST_THREADS", "1"))
 
 import base64
+import http.client
 import io
 import json
 import re
@@ -363,6 +364,32 @@ class TrackComfyClient(MediaComfyClient):
 
 
 # ---- HTTP helpers ----------------------------------------------------------
+
+
+class _ClientClosesConnection(http.client.HTTPConnection):
+    """A request without urllib's ``Connection: close``, so the client closes once it has read.
+
+    Asked to close, the server closes the moment it has written. On a machine whose antivirus
+    filters HTTP on loopback (Avast's and AVG's web shield, here), a server's close right after
+    an answer over 64 KB loses its tail one time in twenty or so: the client reads 65,280 bytes
+    of the body and then hangs, or is reset. That was the "connection reset" on the big answers
+    (the build stylesheet, openapi.json). A blocking socket server shows it too; asyncio and
+    uvicorn have no part in it. A browser keeps the connection and closes it itself, and so do
+    the tests now: urllib closes the socket when the response is closed.
+    """
+
+    def request(self, method, url, body=None, headers=None, **kwargs):
+        headers = {k: v for k, v in (headers or {}).items() if k.lower() != "connection"}
+        super().request(method, url, body, headers, **kwargs)
+
+
+class _ClientClosesHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_ClientClosesConnection, req)
+
+
+# Every urlopen in the tests, the helpers below and the ones a test makes itself.
+urllib.request.install_opener(urllib.request.build_opener(_ClientClosesHandler))
 
 
 def open_url(url):
