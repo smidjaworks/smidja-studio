@@ -160,7 +160,14 @@ export function ProgressProvider({ children }) {
     const waitingIds = data.entries.filter((e) => e.state === "waiting").map((e) => e.id);
     setJobs((all) => {
       const next = all.map((j) => {
-        if (!j.render || j.project !== key) return j;
+        // A job followed by its own id that put a render in the line (a refine step) waits
+        // when its render waits; the rest of it (phase, done) stays its own to report.
+        if (!j.render) {
+          const mine = entries.get(j.id);
+          const queued = !!(j.running && mine && mine.state === "waiting");
+          return j.queued !== queued ? { ...j, queued, place: waitingIds.indexOf(j.id) + 1 } : j;
+        }
+        if (j.project !== key) return j;
         const e = entries.get(j.id);
         if (!e) return j;
         const running = e.state === "running";
