@@ -348,6 +348,9 @@ class PromptsStage:
         """The batch as prompts.json holds it: what save writes and export hands over."""
         if not self.prompts:
             raise Invalid("prompts.nothing_to_save", "there are no prompts to save")
+        return self._as_file()
+
+    def _as_file(self) -> dict:
         return {
             "source": {
                 "anchor": self.request.get("anchor"),
@@ -367,3 +370,9 @@ class PromptsStage:
         output = self.file
         write_atomic(output, json.dumps(manifest, indent=2))
         return output
+
+    def keep(self) -> None:
+        """Write the batch as it is now, an empty one too: the page saves as it is edited
+        (prompts canvas 2026-10-31), so what was typed survives a restart. No activity is
+        recorded; that is ``save``'s."""
+        write_atomic(self.file, json.dumps(self._as_file(), indent=2))

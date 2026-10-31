@@ -11,7 +11,7 @@ import shutil
 from conftest import SAMPLES, Answers, get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage
+from e2e.conftest import eventually, open_stage
 
 MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3_text_to_song.json"
 BALLAD = "[verse]\nMoss on the stairs\n[chorus]\nCarry me home"
@@ -50,7 +50,7 @@ def test_a_music_pipeline_writes_songs_in_the_mode_chosen(workbench, page, tmp_p
         "button", name="instrumental"
     ).click()
     page.get_by_label("how many").fill("1")
-    page.get_by_role("main").get_by_role("button", name="generate", exact=True).click()
+    page.get_by_role("button", name=re.compile(r"^write \d+$")).click()
 
     row = page.locator(".prow").first
     expect(row.locator(".ptext")).to_have_text("A driving boss theme, pure instrumental.")
@@ -79,7 +79,7 @@ def test_a_song_s_lyrics_are_edited_in_their_own_tab_and_kept_on_apply(workbench
     row = page.locator(".prow").first
     expect(row.locator(".song-line")).to_contain_text("2 lines sung")
 
-    row.get_by_role("button", name="edit").click()
+    row.locator(".ptext").click()
     row.get_by_role("group", name="caption or lyrics").get_by_role("button", name="lyrics").click()
     lyrics = row.get_by_label("lyrics", exact=True)
     expect(lyrics).to_have_value(BALLAD)
@@ -87,10 +87,15 @@ def test_a_song_s_lyrics_are_edited_in_their_own_tab_and_kept_on_apply(workbench
     row.get_by_role("button", name="[outro]").click()
     expect(lyrics).to_have_value(BALLAD + "\n[outro]\n")
     row.get_by_role("button", name="done").click()
-    page.get_by_role("button", name="apply edits").click()
 
     expect(row.locator(".song-sec")).to_have_text(["verse", "chorus", "outro"])
-    expect(page.get_by_role("button", name="apply edits")).to_be_enabled()
+    # Saved as edited: no button to press.
+    eventually(
+        lambda: (
+            get_json(workbench.base, "/prompts.json")["prompts"][0].get("lyrics")
+            == BALLAD + "\n[outro]\n"
+        )
+    )
     (saved,) = get_json(workbench.base, "/prompts.json")["prompts"]
     assert saved["lyrics"] == BALLAD + "\n[outro]\n"
     assert saved["prompt"] == "a slow temple ballad, female alto"

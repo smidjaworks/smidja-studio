@@ -11,7 +11,7 @@ from conftest import FakeCompleter, get_json
 from llm.test_llm_failures import _Unreachable
 from playwright.sync_api import expect
 
-from e2e.conftest import Proposes, choose_pipeline, open_stage, rendered, seed_prompts
+from e2e.conftest import Proposes, choose_pipeline, eventually, open_stage, rendered, seed_prompts
 
 
 def _replies(*prompts):
@@ -72,7 +72,8 @@ def test_refill_rewrites_only_the_culled_prompts_and_keeps_the_rest_in_order(wor
         page.locator(".prow").nth(index).get_by_title("keep / cull").click()
     expect(page.locator(".prow.culled")).to_have_count(2)
 
-    page.get_by_role("button", name=re.compile("refill culled")).click()
+    page.get_by_role("button", name="what generate does").click()
+    page.get_by_role("menuitem", name=re.compile("refill culled")).click()
     page.get_by_role("button", name="refill 2 culled").click()
 
     expect(page.locator(".prow")).to_have_count(8)
@@ -81,12 +82,13 @@ def test_refill_rewrites_only_the_culled_prompts_and_keeps_the_rest_in_order(wor
         "a deer asleep",
         "a deer leaping",
     ]
-    expect(page.locator(".newtag")).to_have_count(2)
+    expect(page.locator(".pstate.new")).to_have_count(2)
 
-    page.get_by_role("button", name="save prompts").click()
-    expect(page.locator(".toast").last).to_be_visible()
-    saved = [p["prompt"] for p in get_json(workbench.base, "/prompts.json")["prompts"]]
-    assert saved[-2:] == ["a deer asleep", "a deer leaping"] and len(saved) == 8
+    # Saved as edited: no button to press.
+    def saved():
+        return [p["prompt"] for p in get_json(workbench.base, "/prompts.json")["prompts"]]
+
+    eventually(lambda: saved()[-2:] == ["a deer asleep", "a deer leaping"] and len(saved()) == 8)
 
 
 @pytest.mark.allow_problems
@@ -97,15 +99,14 @@ def test_a_writer_that_cannot_be_reached_says_what_to_check_and_leaves_the_batch
     before = texts(page)
     workbench.fakes.llm = _Unreachable
 
-    page.get_by_role("button", name=re.compile("add to batch")).click()
-    page.get_by_role("button", name=re.compile(r"^add \d+ prompts$")).click()
+    page.get_by_role("button", name=re.compile(r"^add \d+$")).click()
 
     expect(page.locator(".toast.error")).to_contain_text("Couldn't reach")
     expect(page.locator(".prow")).to_have_count(8)
     assert texts(page) == before
     # The writer can be asked again once it is back.
     workbench.fakes.llm = FakeCompleter
-    expect(page.get_by_role("button", name=re.compile(r"^add \d+ prompts$"))).to_be_enabled()
+    expect(page.get_by_role("button", name=re.compile(r"^add \d+$"))).to_be_enabled()
     assert page.problems and all(p.startswith("502 ") for p in page.problems)
 
 

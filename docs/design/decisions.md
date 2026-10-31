@@ -511,6 +511,21 @@ real table of `Check`s instead, since there each cell is a field kept as it chan
 row kind (`check grid`) in the registry rather than a page row, so the server describes and
 checks it like any other setting.
 
+## The prompts step as a table (prompts canvas, 2026-10-31)
+
+The write button is a `SplitButton`, not a `Segmented` of modes beside a button: the button
+always says what pressing it does (*add 8*, *refill 2 culled*, *replace all 8*), so the mode is
+read once, where it is used, and the rare *replace all* sits a click away instead of beside the
+common one. The menu only switches the way; it never writes, since *replace all* throws work
+away. The table's selection bar is the assets' kind, a `SelectionBar` docked in the `KeyHints`
+and ending in *remove N…* that asks first, rather than the board's bar drawn under the list's
+head; and the table's head is `.game-table`'s, so the step adds no new head style. The batch is
+saved as it is edited (`POST /prompts/edit` writes the tab's prompts.json), which retires
+*apply edits* and *save prompts*: one honest *saved as you edit* instead of two buttons whose
+difference the person had to know. *+ my own* reads what is typed instead of asking: braces are
+a matrix, a pasted list splits, anything else is one prompt; the *one / several* switch and the
+paste dialog's separator choice went.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

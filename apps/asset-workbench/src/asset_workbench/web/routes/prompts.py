@@ -433,9 +433,13 @@ def motion(body: MotionBody, llm: LlmService = Depends(get_llm)) -> dict:
 
 @router.post("/prompts/edit")
 def edit(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
+    """The page's list as edited, kept at once in the tab's prompts.json (saved as you edit)."""
     if "image" in body.model_fields_set:
-        return studio.prompts.set_prompts(body.prompts, image=body.image)
-    return studio.prompts.set_prompts(body.prompts)
+        answer = studio.prompts.set_prompts(body.prompts, image=body.image)
+    else:
+        answer = studio.prompts.set_prompts(body.prompts)
+    studio.prompts.keep()
+    return answer
 
 
 @router.get("/prompts/export")

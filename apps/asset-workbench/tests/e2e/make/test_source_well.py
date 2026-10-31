@@ -11,7 +11,7 @@ from conftest import get_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage
+from e2e.conftest import eventually, open_stage
 from e2e.make.test_prompts_follow_pipeline import _choose, _renders
 
 
@@ -134,7 +134,9 @@ def test_files_from_disk_on_the_prompts_step_become_clip_prompts_that_generate_s
     page.get_by_role("button", name="write 2 clip prompts").click()
     rows = page.locator(".prow")
     expect(rows.locator(".row-source-tag")).to_have_text(["from fox-a.png", "from fox-b.png"])
-    page.get_by_role("button", name="save prompts").click()
+    n = rows.count()
+    # Saved as edited: wait for the list to reach the server.
+    eventually(lambda: len(get_json(workbench.base, "/prompts.json")["prompts"]) == n)
 
     open_stage(page, workbench, "generate")
     expect(page.locator(".source-from")).to_have_text(re.compile(r"filled from prompts · 2 of \d+"))
