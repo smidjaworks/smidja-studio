@@ -185,6 +185,8 @@ def test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links(
     expect(field.get_by_label("standing height")).to_have_value("64")
     with page.expect_response("**/catalog/characters/save"):
         page.get_by_role("button", name="save", exact=True).click()
+    # Until the catalog is read again the form may be made afresh, losing what is typed.
+    expect(page.locator(".cat-form")).not_to_have_attribute("aria-busy", "true")
     expect(field.locator(".badge")).not_to_have_class(re.compile(r"warn"))
 
     from conftest import get_json

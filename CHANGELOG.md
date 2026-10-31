@@ -12,6 +12,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A character's form keeps what is typed right after a save**: the form is made afresh when
+  the catalog is read again after the save (when the saved time moved on a second), and a value
+  typed in that moment went with the old form. The form is busy, its save held, until that read
+  is in.
 - **No false "ComfyUI offline" while ComfyUI is up**: ComfyUI builds its node info on its
   one event loop, seconds on a big install, and answers nothing else meanwhile. The generate
   step asked for it two or three times at once as it opened, and a health check sent then
