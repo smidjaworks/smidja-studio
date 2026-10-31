@@ -119,8 +119,7 @@ def test_the_describe_picture_picker_offers_pictures_only(workbench, page):
 
 def test_a_kept_clip_is_a_clip_in_the_library(workbench, page):
     clip = _render(workbench, MediaComfyClient)[-1]["id"]
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [clip]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [clip], "state": "kept"})
     open_stage(page, workbench, "gallery")
     page.locator(".place-library").click()
 
@@ -133,8 +132,7 @@ def test_a_kept_clip_is_a_clip_in_the_library(workbench, page):
 
 def test_a_kept_track_is_its_waveform_in_the_library_and_its_drawer(workbench, page):
     track = _render(workbench, TrackComfyClient)[-1]["id"]
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [track]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [track], "state": "kept"})
     open_stage(page, workbench, "gallery")
     page.locator(".place-library").click()
 

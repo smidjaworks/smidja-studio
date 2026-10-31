@@ -240,20 +240,9 @@ ProjectState:
               type: integer
               minimum: 0
           required: [count, failed]
-        gallery:
-          type: object
-          properties:
-            count:
-              type: integer
-              minimum: 0
-            kept:
-              type: integer
-              minimum: 0
-          required: [count, kept]
       required:
         - prompts
         - generate
-        - gallery
     build:
       $ref: './build.yaml#/FrameSetList'
   required:

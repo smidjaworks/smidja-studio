@@ -158,8 +158,7 @@ def test_a_level_is_refused_in_words(workbench):
 
 def _picture(wb):
     image = render(wb, count=1)[0]
-    post_json(wb.base, "/gallery/keep", {"id": image["id"]})
-    post_json(wb.base, "/gallery/save", {})
+    post_json(wb.base, "/assets/state", {"ids": [image["id"]], "state": "kept"})
     return next(
         e
         for e in get_json(wb.base, "/library.json")["entries"]

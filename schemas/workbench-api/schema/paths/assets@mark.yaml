@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Assets
+  summary: Star and tag assets
+  description: An asset that waits for review marks its render too, so the two agree.
+  operationId: markAssets
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/MarkBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/MarkedEntries
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

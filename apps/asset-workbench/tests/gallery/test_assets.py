@@ -1,0 +1,368 @@
+"""The assets: renders and kept files in one place, by review state (services/assets.py)."""
+
+import urllib.parse
+from datetime import date
+from pathlib import Path
+
+import pytest
+from conftest import get_json, post_json, put_json, render
+
+from asset_workbench.catalog import library_query
+from asset_workbench.catalog.repository import LibraryRepository
+from asset_workbench.projectdir import project_file
+from asset_workbench.services.catalog_database import CatalogDatabase
+from asset_workbench.services.gallery_service import GalleryService
+
+
+def assets(workbench, q="", **page):
+    path = "/assets.json?" + urllib.parse.urlencode({"q": q, **page})
+    return get_json(workbench.base, path)
+
+
+def ids_of(answer):
+    return [e["id"] for e in answer["entries"]]
+
+
+def state(workbench, ids, to, **kw):
+    status, answer = post_json(workbench.base, "/assets/state", {"ids": ids, "state": to}, **kw)
+    assert status == 200, answer
+    return answer
+
+
+# ---- the migration: renders become to review, kept.json is kept ----------------------------
+
+
+def test_every_render_is_an_asset_to_review_with_its_id_and_where_it_was_made(workbench):
+    images = render(workbench, count=3)
+
+    found = assets(workbench, "state:review")
+
+    assert sorted(ids_of(found)) == sorted(i["id"] for i in images)
+    row = next(e for e in found["entries"] if e["id"] == images[0]["id"])
+    assert row["state"] == "to_review" and row["render_id"] == images[0]["id"]
+    assert row["tab"] == "1" and row["run"].startswith("run-")
+    assert row["exists"] is True and row["project_path"] == str(workbench.project.resolve())
+    assert get_json(workbench.base, "/library.json")["entries"] == []  # the library is kept only
+
+
+def test_a_library_entry_from_before_is_kept_and_its_render_is_not_to_review(workbench):
+    images = render(workbench, count=2)
+    # What saving did before the assets: an entry pointing at the render, made outside them.
+    status, kept = post_json(workbench.base, "/library/keep", {"render_ids": [images[0]["id"]]})
+    assert status == 200
+
+    facets = get_json(workbench.base, "/assets/facets")
+
+    assert facets["states"] == {"to_review": len(images) - 1, "kept": 1, "dropped": 0}
+    assert ids_of(assets(workbench, "state:kept")) == kept["ids"]
+
+
+def test_what_kept_json_held_is_kept_and_the_file_goes(workbench):
+    images = render(workbench, count=3)
+    file = project_file(workbench.project, "kept")
+    file.write([images[1]["id"], "gone"])
+
+    found = assets(workbench, "state:kept")
+
+    assert ids_of(found) == [images[1]["id"]]
+    assert not file.path.exists()
+    assert {e["render_id"] for e in get_json(workbench.base, "/library.json")["entries"]} == {
+        images[1]["id"]
+    }
+
+
+def test_a_deleted_render_takes_its_waiting_asset_with_it(workbench):
+    images = render(workbench, count=2)
+    assets(workbench)
+    post_json(workbench.base, "/generate/delete", {"ids": [images[0]["id"]]})
+
+    assert sorted(ids_of(assets(workbench))) == sorted(i["id"] for i in images[1:])
+
+
+# ---- states ---------------------------------------------------------------------------------
+
+
+def test_keep_is_saved_drop_keeps_the_file_and_to_review_undoes_it(workbench):
+    images = render(workbench, count=3)
+    a, b, *rest = (i["id"] for i in images)
+
+    kept = state(workbench, [a], "kept")
+    dropped = state(workbench, [b], "dropped")
+
+    assert kept["changed"] == [a] and dropped["changed"] == [b]
+    entry = get_json(workbench.base, "/library.json")["entries"][0]
+    assert entry["id"] == a and Path(entry["file"]).parent == workbench.library
+    assert Path(images[1]["file"]).is_file()  # dropping touches no file
+    assert ids_of(assets(workbench, "state:dropped")) == [b]
+    state(workbench, [b], "to_review")
+    assert sorted(ids_of(assets(workbench, "state:review"))) == sorted([b, *rest])
+    events = get_json(workbench.base, "/events.json")["events"]
+    assert events[0]["kind"] == "kept" and events[0]["count"] == 1
+
+
+def test_keeping_twice_changes_nothing_and_an_unknown_id_changes_nothing(workbench):
+    images = render(workbench, count=2)
+    state(workbench, [images[0]["id"]], "kept")
+
+    assert state(workbench, [images[0]["id"]], "kept")["changed"] == []
+    status, refused = post_json(
+        workbench.base, "/assets/state", {"ids": [images[1]["id"], "nope"], "state": "kept"}
+    )
+    assert status == 404 and refused["code"] == "assets.unknown"
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 1
+
+
+def test_a_kept_asset_sent_back_to_review_is_kept_again_without_a_second_copy(workbench):
+    image = render(workbench, count=1)[0]
+    state(workbench, [image["id"]], "kept")
+    state(workbench, [image["id"]], "to_review")
+
+    assert state(workbench, [image["id"]], "kept")["changed"] == [image["id"]]
+    assert len(list(workbench.library.iterdir())) == 1
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 1
+
+
+def test_the_auto_tag_rules_tag_what_is_kept(workbench):
+    post_json(
+        workbench.base,
+        "/catalog/tag-rules/save",
+        {"field": "prompt", "value": "sprite", "tag": "sprite"},
+    )
+    image = render(workbench, count=1)[0]
+    state(workbench, [image["id"]], "kept")
+
+    assert get_json(workbench.base, "/library.json")["entries"][0]["tags"] == ["sprite"]
+
+
+def test_marking_an_asset_to_review_marks_its_render_too(workbench):
+    image = render(workbench, count=1)[0]
+    assets(workbench)
+
+    status, marked = post_json(
+        workbench.base, "/assets/mark", {"ids": [image["id"]], "starred": True, "add_tags": ["X"]}
+    )
+
+    assert status == 200 and marked["items"][0]["tags"] == ["x"]
+    held = get_json(workbench.base, "/generate/images.json")["images"][0]
+    assert held["starred"] is True and held["tags"] == ["x"]
+    assert assets(workbench, "starred:yes tag:x")["total"] == 1
+
+
+def test_removing_for_good_deletes_a_render_and_forgets_a_kept_file(workbench):
+    images = render(workbench, count=2)
+    a, b = images[0]["id"], images[1]["id"]
+    state(workbench, [b], "kept")
+    copy = Path(get_json(workbench.base, "/library.json")["entries"][0]["file"])
+
+    status, removed = post_json(workbench.base, "/assets/remove", {"ids": [a, b]})
+
+    assert status == 200 and removed["removed"] == sorted([a, b])
+    assert not Path(images[0]["file"]).exists() and not Path(images[1]["file"]).exists()
+    assert copy.is_file()  # the library's copy stays, as the library's remove left it
+    assert assets(workbench)["total"] == len(images) - 2
+
+
+def test_the_facets_count_states_tabs_runs_and_pipelines(workbench):
+    images = render(workbench, count=3)
+    state(workbench, [images[0]["id"]], "dropped")
+
+    facets = get_json(workbench.base, "/assets/facets?q=" + urllib.parse.quote("state:review"))
+
+    n = len(images) - 1
+    assert facets["states"] == {"to_review": n, "kept": 0, "dropped": 1}
+    assert facets["total"] == n and facets["tabs"] == [["1", n]]
+    assert facets["pipelines"] == [["flux.json", n]]
+    assert len(facets["runs"]) == 1 and facets["runs"][0][1:3] == ["1", n]
+
+
+# ---- the search's terms ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def rows(tmp_path):
+    """Six rows in every state, each with what one term reads."""
+    db = CatalogDatabase(tmp_path / "catalog.sqlite3")
+
+    def file(name, data=b"\x89PNG"):
+        path = tmp_path / name
+        path.write_bytes(data)
+        return str(path)
+
+    GalleryService(db).append(
+        [
+            {
+                "id": "sq",
+                "file": file("sq.png"),
+                "state": "to_review",
+                "tab": "1",
+                "run": "run-20261030-080000",
+                "seed": 42,
+                "params": {"workflow": "flux.json", "width": 512, "height": 512},
+                "file_size": 3 * 1024 * 1024,
+                "created": "2026-10-30T07:00:00+00:00",
+            },
+            {
+                "id": "tall",
+                "file": file("tall.png"),
+                "state": "to_review",
+                "tab": "2",
+                "run": "run-20261031-090000",
+                "seed": 50,
+                "params": {"workflow": "Qwen-Image_00008_.json"},
+                "width": 300,
+                "height": 900,
+                "file_size": 200 * 1024,
+                "created": "2026-10-31T08:00:00+00:00",
+            },
+            {
+                "id": "wide",
+                "file": file("wide.png"),
+                "kind": "sheet",
+                "width": 2048,
+                "height": 512,
+                "created": "2026-10-01T10:00:00",
+            },
+            {"id": "drop", "file": file("drop.png"), "state": "dropped", "seed": 7},
+            {"id": "gone", "file": str(tmp_path / "gone.png"), "state": "dropped"},
+            {"id": "old", "file": file("old.png")},
+        ]
+    )
+    yield db
+    db.close()
+
+
+TODAY = date(2026, 10, 31)
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("", ["sq", "tall", "wide", "drop", "gone", "old"]),
+        ("state:review", ["sq", "tall"]),
+        ('state:"to review" state:dropped', ["sq", "tall", "drop", "gone"]),
+        ("state:kept", ["wide", "old"]),
+        ("state:all", ["sq", "tall", "wide", "drop", "gone", "old"]),
+        ("pipeline:flux", ["sq"]),
+        ("pipeline:qwen", ["tall"]),
+        ("-pipeline:flux state:review", ["tall"]),
+        ("tab:2", ["tall"]),
+        ("run:run-20261030-080000", ["sq"]),
+        ("seed:42", ["sq"]),
+        ("seed:40..60", ["sq", "tall"]),
+        ("seed:many", []),  # not a seed: a word nothing holds
+        ("date:2026-10-30", ["sq"]),
+        ("date:2026-10-01..2026-10-30", ["sq", "wide"]),
+        ("date:10-31", ["tall"]),
+        ("size:square", ["sq"]),
+        ("size:tall", ["tall"]),
+        ("size:wide", ["wide"]),
+        ("size:>=900", ["tall", "wide"]),
+        ("w:>=512", ["sq", "wide"]),
+        ("h:<600", ["sq", "wide"]),
+        ("bytes:>2mb", ["sq"]),
+        ("bytes:<500kb", ["tall"]),
+    ],
+)
+def test_each_term_keeps_what_fits(rows, text, expected):
+    q = library_query.parse(text, today=TODAY)
+    with rows.reading() as session:
+        found = LibraryRepository(session).search(q, states=None)
+    assert [e["id"] for e in found["entries"]] == expected
+
+
+def test_the_terms_parse_and_a_term_it_cannot_read_is_a_word():
+    q = library_query.parse(
+        "state:review -pipeline:flux seed:1..3 busy:yes date:week size:wide w:>=64 bytes:>1mb "
+        "used:none from:ab12 like:cd34 character:mira tab:2 run:run-1 seed:x used:nowhere",
+        today=TODAY,
+    )
+    assert q.states == ["to_review"] and q.not_pipelines == ["flux"] and q.seed == (1, 3)
+    assert q.busy and q.days == ("2026-10-25", "2026-10-31") and q.shapes == ["wide"]
+    assert q.sizes == [("w", ">=", 64.0)] and q.bytes == [(">", 1024.0**2)]
+    assert (q.used, q.made_from, q.like, q.characters) == (["none"], ["ab12"], ["cd34"], ["mira"])
+    assert (q.tabs, q.runs) == (["2"], ["run-1"])
+    assert q.words == ["seed:x", "used:nowhere"]
+    assert q.needs_disk()
+
+
+def test_missing_and_busy_are_read_from_the_disk(workbench):
+    images = render(workbench, count=2)
+    Path(images[0]["file"]).unlink()
+
+    assert ids_of(assets(workbench, "missing:yes")) == [images[0]["id"]]
+    # The fake renders are one flat colour: none is busy.
+    assert assets(workbench, "busy:yes")["total"] == 0
+
+
+def test_used_reads_the_catalog_the_board_and_the_frame_sets(workbench):
+    images = render(workbench, count=4)
+    a, b, c, d = (i["id"] for i in images[:4])
+    state(workbench, [a, b, c], "kept")
+    status, made = post_json(
+        workbench.base, "/catalog/characters/from-images", {"name": "Mira", "library_ids": [a]}
+    )
+    assert status == 200, made
+    status, picture = post_json(workbench.base, "/board/picture", {"library_id": b})
+    assert status == 200, picture
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [{"id": "p", "kind": "picture", "source": picture["source"], "w": 9, "h": 9}]},
+    )
+    status, built = post_json(
+        workbench.base, "/build/frames/build", {"render_ids": [d], "name": "deer"}
+    )
+    assert status == 200, built
+
+    assert ids_of(assets(workbench, "used:catalog")) == [a]
+    assert ids_of(assets(workbench, "used:board")) == [b]
+    assert ids_of(assets(workbench, "used:frameset")) == [d]
+    assert ids_of(assets(workbench, "used:none state:kept")) == [c]
+
+
+def test_from_finds_what_was_made_from_an_asset(workbench):
+    images = render(workbench, count=1)
+    status, more = post_json(workbench.base, "/generate/more", {"image_id": images[0]["id"]})
+    assert status == 200, more
+    newer = {i["id"] for i in more["images"]} - {images[0]["id"]}
+
+    found = set(ids_of(assets(workbench, f"from:{images[0]['id']}")))
+
+    assert found and found <= newer
+
+
+def test_like_finds_the_assets_of_one_look_group(workbench):
+    images = render(workbench, count=4)
+    ids = [i["id"] for i in images]
+    project_file(workbench.project, "looks").write(
+        {
+            "groups": [
+                {"summary": "a", "ids": ids[:2], "tag": "look-a"},
+                {"summary": "b", "ids": ids[2:]},
+            ]
+        }
+    )
+
+    assert sorted(ids_of(assets(workbench, f"like:{ids[0]}"))) == sorted(ids[:2])
+
+
+def test_character_finds_a_characters_pictures(workbench):
+    images = render(workbench, count=2)
+    a = images[0]["id"]
+    state(workbench, [a], "kept")
+    status, _ = post_json(
+        workbench.base, "/catalog/characters/from-images", {"name": "Mira", "library_ids": [a]}
+    )
+    assert status == 200
+
+    assert ids_of(assets(workbench, "character:mira")) == [a]
+    assert assets(workbench, "character:nobody")["total"] == 0
+
+
+def test_the_search_is_the_librarys_too(workbench):
+    images = render(workbench, count=2)
+    state(workbench, [images[0]["id"]], "kept")
+
+    found = get_json(workbench.base, "/library.json?q=" + urllib.parse.quote("seed:0..99999999"))
+
+    assert [e["id"] for e in found["entries"]] == [images[0]["id"]]

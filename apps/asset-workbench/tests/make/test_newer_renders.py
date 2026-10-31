@@ -6,7 +6,7 @@ def _rendered(workbench):
 
 
 def _keep(workbench, ids):
-    status, _ = post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
+    status, _ = post_json(workbench.base, "/assets/state", {"ids": ids, "state": "kept"})
     assert status == 200
 
 

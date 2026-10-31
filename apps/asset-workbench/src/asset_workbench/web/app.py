@@ -16,6 +16,7 @@ from workbench_core import JsonFile, install_middleware
 
 from ..audit import AuditLog
 from ..preferences import Preferences
+from ..services.assets import AssetsService
 from ..services.backgrounds import BackgroundCheck
 from ..services.build_flow import BuildFlow
 from ..services.catalog_database import CatalogDatabase
@@ -35,6 +36,7 @@ from . import errors
 from .deps import get_bench, get_build_flow, get_layers
 from .refine_steps import RefineSteps
 from .routes import (
+    assets,
     audit,
     board,
     browse,
@@ -96,6 +98,7 @@ ROUTERS = (
     editors.router,
     generate.router,
     renders.router,
+    assets.router,
     gallery.router,
     games.router,
     lineage.router,
@@ -217,6 +220,14 @@ def create_app(
     app.state.settings = settings_service
     app.state.thumb_cache = thumb_cache
     app.state.backgrounds = BackgroundCheck()
+    # The open game's renders and kept files in one place, by review state.
+    app.state.assets = AssetsService(
+        gallery_service,
+        catalog_db,
+        save_flow,
+        app.state.backgrounds,
+        lambda folder: registry.project_identity(Path(folder).name)[1],
+    )
     app.state.progress = progress_board
     app.state.llm = llm_service
     app.state.comfy = comfy_service

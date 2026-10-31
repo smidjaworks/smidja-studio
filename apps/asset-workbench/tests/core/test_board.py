@@ -229,8 +229,7 @@ def test_a_render_is_copied_and_a_library_entry_pointed_at(workbench):
     image = render(workbench, count=1)[0]
     status, made = post_json(workbench.base, "/board/picture", {"render_id": image["id"]})
     assert status == 200 and made["source"]["kind"] == "board", made
-    post_json(workbench.base, "/gallery/keep", {"id": image["id"]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [image["id"]], "state": "kept"})
     entry = get_json(workbench.base, "/library.json")["entries"][0]
     status, made = post_json(workbench.base, "/board/picture", {"library_id": entry["id"]})
     assert status == 200 and made["source"] == {"kind": "library", "ref": entry["id"]}

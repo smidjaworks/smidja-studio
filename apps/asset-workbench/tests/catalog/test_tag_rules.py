@@ -56,9 +56,9 @@ def test_a_kept_render_gets_the_tags_of_the_rules_it_matches(workbench):
     rule(workbench, "prompt", "dragon", "dragon")
     rule(workbench, "kind", "clip", "clip")
     images = render(workbench, count=2)
-    post_json(workbench.base, "/gallery/keep", {"id": images[0]["id"]})
-
-    status, _ = post_json(workbench.base, "/gallery/save", {})
+    status, _ = post_json(
+        workbench.base, "/assets/state", {"ids": [images[0]["id"]], "state": "kept"}
+    )
 
     assert status == 200
     kept = library(workbench)
@@ -67,8 +67,7 @@ def test_a_kept_render_gets_the_tags_of_the_rules_it_matches(workbench):
 
 def test_applying_the_rules_tags_what_is_already_in_the_library_and_takes_nothing_off(workbench):
     images = render(workbench, count=2)
-    post_json(workbench.base, "/gallery/keep", {"id": images[0]["id"]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [images[0]["id"]], "state": "kept"})
     entry = library(workbench)[0]
     post_json(workbench.base, "/library/mark", {"ids": [entry["id"]], "add_tags": ["mine"]})
     made = rule(workbench, "prompt", "sprite", "sprite")

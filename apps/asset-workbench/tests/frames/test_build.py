@@ -115,8 +115,7 @@ def test_a_frame_index_out_of_range_is_a_404_not_a_server_error(workbench):
 def test_the_library_filters_by_kind_and_old_entries_read_as_stills(workbench):
     images = render(workbench)
     ids = [image["id"] for image in images[:2]]
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:1]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": ids[:1], "state": "kept"})
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer"})
     post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 2})
 

@@ -143,9 +143,9 @@ the work leaves for the build half (build sprites) or the catalog (add to the ca
     own. Closed while the views or clips render, it opens again where it was (by render, not across
     a reload).
   - *Export* (`shared/exportdialog.js`): a zip, a folder copy, a contact sheet, or on to build.
-- Save: `POST /gallery/save` writes the kept to the library and records `kept` in the activity. The
-  button is disabled while a save runs and counts it (`saving 120 of 500…`) over a progress bar; a render
-  already in the library is left out, and the banner says how many were.
+- Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
+  `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
+  *save kept* any more.
 
 ## Library (a place in the rail)
 Every image kept in the open game (`panels/library.js`), outside the steps.
@@ -195,9 +195,10 @@ what was made from it; every step opens, and one no longer held shows from the s
 it was used. `GET /lineage.json`.
 
 ## State
-- Kept ids live on the project's studio (`ReviewStage.kept`) and in its `kept.json`, so a reload,
-  a restart of the server and a project closed and opened again show them; marks (star, tags) are
-  on the renders. The library is two tables in the open game's `catalog.sqlite3`,
+- Whether a render is to review, kept or dropped is the `state` of its row in `library_entries`
+  (catalog revision 0021, [review state](../catalog.md#review-state-revision-0021)); the rows of
+  renders not kept mirror `images.json` (`services/assets.py`). A project's `kept.json` of before
+  is kept once and removed. Marks (star, tags) are on the renders and their rows. The library is two tables in the open game's `catalog.sqlite3`,
   `library_entries` and `library_tags` (`services/gallery_service.py` over
   `catalog/repository/library.py`; see [catalog](../catalog.md#library-revisions-0010-0011)). The gallery
   stays in its project's folder; the library is the game's, kept with its catalog.
@@ -207,7 +208,8 @@ it was used. `GET /lineage.json`.
 - Auto-tag rules (set up in the catalog) put tags on a render as it is kept; they only add.
 
 ## Routes
-`web/routes/gallery.py` (`gallery/keep`, `keep-all`, `save`; `library.json?q=&sort=&limit=&offset=`,
+`web/routes/assets.py` (`assets.json?q=&sort=&limit=&offset=`, `assets/{facets,state,mark,remove}`),
+`web/routes/gallery.py` (`library.json?q=&sort=&limit=&offset=`,
 `library/{facets,mark,remove,export,export-folder,thumb,image}`), `prompt_library.py`
 (`library-collections*`), `looks.py` (`generate/likeness`, `gallery/looks`, `merge`,
 `rename`), `generate.py` (`images.json`, `mark`, `delete`, `export*`, `backgrounds.json`, `prompts`),
@@ -218,7 +220,7 @@ it was used. `GET /lineage.json`.
   `gallery_top.js`; `static/panels/library.js`
 - `static/shared/`: `asset_tile.js` (both grids' tile), `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
-- `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
+- `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
   likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
@@ -265,6 +267,10 @@ it was used. `GET /lineage.json`.
   a project closed and opened again) forgot them while the page still showed them kept; *keep
   shown* only worked because it sent every id again. They are kept in `kept.json` now
   (`tests/core/test_server.py`, kept one by one then saved after a restart).
+- 2026-10-31, assets canvas (https://claude.ai/artifact/Yb8yx3ZZhxehEorkVy9zib), step 1: the
+  review state moved into the catalog (`library_entries.state`) and keeping is saving, so
+  `gallery/keep`, `keep-all`, `save` and `kept.json` are gone; `assets.json` lists every state
+  with the extended search (`tests/gallery/test_assets.py`).
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the library's head is a `PageHead`, its empty state and the
   gallery's no-match an `EmptyState` (centred, with an icon), its drawer the shared floating
   `Drawer` (3B), the viewer's parameters a stacked `Facts` list (4B).

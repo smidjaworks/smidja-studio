@@ -32,8 +32,9 @@ def library_of_three(workbench, starred=(0,)):
     workbench.fakes.comfy = Colours
     seed_prompts(workbench, 3, "a fox girl")
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [i["id"] for i in made["images"]]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(
+        workbench.base, "/assets/state", {"ids": [i["id"] for i in made["images"]], "state": "kept"}
+    )
     entries = get_json(workbench.base, "/library.json")["entries"]
     post_json(
         workbench.base,

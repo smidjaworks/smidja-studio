@@ -29,9 +29,6 @@ import { Segmented } from "../ui/toggles.js";
 import { KeyHints } from "../ui/key_hints.js";
 import { SelectBox as Dropdown } from "../ui/select.js";
 import { saveBlob } from "../lib/download.js";
-import { useJob, useProgress } from "../state/progress.js";
-import { ProgressBar } from "../shared/jobpanel.js";
-import { useAction } from "../ui/action.js";
 import { isPicture, mediaOf } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import { SweepGroups, hasSweeps, sweepGroups } from "./gallery_sweeps.js";
@@ -71,10 +68,6 @@ function drawnLooks(laid, isDrawn) {
 
 export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, onBuilt, onToPrompts, onCatalog }) {
   const showBanner = useBanner();
-  const track = useProgress();
-  // Saving the kept renders: one at a time (the button waits for it), followed image by image.
-  const saving = useAction();
-  const { job: saveJob } = useJob("save");
   const [images, setImages] = useState([]);
   // The renders the "build sprites" sheet is open for, or null.
   const [building, setBuilding] = useState(null);
@@ -252,20 +245,6 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
       details: (event, at) => { if (!under(at) || onButton(event)) return false; setOpen(at); },
     },
   });
-
-  const save = () =>
-    saving.run(() => track("saving to the library", (id) => api.gallery.save(id), { stage: "save" }), {
-      say: (r) => {
-        const notes = (r.notes || []).join("; ");
-        return `saved ${plural(r.saved, "image")}` +
-          (r.library ? ` to ${r.library}` : "") + (notes ? ` · ${notes}` : "");
-      },
-      onDone: () => {
-        onChanged && onChanged();
-        loadLibraryCount();
-      },
-    });
-  const savingNow = saving.busy && saveJob && saveJob.running ? saveJob : null;
 
   const noun = (n) => `${plural(n, "image")}`;
 
@@ -455,12 +434,8 @@ export function GalleryStage({ tabs, workflows = [], onChanged, onOpenLibrary, o
           <${Segmented} label="layout" value=${layout} onChange=${setLayout} options=${hasSweeps(images) || layout === "sweep" ? LAYOUTS : LAYOUTS.filter(([id]) => id !== "sweep")} />
           <button class="btn tonal" onClick=${() => setKeptFor(renders.shown, true)}
             disabled=${renders.shown.length === 0}>keep shown (${renders.shown.length})</button>
-          <button class="btn filled" onClick=${save} disabled=${kept.size === 0 || saving.busy}>${
-            !saving.busy ? "save kept"
-              : savingNow && savingNow.total ? `saving ${savingNow.done} of ${savingNow.total}…` : "saving…"}</button>
         </div>
       </div>
-      ${savingNow && html`<div class="save-progress"><${ProgressBar} job=${savingNow} /></div>`}
       ${folded && html`<div class="gallery-top-more"
         onFocusIn=${() => setSlimFocus(true)}
         onFocusOut=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSlimFocus(false); }}>

@@ -88,7 +88,7 @@ def test_the_llm_connection_test_reaches_the_backend(workbench):
 
 def test_state_reports_the_open_project(workbench):
     data = get_json(workbench.base, "/state.json")
-    assert set(data["stages"]) == {"prompts", "generate", "gallery"}
+    assert set(data["stages"]) == {"prompts", "generate"}
 
 
 def test_the_prompts_stage_generates_and_saves(workbench):
@@ -174,29 +174,29 @@ def test_keeping_images_saves_them_to_the_library(workbench):
     images = render(workbench, save=False)
     ids = [image["id"] for image in images[:3]]
 
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
-    status, summary = post_json(workbench.base, "/gallery/save", {})
+    status, summary = post_json(workbench.base, "/assets/state", {"ids": ids, "state": "kept"})
     assert status == 200, summary
-    assert summary["saved"] == 3
+    assert sorted(summary["changed"]) == sorted(ids)
 
     library = get_json(workbench.base, "/library.json")
-    assert len(library["entries"]) == 3
-    assert workbench.library.is_dir()  # the library folder was created by the save
+    assert sorted(e["id"] for e in library["entries"]) == sorted(ids)  # the rows keep their ids
+    assert workbench.library.is_dir()  # the library folder was created by the keep
 
 
-def test_renders_kept_one_by_one_are_saved_after_the_server_starts_again(workbench):
+def test_renders_kept_one_by_one_are_in_the_library_after_the_server_starts_again(workbench):
     """The TODO of 2026-10-31: kept one at a time (a tile's keep, `k`), *save kept* found
-    nothing once the server had started again, while the page still showed them kept; only
-    *keep shown* (which sends every id) made it work. The kept ids lived in memory alone."""
+    nothing once the server had started again. There is no save step now: a keep is saved."""
     from asset_workbench.server import studio_server
     from asset_workbench.studio import Studio
 
     images = render(workbench, save=False)
     ids = [image["id"] for image in images[:3]]
     for image_id in ids:
-        status, body = post_json(workbench.base, "/gallery/keep", {"id": image_id, "keep": True})
+        status, body = post_json(
+            workbench.base, "/assets/state", {"ids": [image_id], "state": "kept"}
+        )
         assert status == 200, body
-    post_json(workbench.base, "/gallery/keep", {"id": ids[1], "keep": False})
+    post_json(workbench.base, "/assets/state", {"ids": [ids[1]], "state": "to_review"})
 
     # A restart: a new server over the same folder, built as the app builds one.
     again = studio_server(Studio(workbench.project), port=0)
@@ -206,9 +206,8 @@ def test_renders_kept_one_by_one_are_saved_after_the_server_starts_again(workben
     try:
         listed = get_json(base, "/generate/images.json")
         assert set(listed["kept"]) == {ids[0], ids[2]}
-        status, summary = post_json(base, "/gallery/save", {})
-        assert status == 200, summary
-        assert summary["saved"] == 2
+        kept = get_json(base, "/assets.json?q=state%3Akept")["entries"]
+        assert {e["id"] for e in kept} == {ids[0], ids[2]}
     finally:
         again.request_stop()
         thread.join(timeout=5)
@@ -216,27 +215,26 @@ def test_renders_kept_one_by_one_are_saved_after_the_server_starts_again(workben
 
 
 @pytest.mark.parametrize("folder", [True, False], ids=["library folder", "no library folder"])
-def test_saving_the_same_kept_images_again_adds_nothing(workbench, folder):
+def test_keeping_the_same_images_again_adds_nothing(workbench, folder):
     if not folder:
         assert post_json(workbench.base, "/settings", {"library_path": ""})[0] == 200
     images = render(workbench, save=False)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [image["id"] for image in images[:3]]})
-    post_json(workbench.base, "/gallery/save", {})
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [image["id"] for image in images[:4]]})
+    first = [image["id"] for image in images[:3]]
+    post_json(workbench.base, "/assets/state", {"ids": first, "state": "kept"})
 
-    _, summary = post_json(workbench.base, "/gallery/save", {})
+    _, summary = post_json(
+        workbench.base, "/assets/state", {"ids": [i["id"] for i in images[:4]], "state": "kept"}
+    )
 
-    assert summary["saved"] == 1
-    assert summary["notes"][0] == "3 already in the library"
+    assert summary["changed"] == [images[3]["id"]]
     entries = get_json(workbench.base, "/library.json")["entries"]
     assert len(entries) == len({entry["file"] for entry in entries}) == 4
 
 
-def test_a_watched_save_counts_each_image(workbench, monkeypatch):
+def test_a_watched_keep_counts_each_image(workbench, monkeypatch):
     from asset_workbench.services.progress import Job
 
     images = render(workbench, save=False)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [image["id"] for image in images[:3]]})
     seen = []
     counts = Job.counts
     monkeypatch.setattr(
@@ -245,7 +243,12 @@ def test_a_watched_save_counts_each_image(workbench, monkeypatch):
         lambda job, done, total=None: (seen.append((done, total)), counts(job, done, total)),
     )
 
-    status, _ = post_json(workbench.base, "/gallery/save", {}, headers={"X-Progress-Id": "save-1"})
+    status, _ = post_json(
+        workbench.base,
+        "/assets/state",
+        {"ids": [image["id"] for image in images[:3]], "state": "kept"},
+        headers={"X-Progress-Id": "keep-1"},
+    )
 
     assert status == 200
     assert seen == [(0, 3), (1, 3), (2, 3), (3, 3)]
@@ -258,10 +261,10 @@ def test_keeping_the_same_prompt_from_two_runs_saves_both_to_the_library(workben
         _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
         ids.append(rendered["run_image_ids"][0])
 
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
-    _, summary = post_json(workbench.base, "/gallery/save", {})
+    _, summary = post_json(workbench.base, "/assets/state", {"ids": ids, "state": "kept"})
 
-    assert summary["saved"] == 2, summary
+    assert sorted(summary["changed"]) == sorted(ids), summary
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
 
 
 def test_the_params_endpoint_describes_the_loaded_workflow(workbench):
@@ -372,8 +375,7 @@ def test_marking_renders_stars_and_tags_them_and_the_marks_reach_the_library(wor
     listed = get_json(workbench.base, "/generate/images.json")["images"]
     assert listed[0]["starred"] is True
 
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [first]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [first], "state": "kept"})
     entry = get_json(workbench.base, "/library.json")["entries"][0]
     assert entry["starred"] is True and entry["tags"] == ["frost"]
 
@@ -394,15 +396,15 @@ def test_marking_an_unknown_image_is_404_and_a_bad_tag_is_400(workbench):
     assert status == 400 and "at most" in body["message"]
 
 
-def test_deleting_renders_drops_them_from_the_gallery_the_kept_set_and_the_disk(workbench):
+def test_deleting_renders_drops_them_from_the_renders_and_the_disk(workbench):
     held = render(workbench, 3)
     gone, stays = held[0], held[1]
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [gone["id"], stays["id"]]})
+    post_json(workbench.base, "/assets/state", {"ids": [gone["id"], stays["id"]], "state": "kept"})
 
     status, body = post_json(workbench.base, "/generate/delete", {"ids": [gone["id"]]})
 
     assert status == 200
-    assert body == {"deleted": 1, "kept": 1, "left": [], "in_library": 0}
+    assert body == {"deleted": 1, "left": [], "in_library": 0}
     listed = {i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"]}
     assert gone["id"] not in listed and stays["id"] in listed
     assert not Path(gone["file"]).exists()
@@ -411,10 +413,10 @@ def test_deleting_renders_drops_them_from_the_gallery_the_kept_set_and_the_disk(
 def test_deleting_a_render_leaves_its_file_when_a_library_entry_is_that_file(workbench):
     held = render(workbench, 2)
     saved, plain = held[0], held[1]
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [saved["id"]]})
     # With no library folder the entry points at the render's own file.
     assert post_json(workbench.base, "/settings", {"library_path": ""})[0] == 200
-    assert post_json(workbench.base, "/gallery/save", {})[0] == 200
+    keep = {"ids": [saved["id"]], "state": "kept"}
+    assert post_json(workbench.base, "/assets/state", keep)[0] == 200
 
     status, body = post_json(
         workbench.base, "/generate/delete", {"ids": [saved["id"], plain["id"]]}
@@ -556,8 +558,7 @@ def test_exporting_library_entries_downloads_a_zip(workbench):
     import zipfile
 
     images = render(workbench, 3)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [images[0]["id"]]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [images[0]["id"]], "state": "kept"})
     entry = get_json(workbench.base, "/library.json")["entries"][0]
 
     body, headers = _post_for_zip(workbench.base, "/library/export", {"ids": [entry["id"]]})
@@ -608,8 +609,7 @@ def test_exporting_renders_to_a_folder_writes_them_there(workbench, tmp_path):
 
 def test_exporting_library_entries_to_a_folder_writes_them_there(workbench, tmp_path):
     images = render(workbench, 3)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [images[0]["id"]]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": [images[0]["id"]], "state": "kept"})
     entry = get_json(workbench.base, "/library.json")["entries"][0]
 
     status, result = post_json(

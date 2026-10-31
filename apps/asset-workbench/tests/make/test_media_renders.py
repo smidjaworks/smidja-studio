@@ -129,9 +129,10 @@ def test_a_kept_clip_and_track_reach_the_library_as_a_clip_and_a_track(workbench
     clip = _render(workbench, MediaComfyClient)[-1]["id"]
     track = _render(workbench, TrackComfyClient)[-1]["id"]
 
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [clip, track]})
-    status, summary = post_json(workbench.base, "/gallery/save", {})
-    assert status == 200 and summary["saved"] == 2, summary
+    status, summary = post_json(
+        workbench.base, "/assets/state", {"ids": [clip, track], "state": "kept"}
+    )
+    assert status == 200 and sorted(summary["changed"]) == sorted([clip, track]), summary
 
     kinds = sorted(e["kind"] for e in get_json(workbench.base, "/library.json")["entries"])
     assert kinds == ["clip", "track"]

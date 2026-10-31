@@ -129,8 +129,7 @@ def test_clicking_a_tile_selects_it_shift_click_takes_a_range_and_keep_is_its_ow
 
 def test_the_library_has_the_same_key_bar_and_cursor(workbench, page):
     ids = rendered(workbench)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": ids[:3], "state": "kept"})
     page.goto(f"{workbench.base}/#/library")
     tiles = page.locator(".library .gallery-tile")
     expect(tiles).to_have_count(3)

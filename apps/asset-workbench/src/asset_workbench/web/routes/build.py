@@ -17,6 +17,7 @@ from workbench_events import Likeness
 
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService, describe_pipeline
+from ...services.gallery_service import GalleryService
 from ...services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
 from ...services.llm_service import LlmService
 from ...services.progress import ProgressBoard
@@ -25,6 +26,7 @@ from ...studio import Stopped, Studio
 from ..deps import (
     get_comfy,
     get_describe,
+    get_gallery,
     get_llm,
     get_progress_board,
     get_settings,
@@ -154,9 +156,11 @@ def sets(studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.get("/frames/newer")
-def newer(studio: Studio = Depends(get_studio)) -> dict:
+def newer(
+    studio: Studio = Depends(get_studio), library: GalleryService = Depends(get_gallery)
+) -> dict:
     """The kept renders the open set does not have, for the set bar's "add them" chip."""
-    ids = studio.renders_not_in_set()
+    ids = studio.renders_not_in_set(library.kept_renders(studio.folder))
     return {"set": studio.active_set, "ids": ids, "count": len(ids)}
 
 

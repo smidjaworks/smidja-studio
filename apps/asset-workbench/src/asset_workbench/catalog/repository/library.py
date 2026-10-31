@@ -1,11 +1,16 @@
-"""Reading and writing the library: the kept images of the game.
+"""Reading and writing the assets: the kept images of the game (the library), and the rows of the
+renders nobody judged yet or that were dropped (``state``).
 
 Same contract as the other repositories: one class over one ``Session``, the service owns
 the transaction. An entry goes in and comes out as the dict the JSON library held: the
-columns the database searches by, the rest as it was given (``extra``), and its marks.
+columns the database searches by, the rest as it was given (``extra``), its marks and its state.
+Every reader that does not say otherwise reads the kept rows alone, so what knew the library
+(pickers, the catalog, the save flow) still sees the library.
 """
 
 from __future__ import annotations
+
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import and_, delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
@@ -19,12 +24,43 @@ from ..db import LibraryEntry, LibraryTag
 
 # The entry's fields that have a column of their own; everything else is kept in ``extra``.
 COLUMNS = ("kind", "prompt", "label", "project", "created", "render_id")
+# What is not kept in ``extra``.
+_OWN = ("id", "file", "starred", "tags", "state", *COLUMNS)
+# The review states are ``library_query.STATES``; the library is the kept ones.
+KEPT = "kept"
 
 # An entry saved before the build half has no kind and reads as a still.
 KIND = func.coalesce(LibraryEntry.kind, "still")
 PROJECT = func.lower(func.coalesce(LibraryEntry.project, ""))
 
-# How the library place sorts; a date ties on the order kept.
+
+def _extra(path: str):
+    return func.json_extract(LibraryEntry.extra, path)
+
+
+# What the search reads from ``extra``: a render's tab, run and pipeline, its seed, sizes and
+# bytes. A kept entry from before the assets has no tab or run.
+TAB = _extra("$.tab")
+RUN = _extra("$.run")
+WORKFLOW = _extra("$.params.workflow")
+PIPELINE = func.lower(func.coalesce(WORKFLOW, ""))
+SEED = _extra("$.seed")
+WIDTH = func.coalesce(_extra("$.width"), _extra("$.params.width"))
+HEIGHT = func.coalesce(_extra("$.height"), _extra("$.params.height"))
+FILE_SIZE = _extra("$.file_size")
+PROJECT_PATH = _extra("$.project_path")
+# The first 19 characters of a stamp, which every way one was written agrees on.
+CREATED = func.substr(func.coalesce(LibraryEntry.created, ""), 1, 19)
+
+_OPS = {
+    ">=": lambda a, b: a >= b,
+    "<=": lambda a, b: a <= b,
+    ">": lambda a, b: a > b,
+    "<": lambda a, b: a < b,
+    "=": lambda a, b: a == b,
+}
+
+# How the assets sort; a date ties on the order kept.
 SORTS = {
     "newest": (col(LibraryEntry.created).desc(), col(LibraryEntry.position).desc()),
     "oldest": (col(LibraryEntry.created).asc(), col(LibraryEntry.position).asc()),
@@ -43,7 +79,27 @@ def _as_dict(row: LibraryEntry, tags: list[str]) -> dict:
         value = getattr(row, name)
         if value is not None:
             entry[name] = value
-    return {**entry, **row.extra, "starred": row.starred, "tags": tags}
+    return {**entry, **row.extra, "starred": row.starred, "tags": tags, "state": row.state}
+
+
+def _local_day_stamps(first: str, last: str) -> tuple[str, str]:
+    """The UTC stamps (to the second, as ``CREATED`` reads them) from the start of local day
+    ``first`` to the start of the day after ``last``."""
+    start = datetime.combine(date.fromisoformat(first), time()).astimezone(UTC)
+    end = datetime.combine(date.fromisoformat(last) + timedelta(days=1), time()).astimezone(UTC)
+    return (
+        start.replace(tzinfo=None).isoformat(timespec="seconds"),
+        end.replace(tzinfo=None).isoformat(timespec="seconds"),
+    )
+
+
+def state_conds(q: library_query.LibraryQuery, default: tuple[str, ...] | None = (KEPT,)) -> list:
+    """Which review states ``q`` keeps: its ``state:`` terms, every state for ``state:all``, else
+    ``default`` (None: every state). The library's own readers keep the kept entries alone."""
+    if q.all_states:
+        return []
+    states = list(q.states) or (list(default) if default is not None else [])
+    return [col(LibraryEntry.state).in_(states)] if states else []
 
 
 class LibraryRepository:
@@ -71,26 +127,65 @@ class LibraryRepository:
     # ---- reading -----------------------------------------------------------------------
 
     def entries(self) -> list[dict]:
-        """Every entry, oldest first."""
-        rows = self.session.exec(select(LibraryEntry).order_by(LibraryEntry.position)).all()
+        """Every kept entry (the library), oldest first."""
+        rows = self.session.exec(
+            select(LibraryEntry).where(LibraryEntry.state == KEPT).order_by(LibraryEntry.position)
+        ).all()
         tags = self._tags_for(None)
         return [_as_dict(row, tags.get(row.id, [])) for row in rows]
 
     def entry(self, entry_id: str) -> dict | None:
+        """One row, in whatever state: a render to review is drawn and opened by its id too."""
         row = self.session.get(LibraryEntry, entry_id)
         return None if row is None else _as_dict(row, self._tags_for([entry_id]).get(entry_id, []))
 
+    def rows(self, ids: list[str]) -> list[dict]:
+        """The rows of ``ids`` that there are, in any state, in the order asked."""
+        if not ids:
+            return []
+        found = {
+            row.id: row
+            for row in self.session.exec(
+                select(LibraryEntry).where(col(LibraryEntry.id).in_(list(ids)))
+            ).all()
+        }
+        tags = self._tags_for(list(found))
+        return [_as_dict(found[i], tags.get(i, [])) for i in ids if i in found]
+
     def files(self) -> list[str]:
-        return list(self.session.exec(select(LibraryEntry.file)).all())
+        """The files the kept entries point at."""
+        return list(self.session.exec(select(LibraryEntry.file).where(LibraryEntry.state == KEPT)))
+
+    def render_rows(self) -> list[tuple[str, str | None, str | None, str, str]]:
+        """``(id, render_id, project_path, state, file)`` of every row, in any state: what
+        ``services/assets`` matches a game's renders against (by render and folder, or by file)."""
+        stmt = select(
+            LibraryEntry.id,
+            LibraryEntry.render_id,
+            PROJECT_PATH,
+            LibraryEntry.state,
+            LibraryEntry.file,
+        )
+        return [tuple(r) for r in self.session.exec(stmt).all()]
+
+    def row_of(self, render_id: str, project_path: str) -> str | None:
+        """The row a render of the game in ``project_path`` has, in any state (an entry kept
+        before the folder was recorded counts too), if it has one."""
+        return self.session.exec(
+            select(LibraryEntry.id)
+            .where(
+                LibraryEntry.render_id == render_id,
+                or_(project_path == PROJECT_PATH, PROJECT_PATH.is_(None)),
+            )
+            .order_by(col(LibraryEntry.position))
+        ).first()
 
     def unsized(
         self, limit: int, skip: set[str] | frozenset[str] = frozenset()
     ) -> list[tuple[str, str]]:
         """``(id, file)`` of up to ``limit`` entries that never recorded their file's size, in the
         order kept, less the ids in ``skip`` (see ``services/file_facts.py``)."""
-        stmt = select(LibraryEntry.id, LibraryEntry.file).where(
-            func.json_extract(LibraryEntry.extra, "$.file_size").is_(None)
-        )
+        stmt = select(LibraryEntry.id, LibraryEntry.file).where(FILE_SIZE.is_(None))
         if skip:
             stmt = stmt.where(col(LibraryEntry.id).not_in(list(skip)))
         rows = self.session.exec(stmt.order_by(LibraryEntry.position).limit(limit)).all()
@@ -99,15 +194,17 @@ class LibraryRepository:
     # ---- searching ---------------------------------------------------------------------
 
     @staticmethod
-    def _matches(q: library_query.LibraryQuery) -> list:
+    def _matches(q: library_query.LibraryQuery, states: tuple[str, ...] | None = (KEPT,)) -> list:
         """The query as SQL conditions on ``library_entries``; every one must hold.
 
-        ``missing`` is not among them: whether a file is there is read from the disk. The tags
-        are read through an alias, so the conditions also hold in a query over the tags themselves.
+        ``states`` is the review states kept when ``q`` names none (None: every one). What only
+        the disk or another file can answer (``missing``, ``busy``, ``used``, ``from``, ``like``,
+        ``character``) is not among them: the caller narrows by ids for those. The tags are read
+        through an alias, so the conditions also hold in a query over the tags themselves.
         """
         E, T = LibraryEntry, aliased(LibraryTag)
         has_tag = lambda cond: exists().where(and_(T.entry_id == E.id, cond))  # noqa: E731
-        conds = []
+        conds = state_conds(q, states)
         for word in q.words:
             conds.append(
                 or_(
@@ -131,6 +228,29 @@ class LibraryRepository:
             conds.append(KIND.in_(q.kinds))
         if q.starred:
             conds.append(col(E.starred).is_(True))
+        if q.pipelines:
+            conds.append(or_(*(PIPELINE.contains(p, autoescape=True) for p in q.pipelines)))
+        for pipeline in q.not_pipelines:
+            conds.append(not_(PIPELINE.contains(pipeline, autoescape=True)))
+        if q.tabs:
+            conds.append(func.lower(func.coalesce(TAB, "")).in_(q.tabs))
+        if q.runs:
+            conds.append(func.lower(func.coalesce(RUN, "")).in_(q.runs))
+        if q.seed is not None:
+            conds.append(SEED.between(*q.seed))
+        if q.days is not None:
+            start, end = _local_day_stamps(*q.days)
+            conds += [start <= CREATED, end > CREATED]
+        for shape in q.shapes:
+            conds += [WIDTH.is_not(None), HEIGHT.is_not(None)]
+            conds.append(
+                {"square": WIDTH == HEIGHT, "tall": HEIGHT > WIDTH, "wide": WIDTH > HEIGHT}[shape]
+            )
+        for side, op, px in q.sizes:
+            value = {"w": WIDTH, "h": HEIGHT}.get(side, func.max(WIDTH, HEIGHT))
+            conds += [WIDTH.is_not(None), HEIGHT.is_not(None), _OPS[op](value, px)]
+        for op, size in q.bytes:
+            conds += [FILE_SIZE.is_not(None), _OPS[op](FILE_SIZE, size)]
         return conds
 
     def search(
@@ -141,12 +261,13 @@ class LibraryRepository:
         limit: int | None = None,
         offset: int = 0,
         ids: list[str] | None = None,
+        states: tuple[str, ...] | None = (KEPT,),
     ) -> dict:
         """The entries that fit ``q`` in ``sort`` order, a page of them, and how many fit in all.
 
         ``ids``, when given, narrows them further to those entries (the missing files).
         """
-        conds = self._narrowed(q, ids)
+        conds = self._narrowed(q, ids, states)
         total = self.session.exec(
             select(func.count()).select_from(LibraryEntry).where(*conds)
         ).one()
@@ -159,24 +280,49 @@ class LibraryRepository:
         tags = self._tags_for([r.id for r in rows])
         return {"entries": [_as_dict(r, tags.get(r.id, [])) for r in rows], "total": total}
 
-    def _narrowed(self, q: library_query.LibraryQuery, ids: list[str] | None) -> list:
-        conds = self._matches(q)
+    def _narrowed(
+        self,
+        q: library_query.LibraryQuery,
+        ids: list[str] | None,
+        states: tuple[str, ...] | None = (KEPT,),
+    ) -> list:
+        conds = self._matches(q, states)
         if ids is not None:
             conds.append(col(LibraryEntry.id).in_(ids))
         return conds
 
-    def count(self, q: library_query.LibraryQuery, ids: list[str] | None = None) -> int:
+    def count(
+        self,
+        q: library_query.LibraryQuery,
+        ids: list[str] | None = None,
+        states: tuple[str, ...] | None = (KEPT,),
+    ) -> int:
         return self.session.exec(
-            select(func.count()).select_from(LibraryEntry).where(*self._narrowed(q, ids))
+            select(func.count()).select_from(LibraryEntry).where(*self._narrowed(q, ids, states))
         ).one()
 
-    def files_for(self, q: library_query.LibraryQuery) -> list[tuple[str, str]]:
+    def files_for(
+        self, q: library_query.LibraryQuery, states: tuple[str, ...] | None = (KEPT,)
+    ) -> list[tuple[str, str]]:
         """``(id, file)`` of every entry that fits ``q``, for the checks only the disk can answer."""
         return [
             tuple(r)
             for r in self.session.exec(
-                select(LibraryEntry.id, LibraryEntry.file).where(*self._matches(q))
+                select(LibraryEntry.id, LibraryEntry.file).where(*self._matches(q, states))
             ).all()
+        ]
+
+    def picked(
+        self, q: library_query.LibraryQuery, states: tuple[str, ...] | None = (KEPT,)
+    ) -> list[dict]:
+        """``{id, file, render_id, project_path, kind}`` of every entry that fits ``q``: what the
+        checks that read another file (busy, used, made from, look-alikes) start from."""
+        stmt = select(
+            LibraryEntry.id, LibraryEntry.file, LibraryEntry.render_id, PROJECT_PATH, KIND
+        ).where(*self._matches(q, states))
+        return [
+            {"id": i, "file": f, "render_id": r, "project_path": p, "kind": k}
+            for i, f, r, p, k in self.session.exec(stmt).all()
         ]
 
     def _tag_counts(self, conds: list) -> list[list]:
@@ -189,19 +335,40 @@ class LibraryRepository:
         ).all()
         return [[t, n] for t, n in rows]
 
-    def facets(self, q: library_query.LibraryQuery, ids: list[str] | None = None) -> dict:
-        """What the library place counts. Over the whole library: every entry, each kind, each
-        project and each tag (the search's suggestions). Over what fits ``q``: how many, how
-        many are starred, and each tag (the star and tag filter's counts)."""
-        total = self.session.exec(select(func.count()).select_from(LibraryEntry)).one()
-        kinds = self.session.exec(select(KIND, func.count()).group_by(KIND)).all()
-        projects = self.session.exec(
-            select(LibraryEntry.project, func.count())
-            .where(func.coalesce(LibraryEntry.project, "") != "")
-            .group_by(LibraryEntry.project)
-            .order_by(LibraryEntry.project)
+    def _counts(self, what, conds: list, *, by_count: bool = False) -> list[list]:
+        rows = self.session.exec(
+            select(what, func.count())
+            .select_from(LibraryEntry)
+            .where(*conds, func.coalesce(what, "") != "")
+            .group_by(what)
+            .order_by(func.count().desc() if by_count else what)
         ).all()
-        conds = self._narrowed(q, ids)
+        return [[v, n] for v, n in rows]
+
+    def facets(
+        self,
+        q: library_query.LibraryQuery,
+        ids: list[str] | None = None,
+        states: tuple[str, ...] | None = (KEPT,),
+    ) -> dict:
+        """What the assets (and the library) count. Within the states ``q`` keeps (``states`` when
+        it names none): every entry, each kind, project, tag, generate tab, run and pipeline (the
+        search's suggestions). Over what fits ``q``: how many, how many are starred, and each tag
+        (the star and tag filter's counts). And each state's count among what fits ``q``'s other
+        terms (the state switch)."""
+        scope = state_conds(q, states)
+        total = self.session.exec(
+            select(func.count()).select_from(LibraryEntry).where(*scope)
+        ).one()
+        kinds = self.session.exec(select(KIND, func.count()).where(*scope).group_by(KIND)).all()
+        newest = func.max(LibraryEntry.created)
+        runs = self.session.exec(
+            select(RUN, TAB, func.count(), newest)
+            .where(*scope, RUN.is_not(None))
+            .group_by(RUN, TAB)
+            .order_by(newest.desc())
+        ).all()
+        conds = self._narrowed(q, ids, states)
         matched = self.session.exec(
             select(func.count()).select_from(LibraryEntry).where(*conds)
         ).one()
@@ -210,11 +377,24 @@ class LibraryRepository:
             .select_from(LibraryEntry)
             .where(*conds, col(LibraryEntry.starred).is_(True))
         ).one()
+        stateless = library_query.LibraryQuery(**{**vars(q), "states": [], "all_states": True})
+        by_state = dict(
+            self.session.exec(
+                select(LibraryEntry.state, func.count())
+                .select_from(LibraryEntry)
+                .where(*self._narrowed(stateless, ids, None))
+                .group_by(LibraryEntry.state)
+            ).all()
+        )
         return {
             "total": total,
             "kinds": dict(kinds),
-            "projects": [[p, n] for p, n in projects],
-            "tags": self._tag_counts([]),
+            "projects": self._counts(LibraryEntry.project, scope),
+            "tabs": self._counts(TAB, scope),
+            "runs": [[r, t, n, c] for r, t, n, c in runs],
+            "pipelines": self._counts(WORKFLOW, scope, by_count=True),
+            "tags": self._tag_counts(scope),
+            "states": {state: by_state.get(state, 0) for state in library_query.STATES},
             "matched": {"count": matched, "starred": starred, "tags": self._tag_counts(conds)},
         }
 
@@ -225,13 +405,28 @@ class LibraryRepository:
 
         A file is in the library once: an entry for a file already held (a sheet packed again
         to the same name) updates that entry in place, keeping its id, place, star and tags.
+        So does a kept render whose row waits for review or was dropped: keeping it is that
+        row, now kept, at the end of the order kept.
         """
         position = self._next()
         for entry in entries:
             held = self.session.exec(
                 select(LibraryEntry).where(LibraryEntry.file == entry["file"])
             ).first()
+            if held is None and entry.get("render_id") and entry.get("project_path"):
+                held = self.session.exec(
+                    select(LibraryEntry).where(
+                        LibraryEntry.render_id == entry["render_id"],
+                        entry["project_path"] == PROJECT_PATH,
+                        LibraryEntry.state != KEPT,
+                    )
+                ).first()
             if held is not None:
+                if held.state != entry.get("state", KEPT):
+                    held.position = position
+                    position += 1
+                held.state = entry.get("state", KEPT)
+                held.file = entry["file"]
                 self._update(held, entry)
                 continue
             if self.session.get(LibraryEntry, entry["id"]) is not None:
@@ -240,24 +435,21 @@ class LibraryRepository:
             position += 1
 
     def id_of(self, file: str) -> str | None:
-        """The entry that holds ``file``, if one does."""
-        return self.session.exec(select(LibraryEntry.id).where(LibraryEntry.file == file)).first()
+        """The kept entry that holds ``file``, if one does."""
+        return self.session.exec(
+            select(LibraryEntry.id).where(LibraryEntry.file == file, LibraryEntry.state == KEPT)
+        ).first()
 
     def _update(self, row: LibraryEntry, entry: dict) -> None:
         for name in COLUMNS:
             setattr(row, name, entry.get(name))
-        row.extra = {
-            k: v for k, v in entry.items() if k not in ("id", "file", "starred", "tags", *COLUMNS)
-        }
+        row.extra = {k: v for k, v in entry.items() if k not in _OWN}
         row.starred = row.starred or bool(entry.get("starred", False))
         self.session.add(row)
         old = self._tags_for([row.id]).get(row.id, [])
         self._set_tags(row.id, clean_tags([*old, *(entry.get("tags") or [])], strict=False))
 
     def _insert(self, entry: dict, position: int) -> None:
-        rest = {
-            k: v for k, v in entry.items() if k not in ("id", "file", "starred", "tags", *COLUMNS)
-        }
         self.session.add(
             LibraryEntry(
                 id=entry["id"],
@@ -265,11 +457,43 @@ class LibraryRepository:
                 file=entry["file"],
                 **{name: entry.get(name) for name in COLUMNS},
                 starred=bool(entry.get("starred", False)),
-                extra=rest,
+                state=entry.get("state", KEPT),
+                extra={k: v for k, v in entry.items() if k not in _OWN},
             )
         )
         self.session.flush()
         self._set_tags(entry["id"], clean_tags(entry.get("tags"), strict=False))
+
+    def mirror(self, entry_id: str, entry: dict) -> None:
+        """Bring a row that mirrors a render (to review or dropped) up to what the render says
+        now: its words, settings and marks. Its file and state stay."""
+        row = self.session.get(LibraryEntry, entry_id)
+        if row is None:
+            return
+        for name in COLUMNS:
+            setattr(row, name, entry.get(name))
+        row.extra = {k: v for k, v in entry.items() if k not in _OWN}
+        row.starred = bool(entry.get("starred", False))
+        self.session.add(row)
+        self._set_tags(entry_id, clean_tags(entry.get("tags"), strict=False))
+
+    def set_state(self, entry_ids: list[str], state: str) -> list[str]:
+        """Put rows in ``state``; a row that becomes kept goes to the end of the order kept.
+        The ids that changed (an unknown id or one already there is left out)."""
+        changed = []
+        position = self._next()
+        for entry_id in entry_ids:
+            row = self.session.get(LibraryEntry, entry_id)
+            if row is None or row.state == state:
+                continue
+            if state == KEPT:
+                row.position = position
+                position += 1
+            row.state = state
+            self.session.add(row)
+            changed.append(entry_id)
+        self.session.flush()
+        return changed
 
     def add_facts(self, entry_id: str, facts: dict) -> None:
         """Record what the disk says of an entry's file (its size, a picture's width and height),

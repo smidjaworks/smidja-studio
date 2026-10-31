@@ -27,7 +27,6 @@ from .generate_stage import GenerateStage
 from .preferences import Preferences
 from .projectdir import adopt_legacy, project_file
 from .prompts_stage import PromptsStage
-from .review_stage import ReviewStage
 from .services import set_admin
 from .services.refine_runner import RefineLoops
 from .services.render_queue import RenderQueue
@@ -73,7 +72,7 @@ def project_sets(folder: str | Path, frames: str | Path | None = None) -> list[d
 
 
 class Studio:
-    """One workspace folder: prompts / generate / review, and its frame sets."""
+    """One workspace folder: prompts and generate, and its frame sets."""
 
     def __init__(
         self,
@@ -102,8 +101,6 @@ class Studio:
         self.generate = GenerateStage(self.folder)
         self.generate.tab_of = self.tabs.current_id
         self.generate.recipe_of = lambda: self.tabs.current().recipe_file
-        # The renders kept for the library, in kept.json: they outlive a restart of the server.
-        self.review = ReviewStage(project_file(self.folder, "kept"))
         self.events = EventLog(self.folder)
         # The line of renders, run on the server one at a time; kept in render_queue.json. Its
         # worker starts when the app hands it what renders (see web/deps.get_studio). Each
@@ -244,8 +241,9 @@ class Studio:
         footage = self._footage(name) if name else None
         return Path(footage["output_root"]) if footage else self.output_root
 
-    def renders_not_in_set(self) -> list[str]:
-        """Kept renders the open frame set was not built from, oldest first.
+    def renders_not_in_set(self, kept: set[str]) -> list[str]:
+        """Kept renders (``kept``: the render ids the library holds) the open frame set was not
+        built from, oldest first.
 
         What "add to it" would bring in. Empty when no set is open, when the set
         is a folder of frames or a video (it has no renders to compare with), or
@@ -260,7 +258,6 @@ class Studio:
         have = {f.get("render_id") for f in frames} - {None}
         if not have:
             return []
-        kept = self.review.kept
         return [
             i["id"] for i in self.generate.snapshot() if i["id"] in kept and i["id"] not in have
         ]
@@ -662,7 +659,6 @@ class Studio:
             "stages": {
                 "prompts": {"count": self.prompts.count},
                 "generate": {"count": self.generate.count, "failed": self.generate.failed_count},
-                "gallery": {"count": self.generate.count, "kept": self.review.count},
             },
             "build": {"sets": self.sets(), "active": self.active_set},
         }

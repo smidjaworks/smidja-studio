@@ -63,8 +63,7 @@ def test_minus_and_equals_step_the_size(workbench, page):
 
 def test_library_tiles_fit_their_column_and_offer_remove_once(workbench, page):
     ids = rendered(workbench)
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3]})
-    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/assets/state", {"ids": ids[:3], "state": "kept"})
     page.set_viewport_size({"width": 980, "height": 800})
     page.goto(f"{workbench.base}/#/library")
     tiles = page.locator(".library .gallery-tile")

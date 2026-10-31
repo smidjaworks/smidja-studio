@@ -313,15 +313,17 @@ def palette_extract(body: PaletteExtractBody, studio: Studio = Depends(get_studi
 
 
 @router.get("/generate/images.json")
-def images(studio: Studio = Depends(get_studio)) -> dict:
+def images(
+    studio: Studio = Depends(get_studio), library: GalleryService = Depends(get_gallery)
+) -> dict:
     # `rendering` lets a page that was reloaded mid-render see it is still going.
     # Read the flag first: a render that ends in between then shows up as one more
     # poll, never as "not rendering" beside an image list from before it finished.
     rendering = studio.generate.running
     payload = studio.generate.payload()
     held = {image["id"] for image in payload["images"]}
-    # The kept ids ride along so a reloaded page shows what was already kept.
-    kept = sorted(studio.review.kept & held)
+    # The renders the library holds (kept in the assets) ride along.
+    kept = sorted(library.kept_renders(studio.folder) & held)
     return {**payload, "rendering": rendering, "kept": kept}
 
 
@@ -344,7 +346,7 @@ def delete(
     studio: Studio = Depends(get_studio),
     library: GalleryService = Depends(get_gallery),
 ) -> dict:
-    """Renders gone for good: out of the gallery, the kept set and off the disk.
+    """Renders gone for good: out of the assets (their rows go at the next read) and off the disk.
     Copies already saved to the library are files of their own and stay; so does a
     render's own file when a library entry is that file (saved with no library folder),
     and ``in_library`` counts those."""
@@ -354,12 +356,10 @@ def delete(
         for image in (studio.generate.image(i) for i in set(body.ids))
     } & protected
     left = studio.generate.delete(body.ids, keep_files=protected)
-    studio.review.keep_all(body.ids, False)
     deleted = len(set(body.ids))
     studio.events.record(Deleted(count=deleted))
     return {
         "deleted": deleted,
-        "kept": studio.review.count,
         "left": left,
         "in_library": len(kept_files),
     }

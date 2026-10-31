@@ -1,0 +1,27 @@
+get:
+  tags:
+  - Assets
+  summary: What the assets place counts
+  description: >-
+    Within the states `q` names (every state when it names none): how many assets, of each
+    kind, from each project, generate tab, run and pipeline and with each tag (the search's
+    suggestions). Over what `q` matches: how many, how many are starred and how many carry each
+    tag. And how many of what its other terms match are in each review state (the state switch;
+    `states.to_review` is the rail's badge).
+  operationId: assetsCounts
+  parameters:
+  - name: q
+    in: query
+    required: false
+    description: >-
+      The search (see `/assets.json`); every state unless it names some.
+    schema:
+      type: string
+      maxLength: 500
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/LibraryCounts

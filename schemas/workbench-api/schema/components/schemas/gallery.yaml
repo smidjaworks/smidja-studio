@@ -1,63 +1,63 @@
-KeepBody:
-  type: object
-  properties:
-    id:
-      type: string
-    keep:
-      type: boolean
-      default: true
-      description: False takes the mark off.
-  required:
-    - id
+AssetState:
+  type: string
+  enum: [to_review, kept, dropped]
+  description: >-
+    Has anyone judged it: `to_review` (a render of the game nobody kept or dropped yet),
+    `kept` (in the library; keeping saves it there at once) or `dropped` (put aside, its file
+    left on disk, restorable).
 
-KeepAllBody:
+AssetStateBody:
   type: object
   properties:
     ids:
       type: array
+      minItems: 1
       items:
         type: string
-    keep:
-      type: boolean
-      default: true
-      description: False discards them all; one call serves both "keep" and "discard selected".
+    state:
+      $ref: '#/AssetState'
   required:
     - ids
+    - state
 
-KeptCount:
+AssetStateChange:
   type: object
+  description: >-
+    Which assets changed state (one already in it is left out). Keeping a render copies it into
+    the library folder (when one is set) and its row becomes the library entry, keeping its id;
+    a copy that failed, or a render already in the library, is said in `notes`.
   properties:
-    kept:
-      type: integer
-      minimum: 0
-      description: How many renders are marked to keep now.
-  required:
-    - kept
-
-SavedKeeps:
-  type: object
-  description: >
-    The renders marked to keep, added to the library. With a library folder set, each
-    file is copied into it as `<project>-<run>-<file>` and the entry records the copy.
-    Without a library folder the entries point at the project's own files. A render
-    already in the library (its file, or its copy's name) is not added again; how many
-    were left out is the first of `notes` (`"3 already in the library"`), and a copy that
-    failed is named there too. Nothing marked to keep is a 400.
-  properties:
-    saved:
-      type: integer
-      minimum: 0
-    library:
-      type: [string, 'null']
-      description: The library folder the files were copied into, if one is set.
+    changed:
+      type: array
+      items:
+        type: string
+    state:
+      $ref: '#/AssetState'
     notes:
       type: array
       items:
         type: string
   required:
-    - saved
-    - library
+    - changed
+    - state
     - notes
+
+AssetsRemoved:
+  type: object
+  properties:
+    removed:
+      type: array
+      description: The assets forgotten.
+      items:
+        type: string
+    left:
+      type: array
+      description: Render files that could not be deleted from disk; their renders are gone all the same.
+      items:
+        type: string
+  required:
+    - removed
+    - left
 
 LibraryKind:
   type: string
@@ -133,6 +133,14 @@ LibraryEntry:
       $ref: renders.yaml#/RenderParams
     origin:
       $ref: lineage.yaml#/Origin
+    state:
+      $ref: '#/AssetState'
+    tab:
+      type: string
+      description: The generate tab a render was made in.
+    run:
+      type: string
+      description: The run a render was made in, its folder's name (`run-20261031-080412`).
   required:
     - id
     - kind
@@ -232,6 +240,49 @@ LibraryCounts:
           - type: integer
         minItems: 2
         maxItems: 2
+    tabs:
+      type: array
+      description: "`[tab id, count]` pairs: the generate tabs renders were made in."
+      items:
+        type: array
+        prefixItems:
+          - type: string
+          - type: integer
+        minItems: 2
+        maxItems: 2
+    pipelines:
+      type: array
+      description: "`[pipeline, count]` pairs, most used first."
+      items:
+        type: array
+        prefixItems:
+          - type: string
+          - type: integer
+        minItems: 2
+        maxItems: 2
+    runs:
+      type: array
+      description: "`[run, tab id, count, newest]` each, newest first: the runs renders were made in."
+      items:
+        type: array
+        prefixItems:
+          - type: string
+          - type: [string, 'null']
+          - type: integer
+          - type: [string, 'null']
+        minItems: 4
+        maxItems: 4
+    states:
+      type: object
+      description: How many of what fits the search's other terms are in each review state.
+      properties:
+        to_review:
+          type: integer
+        kept:
+          type: integer
+        dropped:
+          type: integer
+      required: [to_review, kept, dropped]
     missing:
       type: integer
       description: How many entries' files are no longer on disk.

@@ -46,8 +46,7 @@ def chain(workbench, tmp_path):
     )
     assert status == 200, rendered
     clip = rendered["images"][-1]["id"]
-    post_json(base, "/gallery/keep-all", {"ids": [still]})
-    assert post_json(base, "/gallery/save", {})[0] == 200
+    assert post_json(base, "/assets/state", {"ids": [still], "state": "kept"})[0] == 200
     status, built = post_json(
         base,
         "/build/frames/import",

@@ -1,5 +1,5 @@
-"""The gallery/review stage: keep or discard images, save the kept ones, and
-the library those saves land in."""
+"""The library: the kept assets (the pickers', the catalog's and an export's), and the picture,
+thumbnail and peaks of any asset by its id. The assets place itself is ``assets.py``."""
 
 from __future__ import annotations
 
@@ -9,37 +9,16 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from workbench_events import Kept
-
 from ...exports.bundle import export_folder, export_zip
 from ...services.gallery_service import GalleryService
-from ...services.progress import ProgressBoard
 from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
-from ..deps import (
-    get_gallery,
-    get_progress_board,
-    get_save_flow,
-    get_studio,
-    get_thumb_cache,
-    progress_id,
-)
+from ..deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
 from ..imaging import image_response, peaks_response, thumb_response
 from ..wire import FolderExportBody, IdBody, IdsBody, MarkBody, zip_response
 
 router = APIRouter()
-
-
-class KeepBody(BaseModel):
-    id: str
-    keep: bool = True
-
-
-class KeepAllBody(BaseModel):
-    ids: list[str]
-    # False discards them all: the same call serves "keep selected" and "discard selected".
-    keep: bool = True
 
 
 class KeepRendersBody(BaseModel):
@@ -47,43 +26,7 @@ class KeepRendersBody(BaseModel):
     render_ids: list[str] = Field(min_length=1, max_length=64)
 
 
-# -- review (this session's generated images) --------------------------------
-
-
-@router.post("/gallery/keep")
-def keep(body: KeepBody, studio: Studio = Depends(get_studio)) -> dict:
-    studio.review.keep(body.id, body.keep)
-    return {"kept": studio.review.count}
-
-
-@router.post("/gallery/keep-all")
-def keep_all(body: KeepAllBody, studio: Studio = Depends(get_studio)) -> dict:
-    studio.review.keep_all(body.ids, body.keep)
-    return {"kept": studio.review.count}
-
-
-@router.post("/gallery/save")
-def save(
-    studio: Studio = Depends(get_studio),
-    flow: SaveFlow = Depends(get_save_flow),
-    board: ProgressBoard = Depends(get_progress_board),
-    watch: str | None = Depends(progress_id),
-) -> dict:
-    """The kept renders into the library; watchable (``X-Progress-Id``), one image a step.
-
-    A render already in the library is left out, and counted in the first note.
-    """
-    job = board.job(watch, "saving to the library")
-    try:
-        result = flow.keep(studio, report=job.counts)
-    finally:
-        job.done()
-    if result["saved"]:
-        studio.events.record(Kept(count=result["saved"]))
-    return result
-
-
-# -- the library (kept images across sessions) -------------------------------
+# -- the library (the kept assets; keeping itself is POST /assets/state) ------
 
 
 @router.post("/library/keep")

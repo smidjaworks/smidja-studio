@@ -58,6 +58,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Keeping a render saves it** (assets, step 1): whether a render is to review, kept or
+  dropped is held in the game's catalog (revision 0021), and keeping one writes it to the
+  library at once; *save kept* and `kept.json` are gone (what a project's `kept.json` held is
+  kept once). One paged listing, `GET /assets.json`, finds renders and library pictures alike,
+  with `GET /assets/facets` and `POST /assets/{state,mark,remove}`; the search reads `state:`,
+  `pipeline:`, `tab:`, `run:`, `seed:`, `busy:`, `date:`, `size:`, `w:`, `h:`, `bytes:`,
+  `used:`, `from:`, `like:` and `character:`. API 2.0.0: `gallery/keep`, `keep-all` and
+  `save` are removed.
+
 - **Add to the catalog… makes any kind**: *make character…* in the gallery, its viewer, the
   selection bar, look groups, the library and the board (*character in the catalog…*) is now
   *add to the catalog…*, one dialog laid out as settings: the kinds on the left (character, each

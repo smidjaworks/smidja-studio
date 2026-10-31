@@ -1546,7 +1546,7 @@ def test_the_frame_set_bar_offers_kept_renders_that_are_not_in_the_set_and_adds_
 ):
     ids = rendered(workbench)
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:2], "name": "deer-walk"})
-    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:4]})
+    post_json(workbench.base, "/assets/state", {"ids": ids[:4], "state": "kept"})
     open_stage(page, workbench, "pick")
     expect(page.locator(PICK_THUMBS)).to_have_count(2)
 
