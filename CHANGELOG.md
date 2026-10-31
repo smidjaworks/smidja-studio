@@ -12,6 +12,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A refine round says when it waits for the render line**: its render waits behind a render
+  already running, but the panel said *rendering…* unless the line happened to be read before
+  the panel followed the step. A step the page follows now waits when its render waits.
 - **A character's form keeps what is typed right after a save**: the form is made afresh when
   the catalog is read again after the save (when the saved time moved on a second), and a value
   typed in that moment went with the old form. The form is busy, its save held, until that read
