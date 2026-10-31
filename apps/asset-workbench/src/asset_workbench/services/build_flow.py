@@ -63,9 +63,18 @@ class _Overwriting:
 
     # Storing or removing an animation edits the sheet's atlas, which is always allowed.
     def animate(
-        self, workbench: Workbench, name: str, knobs: dict, *, previous: str | None = None
+        self,
+        workbench: Workbench,
+        name: str,
+        knobs: dict,
+        *,
+        previous: str | None = None,
+        flip_of: str | None = None,
+        flip: str = "h",
     ) -> dict:
-        return self._flow.animate(workbench, name, knobs, previous=previous)
+        return self._flow.animate(
+            workbench, name, knobs, previous=previous, flip_of=flip_of, flip=flip
+        )
 
     def remove_animation(self, workbench: Workbench, name: str) -> dict:
         return self._flow.remove_animation(workbench, name)
