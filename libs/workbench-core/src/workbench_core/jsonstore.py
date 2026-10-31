@@ -22,10 +22,13 @@ from pathlib import Path
 
 def _replace(tmp: Path, path: Path) -> None:
     # Windows refuses os.replace while another replace of the same target is in
-    # flight; the other writer finishes in microseconds, so a short retry is enough.
+    # flight, or while the target is open; the other writer finishes in microseconds,
+    # so a short retry is enough. Readers here open sharing delete, and the POSIX
+    # rename (below) goes ahead past them.
     for attempt in range(10):
         try:
-            os.replace(tmp, path)
+            if not _posix_replace(tmp, path):
+                os.replace(tmp, path)
             return
         except PermissionError:
             if attempt == 9:
@@ -62,9 +65,111 @@ def _set_aside(path: Path) -> None:
         pass  # nothing more can be done; the next write replaces it as before
 
 
+if os.name == "nt":
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _kernel32.CreateFileW.restype = wintypes.HANDLE
+    _kernel32.CreateFileW.argtypes = (
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    )
+    _GENERIC_READ = 0x80000000
+    _SHARE_ALL = 0x1 | 0x2 | 0x4  # read, write and delete: a replace may go ahead meanwhile
+    _OPEN_EXISTING = 3
+    _INVALID = wintypes.HANDLE(-1).value
+
+    def _open_shared(path: Path):
+        handle = _kernel32.CreateFileW(
+            str(path), _GENERIC_READ, _SHARE_ALL, None, _OPEN_EXISTING, 0, None
+        )
+        if handle == _INVALID:
+            code = ctypes.get_last_error()
+            raise OSError(None, ctypes.FormatError(code), str(path), code)
+        return os.fdopen(msvcrt.open_osfhandle(handle, os.O_RDONLY), "rb")
+
+    _kernel32.SetFileInformationByHandle.restype = wintypes.BOOL
+    _kernel32.SetFileInformationByHandle.argtypes = (
+        wintypes.HANDLE,
+        ctypes.c_int,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+    )
+    _kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    _DELETE = 0x00010000
+    _FILE_RENAME_INFO_EX = 22
+    _REPLACE_POSIX = 0x1 | 0x2  # FILE_RENAME_FLAG_REPLACE_IF_EXISTS | _POSIX_SEMANTICS
+    _NOT_SUPPORTED = (1, 50, 87, 124)  # bad function, not supported, bad parameter, bad level
+
+    def _posix_replace(tmp: Path, path: Path) -> bool:
+        """Rename ``tmp`` over ``path`` the POSIX way: done even while ``path`` is open (shared
+        for delete), where ``os.replace`` is refused until it closes. False where the file
+        system or Windows has no such rename (FAT, before Windows 10 1709): use os.replace."""
+        target = str(path.resolve())
+
+        class _RenameInfo(ctypes.Structure):
+            _fields_ = (
+                ("Flags", wintypes.DWORD),
+                ("RootDirectory", wintypes.HANDLE),
+                ("FileNameLength", wintypes.DWORD),
+                ("FileName", wintypes.WCHAR * (len(target) + 1)),
+            )
+
+        info = _RenameInfo(_REPLACE_POSIX, None, len(target) * 2, target)
+        handle = _kernel32.CreateFileW(str(tmp), _DELETE, _SHARE_ALL, None, _OPEN_EXISTING, 0, None)
+        if handle == _INVALID:
+            code = ctypes.get_last_error()
+            raise OSError(None, ctypes.FormatError(code), str(tmp), code)
+        try:
+            if _kernel32.SetFileInformationByHandle(
+                handle, _FILE_RENAME_INFO_EX, ctypes.byref(info), ctypes.sizeof(info)
+            ):
+                return True
+            code = ctypes.get_last_error()
+        finally:
+            _kernel32.CloseHandle(handle)
+        if code in _NOT_SUPPORTED:
+            return False
+        raise OSError(None, ctypes.FormatError(code), str(path), code)
+
+else:
+
+    def _open_shared(path: Path):
+        return open(path, "rb")
+
+    def _posix_replace(tmp: Path, path: Path) -> bool:
+        return False  # os.replace is a POSIX rename here
+
+
+def read_text_shared(path: Path) -> str:
+    """A file's text, read so that a writer's ``os.replace`` of it is never refused meanwhile.
+
+    On Windows a file opened the usual way cannot be replaced until it is closed, so a page
+    polling a file made every save of it wait, retry and at last fail; and a reader that
+    comes while a replace is under way is refused. The file is opened sharing delete, and a
+    refusal in that moment is asked again.
+    """
+    for attempt in range(10):
+        try:
+            with _open_shared(path) as handle:
+                return handle.read().decode("utf-8")
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(0.005 * (attempt + 1))
+    raise AssertionError("unreachable")
+
+
 def _read(path: Path, kind: type):
     try:
-        text = path.read_text(encoding="utf-8")
+        text = read_text_shared(path)
     except (FileNotFoundError, NotADirectoryError):
         return kind()
     if not text.strip():

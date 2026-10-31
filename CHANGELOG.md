@@ -12,6 +12,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **No more 500s from a file read while it is saved (Windows)**: a page polling a file the
+  server was rewriting (the render recipe, while renders ran) could be refused for a moment,
+  and the save, refused while the file was open, could fail after its retries. Reads now open
+  sharing delete and writes rename the POSIX way, so neither waits on the other.
 - **A refine round says when it waits for the render line**: its render waits behind a render
   already running, but the panel said *rendering…* unless the line happened to be read before
   the panel followed the step. A step the page follows now waits when its render waits.
