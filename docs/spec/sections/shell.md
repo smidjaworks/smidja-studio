@@ -43,7 +43,11 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   animations, see [animate](animate.md)). Each place numbers from 1. A step's id stays what the
   server and the stages call it (`generate`, `compose`); "render" and "scene" are its name, so no
   place holds a step of its own name. Generate ends on a dashed **on to compose** button saying what
-  waits there (frame sets not picked yet, else the open set). Generate and compose each come back
+  waits there (frame sets not picked yet, else the open set). A set waits for a pick when the
+  server says so (`waits_for_pick` on each of `build.sets`, `Studio._waits_for_pick`): one built from
+  renders, a video or a folder, with no picks saved and nothing cut out or packed from it. A set
+  made from another (mirror, copy, resize, remove background, an edit) and a footage folder never
+  wait; the compose place's badge counts the same sets. Generate and compose each come back
   to the step they were last on (compose starts on pick). The current step is filled, one that has left evidence is ticked,
   one that cannot be visited yet is disabled with a reason, one needing attention shows `!`.
   A project opens on its first unfinished step (`resumeStage`): gallery if anything was rendered,
@@ -240,6 +244,12 @@ palette's `/search.json`).
 - Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons).
 
 ## Decisions and open
+- 2026-10-31: the compose badge (*N frame sets not picked yet*) counted any set with no `picked`
+  event among the latest 50 events, so sets that never need a pick (made from another set:
+  resized, background removed, mirrored, copied, edited; footage folders) counted forever, and a
+  set picked before the window, or cut out without a pick, counted again.
+  It reads `waits_for_pick` from the server now, worked out from the pick, cutout and sheet
+  folders the build steps read (`tests/frames/test_build.py`).
 - 2026-10-28: settings are described once, in `settings_registry.py` (a `Setting` each: default,
   check, `store` file or keyring, and for a secret the file setting that scopes it). The file's
   defaults, `SettingsService.update`'s checks and `POST /settings`'s body are read from it, and

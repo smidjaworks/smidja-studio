@@ -21,6 +21,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **Animate writes a preview file again**: *write gif file* (or apng, webp) refused every
   animation with *loop must be a number*, since only the file's settings were sent. The timing
   still comes from the sheet.
+- **The compose badge counts only sets that wait for a pick**: *N frame sets not picked yet*
+  counted every set with no `picked` event among the latest 50, so sets made from another
+  (resized, background removed, mirrored, copied, edited) never left it, and a set picked long
+  ago came back. The server now says it per set (`waits_for_pick`, with `kind`, on
+  `/state.json`'s and `/build/frames/sets`' sets; API 1.4.0): not made from another set, no picks
+  saved, nothing cut out or packed.
 - **Save kept finds renders kept one by one**: the kept marks lived only in the server's
   memory, so after a restart (or a project closed and opened again) *save kept* found nothing
   while the page still showed them kept, and only *keep shown* helped. They are kept in the

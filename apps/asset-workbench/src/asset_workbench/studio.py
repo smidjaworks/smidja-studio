@@ -178,8 +178,12 @@ class Studio:
 
     def sets(self) -> list[dict]:
         """The game's frame sets: those built here, then one per footage folder (``source``
-        naming it) unless a set built here has its name."""
-        built = frameset.list_sets(self.folder)
+        naming it) unless a set built here has its name. Each says whether it waits for a
+        pick (``waits_for_pick``, see ``_waits_for_pick``)."""
+        built = [
+            {**s, "waits_for_pick": self._waits_for_pick(s)}
+            for s in frameset.list_sets(self.folder)
+        ]
         names = {s["name"] for s in built}
         for source in self.sources():
             folder = Path(source["path"])
@@ -194,12 +198,33 @@ class Studio:
                     "created": None,
                     "updated": None,
                     "from": None,
+                    "kind": "footage",
+                    # A footage folder is read as it is; its picks may be the command line's,
+                    # kept where this game does not look.
+                    "waits_for_pick": False,
                     "external": True,
                     "source": source["label"],
                     "source_id": source["id"],
                 }
             )
         return built
+
+    def _waits_for_pick(self, built: dict) -> bool:
+        """Whether a set built here still waits for its frames to be picked: one built from
+        renders, a video or a folder with no picks saved and nothing cut out or packed from it
+        either (work that went on without a pick does not wait for one). A set made from another
+        (mirror, copy, resize, remove background, an edit) holds what its source's picks left,
+        and never waits. Read from the output folders the build steps read, not from the
+        activity log."""
+        if built.get("from"):
+            return False
+        name = built["name"]
+        root = Path(self.output_root)
+        made = (root / "picked" / name, root / "cutouts" / name)
+        return (
+            not any(_has_files(folder) for folder in made)
+            and not (root / "sheets" / f"{name}.png").is_file()
+        )
 
     def _footage(self, name: str) -> dict | None:
         """The footage folder that is the set ``name``, unless a set built here has that name."""
@@ -641,3 +666,11 @@ class Studio:
             },
             "build": {"sets": self.sets(), "active": self.active_set},
         }
+
+
+def _has_files(folder: Path) -> bool:
+    """A folder that exists and holds anything, as sprite-workbench's chain reads a stage's output."""
+    try:
+        return folder.is_dir() and any(folder.iterdir())
+    except OSError:
+        return False

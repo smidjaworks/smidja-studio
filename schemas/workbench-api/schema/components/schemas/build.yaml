@@ -18,6 +18,19 @@ FrameSetSummary:
     from:
       type: [string, 'null']
       description: The set it was made from (mirrored, background removed, resized); the way back.
+    kind:
+      type: string
+      description: >-
+        How it was made: `video` or `folder` (frames taken in bulk), `renders` (built from chosen
+        renders), the derivation (`mirror`, `copy`, `edit`, `resize`, `remove-background`, ...),
+        or `footage` for a footage folder the game reads as it is.
+      examples: [video]
+    waits_for_pick:
+      type: boolean
+      description: >-
+        A set not made from another (`from` is null) with no picks saved and nothing cut out or
+        packed from it: what the compose place's badge counts. Answered by the project's sets (`/state.json`,
+        `/build/frames/sets`); other lists leave it out.
   required:
     - name
     - path
