@@ -191,8 +191,15 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
     license: draft.license, notes: draft.notes, tags: draft.tags,
     ...(fresh ? { template_id: draft.template_id || null } : {}),
   });
-  const save = () =>
-    act(api.catalog.characters.save(body()), fresh ? `added ${draft.name}` : `saved ${draft.name}`).then((saved) => saved && onSaved(saved.id));
+  // Busy from the click until the catalog is read again: that read can make the form afresh
+  // (its key holds the character's `updated`), and what was typed meanwhile would go with it.
+  const [saving, setSaving] = useState(false);
+  const save = () => {
+    setSaving(true);
+    return act(api.catalog.characters.save(body()), fresh ? `added ${draft.name}` : `saved ${draft.name}`)
+      .then((saved) => saved && onSaved(saved.id))
+      .finally(() => setSaving(false));
+  };
   const remove = () => act(api.catalog.characters.remove(draft.id), `removed ${draft.name}`).then((ok) => ok && onSaved(null));
 
   // The saved portrait, rotated: its other sides through an edit pipeline, kept as references.
@@ -202,7 +209,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
   const row = matrix.rows.find((r) => r.character_id === draft.id);
   const original = data.characters.find((c) => c.id === draft.variant_of);
   const inherited = original ? original.standing_height : null;
-  return html`<div class="panel cat-form">
+  return html`<div class="panel cat-form" aria-busy=${saving ? "true" : undefined}>
     <div class="cat-row head">
       <div class="grow"><h2>${fresh ? (draft.variant_of ? "New variant" : "New character") : draft.name || "Character"}</h2>
         ${!fresh && html`<div class="hint">${draft.role} · ${draft.directions === 1 ? "1 direction" : draft.directions + " directions"}${row && row.total ? ` · ${row.done} of ${row.total} approved` : ""}</div>`}</div>
@@ -212,7 +219,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
         [data.animations.filter((a) => a.character_id === draft.id).length, "animation"],
         [data.characters.filter((c) => c.variant_of === draft.id).length, "variant"],
       ])} />`}
-      <button type="button" class="btn filled" disabled=${!draft.name.trim()} onClick=${save}>${fresh ? "add" : "save"}</button>
+      <button type="button" class="btn filled" disabled=${!draft.name.trim() || saving} onClick=${save}>${fresh ? "add" : "save"}</button>
     </div>
     ${!fresh && view === "sheets" ? html`<${SheetsView} data=${data} matrix=${matrix} character=${live} act=${act} />`
       : !fresh && view === "scenes" ? html`<${ScenesView} data=${data} character=${live} act=${act} />`
