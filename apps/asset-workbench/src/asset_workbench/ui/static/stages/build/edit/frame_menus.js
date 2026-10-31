@@ -17,6 +17,7 @@ import {
   touched,
 } from "./store.js";
 import { canvasMenu, markAt, markMenu, tileMenu } from "./menus.js";
+import { SPECS } from "./model/transform.js";
 
 function pct(share) {
   return `${Math.round(share * 100)}%`;
@@ -58,6 +59,13 @@ export function makeMenus(env) {
       setHeld(marks.clearKind(currentMarks(), "all", [index]));
     },
     removeOn: (index) => removeBackground({}, [index]),
+    // The transform's (transforming.js): as its keys do it; a flip of the checked or of one tile;
+    // "turn by…" on `indices`, on the checked (`checkedOnes`), or as the keys would.
+    transform: (spec) => late().transforming.byKey(spec),
+    flipChecked: () => late().transforming.apply(SPECS.flipX, "frame", [...live.current.checked]),
+    flipOn: (index) => late().transforming.apply(SPECS.flipX, "frame", [index]),
+    turnBy: (indices, checkedOnes = false) => late().askTurn({ indices: checkedOnes ? [...live.current.checked] : indices }),
+    turnEvery: () => late().askTurn({ every: true }),
     resetOn: (index) => {
       const f = store.frames.get(index);
       if (!f) return;
@@ -128,7 +136,7 @@ export function makeMenus(env) {
       return tileMenu({
         index: m.index, count: frames.length, checked: checked.has(m.index),
         carries: !!held.frames[m.index], hasPrevious: !!held.frames[m.index - 1],
-        touched: touched(store.frames.get(m.index)), busy,
+        touched: touched(store.frames.get(m.index)), busy, checkedCount: checked.size,
       }, menuActs);
     }
     if (m.on === "mark") {

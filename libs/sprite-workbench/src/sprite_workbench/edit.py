@@ -76,8 +76,10 @@ PREVIOUS = ".previous"  # the cutouts a save replaced, beside the new ones
 MAX_LAYER = 16 << 20
 MAX_LAYERS = 16
 LAYER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
-# What a frame's source can be made by: the key is the one frame operation there is.
-SOURCE_OPS = ("remove-background",)  # characters of data URL; a full-HD RGBA layer is a few MB
+# What a frame's source can be made by: the key, or the page's own transform (a flip, a turn, a
+# canvas grown to the set's size), which comes as the turned picture itself (``png``) since the
+# page's resampling is the one that counts.
+SOURCE_OPS = ("remove-background", "transform")
 
 MAX_NAME = 40  # characters of a layer's name
 
@@ -216,6 +218,9 @@ class FrameEdits:
 
     key: EditSettings | None
     layers: tuple[Layer, ...] = ()
+    # The frame as the page turned or flipped it, in place of the original (``transform``); the
+    # key, when there is one, is then made of it.
+    base: Image.Image | None = None
 
     @property
     def edited(self) -> bool:
@@ -244,8 +249,9 @@ def _frame_index(raw: object) -> int:
         ) from None
 
 
-def _decode_layer(index: int, name: str, text: object, size: tuple[int, int]) -> Image.Image:
-    """One layer off the wire as an RGBA image the frame's size, or why not.
+def _decode_layer(index: int, name: str, text: object, size: tuple[int, int] | None) -> Image.Image:
+    """One layer off the wire as an RGBA image the frame's size (any size when ``size`` is None),
+    or why not.
 
     Every refusal is a ValueError, so the page hears it as a 400 -- including
     PIL's own OSError on a broken PNG, which would otherwise read as the
@@ -288,7 +294,7 @@ def _decode_layer(index: int, name: str, text: object, size: tuple[int, int]) ->
             layer=name,
             frame=index,
         ) from None
-    if image.size != size:
+    if size is not None and image.size != size:
         raise Invalid(
             "edit.layer.wrong_size",
             "{layer} for frame {frame} is {width}x{height}; the frame is {frame_width}x{frame_height}",
@@ -413,9 +419,10 @@ class EditStage:
             "anchors": self.anchors(),
         }
 
-    def decode_anchors(self, raw: dict | None) -> dict:
+    def decode_anchors(self, raw: dict | None, sizes: list[tuple[int, int]] | None = None) -> dict:
         """The page's anchors (``frames`` keyed by frame index) checked against the frames,
-        as the document that is written. Never writes."""
+        as the document that is written; ``sizes`` are the frames' as the page left them (a
+        turned frame's), else the originals'. Never writes."""
         if raw is None:
             return anchor_marks.empty()
         if not isinstance(raw, dict):
@@ -430,16 +437,22 @@ class EditStage:
                     "edit.anchors_no_frame", "no frame {frame} to put anchors on", frame=key
                 )
             by_stem[stems[str(key)]] = entry
-        sizes = {path.stem: _frame_size(path) for path in self.paths}
-        return anchor_marks.clean({"points": raw.get("points"), "frames": by_stem}, sizes)
+        held = {
+            path.stem: sizes[index] if sizes is not None else _frame_size(path)
+            for index, path in enumerate(self.paths)
+        }
+        return anchor_marks.clean({"points": raw.get("points"), "frames": by_stem}, held)
 
     def _original(self, index: int) -> Image.Image:
         path = at(self.paths, index)  # IndexError reaches the page as a 404
         with Image.open(path) as opened:
             return opened.convert("RGBA")
 
-    def _keyed(self, index: int, settings: EditSettings) -> Cutout:
-        image = self._original(index)
+    def _keyed(
+        self, index: int, settings: EditSettings, image: Image.Image | None = None
+    ) -> Cutout:
+        """Frame ``index`` keyed under ``settings``: the original, or ``image`` (a turned frame)."""
+        image = self._original(index) if image is None else image
         key = sample_key(image, settings.method, color=settings.color, border=settings.border)
         cutout = remove_background(
             image,
@@ -475,11 +488,16 @@ class EditStage:
         return image
 
     def _composed(self, index: int, edit: FrameEdits | None) -> Image.Image:
-        """One frame as a save writes it before any resize: keyed, masked, painted."""
+        """One frame as a save writes it before any resize: turned, keyed, masked, painted."""
+        base = edit.base if edit is not None else None
         if edit is not None and edit.key is not None:
-            image = self._keyed_image(index, edit.key)
+            image = (
+                self._keyed_image(index, edit.key)
+                if base is None
+                else self._keyed(index, edit.key, base.copy()).image
+            )
         else:
-            image = self._original(index)
+            image = self._original(index) if base is None else base.copy()
         if edit is None:
             return image
         return layer_kinds.fold(image, layer_kinds.conform(image, edit.layers, self.layout()))
@@ -513,7 +531,9 @@ class EditStage:
                     raise Invalid("edit.key_no_frame", "no frame {frame} to key", frame=index)
                 held = edits.get(index)
                 edits[index] = FrameEdits(
-                    key=settings, layers=layer_kinds.under_new_source(held.layers) if held else ()
+                    key=settings,
+                    layers=layer_kinds.under_new_source(held.layers) if held else (),
+                    base=held.base if held else None,
                 )
         resize = resize_settings(size)
         again = normalise_settings(normalise)
@@ -575,10 +595,12 @@ class EditStage:
         work. ``knobs`` are normalise's (target, flag, ...); the answer is the
         survey and the scale each frame would get (None where it is kept).
         """
-        measures = self._measured(frames, self.decode_edits(frames))
+        edits = self.decode_edits(frames)
+        measures = self._measured(frames, edits)
         settings = normalise_settings(knobs)
-        # The frames' cell (the first frame's size), which the page draws a normalise on.
-        cell = list(_frame_size(self.paths[0])) if self.paths else None
+        # The frames' cell (the first frame's size, as the page left it), which the page draws a
+        # normalise on.
+        cell = list(self._size_of(0, edits.get(0))) if self.paths else None
         if settings is None:
             return {**survey(measures).as_dict(), "scales": None, "cell": cell}
         found, scales = plan(measures, settings)
@@ -646,6 +668,16 @@ class EditStage:
             while len(self._sources) > SOURCE_CACHE:
                 self._sources.popitem(last=False)
         return result
+
+    def _size_of(self, index: int, edit: FrameEdits | None) -> tuple[int, int]:
+        """Frame ``index``'s size as the page left it: a turned frame's, else the original's."""
+        if edit is not None and edit.base is not None:
+            return edit.base.size
+        return _frame_size(at(self.paths, index))
+
+    def _sizes(self, edits: dict[int, FrameEdits]) -> list[tuple[int, int]]:
+        """Every frame's size as the page left it."""
+        return [self._size_of(index, edits.get(index)) for index in range(len(self.paths))]
 
     def layout(self) -> tuple[Slot, ...] | None:
         """The set's layer layout as kept beside the work, or None (each frame's stack as it is).
@@ -724,17 +756,21 @@ class EditStage:
                     "edit.spec_not_object", "edits for frame {frame} must be an object", frame=index
                 )
             spec = layer_kinds.upgrade(spec)
-            key = self._decode_source(index, spec.get("source"))
-            stack = self._decode_layers(index, spec.get("layers") or [])
-            if key is None and not stack:
+            key, base = self._decode_source(index, spec.get("source"))
+            size = base.size if base is not None else None
+            stack = self._decode_layers(index, spec.get("layers") or [], size)
+            if key is None and base is None and not stack:
                 continue
-            decoded[index] = FrameEdits(key=key, layers=stack)
+            decoded[index] = FrameEdits(key=key, layers=stack, base=base)
         return decoded
 
-    def _decode_source(self, index: int, source: object) -> EditSettings | None:
-        """A frame's source operation off the wire; the key is the one there is."""
+    def _decode_source(
+        self, index: int, source: object
+    ) -> tuple[EditSettings | None, Image.Image | None]:
+        """A frame's source operation off the wire: the key's settings, or the frame as the page
+        turned it (``transform``: its ``png``, any size), whose own key is already in it."""
         if source is None:
-            return None
+            return None, None
         if not isinstance(source, dict):
             raise Invalid(
                 "edit.source_not_object",
@@ -748,10 +784,15 @@ class EditStage:
                 frame=index,
                 allowed=", ".join(SOURCE_OPS),
             )
-        return edit_settings(source.get("knobs") or {})
+        if source["op"] == "transform":
+            return None, _decode_layer(index, "source", source.get("png"), None)
+        return edit_settings(source.get("knobs") or {}), None
 
-    def _decode_layers(self, index: int, raw: object) -> tuple[Layer, ...]:
-        """A frame's layer stack off the wire, bottom first, each checked against the frame."""
+    def _decode_layers(
+        self, index: int, raw: object, size: tuple[int, int] | None = None
+    ) -> tuple[Layer, ...]:
+        """A frame's layer stack off the wire, bottom first, each checked against the frame (its
+        turned ``size`` when the page turned it)."""
         if not isinstance(raw, list):
             raise Invalid(
                 "edit.layers_not_list", "the layers of frame {frame} must be a list", frame=index
@@ -763,7 +804,7 @@ class EditStage:
                 frame=index,
                 max=MAX_LAYERS,
             )
-        size = _frame_size(at(self.paths, index))
+        size = size or _frame_size(at(self.paths, index))
         stack, seen = [], set()
         for entry in raw:
             if not isinstance(entry, dict):
@@ -842,7 +883,7 @@ class EditStage:
         frames = self._with_work(sent)
         edits = self.decode_edits(frames)
         resize = resize_settings(size)
-        marks = self.decode_anchors(anchors)
+        marks = self.decode_anchors(anchors, self._sizes(edits))
         if resize is not None and marks["frames"]:
             raise Invalid(
                 "edit.anchors_before_resize",

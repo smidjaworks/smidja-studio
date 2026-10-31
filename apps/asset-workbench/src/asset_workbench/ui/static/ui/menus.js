@@ -5,7 +5,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { IconCheck, IconChevronDown } from "./icons.js";
+import { IconCheck, IconChevronDown, IconChevronRight } from "./icons.js";
 import { EDGE, nextId, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 
 // A button that opens a list of actions (not a value to choose, which is SelectBox): the set
@@ -148,48 +148,135 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }) 
     };
   }, []);
 
-  const pick = (item) => { if (item.disabled) return; onClose(); onPick(item.id); };
-  const step = (by) => {
-    let n = hi;
-    for (let k = 0; k < acts.length; k++) {
-      n = (n + by + acts.length) % acts.length;
-      if (!acts[n].disabled) return setHi(n);
+  // An item with `items` is a submenu (`ctx-sub`): it opens beside its row when the pointer rests on
+  // the row, or on → or Enter; ← or Esc goes back to the menu. `subHi` is -1 until the pointer or
+  // the keys are in it.
+  const [sub, setSub] = useState(/** @type {{ id: string, left: number, right: number, top: number } | null} */ (null));
+  const [subHi, setSubHi] = useState(-1);
+  const [subStyle, setSubStyle] = useState(/** @type {Record<string, string | number>} */ ({ opacity: 0 }));
+  const subRef = useRef(null);
+  const parent = sub ? acts.find((a) => a.id === sub.id) : null;
+  const subActs = (parent && parent.items ? parent.items : []).filter((i) => i !== "divider");
+
+  const openSub = (item, keyed) => {
+    const row = listRef.current && listRef.current.querySelector(`[data-item="${item.id}"]`);
+    if (!row || item.disabled) return;
+    const r = row.getBoundingClientRect();
+    setSub({ id: item.id, left: r.left, right: r.right, top: r.top });
+    setSubHi(keyed ? Math.max(0, (item.items || []).filter((i) => i !== "divider").findIndex((a) => !a.disabled)) : -1);
+  };
+  const closeSub = () => { setSub(null); setSubHi(-1); };
+
+  // Beside its row, on the left of the menu when the window has no room on the right.
+  useLayoutEffect(() => {
+    const list = subRef.current;
+    if (!sub || !list) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const w = list.offsetWidth;
+    const h = Math.min(list.offsetHeight, vh - 2 * EDGE);
+    const left = sub.right + w + EDGE > vw ? Math.max(EDGE, sub.left - w) : sub.right;
+    const top = Math.max(EDGE, Math.min(sub.top - 5, vh - EDGE - h));
+    setSubStyle({ left: `${left}px`, top: `${top}px`, maxHeight: `${vh - 2 * EDGE}px` });
+  }, [sub && sub.id, sub && sub.top]);
+
+  const pick = (item) => {
+    if (item.disabled) return;
+    if (item.items) return openSub(item, true);
+    onClose();
+    onPick(item.id);
+  };
+  const stepIn = (list, at, by, set) => {
+    let n = at;
+    for (let k = 0; k < list.length; k++) {
+      n = (n + by + list.length) % list.length;
+      if (!list[n].disabled) return set(n);
     }
   };
+  const step = (by) => stepIn(acts, hi, by, setHi);
   // Every key stops here, so the page under the menu does not act on it as well.
   const keys = (e) => {
     e.stopPropagation();
+    const inSub = !!sub && subHi >= 0;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      step(e.key === "ArrowDown" ? 1 : -1);
+      const by = e.key === "ArrowDown" ? 1 : -1;
+      if (inSub) stepIn(subActs, subHi, by, setSubHi);
+      else {
+        closeSub();
+        step(by);
+      }
+    } else if (e.key === "ArrowRight" && !inSub) {
+      e.preventDefault();
+      if (acts[hi] && acts[hi].items) openSub(acts[hi], true);
+    } else if (e.key === "ArrowLeft" && sub) {
+      e.preventDefault();
+      closeSub();
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      if (acts[hi]) pick(acts[hi]);
+      if (inSub) { if (subActs[subHi]) pick(subActs[subHi]); }
+      else if (acts[hi]) pick(acts[hi]);
+    } else if (e.key === "Escape" && sub) {
+      e.preventDefault();
+      closeSub();
     } else if (e.key === "Escape" || e.key === "Tab") {
       e.preventDefault();
       onClose();
     }
   };
   useScrollToHighlight(listRef, true, hi);
+
+  // One row of the menu or of a submenu; `lit` and `onLight` are its list's highlight.
+  const row = (item, lit, onLight, inSub) => html`<div key=${item.id} data-item=${item.id} role="menuitem" aria-disabled=${!!item.disabled}
+      aria-haspopup=${item.items ? "menu" : undefined} aria-expanded=${item.items ? !!sub && sub.id === item.id : undefined}
+      class=${"dd-opt" + (item.desc ? " two" : "") + (lit ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
+      onMouseMove=${() => {
+        if (item.disabled) return;
+        if (!lit) onLight();
+        if (inSub) return;
+        if (item.items) { if (!sub || sub.id !== item.id) openSub(item, false); }
+        else if (sub) closeSub();
+      }}
+      onMouseDown=${(e) => { e.preventDefault(); if (e.button === 0) pick(item); }}>
+      <span class="dd-main">
+        ${item.icon && html`<span class="dd-icon" aria-hidden="true">${item.icon}</span>`}
+        <span class="dd-label">${item.label}</span>
+        ${item.on && html`<span class="dd-check"><${IconCheck} size="sm" /></span>`}
+        ${item.key && html`<span class="ctx-key">${item.key}</span>`}
+        ${item.items && html`<span class="ctx-key ctx-more" aria-hidden="true"><${IconChevronRight} size="sm" /></span>`}
+      </span>
+      ${item.desc && html`<span class="dd-detail">${item.desc}</span>`}
+    </div>`;
+
   let n = -1;
+  let m = -1;
   return html`<div class="dd-list ctx-menu" ref=${listRef} style=${style} tabindex="-1" role="menu" aria-label=${label}
       onKeyDown=${keys} onContextMenu=${(e) => e.preventDefault()}>
     ${head && html`<div class="ctx-head">${head}</div>`}
     ${items.map((item, i) => {
       if (item === "divider") return html`<div key=${"d" + i} class="dd-divider" role="separator"></div>`;
       const mine = ++n;
-      return html`<div key=${item.id} role="menuitem" aria-disabled=${!!item.disabled}
-        class=${"dd-opt" + (item.desc ? " two" : "") + (mine === hi ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
-        onMouseMove=${() => !item.disabled && mine !== hi && setHi(mine)}
-        onMouseDown=${(e) => { e.preventDefault(); if (e.button === 0) pick(item); }}>
-        <span class="dd-main">
-          ${item.icon && html`<span class="dd-icon" aria-hidden="true">${item.icon}</span>`}
-          <span class="dd-label">${item.label}</span>
-          ${item.on && html`<span class="dd-check"><${IconCheck} size="sm" /></span>`}
-          ${item.key && html`<span class="ctx-key">${item.key}</span>`}
-        </span>
-        ${item.desc && html`<span class="dd-detail">${item.desc}</span>`}
-      </div>`;
+      return row(item, mine === hi, () => setHi(mine), false);
     })}
+    ${parent && parent.items && html`<div class="dd-list ctx-menu ctx-sub" ref=${subRef} style=${subStyle} role="menu"
+        aria-label=${typeof parent.label === "string" ? parent.label : label}>
+      ${parent.items.map((item, i) => {
+        if (item === "divider") return html`<div key=${"sd" + i} class="dd-divider" role="separator"></div>`;
+        const mine = ++m;
+        return row(item, mine === subHi, () => setSubHi(mine), true);
+      })}
+    </div>`}
   </div>`;
+}
+
+// The item called `id` among `items` and their submenus, or null: what a ContextMenu's onPick names.
+/** @param {ReadonlyArray<MenuItem>} items @param {string} id @returns {any} */
+export function findItem(items, id) {
+  for (const item of items) {
+    if (item === "divider") continue;
+    if (item.id === id) return item;
+    const inner = item.items ? findItem(item.items, id) : null;
+    if (inner) return inner;
+  }
+  return null;
 }

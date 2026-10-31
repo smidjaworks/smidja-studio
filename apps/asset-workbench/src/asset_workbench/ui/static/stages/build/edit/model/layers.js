@@ -148,7 +148,15 @@ export function workOf(frame) {
       ...(layer.opacity < 1 ? { opacity: layer.opacity } : {}),
     }));
   if (!frame.sourceOp && !layers.length) return null;
-  return { source: frame.sourceOp, layers };
+  return { source: sourceWire(frame), layers };
+}
+
+// The source operation as the server takes it: the key's knobs, or a turned frame as the picture
+// itself (model/transform.js), whose resampling only the page knows.
+function sourceWire(frame) {
+  const op = frame.sourceOp;
+  if (!op || op.op !== "transform") return op;
+  return { op: "transform", png: layerPng(frame, { kind: "pixels", data: frame.source }) };
 }
 
 // The layers a tool works on, by role, so a tool names what it does rather than a layer: the cut

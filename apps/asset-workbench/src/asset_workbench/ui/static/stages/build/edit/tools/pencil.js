@@ -57,7 +57,8 @@ export default {
   rightDown: (ctx, event, p) => start(ctx, event, p, true),
   // The brush's [ ] would size the brush; the pencil steps through its own sizes instead.
   onKey(ctx, event, key) {
-    if (key !== "[" && key !== "]") return false;
+    // ctrl+[ ] are the turns (the edit scope's), heard with any tool in hand.
+    if ((key !== "[" && key !== "]") || event.ctrlKey || event.metaKey) return false;
     const sizes = PENCIL_SIZES.map(([size]) => size);
     const at = sizes.indexOf(ctx.settings.get().pixelSize);
     const next = Math.max(0, Math.min(sizes.length - 1, at + (key === "[" ? -1 : 1)));

@@ -9,6 +9,8 @@
 import { html } from "../../../lib/html.js";
 import * as marks from "./anchors.js";
 import { keyOf } from "../../../lib/keymap.js";
+import { t, tn } from "../../../lib/i18n.js";
+import { SPECS } from "./model/transform.js";
 
 const tidy = (items) => {
   const out = [];
@@ -56,6 +58,8 @@ export function canvasMenu({ px, selected, keyed, colour, canUndo, canRedo, grid
         ]
         : []),
       "divider",
+      hasFrame && transformItems(acts),
+      "divider",
       { id: "undo", label: "undo", key: keyOf("edit", "undo"), disabled: !canUndo, run: acts.undo },
       { id: "redo", label: "redo", key: keyOf("edit", "redo"), disabled: !canRedo, run: acts.redo },
       "divider",
@@ -66,8 +70,28 @@ export function canvasMenu({ px, selected, keyed, colour, canUndo, canRedo, grid
   };
 }
 
+// "transform ›" (canvas 2026-10-30, 11B): the transform tool's operations on this frame and the
+// checked (or the selection, when there is one), as their keys do them, then the two that ask.
+function transformItems(acts) {
+  return {
+    id: "transform",
+    label: t("transform"),
+    items: [
+      { id: "flip-x", label: t("flip across"), key: keyOf("edit", "flipAcross"), run: () => acts.transform(SPECS.flipX) },
+      { id: "flip-y", label: t("flip down"), key: keyOf("edit", "flipDown"), run: () => acts.transform(SPECS.flipY) },
+      { id: "turn-left", label: t("turn left 90°"), key: keyOf("edit", "turnLeft"), run: () => acts.transform(SPECS.left) },
+      { id: "turn-right", label: t("turn right 90°"), key: keyOf("edit", "turnRight"), run: () => acts.transform(SPECS.right) },
+      { id: "turn-half", label: t("turn 180°"), run: () => acts.transform(SPECS.half) },
+      "divider",
+      { id: "turn-by", label: t("turn by…"), run: () => acts.turnBy(null) },
+      { id: "every", label: t("on every frame…"), run: () => acts.turnEvery() },
+    ],
+  };
+}
+
 // On a filmstrip tile: the batch checks, then that frame's own actions.
-export function tileMenu({ index, count, checked, carries, hasPrevious, touched, busy }, acts) {
+// `checkedCount` frames checked: the flip and the turn land on them, else on this tile's frame.
+export function tileMenu({ index, count, checked, carries, hasPrevious, touched, busy, checkedCount = 0 }, acts) {
   return {
     label: `frame ${index + 1} menu`,
     head: html`<span>frame ${index + 1} of ${count}</span>`,
@@ -82,6 +106,13 @@ export function tileMenu({ index, count, checked, carries, hasPrevious, touched,
       carries && { id: "no-anchors", label: "take this frame's anchors off", run: () => acts.clearAnchors(index) },
       { id: "bg", label: "remove background on this frame", disabled: busy, run: () => acts.removeOn(index) },
       { id: "reset", label: "reset its hand work", disabled: !touched, run: () => acts.resetOn(index) },
+      "divider",
+      checkedCount > 0
+        ? { id: "flip-checked", label: tn(checkedCount, "flip the {n} checked frame", "flip the {n} checked frames"), disabled: busy, run: () => acts.flipChecked() }
+        : { id: "flip-tile", label: t("flip this frame"), disabled: busy, run: () => acts.flipOn(index) },
+      checkedCount > 0
+        ? { id: "turn-checked", label: tn(checkedCount, "turn the {n} checked frame…", "turn the {n} checked frames…"), disabled: busy, run: () => acts.turnBy(null, true) }
+        : { id: "turn-tile", label: t("turn this frame…"), disabled: busy, run: () => acts.turnBy([index]) },
       "divider",
       { id: "png", label: "copy as PNG", run: () => acts.copyPng(index) },
     ]),

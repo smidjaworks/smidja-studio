@@ -15,6 +15,13 @@ rather than a component of its own: it is the same list, keys and placement, onl
 toggles and the list stays open. Its chip wrapper is `.dd-chip`: it was `.dd.chip`, and the
 prompt rows' short `.chip` tag (see 2026-10-05) drew a raised square round every idle trigger.
 
+## 2026-10-30 · A context menu may open a submenu, one level deep
+Edit's transform put seven related items in the frame's menu. Rather than lengthen a menu that is
+already long, `ContextMenu` grew a submenu: an item with `items` shows a chevron (`.ctx-more`) where a
+key would be and opens its list (`.ctx-sub`) beside the row on hover, → or Enter; ← or Esc closes it.
+One level only: a menu inside a submenu is a sign the items want a dialog. The free turn's dashed box
+and handle (`.transform-box`) stay edit's own overlay, like the anchors' marks, not a shared part.
+
 ## 2026-10-29 · Drawing on the board is a thing, and the dock becomes the pen's bar
 Draw does not open a panel or a second toolbar: the dock at the canvas' foot turns into the pen's
 bar where it stands (pen, marker, highlighter, eraser; size; a `ColorBox`; done), so nothing on the

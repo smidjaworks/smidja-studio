@@ -6,6 +6,7 @@
 import * as api from "../api.js";
 import { percent } from "../sizes.js";
 import { imageDataOf } from "./pixels.js";
+import { t } from "../../../lib/i18n.js";
 import { applyKey, bgKnobs, ensureLoaded, exportStore, resizeKnobs } from "./store.js";
 
 export function makeActions(env) {
@@ -26,6 +27,8 @@ export function makeActions(env) {
       const changed = [];
       for (const index of indices) {
         const f = await ensureLoaded(folder, index);
+        // The key is made of the original; a turned frame is keyed as a new set (the host's derive).
+        if (f.sourceOp && f.sourceOp.op === "transform") throw new Error(t("frame {n} is turned; remove the background before turning it", { n: index + 1 }));
         const keyed = await imageDataOf(await api.edit.keyed(index, knobs));
         applyKey(f, keyed, knobs);
         changed.push(f);

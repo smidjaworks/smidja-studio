@@ -1,7 +1,8 @@
 "use strict";
 
-// Two pieces drawn over the canvas: the freehand loop's popover and the size guides.
+// Pieces drawn over the canvas: the freehand loop's popover, the size guides and the transform box.
 
+import { useLayoutEffect, useRef } from "../../../vendor/hooks.module.js";
 import { html } from "../../../lib/html.js";
 import { Check, Slider } from "../components.js";
 import { percent } from "../sizes.js";
@@ -39,4 +40,24 @@ export function SizeGuides({ survey, index, zoom }) {
     <span class=${"size-chip guide-chip" + (f.off ? " warn" : "")}
           style=${`left:${f.left * zoom}px;top:${f.top * zoom - 14}px`}>${f.height} px${f.off ? ` · ${percent(f.drift)}` : ""}</span>
   </div>`;
+}
+
+// The transform tool's box over the frame (canvas 2026-10-30, 11A): what a free turn turns, dashed,
+// turned by `angle`, with the handle above it; `preview` is the frame as the turn would leave it
+// (transforming.js previewOf), drawn where it lands. In the frame's pixels, placed by `zoom`.
+export function TransformBox({ box, angle, zoom, preview }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    if (!preview || !ref.current) return;
+    ref.current.getContext("2d").putImageData(new ImageData(preview.data, preview.width, preview.height), 0, 0);
+  }, [preview]);
+  const at = (x, y, w, h) => `left:${x * zoom}px;top:${y * zoom}px;width:${w * zoom}px;height:${h * zoom}px`;
+  return html`${preview &&
+    html`<canvas class="transform-preview" ref=${ref} width=${preview.width} height=${preview.height}
+      style=${at(preview.dx, preview.dy, preview.width, preview.height)}></canvas>`}
+    <div class="transform-box" style=${`${at(box.x, box.y, box.w, box.h)};transform:rotate(${angle}deg)`}>
+      <span class="transform-corner tl"></span><span class="transform-corner tr"></span>
+      <span class="transform-corner bl"></span><span class="transform-corner br"></span>
+      <span class="transform-stem"></span><span class="transform-handle"></span>
+    </div>`;
 }

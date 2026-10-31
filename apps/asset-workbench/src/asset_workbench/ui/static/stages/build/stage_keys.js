@@ -45,6 +45,11 @@ defineKeys("edit", {
   fit: { keys: ["0"], label: "fit" },
   actualSize: { keys: ["1"], label: "real size" },
   pixelGrid: { keys: ["#"], label: "pixel grid" },
+  // With any tool in hand (transforming.js byKey): Aseprite's shift+H and shift+V, since H is the hand.
+  flipAcross: { keys: ["shift+h"], label: "flip across" },
+  flipDown: { keys: ["shift+v"], label: "flip down" },
+  turnLeft: { keys: ["ctrl+["], label: "turn left 90°" },
+  turnRight: { keys: ["ctrl+]"], label: "turn right 90°" },
   prevFrame: { keys: ["arrowleft"], label: "previous frame", fixed: true },
   nextFrame: { keys: ["arrowright"], label: "next frame", fixed: true },
 });
@@ -59,6 +64,8 @@ defineKeys("edit.tools", {
   "tool.pencil": { keys: ["p"], label: "pencil" },
   "tool.picker": { keys: ["i"], label: "picker" },
   "tool.anchors": { keys: ["a"], label: "anchors" },
+  "tool.transform": { keys: ["t"], label: "transform" },
+  transformTurn: { keys: ["enter", "escape"], label: "transform: apply the turn, drop it", fixed: true, hint: false },
   pencilSize: { keys: ["[", "]"], label: "pencil: the next size", fixed: true, hint: false },
   nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "nudge the selection or a mark (shift: 8 px)", fixed: true, hint: false },
   anchorDraft: { keys: ["enter", "backspace", "escape"], label: "anchors: close the shape, drop a corner, drop the draft", fixed: true, hint: false },

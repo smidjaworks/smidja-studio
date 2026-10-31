@@ -1,12 +1,15 @@
 "use strict";
 
 // A frame's history: the ops that got it where it is and a cursor into them, capped. An op is a
-// record { type, label, ... } that its type in OPS knows how to undo and redo; the two there are
+// record { type, label, ... } that its type in OPS knows how to undo and redo; the three there
 // cover every change a tool or an action makes:
 //
-//   patch   a rect of some layers, before and after (`layers`: id -> slice): a stroke, a pencil
-//           line, an action on the selection
-//   swap    the whole source and every layer, before and after: a key, a reset, kept work laid on
+//   patch      a rect of some layers, before and after (`layers`: id -> slice): a stroke, a pencil
+//              line, an action on the selection
+//   swap       the whole source and every layer, before and after: a key, a reset, kept work laid on
+//   transform  a swap that may change the frame's size (a flip, a turn, a canvas grown), with
+//              `also(frame, side)` for what goes with it (the anchors, the selection); one action
+//              on several frames shares a `group`, which undo and redo take as one step (stepGroup)
 //
 // A new op type is an entry in OPS with apply(frame, op, side), side "before" or "after".
 
@@ -34,6 +37,12 @@ export const OPS = {
   swap: {
     apply(frame, op, side) {
       restore(frame, op[side]);
+    },
+  },
+  transform: {
+    apply(frame, op, side) {
+      restore(frame, op[side]);
+      if (op.also) op.also(frame, side);
     },
   },
 };
@@ -93,13 +102,19 @@ export function layersNow(frame, ids = frame.layers.map((layer) => layer.id)) {
   return out;
 }
 
-// The whole frame, for a swap.
+// The whole frame, for a swap: its size too, which a transform changes.
 export function snapshot(frame) {
-  return { source: frame.source.slice(), sourceOp: frame.sourceOp, layers: layersNow(frame) };
+  return { width: frame.width, height: frame.height, source: frame.source.slice(), sourceOp: frame.sourceOp, layers: layersNow(frame) };
 }
 
-// A layer the frame did not have then (the layout gained it since) starts as its kind starts.
+// A layer the frame did not have then (the layout gained it since) starts as its kind starts. A
+// size that changes drops a selection made at the other size.
 function restore(frame, state) {
+  if (state.width && (state.width !== frame.width || state.height !== frame.height)) {
+    frame.width = state.width;
+    frame.height = state.height;
+    if (frame.selection) Object.assign(frame, { selection: null, selectionCount: 0, selectionPath: "" });
+  }
   frame.source = state.source.slice();
   frame.sourceOp = state.sourceOp;
   for (const layer of frame.layers) {
@@ -113,4 +128,24 @@ export function recordSwap(frame, label, change) {
   const before = snapshot(frame);
   change(frame);
   push(frame, { type: "swap", label, before, after: snapshot(frame) });
+}
+
+// `change(frame)` turns, flips or regrows the frame; recorded as one step of `group`, with `also`.
+export function recordTransform(frame, label, group, change, also = null) {
+  const before = snapshot(frame);
+  change(frame);
+  push(frame, { type: "transform", label, group, before, after: snapshot(frame), also });
+}
+
+// Undo (dir -1) or redo (+1) the step `group` on every frame in `frames` that has it, as one: each
+// goes to just before the step or just after it. The frames moved.
+export function stepGroup(frames, group, dir) {
+  const moved = [];
+  for (const frame of frames) {
+    const k = frame.ops.findIndex((op) => op.group === group);
+    if (k < 0 || (dir < 0 ? frame.cursor <= k : frame.cursor > k)) continue;
+    jumpTo(frame, dir < 0 ? k : k + 1);
+    moved.push(frame);
+  }
+  return moved;
 }

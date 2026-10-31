@@ -232,19 +232,25 @@ FrameWork:
   properties:
     source:
       description: >
-        What the frame's source was made by, null for the original. `remove-background` is
-        the one source operation; its `knobs` are as `GET /build/edit/frame/{index}` takes
-        them. A new source starts the `mask` layers again from its own alpha.
+        What the frame's source was made by, null for the original. `remove-background`
+        keys it, its `knobs` as `GET /build/edit/frame/{index}` takes them; `transform` is
+        the frame as the page flipped or turned it (or grew its canvas to the set's size),
+        sent as the picture itself in `png`, at its new size, which the layers then share.
+        A new source starts the `mask` layers again from its own alpha.
       oneOf:
         - type: 'null'
         - type: object
           properties:
             op:
               type: string
-              enum: [remove-background]
+              enum: [remove-background, transform]
             knobs:
               type: object
               additionalProperties: true
+              description: remove-background's.
+            png:
+              type: string
+              description: transform's; a PNG data URL of the turned frame, any size.
           required: [op]
     layers:
       type: array

@@ -1,12 +1,13 @@
 "use strict";
 
 // The editor's keys: the tool in hand first (its onKey), then the editor's own (the `edit` scope
-// of the keymap, keymap.js: undo, the selection, the layers, zoom, frames) and the tools'
-// shortcuts (the `edit.tools` scope, one action per tool, its default the tool's `key`). A few of
-// the editor's go before the tool: undo and redo, Escape for the sampler or compare, the held
-// space, alt and the layer stepping. The tool's own keys ([ ] for the pencil's sizes, the arrows
-// nudging a selection or a mark, the anchors' Enter, Backspace, Delete and ctrl+D) stay the
-// tool's, listed in the tools scope as fixed. useKeys binds the handler once; what it reads is
+// of the keymap, keymap.js: undo, the selection, the layers, zoom, frames, the flips and quarter
+// turns, which transforming.js runs whatever tool is in hand) and the tools' shortcuts (the
+// `edit.tools` scope, one action per tool, its default the tool's `key`). A few of the editor's go
+// before the tool: undo and redo, Escape for the sampler or compare, the held space, alt and the
+// layer stepping. The tool's own keys ([ ] for the pencil's sizes, the arrows nudging a selection or
+// a mark, the anchors' Enter, Backspace, Delete and ctrl+D, the transform's Enter and Escape) stay
+// the tool's, listed in the tools scope as fixed. useKeys binds the handler once; what it reads is
 // fresh through `live`.
 
 import { TOOLS, toolById } from "./tools/index.js";
@@ -14,12 +15,13 @@ import { useKeys } from "../../../lib/keys.js";
 import "../stage_keys.js";
 import { actionOf, chordOf, handle } from "../../../lib/keymap.js";
 import { knob } from "../../../lib/knobs.js";
+import { SPECS } from "./model/transform.js";
 
 // The editor's actions heard before the tool in hand.
 const FIRST = new Set(["undo", "redo", "checkAll", "cancel", "pan", "layerBelow", "layerAbove"]);
 
 export function makeKeys(env) {
-  const { actualSize, checkAll, ctxRef, dropSelection, fit, invertSelection, layering, live, onSelection, redo, renameActive, sample, sampler, setAltHeld, setComparing, setSettings, setSpaceHeld, step, stepFrame, store, undo, zoomBy } = env;
+  const { actualSize, checkAll, ctxRef, dropSelection, fit, invertSelection, layering, live, onSelection, redo, renameActive, sample, sampler, setAltHeld, setComparing, setSettings, setSpaceHeld, step, stepFrame, store, transforming, undo, zoomBy } = env;
 
   const selectionHere = () => {
     const f = store.frames.get(live.current.active);
@@ -69,6 +71,10 @@ export function makeKeys(env) {
     fit: () => fit(store.frames.get(live.current.active)),
     actualSize: () => actualSize(store.frames.get(live.current.active)),
     pixelGrid: () => setSettings({ pixelGrid: !live.current.settings.pixelGrid }),
+    flipAcross: taking(() => transforming.byKey(SPECS.flipX)),
+    flipDown: taking(() => transforming.byKey(SPECS.flipY)),
+    turnLeft: taking(() => transforming.byKey(SPECS.left)),
+    turnRight: taking(() => transforming.byKey(SPECS.right)),
     prevFrame: () => stepFrame(-1),
     nextFrame: () => stepFrame(1),
   });

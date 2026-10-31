@@ -40,7 +40,12 @@ import * as marks from "./anchors.js";
 import { makePlacing } from "./placing.js";
 import { beginEdit } from "./model/session.js";
 import { makePointer } from "./pointer.js";
-import { LoopPopover, SizeGuides } from "./overlays.js";
+import { LoopPopover, SizeGuides, TransformBox } from "./overlays.js";
+import { angleOf, makeTransforming } from "./transforming.js";
+import { TurnDialog } from "./transform_dialog.js";
+import { turnBy } from "./model/transform.js";
+import { findItem } from "../../../ui/menus.js";
+import { number } from "../../../ui/fields.js";
 import { makeActions } from "./actions.js";
 import { makeView } from "./view.js";
 import { useKeptWork } from "./keptwork.js";
@@ -88,9 +93,13 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     const now = recallSettings();
     return {
       ...now, bg: { ...now.bg }, resize: { ...now.resize }, character: { ...now.character }, anchors: { ...now.anchors },
-      select: { ...now.select },
+      select: { ...now.select }, transform: { ...now.transform },
     };
   });
+  // The transform tool's free turn as typed or dragged ("" when none is waiting), and the "turn by…"
+  // dialog when a menu asked for it: { indices } or { every }.
+  const [turnText, setTurnText] = useState("");
+  const [turnAsk, setTurnAsk] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [previewMask, setPreviewMask] = useState(false);
@@ -168,7 +177,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const live = useRef({});
   const ctxRef = useRef(null);
   const surveyRef = useRef(null);
-  live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames, corners, loop, solo };
+  live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames, corners, loop, solo, turnText };
   surveyRef.current = survey;
 
   const setSettings = (patch) => {
@@ -181,6 +190,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         character: { ...was.character, ...(patch.character || {}) },
         anchors: { ...was.anchors, ...(patch.anchors || {}) },
         select: { ...was.select, ...(patch.select || {}) },
+        transform: { ...was.transform, ...(patch.transform || {}) },
       };
       Object.assign(SETTINGS, next);
       rememberSettings(next);
@@ -269,6 +279,17 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     composite(frame, display.current, fullRect(frame), { only: shownAlone(frame) });
     ctx.putImageData(display.current, 0, 0);
   }, [frame, frame && frame.version, previewMask, solo, comparing, showSaved, tick]);
+
+  // A frame whose size changes under the canvas (a turn, its undo, a grown set) keeps its middle
+  // where it was on screen.
+  const shownSize = useRef(null);
+  useLayoutEffect(() => {
+    if (!frame) return;
+    const was = shownSize.current;
+    shownSize.current = { active, w: frame.width, h: frame.height };
+    if (!was || was.active !== active || (was.w === frame.width && was.h === frame.height)) return;
+    setPan((p) => ({ x: p.x - ((frame.width - was.w) * zoom) / 2, y: p.y - ((frame.height - was.h) * zoom) / 2 }));
+  }, [frame, frame && frame.width, frame && frame.height, active]);
 
   // The set as the save would size it, for the readout and the saved-size view.
   // The trim box and the grid are the whole set's, so the hand work goes up with
@@ -472,8 +493,35 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       stepMarks,
       acts: anchorActs,
     },
+    // Reached at call time: the transform's work is made just below (transforming.js).
+    transform: {
+      angle: () => number(live.current.turnText) || 0,
+      setAngle: (a) => setTurnText(String(angleOf(a))),
+      centre: () => {
+        const box = transforming.boxOf(store.frames.get(live.current.active));
+        return box && { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+      },
+      pending: () => !!(number(live.current.turnText) % 360),
+      apply: () => applyTurn(),
+      cancel: () => setTurnText(""),
+    },
   };
   ctxRef.current = ctx;
+
+  // ---- flips and turns (transforming.js)
+
+  const transforming = makeTransforming({
+    bump, ctx, finishOps, folder, frameCount: () => frames.length, live, setBusy, showBanner, store, targetFrames, targetIndices,
+  });
+  // The free turn waiting, applied on what the tool's "apply to" says.
+  function applyTurn() {
+    const a = number(live.current.turnText);
+    setTurnText("");
+    if (a % 360) transforming.apply(turnBy(a), live.current.settings.transform.on);
+  }
+  // The tool or the frame changes: a turn waiting is dropped.
+  // Before the next event, not after the paint: a typed angle must not be wiped by a late reset.
+  useLayoutEffect(() => setTurnText(""), [settings.tool, active]);
 
   // ---- actions (actions.js)
 
@@ -556,7 +604,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     survey,
     surveyed,
     undo,
-    late: () => ({ chosenTool, toggleChecked }),
+    late: () => ({ chosenTool, toggleChecked, transforming, askTurn: setTurnAsk }),
   });
 
   // ---- keys (editkeys.js)
@@ -580,6 +628,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     step,
     stepFrame,
     store,
+    transforming,
     undo,
     zoomBy,
     layering,
@@ -616,6 +665,19 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     removeBackground(patch);
   };
 
+  // The transform tool: the box on the canvas, and the frame as a free turn waiting would leave it,
+  // made again only when the angle, the frame or the tool's knobs change.
+  const turnAngle = number(turnText) || 0;
+  const turnBox = current === "transform" && frame ? transforming.boxOf(frame) : null;
+  const previewKey = turnBox && turnAngle % 360 ? JSON.stringify([active, frame.version, frame.width, frame.selectionCount, turnAngle, settings.transform]) : "";
+  const previewRef = useRef({ key: "", preview: null });
+  if (previewRef.current.key !== previewKey) previewRef.current = { key: previewKey, preview: previewKey ? transforming.previewOf(frame, turnAngle) : null };
+  const turnPreview = previewRef.current.preview;
+  const transformBar = {
+    text: turnText, setText: setTurnText, count: batchCount, pending: !!(turnAngle % 360),
+    run: (spec) => transforming.apply(spec, settings.transform.on), apply: applyTurn, cancel: () => setTurnText(""),
+  };
+
   // Source to edit, saved size to see what the save writes; only with a size set.
   const sizeToggle =
     resizeReady &&
@@ -645,6 +707,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       palette=${framePalette}
       sample=${sample}
       shades=${shades}
+      transform=${transformBar}
     />
 
     <div class="edit-body">
@@ -684,7 +747,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       >
         ${frame &&
         html`<div
-          class="frame-wrap"
+          class=${"frame-wrap" + (turnPreview ? " previewing" : "")}
           style=${`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}
         >
           <canvas class="pixels" ref=${canvas}></canvas>
@@ -692,6 +755,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
             html`<${sel.SelectionAnts} path=${frame.selectionPath} loop=${selLoop} zoom=${zoom} />`}
           ${settings.pixelGrid && zoom >= GRID_ZOOM &&
             html`<div class="pixel-grid" style=${`background-size:${zoom}px ${zoom}px`}></div>`}
+          ${turnBox && html`<${TransformBox} box=${turnBox} angle=${turnAngle} zoom=${zoom} preview=${turnPreview} />`}
           ${settings.guides && survey && survey.frames[active] &&
             html`<${SizeGuides} survey=${survey} index=${active} zoom=${zoom} />`}
           ${(current === "anchors" || settings.section === "anchors") &&
@@ -824,6 +888,16 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         }}
       />`}
     ${menu && html`<${ContextMenu} at=${menu.at} ...${(menu.on === "layer" ? layerMenuProps : menuProps)(menu)} onClose=${() => setMenu(null)}
-      onPick=${(id) => { const item = (menu.on === "layer" ? layerMenuProps : menuProps)(menu).items.find((x) => x.id === id); if (item) item.run(); }} />`}
+      onPick=${(id) => { const item = findItem((menu.on === "layer" ? layerMenuProps : menuProps)(menu).items, id); if (item) item.run(); }} />`}
+    ${turnAsk && html`<${TurnDialog}
+      count=${turnAsk.every ? frames.length : turnAsk.indices ? turnAsk.indices.length : batchCount}
+      choose=${!!turnAsk.every} edges=${settings.transform.edges} pixels=${settings.transform.pixels}
+      onClose=${() => setTurnAsk(null)}
+      onApply=${(spec, knobs) => {
+        setSettings({ transform: knobs });
+        // From the frame's menu, on the selection as the keys would; from a tile's, on the frames it names.
+        const on = turnAsk.every ? "every" : !turnAsk.indices && frame && frame.selection ? "selection" : "frame";
+        transforming.apply(spec, on, turnAsk.indices || null, knobs);
+      }} />`}
   </div>`;
 }

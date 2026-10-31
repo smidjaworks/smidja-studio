@@ -73,6 +73,10 @@ export const SETTINGS = {
   // The anchors tool (anchors.js): what a click places, which frames it lands on, the selected point's
   // name, and whether a frame with no pivot is saved with one on its feet.
   anchors: { place: "pivot", apply: "frame", point: "", follow: true, shape: "rect", simplify: 50, convex: false },
+  // The transform tool (transforming.js): what a turn does at the edges ("grow" the canvas or
+  // "crop"), how a free angle resamples ("nearest" keeps pixel art crisp, "smooth"), and what it
+  // lands on ("frame": this frame and the checked, "selection", "every" frame).
+  transform: { edges: "grow", pixels: "nearest", on: "frame" },
 };
 
 // What the host remembers is laid over SETTINGS once, on the first mount of
@@ -82,15 +86,16 @@ let recalled = false;
 export function recallSettings() {
   if (recalled) return SETTINGS;
   recalled = true;
-  const { tool, bg, resize, character, anchors, select, ...rest } = SETTINGS;
-  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null, select: null });
-  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, select: savedSelect, ...kept } = saved;
+  const { tool, bg, resize, character, anchors, select, transform, ...rest } = SETTINGS;
+  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null, select: null, transform: null });
+  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, select: savedSelect, transform: savedTransform, ...kept } = saved;
   Object.assign(SETTINGS, kept);
   SETTINGS.bg = layOver(bg, savedBg);
   SETTINGS.resize = layOver(resize, savedResize);
   SETTINGS.character = layOver(character, savedCharacter);
   SETTINGS.anchors = layOver(anchors, savedAnchors);
   SETTINGS.select = layOver(select, savedSelect);
+  SETTINGS.transform = layOver(transform, savedTransform);
   return SETTINGS;
 }
 
@@ -171,7 +176,9 @@ export function bgKnobs(bg) {
 // op bumps and `kept`, the version last kept on the server.
 function makeFrame(index, image, layout) {
   const orig = new Uint8ClampedArray(image.data);
-  const frame = { index, width: image.width, height: image.height, orig, source: orig.slice(), sourceOp: null, layers: [] };
+  // `origSize` is the original's, which a reset goes back to after a turn grew or swapped the size.
+  const origSize = { width: image.width, height: image.height };
+  const frame = { index, width: image.width, height: image.height, orig, origSize, source: orig.slice(), sourceOp: null, layers: [] };
   conform(frame, layout);
   startHistory(frame);
   Object.assign(frame, { version: 0, kept: 0, thumb: null });
@@ -219,6 +226,9 @@ export function applyKey(frame, keyed, knobs) {
 // Back to the original pixels, as one undoable op.
 export function resetFrame(frame) {
   recordSwap(frame, "reset frame", (f) => {
+    if (f.width !== f.origSize.width || f.height !== f.origSize.height) {
+      Object.assign(f, f.origSize, { selection: null, selectionCount: 0, selectionPath: "" });
+    }
     setSource(f, f.orig.slice(), null);
     for (const layer of f.layers) layer.data = KINDS[layer.kind].initial(f);
   });
@@ -229,12 +239,20 @@ export function resetFrame(frame) {
 // layout no longer has is left out, as the server leaves it out of a save.
 export async function restoreFrame(frame, entry) {
   const decode = async (url) => imageDataOf(await (await fetch(url)).blob());
-  const source = entry.source
+  // A turned frame's source is the picture the page sent (model/transform.js), at its own size.
+  const turned = entry.source && entry.source.op === "transform" ? await decode(entry.source.png) : null;
+  const source = turned
+    ? new Uint8ClampedArray(turned.data)
+    : entry.source
     ? new Uint8ClampedArray((await imageDataOf(await api.edit.keyed(frame.index, entry.source.knobs))).data)
     : null;
   const layers = await Promise.all((entry.layers || []).map(async (l) => ({ ...l, data: layerData(l.kind, await decode(l.png)) })));
   recordSwap(frame, "kept work", (f) => {
-    if (source) setSource(f, source, entry.source);
+    if (turned) {
+      Object.assign(f, { width: turned.width, height: turned.height });
+      setSource(f, source, { op: "transform" });
+      for (const layer of f.layers) if (!KINDS[layer.kind].followsSource) layer.data = KINDS[layer.kind].initial(f);
+    } else if (source) setSource(f, source, entry.source);
     for (const kept of layers) {
       const layer = layerOf(f, kept.id);
       if (layer && layer.kind === kept.kind) layer.data = kept.data;

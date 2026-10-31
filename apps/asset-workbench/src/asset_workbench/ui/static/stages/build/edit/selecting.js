@@ -9,6 +9,7 @@ import * as sel from "./select.js";
 import { toolById } from "./tools/index.js";
 import { canRedo, canUndo, jumpTo, resetFrame } from "./store.js";
 import { redoable, stepLayout, undoable } from "./model/layout.js";
+import { stepGroup } from "./model/history.js";
 
 export function makeSelecting(env) {
   const { bump, ctx, ctxRef, finishOps, frame, live, store, targetFrames } = env;
@@ -95,6 +96,11 @@ export function makeSelecting(env) {
       return;
     }
     if (!frameOp) return;
+    // A flip or a turn of several frames is one step on all of them (transforming.js).
+    if (frameOp.group) {
+      finishOps(stepGroup([...store.frames.values()], frameOp.group, dir));
+      return;
+    }
     jumpTo(f, f.cursor + dir);
     finishOps([f]);
   }
