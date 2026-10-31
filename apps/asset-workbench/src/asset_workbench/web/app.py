@@ -188,7 +188,7 @@ def create_app(
         threading.Thread(target=warm_up, args=(app,), name="warm-up", daemon=True).start()
         yield
         # Background work that writes to the catalogs finishes its batch first.
-        backfill = getattr(_app.state, "size_backfill", None)
+        backfill = getattr(app.state, "size_backfill", None)
         if backfill is not None:
             backfill.stop()
         # Windows will not delete a folder whose SQLite file is still open.
