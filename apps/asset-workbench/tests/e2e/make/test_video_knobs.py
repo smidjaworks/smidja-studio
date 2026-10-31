@@ -9,7 +9,7 @@ import shutil
 from conftest import SAMPLES, MediaComfyClient, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, eventually, open_stage, seed_prompts
 
 H3 = SAMPLES / "workflows" / "video_minimax_h3_image_to_video.json"
 
@@ -68,9 +68,9 @@ def test_a_render_sends_the_clip_s_knobs_to_their_nodes(workbench, page, tmp_pat
 
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ clips?$")).click()
 
-    expect(
-        page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ clips?$"))
-    ).to_be_enabled(timeout=15000)
+    # The button is enabled again before the click's render has reached ComfyUI as often as
+    # after; what to wait for is the graph ComfyUI was sent.
+    eventually(lambda: any(c.graphs for c in clients), seconds=15)
     graph = next(c.graphs[0] for c in clients if c.graphs)
     assert graph["105:111"]["inputs"]["value"] == 6
     assert graph["115"]["inputs"]["megapixels"] == 0.75
