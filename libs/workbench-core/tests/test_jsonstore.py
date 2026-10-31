@@ -92,6 +92,38 @@ def test_updates_from_many_threads_are_not_lost(tmp_path):
     assert file.read() == {"n": 100}
 
 
+def test_reads_while_the_file_is_replaced_neither_fail_nor_make_a_write_fail(tmp_path):
+    # On Windows a reader held the file open the usual way, so a replace of it was refused
+    # (and retried, and failed), and a reader that came during a replace was refused.
+    file = JsonFile(tmp_path / "recipe.json", dict)
+    file.write({"n": 0})
+    done = threading.Event()
+    failures = []
+
+    def read():
+        while not done.is_set():
+            try:
+                assert "n" in file.read()
+            except Exception as error:  # noqa: BLE001 -- any failure is the finding
+                failures.append(repr(error))
+
+    readers = [threading.Thread(target=read) for _ in range(3)]
+    for reader in readers:
+        reader.start()
+    try:
+        for n in range(1, 101):
+            file.write({"n": n, "pad": "x" * 2000})
+    except Exception as error:  # noqa: BLE001
+        failures.append(repr(error))
+    finally:
+        done.set()
+        for reader in readers:
+            reader.join()
+    assert failures == []
+    assert file.read()["n"] == 100
+    assert [p.name for p in tmp_path.iterdir()] == ["recipe.json"]
+
+
 def test_bytes_are_written_whole_and_leave_no_temp_file(tmp_path):
     path = tmp_path / "nested" / "blob.bin"
     write_atomic_bytes(path, b"first")
