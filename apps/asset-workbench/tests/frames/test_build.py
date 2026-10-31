@@ -71,10 +71,23 @@ def test_a_second_build_under_the_same_name_is_refused_until_it_says_how(workben
 def test_bad_builds_are_400_or_404_and_write_nothing(workbench):
     ids = [image["id"] for image in render(workbench)[:2]]
 
-    assert post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "../x"})[0] == 400
-    assert post_json(workbench.base, "/build/frames/build", {"render_ids": [], "name": "x"})[0] == 400
-    assert post_json(workbench.base, "/build/frames/build", {"render_ids": ["nope"], "name": "x"})[0] == 404
-    assert post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "x", "order": "up"})[0] == 400
+    assert (
+        post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "../x"})[0]
+        == 400
+    )
+    assert (
+        post_json(workbench.base, "/build/frames/build", {"render_ids": [], "name": "x"})[0] == 400
+    )
+    assert (
+        post_json(workbench.base, "/build/frames/build", {"render_ids": ["nope"], "name": "x"})[0]
+        == 404
+    )
+    assert (
+        post_json(
+            workbench.base, "/build/frames/build", {"render_ids": ids, "name": "x", "order": "up"}
+        )[0]
+        == 400
+    )
     assert get_json(workbench.base, "/build/frames/sets")["sets"] == []
     assert not (workbench.project / "frames").exists()
 
@@ -130,12 +143,18 @@ def test_a_folder_of_images_becomes_a_set_without_any_renders(workbench, tmp_pat
     folder = make_folder(tmp_path / "pics", ["frame_2.png", "frame_10.png", "frame_1.png"])
 
     status, built = post_json(
-        workbench.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": "pics"}
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(folder), "name": "pics"},
     )
 
     assert status == 200
     # Natural order: 1, 2, 10.
-    assert [f["source_file"].split("|")[1] for f in built["frames"]] == ["frame_1.png", "frame_2.png", "frame_10.png"]
+    assert [f["source_file"].split("|")[1] for f in built["frames"]] == [
+        "frame_1.png",
+        "frame_2.png",
+        "frame_10.png",
+    ]
     assert get_json(workbench.base, "/state.json")["build"]["active"] == "pics"
     assert get_json(workbench.base, "/build/pick/frames.json")["count"] == 3
     assert [e["kind"] for e in get_json(workbench.base, "/events.json")["events"]][:1] == ["built"]
@@ -162,7 +181,8 @@ def test_a_video_becomes_a_set(workbench, tmp_path):
     video = make_video(tmp_path / "clip.mp4")
 
     status, built = post_json(
-        workbench.base, "/build/frames/import",
+        workbench.base,
+        "/build/frames/import",
         {"source": "video", "path": str(video), "name": "clip", "max_frames": 4},
     )
 
@@ -177,9 +197,28 @@ def test_a_bad_import_says_what_is_wrong(workbench, tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()
 
-    assert post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(empty), "name": "x"})[0] == 400
-    assert post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(tmp_path / "nope"), "name": "x"})[0] == 400
-    assert post_json(workbench.base, "/build/frames/import", {"source": "zip", "path": "x", "name": "x"})[0] == 400
+    assert (
+        post_json(
+            workbench.base,
+            "/build/frames/import",
+            {"source": "folder", "path": str(empty), "name": "x"},
+        )[0]
+        == 400
+    )
+    assert (
+        post_json(
+            workbench.base,
+            "/build/frames/import",
+            {"source": "folder", "path": str(tmp_path / "nope"), "name": "x"},
+        )[0]
+        == 400
+    )
+    assert (
+        post_json(
+            workbench.base, "/build/frames/import", {"source": "zip", "path": "x", "name": "x"}
+        )[0]
+        == 400
+    )
     folder = make_folder(tmp_path / "pics", ["a.png"])
     body = {"source": "folder", "path": str(folder), "name": "pics"}
     assert post_json(workbench.base, "/build/frames/import", body)[0] == 200
@@ -234,25 +273,51 @@ def test_mirroring_the_open_set_makes_a_flipped_copy_and_opens_it(workbench):
     kinds = [e["kind"] for e in get_json(workbench.base, "/events.json")["events"]]
     assert kinds[0] == "built"
 
-    assert post_json(workbench.base, "/build/frames/mirror", {"name": "deer-walk-left", "source": "deer-walk"})[0] == 409
-    assert post_json(workbench.base, "/build/frames/mirror", {"name": "x", "flip": "sideways"})[0] == 400
-    assert post_json(workbench.base, "/build/frames/mirror", {"name": "x", "source": "nope"})[0] == 404
+    assert (
+        post_json(
+            workbench.base,
+            "/build/frames/mirror",
+            {"name": "deer-walk-left", "source": "deer-walk"},
+        )[0]
+        == 409
+    )
+    assert (
+        post_json(workbench.base, "/build/frames/mirror", {"name": "x", "flip": "sideways"})[0]
+        == 400
+    )
+    assert (
+        post_json(workbench.base, "/build/frames/mirror", {"name": "x", "source": "nope"})[0] == 404
+    )
 
 
 def test_removing_the_background_or_resizing_makes_a_new_set_from_the_open_one(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
-    source = Path(post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[1]["path"])
+    source = Path(
+        post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[
+            1
+        ]["path"]
+    )
     before = {p.name: p.read_bytes() for p in source.iterdir()}
 
-    status, keyed = post_json(workbench.base, "/build/frames/derive",
-                              {"op": "remove-background", "knobs": {"method": "smooth", "color": "#ffffff"}, "indices": [0]})
+    status, keyed = post_json(
+        workbench.base,
+        "/build/frames/derive",
+        {
+            "op": "remove-background",
+            "knobs": {"method": "smooth", "color": "#ffffff"},
+            "indices": [0],
+        },
+    )
     assert status == 200, keyed
     assert keyed["name"] == "deer-walk-nobg"
     assert keyed["source"] == {"kind": "remove-background", "set": "deer-walk", "method": "smooth"}
     assert get_json(workbench.base, "/state.json")["build"]["active"] == "deer-walk-nobg"
 
-    status, sized = post_json(workbench.base, "/build/frames/derive",
-                              {"op": "resize", "size": {"width": 16, "height": 16, "resample": "nearest"}})
+    status, sized = post_json(
+        workbench.base,
+        "/build/frames/derive",
+        {"op": "resize", "size": {"width": 16, "height": 16, "resample": "nearest"}},
+    )
     assert status == 200, sized
     # Made from the set open then: the one the background was removed from.
     assert sized["name"] == "deer-walk-nobg-16" and sized["source"]["set"] == "deer-walk-nobg"
@@ -269,15 +334,24 @@ def test_removing_the_background_or_resizing_makes_a_new_set_from_the_open_one(w
 
 def test_normalising_makes_a_new_set_at_one_character_height_and_leaves_the_open_one(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
-    source = Path(post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[1]["path"])
+    source = Path(
+        post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[
+            1
+        ]["path"]
+    )
     before = {p.name: p.read_bytes() for p in source.iterdir()}
 
-    status, survey = post_json(workbench.base, "/build/edit/size", {"normalise": {"target": 12, "flag": 5}})
+    status, survey = post_json(
+        workbench.base, "/build/edit/size", {"normalise": {"target": 12, "flag": 5}}
+    )
     assert status == 200, survey
     assert survey["target"] == 12 and len(survey["scales"]) == 3 and survey["cell"]
 
-    status, made = post_json(workbench.base, "/build/frames/derive",
-                             {"op": "normalise", "normalise": {"target": 12, "flag": 5, "force": [0]}})
+    status, made = post_json(
+        workbench.base,
+        "/build/frames/derive",
+        {"op": "normalise", "normalise": {"target": 12, "flag": 5, "force": [0]}},
+    )
     assert status == 200, made
     assert made["name"] == "deer-walk-h12"
     assert made["source"] == {"kind": "normalise", "set": "deer-walk", "height": "12 px"}
@@ -285,11 +359,19 @@ def test_normalising_makes_a_new_set_at_one_character_height_and_leaves_the_open
     assert made["normalise"]["median"] == 12 and len(made["normalise"]["frames"]) == 3
     assert get_json(workbench.base, "/state.json")["build"]["active"] == "deer-walk-h12"
     assert {p.name: p.read_bytes() for p in source.iterdir()} == before
-    assert "normalised from" in json.dumps(get_json(workbench.base, "/lineage.json?kind=frameset&id=deer-walk-h12"))
+    assert "normalised from" in json.dumps(
+        get_json(workbench.base, "/lineage.json?kind=frameset&id=deer-walk-h12")
+    )
 
     assert post_json(workbench.base, "/build/frames/derive", {"op": "normalise"})[0] == 400
-    assert post_json(workbench.base, "/build/frames/derive",
-                     {"op": "normalise", "normalise": {"anchor": "side"}})[0] == 400
+    assert (
+        post_json(
+            workbench.base,
+            "/build/frames/derive",
+            {"op": "normalise", "normalise": {"anchor": "side"}},
+        )[0]
+        == 400
+    )
 
 
 def test_replacing_a_set_drops_the_picks_and_cutouts_of_the_old_one(workbench):
@@ -300,11 +382,16 @@ def test_replacing_a_set_drops_the_picks_and_cutouts_of_the_old_one(workbench):
     out = workbench.project / "out"
     assert (out / "picked" / "deer-walk").is_dir() and (out / "cutouts" / "deer-walk").is_dir()
 
-    status, _ = post_json(workbench.base, "/build/frames/build",
-                          {"render_ids": ids[:2], "name": "deer-walk", "mode": "replace"})
+    status, _ = post_json(
+        workbench.base,
+        "/build/frames/build",
+        {"render_ids": ids[:2], "name": "deer-walk", "mode": "replace"},
+    )
 
     assert status == 200
-    assert not (out / "picked" / "deer-walk").exists() and not (out / "cutouts" / "deer-walk").exists()
+    assert (
+        not (out / "picked" / "deer-walk").exists() and not (out / "cutouts" / "deer-walk").exists()
+    )
     assert get_json(workbench.base, "/build/pick/frames.json")["count"] == 2
 
 
@@ -314,32 +401,53 @@ def test_deriving_from_picks_says_so_and_a_stale_page_is_refused(workbench):
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
     opened_with = get_json(workbench.base, "/build/state.json")["stages"]["edit"]["revision"]
 
-    status, built = post_json(workbench.base, "/build/frames/derive",
-                              {"op": "resize", "size": {"width": 8}, "revision": opened_with})
+    status, built = post_json(
+        workbench.base,
+        "/build/frames/derive",
+        {"op": "resize", "size": {"width": 8}, "revision": opened_with},
+    )
     assert status == 200 and len(built["frames"]) == 2
     assert built["notes"] == ["made from the 2 picked frames of deer-walk, not all 3"]
 
     # The page opened on deer-walk before the other set was made: it is not that set any more.
     post_json(workbench.base, "/build/frames/open", {"name": "deer-walk"})
-    status, body = post_json(workbench.base, "/build/frames/derive",
-                             {"op": "resize", "size": {"width": 8}, "revision": "0123456789ab"})
+    status, body = post_json(
+        workbench.base,
+        "/build/frames/derive",
+        {"op": "resize", "size": {"width": 8}, "revision": "0123456789ab"},
+    )
     assert status == 409 and "have changed since this page opened" in body["message"]
 
 
 def test_duplicating_the_open_set_copies_its_frames_and_opens_the_copy(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
-    source = Path(post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[1]["path"])
+    source = Path(
+        post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[
+            1
+        ]["path"]
+    )
 
     status, copy = post_json(workbench.base, "/build/frames/duplicate", {"name": "deer-walk-copy"})
 
     assert status == 200
     assert copy["source"] == {"kind": "copy", "set": "deer-walk"}
     assert [f["render_id"] for f in copy["frames"]] == ids
-    assert [p.read_bytes() for p in sorted(Path(copy["path"]).glob("frame_*.png"))] == \
-        [p.read_bytes() for p in sorted(source.glob("frame_*.png"))]
+    assert [p.read_bytes() for p in sorted(Path(copy["path"]).glob("frame_*.png"))] == [
+        p.read_bytes() for p in sorted(source.glob("frame_*.png"))
+    ]
     assert get_json(workbench.base, "/state.json")["build"]["active"] == "deer-walk-copy"
-    assert post_json(workbench.base, "/build/frames/duplicate", {"name": "deer-walk-copy", "source": "deer-walk"})[0] == 409
-    assert post_json(workbench.base, "/build/frames/duplicate", {"name": "x", "source": "nope"})[0] == 404
+    assert (
+        post_json(
+            workbench.base,
+            "/build/frames/duplicate",
+            {"name": "deer-walk-copy", "source": "deer-walk"},
+        )[0]
+        == 409
+    )
+    assert (
+        post_json(workbench.base, "/build/frames/duplicate", {"name": "x", "source": "nope"})[0]
+        == 404
+    )
 
 
 def test_removing_a_set_deletes_its_frames_and_what_the_stages_built_from_them(workbench):
@@ -354,7 +462,13 @@ def test_removing_a_set_deletes_its_frames_and_what_the_stages_built_from_them(w
     out = workbench.project / "out"
 
     found = get_json(workbench.base, "/build/frames/footprint?name=deer-walk")
-    assert (found["frames"], found["picks"], found["cutouts"], found["sheets"], found["animations"]) == (3, 2, 2, 1, 1)
+    assert (
+        found["frames"],
+        found["picks"],
+        found["cutouts"],
+        found["sheets"],
+        found["animations"],
+    ) == (3, 2, 2, 1, 1)
 
     status, removed = post_json(workbench.base, "/build/frames/sets/deer-walk", {}, method="DELETE")
 
@@ -362,7 +476,9 @@ def test_removing_a_set_deletes_its_frames_and_what_the_stages_built_from_them(w
     assert removed["active"] == "other"
     assert [s["name"] for s in removed["sets"]] == ["other"]
     assert not (workbench.project / "frames" / "deer-walk").exists()
-    assert not (out / "picked" / "deer-walk").exists() and not (out / "cutouts" / "deer-walk").exists()
+    assert (
+        not (out / "picked" / "deer-walk").exists() and not (out / "cutouts" / "deer-walk").exists()
+    )
     assert not (out / "sheets" / "deer-walk.png").exists()
     assert not list((out / "anims").glob("deer-walk.*"))
     assert get_json(workbench.base, "/state.json")["build"]["active"] == "other"
@@ -372,8 +488,14 @@ def test_removing_a_set_deletes_its_frames_and_what_the_stages_built_from_them(w
 def test_removing_a_set_leaves_the_sets_made_from_it_working(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
-    post_json(workbench.base, "/build/frames/derive", {"op": "resize", "size": {"width": 16, "height": 16}})
-    assert get_json(workbench.base, "/build/frames/footprint?name=deer-walk")["made_from"] == ["deer-walk-16"]
+    post_json(
+        workbench.base,
+        "/build/frames/derive",
+        {"op": "resize", "size": {"width": 16, "height": 16}},
+    )
+    assert get_json(workbench.base, "/build/frames/footprint?name=deer-walk")["made_from"] == [
+        "deer-walk-16"
+    ]
 
     assert post_json(workbench.base, "/build/frames/sets/deer-walk", {}, method="DELETE")[0] == 200
 
