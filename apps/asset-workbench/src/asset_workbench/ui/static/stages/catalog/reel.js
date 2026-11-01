@@ -12,7 +12,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { t, tn } from "../../lib/i18n.js";
 import { EmptySlot } from "../../ui/empty.js";
-import { IconFilm } from "../../ui/icons.js";
+import { IconArrowRight, IconFilm, IconFolder, IconLayers, IconPlay } from "../../ui/icons.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { Switch } from "../../ui/toggles.js";
 import { PlayBar, Sprite, behindClass, fitZoom, standsOf, standsOff, useAnims, usePlayback } from "../../shared/anim_play.js";
@@ -76,11 +76,11 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }) {
   const menuItems = () => {
     const scene = sceneOf(menu.slot, byId);
     return [
-      { id: "play", label: t("open the player") },
-      ...(onOpenSet ? [{ id: "scene", label: t("open in scene →"), disabled: !scene.lineage, desc: scene.why || "" }] : []),
+      { id: "play", label: t("open the player"), icon: html`<${IconPlay} size="md" />` },
+      ...(onOpenSet ? [{ id: "scene", label: t("open in scene →"), icon: html`<${IconLayers} size="md" />`, disabled: !scene.lineage, desc: scene.why || "" }] : []),
       "divider",
-      { id: "slot", label: t("open the slot") },
-      { id: "assign", label: t("assign another file…") },
+      { id: "slot", label: t("open the slot"), icon: html`<${IconArrowRight} size="md" />` },
+      { id: "assign", label: t("assign another file…"), icon: html`<${IconFolder} size="md" />` },
     ];
   };
   const pickMenu = (id) => {

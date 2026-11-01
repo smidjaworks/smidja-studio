@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { copyText } from "../lib/download.js";
-import { IconCheck, IconCopy, IconEye, IconStar } from "../ui/icons.js";
+import { IconCheck, IconCopy, IconExternal, IconEye, IconStar } from "../ui/icons.js";
 import { MenuButton } from "../ui/menus.js";
 import { t, tw } from "../lib/i18n.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
@@ -183,7 +183,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
           onClick=${() => onMark(item, { starred: !item.starred })}><${IconStar} size="md" filled=${!!item.starred} /></button>`}
         ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} file=${item.file} wide />`}
         <${ItemMenu} items=${[
-            { id: "full", label: "open full file", onPick: () => window.open(item.fullSrc || item.src, "_blank", "noopener") },
+            { id: "full", label: t("open full file"), icon: html`<${IconExternal} size="md" />`, onPick: () => window.open(item.fullSrc || item.src, "_blank", "noopener") },
             ...(alsoOf ? alsoOf(item) : []),
           ]}
           onRemove=${onDelete ? () => onDelete(item) : null} />`;

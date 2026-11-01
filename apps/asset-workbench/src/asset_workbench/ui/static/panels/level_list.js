@@ -20,7 +20,7 @@ import { html } from "../lib/html.js";
 import { Segmented } from "../ui/toggles.js";
 import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
-import { IconChevronDown, IconChevronRight, IconGrip, IconLevel, IconMore } from "../ui/icons.js";
+import { IconChevronDown, IconChevronRight, IconGrip, IconLayers, IconLevel, IconMore } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 
 export const VIEWS = ["layers", "things", "markers"];
@@ -177,7 +177,7 @@ export function LevelList({ view, onView, layers, level, slotOf, selection, hidd
     <div class="lv-list-foot">
       <${MenuButton} label="+ add" title="add to the level" items=${addItems} onPick=${onAdd} />
       ${view === "layers" && html`<${MenuButton} label="more for the layers" icon=${html`<${IconMore} size="md" />`} title="more for the layers"
-        items=${[{ id: "split", label: "split a picture into layers…" }]} onPick=${onSplit} />`}
+        items=${[{ id: "split", label: "split a picture into layers…", icon: html`<${IconLayers} size="md" />` }]} onPick=${onSplit} />`}
     </div>
   </div>`;
 }

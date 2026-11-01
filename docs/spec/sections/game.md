@@ -35,7 +35,7 @@ programs, the look, the log) stays in the title bar's settings.
   *isometric*, a `Segmented` in a `SettingRow` that keeps it at once (*saved*). It is the game's
   own, kept in its catalog (`game_info`, one row; `POST /catalog/game`, and `game` in
   `GET /catalog.json`): the catalog's [sides](catalog.md) lay a character out by it, a
-  character is offered the direction counts that fit it, and rotate and the catalog's missing
+  character is offered the direction counts that fit it, and change view and the catalog's missing
   directions ask an edit pipeline for each side from its camera (*in an isometric view, the
   camera above at a 30 degree angle*).
 

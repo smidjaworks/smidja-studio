@@ -2238,6 +2238,12 @@ video.lbx-img { background: #000; }
   border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 6px; }
 .fbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fbar-sep { width: 1px; height: 20px; background: var(--border-strong); margin: 0 4px; }
+/* One height for what stands in a filter row (a Segmented, a ChipGroup's chips, a chip SelectBox),
+   the height of its find box, so their middles line up. A ChipGroup's own bottom margin is for a
+   group on a line of its own (frame sets), not one in a row. */
+.fbar-row > .fseg { height: 28px; align-items: stretch; }
+.fbar-row .fchip { height: 28px; display: inline-flex; align-items: center; gap: 4px; border-radius: 14px; }
+.fbar-row > .lib-kinds { margin-bottom: 0; align-items: center; }
 .fseg { display: flex; padding: 2px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 7px; }
 .fseg button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 12px; border: none; border-radius: 5px;
   background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }

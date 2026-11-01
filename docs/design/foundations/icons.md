@@ -34,5 +34,11 @@ pipeline's shape card (28), a missing thumbnail (26–28).
 - **Filled means on.** A starred star, a pinned pin, a small stop. Outline is off.
 - **An icon alone has a name.** An icon button carries `aria-label` and a `title`;
   the icon itself is `aria-hidden`.
-- **New icons are Lucide.** Add the path to `ui/icons.js`, and to
-  sprite-workbench's copy (`ui/static/icons.js`), and the name to the catalogue; never inline an `<svg>` (`test_no_hand_rolled.py`).
+- **A menu's rows all have an icon or none do.** An item menu (⋯), a selection bar's
+  *more* and a right-click menu give every row an `md` icon (`item.icon`, drawn in
+  `.dd-icon`): edit with a pipeline a wand, change view a compass, add to the catalog the
+  catalog's checklist, compare columns, open a file elsewhere external, rename a pencil,
+  open an arrow, close an ✕, remove… a trash can. Tick menus (*show…*) and the keyboard
+  menus of tabs and the board (their key at the right) stay without.
+- **New icons are Lucide.** Add the path to `ui/icons.js` and the name to the
+  catalogue; never inline an `<svg>` (`test_no_hand_rolled.py`).

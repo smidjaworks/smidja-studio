@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import { t, tn } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { IconChevronDown, IconChevronRight, IconGrip } from "../ui/icons.js";
+import { IconArrowRight, IconChevronDown, IconChevronRight, IconGrip, IconPencil, IconPlus } from "../ui/icons.js";
 import { ItemMenu } from "../shared/item_menu.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { StepPips } from "../shared/catalog_status.js";
@@ -72,8 +72,8 @@ export function Outline({ acts, current, onOpen, onAdd, onRename, onChanged }) {
             <span class="grow"></span>
             <${OwedChip} count=${act.owed} />
             <${ItemMenu} label=${t("more for {name}", { name: act.name })} items=${[
-              { id: "quest", label: t("+ quest in this act"), onPick: () => onAdd("quest", act.id) },
-              { id: "rename", label: t("rename…"), onPick: () => onRename("act", act) },
+              { id: "quest", label: t("+ quest in this act"), icon: html`<${IconPlus} size="md" />`, onPick: () => onAdd("quest", act.id) },
+              { id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />`, onPick: () => onRename("act", act) },
             ]} onRemove=${() => setRemoving({ kind: "act", item: act })} />
           </div>
           ${open && html`<div class="story-quests" role="group">
@@ -89,8 +89,8 @@ export function Outline({ acts, current, onOpen, onAdd, onRename, onChanged }) {
                 </button>
                 <${OwedChip} count=${q.owed} />
                 <${ItemMenu} label=${t("more for {name}", { name: q.name })} items=${[
-                  { id: "open", label: t("open"), onPick: () => onOpen(q.id) },
-                  { id: "rename", label: t("rename…"), onPick: () => onRename("quest", q) },
+                  { id: "open", label: t("open"), icon: html`<${IconArrowRight} size="md" />`, onPick: () => onOpen(q.id) },
+                  { id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />`, onPick: () => onRename("quest", q) },
                 ]} onRemove=${() => setRemoving({ kind: "quest", item: q })} />
               </div>`;
             })}

@@ -8,6 +8,15 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-01 · Every row of an action menu has an icon; "rotate" is "change view"
+Some menus had icons on a row or two (remove…) and none on the rest, so a row without one read as
+less. An item menu (⋯), a selection bar's *more* and a right-click menu now give every row an `md`
+icon, the same icon for the same action wherever it is offered (`foundations/icons.md`). Tick menus
+and the keyboard menus of tabs and the board, whose right edge holds a key, stay without. The
+model-made other side of a picture was *rotate…*, which read as edit's pixel rotate and flip; it is
+*change view…*, drawn with a new compass (`IconCompass`), the dialog's own compass of sides. The code
+keeps `rotate` (ids, prefs, the tag on its renders).
+
 ## 2026-10-31 · The assets search is one text; every control writes terms into it
 The assets canvas (U4, https://claude.ai/artifact/Yb8yx3ZZhxehEorkVy9zib) puts the gallery's filter bar and the
 library's search into one box of chips. The pipeline `SelectBox`, the *filters* drawer and *saved* all read and

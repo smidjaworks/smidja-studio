@@ -17,10 +17,10 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **Places rail** down the left edge (`panels/places.js`), in three named runs. *make*: first the
   *board*, the game's ideas ([board](board.md)), then *generate* and *compose* (the open
   project's steps, one half each; compose carries a count of the frame sets no pick was saved for,
-  read from the latest events). *kept*, in the order the flow uses them: its saved *prompts* (what
-  generate renders), its *assets* (every render waiting for review and everything kept, with a
-  count of what waits; [assets](assets.md)), the game's *frame sets* from every source
-  ([frame sets](framesets.md)). *plan*: the *catalog* of what the game needs, the *levels* its
+  read from the latest events). *kept*, what is visited most first: its *assets* (every render
+  waiting for review and everything kept, with a count of what waits; [assets](assets.md)), the
+  game's *frame sets* from every source ([frame sets](framesets.md)), its saved *prompts* (what
+  generate renders). *plan*: the *catalog* of what the game needs, the *levels* its
   areas are drawn as ([levels](level.md)) and its *story* ([story](story.md)). At its foot, apart from the runs, the
   *game* itself: disk, pipelines, footage sources ([game](game.md)). Every place belongs to the open game, so with
   no game open there is no rail and every address lands on the landing page. The places are data,
@@ -304,6 +304,8 @@ palette's `/search.json`).
   frame sets, in the flow's order) and *plan*; the rule under compose gave way to the headings.
   Not picked: A (prompts in the flow), B (the order alone), D (stores in a tray under their step),
   E (prompts as a library tab).
+- 2026-11-01: the *kept* run reads assets, frame sets, prompts (was prompts, library, frame sets):
+  assets is where a render is reviewed and kept, so it heads the run; prompts are opened least.
 - 2026-10-26, settings redesign canvas (https://claude.ai/artifact/HLF4jLPHjhvrataCBzfEX1): the
   dialog hand-rolled its captioned fields, its test boxes and the folder fields. Picked: 1B″ (a side
   list with a search across sections), 2B (the connection status at the end of the host field;

@@ -68,7 +68,7 @@ def test_with_one_editor_found_the_icon_opens_it_and_make_character_is_in_the_it
     tile = page.locator(".gallery-tile").first
     tile.locator(".item-menu button").click()
     expect(page.get_by_role("menuitem")).to_have_text(
-        ["edit with a pipeline…", "rotate…", "add to the catalog…", "drop", "remove…"]
+        ["edit with a pipeline…", "change view…", "add to the catalog…", "drop", "remove…"]
     )
     page.keyboard.press("Escape")
     tile.get_by_role("button", name="open a copy in Aseprite").click()
@@ -88,7 +88,7 @@ def test_with_no_editor_found_there_is_no_icon_and_the_item_menu_still_offers_ma
     tile.locator(".item-menu button").click()
 
     expect(page.get_by_role("menuitem")).to_have_text(
-        ["edit with a pipeline…", "rotate…", "add to the catalog…", "drop", "remove…"]
+        ["edit with a pipeline…", "change view…", "add to the catalog…", "drop", "remove…"]
     )
 
 

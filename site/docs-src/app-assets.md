@@ -9,7 +9,7 @@ Everything generate made and everything the game keeps, in one place. A new rend
 - Layouts: by run, a grid, grouped by prompt, grouped by look, or a table per sweep.
 - **Keep shown** keeps everything the search shows; a run's **keep these** keeps that run.
 - **Review N →** goes through what waits one picture at a time, with its details beside it and the whole queue in a strip below. **Side by side** shows the next one too. When a render finishes, its toast offers **review N →** for that run.
-- Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, edit, rotate, build sprites, add to the catalog or remove.
+- Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, edit, change view, build sprites, add to the catalog or remove.
 - **Show…** picks what the tiles say here (title, seed, kind, date, size, file size, pipeline, tab, keep and star). It is remembered; **reset to defaults** goes back to settings › tiles and viewer.
 - Open a picture for its details (its file, tags, prompt and parameters), its history, what it was made from, and more like it. The eye at the top of the viewer hides the sections you don't want. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …); only the programs that open that kind of file are offered.
 - **Compare** shows two to four renders side by side or overlaid, with the words their prompts don't share marked.
@@ -31,7 +31,7 @@ One box. Type a word to find it in prompts, tags and labels, or a term like `tag
 - **Build sprites →**: copies the chosen renders into a frame set and opens the build steps on it. **Check they match** asks whether they all show the same character.
 - **Add to the catalog**: makes a character, asset or background from the pictures. Kept sheets and animations can be assigned to a catalog character.
 - **Edit with a pipeline**: runs the chosen pictures through a pipeline that takes a picture, with an instruction ("seen from behind", "holding a staff"), a few seeds each. The results wait for review as *<name> · edited*, linked to the render they came from; the render is not changed.
-- **Rotate**: renders the character seen from up to eight sides and lets you pick one view per side; the picks are kept. **Keep and make clips** goes on to a clip from each side, since every side is animated on its own; build each clip into its own frame set.
+- **Change view**: renders the character seen from up to eight sides and lets you pick one view per side; the picks are kept. **Keep and make clips** goes on to a clip from each side, since every side is animated on its own; build each clip into its own frame set.
 - **Export**: a zip, a folder copy, a contact sheet, or on to build.
 
 ## History

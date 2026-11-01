@@ -198,7 +198,7 @@ export function QuestCard({ questId, version, acts, characters, onOpen, onOpenDi
       <${SelectBox} label=${t("act")} variant="chip" value=${quest.act_id} options=${actOptions} onChange=${(e) => saveQuest({ act_id: e.currentTarget.value })} />
       <button type="button" class="icon-btn" title=${t("the quest before")} aria-label=${t("the quest before")} disabled=${!data.prev} onClick=${() => onOpen(data.prev)}><${IconChevronLeft} size="md" /></button>
       <button type="button" class="icon-btn" title=${t("the quest after")} aria-label=${t("the quest after")} disabled=${!data.next} onClick=${() => onOpen(data.next)}><${IconChevronRight} size="md" /></button>
-      <${ItemMenu} label=${t("more for {name}", { name: quest.name })} items=${[{ id: "rename", label: t("rename…"), onPick: () => { setName(quest.name); setRenaming(true); } }]} onRemove=${() => setRemoving("quest")} />
+      <${ItemMenu} label=${t("more for {name}", { name: quest.name })} items=${[{ id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />`, onPick: () => { setName(quest.name); setRenaming(true); } }]} onRemove=${() => setRemoving("quest")} />
     </div>
     <textarea class="cat-notes story-summary" rows="2" aria-label=${t("summary")} placeholder=${t("what the quest is about, in a sentence or two")}
       value=${summary ?? quest.summary} onInput=${(e) => setSummary(e.currentTarget.value)}

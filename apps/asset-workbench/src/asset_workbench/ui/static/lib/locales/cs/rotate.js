@@ -1,16 +1,17 @@
 // @ts-check
 "use strict";
 
-// Rotate in Czech: the compass of sides, the picks and the clips (shared/rotate_dialog.js),
-// and the library's rotate… and make character….
+// Change view in Czech (the code's "rotate"): the compass of sides, the picks and the clips
+// (shared/rotate_dialog.js), the change view… that opens it, and the selection bar's other actions.
 // One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   // ---- asking ----------------------------------------------------------------------
-  "rotate {name}": "otočit {name}",
+  "change the view of {name}": "změnit pohled na {name}",
+  "change view": "změnit pohled",
   "directions": "směry",
-  "the picture to rotate": "obrázek k otočení",
+  "the picture to see from another side": "obrázek, na který se podívat z jiné strany",
   "this picture · {side}": "tento obrázek · {side}",
   "the picture already faces this way": "obrázek už je otočený tímto směrem",
   "{side} (this)": "{side} (tento)",
@@ -76,8 +77,14 @@ export default {
   "in assets": "v podkladech",
   "rendering…": "vykresluji…",
   "From here it is the usual build steps: open each clip in assets and build sprites from it, one frame set per side. The clips go on if you close this.": "Odtud jsou to obvyklé kroky sestavení: otevři každý klip v podkladech a sestav z něj sprity, jednu sadu snímků na stranu. Když tohle zavřeš, klipy běží dál.",
-  // ---- from the library (panels/library.js) --------------------------------------------
-  "rotate…": "otočit…",
-  "rotate takes a picture": "otočit jde jen obrázek",
+  // ---- from assets (stages/assets.js), the selection bar (shared/marks.js) and a character's portrait ----
+  "change view…": "změnit pohled…",
+  "change view takes a picture": "pohled jde změnit jen u obrázku",
+  "the other sides of the portrait, as references": "další strany portrétu jako reference",
+  "an instruction for each picture, through a pipeline that takes one": "pokyn pro každý obrázek, přes pipeline, která obrázek bere",
+  "compare {n}": "porovnat {n}",
+  "compare takes 2 to 4 renders": "porovnat jde 2 až 4 rendery",
+  "see them side by side": "zobrazit je vedle sebe",
+  "open full file": "otevřít celý soubor",
   "{n} left out: {why}": { one: "{n} vynechán: {why}", few: "{n} vynechány: {why}", other: "{n} vynecháno: {why}" },
 };

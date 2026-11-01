@@ -736,3 +736,11 @@ export function IconBox(props) {
     <path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" />
   <//>`;
 }
+
+// Lucide "compass": change view, the same subject seen from another side (shared/rotate_dialog.js).
+export function IconCompass(props) {
+  return html`<${Icon} ...${props}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
+  <//>`;
+}

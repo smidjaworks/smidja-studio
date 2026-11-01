@@ -120,7 +120,7 @@ Copy, Activity, Alert, Ring, Spinner, Info, Warn, Image, Text, Film, Audio, Sear
 ChevronLeft, ChevronRight, Minus, Expand, External, Download, More, Grip, Refresh, Dice, Star, Pin, Bookmark, Checklist,
 Disk, Board, Level, Story, Flag, Sliders, Sparkles, Layers, Terminal, Library, and for the edit stage Hand, Brush, Eraser, Highlighter (the board's pen too),
 Palette, Wand, Lasso, Pipette, Undo, Redo, Contrast, Grid, Anchor, Rotate (the transform tool), and its marks Crosshair, Rect,
-RectDashed, Diamond, and for the players Repeat, Volume, Mute, Fullscreen, First, Last, and for the layers strip Eye, EyeOff, Lock, and for the board's dock Note, Page, ZoomIn, ZoomOut, and for settings › keys Keyboard, and for a board page's marks Bold, Italic, Heading, List, Todo, Quote, Link, Help, Columns, and for add to the catalog User, Box
+RectDashed, Diamond, and for the players Repeat, Volume, Mute, Fullscreen, First, Last, and for the layers strip Eye, EyeOff, Lock, and for the board's dock Note, Page, ZoomIn, ZoomOut, and for settings › keys Keyboard, and for a board page's marks Bold, Italic, Heading, List, Todo, Quote, Link, Help, Columns, and for add to the catalog User, Box, and for change view Compass
 (`tests/ui/test_spec_icons.py` keeps this list whole). sprite-workbench's `icons.js` is a copy of
 this file that the import map replaces with it.
 
