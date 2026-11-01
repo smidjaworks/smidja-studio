@@ -3,9 +3,9 @@
 // Pieces more than one tool puts in the options bar.
 
 import { html } from "../../../../lib/html.js";
-import { ColorBox } from "../../components.js";
 import { Pills } from "../pills.js";
 import { HOWS } from "../select.js";
+import { ColorBox } from "../../../../ui/color_box.js";
 
 // `palette` gives the frame's own colours as the picker opens; `sample` arms its pipette (ColorBox onSample).
 export function Swatch({ settings, setSettings, palette, sample = null }) {

@@ -24,9 +24,9 @@ import { Facts } from "../ui/facts.js";
 import { Loading, EmptyState } from "../ui/empty.js";
 import { IconCheck, IconGrid } from "../ui/icons.js";
 import { Media } from "../shared/media.js";
-import { StarButton } from "../shared/marks.js";
 import { Thumb } from "../shared/thumb.js";
 import { runLabel } from "../shared/gallery_scope.js";
+import { StarButton } from "../shared/star_button.js";
 
 defineKeys("review", {
   keep: { keys: ["k"], label: w("keep") },

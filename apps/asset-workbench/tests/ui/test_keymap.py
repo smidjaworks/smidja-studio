@@ -25,7 +25,7 @@ USE_KEYS_ALLOWED = {
     "app:state/progress.js",  # the jobs pill's popover closes on Escape
     "app:stages/generate_palette.js",  # the palette popover closes on Escape
     "app:stages/build/build.js",  # the newer-renders popover closes on Escape
-    "app:stages/build/components.js",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones
+    "app:stages/build/frame_lightbox.js",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones
     "app:stages/build/edit/editkeys.js",  # the tool in hand hears a key first, then the edit scope through handle()
 }
 

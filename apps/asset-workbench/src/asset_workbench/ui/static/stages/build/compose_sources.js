@@ -11,10 +11,11 @@ import { html } from "../../lib/html.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import * as api from "./api.js";
-import { Select, Tabs } from "./components.js";
 import { FrameStrip } from "./compose_strip.js";
 import { sourceLabel } from "./compose_model.js";
 import { plural } from "../../lib/format.js";
+import { Select } from "../../ui/select.js";
+import { Tabs } from "../../ui/tabs.js";
 
 const TABS = [["sheets", "sheets"], ["gallery", "assets"], ["sets", "frame sets"], ["file", "file"]];
 

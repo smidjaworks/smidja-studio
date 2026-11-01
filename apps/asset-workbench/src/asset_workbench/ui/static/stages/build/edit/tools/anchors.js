@@ -5,11 +5,11 @@
 // here through `ctx.anchors` with the half-made shapes the canvas draws.
 
 import { html } from "../../../../lib/html.js";
-import { Check } from "../../components.js";
 import { IconAnchor } from "../../../../ui/icons.js";
 import { knob } from "../../../../lib/knobs.js";
 import { APPLY, PLACES, SHAPES } from "../anchors.js";
 import { Pills } from "../pills.js";
+import { Check } from "../../../../ui/toggles.js";
 
 const ARROWS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
 

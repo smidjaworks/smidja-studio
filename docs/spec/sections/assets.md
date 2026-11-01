@@ -202,7 +202,7 @@ step and the library place of before are this one place.
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
 
-## Tags (`shared/marks.js` `TagEditor`, `TagSuggestions`; tags canvas 2026-10-31, board 9)
+## Tags (`shared/tag_editor.js` `TagEditor`, `TagSuggestions`; tags canvas 2026-10-31, board 9)
 - The viewer's tag box offers the open game's tags (`shared/tag_vocab.js`, `GET /tags.json`, read once
   and shared by every tag box: the catalog's forms, a saved prompt's row) under *this game's tags*,
   then the ones the place knows of. A tag typed as an old spelling (kept by a rename or a merge in
@@ -275,7 +275,7 @@ it was used. `GET /lineage.json`.
 
 ## Code map
 - `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.js` and `shared/show_menu.js` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
-- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js`, `tag_vocab.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
+- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js` (with `star_button.js`, `tag_editor.js`, `filter_bar.js`, `selection_bar.js`), `tag_vocab.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
@@ -354,7 +354,7 @@ it was used. `GET /lineage.json`.
   now) for the last line of each tile's ⋯ menu, and the selection bar's *more* for a red *remove N…*
   at its end; the same in the library, frame sets, saved prompts and the catalog.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
-  (I2, S2, N2, L2): `NoMatch` lives in `ui/empty.js` (marks.js keeps the filter's words on it); the
+  (I2, S2, N2, L2): `NoMatch` lives in `ui/empty.js` (`filter_bar.js`'s `FilterNoMatch` puts the filter's words on it); the
   library waits with *reading the library…*, and a picture's history says *no history yet* inline.
 - 2026-10-27, rotate character canvas (https://claude.ai/artifact/CNqmom61RNe4MMFCHU17ta): 2A (the
   compass around the picture) built; 2B (a row per side) and 2C (a turnaround strip) not picked.

@@ -23,7 +23,7 @@ PATTERNS = {
     "a range input (Slider)": (
         r'type="range"',
         {
-            "app:stages/build/components.js",  # Slider itself
+            "app:stages/build/slider.js",  # Slider itself
             "app:stages/gallery_compare.js",  # the compare split, not a value
         },
     ),
@@ -35,7 +35,7 @@ PATTERNS = {
         r"<svg\b",
         {
             "app:ui/icons.js",
-            "app:stages/build/components.js",  # HeightBars, a chart
+            "app:stages/build/height_bars.js",  # HeightBars, a chart
             "app:shared/track_player.js",  # a track's waveform, a chart
             "app:stages/build/edit/anchors.js",  # the anchor marks drawn over the frame
             "app:stages/build/edit/select.js",  # the selection's marching ants over the frame
@@ -94,7 +94,7 @@ PATTERNS = {
             "app:ui/query_input.js",  # QueryInput's chips
         },
     ),
-    "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/marks.js"}),
+    "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/selection_bar.js"}),
     "a viewer scrim (ViewerShell)": (
         r'class="lbx-scrim',
         {

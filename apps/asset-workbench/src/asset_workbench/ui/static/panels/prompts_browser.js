@@ -13,7 +13,6 @@ import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip } from "../ui/chip.js";
 import { IconBookmark, IconCopy, IconPencil } from "../ui/icons.js";
-import { TagEditor } from "../shared/marks.js";
 import {
   PromptDiff,
   PromptSearch,
@@ -31,6 +30,7 @@ import { PageHead } from "../ui/page_head.js";
 import { PromptRow } from "../shared/prompt_row.js";
 import { ItemMenu } from "../shared/item_menu.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
+import { TagEditor } from "../shared/tag_editor.js";
 
 const nameOf = (entry) => entry.label || entry.prompt.slice(0, 40);
 const history = (entry) =>

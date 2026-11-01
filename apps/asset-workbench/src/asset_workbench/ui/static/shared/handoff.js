@@ -22,7 +22,7 @@ import { Thumb, renderRef } from "./thumb.js";
 import { useAction } from "../ui/action.js";
 import { pad, plural } from "../lib/format.js";
 import { TextField } from "../ui/fields.js";
-import { StarButton } from "./marks.js";
+import { StarButton } from "./star_button.js";
 
 export const CHECK_MIN = 3;
 const CHECK_MAX = 32;

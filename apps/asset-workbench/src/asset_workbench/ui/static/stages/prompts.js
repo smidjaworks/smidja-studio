@@ -24,7 +24,6 @@ import { EmptyState, NoMatch } from "../ui/empty.js";
 import { TARGET_MODELS } from "../lib/target_models.js";
 import { IconBookmark, IconImage, IconMore, IconPlus, IconText } from "../ui/icons.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
-import { SelectionBar, RemoveSelected } from "../shared/marks.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { DescribeDialog } from "./describe_dialog.js";
 import { OwnPromptsDialog } from "./own_prompts.js";
@@ -45,6 +44,7 @@ import { SONG_MODES } from "./prompt_song.js";
 import { CopyToTab } from "./prompt_copy.js";
 import { BatchRow, tagsOf } from "./batch_row.js";
 import { toggled } from "../lib/collections.js";
+import { RemoveSelected, SelectionBar } from "../shared/selection_bar.js";
 
 // The step's keys (settings › keys, `prompts`): a cursor over the table's rows, and what it does
 // to the row it is on. Escape clears the selection first, then the cursor.

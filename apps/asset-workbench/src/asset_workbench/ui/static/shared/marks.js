@@ -1,76 +1,20 @@
 "use strict";
 
-// Stars and tags on images: the star button, the tag editor the lightbox uses,
-// and the filter and bulk bars the gallery puts over a grid of renders or of the
-// library. Filtering is client-side over the list the page already holds; the library, whose
-// list comes a page at a time, asks the server and passes its counts in.
+// Stars, tags and selection on a list of pictures as one system: `useMarked` holds a list's
+// filter and selection and the calls that change them; `Marks` draws the filter bar
+// (shared/filter_bar.js) and `MarksBulk` the bulk bar over the selection (on
+// shared/selection_bar.js); a tile's own marks are `TagChips` and `PickTick`. The star button
+// is shared/star_button.js, the tag box shared/tag_editor.js.
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Segmented } from "../ui/toggles.js";
 import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
-import { ICON, IconArrowRight, IconCheck, IconChecklist, IconChevronDown, IconColumns, IconCompass, IconImage, IconSparkles, IconStar, IconWand, IconX } from "../ui/icons.js";
-import { Chip, TagChip } from "../ui/chip.js";
-import { NoMatch as Hidden } from "../ui/empty.js";
-import { useAction } from "../ui/action.js";
-import { t, tn } from "../lib/i18n.js";
-import * as api from "../lib/api.js";
-import { offeredTags, useVocabulary } from "./tag_vocab.js";
+import { IconArrowRight, IconCheck, IconChecklist, IconChevronDown, IconColumns, IconCompass, IconStar, IconWand } from "../ui/icons.js";
+import { t } from "../lib/i18n.js";
 import { indexById, toggled } from "../lib/collections.js";
-
-export const MAX_TAGS = 12;
-
-export function tagsOf(item) {
-  return Array.isArray(item.tags) ? item.tags : [];
-}
-
-// [name, count] pairs, most used first.
-export function tagCounts(items) {
-  const counts = new Map();
-  for (const item of items) for (const tag of tagsOf(item)) counts.set(tag, (counts.get(tag) || 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-}
-
-export const NO_FILTER = { starredOnly: false, tags: [], text: "" };
-
-export function isFiltering(filter) {
-  return filter.starredOnly || filter.tags.length > 0 || filter.text.trim() !== "";
-}
-
-// What a search looks through: the prompt, its label, the seed and the tags.
-function haystack(item) {
-  return [item.prompt, item.label, item.seed, ...tagsOf(item)].filter((x) => x != null).join("\n").toLowerCase();
-}
-
-// A picked tag narrows the list: an image must carry every one of them. The
-// search text narrows it too: every word typed has to appear somewhere.
-export function applyFilter(items, filter) {
-  const words = filter.text.toLowerCase().split(/\s+/).filter(Boolean);
-  return items.filter(
-    (item) =>
-      (!filter.starredOnly || item.starred) &&
-      filter.tags.every((tag) => tagsOf(item).includes(tag)) &&
-      (words.length === 0 || words.every((word) => haystack(item).includes(word)))
-  );
-}
-
-// The star of one picture. Over a thumbnail it is the round button that shows on hover; `inline`
-// puts it in a row of actions, always shown, and lets the click reach the row; `readOnly` only marks a starred one (an empty space of
-// the same width when not starred, so a list stays lined up). `label` names what is starred.
-export function StarButton({ on, onClick, size = "md", inline = false, readOnly = false, label = "this image" }) {
-  if (readOnly) {
-    return on
-      ? html`<span class="star-mark" role="img" aria-label="starred" title="starred"><${IconStar} size=${size} filled=${true} /></span>`
-      : html`<span class="star-mark" style=${{ width: (ICON[size] || size) + "px" }}></span>`;
-  }
-  return html`<button type="button" class=${"star-btn" + (inline ? " inline" : "") + (on ? " on" : "")} aria-pressed=${on}
-    aria-label=${(on ? "unstar " : "star ") + label}
-    title=${on ? "starred" : "star"}
-    onClick=${(e) => { if (!inline) e.stopPropagation(); onClick(); }}>
-    <${IconStar} size=${size} filled=${on} />
-  </button>`;
-}
+import { FilterBar, NO_FILTER, applyFilter, tagsOf } from "./filter_bar.js";
+import { RemoveSelected, SelectionBar } from "./selection_bar.js";
 
 // The first two tags, then "+N".
 export function TagChips({ tags }) {
@@ -79,159 +23,6 @@ export function TagChips({ tags }) {
   return html`<div class="tag-row">
     ${tags.slice(0, 2).map((tag) => html`<span class="tag-chip" key=${tag}>${tag}</span>`)}
     ${more > 0 && html`<span class="tag-chip mono">+${more}</span>`}
-  </div>`;
-}
-
-const SHOWN_TAGS = 10;
-
-// `searchable` adds a search box over the prompt, label, seed and tags. The
-// library has its own search (it also looks through project names), so it leaves this off.
-// `totals` ({ all, starred, tags }) stands in for counting `items`, when the page holds only some.
-export function FilterBar({ items, totals, filter, onChange, shown, searchable = false }) {
-  const [query, setQuery] = useState("");
-  const counts = totals ? totals.tags : tagCounts(items);
-  const starCount = totals ? totals.starred : items.filter((i) => i.starred).length;
-  const all = totals ? totals.all : items.length;
-  const needle = query.trim().toLowerCase();
-  // Picked tags stay in view even when the search would hide them.
-  const matching = counts.filter(([tag]) => !needle || tag.includes(needle));
-  const chips = needle ? matching : counts.slice(0, SHOWN_TAGS);
-  const picked = counts.filter(([tag]) => filter.tags.includes(tag) && !chips.some(([t]) => t === tag));
-  const hidden = needle ? 0 : counts.length - chips.length;
-  const toggleTag = (tag) =>
-    onChange({
-      ...filter,
-      tags: filter.tags.includes(tag) ? filter.tags.filter((t) => t !== tag) : [...filter.tags, tag],
-    });
-
-  return html`<div class="fbar" role="group" aria-label="filter by star and tag">
-    ${searchable && html`<${TextField} bare type="search" className="fbar-search" label="search prompts, tags and seeds"
-      placeholder="search prompts, tags, seeds" value=${filter.text}
-      onInput=${(e) => onChange({ ...filter, text: e.currentTarget.value })} />`}
-    <div class="fbar-row">
-      <${Segmented} label="show" value=${filter.starredOnly} onChange=${(starredOnly) => onChange({ ...filter, starredOnly })}
-        options=${[[false, html`all <span class="mono">${all}</span>`],
-          [true, html`<${IconStar} size="xs" filled=${true} /> starred <span class="mono">${starCount}</span>`]]} />
-      ${(chips.length > 0 || picked.length > 0) && html`<span class="fbar-sep"></span>`}
-      ${[...picked, ...chips].map(([tag, count]) => html`<${Chip} key=${tag} on=${filter.tags.includes(tag)} count=${count}
-        onClick=${() => toggleTag(tag)}>${tag}<//>`)}
-      ${hidden > 0 && html`<span class="hint">+${hidden} more, search for them</span>`}
-      <span class="grow"></span>
-      ${counts.length > SHOWN_TAGS && html`<${TextField} bare className="fbar-find" label="find a tag" placeholder="find a tag"
-        value=${query} onInput=${(e) => setQuery(e.currentTarget.value)} />`}
-      ${isFiltering(filter) && html`<button type="button" class="btn text small"
-        onClick=${() => { setQuery(""); onChange(NO_FILTER); }}>clear</button>`}
-    </div>
-    ${isFiltering(filter) && html`<div class="hint mono">showing ${shown} of ${all}</div>`}
-  </div>`;
-}
-
-// The empty result of a filter, with the way back.
-export function NoMatch({ filter, total, onClear, narrowing = false }) {
-  const starred = filter.starredOnly && filter.tags.length === 0 && !narrowing;
-  const tagged = filter.tags.length > 0
-    ? "no image carries " + filter.tags.join(" and ") + (filter.starredOnly ? " and is starred" : "")
-    : filter.text.trim()
-    ? `nothing matches “${filter.text.trim()}”`
-    : "nothing matches the search and picks above";
-  return html`<${Hidden} icon=${starred ? IconStar : IconImage} title=${starred ? "nothing starred yet" : "no image matches"}
-    clear=${`clear filters, show all ${total}`} onClear=${onClear}>${starred
-      ? "Press the star on an image, or s in the viewer, to find your favorites here."
-      : tagged}<//>`;
-}
-
-// Adds a tag on Enter or comma. It offers the open game's tags (shared/tag_vocab.js), then
-// `suggestions` (tags the caller knows of); a tag typed under an old spelling is added as the
-// tag kept for it. `suggest` (`{render_id}` or `{library_id}`, a picture) adds *suggest tags*:
-// the describe model looks at it and its tags come back as rows to add from (TagSuggestions).
-// `onAddAll(tags)` adds several at once (else `onAdd` is called for each).
-export function TagEditor({ tags, suggestions = [], onAdd, onAddAll = null, onRemove, inputRef, suggest = null }) {
-  const [draft, setDraft] = useState("");
-  const [suggested, setSuggested] = useState(null);
-  const vocabulary = useVocabulary();
-  const aliases = (vocabulary && vocabulary.aliases) || {};
-  const full = tags.length >= MAX_TAGS;
-  const add = (name) => {
-    const typed = name.trim().toLowerCase();
-    const text = aliases[typed] || typed;
-    if (!text || tags.includes(text) || full) return;
-    onAdd(text);
-    setDraft("");
-  };
-  const addAll = (list) => {
-    const room = list.filter((tag) => !tags.includes(tag)).slice(0, MAX_TAGS - tags.length);
-    if (!room.length) return;
-    if (onAddAll) onAddAll(room);
-    else room.forEach(onAdd);
-  };
-  const needle = draft.trim().toLowerCase();
-  const keptAs = needle && aliases[needle];
-  const offered = offeredTags(vocabulary, suggestions).filter((s) => !tags.includes(s) && s.includes(needle)).slice(0, 8);
-  return html`<div class="tagedit">
-    <div class="lbx-block-head"><span class="lbx-label">${t("tags")}</span><span class="grow"></span>
-      <span class="hint mono">${t("{n} of {max}", { n: tags.length, max: MAX_TAGS })}</span></div>
-    ${tags.length > 0 && html`<div class="tag-row">
-      ${tags.map((tag) => html`<${TagChip} key=${tag} tag=${tag} onRemove=${() => onRemove(tag)} />`)}
-    </div>`}
-    <${TextField} bare inputRef=${inputRef} className="tagedit-input" label=${t("add a tag")}
-      placeholder=${full ? t("tag limit reached") : t("add a tag, press Enter")} disabled=${full}
-      value=${draft} maxLength="24" onInput=${(e) => setDraft(e.currentTarget.value)}
-      onKeyDown=${(e) => {
-        if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(draft); }
-        else if (e.key === "Backspace" && draft === "" && tags.length > 0) onRemove(tags[tags.length - 1]);
-      }} />
-    ${keptAs && html`<div class="tag-row sug"><span class="hint">${t("{typed} is written {tag} in this game", { typed: needle, tag: keptAs })}</span></div>`}
-    ${offered.length > 0 && !(suggested && !needle) && html`<div class="tag-row sug">
-      <span class="hint">${t("this game's tags")}</span>
-      ${offered.map((s) => html`<button type="button" class="tag-chip pick" key=${s} onClick=${() => add(s)}>+ ${s}</button>`)}
-    </div>`}
-    ${suggest && html`<${TagSuggestions} picture=${suggest} tags=${tags} full=${full} answer=${suggested}
-      onAnswer=${setSuggested} onAdd=${add} onAddAll=${addAll} />`}
-  </div>`;
-}
-
-// Describe suggests tags (tags canvas 2026-10-31, board 9): *suggest tags* asks the describe model
-// about `picture` with the game's tags in the question; the answer comes as the game's tags it
-// named (*add the N from the list*), the words it said another way and the tag each is kept as,
-// and the tags new to the game. Nothing is added without a click.
-export function TagSuggestions({ picture, tags, full, answer, onAnswer, onAdd, onAddAll }) {
-  const { busy, run } = useAction();
-  const ask = () => run(() => api.tags.suggest(picture), { onDone: onAnswer });
-  const listed = answer ? answer.listed.filter((tag) => !tags.includes(tag)) : [];
-  const fresh = answer ? answer.new.filter((tag) => !tags.includes(tag)) : [];
-  const room = Math.max(0, MAX_TAGS - tags.length);
-  return html`
-    ${answer && listed.length > 0 && html`<div class="tag-row sug">
-      <span class="hint">${t("suggested from this game's tags")}</span>
-      ${listed.map((tag) => html`<button type="button" class="tag-chip pick" key=${tag} disabled=${full} onClick=${() => onAdd(tag)}>+ ${tag}</button>`)}
-    </div>`}
-    ${answer && answer.said_as.length > 0 && html`<div class="tag-row sug"><span class="hint">${t("said as {words}: kept as {tags}", {
-      words: answer.said_as.map((s) => s.word), tags: answer.said_as.map((s) => s.tag) })}</span></div>`}
-    ${answer && fresh.length > 0 && html`<div class="tag-row sug">
-      <span class="hint">${t("new to this game")}</span>
-      ${fresh.map((tag) => html`<button type="button" class="tag-chip pick" key=${tag} disabled=${full} onClick=${() => onAdd(tag)}>+ ${tag}</button>`)}
-    </div>`}
-    ${answer && !listed.length && !fresh.length && html`<div class="tag-row sug"><span class="hint">${t("nothing more to suggest")}</span></div>`}
-    <div class="tagedit-suggest">
-      <button type="button" class="btn tonal small" disabled=${busy} onClick=${ask}>
-        <${IconSparkles} size="sm" /> ${busy ? t("suggesting…") : t("suggest tags")}</button>
-      ${listed.length > 0 && room > 0 && html`<button type="button" class="btn text small" onClick=${() => onAddAll(listed)}>
-        ${tn(Math.min(room, listed.length), "add the {n} from the list", "add the {n} from the list")}</button>`}
-    </div>`;
-}
-
-// The bar a selection brings up: floats over the grid, docked above the key hints, so no tile
-// moves. The count (its x clears the selection), then the caller's actions in one row; `under`
-// goes beneath that row. `label` names what is selected ("selected images").
-export function SelectionBar({ count, label, onClear, under = null, children }) {
-  return html`<div class="bulk" role="group" aria-label=${label}>
-    <div class="bulk-row">
-      <span class="bulk-count">${count} selected
-        <button type="button" class="icon-btn" aria-label="clear selection" title="clear selection (esc)"
-          onClick=${onClear}><${IconX} size="sm" /></button></span>
-      ${children}
-    </div>
-    ${under}
   </div>`;
 }
 
@@ -282,13 +73,6 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
         build sprites <${IconArrowRight} size="sm" /></button>`}
       ${onDelete && html`<${RemoveSelected} count=${count} onClick=${onDelete} />`}
   <//>`;
-}
-
-// The last thing in every selection bar (canvas 2026-10-23, 4A): a line, then a red
-// "remove N…" that asks before anything goes.
-export function RemoveSelected({ count, onClick }) {
-  return html`<span class="bulk-rule" aria-hidden="true"></span>
-    <button type="button" class="btn text danger small" onClick=${onClick}>remove ${count}…</button>`;
 }
 
 // Swap in the items a mark call returned, keeping the list's order.
@@ -362,6 +146,7 @@ export function MarksBulk({ marked, onBuild, onCatalog, onRotate, onEdit, onExpo
     onDelete=${onDelete ? () => onDelete(marked.bulk.items) : undefined} />`;
 }
 
+// A tile's selection tick.
 export function PickTick({ on, onClick }) {
   return html`<button type="button" class=${"sel-box" + (on ? " on" : "")} aria-pressed=${on}
     aria-label=${on ? "deselect" : "select for bulk marks"}

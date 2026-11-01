@@ -5,11 +5,12 @@
 // one-click magic eraser this replaced). Arrows nudge the selection.
 
 import { html } from "../../../../lib/html.js";
-import { Check, Slider } from "../../components.js";
 import { IconWand } from "../../../../ui/icons.js";
 import { howOf, wandSelection } from "../select.js";
 import { nudgeKey } from "./lasso.js";
 import { HowOptions } from "./options.js";
+import { Check } from "../../../../ui/toggles.js";
+import { Slider } from "../../slider.js";
 
 function WandOptions(props) {
   const { settings, setSettings } = props;

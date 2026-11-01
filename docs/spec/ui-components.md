@@ -206,7 +206,8 @@ one layer, the innermost.
 ## Names
 
 - **An export is named for what it is.** A second meaning gets its own name. The tile's
-  selection tick is `PickTick` (`shared/marks.js`), so `SelectBox` means only the dropdown.
+  selection tick is `PickTick` (`shared/marks.js`), so `SelectBox` means only the dropdown; the filter's
+  empty result is `FilterNoMatch` (`shared/filter_bar.js`), so `NoMatch` means only `ui/empty.js`'s.
   Some modules still import it as `SelectBox as Dropdown`; that alias is harmless but
   needs no comment now.
 - Hooks a component needs and nothing else uses stay private in its module. What
@@ -263,8 +264,8 @@ It is used everywhere, so a change ripples further than it looks.
 ## The build pages
 
 The build steps' pages (pick, edit, pack, animate, compose, under `stages/build/`) came from
-sprite-workbench and import the shared controls like every other place; `stages/build/components.js`
-re-exports them beside the pieces only those pages use (`Slider`, `ZoomBox`, `HeightBars`, `Lightbox`).
+sprite-workbench and import the shared controls like every other place; the pieces only those pages
+use are one file each (`slider.js`, `zoom_box.js`, `height_bars.js`, `frame_lightbox.js`).
 A prop a build page grows for its host (`marks`, `only`, `Toolbar` on pick) follows the same rule as
 an optional prop here: the page looks the same when it is not passed.
 

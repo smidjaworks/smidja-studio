@@ -4,10 +4,11 @@
 // stamp does to a pixel and in which layer it lands on; the stroke is the same.
 
 import { html } from "../../../../lib/html.js";
-import { Check, Slider } from "../../components.js";
 import { IconBrush, IconEraser, IconPalette } from "../../../../ui/icons.js";
 import { BRUSH_ROLES, brushFor, inside, stamp } from "./paint.js";
 import { Swatch } from "./options.js";
+import { Check } from "../../../../ui/toggles.js";
+import { Slider } from "../../slider.js";
 
 const pressureOf = (ctx, event) =>
   ctx.settings.get().pressure && event.pointerType === "pen" && event.pressure > 0 ? event.pressure : 1;

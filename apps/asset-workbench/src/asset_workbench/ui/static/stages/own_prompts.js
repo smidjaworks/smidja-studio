@@ -16,8 +16,8 @@ import { IconText } from "../ui/icons.js";
 import { Check } from "../ui/toggles.js";
 import { TextArea, TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { TagEditor } from "../shared/marks.js";
 import { toggled } from "../lib/collections.js";
+import { TagEditor } from "../shared/tag_editor.js";
 
 // A list number or bullet at the start of a line: "1. ", "2) ", "- ", "* ".
 const LEAD = /^\s*(?:\d+[.)]|[-*•])\s+/;

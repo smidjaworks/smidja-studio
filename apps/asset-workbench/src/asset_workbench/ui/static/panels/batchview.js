@@ -12,9 +12,10 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { Lightbox } from "../shared/lightbox.js";
-import { tagsOf, useMarked } from "../shared/marks.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { IconImage } from "../ui/icons.js";
+import { tagsOf } from "../shared/filter_bar.js";
+import { useMarked } from "../shared/marks.js";
 
 export function BatchView({ event, onClose }) {
   const [images, setImages] = useState(null);

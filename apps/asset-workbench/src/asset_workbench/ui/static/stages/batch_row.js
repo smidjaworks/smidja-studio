@@ -14,13 +14,13 @@ import { pad, plural } from "../lib/format.js";
 import { Segmented, Check } from "../ui/toggles.js";
 import { TextArea, TextField } from "../ui/fields.js";
 import { IconBookmark, IconCheck, IconCopy, IconRefine, IconRefresh, IconSparkles, IconTrash } from "../ui/icons.js";
-import { TagEditor } from "../shared/marks.js";
 import { RowRender, RowTakes, renderStateOf } from "../shared/row_render.js";
 import { AskField, PromptChat } from "../shared/prompt_chat.js";
 import { RefineOnRow } from "./refine_panel.js";
 import { isBusy } from "../state/refine.js";
 import { RowSource } from "./clip_sources.js";
 import { SongEditor, SongLine } from "./prompt_song.js";
+import { TagEditor } from "../shared/tag_editor.js";
 
 const QUICK_NUDGES = ["shorter", "different pose", "more detail", "change the element"];
 export const tagsOf = (row) => row.tags || [];
