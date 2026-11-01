@@ -10,9 +10,7 @@ import { Chip } from "../ui/chip.js";
 import { TextField } from "../ui/fields.js";
 import { IconX } from "../ui/icons.js";
 import { RemoveDialog } from "./remove_dialog.js";
-
-// A value as a search term spells it: quoted when it holds a space.
-export const term = (key, value) => `${key}:${/\s/.test(value) ? `"${value}"` : value}`;
+import { term } from "./assets_search.js";
 
 // What a query box completes to: a `tag:` term per [tag, count] and a `project:` term per
 // [name, count] (or per name, where there is no count).

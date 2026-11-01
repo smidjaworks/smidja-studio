@@ -15,7 +15,7 @@ import { ImageTile } from "./imagetile.js";
 import { MenuButton } from "../ui/menus.js";
 import { IconAlert, IconCheck, IconChevronDown, IconPause, IconPlay, IconSpinner, IconStop, IconX } from "../ui/icons.js";
 import * as api from "../lib/api.js";
-import { pad, plural } from "../lib/format.js";
+import { pad, percentOf, plural } from "../lib/format.js";
 import { errorText } from "../lib/i18n.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar
@@ -28,7 +28,7 @@ const LOST = "Lost contact with the workbench…";
 // total is not known.
 export function ProgressBar({ job }) {
   const known = job.total != null && job.total > 0;
-  const percent = known ? Math.min(100, Math.round((100 * job.done) / job.total)) : 0;
+  const percent = percentOf(job.done, job.total);
   return html`<div class="progress-bar" role="progressbar" aria-label=${job.label}
       aria-valuemin="0" aria-valuemax="100" aria-valuenow=${known ? percent : null}>
     <span class=${known ? "" : "indeterminate"} style=${known ? `width: ${percent}%` : null}></span>

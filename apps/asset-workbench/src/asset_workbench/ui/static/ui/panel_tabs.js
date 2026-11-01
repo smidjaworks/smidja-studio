@@ -23,6 +23,7 @@ import { t } from "../lib/i18n.js";
 import { ContextMenu, MenuButton } from "./menus.js";
 import { Segmented } from "./toggles.js";
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp } from "./icons.js";
+import { indexById } from "../lib/collections.js";
 
 /** @typedef {{ tabs: string[], active: string, folded?: boolean, grow?: number }} Dock */
 /** @typedef {{ docks: Dock[], folded?: boolean }} DockLayout */
@@ -127,7 +128,7 @@ export function shownTabs(layout) {
  * }} props
  */
 export function PanelTabs({ label, tabs, layout, onLayout, render, foot = null, footFolded = null, className = "" }) {
-  const byId = new Map(tabs.map((tab) => [tab.id, tab]));
+  const byId = indexById(tabs);
   const ids = tabs.map((tab) => tab.id);
   const [drag, setDrag] = useState(/** @type {string | null} */ (null));
   const [hint, setHint] = useState(/** @type {{ dock?: number, at?: number, gap?: number } | null} */ (null));

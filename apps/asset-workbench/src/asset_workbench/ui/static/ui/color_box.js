@@ -8,6 +8,7 @@ import { t } from "../lib/i18n.js";
 import { changed, nextId, useAnchoredList } from "./anchored_list.js";
 import { NumberField, TextField, number } from "./fields.js";
 import { Segmented } from "./toggles.js";
+import { clamp } from "../lib/format.js";
 
 // ---- ColorBox ---------------------------------------------------------------
 //
@@ -26,7 +27,6 @@ const RECENTS_KEY = "colour-recents";
 const RECENTS_MAX = 10;
 const HUES = "#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00";
 
-const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const hex2 = (n) => Math.round(n).toString(16).padStart(2, "0");
 const toHex = ({ r, g, b }) => `#${hex2(r)}${hex2(g)}${hex2(b)}`;
 

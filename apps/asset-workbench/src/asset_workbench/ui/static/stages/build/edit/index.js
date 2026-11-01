@@ -78,6 +78,7 @@ import { CompareView, VARIANTS } from "./compare.js";
 import { ResizedView } from "./resized.js";
 import { IconGrid, IconX } from "../../../ui/icons.js";
 import { Loading } from "../../../ui/empty.js";
+import { toggled } from "../../../lib/collections.js";
 
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
 const GRID_ZOOM = 8;
@@ -708,12 +709,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         options=${[["saved", "saved size"], ["source", "source"]]} />
     </div>`;
 
-  const toggleChecked = (index) =>
-    setChecked((was) => {
-      const next = new Set(was);
-      next.has(index) ? next.delete(index) : next.add(index);
-      return next;
-    });
+  const toggleChecked = (index) => setChecked((was) => toggled(was, index));
 
   // ---- the panel's tabs (panel.js)
 

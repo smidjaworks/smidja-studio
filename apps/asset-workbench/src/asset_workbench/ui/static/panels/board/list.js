@@ -18,6 +18,7 @@ import { LayersStrip } from "../../shared/layers_strip.js";
 import { isContainer, kindFor, nameOf } from "./kinds.js";
 import { membersOf } from "./model.js";
 import { Relations } from "./selection_bar.js";
+import { toggled } from "../../lib/collections.js";
 
 // Top to bottom, then left to right.
 const byReading = (a, b) => a.y - b.y || a.x - b.x;
@@ -56,11 +57,7 @@ export function BoardList({ doc, selection, open, onOpen, onPick, onShow, onRena
     const shown = matches(g, q) ? things : things.filter((it) => matches(it, q));
     if (q && !shown.length && !matches(g, q)) continue;
     const isOpen = !!q || !folded.has(g.id) || things.some((it) => selection.has(it.id));
-    const fold = things.length ? { open: isOpen, onFold: (on) => setFolded((was) => {
-      const next = new Set(was);
-      if (on) next.delete(g.id); else next.add(g.id);
-      return next;
-    }) } : null;
+    const fold = things.length ? { open: isOpen, onFold: (on) => setFolded((was) => toggled(was, g.id, !on)) } : null;
     rows.push(rowOf(g, 0, fold));
     if (isOpen) for (const it of shown) rows.push(rowOf(it, 1));
   }

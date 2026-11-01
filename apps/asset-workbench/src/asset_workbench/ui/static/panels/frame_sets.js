@@ -31,6 +31,7 @@ import { RemoveSelected, SelectionBar } from "../shared/marks.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { Drawer } from "../ui/drawer.js";
+import { toggled } from "../lib/collections.js";
 
 const FILTERS = [
   { id: "all", label: "all" },
@@ -110,11 +111,7 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) 
   const focused = all.find((s) => keyOf(s) === focus) || null;
   const viewed = shown.find((s) => keyOf(s) === viewing) || null;
   const chosen = all.filter((s) => selected.has(keyOf(s)));
-  const toggle = (s) => setSelected((prev) => {
-    const next = new Set(prev);
-    next.has(keyOf(s)) ? next.delete(keyOf(s)) : next.add(keyOf(s));
-    return next;
-  });
+  const toggle = (s) => setSelected((prev) => toggled(prev, keyOf(s)));
   const removable = (list) => list.filter((s) => !s.external).map((s) => ({ name: s.name, project: s.project_path }));
   const ask = (list) => { if (removable(list).length) setRemoving(removable(list)); };
   const open = (s) => onOpenSet({ project_path: s.project_path, set: s.name });

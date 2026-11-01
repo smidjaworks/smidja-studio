@@ -1,8 +1,10 @@
 // @ts-check
 "use strict";
 
-// Small shared hooks: a debounce, a server answer that follows its inputs, the theme and dark mode,
-// whether something has scrolled away under a fixed header, and a long list drawn a batch at a time.
+// Small shared hooks: a debounce, a server answer that follows its inputs, a popover closed by a press
+// outside it, a check run again when the tab comes back, rows dragged into another order, the theme and
+// dark mode, whether something has scrolled away under a fixed header, and a long list drawn a batch
+// at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { pref, setPref } from "./prefs.js";
@@ -63,6 +65,61 @@ export function useAnswer(ask, deps, { delay = 0, onError = null, initial = null
     };
   }, [...deps, asked]);
   return [answer, setAnswer, () => setAsked((n) => n + 1)];
+}
+
+// `onAway()` on a press anywhere but inside the element `ref` holds, while `active` (a popover is
+// open). Listened on pointerdown, so a press that opens something else closes this first, and the
+// newest `onAway` is the one called.
+/**
+ * @param {{ current: Element | null }} ref
+ * @param {() => void} onAway
+ * @param {boolean} [active]
+ */
+export function useClickAway(ref, onAway, active = true) {
+  const latest = useRef(onAway);
+  latest.current = onAway;
+  useEffect(() => {
+    if (!active) return undefined;
+    const away = (/** @type {Event} */ e) => {
+      const el = ref.current;
+      if (!(el && e.target instanceof Node && el.contains(e.target))) latest.current();
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [active]);
+}
+
+// `check()` again when the tab is shown after being hidden: a health poll that paused while the
+// page was away asks at once instead of waiting out its timer.
+/** @param {() => void} check */
+export function useRecheckOnVisible(check) {
+  useEffect(() => {
+    const shown = () => { if (!document.hidden) check(); };
+    document.addEventListener("visibilitychange", shown);
+    return () => document.removeEventListener("visibilitychange", shown);
+  }, [check]);
+}
+
+// Rows dragged into another order within one group (the HTML drag events): `onDrop(group, from, to)`
+// takes positions in the order shown. Answers `drag(group, at)` for each row: `over` says the row is
+// the drop target, and `start`, `hover`, `drop`, `end` go on its onDragStart, onDragOver, onDrop
+// and onDragEnd.
+/**
+ * @param {(group: string, from: number, to: number) => void} onDrop
+ * @returns {(group: string, at: number) => { over: boolean, start: (e: DragEvent) => void, hover: (e: DragEvent) => void, drop: (e: DragEvent) => void, end: () => void }}
+ */
+export function useReorderDrag(onDrop) {
+  const [state, setState] = useState(/** @type {{ group: string, from: number, over: number } | null} */ (null));
+  return (group, at) => ({
+    over: !!state && state.group === group && state.over === at && state.from !== at,
+    start: (e) => {
+      if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(at)); }
+      setState({ group, from: at, over: at });
+    },
+    hover: (e) => { if (state?.group !== group) return; e.preventDefault(); if (state.over !== at) setState({ ...state, over: at }); },
+    drop: (e) => { e.preventDefault(); if (state?.group === group && state.from !== at) onDrop(group, state.from, at); setState(null); },
+    end: () => setState(null),
+  });
 }
 
 // True once the element `ref` holds has scrolled up out of its scrolling container, under

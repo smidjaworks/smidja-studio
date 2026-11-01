@@ -15,29 +15,17 @@ import { ItemMenu } from "../shared/item_menu.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { StepPips } from "../shared/catalog_status.js";
 import { OwedChip } from "../shared/owed.js";
+import { useReorderDrag } from "../lib/hooks.js";
+import { moved, toggled } from "../lib/collections.js";
 
 const KIND_WORDS = { main: () => t("main"), side: () => t("side"), barks: () => t("barks") };
-
-// Drag to reorder within one group: `onDrop(group, from, to)` takes positions in the order shown.
-function useDrag(onDrop) {
-  const [state, setState] = useState(null);
-  return (group, at) => ({
-    over: !!state && state.group === group && state.over === at && state.from !== at,
-    start: (e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(at)); setState({ group, from: at, over: at }); },
-    hover: (e) => { if (state?.group !== group) return; e.preventDefault(); if (state.over !== at) setState({ ...state, over: at }); },
-    drop: (e) => { e.preventDefault(); if (state?.group === group && state.from !== at) onDrop(group, state.from, at); setState(null); },
-    end: () => setState(null),
-  });
-}
-
-const moved = (ids, from, to) => { const next = [...ids]; const [one] = next.splice(from, 1); next.splice(to, 0, one); return next; };
 
 export function Outline({ acts, current, onOpen, onAdd, onRename, onChanged }) {
   const showBanner = useBanner();
   const [folded, setFolded] = useState(() => new Set());
   const [removing, setRemoving] = useState(null); // {kind, item}
-  const flip = (id) => setFolded((now) => { const next = new Set(now); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  const drag = useDrag((group, from, to) => {
+  const flip = (id) => setFolded((now) => toggled(now, id));
+  const drag = useReorderDrag((group, from, to) => {
     const done = group === "acts"
       ? api.story.acts.reorder(moved(acts.map((a) => a.id), from, to))
       : api.story.quests.reorder({ act_id: group, ids: moved(acts.find((a) => a.id === group).quests.map((q) => q.id), from, to) });

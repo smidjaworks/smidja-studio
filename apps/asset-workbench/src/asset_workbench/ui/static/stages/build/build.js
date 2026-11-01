@@ -34,7 +34,7 @@ import { ConfirmDialog } from "../../shared/confirm.js";
 import { folderName, plural } from "../../lib/format.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChevronDown, IconFilm } from "../../ui/icons.js";
-import { useAnswer } from "../../lib/hooks.js";
+import { useAnswer, useClickAway } from "../../lib/hooks.js";
 
 // One frame of the pick grid, named by its position in the open set; its name says which programs open it.
 const PickOpenIn = ({ index, frame }) => html`<${OpenIn} target=${{ kind: "pick", index }} file=${frame && frame.name} />`;
@@ -96,13 +96,8 @@ function NewerRenders({ ids, set, onAdd, onChoose }) {
   const { busy, run } = useAction();
   const wrapRef = useRef(null);
   const chipRef = useRef(null);
-  // Closed by a click anywhere outside, or Escape, as every popover is (ui-components.md).
-  useEffect(() => {
-    if (!shown) return undefined;
-    const away = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setShown(false); };
-    document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
-  }, [shown]);
+  // Closed by a press anywhere outside, or Escape, as every popover is (ui-components.md).
+  useClickAway(wrapRef, () => setShown(false), shown);
   useKeys((e, key) => {
     if (key !== "escape") return false;
     setShown(false);

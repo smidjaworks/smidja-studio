@@ -13,6 +13,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { pref, setPref } from "./prefs.js";
 import { w } from "./i18n.js";
+import { toggled } from "./collections.js";
 
 /** @typedef {"tiles" | "viewer"} ShowKind */
 
@@ -114,8 +115,7 @@ export function useShown(kind, place) {
     on,
     own: own !== null,
     toggle: (id) => {
-      const next = new Set(on);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      const next = toggled(on, id);
       write(ROWS[kind].map(([part]) => part).filter((part) => next.has(part)));
     },
     reset: () => write(null),

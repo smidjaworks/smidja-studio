@@ -4,6 +4,8 @@
 // shape). Every function returns a new document and never touches the one it is given, so the
 // stage can hand the old one to undo.
 
+import { indexById } from "../../lib/collections.js";
+
 const SLUG = /[^a-z0-9_-]+/g;
 
 // A layer that is a drawn shadow under the base's feet, not pictures (see compose.py).
@@ -86,7 +88,7 @@ export function stackOf(layers) {
 // the base it stands on, the list bottom first.
 export function restacked(layers, ids) {
   const cut = ids.indexOf(BASE);
-  const byId = new Map(layers.map((l) => [l.id, l]));
+  const byId = indexById(layers);
   return ids
     .map((id, at) => ({ layer: byId.get(id), order: at < cut ? "front" : "behind" }))
     .filter(({ layer }) => layer)

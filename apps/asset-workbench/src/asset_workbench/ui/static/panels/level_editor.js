@@ -57,6 +57,7 @@ defineKeys("level", {
   deselect: { keys: ["escape"], label: "deselect", fixed: true },
 });
 import { errorText } from "../lib/i18n.js";
+import { indexById, moved, toggled } from "../lib/collections.js";
 
 const plain = (sprites) => sprites.map(({ slot, ...kept }) => kept);
 const HISTORY = 100;
@@ -88,14 +89,6 @@ const PICTURE_TITLES = {
 
 // A prop's first scale: as tall as a character stands at most, so a 1024 px render is not a wall.
 const propScale = (h, actorH) => (h > actorH * 2 ? Math.max(0.01, Math.round((actorH * 2 / h) * 100) / 100) : 1);
-
-// Moves the item at `from` to `to` in a copy of `list`.
-const moved = (list, from, to) => {
-  const next = [...list];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-};
 
 export function LevelEditor({ areaId, version, onBack }) {
   const showBanner = useBanner();
@@ -142,7 +135,7 @@ export function LevelEditor({ areaId, version, onBack }) {
   }, [data]);
 
   const slots = data ? data.slots : [];
-  const known = new Map(slots.map((s) => [s.id, s]));
+  const known = indexById(slots);
   for (const sprite of data ? data.level.sprites : []) if (sprite.slot && !known.has(sprite.slot.id)) known.set(sprite.slot.id, sprite.slot);
   const slotOf = (id) => (id ? known.get(id) || null : null);
 
@@ -328,11 +321,7 @@ export function LevelEditor({ areaId, version, onBack }) {
       if (selection?.kind === "prop") setSelection(null);
     }
   };
-  const toggle = (key) => {
-    const next = new Set(hidden);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    setHidden(next);
-  };
+  const toggle = (key) => setHidden(toggled(hidden, key));
   // What the menus, the + add button and ctrl+K do.
   const acts = {
     pickPicture: (mode, extra) => setPicking({ mode, ...(mode === "prop" || mode === "layer" ? { at: extra } : extra) }),

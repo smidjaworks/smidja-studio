@@ -154,11 +154,7 @@ PATTERNS = {
     ),
     "a format helper of its own (lib/format.js)": (
         r"\bfunction (pad|plural|folderName|clamp|playText)\b|\bconst (pad|plural|folderName|clamp|playText) = ",
-        {
-            "app:lib/format.js",
-            # color_box keeps its own clamp (docs/duplicate-code-review-2026-10-30.md, D7)
-            "app:ui/color_box.js",
-        },
+        {"app:lib/format.js"},
     ),
     "a plural of its own (plural)": (
         r'\$\{([^{}`]+?)\} \$\{\1 === 1 \? "(\w+)" : "\2s"\}|\$\{([^{}`]+?)\} \w+\$\{\3 === 1 \? "" : "s"\}',

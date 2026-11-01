@@ -14,8 +14,6 @@
 //   nothing matches           NoMatch: what hid it, and the way back
 //   loading                   Loading: a small ring and what it reads, on a page, inline or in a
 //                             slot, shown only after a moment so a quick read never flashes
-//
-// sprite-workbench's pages reach this file through the import map; its copy there is the same.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";

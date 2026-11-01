@@ -1,10 +1,10 @@
 "use strict";
 
-// Hooks the stages share: a debounce, the knob pattern every
-// settings-driven stage follows, the undo history pick and animate keep, and
-// the loop every player runs.
+// Hooks the build stages share: the knob pattern every settings-driven stage follows (on
+// lib/hooks' debounce), the undo history pick and animate keep, and the loop every player runs.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useDebounced } from "../../lib/hooks.js";
 import { useKeymap } from "../../lib/keymap.js";
 import { prefStore } from "../../lib/prefs.js";
 
@@ -26,25 +26,6 @@ export function usePlayer(count, msOf, { playing: start = true } = {}) {
     setAt((i) => (i + by + count) % count);
   };
   return { at, setAt, playing, setPlaying, toggle: () => setPlaying((p) => !p), step };
-}
-
-// A call the page wants soon but not on every keystroke: retuning a layout,
-// re-timing an animation. The latest callback is the one that fires, so a
-// closure over fresh state is safe to pass on every render.
-/**
- * @template {(...args: any[]) => void} F
- * @param {F} callback
- * @param {number} ms
- * @returns {(...args: Parameters<F>) => void}
- */
-export function useDebounced(callback, ms) {
-  const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
-  const latest = useRef(callback);
-  latest.current = callback;
-  return (...args) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => latest.current(...args), ms);
-  };
 }
 
 // `defaults` with what the host remembers under `key` laid over it: only the

@@ -25,6 +25,7 @@ import { IconStory, IconX } from "../ui/icons.js";
 import { StepPips } from "../shared/catalog_status.js";
 import { OwedChip } from "../shared/owed.js";
 import { curve, usePlane } from "../shared/plane.js";
+import { indexById } from "../lib/collections.js";
 
 const NODE_W = 230;
 const NODE_H = 88;
@@ -63,7 +64,7 @@ export function StoryMap({ version, current, onOpen, onChanged }) {
 
   const places = useMemo(() => (data ? layout(data) : new Map()), [data]);
   const nodes = data ? data.lanes.flatMap((l) => l.quests) : [];
-  const byId = new Map(nodes.map((q) => [q.id, q]));
+  const byId = indexById(nodes);
   const lonely = new Map();
   (data ? data.lonely : []).forEach((l) => lonely.set(l.quest_id, [...(lonely.get(l.quest_id) || []), l.flag]));
 

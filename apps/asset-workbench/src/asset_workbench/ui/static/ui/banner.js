@@ -2,8 +2,8 @@
 "use strict";
 
 // Toasts: what was done, or what went wrong, dropping from under the title bar. The
-// provider at the root holds them, and every page and stage (sprite-workbench's too,
-// through the import map) reaches them through useBanner(). News leaves after a while;
+// provider at the root holds them, and every page and stage reaches them through
+// useBanner(). News leaves after a while;
 // an error stays until it is closed, because it asks for something. The same message
 // again counts up on the toast it already has instead of stacking.
 //

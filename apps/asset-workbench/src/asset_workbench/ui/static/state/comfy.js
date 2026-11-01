@@ -11,6 +11,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { errorText } from "../lib/i18n.js";
+import { useRecheckOnVisible } from "../lib/hooks.js";
 
 const UP_MS = 15000;
 const DOWN_MS = 5000;
@@ -47,11 +48,7 @@ export function ComfyHealthProvider({ children }) {
     return () => clearTimeout(timer.current);
   }, [asked, check]); // health is read as it was after the last ask
 
-  useEffect(() => {
-    const shown = () => { if (!document.hidden) check(); };
-    document.addEventListener("visibilitychange", shown);
-    return () => document.removeEventListener("visibilitychange", shown);
-  }, [check]);
+  useRecheckOnVisible(check);
 
   const recheck = useCallback(() => check(true), [check]);
   return html`<${ComfyContext.Provider} value=${{ ...health, checking, recheck }}>${children}<//>`;

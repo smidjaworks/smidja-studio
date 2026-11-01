@@ -52,6 +52,7 @@ import { ReviewStage } from "./assets_review.js";
 import { ShowMenu } from "../shared/show_menu.js";
 import { useShown } from "../lib/show_parts.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
+import { toggled } from "../lib/collections.js";
 
 const PAGE = 120;
 const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
@@ -236,11 +237,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   // prompt_index); takes from before the prompt was edited stay folded until asked for.
   const prompts = layout === "prompt" ? groupByPrompt(shown) : null;
   const [unfolded, setUnfolded] = useState(() => new Set());
-  const toggleEarlier = (index) => setUnfolded((set) => {
-    const next = new Set(set);
-    if (next.has(index)) next.delete(index); else next.add(index);
-    return next;
-  });
+  const toggleEarlier = (index) => setUnfolded((set) => toggled(set, index));
   const sweeps = layout === "sweep" && hasSweeps(shown) ? sweepGroups(shown) : null;
   const laid = layout === "look" ? lookGroups(looks.looks, shown) : null;
   const ordered = runs ? runs.flatMap((g) => g.items)

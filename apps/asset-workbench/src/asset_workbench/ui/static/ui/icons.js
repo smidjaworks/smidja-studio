@@ -490,7 +490,7 @@ export function IconLibrary(props) {
   <//>`;
 }
 
-// The edit stage's tools and toolbars (sprite-workbench's pages load this file through the import map).
+// The edit stage's tools and toolbars.
 
 export function IconHand(props) {
   return html`<${Icon} ...${props}>

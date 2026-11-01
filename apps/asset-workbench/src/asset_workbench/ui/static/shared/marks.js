@@ -17,6 +17,7 @@ import { useAction } from "../ui/action.js";
 import { t, tn } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { offeredTags, useVocabulary } from "./tag_vocab.js";
+import { indexById, toggled } from "../lib/collections.js";
 
 export const MAX_TAGS = 12;
 
@@ -292,7 +293,7 @@ export function RemoveSelected({ count, onClick }) {
 
 // Swap in the items a mark call returned, keeping the list's order.
 export function merged(list, items) {
-  const byId = new Map(items.map((item) => [item.id, item]));
+  const byId = indexById(items);
   return list.map((entry) => (byId.has(entry.id) ? { ...entry, ...pickMarks(byId.get(entry.id)) } : entry));
 }
 
@@ -314,12 +315,7 @@ export function useMarked(list, setList, mark, showBanner, held = null) {
 
   const shown = applyFilter(list, filter);
   const chosen = list.filter((item) => selected.has(item.id));
-  const toggleSelected = (id) =>
-    setSelected((set) => {
-      const copy = new Set(set);
-      copy.has(id) ? copy.delete(id) : copy.add(id);
-      return copy;
-    });
+  const toggleSelected = (id) => setSelected((set) => toggled(set, id));
   // Shift-click: every id between the last one clicked and this one joins the selection.
   const selectMany = (ids) => setSelected((set) => new Set([...set, ...ids]));
   // Items that are gone (deleted, removed) leave the selection too.

@@ -19,6 +19,7 @@ import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { IconBookmark, IconFolder, IconLibrary } from "../ui/icons.js";
 import { ImageTile } from "./imagetile.js";
 import { Thumb } from "./thumb.js";
+import { toggled } from "../lib/collections.js";
 
 const KINDS = {
   library: {
@@ -51,7 +52,7 @@ export function CopyFromGame({ kind, onCopied, onClose }) {
   useEffect(() => setChosen(new Set()), [game]);
 
   const entries = found ? found.entries : [];
-  const toggle = (id) => setChosen((was) => { const next = new Set(was); next.has(id) ? next.delete(id) : next.add(id); return next; });
+  const toggle = (id) => setChosen((was) => toggled(was, id));
   const copy = () => run(() => how.copy(game, [...chosen]), {
     onDone: () => {
       showBanner.done(`copied ${plural(chosen.size, how.noun)}`);

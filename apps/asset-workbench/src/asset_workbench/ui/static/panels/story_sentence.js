@@ -14,6 +14,7 @@ import * as api from "../lib/api.js";
 import { useAction } from "../ui/action.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Check } from "../ui/toggles.js";
+import { toggled } from "../lib/collections.js";
 
 const MAX = 2000;
 
@@ -38,7 +39,7 @@ export function StepsDialog({ quest, onAdded, onClose }) {
     }
     return kept.length;
   }, { onDone: (n) => onAdded(n) });
-  const flip = (i) => setOff((now) => { const next = new Set(now); if (next.has(i)) next.delete(i); else next.add(i); return next; });
+  const flip = (i) => setOff((now) => toggled(now, i));
 
   return html`<${Dialog} label=${t("steps from writing")} className="story-write" locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${t("steps from writing")} step=${quest.name} disabled=${busy} onClose=${onClose} />

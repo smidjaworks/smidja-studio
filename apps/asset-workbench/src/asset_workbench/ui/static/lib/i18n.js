@@ -14,7 +14,6 @@
 //
 // The language is chosen before any module reads a word (this module awaits its catalog), so a
 // word a module keeps at its top is in the language too. Choosing one is lib/language.js.
-// sprite-workbench's pages reach this file through the import map; its copy there is the same.
 
 /** @typedef {"en" | "cs"} Language */
 /** @typedef {string | { one?: string, few?: string, many?: string, other: string }} Words */

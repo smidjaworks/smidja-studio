@@ -17,6 +17,7 @@ import * as api from "../lib/api.js";
 import { imageFilesOf, useFileDrop } from "../shared/picker.js";
 import { SourcePicture, isKeptId, keptPicture, keptWord } from "../shared/kept_sources.js";
 import { useAnswer } from "../lib/hooks.js";
+import { indexById } from "../lib/collections.js";
 
 export { TARGET_FOR_KIND } from "../shared/pipeline_kind.js";
 
@@ -49,7 +50,7 @@ export function ClipPanel({
   images, chosen, note, onNote, onChoose, onRemove, disabled, bases = {}, onBase = () => {}, kept = {}, onFiles = () => {},
 }) {
   const [open, setOpen] = useState({});
-  const byId = new Map(images.map((i) => [i.id, i]));
+  const byId = indexById(images);
   const pictures = chosen.map((id) => byId.get(id) || kept[id] || (isKeptId(id) ? keptPicture(id) : null)).filter(Boolean);
   const [over, drop] = useFileDrop(onFiles, disabled);
   // A picture pasted while nothing that takes text has the focus; a picker's own paste comes first.

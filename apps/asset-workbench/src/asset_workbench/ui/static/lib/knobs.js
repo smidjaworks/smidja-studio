@@ -9,8 +9,8 @@
 // or "size" (a [w, h] pair, `min`, `max` and `unit` for both). `knob(scope, id)` reads one
 // anywhere, `useKnob` in what is drawn (it redraws when the knob changes).
 //
-// sprite-workbench's stages keep a copy of this file (knobs.js, checked by test_copies.py); both
-// share one registry through `window`, so a stage reads a knob the app declared.
+// The registry is kept on `window`, so a build page served on its own (sprite-workbench's
+// stages) reads a knob the app declared.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 
