@@ -8,10 +8,11 @@ stands on every played position, and into the frames a composed animation is enc
 The document, one per base frame set::
 
     {"version": 1, "layers": [{
-        "id": "sword", "set": "sword-swing", "use": [2, 7], "to": "hand", "grip": "pivot",
+        "id": "sword", "name": "Iron sword", "set": "sword-swing", "use": [2, 7], "to": "hand",
+        "grip": "pivot",
         "mode": "fit", "speed": 1, "start": 0, "at": 0, "before": "first", "after": "first",
         "pin": {"3": 2}, "between": "linear", "missing": "hold", "order": "front",
-        "flip": false, "visible": true, "dx": 0, "dy": 0, "rot": 0,
+        "flip": false, "visible": true, "lock": false, "dx": 0, "dy": 0, "rot": 0,
         "frames": {"walk_2": {"dx": 3, "dy": -2, "rot": 32, "z": "behind"}}}],
      "holds": {"4": 400}}
 
@@ -20,6 +21,14 @@ sheet's first animation when it names none, every frame of the sheet when it has
 frames in its played order, at its own milliseconds. ``holds`` stretches composed positions
 (counted from 0, as the composed animation plays them) to milliseconds of their own; the sheet's
 animation is left as it is. A hold past the composed length is kept and plays nowhere.
+
+The layers are one stack, drawn in the list's order (the first at the bottom), with the base
+standing in it: every ``behind`` layer comes before every ``front`` one, and the base is drawn
+between the two. ``clean`` keeps them so, moving the behind ones first without changing their
+order among themselves, so a document from before the stack (``order`` mixed through the list)
+draws as it always did. A key's ``z`` still takes one frame of a layer to the other side.
+``name`` is what the page calls a layer (the ``id`` stays its key); ``lock`` keeps the page from
+moving it on the preview, and means nothing here.
 
 ``set`` is a frame set of the project, ``anim:<name>`` / ``anim:<set>:<name>``: an animation of
 the open set's or another set's saved sheet, played in its order and at its own timing, or
@@ -82,6 +91,7 @@ MAX_IMAGE_BYTES = 32 * 1024 * 1024
 MAX_IMAGE_SIDE = 4096
 VERSION = 1
 MAX_LAYERS = 8
+MAX_NAME = 40
 MAX_LENGTH = 96
 MAX_HOLD_MS = 60000
 MODES = ("runs", "fit", "once", "pin", "time")
@@ -329,6 +339,13 @@ def _kept(document: dict) -> dict:
     return {key: value for key, value in document.items() if key != "base" or value}
 
 
+def stacked(layers: Sequence[object]) -> list[dict]:
+    """The layers as one stack: the behind ones first, then the front ones, each side keeping
+    its order. A document written before the stack mixed them; drawn, it looks the same."""
+    kept = [layer for layer in layers if isinstance(layer, dict)]
+    return sorted(kept, key=lambda layer: layer.get("order", "front") != "behind")
+
+
 def read(path: str | Path) -> dict:
     """The saved document; an empty one when there is none or it cannot be read."""
     try:
@@ -337,10 +354,7 @@ def read(path: str | Path) -> dict:
         return empty()
     if not isinstance(raw, dict) or not isinstance(raw.get("layers"), list):
         return empty()
-    document = {
-        "version": VERSION,
-        "layers": [layer for layer in raw["layers"] if isinstance(layer, dict)],
-    }
+    document = {"version": VERSION, "layers": stacked(raw["layers"])}
     if isinstance(raw.get("base"), str):
         document["base"] = raw["base"]
     try:
@@ -490,6 +504,7 @@ def clean(
             "order": _choice(entry.get("order", "front"), f"{who} order", ORDERS),
             "flip": bool(entry.get("flip", False)),
             "visible": bool(entry.get("visible", True)),
+            "lock": bool(entry.get("lock", False)),
             "dx": _number(entry.get("dx", 0), f"{who} dx", -512, 512),
             "dy": _number(entry.get("dy", 0), f"{who} dy", -512, 512),
             "rot": _number(entry.get("rot", 0), f"{who} rot", -360, 360),
@@ -498,6 +513,9 @@ def clean(
             "pin": {},
             "frames": {},
         }
+        called = str(entry.get("name") or "").strip()[:MAX_NAME]
+        if called:
+            layer["name"] = called
         if use:
             layer["use"] = use
         if shadow:
@@ -562,7 +580,7 @@ def clean(
         layers.append(layer)
         if len(layers) > MAX_LAYERS:
             raise Invalid("compose.too_many_layers", "at most {max} layers", max=MAX_LAYERS)
-    document = {"version": VERSION, "layers": layers}
+    document = {"version": VERSION, "layers": stacked(layers)}
     if chosen:
         document["base"] = chosen
     holds = _holds(raw.get("holds"))

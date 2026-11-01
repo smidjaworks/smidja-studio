@@ -2,14 +2,16 @@
 
 // Compose's player: the base and its layers drawn where the server says they stand, and the
 // selected layer dragged or turned on the frame in view. The server works out every position
-// (compose.py); this only places pictures, so what is drawn is what a save will encode.
+// (compose.py); this only places pictures, so what is drawn is what a save will encode. `solo`
+// (a layer's id, or BASE) draws that one alone and `baseHidden` leaves the base out, both only
+// here; a locked layer is not dragged.
 
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import * as api from "./api.js";
-import { fitScale, offsetOf } from "./compose_model.js";
+import { BASE, fitScale, offsetOf } from "./compose_model.js";
 
 const MAX_W = 640;
 const MAX_H = 300;
@@ -46,7 +48,7 @@ function LayerImage({ set, row, scale, origin, selected, v, order }) {
 }
 
 export function ComposePlayer({
-  layout, base, layers, selected, position, tool, onPlace, onTurn, showPoints, resample, v,
+  layout, base, layers, selected, position, tool, onPlace, onTurn, showPoints, resample, v, solo = null, baseHidden = false,
 }) {
   const box = useRef(null);
   const [live, setLive] = useState(null);
@@ -65,11 +67,13 @@ export function ComposePlayer({
   };
 
   const drawn = layers
+    .filter((layer) => !solo || layer.id === solo)
     .map((layer) => ({ layer, row: placed(layer, rowOf(layer)) }))
     .filter(({ row }) => row);
   const behind = drawn.filter(({ row }) => row.z === "behind");
   const front = drawn.filter(({ row }) => row.z !== "behind");
-  const current = layers.find((layer) => layer.id === selected);
+  const current = layers.find((layer) => layer.id === selected && !layer.lock);
+  const showBase = solo ? solo === BASE : !baseHidden;
   const currentRow = current && rowOf(current);
 
   const down = (event) => {
@@ -122,9 +126,9 @@ export function ComposePlayer({
          onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
       ${behind.map(({ layer, row }, i) => html`<${LayerImage} key=${layer.id} set=${layer.set} row=${row}
         scale=${scale} origin=${origin} selected=${layer.id === selected} v=${v} order=${i} />`)}
-      <img class="cp-img cp-base" draggable="false" alt="frame"
+      ${showBase && html`<img class="cp-img cp-base" draggable="false" alt="frame"
            src=${api.compose.baseUrl(index, v)}
-           style=${`left: ${origin[0] * scale}px; top: ${origin[1] * scale}px; width: ${base.sizes[index][0] * scale}px; z-index: ${behind.length}`} />
+           style=${`left: ${origin[0] * scale}px; top: ${origin[1] * scale}px; width: ${base.sizes[index][0] * scale}px; z-index: ${behind.length}`} />`}
       ${front.map(({ layer, row }, i) => html`<${LayerImage} key=${layer.id} set=${layer.set} row=${row}
         scale=${scale} origin=${origin} selected=${layer.id === selected} v=${v} order=${behind.length + 1 + i} />`)}
       ${hand && html`<span class="cp-point hand" title="the point it rides"

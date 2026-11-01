@@ -185,6 +185,34 @@ def test_the_composed_frames_are_drawn_behind_and_in_front_and_encoded(world, tm
         world.save({"format": "gif"}, out, force=False)
 
 
+def test_the_layers_are_one_stack_with_the_base_between_behind_and_front(world, tmp_path):
+    sword = layer(id="sword", dx=-6)
+    axe = layer(id="axe", order="behind")
+    knife = layer(id="knife", order="behind", frames={"f_1": {"z": "front"}})
+    # A document from before the stack mixes the two sides; it reads as one stack.
+    world.store.parent.mkdir(parents=True, exist_ok=True)
+    world.store.write_text(json.dumps({"version": 1, "layers": [sword, axe, knife]}))
+    assert [entry["id"] for entry in world.document()["layers"]] == ["axe", "knife", "sword"]
+    cleaned = world.set_document({"layers": [sword, axe, knife]})["document"]["layers"]
+    assert [entry["id"] for entry in cleaned] == ["axe", "knife", "sword"]
+    # The page's order stands within a side: knife under axe, and a key's z still crosses over.
+    state = world.set_document({"layers": [knife, axe, sword]})
+    assert [entry["id"] for entry in state["document"]["layers"]] == ["knife", "axe", "sword"]
+    assert state["plan"]["layers"]["knife"][1]["z"] == "front"
+    assert state["plan"]["layers"]["knife"][0]["z"] == "behind"
+
+
+def test_a_layer_keeps_its_name_and_lock_and_the_id_stays_its_key(world):
+    named = layer(name="  Iron sword  ", lock=True)
+    kept = world.set_document({"layers": [named]})["document"]["layers"][0]
+    assert kept["id"] == "sword" and kept["name"] == "Iron sword" and kept["lock"] is True
+    plain = world.set_document({"layers": [layer(name="", lock=0)]})["document"]["layers"][0]
+    assert "name" not in plain and plain["lock"] is False
+    long = world.set_document({"layers": [layer(name="x" * 90)]})["document"]["layers"][0]
+    assert long["name"] == "x" * compose.MAX_NAME
+    assert compose.read(world.store)["layers"][0]["name"] == "x" * compose.MAX_NAME
+
+
 def test_a_removed_set_leaves_the_layer_in_the_document_and_out_of_the_plan(world):
     world.set_document({"layers": [layer()]})
     world.layers = Sets()

@@ -7,7 +7,7 @@
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import * as api from "./api.js";
-import { label, offsetOf } from "./compose_model.js";
+import { label, nameOf, offsetOf } from "./compose_model.js";
 
 // `ms(p)` is how long position p plays, `held(p)` whether that is a hold of the scene's own.
 export function Timeline({ layout, base, layer, position, ms, held, onSeek, onOrder, v }) {
@@ -42,7 +42,7 @@ export function Timeline({ layout, base, layer, position, ms, held, onSeek, onOr
           const row = rows[p];
           return html`<button key=${p} type="button"
             class=${"tl-layer tile" + (p === position ? " now" : "") + (row ? "" : " none")}
-            title=${row ? `${layer.id} frame ${row.child}` : `${layer.id} is hidden here`}
+            title=${row ? `${nameOf(layer)} frame ${row.child}` : `${nameOf(layer)} is hidden here`}
             onClick=${() => onSeek(p)}>
             ${row && row.shadow
               ? html`<span class="cl-shadow" aria-hidden="true"></span><span class="tl-num">${Math.round(row.size[0])} px</span>`

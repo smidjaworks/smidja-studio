@@ -8,6 +8,17 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-01 · One layers strip for edit and compose; a row may carry a lock
+Compose's layer list was a column of cards with a checkbox while edit had a strip with eyes,
+names typed over and rows that drag. Canvas 5B (https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS)
+draws compose in edit's markup, so the strip became one `LayersStrip` (`stages/build/layers_strip.js`)
+that takes rows, not a stage's model: edit gives it its paint layers and the source as a `fixed`
+row, compose its layers and the base as a row that moves like the others. The lock is a new
+state of a row, not a separate control: a `.layers-icon.lock` before the eye, dim while open
+(so the row still reads as a list of names) and lit in the accent when locked, the eye's
+`.on`. A stage without locks draws none, and one with them keeps an empty slot on a row that
+cannot lock (the base), so the eyes stay in one column.
+
 ## 2026-11-01 · Every row of an action menu has an icon; "rotate" is "change view"
 Some menus had icons on a row or two (remove…) and none on the rest, so a row without one read as
 less. An item menu (⋯), a selection bar's *more* and a right-click menu now give every row an `md`

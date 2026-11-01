@@ -10,29 +10,36 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { IconStepBack, IconStepForward } from "../../ui/icons.js";
+import { IconArrowDown, IconArrowUp, IconCopy, IconEye, IconImage, IconPencil, IconStepBack, IconStepForward, IconTrash } from "../../ui/icons.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
 import { useDebounced } from "../../lib/hooks.js";
 import { useHistory, useKnobs, usePlayer, useUndoKeys } from "./stage_hooks.js";
 import { StageHead } from "./chrome.js";
-import { Check, NumberField, Select, Switch, TextField } from "./components.js";
+import { ContextMenu, NumberField, Select, Switch, TextField } from "./components.js";
+import { findItem } from "../../ui/menus.js";
+import { LayersStrip } from "./layers_strip.js";
 import { Pills } from "./edit/pills.js";
 import { DEFAULTS, payload } from "./animate.js";
 import { ComposePlayer } from "./compose_player.js";
 import { Timeline } from "./compose_timeline.js";
 import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf } from "./compose_sources.js";
-import { duplicate, freeId, framesOf, held, isShadow, keyed, mapLayer, newLayer, newShadow, offsetOf, reach, sourceLabel, unkeyed, windowed } from "./compose_model.js";
+import {
+  BASE, behindBase, duplicate, freeId, framesOf, held, isShadow, keyed, mapLayer, moved, nameOf, newLayer, newShadow, offsetOf, reach,
+  sourceLabel, toFront, unkeyed, windowed,
+} from "./compose_model.js";
 import { pace } from "./compose_sources.js";
 import "./stage_keys.js";
-import { useKeymap } from "../../lib/keymap.js";
+import { keyOf, useKeymap } from "../../lib/keymap.js";
+import { t, tn } from "../../lib/i18n.js";
 import { knob } from "../../lib/knobs.js";
 
 import { folderName, plural } from "../../lib/format.js";
 
 const MAX_HOLD_MS = 60000; // compose.py's MAX_HOLD_MS
+const MAX_LAYERS = 8; // compose.py's MAX_LAYERS
 
 // How long the position in view plays, typed: empty plays it as the base does, ×2 doubles it.
 // A number is sent once it is one the server takes (10 ms or more), so typing 400 sends no 4.
@@ -68,6 +75,13 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   const [points, setPoints] = useState(true);
   const [drawer, setDrawer] = useState(null);
   const [dropping, setDropping] = useState(false);
+  // The strip's view: the row shown alone (alt+click an eye), the base hidden in the preview, the
+  // strip folded, a row's menu and a name asked for. None of it is saved.
+  const [solo, setSolo] = useState(null);
+  const [baseHidden, setBaseHidden] = useState(false);
+  const [stripOpen, setStripOpen] = useState(true);
+  const [menu, setMenu] = useState(null);
+  const [nameAsk, setNameAsk] = useState(null);
   const live = useRef(null);
   const history = useHistory(stage.revision);
 
@@ -187,6 +201,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
       if (drawer === "replace" && layer) {
         commit(mapLayer(doc, layer.id, { set: name, start: 0, pin: {}, use: use || undefined, ...timed }));
       } else {
+        if (doc.layers.length >= MAX_LAYERS) return;
         const added = newLayer(name, doc.layers, data.base.points, use, source.point);
         commit({ ...doc, layers: [...doc.layers, added] });
         setSelected(added.id);
@@ -206,24 +221,55 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     const count = (data.sets.find((s) => s.name === layer.set) || { count: 1 }).count;
     patch(windowed(layer, count, first, last));
   };
-  const remove = () => {
-    commit({ ...doc, layers: doc.layers.filter((l) => l.id !== layer.id) });
-    setSelected(null);
+  const remove = (id = layer.id) => {
+    commit({ ...doc, layers: doc.layers.filter((l) => l.id !== id) });
+    if (id === selected) setSelected(null);
+    if (id === solo) setSolo(null);
   };
+  // A shadow starts right under the base.
   const addShadow = () => {
     const added = newShadow(doc.layers);
-    commit({ ...doc, layers: [...doc.layers, added] });
+    commit({ ...doc, layers: behindBase([...doc.layers, added], added.id) });
     setSelected(added.id);
   };
+  const duplicateOf = (id) => {
+    const original = doc.layers.find((l) => l.id === id);
+    if (!original || isShadow(original) || doc.layers.length >= MAX_LAYERS) return;
+    const { copy, layers } = duplicate(original, doc.layers);
+    commit({ ...doc, layers });
+    setSelected(copy.id);
+  };
+
+  // ---- the layers strip (canvas 5B): one stack, the base a row in it
+  const rename = (id, name) => {
+    const target = doc.layers.find((l) => l.id === id);
+    const clean = String(name || "").trim().slice(0, 40);
+    if (!target || clean === nameOf(target)) return;
+    commit(mapLayer(doc, id, { name: clean && clean !== id ? clean : undefined }));
+  };
+  const toggle = (id) => {
+    if (id === BASE) setBaseHidden((was) => !was);
+    else {
+      const target = doc.layers.find((l) => l.id === id);
+      if (target) commit(mapLayer(doc, id, { visible: !target.visible }));
+    }
+  };
+  const lock = (id) => {
+    const target = doc.layers.find((l) => l.id === id);
+    if (target) commit(mapLayer(doc, id, { lock: !target.lock }));
+  };
+  const restack = (layers) => commit({ ...doc, layers });
 
   // h holds the position in view twice as long, shift+h lets it play as the base does; arrows
   // nudge the layer on the frame in view; Del lets it follow the hand again; ctrl+d copies the
   // previous frame's placement.
   const onLayer = (fn) => (event, key) => (layer && row ? fn(event, key) : false);
+  const onPicked = (fn) => (event) => (layer ? (event.preventDefault(), fn(layer.id), true) : false);
   useKeymap("compose", {
     hold: () => (layout ? hold(position, Math.min(MAX_HOLD_MS, msAt(position) * 2)) : false),
     release: () => (layout ? hold(position, null) : false),
     nudge: onLayer((event, key) => {
+      if (layer.lock) return false;
       const by = event.shiftKey ? knob("compose", "nudge_shift", 5) : 1;
       const moved = { arrowleft: [-by, 0], arrowright: [by, 0], arrowup: [0, -by], arrowdown: [0, by] }[key];
       if (!moved) return false;
@@ -234,6 +280,9 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     }),
     clearKey: onLayer(() => clearKey()),
     copyPrevious: onLayer((event) => { event.preventDefault(); copyPrevious(); }),
+    renameLayer: onPicked((id) => setNameAsk({ id, n: Date.now() })),
+    duplicateLayer: onPicked(duplicateOf),
+    toFront: onPicked((id) => restack(toFront(doc.layers, id))),
   });
 
   const save = async () => {
@@ -261,6 +310,75 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   const chosen = animations.find((a) => a.name === on) || null;
   const heldCount = Object.keys(holds).filter((p) => Number(p) < (layout ? layout.length : 0)).length;
   const heldNote = heldCount ? html` · <span class="compose-held">${plural(heldCount, "position")} held here</span>` : null;
+
+  // The strip's rows, top first: the front layers, the base, the behind ones.
+  const gone = (l) => data.gone.includes(l.id);
+  const lineOf = (l) => {
+    if (gone(l)) return t("its set is gone");
+    const opacity = (l.opacity ?? 100) < 100 ? ` · ${Math.round(l.opacity)}%` : "";
+    if (isShadow(l)) return t("under the base") + opacity;
+    const span = l.use ? ` · ${l.use[0] + 1}–${l.use[1] + 1}` : "";
+    const blend = l.blend && l.blend !== "normal" ? ` · ${l.blend}` : "";
+    return t("on {point}", { point: l.to }) + span + opacity + blend;
+  };
+  const thumbOf = (l) => (isShadow(l)
+    ? html`<span class="layer-thumb cl-shadow" aria-hidden="true"></span>`
+    : !gone(l) && html`<img class="layer-thumb" alt="" draggable="false" src=${api.compose.layerUrl(l.set, l.use ? l.use[0] : 0, stage.revision)} />`);
+  const baseRow = {
+    id: BASE,
+    name: t("base"),
+    kind: on ? `${sheet} › ${on} · ${tn(data.base.count, "{n} frame", "{n} frames")}` : tn(data.base.count, "{n} frame", "{n} frames"),
+    thumb: html`<img class="layer-thumb" alt="" draggable="false" src=${api.compose.baseThumbUrl(0, 68, stage.revision)} />`,
+    visible: !baseHidden,
+    renamable: false,
+    title: t("the base: a layer above it stands in front, below it behind"),
+    className: "base",
+  };
+  const rows = [
+    ...doc.layers.filter((l) => l.order !== "behind").reverse(),
+    BASE,
+    ...doc.layers.filter((l) => l.order === "behind").reverse(),
+  ].map((l) => (l === BASE ? baseRow : {
+    id: l.id,
+    name: nameOf(l),
+    kind: lineOf(l),
+    thumb: thumbOf(l),
+    visible: l.visible,
+    on: l.id === selected,
+    locked: !!l.lock,
+    title: isShadow(l) ? sourceLabel(l.set) : `${sourceLabel(l.set, sheet)}${l.use ? ` ${l.use[0] + 1}–${l.use[1] + 1}` : ""}`,
+    className: gone(l) ? "gone" : "",
+  }));
+  const full = doc.layers.length >= MAX_LAYERS;
+  const shadowed = doc.layers.some(isShadow);
+  const menuOf = (m) => {
+    const target = doc.layers.find((l) => l.id === m.id);
+    if (!target) return { label: t("layer menu"), items: [] };
+    const top = rows[0].id === target.id;
+    const under = rows[rows.findIndex((r) => r.id === BASE) + 1];
+    const icon = (Icon) => html`<${Icon} size="md" />`;
+    return {
+      label: t("{name} menu", { name: nameOf(target) }),
+      head: html`<span>${nameOf(target)}</span>`,
+      items: [
+        { id: "rename", label: t("rename"), icon: icon(IconPencil), key: keyOf("compose", "renameLayer"), run: () => setNameAsk({ id: target.id, n: Date.now() }) },
+        { id: "duplicate", label: t("duplicate"), icon: icon(IconCopy), key: keyOf("compose", "duplicateLayer"),
+          disabled: full || isShadow(target), run: () => duplicateOf(target.id) },
+        !isShadow(target) && { id: "replace", label: t("replace the picture…"), icon: icon(IconImage),
+          run: () => { setSelected(target.id); setDrawer("replace"); } },
+        "divider",
+        { id: "front", label: t("bring to the front"), icon: icon(IconArrowUp), key: keyOf("compose", "toFront"), disabled: top,
+          run: () => restack(toFront(doc.layers, target.id)) },
+        { id: "behind", label: t("send behind the base"), icon: icon(IconArrowDown), disabled: !!under && under.id === target.id,
+          run: () => restack(behindBase(doc.layers, target.id)) },
+        { id: "solo", label: solo === target.id ? t("show all layers") : t("show only this"), icon: icon(IconEye), key: t("alt+click"),
+          run: () => setSolo((was) => (was === target.id ? null : target.id)) },
+        "divider",
+        { id: "remove", label: t("remove"), icon: icon(IconTrash), danger: true, run: () => remove(target.id) },
+      ].filter(Boolean),
+    };
+  };
+  const soloName = solo === BASE ? t("base") : solo && nameOf(doc.layers.find((l) => l.id === solo) || { id: solo });
 
   return html`<div class="stage compose">
     <${StageHead} title="compose"
@@ -295,45 +413,37 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
         onInput=${(e) => set("background", e.currentTarget.value)} />
     </div>
     <div class="compose-body">
-      <div class="card compose-layers">
-        <div class="card-label">layers</div>
-        <div class="cl-list" role="list">
-          <div class="cl-item base" role="listitem"><span class="cl-name">base</span>
-            <span class="count">${on ? `${sheet} › ${on} · ${data.base.count}` : `${data.base.count} frames`}</span></div>
-          ${doc.layers.map((l) => html`<div key=${l.id} role="listitem"
-              class=${"cl-item" + (l.id === selected ? " on" : "") + (data.gone.includes(l.id) ? " gone" : "")}>
-            <${Check} label="" title="show it" checked=${l.visible}
-              onChange=${(e) => commit(mapLayer(doc, l.id, { visible: e.currentTarget.checked }))} />
-            <button class="cl-pick" onClick=${() => setSelected(l.id)}>
-              ${isShadow(l)
-                ? html`<span class="cl-thumb cl-shadow" aria-hidden="true"></span>`
-                : !data.gone.includes(l.id) && html`<img class="cl-thumb" alt="" draggable="false" src=${api.compose.layerUrl(l.set, l.use ? l.use[0] : 0, stage.revision)} />`}
-              <span class="cl-text">
-                <span class="cl-name">${l.id}</span>
-                <span class="count">${data.gone.includes(l.id) ? "its set is gone" : isShadow(l) ? sourceLabel(l.set)
-                  : `${sourceLabel(l.set, sheet)}${l.use ? ` ${l.use[0] + 1}–${l.use[1] + 1}` : ""} · on ${l.to}${l.blend && l.blend !== "normal" ? ` · ${l.blend}` : ""}`}</span>
-              </span>
-            </button>
-          </div>`)}
-        </div>
-        ${drawer
-          ? html`<${SourceDrawer} data=${data} sheet=${sheet} Gallery=${Gallery} replacing=${drawer === "replace"}
-              onAdd=${attach} onClose=${() => setDrawer(null)} />`
-          : html`<div class="cl-add">
-              <button class="btn tonal" disabled=${doc.layers.length >= 8} onClick=${() => setDrawer("add")}>+ add layer</button>
-              <button class="btn text" disabled=${doc.layers.length >= 8 || doc.layers.some(isShadow)}
-                title=${doc.layers.some(isShadow) ? "the base has its shadow" : "a soft shadow drawn under the base's feet, no picture needed"}
-                onClick=${addShadow}>+ a shadow under the base</button>
-            </div>`}
-        <p class="note">A layer rides a point of the base, placed in edit's anchors tool, by its own grip. Drop a picture on the preview to add it.</p>
+      <div class="compose-side">
+        <${LayersStrip} className="compose-layers" rows=${rows} solo=${solo} open=${stripOpen} onOpen=${setStripOpen} nameAsk=${nameAsk}
+          addLabel=${t("add a layer")} addTitle=${t("add a layer…")} onAdd=${() => !full && setDrawer("add")}
+          onPick=${(id) => setSelected(id === BASE ? null : id)} onRename=${rename} onToggle=${toggle} onLock=${lock}
+          onSolo=${(id) => setSolo((was) => (was === id ? null : id))}
+          onMove=${(from, to) => restack(moved(doc.layers, from, to))}
+          onMenu=${(id, at) => id !== BASE && setMenu({ id, at })} onMore=${(id, at) => setMenu({ id, at })}
+          lockHint=${t("not moved on the preview")}
+          opacity=${layer && {
+            value: Math.round(layer.opacity ?? 100),
+            title: t("how much of {name} shows, on every frame without a key of its own", { name: nameOf(layer) }),
+            onInput: (e) => patch({ opacity: Number(e.currentTarget.value) }),
+          }}
+          buttons=${html`<button type="button" class="btn tonal small" disabled=${full} onClick=${() => setDrawer("add")}>${t("+ layer")}</button>
+            <button type="button" class="btn tonal small" disabled=${full || shadowed}
+              title=${shadowed ? t("the base has its shadow") : t("a soft shadow drawn under the base's feet, no picture needed")}
+              onClick=${addShadow}>${t("+ shadow")}</button>`} />
+        ${stripOpen && html`<p class="note compose-strip-hint">${t("drag a row above or below the base · right-click for more")}</p>`}
+        ${drawer && html`<${SourceDrawer} data=${data} sheet=${sheet} Gallery=${Gallery} replacing=${drawer === "replace"}
+          onAdd=${attach} onClose=${() => setDrawer(null)} />`}
       </div>
 
       <div class="card compose-main">
-        <div class="card-label">preview · ${knobs.format}${layer ? ` · ${layer.id} selected` : ""}</div>
+        <div class="card-label">preview · ${knobs.format}${layer ? ` · ${t("{name} selected", { name: nameOf(layer) })}` : ""}
+          ${soloName && html` · <span class="compose-solo">${t("showing only {name}", { name: soloName })}</span>
+            <button type="button" class="btn text small" onClick=${() => setSolo(null)}>${t("show all")}</button>`}</div>
         <div class=${"cp-drop" + (dropping ? " over" : "")}
           onDragOver=${(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDropping(true); } }}
           onDragLeave=${() => setDropping(false)} onDrop=${dropped}>
           <${ComposePlayer} layout=${layout} base=${data.base} layers=${doc.layers} selected=${selected}
+            solo=${solo} baseHidden=${baseHidden}
             position=${position} tool=${tool} onPlace=${place} onTurn=${(id, rot) => place(id, { rot })}
             showPoints=${points} resample=${knobs.resample} v=${stage.revision} />
         </div>
@@ -347,7 +457,9 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
           <${Switch} label="show the point" checked=${points} onChange=${(e) => setPoints(e.currentTarget.checked)} />
         </div>
         <p class="note compose-hint">${layer
-          ? "drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame · h holds this position twice as long, shift+h lets it go"
+          ? layer.lock
+            ? t("{name} is locked: unlock it in the layers to move it here", { name: nameOf(layer) })
+            : "drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame · h holds this position twice as long, shift+h lets it go"
           : "add a layer, or drop a picture here, to begin · h holds this position twice as long, shift+h lets it go"}</p>
         ${notes.length ? html`<div class="notes">${notes.map((n) => html`<p class="note">${n}</p>`)}</div>` : null}
       </div>
@@ -356,9 +468,9 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
         ${layer
           ? html`<${Inspector} layer=${layer} data=${data} sheet=${sheet} row=${row} position=${position}
               scope=${scope} onScope=${setScope} onPatch=${patch} onKey=${(change) => place(layer.id, change)}
-              onClearKey=${clearKey} onRemove=${remove} onPin=${pin} onWindow=${window_}
+              onClearKey=${clearKey} onRemove=${() => remove(layer.id)} onPin=${pin} onWindow=${window_}
               onReplace=${() => setDrawer("replace")}
-              onDuplicate=${() => { const copy = duplicate(layer, doc.layers); commit({ ...doc, layers: [...doc.layers, copy] }); setSelected(copy.id); }}
+              onDuplicate=${() => duplicateOf(layer.id)}
               shown=${(() => {
                 const at = layer.pin[String(position)];
                 const count = framesOf(layer, data.sets.find((s) => s.name === layer.set) || { count: 1 });
@@ -372,5 +484,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
       <${Timeline} layout=${layout} base=${data.base} layer=${layer} position=${position}
         ms=${msAt} held=${(p) => String(p) in holds} onSeek=${seek} onOrder=${orderAt} v=${stage.revision} />
     </div>`}
+    ${menu && html`<${ContextMenu} at=${menu.at} ...${menuOf(menu)} onClose=${() => setMenu(null)}
+      onPick=${(id) => { const item = findItem(menuOf(menu).items, id); if (item) item.run(); }} />`}
   </div>`;
 }

@@ -78,6 +78,10 @@ defineKeys("compose", {
   nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "nudge the layer (shift: 5 px)", fixed: true },
   clearKey: { keys: ["delete"], label: "let the layer follow the hand again" },
   copyPrevious: { keys: ["ctrl+d"], label: "copy the previous frame's placement" },
+  renameLayer: { keys: ["f2"], label: "rename the layer" },
+  duplicateLayer: { keys: ["ctrl+j"], label: "duplicate the layer" },
+  // shift+] as the keyboard names it.
+  toFront: { keys: ["}"], label: "bring the layer to the front" },
   ...UNDO_ACTIONS,
 });
 

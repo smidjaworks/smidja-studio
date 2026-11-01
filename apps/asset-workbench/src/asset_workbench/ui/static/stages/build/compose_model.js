@@ -35,7 +35,7 @@ export function newLayer(set, layers, points, use, point) {
   return {
     id, set, ...(use ? { use } : {}), to: point || (points.includes("hand") ? "hand" : points[0] || "hand"), grip: "pivot",
     mode: set.startsWith("anim:") ? "time" : "fit", speed: 1, start: 0, at: 0, before: "first", after: "first",
-    between: "linear", missing: "hold", order: "front", flip: false, visible: true,
+    between: "linear", missing: "hold", order: "front", flip: false, visible: true, lock: false,
     dx: 0, dy: 0, rot: 0, blend: "normal", opacity: 100, pin: {}, frames: {},
   };
 }
@@ -57,8 +57,60 @@ export function freeId(name, layers) {
   return id;
 }
 
-// The same layer again, keys and all, under a new id.
-export const duplicate = (layer, layers) => ({ ...layer, id: freeId(layer.id, layers), frames: { ...layer.frames }, pin: { ...layer.pin } });
+// The same layer again, keys and all, under a new id, right above it.
+export function duplicate(layer, layers) {
+  const copy = { ...layer, id: freeId(layer.id, layers), frames: { ...layer.frames }, pin: { ...layer.pin } };
+  if (layer.name) copy.name = `${layer.name} copy`.slice(0, MAX_NAME);
+  const at = layers.indexOf(layer) + 1;
+  return { copy, layers: [...layers.slice(0, at), copy, ...layers.slice(at)] };
+}
+
+// ---- the stack (canvas 5B): one list, the base a row in it ----------------------------------
+
+// The layers are drawn first to last, the behind ones before the base and the front ones after
+// (compose.py keeps them so); the strip lists them top first with the base between. `BASE` is
+// the base's row: no layer may have it as an id.
+export const BASE = "@base";
+export const MAX_NAME = 40;
+
+// What the page calls a layer: its name, else its id (which stays its key).
+export const nameOf = (layer) => layer.name || layer.id;
+
+// The ids top first, the base among them.
+export function stackOf(layers) {
+  const side = (behind) => layers.filter((l) => (l.order === "behind") === behind).reverse().map((l) => l.id);
+  return [...side(false), BASE, ...side(true)];
+}
+
+// The layers in the order `ids` (top first, the base among them) puts them: each on the side of
+// the base it stands on, the list bottom first.
+export function restacked(layers, ids) {
+  const cut = ids.indexOf(BASE);
+  const byId = new Map(layers.map((l) => [l.id, l]));
+  return ids
+    .map((id, at) => ({ layer: byId.get(id), order: at < cut ? "front" : "behind" }))
+    .filter(({ layer }) => layer)
+    .map(({ layer, order }) => (layer.order === order ? layer : { ...layer, order }))
+    .reverse();
+}
+
+// The row at `from` (top first, the base counted) moved to `to`.
+export function moved(layers, from, to) {
+  const ids = stackOf(layers);
+  const [id] = ids.splice(from, 1);
+  ids.splice(to, 0, id);
+  return restacked(layers, ids);
+}
+
+// A layer at the top of the stack, or right under the base.
+export function toFront(layers, id) {
+  return restacked(layers, [id, ...stackOf(layers).filter((x) => x !== id)]);
+}
+export function behindBase(layers, id) {
+  const ids = stackOf(layers).filter((x) => x !== id);
+  ids.splice(ids.indexOf(BASE) + 1, 0, id);
+  return restacked(layers, ids);
+}
 
 // How many frames a layer draws from its set: the window, or the whole set.
 export const framesOf = (layer, set) => (layer.use ? layer.use[1] - layer.use[0] + 1 : set ? set.count : 0);

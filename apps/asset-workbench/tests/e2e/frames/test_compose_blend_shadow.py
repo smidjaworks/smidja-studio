@@ -19,7 +19,7 @@ def test_a_glow_adds_its_light_and_a_shadow_stands_under_the_feet(workbench, pag
     store(workbench, "walk", fps=8)
     open_stage(page, workbench, "compose")
 
-    page.get_by_role("button", name="+ add layer").click()
+    page.get_by_role("button", name="+ layer", exact=True).click()
     page.get_by_role("tab", name="frame sets").click()
     page.locator(".cs-tile").filter(has_text="glow").click()
     page.locator(".cs-foot").get_by_role("button", name="add layer").click()
@@ -31,10 +31,10 @@ def test_a_glow_adds_its_light_and_a_shadow_stands_under_the_feet(workbench, pag
     glow = page.locator(".cp-layer").first
     expect(glow).to_have_attribute("style", re.compile(r"mix-blend-mode: plus-lighter"))
     expect(glow).to_have_attribute("style", re.compile(r"opacity: 0\.6"))
-    expect(page.locator(".cl-item").filter(has_text="glow")).to_contain_text("· add")
+    expect(page.locator(".layer-row").filter(has_text="glow")).to_contain_text("· add")
 
-    page.get_by_role("button", name="+ a shadow under the base").click()
-    expect(page.get_by_role("button", name="+ a shadow under the base")).to_be_disabled()
+    page.get_by_role("button", name="+ shadow", exact=True).click()
+    expect(page.get_by_role("button", name="+ shadow", exact=True)).to_be_disabled()
     expect(inspector).to_contain_text("under the base's pivot")
     inspector.get_by_label("size %").fill("120")
     expect(page.locator(".cp-shadow")).to_have_count(1)
@@ -42,10 +42,8 @@ def test_a_glow_adds_its_light_and_a_shadow_stands_under_the_feet(workbench, pag
     def layers():
         return get_json(workbench.base, "/build/compose/state.json")["document"]["layers"]
 
-    expect(page.locator(".cl-item").filter(has_text="a shadow under the base")).to_have_count(1)
-    page.wait_for_function(
-        "() => document.querySelectorAll('.cl-item').length === 3"
-    )
+    expect(page.locator(".layer-row").filter(has_text="under the base")).to_have_count(1)
+    page.wait_for_function("() => document.querySelectorAll('.layer-row').length === 3")
     shadow = next(layer for layer in layers() if layer["set"] == "shadow:")
     glow_layer = next(layer for layer in layers() if layer["set"] == "glow")
     assert shadow["order"] == "behind" and shadow["shrink"] is True
