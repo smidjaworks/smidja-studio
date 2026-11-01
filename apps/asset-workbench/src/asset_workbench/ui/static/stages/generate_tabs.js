@@ -12,7 +12,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { TabStrip } from "../ui/tab_strip.js";
 import { ContextMenu } from "../ui/menus.js";
-import { IconRing } from "../ui/icons.js";
+import { IconPencil, IconRing, IconX } from "../ui/icons.js";
 import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import { NameDialog } from "../shared/name_dialog.js";
 import { plural } from "../lib/format.js";
@@ -114,7 +114,8 @@ export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, on
     end=${(rendering > 0 || waiting > 0) && html`<span class="run-line">${t("the line")}
       <b>${[rendering && `${rendering} rendering`, waiting && `${waiting} waiting`].filter(Boolean).join(" · ")}</b></span>`} />
     ${menu && html`<${ContextMenu} at=${menu.at} label=${t("the tab {name}", { name: names[menu.id]?.name || "" })}
-      items=${[{ id: "rename", label: t("rename…") }, ...(tabs.length > 1 ? [{ id: "close", label: t("close") }] : [])]}
+      items=${[{ id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />` },
+        ...(tabs.length > 1 ? [{ id: "close", label: t("close"), icon: html`<${IconX} size="md" />` }] : [])]}
       onPick=${pickMenu} onClose=${() => setMenu(null)} />`}
     ${renamed && html`<${NameDialog} title=${t("rename {name}", { name: renamed.name })} label=${t("tab name")} max=${40} value=${renamed.name}
       yes=${t("rename")} onYes=${(name) => onRename(renaming, name)} onClose=${() => setRenaming(null)} />`}`;

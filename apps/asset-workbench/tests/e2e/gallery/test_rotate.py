@@ -1,4 +1,4 @@
-"""Rotate: a picture seen from the sides chosen on a compass around it, each an edit render whose
+"""Change view (rotate in the code): a picture seen from the sides chosen on a compass around it, each an edit render whose
 seeds you pick from; the picks are kept in the library, or added to a character's references (from
 the catalog), and a clip of each side may follow, each its own render (never one frame set of the
 sides). The fake ComfyUI answers every edit."""
@@ -39,9 +39,9 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
     _gallery(workbench, page)
     source = page.locator(".gallery-tile").nth(1)
     source.locator(".item-menu button").click()
-    page.get_by_role("menuitem", name="rotate…").click()
+    page.get_by_role("menuitem", name="change view…").click()
 
-    dialog = page.get_by_role("dialog", name="rotate")
+    dialog = page.get_by_role("dialog", name="change view")
     expect(dialog.get_by_role("button", name="front (this)")).to_be_disabled()
     _ask(dialog, ["left", "back"])
     expect(dialog.get_by_role("textbox", name="back view")).to_have_value(
@@ -76,8 +76,8 @@ def test_closed_while_the_views_render_it_opens_again_where_it_was(workbench, pa
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
     page.locator(".gallery-tile").nth(0).locator(".item-menu button").click()
-    page.get_by_role("menuitem", name="rotate…").click()
-    dialog = page.get_by_role("dialog", name="rotate")
+    page.get_by_role("menuitem", name="change view…").click()
+    dialog = page.get_by_role("dialog", name="change view")
     _ask(dialog, ["right"], seeds="1")
     dialog.get_by_role("button", name="render 1 direction").click()
     expect(dialog.get_by_role("region", name="right view")).to_be_visible()
@@ -85,7 +85,7 @@ def test_closed_while_the_views_render_it_opens_again_where_it_was(workbench, pa
     expect(dialog).to_have_count(0)
 
     page.locator(".gallery-tile").nth(0).locator(".item-menu button").click()
-    page.get_by_role("menuitem", name="rotate…").click()
+    page.get_by_role("menuitem", name="change view…").click()
     expect(
         dialog.get_by_role("region", name="right view").locator(".fedit-result img")
     ).to_have_count(1, timeout=20000)
@@ -101,10 +101,10 @@ def test_a_characters_portrait_rotated_adds_the_picks_to_its_references(workbenc
     open_catalog(workbench, page, tab="Characters")
     page.get_by_role("button", name=re.compile("^Mira")).first.click()
     expect(page.locator(".cat-ref")).to_have_count(1)
-    page.get_by_role("button", name="rotate…").click()
+    page.get_by_role("button", name="change view…").click()
 
-    dialog = page.get_by_role("dialog", name="rotate")
-    expect(dialog).to_contain_text("rotate Mira")
+    dialog = page.get_by_role("dialog", name="change view")
+    expect(dialog).to_contain_text("change the view of Mira")
     _ask(dialog, ["back"])
     dialog.get_by_role("button", name="render 1 direction").click()
     _pick_first(dialog, ["back"], 2)
@@ -130,9 +130,9 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     tile = page.locator(".assets .gallery-tile")
     expect(tile).to_have_count(1)
     tile.locator(".item-menu button").click()
-    page.get_by_role("menuitem", name="rotate…").click()
+    page.get_by_role("menuitem", name="change view…").click()
 
-    dialog = page.get_by_role("dialog", name="rotate")
+    dialog = page.get_by_role("dialog", name="change view")
     _ask(dialog, ["back"], seeds="1")
     dialog.get_by_role("button", name="render 1 direction").click()
     # One view of a side has nothing to choose between: it is picked as it lands.
@@ -164,9 +164,9 @@ def test_the_views_are_asked_from_the_games_camera(workbench, page, tmp_path):
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
     page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
-    page.get_by_role("menuitem", name="rotate…").click()
+    page.get_by_role("menuitem", name="change view…").click()
 
-    dialog = page.get_by_role("dialog", name="rotate")
+    dialog = page.get_by_role("dialog", name="change view")
     _ask(dialog, ["back"])
     expect(dialog.get_by_role("textbox", name="back view")).to_have_value(
         re.compile(r"seen from behind, in an isometric view, the camera above")

@@ -13,7 +13,7 @@ The frame around every page: the open games, the places rail, the steps and sett
 The left edge lists the open game's places in three groups:
 
 - **make**: the idea board, generate and compose.
-- **kept**: saved prompts, the assets (renders to review and everything kept), and frame sets.
+- **kept**: the assets (renders to review and everything kept), frame sets, and saved prompts.
 - **plan**: the catalog, levels and the story.
 
 At the bottom is the game itself: disk use, pipelines and footage folders.

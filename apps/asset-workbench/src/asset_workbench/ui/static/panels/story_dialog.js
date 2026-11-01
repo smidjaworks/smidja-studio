@@ -200,7 +200,7 @@ export function DialogPage({ dialogId, version, onChanged, onBack, onOpenQuest, 
           { value: "script", label: html`<${IconQuote} size="sm" /> ${t("script")}`, title: t("script") },
           { value: "flow", label: html`<${IconLink} size="sm" /> ${t("flow")}`, title: t("flow") },
         ]} />
-      <${ItemMenu} label=${t("more for {name}", { name: data.dialog.name })} items=${[{ id: "rename", label: t("rename…"), onPick: () => { setName(data.dialog.name); setRenaming(true); } }]} onRemove=${() => setRemoving(true)} />
+      <${ItemMenu} label=${t("more for {name}", { name: data.dialog.name })} items=${[{ id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />`, onPick: () => { setName(data.dialog.name); setRenaming(true); } }]} onRemove=${() => setRemoving(true)} />
     </div>
     ${view === "flow"
       ? html`<${DialogFlow} ...${flowProps} />`

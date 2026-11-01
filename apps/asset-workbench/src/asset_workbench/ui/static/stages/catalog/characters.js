@@ -24,6 +24,7 @@ import { ReelView } from "./reel.js";
 import { SidesView } from "./sides.js";
 import { countsFor } from "../../shared/game_view.js";
 import * as api from "../../lib/api.js";
+import { t } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
 import { plural } from "../../lib/format.js";
@@ -232,8 +233,8 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
     return html`<div class="cat-details">
     <div class="cat-portrait-row">
       <${LinkField} portrait=${true} label="portrait" subject=${draft.name.trim()} value=${draft.portrait} onChange=${(portrait) => set({ portrait })}
-        actions=${rotatable && html`<button type="button" class="btn tonal small grow" title="the other sides of the portrait, as references"
-          onClick=${() => setRotating(true)}>rotate…</button>`} />
+        actions=${rotatable && html`<button type="button" class="btn tonal small grow" title=${t("the other sides of the portrait, as references")}
+          onClick=${() => setRotating(true)}>${t("change view…")}</button>`} />
       ${rotating && html`<${RotateDialog} character=${{ id: live.id, name: live.name }} onClose=${() => setRotating(false)}
         source=${{ key: "library:" + live.portrait.ref, name: live.name, library: live.portrait.ref, step: "portrait",
           seed: byId.get(live.portrait.ref)?.seed ?? null,

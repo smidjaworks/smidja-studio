@@ -27,15 +27,8 @@
     "title": "the open project's frame sets: pick, edit, sheet and scene"
   },
   {
-    "id": "prompts",
-    "heading": "kept",
-    "label": "prompts",
-    "icon": "bookmark",
-    "path": "#/prompts",
-    "title": "the open game's saved prompts and styles"
-  },
-  {
     "id": "assets",
+    "heading": "kept",
     "label": "assets",
     "icon": "grid",
     "path": "#/assets",
@@ -50,6 +43,13 @@
     "icon": "film",
     "path": "#/framesets",
     "title": "the open game's frame sets: sizes, what uses them, remove"
+  },
+  {
+    "id": "prompts",
+    "label": "prompts",
+    "icon": "bookmark",
+    "path": "#/prompts",
+    "title": "the open game's saved prompts and styles"
   },
   {
     "id": "catalog",

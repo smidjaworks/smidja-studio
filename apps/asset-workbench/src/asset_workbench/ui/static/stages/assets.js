@@ -13,7 +13,7 @@ import { html } from "../lib/html.js";
 import { useAnswer, useNearEnd } from "../lib/hooks.js";
 import { dropHashParam, hashParams, onHashParams, setHashParams, useHashParam } from "../lib/route.js";
 import { useBanner } from "../ui/banner.js";
-import { IconChevronDown, IconChevronRight, IconGrid } from "../ui/icons.js";
+import { IconChecklist, IconChevronDown, IconChevronRight, IconCompass, IconGrid, IconUndo, IconWand, IconX } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { AssetTile, assetWhat } from "../shared/asset_tile.js";
 import { KeyHints } from "../ui/key_hints.js";
@@ -339,12 +339,13 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   };
   const toCompare = (chosen) => setComparing(chosen.map((item) => item.id));
   const alsoFor = (chosen) => [
-    ...(chosen.every((i) => here(i) && isPicture(i)) ? [{ id: "edit", label: t("edit with a pipeline…"), onPick: () => toEdit(chosen) }] : []),
-    ...(chosen.length === 1 && isPicture(chosen[0]) ? [{ id: "rotate", label: t("rotate…"), onPick: () => setRotating(chosen[0]) }] : []),
-    ...(chosen.every(isPicture) && onCatalog ? [{ id: "catalog", label: t("add to the catalog…"), onPick: () => toCatalog(chosen) }] : []),
+    ...(chosen.every((i) => here(i) && isPicture(i)) ? [{ id: "edit", label: t("edit with a pipeline…"), icon: html`<${IconWand} size="md" />`, onPick: () => toEdit(chosen) }] : []),
+    ...(chosen.length === 1 && isPicture(chosen[0]) ? [{ id: "rotate", label: t("change view…"), icon: html`<${IconCompass} size="md" />`, onPick: () => setRotating(chosen[0]) }] : []),
+    ...(chosen.every(isPicture) && onCatalog ? [{ id: "catalog", label: t("add to the catalog…"), icon: html`<${IconChecklist} size="md" />`, onPick: () => toCatalog(chosen) }] : []),
     ...(chosen.length === 1 && chosen[0].state === "kept" && (chosen[0].kind === "sheet" || chosen[0].kind === "animation")
-      ? [{ id: "assign", label: t("add to catalog…"), onPick: () => setAssigning(chosen[0]) }] : []),
-    ...(chosen.length === 1 ? [{ id: "drop", label: chosen[0].state === "dropped" ? t("restore") : t("drop"), onPick: () => toggleDrop(chosen[0]) }] : []),
+      ? [{ id: "assign", label: t("add to catalog…"), icon: html`<${IconChecklist} size="md" />`, onPick: () => setAssigning(chosen[0]) }] : []),
+    ...(chosen.length === 1 ? [{ id: "drop", label: chosen[0].state === "dropped" ? t("restore") : t("drop"),
+      icon: chosen[0].state === "dropped" ? html`<${IconUndo} size="md" />` : html`<${IconX} size="md" />`, onPick: () => toggleDrop(chosen[0]) }] : []),
   ];
   const moreLike = (item) => {
     if (!item.prompt) { showBanner.error(t("this image has no recorded prompt to render again")); return; }
@@ -472,7 +473,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
     onCompare=${toCompare}
     onExport=${setExporting}
     onCatalog=${onCatalog ? toCatalog : undefined}
-    onRotate=${(item) => (isPicture(item) ? setRotating(item) : showBanner(t("rotate takes a picture")))}
+    onRotate=${(item) => (isPicture(item) ? setRotating(item) : showBanner(t("change view takes a picture")))}
     onEdit=${toEdit}
     onBuild=${onBuilt ? toBuild : undefined}
     onDelete=${setRemoving} />`;

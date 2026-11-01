@@ -14,7 +14,7 @@ import { useBanner } from "../ui/banner.js";
 import { SelectBox } from "../ui/select.js";
 import { NumberField, TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { IconLevel, IconPlus } from "../ui/icons.js";
+import { IconArrowRight, IconLevel, IconPlus } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { EmptySlot, EmptyState, Loading } from "../ui/empty.js";
@@ -53,7 +53,7 @@ function LevelCard({ card, onOpen, onRemove }) {
     </span>
     </button>
     <span class="lv-card-menu"><${ItemMenu} label=${`more for ${area.name}`}
-      items=${[{ id: "open", label: "open", onPick: onOpen }]} onRemove=${onRemove} /></span>
+      items=${[{ id: "open", label: "open", icon: html`<${IconArrowRight} size="md" />`, onPick: onOpen }]} onRemove=${onRemove} /></span>
   </div>`;
 }
 

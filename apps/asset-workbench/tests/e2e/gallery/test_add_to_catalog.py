@@ -118,7 +118,7 @@ def test_kept_pictures_make_a_character_that_links_those_entries(workbench, page
     expect(tiles).to_have_count(3)
 
     tiles.nth(0).locator(".item-menu button").click()
-    expect(page.get_by_role("menuitem", name="rotate…")).to_be_visible()
+    expect(page.get_by_role("menuitem", name="change view…")).to_be_visible()
     page.keyboard.press("Escape")
     for i in (0, 2):
         tiles.nth(i).locator(".thumb img").click()

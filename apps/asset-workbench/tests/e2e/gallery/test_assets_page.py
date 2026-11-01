@@ -206,3 +206,17 @@ def test_the_selection_bar_floats_above_the_key_hints_while_scrolled(workbench, 
     assert bulk.evaluate("(el) => !!el.closest('.key-hints')")
     assert bulk.get_by_role("button", name="keep", exact=True).evaluate(SHOWN_AT_ITS_MIDDLE)
     expect(bulk.get_by_role("button", name=re.compile("^build sprites"))).to_be_visible()
+
+
+def test_the_filter_rows_controls_stand_at_one_height_on_one_middle(workbench, page):
+    render_runs(workbench)
+    open_assets(page, workbench)
+    row = page.locator(".assets-facets .fbar-row").first
+    parts = [
+        row.get_by_role("group", name="review state"),
+        row.get_by_role("radiogroup", name="kind").locator(".fchip").first,
+    ]
+    boxes = [part.bounding_box() for part in parts]
+    middles = [box["y"] + box["height"] / 2 for box in boxes]
+    assert abs(middles[0] - middles[1]) <= 1, boxes
+    assert abs(boxes[0]["height"] - boxes[1]["height"]) <= 1, boxes

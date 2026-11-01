@@ -10,7 +10,8 @@ import { html } from "../lib/html.js";
 import { Segmented } from "../ui/toggles.js";
 import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
-import { ICON, IconArrowRight, IconCheck, IconChevronDown, IconImage, IconStar, IconX } from "../ui/icons.js";
+import { ICON, IconArrowRight, IconCheck, IconChecklist, IconChevronDown, IconColumns, IconCompass, IconImage, IconStar, IconWand, IconX } from "../ui/icons.js";
+import { t } from "../lib/i18n.js";
 import { Chip, TagChip } from "../ui/chip.js";
 import { NoMatch as Hidden } from "../ui/empty.js";
 
@@ -183,18 +184,19 @@ export function SelectionBar({ count, label, onClear, under = null, children }) 
 }
 
 // The selection bar of renders and library pictures. One row in groups: the count (its x clears the selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
-// actions (edit with a pipeline, rotate one, add to the catalog, compare), the one forward step, "build sprites", and last, after a
+// actions (edit with a pipeline, change the view of one, add to the catalog, compare), the one forward step, "build sprites", and last, after a
 // line, the red "remove N…" every selection bar ends with (RemoveSelected).
 export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCatalog, onRotate, onEdit, onExport, onKeep, allKept, onCompare, onDelete }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   const more = [
-    onEdit && { id: "edit", label: "edit with a pipeline…", desc: "an instruction for each picture, through a pipeline that takes one" },
-    onRotate && count === 1 && { id: "rotate", label: "rotate…" },
-    onCatalog && { id: "catalog", label: "add to the catalog…" },
+    onEdit && { id: "edit", label: t("edit with a pipeline…"), icon: html`<${IconWand} size="md" />`,
+      desc: t("an instruction for each picture, through a pipeline that takes one") },
+    onRotate && count === 1 && { id: "rotate", label: t("change view…"), icon: html`<${IconCompass} size="md" />` },
+    onCatalog && { id: "catalog", label: t("add to the catalog…"), icon: html`<${IconChecklist} size="md" />` },
     onCompare && count >= 2 && {
-      id: "compare", label: `compare ${count}`, disabled: count > 4,
-      desc: count > 4 ? "compare takes 2 to 4 renders" : "see them side by side",
+      id: "compare", label: t("compare {n}", { n: count }), icon: html`<${IconColumns} size="md" />`, disabled: count > 4,
+      desc: count > 4 ? t("compare takes 2 to 4 renders") : t("see them side by side"),
     },
   ].filter(Boolean);
   const pickMore = (id) => ({ edit: onEdit, rotate: onRotate, catalog: onCatalog, compare: onCompare })[id]();

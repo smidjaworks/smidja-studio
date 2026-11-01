@@ -30,9 +30,9 @@ def test_headings_name_runs_in_the_rails_order():
         "board",
         "generate",
         "compose",
-        "prompts",
         "assets",
         "framesets",
+        "prompts",
         "catalog",
         "levels",
         "story",
@@ -40,7 +40,7 @@ def test_headings_name_runs_in_the_rails_order():
     ]
     assert {item["id"]: item["heading"] for item in items() if "heading" in item} == {
         "board": "make",
-        "prompts": "kept",
+        "assets": "kept",
         "catalog": "plan",
     }
 

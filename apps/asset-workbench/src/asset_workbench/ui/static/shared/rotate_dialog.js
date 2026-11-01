@@ -1,6 +1,6 @@
 "use strict";
 
-// Rotate (rotate character canvas 2026-10-27, 2A): one picture of a character seen from the sides
+// Change view, "rotate" in the code (rotate character canvas 2026-10-27, 2A): one picture of a character seen from the sides
 // chosen on a compass around it. Each side is an `edit` render of the picture through an image
 // pipeline that takes one (Qwen-Image edit), with a few seeds; you pick one view per side, and
 // the picks are kept in the library, or added to a character's references. A clip of each side
@@ -89,8 +89,8 @@ export function RotateDialog({ source, character = null, onClose, onAdded = null
     sessions.delete(source.key);
     onClose();
   };
-  const title = t("rotate {name}", { name: source.name });
-  const shell = (body, foot, className) => html`<${Dialog} label="rotate" size="large" className=${"rot " + className}
+  const title = t("change the view of {name}", { name: source.name });
+  const shell = (body, foot, className) => html`<${Dialog} label=${t("change view")} size="large" className=${"rot " + className}
     locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${title} step=${source.step || ""} onClose=${onClose} />
     <div class="dialog-body">${body}${problem && html`<p class="rot-err" role="alert">${problem}</p>`}</div>
@@ -137,7 +137,7 @@ export function RotateDialog({ source, character = null, onClose, onAdded = null
         <div class="rot-compass" role="group" aria-label=${t("directions")}>
           <span class="rot-ring" aria-hidden="true"></span>
           <figure class="rot-source">
-            <${Thumb} src=${source.thumb} alt=${t("the picture to rotate")} lazy=${false} />
+            <${Thumb} src=${source.thumb} alt=${t("the picture to see from another side")} lazy=${false} />
             <figcaption>${t("this picture · {side}", { side: sideLabel(session.faces) })}</figcaption>
           </figure>
           ${SIDES.map((s) => s.id === session.faces

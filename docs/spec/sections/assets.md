@@ -10,7 +10,7 @@ leaves for the build half (*build sprites →*) or the catalog (*add to the cata
 step and the library place of before are this one place.
 
 ## The place (`stages/assets.js`)
-- **Rail**: `assets` in the *kept* run (`lib/nav.json`, grid icon, `aliases: ["#/library"]`), with
+- **Rail**: `assets` first in the *kept* run (`lib/nav.json`, grid icon, `aliases: ["#/library"]`), with
   a badge of what waits for review in the open game. Game-wide: every project's renders, `project:`
   narrows to one.
 - **Head** (`PageHead`): *assets*, a count line (*N to review · N kept*), *copy from another game…*,
@@ -21,7 +21,9 @@ step and the library place of before are this one place.
   place opens on what waits, else on what is kept. A dropped tile is dimmed; its ⋯ menu restores it.
 - **Kind** (`ChipGroup`, `?kind=`), **pipelines** (`SelectBox multiple`, writes `pipeline:` terms,
   shown while more than one made what is listed), **search** (`AssetsSearch`, below), sort
-  (*newest first*, *oldest first*, *starred first*, *kept first*), tile size, layout.
+  (*newest first*, *oldest first*, *starred first*, *kept first*), tile size, layout. Review state,
+  kind and pipelines share the filter bar's first row at one height (28 px, `.fbar-row`), so their
+  middles line up.
 - **Layouts** (`assets.layout`, remembered): *by run* (the default: a group per run, newest first,
   its date and generate tab as the head and *keep these N*), grid, *by prompt* (under the prompt
   that made them), *by look*, and *by sweep* while a sweep exists (one table per sweep, rows by
@@ -67,9 +69,9 @@ step and the library place of before are this one place.
 - **Tiles** (`shared/asset_tile.js`, `AssetTile` over `shared/imagetile.js`'s card; one tile for
   every state): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
-  image programs, then the ⋯ menu: edit with a pipeline (pictures), rotate (a picture), add to the
+  image programs, then the ⋯ menu: edit with a pipeline (pictures), change view (a picture), add to the
   catalog, assign to catalog… (a kept sheet or animation), drop / restore, then a red *remove…* last; remove is offered
-  only there). Kept and star state,
+  only there). Every row has an icon (wand, compass, checklist, ✕ / undo, trash). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
 - **Tracks** (`shared/track_player.js`, players canvas 2026-10-23, A2 + A3). The waveform is
@@ -115,7 +117,8 @@ step and the library place of before are this one place.
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (edit with a pipeline; rotate, with one picture chosen; add to the catalog, compare), one orange
+  (edit with a pipeline; change view, with one picture chosen; add to the catalog, compare; each with
+  its icon), one orange
   **build sprites →**, then a red **remove N…** last. Build, compare, edit and the contact sheet take
   the open project's renders; what else was chosen is left out, said in the banner. It floats over the grid,
   docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
@@ -159,12 +162,13 @@ step and the library place of before are this one place.
     instruction in a text area with the shared preset chips (`EDIT_PRESETS`), 1-8 seeds per
     picture (`picture_edit.seeds`), *start from its seed* for one picture with a seed
     (`picture_edit.same_seed`; off with the reason past `SEED_LIMIT`), snap to its colours (16, from
-    the first picture, `picture_edit.snap`) and *skip the prompt enhancer* as rotate has. Each result
+    the first picture, `picture_edit.snap`) and *skip the prompt enhancer* as change view has. Each result
     is held as `<its render's name> · edited` (its own label, else its prompt's label in the open
     tab's batch, else `edited`), tagged `edited`, and linked in the history to the render it was
     made from. The dialog then shows the results as they land (`EditTiles`); they are in assets
     already, so closing it leaves the render running. Nothing is picked: a render is never changed.
-  - *Rotate* (`shared/rotate_dialog.js`, rotate character canvas 2026-10-27, 2A), from one picture's
+  - *Change view…* (`shared/rotate_dialog.js`, *rotate* in the code, prefs and tags; rotate character
+    canvas 2026-10-27, 2A), from one picture's
     ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the
     eight sides (`shared/views.js`), the one it faces (*this picture faces*, front unless changed)
     greyed. Each side chosen is an `edit` render of the picture (`images: [id]`) through an image
@@ -202,7 +206,7 @@ step and the library place of before are this one place.
 A sheet's or an animation's tile menu has *assign to catalog…*, which puts it on a character's anim
 type (`AssignDialog`, [catalog](catalog.md)). *Add to the catalog* links kept entries as they are
 (`library_ids`, `fromLibrary`, no *check they match*, which reads renders) and renders here through
-`fromRenders`; *rotate* copies a kept picture into the project's sources first (its clip, when
+`fromRenders`; *change view* copies a kept picture into the project's sources first (its clip, when
 asked, starts from that copy). *copy from another game…* (`shared/copy_from_game.js`) shows another
 game's kept items to tick and copy here (`POST /library/copy`: the same file, prompt, stars and tags).
 Removing asks with the shared `RemoveDialog`: a render held here is deleted with its file, a kept
@@ -264,7 +268,7 @@ it was used. `GET /lineage.json`.
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2 built: edit renders with a
   pipeline, the same sheet a frame set's edit is, named for no model. The library's pictures do not
   have it yet (an edit takes held renders or kept `ref:` pictures; the library would copy first, as
-  rotate does). Untried on a real ComfyUI.
+  change view does). Untried on a real ComfyUI.
 - **Badge**: while the renders came from more than one pipeline, each tile wears the one that made
   it top left (`.pipeline-badge`, its model and task: `qwen image · text to image`, else the file
   name; cut short with an ellipsis). It was the tab's name until 2026-10-28, which read `tab 1` on
@@ -348,3 +352,8 @@ it was used. `GET /lineage.json`.
   that pointed there says *assets* (*open in assets*, *kept N views in assets*, the pickers' *assets*
   tab); settings' *library* and *gallery* sections read *assets* and *tiles and viewer* (ids and
   stored keys unchanged). The server's English (refusals, API descriptions) still says library.
+- 2026-11-01, *rotate…* became *change view…* (dialog: *change the view of <name>*): rotate read as
+  edit's pixel rotate and flip. Only the words changed; the `rotate` ids, prefs, tag and file names
+  stay. The ⋯ menu, the viewer's *open full file* and the selection bar's *more* give every row an
+  icon (change view a new `IconCompass`). The filter bar's first row lost the kind chips'
+  leftover bottom margin and took one height.
