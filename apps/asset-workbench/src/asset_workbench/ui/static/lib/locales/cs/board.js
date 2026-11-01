@@ -338,4 +338,15 @@ export default {
   "{n} strokes": { one: "{n} tah", few: "{n} tahy", other: "{n} tahů" },
   "draw into": "kreslit do ní",
   "the colour of all its strokes": "barva všech jejích tahů",
+  // ---- the list of what is on the board (list.js) ----------------------------------
+  "show or fold the list": "ukázat nebo sbalit seznam",
+  "a picture or a group selected": "vybraný obrázek nebo skupina",
+  "find on the board": "najít na nástěnce",
+  "fold the list": "sbalit seznam",
+  "show the list of what is on the board": "ukázat seznam toho, co je na nástěnce",
+  "nothing here is called that": "nic se tu tak nejmenuje",
+  "nothing on the board yet": "na nástěnce zatím nic není",
+  "show on the board": "ukázat na nástěnce",
+  "send to back": "dát dozadu",
+  "take out of {name}": "vyjmout ze skupiny {name}",
 };

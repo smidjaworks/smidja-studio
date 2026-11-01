@@ -131,8 +131,35 @@ it into characters, prompts and palettes).
   *note*, reverse and remove; several things have group / relate / remove; a group or picture its name
   (`TextField`); a picture also *its colours* (a swatch of its main colours); a note a `Segmented`
   note/page and *write* (a page: *open*); a swatch its count, *colours…* and + (the sheet's add menu).
-- **Relations** panel at bottom-left while one thing is selected: its relations both ways; a row
-  selects that relation.
+- **The list** (`panels/board/list.js`, `BoardList`; board sidebar canvas 2026-11-01): the shared
+  `LayersStrip` (`shared/layers_strip.js`, edit's and compose's) at the board's left, 248px, headed
+  *on the board*, shown even on an empty board (*nothing on the board yet*) so nothing jumps when
+  the first thing lands. Its rows are in reading order, as the markdown export reads: the groups
+  top to bottom, then left to right, each with its things under it (`.depth-1`), then the things in
+  no group. A row is the thing's thumbnail (a picture's; a swatch's colours; else its kind's icon),
+  its name (`nameOf`) and a line (`line` in `KINDS`: a note's or page's words, a page's to-dos, a
+  swatch's colour names or first hexes, a drawing's strokes, a group's count), then *· n relations*.
+  No eye: nothing on a board is hidden. A group with things folds (its chevron); one holding
+  something selected stays open. *find on the board* (a search field over the rows; Escape clears
+  it) keeps what its name or words match, with its group's row; *nothing here is called that*.
+  - one selection with the board: a click selects (shift, ctrl or ⌘ add or take off) and, when the
+    thing is off screen, centres it at the same zoom; selected on the board, its row is lit; the
+    pointer over a row rings the thing in `--accent-info` (`hover`); while the sentence writer's
+    things are ticked a click ticks; while the pen is held the rows wait (dimmed, no pointer);
+  - a double-click on a picture or a group types its name over (the strip's field, 120
+    characters), F2 does it for the one selected (the bar's name field when the list is folded);
+    on anything else it frames the thing (a group with what it holds);
+  - right-click is the thing's own menu, with *show on the board* first and, for any thing, *send
+    to back* beside *bring to front* and *take out of <group>* when it is in one;
+  - dragging a row onto a group's row, or onto a row inside a group, puts the thing in that group:
+    it moves into the frame under what the group holds and the group grows to take it; onto a row
+    in no group, out of its group, to the right of everything at the same height (one undo step);
+  - the selected thing's relations (`Relations`, `inline`) are the strip's foot; the corner panel
+    is drawn only while the list is folded;
+  - its chevron folds it to a 26px tab (*show the list of what is on the board*), as alt+1 does;
+    folded or not is the pref `board.list` (open at first).
+- **Relations** panel at bottom-left while one thing is selected and the list is folded: its
+  relations both ways; a row selects that relation.
 - **Minimap** at bottom-right (click to move there), and above it the dashed hand-off **on to
   generate →** with what waits there (prompts, or "write prompts there").
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
@@ -182,6 +209,7 @@ it into characters, prompts and palettes).
   palette offers *a note*, *a page*, *start from a sentence…* and *fit the board* under *on the
   board*, with their keys. P picks the pen up (`draw`); the pen's own keys are the `board.pen` scope
   (P pen, M marker, H highlighter, E eraser, [ thinner, ] thicker), heard only while it is held.
+  The list's: alt+1 shows or folds it (`list`), F2 names the picture or group selected (`rename`).
 
 ## State
 - `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),
@@ -287,13 +315,13 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   holds the list and shows the active board in a `BoardEditor` keyed by its id: load, save, undo,
   keys, menus, hand-off, move / copy), `selection_bar.js` (`SelectionBar`, the bar over the
   selection; `Relations`, the corner list), `ink.js` (`Ink`, `PenBar`, `putStroke`, `erase`, `thin`), `picture_dialog.js` (`BoardPictureDialog`), `page.js` (`PageCard`, `PageEditor`), `swatch.js` (`SwatchSheet`,
-  the add menu, `boardColours`), `dock.js` (`BoardDock`, `AddButtons`), `boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
+  the add menu, `boardColours`), `dock.js` (`BoardDock`, `AddButtons`), `list.js` (`BoardList`, the list of what the board holds), `boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
   `parcel`), `canvas.js` (`BoardCanvas`, `Minimap`), `kinds.js` (`KINDS`:
   what each kind is, see *Kinds*), `model.js` (geometry, relation suggestions, colours
   of a picture), `make.js` (scope, the prompts, character and sentence dialogs, the
   palette hand-over), `lib/markdown.js`.
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/export/test_board_export.py`,
-  `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py` (`BOARD_SHOTS=<folder>`
+  `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py` (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
 
 ## Kinds
@@ -412,3 +440,11 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   knows one shape. Immutable files keep undo and copies simple, as the board's pictures do. The
   board zip and `.smidjaboard` still carry strokes inline (`read(inline=True)`), so their format
   stays version 1. The store knows nothing of boards, so other drawings can use it.
+- 2026-11-01, board sidebar canvas (https://claude.ai/artifact/1AsAPmgESDQhoEN41u75Yk): a list of
+  everything on the board. A (edit's layers strip on the left) picked over B (a dense outline),
+  C (a tabbed side panel: things, relations, made) and D (a floating list from the dock), with
+  B's find field; E (one selection), F2 (reading order) over F1 (drawing order, drag = z-order)
+  and G2 (no eye) over G1 (a `hidden` field). The strip moved to `shared/` and its rules to
+  `style.css`; it learned rows under a row and folds. The dock was as wide as half the board
+  (an absolute box's available width) and wrapped beside the list; it is `width: max-content`
+  now, kept clear of the corners by its max-width.

@@ -8,6 +8,18 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-01 · The board's list is the layers strip, in reading order
+The board had no way to find a thing but panning. The board sidebar canvas
+(https://claude.ai/artifact/1AsAPmgESDQhoEN41u75Yk) drew edit's strip (A), a Figma-dense outline
+(B), a tabbed side panel (C) and a floating list (D); A was picked, with B's find field. So the
+strip left the build stages for `shared/layers_strip.js` and its look `build.css` for `style.css`,
+and learned two things a board needs: a row standing under another (`.depth-1`) and a row that
+folds (`.layer-fold`, a blank on the rest so names line up). Its rows are in reading order (F2),
+not drawing order: on an ideas board what is in front rarely matters, and a list that matches
+what the eye reads and the markdown export beats one that looks shuffled; *bring to front* and
+*send to back* stay in the menu. No eye (G2): hiding would be a state save, export and make… all
+have to know, and *remove* (undone) or *move to board…* already put a thing out of the way.
+
 ## 2026-11-01 · One layers strip for edit and compose; a row may carry a lock
 Compose's layer list was a column of cards with a checkbox while edit had a strip with eyes,
 names typed over and rows that drag. Canvas 5B (https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS)

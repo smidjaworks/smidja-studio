@@ -373,7 +373,8 @@ def _swatch_board(base, names=None):
     swatch = {
         "id": "sw",
         "kind": "swatch",
-        "x": 120,
+        # Low on the board and left of the dock, which is one line wide beside the list.
+        "x": -40,
         "y": 520,
         "w": 120,
         "h": 46,
@@ -971,3 +972,141 @@ def test_a_board_is_exported_from_its_tab_and_a_board_file_brought_back(workbenc
     expect(_active(page)).to_have_text("ideas 2")
     expect(page.locator(".bd-note")).to_have_count(2)
     expect(page.locator(".bd-edge-label")).to_have_text("favourite weapon")
+
+
+def test_the_list_beside_the_board_holds_everything_on_it(workbench, page):
+    # Board sidebar canvas 2026-11-01, A + E + F2 + G2: the shared layers strip at the board's
+    # left, in reading order, groups folding; one selection with the board; find; drag into a
+    # group; right-click is the thing's menu; F2 names; alt+1 folds it.
+    fox = _picture(workbench.base)
+    sword = _picture(workbench.base, (180, 190, 210))
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {
+            "items": [
+                {"id": "g", "kind": "group", "x": 20, "y": 20, "w": 520, "h": 300, "name": "hero"},
+                {
+                    "id": "fox",
+                    "kind": "picture",
+                    "x": 40,
+                    "y": 60,
+                    "w": 160,
+                    "h": 120,
+                    "source": fox["source"],
+                    "name": "Fox Girl",
+                    "group": "g",
+                },
+                {
+                    "id": "who",
+                    "kind": "note",
+                    "x": 240,
+                    "y": 60,
+                    "w": 200,
+                    "h": 100,
+                    "text": "## who she is\nquick",
+                    "group": "g",
+                },
+                {
+                    "id": "sword",
+                    "kind": "picture",
+                    "x": 640,
+                    "y": 60,
+                    "w": 120,
+                    "h": 90,
+                    "source": sword["source"],
+                    "name": "Lantern blade",
+                },
+                {
+                    "id": "idea",
+                    "kind": "note",
+                    "x": 640,
+                    "y": 260,
+                    "w": 200,
+                    "h": 100,
+                    "text": "a rival who steals light",
+                },
+                {
+                    "id": "sw",
+                    "kind": "swatch",
+                    "x": 40,
+                    "y": 220,
+                    "w": 120,
+                    "h": 46,
+                    "colours": ["#c84b2c", "#f0bb5a"],
+                    "group": "g",
+                },
+            ],
+            "edges": [{"id": "e1", "from": "fox", "to": "sword", "label": "favourite weapon"}],
+        },
+    )
+    page.goto(workbench.base + "/#/board")
+    strip = page.get_by_role("region", name="on the board")
+    names = strip.locator(".layer-name")
+    expect(names).to_have_text(
+        ["hero", "Fox Girl", "who she is", "2 colours", "Lantern blade", "a rival who steals light"]
+    )
+    expect(strip.locator(".layer-row").nth(1)).to_contain_text("picture · 1 relation")
+    expect(strip.locator(".layer-row").first).to_contain_text("group · 3 things")
+    # The corner panel is the list's foot while the list is open.
+    expect(page.locator(".bd-relations")).to_have_count(0)
+
+    # A row selects its thing; shift adds; the pointer over a row rings it.
+    strip.locator(".layer-pick", has_text="Fox Girl").click()
+    expect(page.locator('[data-id="fox"]')).to_have_class(re.compile(r"\bon\b"))
+    expect(strip.locator(".bd-relations.inline")).to_contain_text("favourite weapon")
+    strip.locator(".layer-pick", has_text="Lantern blade").click(modifiers=["Shift"])
+    expect(page.locator(".bd-bar")).to_contain_text("2 selected")
+    strip.locator(".layer-pick", has_text="a rival").hover()
+    expect(page.locator('[data-id="idea"]')).to_have_class(re.compile(r"\bhover\b"))
+    _shot(page, "list")
+
+    # Selected on the board, its row is lit; a group folds, unless it holds what is selected.
+    page.keyboard.press("Escape")
+    page.locator('[data-id="sword"]').click()
+    expect(strip.locator(".layer-row.on")).to_have_text(re.compile("Lantern blade"))
+    strip.get_by_role("button", name="fold hero").click()
+    expect(names).to_have_count(3)
+    strip.get_by_role("button", name="unfold hero").click()
+    expect(names).to_have_count(6)
+
+    # Find narrows the rows to what is called that, with its group.
+    strip.get_by_label("find on the board").fill("quick")
+    expect(names).to_have_text(["hero", "who she is"])
+    strip.get_by_label("find on the board").fill("")
+
+    # A double-click names a picture; F2 does too.
+    strip.locator(".layer-pick", has_text="Lantern blade").dblclick()
+    strip.get_by_label("layer name").fill("lantern sword")
+    page.keyboard.press("Enter")
+    _saved(workbench.base, lambda b: any(i.get("name") == "lantern sword" for i in b["items"]))
+
+    page.locator('[data-id="fox"]').click()
+    page.keyboard.press("F2")
+    expect(strip.get_by_label("layer name")).to_have_value("Fox Girl")
+    expect(strip.get_by_label("layer name")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(strip.get_by_label("layer name")).to_have_count(0)
+
+    # Dragged onto the group, a thing goes into its frame; "take out of" puts it back out.
+    strip.locator(".layer-row", has_text="a rival").drag_to(
+        strip.locator(".layer-row", has_text="hero").first
+    )
+    _saved(
+        workbench.base,
+        lambda b: next(i for i in b["items"] if i["id"] == "idea").get("group") == "g",
+    )
+    expect(strip.locator(".layer-row.depth-1")).to_have_count(4)
+    strip.locator(".layer-row", has_text="a rival").click(button="right")
+    page.get_by_role("menuitem", name="take out of hero").click()
+    _saved(
+        workbench.base, lambda b: "group" not in next(i for i in b["items"] if i["id"] == "idea")
+    )
+
+    # alt+1 folds the list, and the relations go back to the board's corner.
+    page.locator('[data-id="fox"]').click()
+    page.keyboard.press("Alt+1")
+    expect(strip).to_have_count(0)
+    expect(page.locator(".bd-relations")).to_contain_text("favourite weapon")
+    page.get_by_role("button", name="show the list of what is on the board").click()
+    expect(page.get_by_role("region", name="on the board")).to_be_visible()

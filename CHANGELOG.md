@@ -67,8 +67,23 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   in the reel, the line-up and the player. They now cut the named animation from the sheet. An
   anim type the character requires but has nothing for says *required, not made yet*.
 
+### Fixed
+
+- **A sheet closes on a press the moment it appears**: the board's page drawer and swatch sheet
+  listened for a press on the board only after their first paint, so a press in that frame was
+  lost. They listen from the commit that shows them.
+
 ### Added
 
+- **The board lists everything on it** (board sidebar canvas, A): a strip at the board's left,
+  edit's layers strip, with every thing in reading order, each group's things under it (a group
+  folds), a thumbnail or the kind's icon, and what it is (a note's words, a picture's relations).
+  A row and the board are one selection: click (shift or ctrl to add), the pointer over a row
+  rings the thing, a double-click names a picture or a group and frames the rest, right-click is
+  the thing's menu with *show on the board*, *send to back* and *take out of <group>*. Drag a row
+  onto a group to put it in the group's frame. *find on the board* narrows the rows. The selected
+  thing's relations are the strip's foot. alt+1 folds it, F2 names what is selected. The dock
+  keeps to one line beside it. The layers strip moved to `shared/` and its look to `style.css`.
 - **Compose's layers are one list with the base a row in it** (canvas 5B): edit's layers strip,
   now one shared `LayersStrip`. Drag any row, the base included; a layer above the base stands
   in front of it, below it behind. A layer has a name of its own (double-click or F2; the id

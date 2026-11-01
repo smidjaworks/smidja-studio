@@ -23,6 +23,17 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, o
 - Paste a file to add a picture, or text to add a note.
 - Right-click a thing or a selection to move or copy it to another board.
 
+## The list beside the board
+
+Everything on the board is listed in a strip at its left, the way the editor lists layers: groups top to bottom with their things under them, then the things in no group, each with a thumbnail and what it is.
+
+- Click a row to select its thing (**shift** or **ctrl** to add more); the board brings it into view if it is off screen. Point at a row and its thing is ringed on the board.
+- Double-click a picture or a group to rename it (or **F2**); double-click anything else to zoom to it.
+- Right-click a row for the thing's menu, plus **show on the board**, **send to back** and **take out of** its group.
+- Drag a row onto a group to put the thing in that group.
+- **find on the board** keeps the rows whose name or words match.
+- The selected thing's relations are at the strip's foot. **Alt+1** folds the strip (its relations then float in the board's corner).
+
 ## Drawing
 
 **draw** in the dock at the foot of the board (or **P**) picks up the pen. While you hold it, the dock becomes the pen's bar: pen, marker, highlighter and eraser, a colour (the board's colours are offered beside the picker), and three widths. **done** or **Esc** puts it down.
@@ -52,4 +63,4 @@ What was made shows as a green chip on the board that opens it.
 
 ## Keys
 
-**Ctrl+Z** / **Ctrl+Shift+Z** undo and redo, **Ctrl+G** groups, **F** fits the board, **L** links the two selected things, **N** adds a note, **P** picks up the pen, **Delete** removes.
+**Ctrl+Z** / **Ctrl+Shift+Z** undo and redo, **Ctrl+G** groups, **F** fits the board, **L** links the two selected things, **N** adds a note, **P** picks up the pen, **F2** renames, **Alt+1** shows or folds the list, **Delete** removes.

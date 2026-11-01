@@ -47,6 +47,7 @@ import { CatalogDialog, PromptsDialog, SentenceDialog, describePictures, handPal
 import { BoardTabs, SendDialog, carried, parcel } from "./boards.js";
 import { BoardPictureDialog } from "./picture_dialog.js";
 import { Relations, SelectionBar } from "./selection_bar.js";
+import { BoardList } from "./list.js";
 import { NameDialog } from "../../shared/name_dialog.js";
 import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
 
@@ -84,6 +85,8 @@ defineKeys("board", {
   pan: { keys: ["space"], label: w("pan"), fixed: true },
   fit: { keys: ["f"], label: w("fit") },
   draw: { keys: ["p"], label: w("draw") },
+  list: { keys: ["alt+1"], label: w("show or fold the list"), hint: false },
+  rename: { keys: ["f2"], label: w("rename"), when: w("a picture or a group selected"), hint: false },
 });
 
 // The pen's keys while it is held (settings › keys, board pen); Escape puts it down.
@@ -173,6 +176,12 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   const [asking, setAsking] = useState(null);
   const [focusTick, setFocusTick] = useState(0);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  // The list of what is on the board (list.js), shown or folded, kept between visits; the thing
+  // its pointer is over, ringed on the board; a name it is asked to type (F2).
+  const [listOpen, setListOpen] = useState(() => pref("board.list", true, (v) => typeof v === "boolean"));
+  const openList = (on) => { setListOpen(on); setPref("board.list", on); };
+  const [hover, setHover] = useState(null);
+  const [nameAsk, setNameAsk] = useState(null);
   const docRef = useRef(null);
   docRef.current = doc;
   const past = useRef([]);
@@ -482,6 +491,10 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     const it = d.items.find((x) => x.id === id);
     return { ...d, items: [...d.items.filter((x) => x.id !== id), it] };
   });
+  const toBack = (id) => change((d) => {
+    const it = d.items.find((x) => x.id === id);
+    return { ...d, items: [it, ...d.items.filter((x) => x.id !== id)] };
+  });
   const fit = () => {
     const b = bounds(docRef.current.items);
     if (!b || !size.w) return;
@@ -497,15 +510,73 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     const things = doc.items.filter((it) => ids.has(it.id));
     if (!things.length) return;
     setSelection(new Set(things.map((it) => it.id)));
+    frameThings(things);
+  }, [doc, size.w]);
+  // The view fitted to these things, at most at full size.
+  function frameThings(things) {
     const b = bounds(things);
+    if (!b || !size.w) return;
     const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.min((size.w - 160) / b.w, (size.h - 160) / b.h, 1)));
     setView({ zoom, x: (size.w - b.w * zoom) / 2 - b.x * zoom, y: (size.h - b.h * zoom) / 2 - b.y * zoom });
-  }, [doc, size.w]);
+  }
   const show = (item) => {
     setSelection(new Set([item.id]));
     setSelEdge(null);
     setView((v) => ({ ...v, x: size.w / 2 - (item.x + item.w / 2) * v.zoom, y: size.h / 2 - (item.y + item.h / 2) * v.zoom }));
   };
+  // ---- the list ----
+  // A row picked: the thing selected (shift or ctrl: added or taken off) and, when it is off
+  // screen, brought into view at the same zoom. While the writer's things are ticked, it ticks.
+  const pickRow = (id, e) => {
+    if (making?.what === "sentence" && making.picking) {
+      const next = new Set(making.reads);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      sentenceReads(next);
+      return;
+    }
+    if (pen) return;
+    setSelEdge(null);
+    setNoteEdit(null);
+    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+      setSelection((was) => { const next = new Set(was); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+      return;
+    }
+    setSelection(new Set([id]));
+    if (editing && editing !== id) setEditing(null);
+    const it = docRef.current.items.find((x) => x.id === id);
+    const left = view.x + it.x * view.zoom;
+    const top = view.y + it.y * view.zoom;
+    const away = left > size.w || top > size.h || left + it.w * view.zoom < 0 || top + it.h * view.zoom < 0;
+    if (away) show(it);
+  };
+  // A double-click on a row that has no name to type: the view framed on it (a group with what it holds).
+  const frameRow = (id) => {
+    const it = docRef.current.items.find((x) => x.id === id);
+    if (!it) return;
+    setSelection(new Set([id]));
+    setSelEdge(null);
+    frameThings(isContainer(it) ? [it, ...docRef.current.items.filter((x) => x.group === id)] : [it]);
+  };
+  // A thing put into a group from the list: into its frame, under what it holds (the group grows
+  // to take it); out of its group: to the right of everything on the board, at the same height.
+  const moveInto = (id, groupId) => change((d) => {
+    const it = d.items.find((x) => x.id === id);
+    if (!it || isContainer(it) || (it.group || null) === groupId) return d;
+    let at;
+    let grown = null;
+    if (groupId) {
+      const g = d.items.find((x) => x.id === groupId);
+      if (!g) return d;
+      const held = bounds(d.items.filter((x) => x.group === groupId && x.id !== id));
+      at = { x: g.x + 24, y: held ? held.y + held.h + 24 : g.y + 44 };
+      grown = { ...g, w: Math.max(g.w, at.x + it.w + 24 - g.x), h: Math.max(g.h, at.y + it.h + 24 - g.y) };
+    } else {
+      const all = bounds(d.items.filter((x) => x.id !== id));
+      at = { x: all ? all.x + all.w + 40 : it.x, y: it.y };
+    }
+    const items = d.items.map((x) => (x.id === id ? { ...x, x: Math.round(at.x), y: Math.round(at.y) } : grown && x.id === grown.id ? grown : x));
+    return { ...d, items: regroup(items) };
+  });
   // Writing is one step of undo. A page or a swatch opens in its sheet, selected; a sticky is written
   // in place.
   const startEdit = (id) => {
@@ -611,6 +682,13 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     }),
     draw: act(() => (pen ? false : startPen())),
     fit: act(() => fit()),
+    list: act(() => openList(!listOpen)),
+    rename: act((one) => {
+      if (!one || !kindFor(one).named) return false;
+      if (listOpen) setNameAsk({ id: one.id });
+      else setFocusTick((n) => n + 1);
+      return true;
+    }),
     relate: act(() => (selection.size === 2 ? action("relate") : false)),
     note: act(() => addNote(centreOfView())),
   });
@@ -682,13 +760,17 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         { id: "remove", label: t("remove {n}", { n: selection.size }), key: keyOf("board", "remove"), danger: true },
       ];
       const kind = kindFor(it);
+      const group = it.group && doc.items.find((x) => x.id === it.group);
       return [
+        ...(menu.fromList ? [{ id: "show", label: t("show on the board"), key: "dbl-click" }] : []),
         ...makeItems(scopeOf(doc.items, new Set([it.id]))),
         ...(kind.writes ? [{ id: "edit", label: it.page ? t("open") : t("write"), key: keyOf("board", "write") }] : []),
         ...(kind.opens ? [{ id: "edit", label: t("colours…"), key: keyOf("board", "write") }] : []),
         ...(kind.named ? [{ id: "rename", label: t("name it…") }] : []),
         ...(kind.menu ? kind.menu(it) : []),
-        ...(kind.container ? [{ id: "ungroup", label: t("ungroup"), key: keyOf("board", "ungroup") }] : [{ id: "front", label: t("bring to front") }]),
+        ...(kind.container ? [{ id: "ungroup", label: t("ungroup"), key: keyOf("board", "ungroup") }]
+          : [{ id: "front", label: t("bring to front") }, { id: "back", label: t("send to back") }]),
+        ...(group ? [{ id: "out", label: t("take out of {name}", { name: nameOf(group) }) }] : []),
         { id: "move", label: t("move to board…") },
         { id: "copy", label: t("copy to board…") },
         "divider",
@@ -736,9 +818,12 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       if (kindFor(it).act?.(id, it, { patch: (patch) => patchItem(m.id, patch), coloursFrom: () => coloursFrom(it), draw: () => startPen(m.id) })) return;
       if (id === "move" || id === "copy") setAsking({ what: "send", copy: id === "copy", ids: selection.size > 1 ? selection : new Set([m.id]) });
       else if (id === "edit") startEdit(m.id);
-      else if (id === "rename") setFocusTick((n) => n + 1);
+      else if (id === "rename") { if (m.fromList && listOpen) setNameAsk({ id: m.id }); else setFocusTick((n) => n + 1); }
       else if (id === "ungroup") ungroup(m.id);
       else if (id === "front") toFront(m.id);
+      else if (id === "back") toBack(m.id);
+      else if (id === "out") moveInto(m.id, null);
+      else if (id === "show") frameRow(m.id);
       else action(id);
       return;
     }
@@ -790,8 +875,19 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
     <${PageHead} title=${t("board")} count=${doc.items.length ? `${tn(doc.items.length - groupsCount, "{n} thing", "{n} things")} · ${tn(groupsCount, "{n} group", "{n} groups")}` : t("empty")}
       hint=${doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}
       aside=${html`<span class=${"hint bd-saved" + (saving === "failed" ? " failed" : "")}>${saving === "saving" ? t("saving…") : saving === "failed" ? t("not saved") : t("saved")}</span>`} />
+    <div class="bd-body">
+    ${html`<${BoardList} doc=${doc} selection=${ticking ? making.reads : selection} open=${listOpen} onOpen=${openList}
+      onPick=${pickRow} onShow=${frameRow} onHover=${setHover} nameAsk=${nameAsk} waiting=${!!pen}
+      onRename=${(id, name) => patchItem(id, { name: name.slice(0, 120) })}
+      onMenu=${(id, at) => {
+        if (ticking || pen) return;
+        if (!selection.has(id)) { setSelection(new Set([id])); setSelEdge(null); }
+        setMenu({ kind: "item", id, at, fromList: true });
+      }}
+      onMoveInto=${moveInto} onRelation=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
     <div class="bd-holder" ref=${holder} onDragOver=${(e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); }} onDrop=${drop}>
       <${BoardCanvas} doc=${doc} view=${view} onView=${setView} selection=${ticking ? making.reads : selection} selEdge=${ticking ? null : selEdge}
+        hover=${hover}
         ticking=${ticking}
         onSelect=${(ids, edge) => {
           if (ticking) { if (!edge) sentenceReads(ids); return; }
@@ -818,7 +914,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       ${!ticking && !pen && html`<${SelectionBar} doc=${doc} selection=${selection} selEdge=${selEdge} focusTick=${focusTick}
         onItem=${(id, patch, opts) => patchItem(id, patch, opts)} onEdge=${patchEdge} onAction=${action}
         boardColours=${penColours} />`}
-      ${one && !ticking && !pen && html`<${Relations} doc=${doc} item=${one} onPick=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
+      ${one && !ticking && !pen && !listOpen && html`<${Relations} doc=${doc} item=${one} onPick=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
       ${pen
         ? html`<${PenBar} pen=${pen} colours=${penColours} onPen=${penWith} onDone=${stopPen} />`
         : html`<${BoardDock} onAdd=${(id) => putAt(id, centreOfView())} onSentence=${() => startSentence()}
@@ -836,6 +932,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
       ${onGenerate && html`<button type="button" class="bd-handoff" onClick=${onGenerate} title=${t("go on to generate")}>
         <span class="bd-handoff-title">${t("on to generate →")}</span><span class="hint">${handoff}</span>
       </button>`}
+    </div>
     </div>
     ${pen
       ? html`<${KeyHints} scope="board.pen" lead=${[["drag", t("draw")], ["shift drag", t("a straight line")], ["alt drag", t("the eraser cuts")]]}
