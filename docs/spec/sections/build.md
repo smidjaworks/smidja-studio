@@ -110,7 +110,8 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 ## Code map
 - `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `frame_edit.js`,
   `normalise.js`, `likeness.js`; the pages `pick.js`, `edit/`, `pack.js`, `animate.js`,
-  `compose*.js`, with `api.js` their routes' client, `components.js`, `stage_hooks.js`,
+  `compose*.js`, with `api.js` their routes' client, `slider.js`, `zoom_box.js`, `height_bars.js`,
+  `frame_lightbox.js`, `stage_hooks.js`,
   `stage_keys.js`), `static/build.css`, `web/routes/build_ui.py` (the scoped stylesheet), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.js`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads)

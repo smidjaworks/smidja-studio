@@ -18,11 +18,14 @@ import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
 import { useKnobs } from "./stage_hooks.js";
 import { StageHead } from "./chrome.js";
-import { MenuButton, NumberField, Segmented, Select, Switch, TextField } from "./components.js";
 import { SheetPlayer } from "./pack_play.js";
 import { FrameData } from "./pack_data.js";
 import { SheetAnimations } from "./animate.js";
 import { folderName } from "../../lib/format.js";
+import { MenuButton } from "../../ui/menus.js";
+import { NumberField, TextField } from "../../ui/fields.js";
+import { Segmented, Switch } from "../../ui/toggles.js";
+import { Select } from "../../ui/select.js";
 
 export const DEFAULTS = {
   mode: "grid",

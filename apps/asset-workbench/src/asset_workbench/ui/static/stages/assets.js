@@ -22,7 +22,6 @@ import { Segmented } from "../ui/toggles.js";
 import { ChipGroup } from "../ui/chip.js";
 import { gridActions, useGridCursor } from "../lib/gridcursor.js";
 import { defineKeys } from "../lib/keymap.js";
-import { MarksBulk, NO_FILTER, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
@@ -53,6 +52,8 @@ import { ShowMenu } from "../shared/show_menu.js";
 import { useShown } from "../lib/show_parts.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 import { toggled } from "../lib/collections.js";
+import { NO_FILTER, tagsOf } from "../shared/filter_bar.js";
+import { MarksBulk, merged, useMarked } from "../shared/marks.js";
 
 const PAGE = 120;
 const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked

@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "../../../vendor/ho
 import { html } from "../../../lib/html.js";
 import * as api from "../api.js";
 import { imageDataOf } from "./pixels.js";
-import { ZoomBox } from "../components.js";
+import { ZoomBox } from "../zoom_box.js";
 
 // What is compared: a method, and whether it snaps to the art's grid first.
 export const VARIANTS = [

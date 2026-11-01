@@ -18,8 +18,10 @@ import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
 import { remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "./stage_hooks.js";
 import "./stage_keys.js";
-import { NumberField, Segmented, Select, Switch, TextField } from "./components.js";
 import { folderName, plural } from "../../lib/format.js";
+import { NumberField, TextField } from "../../ui/fields.js";
+import { Segmented, Switch } from "../../ui/toggles.js";
+import { Select } from "../../ui/select.js";
 
 // What an animation is: kept with it in the atlas.
 const TIMING = {

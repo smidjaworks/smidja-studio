@@ -57,14 +57,20 @@ function BackgroundDrawer({ data, drawer, act, onClose }) {
       <${StatusField} value=${d.status} onChange=${(status) => set({ status })} />
       <${PriorityField} value=${d.priority} onChange=${(priority) => set({ priority })} />
     </div>
-    <${LinkField} label="source" value=${d.source} onChange=${(source) => set({ source })} />
+    <${Provenance} d=${d} set=${set} />
+  <//>`;
+}
+
+// Where a thing came from and what it is for, the same on a background and an asset: its source
+// link, artist and license, its tags and notes.
+function Provenance({ d, set }) {
+  return html`<${LinkField} label="source" value=${d.source} onChange=${(source) => set({ source })} />
     <div class="cat-grid2">
       <${TextField} label="artist" value=${d.artist} onInput=${(e) => set({ artist: e.currentTarget.value })} />
       <${TextField} label="license" value=${d.license} onInput=${(e) => set({ license: e.currentTarget.value })} />
     </div>
     <${TagsField} tags=${d.tags} onChange=${(tags) => set({ tags })} />
-    <${NotesField} value=${d.notes} onChange=${(notes) => set({ notes })} />
-  <//>`;
+    <${NotesField} value=${d.notes} onChange=${(notes) => set({ notes })} />`;
 }
 
 function AssetDrawer({ data, drawer, act, open, onClose }) {
@@ -95,13 +101,7 @@ function AssetDrawer({ data, drawer, act, open, onClose }) {
       <${NumberField} label="height" value=${d.h} min=${1} unit="px" stepper=${false} onInput=${(e) => set({ h: e.currentTarget.value })} />
       <${PriorityField} value=${d.priority} onChange=${(priority) => set({ priority })} />
     </div>
-    <${LinkField} label="source" value=${d.source} onChange=${(source) => set({ source })} />
-    <div class="cat-grid2">
-      <${TextField} label="artist" value=${d.artist} onInput=${(e) => set({ artist: e.currentTarget.value })} />
-      <${TextField} label="license" value=${d.license} onInput=${(e) => set({ license: e.currentTarget.value })} />
-    </div>
-    <${TagsField} tags=${d.tags} onChange=${(tags) => set({ tags })} />
-    <${NotesField} value=${d.notes} onChange=${(notes) => set({ notes })} />
+    <${Provenance} d=${d} set=${set} />
     ${found && html`<${Field} label="animation" hint="a chest opening, a torch flickering">
       <div class="cat-chips">
         ${mine.map((a) => html`<button type="button" key=${a.id} class="cat-animchip"

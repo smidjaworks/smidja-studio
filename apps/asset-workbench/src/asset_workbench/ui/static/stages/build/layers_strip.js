@@ -7,7 +7,7 @@
 import { html } from "../../lib/html.js";
 import { t } from "../../lib/i18n.js";
 import { LayersStrip as Strip } from "../../shared/layers_strip.js";
-import { Slider } from "./components.js";
+import { Slider } from "./slider.js";
 
 export function LayersStrip({ opacity = null, ...props }) {
   return html`<${Strip} ...${props}

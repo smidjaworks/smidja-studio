@@ -10,9 +10,9 @@ import { html } from "../../../../lib/html.js";
 import { t, tn } from "../../../../lib/i18n.js";
 import { keyOf } from "../../../../lib/keymap.js";
 import { IconRotate } from "../../../../ui/icons.js";
-import { NumberField } from "../../components.js";
 import { SPECS } from "../model/transform.js";
 import { Pills } from "../pills.js";
+import { NumberField } from "../../../../ui/fields.js";
 
 // The quick ones, as the options bar draws them: [spec, label, the edit scope's action].
 const QUICK = [

@@ -7,13 +7,13 @@ import { useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { TagEditor } from "../../shared/marks.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
 import { IconChecklist, IconPlus } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import { plural } from "../../lib/format.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { TextArea } from "../../ui/fields.js";
+import { TagEditor } from "../../shared/tag_editor.js";
 
 // A control under its caption, `hint` beside the caption. `as="label"` when it holds one input.
 export function Field({ label, hint = "", as = "div", children }) {

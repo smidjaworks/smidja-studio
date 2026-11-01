@@ -17,8 +17,7 @@ import { useBanner } from "../../ui/banner.js";
 import { useDebounced } from "../../lib/hooks.js";
 import { useHistory, useKnobs, usePlayer, useUndoKeys } from "./stage_hooks.js";
 import { StageHead } from "./chrome.js";
-import { ContextMenu, NumberField, Select, Switch, TextField } from "./components.js";
-import { findItem } from "../../ui/menus.js";
+import { ContextMenu, findItem } from "../../ui/menus.js";
 import { LayersStrip } from "./layers_strip.js";
 import { Pills } from "./edit/pills.js";
 import { DEFAULTS, payload } from "./animate.js";
@@ -37,6 +36,9 @@ import { t, tn } from "../../lib/i18n.js";
 import { knob } from "../../lib/knobs.js";
 
 import { folderName, plural } from "../../lib/format.js";
+import { NumberField, TextField } from "../../ui/fields.js";
+import { Select } from "../../ui/select.js";
+import { Switch } from "../../ui/toggles.js";
 
 const MAX_HOLD_MS = 60000; // compose.py's MAX_HOLD_MS
 const MAX_LAYERS = 8; // compose.py's MAX_LAYERS

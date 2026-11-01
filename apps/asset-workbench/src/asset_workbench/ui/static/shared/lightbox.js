@@ -19,7 +19,6 @@ import { t, tw } from "../lib/i18n.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
 import { Tabs } from "../ui/tabs.js";
 import { useBanner } from "../ui/banner.js";
-import { TagEditor, tagsOf, useMarked } from "./marks.js";
 import { mediaOf, unitOf } from "./pipeline_kind.js";
 import { Media } from "./media.js";
 import { playerKey } from "./player_keys.js";
@@ -43,6 +42,9 @@ import { bytesText, clamp, dayText, sizeText } from "../lib/format.js";
 import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
 import { indexById } from "../lib/collections.js";
+import { TagEditor } from "./tag_editor.js";
+import { tagsOf } from "./filter_bar.js";
+import { useMarked } from "./marks.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded". The
 // size and the file's size are the file section's.

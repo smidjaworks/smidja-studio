@@ -10,7 +10,6 @@
 
 import { useEffect, useState } from "../../../vendor/hooks.module.js";
 import { html } from "../../../lib/html.js";
-import { Check, ColorBox, NumberField, Segmented, Select, Slider, Switch, TextField } from "../components.js";
 import {
   IconAnchor, IconCheck, IconChevronRight, IconClock, IconContrast, IconCrosshair, IconDiamond, IconExpand, IconFilm,
   IconGrid, IconLasso, IconRect, IconRectDashed, IconX,
@@ -22,6 +21,11 @@ import { Pills } from "./pills.js";
 import { HOWS, MODES } from "./select.js";
 import { SHAPES, boundsOf, countOf, entryOf, isConvex, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
 import { plural } from "../../../lib/format.js";
+import { Check, Segmented, Switch } from "../../../ui/toggles.js";
+import { ColorBox } from "../../../ui/color_box.js";
+import { NumberField, TextField } from "../../../ui/fields.js";
+import { Select } from "../../../ui/select.js";
+import { Slider } from "../slider.js";
 
 // background-remover's methods, and what each is for, in one line.
 const METHODS = {

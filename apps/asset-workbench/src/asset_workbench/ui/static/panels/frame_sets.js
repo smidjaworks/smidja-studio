@@ -27,11 +27,11 @@ import { ChipGroup } from "../ui/chip.js";
 import { Thumb } from "../shared/thumb.js";
 import { TILE_SIZE_ACTIONS, TileSize, tileClass, tileSizeActions, useTileSize } from "../shared/tilesize.js";
 import { useAnswer } from "../lib/hooks.js";
-import { RemoveSelected, SelectionBar } from "../shared/marks.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { Drawer } from "../ui/drawer.js";
 import { toggled } from "../lib/collections.js";
+import { RemoveSelected, SelectionBar } from "../shared/selection_bar.js";
 
 const FILTERS = [
   { id: "all", label: "all" },

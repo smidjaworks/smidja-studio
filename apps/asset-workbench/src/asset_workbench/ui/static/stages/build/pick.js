@@ -15,11 +15,15 @@ import { actionOf, chordOf } from "../../lib/keymap.js";
 import { StageHead } from "./chrome.js";
 import { IconCheck, IconChevronDown, IconChevronUp, IconFilm, IconWarn } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
-import { Lightbox, NumberField, Select, Slider, Switch } from "./components.js";
 import { tileInRow } from "../../lib/gridnav.js";
 import { DEFAULT_FLAG, percent, surveyOf } from "./sizes.js";
 import { PicksTray } from "./pick_tray.js";
 import { toggled } from "../../lib/collections.js";
+import { FrameLightbox } from "./frame_lightbox.js";
+import { NumberField } from "../../ui/fields.js";
+import { Select } from "../../ui/select.js";
+import { Slider } from "./slider.js";
+import { Switch } from "../../ui/toggles.js";
 
 export const EMPTY_KNOBS = {
   unique: true,
@@ -422,7 +426,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
           : "then edit: cut them out"
         : ""} />`}
     ${enlarged && focused
-      ? html`<${Lightbox} src=${api.pick.frameUrl(focus, stage.revision)}
+      ? html`<${FrameLightbox} src=${api.pick.frameUrl(focus, stage.revision)}
           caption=${focused.name + " - run " + focused.group + " of " +
             focused.group_size + " - sharpness " + focused.sharpness +
             "  (arrows step, space picks, esc closes)"}

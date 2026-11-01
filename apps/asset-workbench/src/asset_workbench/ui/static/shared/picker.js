@@ -17,7 +17,6 @@ import { Tabs } from "../ui/tabs.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { Lightbox } from "./lightbox.js";
-import { FilterBar, NO_FILTER, NoMatch, applyFilter } from "./marks.js";
 import { NO_SCOPE, ScopeBar, applyScope, groupByRun, isScoped, pipelinesOf, runLabel, runsOf } from "./gallery_scope.js";
 import { ImageTile } from "./imagetile.js";
 import { PickDetail, usePointed } from "./pickdetail.js";
@@ -29,6 +28,7 @@ import { ShowMenu } from "./show_menu.js";
 import { useShown } from "../lib/show_parts.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { IconImage } from "../ui/icons.js";
+import { applyFilter, FilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 
 const NO_KEPT = new Set();
 const TABS = { renders: ["renders", "render"], library: ["assets", "library"], frameset: ["frame sets", "frameset"], disk: ["from disk", null] };
@@ -264,7 +264,7 @@ export function PickerBody({
         <div class="pkr-scroll">
           ${loading ? html`<${Loading} inline>reading the pictures…<//>`
             : all.length === 0 ? html`<${EmptyState} inline icon=${IconImage} title=${empty[tab] || "nothing here yet"} />`
-            : shown.length === 0 ? html`<${NoMatch} filter=${filter} total=${all.length} narrowing=${isScoped(scope)}
+            : shown.length === 0 ? html`<${FilterNoMatch} filter=${filter} total=${all.length} narrowing=${isScoped(scope)}
                 onClear=${() => { setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
             : groups.map((group) => html`<section key=${group.id}>
                 ${group.title && html`<div class="pkr-grp">${group.title}${group.hint && html` <span class="hint">${group.hint}</span>`}</div>`}

@@ -5,10 +5,12 @@
 // layer, or as a key on the frames the scope reaches (see compose_model.js).
 
 import { html } from "../../lib/html.js";
-import { NumberField, Select, Switch } from "./components.js";
 import { Pills } from "./edit/pills.js";
 import { FrameStrip } from "./compose_strip.js";
 import { framesOf, isShadow, nameOf, sourceLabel } from "./compose_model.js";
+import { NumberField } from "../../ui/fields.js";
+import { Select } from "../../ui/select.js";
+import { Switch } from "../../ui/toggles.js";
 
 const MODES = [["time", "own timing"], ["fit", "fit"], ["runs", "runs"], ["once", "once"], ["pin", "pin"]];
 const SCOPES = [["this", "this frame"], ["from", "from here"], ["all", "all frames"]];

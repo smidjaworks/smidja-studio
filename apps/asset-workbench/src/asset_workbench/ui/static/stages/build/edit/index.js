@@ -24,7 +24,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import { html } from "../../../lib/html.js";
-import { ContextMenu, Segmented, ZoomBox } from "../components.js";
 import { SizeStrip } from "./sizestrip.js";
 import * as api from "../api.js";
 import { useBanner } from "../../../ui/banner.js";
@@ -44,7 +43,7 @@ import { LoopPopover, SizeGuides, TransformBox } from "./overlays.js";
 import { angleOf, makeTransforming } from "./transforming.js";
 import { TurnDialog } from "./transform_dialog.js";
 import { turnBy } from "./model/transform.js";
-import { findItem } from "../../../ui/menus.js";
+import { ContextMenu, findItem } from "../../../ui/menus.js";
 import { number } from "../../../ui/fields.js";
 import { makeActions } from "./actions.js";
 import { makeView } from "./view.js";
@@ -79,6 +78,8 @@ import { ResizedView } from "./resized.js";
 import { IconGrid, IconX } from "../../../ui/icons.js";
 import { Loading } from "../../../ui/empty.js";
 import { toggled } from "../../../lib/collections.js";
+import { Segmented } from "../../../ui/toggles.js";
+import { ZoomBox } from "../zoom_box.js";
 
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
 const GRID_ZOOM = 8;

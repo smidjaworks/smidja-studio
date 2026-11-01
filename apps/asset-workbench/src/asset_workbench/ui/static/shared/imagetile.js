@@ -20,9 +20,10 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icons.js";
-import { PickTick, StarButton, TagChips } from "./marks.js";
 import { MediaBadge, mediaOf } from "./pipeline_kind.js";
 import { TrackTile, TrackWave } from "./track_player.js";
+import { StarButton } from "./star_button.js";
+import { PickTick, TagChips } from "./marks.js";
 
 // A caption button must not also select or focus the tile under it.
 const stopping = (fn) => (event) => {

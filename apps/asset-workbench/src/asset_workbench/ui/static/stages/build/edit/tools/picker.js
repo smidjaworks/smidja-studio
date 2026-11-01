@@ -5,10 +5,10 @@
 
 import { useRef, useState } from "../../../../vendor/hooks.module.js";
 import { html } from "../../../../lib/html.js";
-import { Slider } from "../../components.js";
 import { useAnchoredList } from "../../../../ui/anchored_list.js";
 import { IconChevronDown, IconChevronUp, IconPipette } from "../../../../ui/icons.js";
 import { Swatch } from "./options.js";
+import { Slider } from "../../slider.js";
 
 const IN_BAR = 10;
 

@@ -8,7 +8,8 @@
 
 import { html } from "../../../lib/html.js";
 import { Loading } from "../../../ui/empty.js";
-import { Check, HeightBars } from "../components.js";
+import { Check } from "../../../ui/toggles.js";
+import { HeightBars } from "../height_bars.js";
 
 export function SizeStrip({ measure, onMeasure, survey, active, onPick, guides, onGuides, canNormalise, busy, onNormalise, onReport }) {
   if (!measure) {

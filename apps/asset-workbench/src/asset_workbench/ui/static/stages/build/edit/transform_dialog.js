@@ -7,9 +7,9 @@ import { useState } from "../../../vendor/hooks.module.js";
 import { html } from "../../../lib/html.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
-import { NumberField, Segmented } from "../components.js";
-import { number } from "../../../ui/fields.js";
+import { number, NumberField } from "../../../ui/fields.js";
 import { SPECS, turnBy } from "./model/transform.js";
+import { Segmented } from "../../../ui/toggles.js";
 
 // `count` is how many frames it lands on; `choose` asks which transform as well as the angle (on every
 // frame); `edges` and `pixels` start as the tool's. `onApply(spec, {edges, pixels})`.

@@ -4,8 +4,9 @@
 
 import { useLayoutEffect, useRef } from "../../../vendor/hooks.module.js";
 import { html } from "../../../lib/html.js";
-import { Check, Slider } from "../components.js";
 import { percent } from "../sizes.js";
+import { Check } from "../../../ui/toggles.js";
+import { Slider } from "../slider.js";
 
 // The freehand loop waiting to be accepted: how finely the outline follows it, whether it is taken
 // as its convex hull, and what it became.

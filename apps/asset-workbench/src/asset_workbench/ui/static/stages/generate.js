@@ -12,7 +12,6 @@ import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../state/progress.js";
 import { RenderJob, RenderResult, WaitingRenders } from "../shared/jobpanel.js";
 import { Lightbox } from "../shared/lightbox.js";
-import { tagsOf, useMarked } from "../shared/marks.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { SourceField } from "./generate_sources.js";
 import { isKeptId, keptPicture, useKeptSources } from "../shared/kept_sources.js";
@@ -38,6 +37,8 @@ import { useAnswer } from "../lib/hooks.js";
 import { usePipelineShape } from "./clip_sources.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { t, tn } from "../lib/i18n.js";
+import { tagsOf } from "../shared/filter_bar.js";
+import { useMarked } from "../shared/marks.js";
 
 // Suggestions only: the size box accepts any WxH.
 const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];

@@ -27,10 +27,10 @@ defineKeys("compare", {
   pause: { keys: ["space"], label: "pause the flicker" },
   close: { keys: ["escape"], label: "back to assets, selection kept", fixed: true },
 });
-import { StarButton } from "../shared/marks.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { clamp } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
+import { StarButton } from "../shared/star_button.js";
 
 const COMPARE_MIN = 2;
 const COMPARE_MAX = 4;
