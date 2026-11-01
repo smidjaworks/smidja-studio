@@ -3,7 +3,7 @@ references are the source pictures of a pipeline that starts from one."""
 
 from conftest import capture_comfy, get_json, post_json
 
-from make.test_source_images import _img2img
+from make.test_source_images import _edit_pipeline, _img2img
 
 
 def a_character(workbench, description="a red fox girl, green scarf"):
@@ -88,6 +88,23 @@ def test_a_picture_the_page_chose_wins_over_the_references(workbench, tmp_path):
 
     assert status == 200
     assert clients[-1].uploads[0][0].startswith(f"asset-workbench-{own}")
+
+
+def test_a_character_fills_only_the_picture_to_edit_never_a_reference_slot(workbench, tmp_path):
+    ref = _edit_pipeline(workbench, tmp_path)
+    character, refs = a_character(workbench)
+    clients = capture_comfy(workbench)
+
+    status, data = post_json(
+        workbench.base,
+        "/generate/queue",
+        {"workflow": ref, "use_character": {"id": character, "references": refs}},
+    )
+
+    assert status == 200 and data["failed"] == [], data
+    graph = clients[-1].graphs[0]
+    assert graph["20"]["inputs"]["image"].startswith("asset-workbench-ref-")
+    assert "21" not in graph  # the reference slot was left empty, so it is left out
 
 
 def test_references_are_refused_by_a_pipeline_that_starts_from_no_picture(workbench):

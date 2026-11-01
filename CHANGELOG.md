@@ -69,6 +69,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **A reference picture is optional**: on a pipeline whose encoder takes several pictures
+  (Qwen-Image 2.1 edit), the render step asks for the *picture to edit* and keeps the others
+  behind *+ add a reference picture*; added, one is named *reference · image N in the prompt* and
+  can be taken out again. A render without it leaves that `LoadImage` and its wires out of the
+  graph. `/generate/sources` gives each source a `role` (`edit`, `reference`) and `position`;
+  comfy-batch's `find_source_images` reads them from the wires and `drop_nodes` takes a node out.
+  A character's references fill only the picture to edit.
 - **Add references… picks several at once**: a character's references are chosen in the
   shared picker laid out in three columns: where to look (its board's pictures and its
   references first, then renders, library, frame sets, every board and a file from disk), the

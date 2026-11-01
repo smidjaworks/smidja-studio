@@ -16,7 +16,8 @@ The page is one column. What every render needs is always on screen; the rest is
 
 - **Always shown**: the pipeline (with **change in pipeline →**), images per prompt, size, seed (the dice picks a random one), seed strategy and seed scope. Video pipelines add size, length and steps. Music pipelines add a length cap and tiled decode.
 - **Source image**, for a workflow that starts from a picture: one picture for all prompts, or one per prompt. It can be a render, a library picture, or a file dropped or pasted. A picture the render still needs is marked in amber.
-- **Character**: a catalog character's description goes before every prompt, and its references become the source pictures.
+- **Picture to edit and references**: an edit pipeline that can take several pictures (Qwen-Image 2.1 edit) asks only for the *picture to edit*. **+ add a reference picture** adds a *reference* beside it, named by its place in the prompt (*image 2*); **take out** removes it again. Without a reference the render uses only the picture to edit.
+- **Character**: a catalog character's description goes before every prompt, and its references become the source pictures (the picture to edit, never a reference slot).
 - **Folded below**: each line turns blue when it is not at its default. Pin a fold to keep it open; which folds are open and pinned is remembered.
   - **Palette** (image only, off by default): up to 16 colours, sent in the prompt, as a swatch picture, and/or snapped onto the result after rendering. The original is kept beside a snapped picture.
   - **Sweep**: render the same prompts and seeds over one or two numeric settings (up to 48 combinations) to compare them.

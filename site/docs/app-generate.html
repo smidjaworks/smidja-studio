@@ -91,7 +91,8 @@
 <ul>
 <li><strong>Always shown</strong>: the pipeline (with <strong>change in pipeline →</strong>), images per prompt, size, seed (the dice picks a random one), seed strategy and seed scope. Video pipelines add size, length and steps. Music pipelines add a length cap and tiled decode.</li>
 <li><strong>Source image</strong>, for a workflow that starts from a picture: one picture for all prompts, or one per prompt. It can be a render, a library picture, or a file dropped or pasted. A picture the render still needs is marked in amber.</li>
-<li><strong>Character</strong>: a catalog character's description goes before every prompt, and its references become the source pictures.</li>
+<li><strong>Picture to edit and references</strong>: an edit pipeline that can take several pictures (Qwen-Image 2.1 edit) asks only for the <em>picture to edit</em>. <strong>+ add a reference picture</strong> adds a <em>reference</em> beside it, named by its place in the prompt (<em>image 2</em>); <strong>take out</strong> removes it again. Without a reference the render uses only the picture to edit.</li>
+<li><strong>Character</strong>: a catalog character's description goes before every prompt, and its references become the source pictures (the picture to edit, never a reference slot).</li>
 <li><strong>Folded below</strong>: each line turns blue when it is not at its default. Pin a fold to keep it open; which folds are open and pinned is remembered.
 <ul>
 <li><strong>Palette</strong> (image only, off by default): up to 16 colours, sent in the prompt, as a swatch picture, and/or snapped onto the result after rendering. The original is kept beside a snapped picture.</li>
