@@ -1,0 +1,149 @@
+TagRow:
+  type: object
+  description: >-
+    One tag of the open game, with how many items of each store carry it. A render is an asset
+    too (every render has an assets row), so `total` counts the larger of `assets` and `renders`
+    rather than both.
+  properties:
+    tag: {type: string}
+    aliases:
+      type: array
+      items: {type: string}
+      description: 'Old spellings kept for it by a rename or a merge; typed, they save as `tag`.'
+    catalog: {type: integer, description: 'Characters, backgrounds and assets of the catalog.'}
+    assets: {type: integer, description: 'Rows of the assets place, in any review state.'}
+    prompts: {type: integer, description: Saved prompts.}
+    renders: {type: integer, description: Renders the game's images.json holds.}
+    made: {type: boolean, description: Made by hand with `POST /tags/new`.}
+    total: {type: integer}
+  required: [tag, aliases, catalog, assets, prompts, renders, made, total]
+
+LookAlike:
+  type: object
+  description: >-
+    Tags that read the same once spaces, hyphens and underscores are taken out and a simple
+    plural is made singular; `tag` is the one to keep (the most used), `others` would merge into it.
+  properties:
+    tag: {type: string}
+    others:
+      type: array
+      items: {type: string}
+  required: [tag, others]
+
+Vocabulary:
+  type: object
+  properties:
+    tags:
+      type: array
+      description: Most used first.
+      items:
+        $ref: '#/TagRow'
+    look_alike:
+      type: array
+      items:
+        $ref: '#/LookAlike'
+    aliases:
+      type: object
+      description: Each old spelling and the tag it saves as.
+      additionalProperties: {type: string}
+  required: [tags, look_alike, aliases]
+
+TagChange:
+  type: object
+  description: The vocabulary as it is now, and what the change did.
+  allOf:
+    - $ref: '#/Vocabulary'
+  properties:
+    done:
+      type: object
+      properties:
+        tag: {type: string, description: 'The tag kept, made or removed.'}
+        changed:
+          type: object
+          description: How many items of each store changed (`catalog`, `assets`, `prompts`, `renders`).
+          additionalProperties: {type: integer}
+      required: [tag, changed]
+  required: [done]
+
+NewTagBody:
+  type: object
+  properties:
+    tag: {type: string}
+  required: [tag]
+
+RenameTagBody:
+  type: object
+  properties:
+    tag: {type: string}
+    to: {type: string, description: Refused when another tag has that name already; that is a merge.}
+  required: [tag, to]
+
+MergeTagsBody:
+  type: object
+  properties:
+    tags:
+      type: array
+      minItems: 1
+      maxItems: 50
+      items: {type: string}
+      description: The tags that go; each becomes an old spelling of `into`.
+    into: {type: string}
+  required: [tags, into]
+
+OneTagBody:
+  type: object
+  properties:
+    tag: {type: string}
+  required: [tag]
+
+TagListBody:
+  type: object
+  properties:
+    tags:
+      type: array
+      minItems: 2
+      maxItems: 50
+      items: {type: string}
+  required: [tags]
+
+SuggestTagsBody:
+  type: object
+  description: One picture, a render held in the game or an asset by its id.
+  properties:
+    render_id: {type: [string, 'null']}
+    library_id: {type: [string, 'null']}
+    workflow: {type: [string, 'null'], description: A describe pipeline's ref to use instead of the saved one.}
+
+TagSuggestions:
+  type: object
+  properties:
+    listed:
+      type: array
+      items: {type: string}
+      description: The game's tags the model named, as written, as an old spelling or another way.
+    said_as:
+      type: array
+      description: Each word said another way, and the game's tag it is kept as.
+      items:
+        type: object
+        properties:
+          word: {type: string}
+          tag: {type: string}
+        required: [word, tag]
+    new:
+      type: array
+      items: {type: string}
+      description: Tags new to the game, written as tags are (lower case, words joined by hyphens).
+    words:
+      type: array
+      items: {type: string}
+      description: The words of the model's answer, in the order said.
+    sorted_by:
+      type: string
+      enum: [writer, words]
+      description: >-
+        `writer` when the writer's model placed the words spelling could not, `words` when only
+        the spelling was read (no model set up, or it did not answer).
+    raw: {type: string, description: The describe model's answer as it came.}
+    workflow: {type: string}
+  required: [listed, said_as, new, words, sorted_by, raw, workflow]

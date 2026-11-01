@@ -19,10 +19,11 @@ import prompts from "./cs/prompts.js";
 import rotate from "./cs/rotate.js";
 import shell from "./cs/shell.js";
 import story from "./cs/story.js";
+import tags from "./cs/tags.js";
 import updates from "./cs/updates.js";
 
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags },
 };

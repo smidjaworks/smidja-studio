@@ -42,3 +42,36 @@ class TagRule(SQLModel, table=True):
     op: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     value: str = Field(sa_column=Column(VARCHAR(120), nullable=False))
     tag: str = Field(sa_column=Column(VARCHAR(24), nullable=False))
+
+
+# The game's one vocabulary of tags (the game place's tags tab) is every tag the catalog, the
+# assets, the saved prompts and the renders carry, with these three tables (revision 0022).
+# None is part of the catalog document: they speak for every store of the game.
+
+
+class TagAlias(SQLModel, table=True):
+    """An old spelling of a tag, kept when the tag was renamed or merged: typed again, it saves
+    as ``tag``."""
+
+    __tablename__ = "tag_aliases"
+
+    alias: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
+    tag: str = Field(sa_column=Column(VARCHAR(24), nullable=False))
+
+
+class GameTag(SQLModel, table=True):
+    """A tag made by hand (*new tag…*): in the vocabulary before anything carries it."""
+
+    __tablename__ = "game_tags"
+
+    tag: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
+
+
+class TagPair(SQLModel, table=True):
+    """Two tags that look alike but are not the same (*not the same*), so the pair is no longer
+    offered for a merge. ``a`` sorts before ``b``."""
+
+    __tablename__ = "tag_pairs"
+
+    a: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
+    b: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))

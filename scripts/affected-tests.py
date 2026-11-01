@@ -61,6 +61,12 @@ SOURCE_AREAS = [
         r"services/(story\w*|dialog_script)\.py|web/routes/story\.py|ui/static/panels/story",
         {"catalog"},
     ),
+    # The game's tags: the tags tab and describe's suggestions (gallery), the catalog's tag field.
+    (
+        r"catalog/(tag_words|repository/tags|db/shared)\.py|services/tag\w*\.py"
+        r"|web/routes/tags\.py|ui/static/shared/(tags_tab|tag_vocab)\.js",
+        {"gallery", "catalog"},
+    ),
     (r"catalog/(prompt_query|db/prompts|repository/prompts)", {"catalog", "make", "refine"}),
     (r"catalog/|web/routes/catalog\.py|ui/static/stages/catalog/", {"catalog"}),
     (r"services/catalog_links\.py", {"catalog", "frames"}),

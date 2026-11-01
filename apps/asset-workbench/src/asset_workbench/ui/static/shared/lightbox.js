@@ -85,7 +85,8 @@ function TextBlock({ label, text, onCopy }) {
 // items: [{src, fullSrc, prompt, seed, params, starred, tags}], index into it.
 // onKeep/kept are passed only by the stage that owns a keep selection (the
 // gallery), and onMark(item, change) by one that can star and tag; knownTags are
-// the tags used elsewhere, offered when adding one.
+// the tags used elsewhere, offered when adding one. suggestOf(item) names a picture for describe's
+// tag suggestions ({render_id} or {library_id}); without it the tags have no "suggest tags".
 // onUse(item) adds a button (labelled useLabel) and Enter, for a picker that opens the viewer to choose;
 // heading replaces the "image" in the title ("portrait for Fox Girl · 1 of 8").
 // historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
@@ -96,7 +97,7 @@ function TextBlock({ label, text, onCopy }) {
 // and save this frame buttons (shared/clip_player.js).
 // place names the place it opens in ("assets", "pickers"): its sections are that place's choice,
 // with the eye in the head to change them; without one every section is shown.
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], useLabel = "use this", heading = "", onBuildClip, onFrameSaved, place = null }) {
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], suggestOf = null, useLabel = "use this", heading = "", onBuildClip, onFrameSaved, place = null }) {
   const item = items[index];
   const shownHere = useShown("viewer", place || "assets");
   const on = place ? shownHere.on : EVERY;
@@ -202,7 +203,9 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
           </section>`}
           ${onMark && html`<div class="lbx-marks">
             ${on.has("tags") && html`<${TagEditor} key=${item.id} tags=${tagsOf(item)} suggestions=${knownTags} inputRef=${tagInput}
+              suggest=${suggestOf && mediaOf(item) === "image" ? suggestOf(item) : null}
               onAdd=${(tag) => onMark(item, { add_tags: [tag] })}
+              onAddAll=${(list) => onMark(item, { add_tags: list })}
               onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />`}
             ${onKeep && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
               ${kept ? html`<${IconCheck} size="sm" /> kept` : "keep"}</button>`}

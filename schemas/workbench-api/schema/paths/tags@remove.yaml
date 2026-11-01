@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Tags
+  summary: Take a tag off everything
+  description: >-
+    Off every catalog item, asset, saved prompt and render; its old spellings and the auto-tag
+    rules that add it go too. The items stay.
+  operationId: removeTag
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/tags.yaml#/OneTagBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tags.yaml#/TagChange
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

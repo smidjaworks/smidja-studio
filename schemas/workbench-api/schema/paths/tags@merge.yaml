@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Tags
+  summary: Merge tags into one
+  description: >-
+    Each of `tags` becomes `into` on everything that carries it (an item that has both keeps
+    one), and is kept as an old spelling of it.
+  operationId: mergeTags
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/tags.yaml#/MergeTagsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tags.yaml#/TagChange
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

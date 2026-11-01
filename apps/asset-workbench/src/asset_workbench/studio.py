@@ -101,6 +101,7 @@ class Studio:
         self.generate = GenerateStage(self.folder)
         self.generate.tab_of = self.tabs.current_id
         self.generate.recipe_of = lambda: self.tabs.current().recipe_file
+        self.generate.aliases_of = self.tag_aliases
         self.events = EventLog(self.folder)
         # The line of renders, run on the server one at a time; kept in render_queue.json. Its
         # worker starts when the app hands it what renders (see web/deps.get_studio). Each
@@ -121,6 +122,14 @@ class Studio:
         self.descriptions: dict[tuple[str, str], list[dict]] = {}
         self._benches: dict[str, object] = {}
         self._bench_lock = threading.RLock()
+
+    def tag_aliases(self) -> dict[str, str]:
+        """The game's old spellings of its tags (``{alias: tag}``), from its catalog file."""
+        from .catalog.repository import aliases_of
+        from .services.catalog_database import for_project
+
+        with for_project(self.folder).reading() as session:
+            return aliases_of(session)
 
     def close(self) -> None:
         """A refine loop still running is asked to stop, and the render line takes nothing new."""

@@ -612,6 +612,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
         items=${runImages.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))}
         index=${openAt} onIndex=${setOpenAt} onClose=${() => setOpenAt(null)}
         onMark=${(item, change) => marked.apply([item.id], change)}
+        suggestOf=${(item) => ({ render_id: item.id })}
         knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
     </div>
   `;

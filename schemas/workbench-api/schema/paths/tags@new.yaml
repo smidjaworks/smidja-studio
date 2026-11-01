@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Tags
+  summary: Make a tag before anything carries it
+  description: >-
+    Refused when the game has that tag, or keeps it as an old spelling of another.
+  operationId: newTag
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/tags.yaml#/NewTagBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tags.yaml#/TagChange
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

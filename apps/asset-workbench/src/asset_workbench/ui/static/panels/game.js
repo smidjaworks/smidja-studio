@@ -2,7 +2,7 @@
 
 // The game place (canvas 2026-10-24, 2A), at the foot of the rail: the open game's plumbing, a
 // tab each. disk (what it takes, and prune), pipelines (the ComfyUI presets it can use, and
-// whose they are), footage sources (the folders it reads) and about (its name, folder and view). What
+// whose they are), footage sources (the folders it reads), tags (its one vocabulary of tags) and about (its name, folder and view). What
 // holds for every game (ComfyUI, the LLM, programs, the look) stays in the title bar's settings.
 // The tab is the address's `?tab=`, so a link can open one (generate's "manage pipelines…").
 
@@ -15,12 +15,14 @@ import { IconSliders } from "../ui/icons.js";
 import { DiskTab } from "./disk.js";
 import { PipelinesTab } from "../shared/pipelines_table.js";
 import { SourcesPanel } from "../shared/games.js";
+import { TagsTab } from "../shared/tags_tab.js";
 import { AboutTab } from "./game_about.js";
 
 export const GAME_TABS = [
   ["disk", "disk"],
   ["pipelines", "pipelines"],
   ["sources", "footage sources"],
+  ["tags", "tags"],
   ["about", "about"],
 ];
 
@@ -39,6 +41,7 @@ export function GamePlace({ game, folder, version, onChanged, pipeline, onPipeli
           ${tab === "disk" && html`<${DiskTab} game=${game} version=${version} onChanged=${onChanged} />`}
           ${tab === "pipelines" && html`<${PipelinesTab} current=${pipeline} onCleared=${onPipelineCleared} onChanged=${onChanged} />`}
           ${tab === "sources" && html`<${SourcesPanel} onChanged=${onChanged} />`}
+          ${tab === "tags" && html`<${TagsTab} />`}
           ${tab === "about" && html`<${AboutTab} game=${game} folder=${folder} />`}`}
     </div>
   </div>`;

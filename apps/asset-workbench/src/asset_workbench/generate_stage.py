@@ -33,7 +33,7 @@ from workbench_core.jsonstore import JsonFile
 
 from . import lineage
 from .busy import Busy
-from .marks import apply_marks, marks_of
+from .marks import apply_marks, clean_tags, marks_of
 from .projectdir import project_file
 from .services.file_facts import file_facts
 from .services.references import resolve_reference
@@ -190,6 +190,9 @@ class GenerateStage:
         self.tab_of: Callable[[], str] = lambda: MAIN
         main_recipe = project_file(self.folder, "recipe")
         self.recipe_of: Callable[[], JsonFile] = lambda: main_recipe
+        # The game's old spellings of its tags (``{alias: tag}``), so a tag typed the old way
+        # saves as the one kept; the Studio points it at the game's catalog file.
+        self.aliases_of: Callable[[], dict[str, str]] = dict
 
     @property
     def _last_run(self) -> dict | None:
@@ -1022,13 +1025,14 @@ class GenerateStage:
 
         Every id is checked first, so a bad one changes nothing.
         """
+        aliases = self.aliases_of()
         with self._lock:
             held = {image["id"]: image for image in self.images}
             missing = [i for i in image_ids if i not in held]
             if missing:
                 raise KeyError(missing[0])
             # Worked out for all before any is applied, so a bad tag changes nothing.
-            new = {i: apply_marks(held[i], **change) for i in image_ids}
+            new = {i: apply_marks(held[i], aliases=aliases, **change) for i in image_ids}
             index = {row["id"]: row for row in self._index}
             for image_id, marks in new.items():
                 held[image_id].update(marks)
@@ -1036,6 +1040,31 @@ class GenerateStage:
                     index[image_id].update(marks)
             self.index_file.write(self._index)
             return [dict(held[i]) for i in image_ids]
+
+    def tag_counts(self) -> dict[str, int]:
+        """How many renders the index holds carry each tag (one whose file is gone too)."""
+        counts: dict[str, int] = {}
+        with self._lock:
+            for row in self._index:
+                for tag in clean_tags(row.get("tags"), strict=False):
+                    counts[tag] = counts.get(tag, 0) + 1
+        return counts
+
+    def rewrite_tags(self, mapping: dict[str, str | None]) -> int:
+        """Give every render the tag ``mapping`` names for each old one (``None`` takes it
+        off), kept on disk: the game place's rename, merge and remove. How many changed."""
+        touched: set[str] = set()
+        with self._lock:
+            for row in [*self._index, *self.images]:
+                tags = clean_tags(row.get("tags"), strict=False)
+                if not any(tag in mapping for tag in tags):
+                    continue
+                kept = [mapping.get(tag, tag) for tag in tags]
+                row["tags"] = clean_tags([tag for tag in kept if tag], strict=False)
+                touched.add(str(row.get("id")))
+            if touched:
+                self.index_file.write(self._index)
+        return len(touched)
 
     def delete(
         self, image_ids: list[str], *, keep_files: frozenset[str] = frozenset()

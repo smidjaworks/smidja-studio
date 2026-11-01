@@ -1,0 +1,34 @@
+post:
+  tags:
+  - Tags
+  summary: Suggest tags for a picture
+  description: >-
+    The describe pipeline looks at one picture with the game's tags in its question; the
+    words it answers are sorted into the game's tags (`listed`), the words said another way
+    (`said_as`, as an old spelling, a look-alike or, with the writer's model set up, a word
+    for the same thing) and the tags new to the game (`new`). Nothing is put on the picture.
+    Watchable.
+  operationId: suggestTags
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/tags.yaml#/SuggestTagsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tags.yaml#/TagSuggestions
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

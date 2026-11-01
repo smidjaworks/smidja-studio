@@ -44,8 +44,9 @@ export function NotesField({ value, onChange, label = "notes", rows = 3 }) {
 export function TagsField({ tags, onChange, clean = (tag) => tag }) {
   const box = useRef(null);
   return html`<${Field}>
-    <${TagEditor} tags=${tags} suggestions=${[]} inputRef=${box}
-      onAdd=${(tag) => onChange([...new Set([...tags, clean(tag)])])} onRemove=${(tag) => onChange(tags.filter((t) => t !== tag))} /><//>`;
+    <${TagEditor} tags=${tags} inputRef=${box}
+      onAdd=${(tag) => onChange([...new Set([...tags, clean(tag)])])}
+      onAddAll=${(list) => onChange([...new Set([...tags, ...list.map(clean)])])} onRemove=${(tag) => onChange(tags.filter((t) => t !== tag))} /><//>`;
 }
 
 // remove… for a catalog item (canvas 2026-10-23, 4A): red text at the start of a drawer's foot or

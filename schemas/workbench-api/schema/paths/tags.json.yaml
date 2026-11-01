@@ -1,0 +1,19 @@
+get:
+  tags:
+  - Tags
+  summary: The open game's tags
+  description: >-
+    Every tag the game's catalog items, assets, saved prompts and renders carry, most used
+    first, with how many of each carry it and its old spellings; and the tags that look alike
+    (the same without spaces, hyphens and underscores, or as a simple plural), not marked as not
+    the same.
+  operationId: getTags
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tags.yaml#/Vocabulary
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

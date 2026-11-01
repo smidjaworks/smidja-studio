@@ -82,6 +82,10 @@ AREAS = {
         "services/lineage_service",
         "services/looks",
         "services/likeness_service",
+        # The game's tags: the tags tab's vocabulary, rename, merge, and describe's suggestions.
+        "services/tags",
+        "services/tag_suggest",
+        "web/routes/tags",
         "web/routes/assets",
         "web/routes/gallery",
         "web/routes/lineage",

@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Tags
+  summary: Rename a tag everywhere
+  description: >-
+    The tag is called `to` on every catalog item, asset, saved prompt, render, auto-tag rule
+    and look group that carries it, and the old name is kept as an old spelling: typed later,
+    it saves as `to`. A name another tag has already is refused (that is a merge).
+  operationId: renameTag
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/tags.yaml#/RenameTagBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tags.yaml#/TagChange
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

@@ -70,6 +70,7 @@ from .routes import (
     static,
     story,
     tabs,
+    tags,
     updates,
     vectors,
 )
@@ -103,6 +104,7 @@ ROUTERS = (
     games.router,
     lineage.router,
     looks.router,
+    tags.router,
     catalog.router,
     events.router,
     audit.router,
@@ -136,6 +138,8 @@ NOT_CHANGES = (
     "/generate/palette/extract",
     "/levels/export/plan",
     "/settings/test",
+    # Describe looks at a picture and the tags come back as suggestions; nothing is tagged.
+    "/tags/suggest",
 )
 
 

@@ -618,6 +618,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
       editorOf=${(item) => ({ kind: "library", id: item.id })}
       alsoOf=${(item) => alsoFor([item])}
       onMark=${(item, change) => marked.apply([item.id], change)}
+      suggestOf=${(item) => ({ library_id: item.id })}
       onBuildClip=${(item, range) => { if (!here(item)) { showBanner(t("only this project's renders build a frame set")); return; } setOpen(null); setExtracting({ ...asRender(item), range }); }}
       onFrameSaved=${() => { showBanner.done(t("saved the frame; it waits for review")); changed(); pages.reload(); }}
       knownTags=${[...new Set([...counts.tags.map(([tag]) => tag), ...all.flatMap(tagsOf)])]} />`}
