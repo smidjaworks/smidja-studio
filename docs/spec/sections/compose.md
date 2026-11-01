@@ -28,7 +28,7 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   base animation's own (*run's own · 7 · 12 fps · loops*, with *change it on the sheet →*); fps,
   loop, reverse and boomerang come back only when the sheet has no animation and the base is
   every frame of it (*make an animation on the sheet →*). With holds it adds *N positions held here*.
-- **Layers strip** (canvas 5B, the build stages' shared `LayersStrip`, edit's too): one list,
+- **Layers strip** (canvas 5B, the shared `LayersStrip`, edit's and the board's too): one list,
   top drawn last, with the **base** a row like the others (the base frame's thumbnail, *base*,
   *sheet › animation · N frames*). Any row drags to a new place, the base included: a layer
   above the base stands in front of it, below it behind. A row is a thumbnail, the layer's

@@ -37,7 +37,7 @@ PNG per frame, which pack and animate read next.
   and every frame grows to the largest width and height, centred, in the same step. *crop* keeps
   every size. Several frames turned at once are one undo step on all of them.
 - **Layers strip** (left of the picture, next to the rail; `layers_strip.js`, canvas 2026-10-25,
-  B2; the strip itself is the build stages' shared `LayersStrip`, `stages/build/layers_strip.js`,
+  B2; the strip itself is the shared `LayersStrip`, `shared/layers_strip.js` (with the build stages' opacity, `stages/build/layers_strip.js`),
   which compose's layers use too, and edit's file gives it edit's rows): one row per layer of the set's layout, top drawn on top, the source locked at the bottom.
   Each row has a thumbnail of the layer on this frame, its name (double-click or F2 renames), its
   kind, its opacity when under 100 % and "on N" (frames held that have pixels on it), and an eye

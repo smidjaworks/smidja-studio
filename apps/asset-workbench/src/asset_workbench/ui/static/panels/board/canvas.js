@@ -40,7 +40,7 @@ const MADE_TITLE = { character: w("open the character in the catalog"), asset: w
 
 // `ticking`: things are picked rather than worked on (the sentence dialog's pick on the board): a
 // click ticks or unticks one, a box adds what it touches, and nothing moves, opens or relates.
-export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, editing, onEdit, onNoteText, mdFor,
+export function BoardCanvas({ doc, view, onView, selection, selEdge, hover = null, onSelect, editing, onEdit, onNoteText, mdFor,
   onBegin, onItems, onDone, onRelate, onMenu, onAddNote, onRename, onEdgeLabel, onMade, noteEdit, onNoteEdit, onEdgeNote,
   ticking = false, pen = null, onStroke, onErase, onDraw }) {
   const stage = useRef(null);
@@ -277,7 +277,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
     onPointerDown=${pressPlane} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
     onDblClick=${dblClick} onContextMenu=${menu("board", null)}>
     <div class="bd-world" style=${`transform:translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
-      ${groups.map((g) => html`<div key=${g.id} data-id=${g.id} class=${"bd-group" + (selection.has(g.id) ? " on" : "")} style=${frame(g)}
+      ${groups.map((g) => html`<div key=${g.id} data-id=${g.id} class=${"bd-group" + (selection.has(g.id) ? " on" : "") + (hover === g.id ? " hover" : "")} style=${frame(g)}
         onContextMenu=${menu("item", g.id)}>
         <button type="button" class="bd-group-title" onPointerDown=${pressItem(g)}
           title=${t("drag to move the group and what is in it")}>${g.name || t("group")}</button>
@@ -328,7 +328,7 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, onSelect, e
       ${things.map((it) => {
         const kind = kindFor(it);
         return html`<div key=${it.id} data-id=${it.id}
-          class=${"bd-item bd-" + it.kind + (it.page ? " page" : "") + (selection.has(it.id) ? " on" : "") + (editing === it.id ? " editing" : "")}
+          class=${"bd-item bd-" + it.kind + (it.page ? " page" : "") + (selection.has(it.id) ? " on" : "") + (hover === it.id ? " hover" : "") + (editing === it.id ? " editing" : "")}
           style=${frame(it)} onPointerDown=${pressItem(it)} onContextMenu=${menu("item", it.id)}>
           ${kind.Body && html`<${kind.Body} item=${it} zoom=${view.zoom} editing=${editing === it.id} mdOpts=${kind.writes ? mdFor(it) : null}
             onText=${(text) => onNoteText(it.id, text)} onDone=${() => onEdit(null)} />`}

@@ -88,10 +88,12 @@ export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions 
   // Still Escape's while it slides away, so a second press does not fall through to the page.
   useKeys((event, key) => key === "escape" && (close(), true), { typing: "escape", active: shown && escape });
   // A sheet: a press on its page, outside it, closes it. Its menus and pickers are drawn inside it.
+  // Listened for from the commit that shows it, not after the paint, so a press the moment it
+  // appears closes it too.
   const aside = useRef(/** @type {HTMLElement | null} */ (null));
   const closer = useRef(close);
   closer.current = close;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const page = side === "bottom" && shown ? aside.current?.parentElement : null;
     if (!page) return undefined;
     const away = (/** @type {PointerEvent} */ e) => {

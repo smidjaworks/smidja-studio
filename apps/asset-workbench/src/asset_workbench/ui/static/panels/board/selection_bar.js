@@ -66,11 +66,11 @@ export function SelectionBar({ doc, selection, selEdge, focusTick, onItem, onEdg
 }
 
 // The relations of the one thing selected, both ways, in the board's corner.
-export function Relations({ doc, item, onPick }) {
+export function Relations({ doc, item, onPick, inline = false }) {
   const byId = new Map(doc.items.map((it) => [it.id, it]));
   const mine = doc.edges.filter((e) => e.from === item.id || e.to === item.id);
   if (!mine.length) return null;
-  return html`<div class="bd-relations" onPointerDown=${(e) => e.stopPropagation()}>
+  return html`<div class=${"bd-relations" + (inline ? " inline" : "")} onPointerDown=${(e) => e.stopPropagation()}>
     <div class="bd-relations-head"><b>${nameOf(item)}</b> <span class="hint">${tn(mine.length, "{n} relation", "{n} relations")}</span></div>
     ${mine.map((e) => {
       const out = e.from === item.id;

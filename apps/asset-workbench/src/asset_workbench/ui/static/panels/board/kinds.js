@@ -27,6 +27,9 @@
 //   menu(item)          the entries of its own in its right-click menu; act(id, item, ctx) does one
 //   adds                its entries in the board's dock, the empty board and the board's menu:
 //                       {id, label, here, icon, key?, desc, put(point, ctx)}
+//   icon(item)          its icon in the board's list (list.js), drawn in its thumbnail's place
+//   line(item)          what the list says under its name (a note's words, a drawing's strokes)
+//   thumb(item)         its thumbnail in the list, when it is more than its icon (a picture, a swatch)
 //
 // `ctx` is the place's: patch(patch, opts), edit(), draw() (the pen, into it), remove(), coloursFrom(), count(id) (what a container holds),
 // nameField (the bar's), add(item, {write?}), pick(point) (the picture dialog, for there),
@@ -35,10 +38,10 @@
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import * as api from "../../lib/api.js";
-import { Markdown, titleOf } from "../../lib/markdown.js";
+import { Markdown, countsOf, titleOf } from "../../lib/markdown.js";
 import { Segmented } from "../../ui/toggles.js";
 import { MenuButton } from "../../ui/menus.js";
-import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconPlus } from "../../ui/icons.js";
+import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconPlus, IconRectDashed } from "../../ui/icons.js";
 import { PageCard } from "./page.js";
 import { Ink, SIZES } from "./ink.js";
 import { ColorBox } from "../../ui/color_box.js";
@@ -110,7 +113,13 @@ export const KINDS = {
     reads: "notes",
     create: (at, { page = false, text = "", w, h } = {}) => ({ id: newId(), kind: "note", x: Math.round(at.x), y: Math.round(at.y),
       w: w ?? sizeOf(page)[0], h: h ?? sizeOf(page)[1], text, ...(page ? { page: true } : {}) }),
-    nameOf: (it) => titleOf(it.text) || t("note"),
+    nameOf: (it) => titleOf(it.text) || (it.page ? t("untitled page") : t("note")),
+    icon: (it) => (it.page ? IconPage : IconNote),
+    line: (it) => {
+      const n = countsOf(it.text || "");
+      if (it.page && n.todos > 0) return `${t("page")} · ${t("{done} / {all} to-dos", { done: n.done, all: n.todos })}`;
+      return `${it.page ? t("page") : t("note")} · ${tn(n.words, "{n} word", "{n} words")}`;
+    },
     Body: Note,
     bar: (it, ctx) => html`
       <${Segmented} label=${t("note or page")} value=${it.page ? "page" : "note"} options=${[["note", t("note")], ["page", t("page")]]}
@@ -139,6 +148,9 @@ export const KINDS = {
     create: (at, { source, name = "", file, w, h }) => ({ id: newId(), kind: "picture", x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2),
       w, h, source, name, ...(file ? { file } : {}) }),
     nameOf: (it) => it.name || t("picture"),
+    icon: () => IconImage,
+    line: () => t("picture"),
+    thumb: (it) => html`<img class="layer-thumb fill" src=${pictureUrl(it, 200)} alt="" draggable="false" />`,
     Body: Picture,
     bar: (it, ctx) => html`<span class="hint">${t("picture")}</span>${ctx.nameField}
       <button type="button" class="btn tonal small" onClick=${ctx.coloursFrom}>${t("its colours")}</button>`,
@@ -159,6 +171,11 @@ export const KINDS = {
     create: (at, { colours = [] } = {}) => ({ id: newId(), kind: "swatch", x: Math.round(at.x), y: Math.round(at.y),
       w: swatchWidth(colours.length), h: 46, colours }),
     nameOf: (it) => tn(it.colours?.length || 0, "{n} colour", "{n} colours"),
+    icon: () => IconPalette,
+    // Its colours' names, else its first hexes.
+    line: (it) => (it.names || []).filter(Boolean).join(", ") || (it.colours || []).slice(0, 3).join(" "),
+    // Its colours side by side, as on the board: colours that are data.
+    thumb: (it) => html`<span class="layer-thumb bd-list-swatch">${(it.colours || []).slice(0, 6).map((c) => html`<i style=${`background:${c}`}></i>`)}</span>`,
     Body: Swatch,
     opens: true,
     bar: (it, ctx) => html`<span class="hint">${tn(it.colours.length, "{n} colour", "{n} colours")}</span>
@@ -177,6 +194,8 @@ export const KINDS = {
     draws: true,
     keepsShape: true,
     nameOf: () => t("drawing"),
+    icon: () => IconPencil,
+    line: (it) => `${t("drawing")} · ${tn(it.strokes?.length || 0, "{n} stroke", "{n} strokes")}`,
     Body: Ink,
     bar: (it, ctx) => html`<span class="hint">${t("drawing")} · ${tn(it.strokes.length, "{n} stroke", "{n} strokes")}</span>
       <button type="button" class="btn tonal small" onClick=${ctx.draw}>${t("draw into")} <kbd>${keyOf("board", "write")}</kbd></button>
@@ -208,12 +227,14 @@ export const KINDS = {
     // `at` is the frame of what it holds; the title sits above it.
     create: (at) => ({ id: newId(), kind: "group", x: at.x - 24, y: at.y - 44, w: at.w + 48, h: at.h + 68, name: "" }),
     nameOf: (it) => it.name || t("group"),
+    icon: () => IconRectDashed,
+    line: () => t("group"),
     bar: (it, ctx) => html`<span class="hint">${t("group")} · ${tn(ctx.count(it.id), "{n} thing", "{n} things")}</span>${ctx.nameField}`,
   },
 };
 
 // A thing's entry; a kind the page does not know (a newer server's) is drawn as a bare frame.
-const UNKNOWN = { label: w("thing"), nameOf: (it) => it.kind };
+const UNKNOWN = { label: w("thing"), nameOf: (it) => it.kind, icon: () => IconRectDashed, line: (it) => it.kind };
 export const kindFor = (item) => KINDS[item?.kind] || UNKNOWN;
 
 export const isContainer = (item) => !!kindFor(item).container;

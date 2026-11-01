@@ -4019,6 +4019,101 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .lv-split-thumb img { width: 100%; height: 100%; object-fit: contain; }
 .lv-split-list li > :last-child { width: 200px; flex: none; }
 
+/* ---- the layers strip -------------------------------------------------------------------- */
+/* The layers strip (shared/layers_strip.js): edit's and compose's layers, top drawn on top, and
+   the board's list of what it holds; the selected row is the highlighted one. Folds to a thin tab. A row's lock
+   (.layers-icon.lock) is dim while open and lit when locked; a .fixed row (edit's source) does
+   not move. */
+.layers-strip {
+  width: 190px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-subtle);
+  min-height: 0;
+}
+.layers-strip.folded { width: 26px; align-items: center; padding-top: 8px; }
+.layers-strip.folded .layers-icon { width: 20px; height: 32px; }
+.layers-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 0 4px 0 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--text-secondary);
+}
+.layers-head span { flex: 1; text-transform: uppercase; }
+.layers-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.layers-icon:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
+.layers-icon.eye.on { color: var(--accent-brand); }
+.layers-icon:disabled { opacity: .4; cursor: default; background: none; }
+.layers-icon.lock:not(.on) svg { opacity: .45; }
+.layers-icon.lock.on { color: var(--accent-brand); }
+.layers-icon.blank, .layers-icon.blank:hover { cursor: default; background: none; }
+.layers-list { list-style: none; margin: 0; padding: 0 6px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
+.layer-row { display: flex; align-items: center; gap: 2px; border-radius: 4px; }
+.layer-row:hover { background: var(--bg-panel-hover); }
+.layer-row.on { background: var(--rail-on-bg); }
+.layer-row.held { opacity: .5; }
+.layer-row.hidden .layer-thumb, .layer-row.hidden .layer-name { opacity: .45; }
+.layer-row.gone .layer-thumb, .layer-row.gone .layer-name { opacity: .55; }
+.layer-pick {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 4px 0 6px;
+  cursor: pointer;
+}
+.layer-row.fixed .layer-pick { cursor: default; color: var(--text-tertiary); }
+.layer-thumb {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 3px;
+  image-rendering: pixelated;
+  object-fit: contain;
+  background-color: var(--bg-panel-raised);
+  background-image: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%);
+  background-size: 8px 8px;
+}
+.layer-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.layer-name { font-size: 12px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layer-row.on .layer-name { color: var(--rail-on-fg); font-weight: 600; }
+.layer-kind { font-size: 10px; color: var(--text-tertiary); white-space: nowrap; }
+.layer-name-input { width: 100%; font-size: 12px; padding: 1px 4px; }
+.layers-foot { margin-top: auto; padding: 8px 10px 10px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
+.layers-foot .knob-row { gap: 6px; }
+.layers-buttons { display: flex; gap: 4px; align-items: center; }
+.layers-buttons .btn { flex: 1; padding-left: 0; padding-right: 0; }
+/* A row standing under another (a group's things on the board), and the fold of a row that holds
+   others: a chevron, or a blank so the names line up. */
+.layer-row.depth-1 { margin-left: 14px; }
+.layer-fold { width: 18px; height: 28px; flex: none; }
+.layer-fold.blank { display: inline-block; }
+.layers-top { padding: 0 10px 8px; }
+.layers-top input { width: 100%; }
+.layers-empty { padding: 8px 6px; list-style: none; }
+
 /* ---- board place (panels/board.js, board_canvas.js) ------------------------------------- */
 .bd-place { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 24px 0; }
 .bd-place > .page-head { padding-bottom: 10px; }
@@ -4034,6 +4129,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-saved.failed { color: var(--accent-danger); }
 /* The dock at the canvas' foot (board add canvas 2026-10-26, D): the adds, from a sentence, the zoom. */
 .bd-dock { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 2px;
+  width: max-content;
   max-width: calc(100% - 600px); flex-wrap: wrap; justify-content: center; padding: 4px; border-radius: var(--radius-md);
   background: var(--bg-panel); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-snackbar); }
 .bd-dock-adds, .bd-dock-zoom { display: flex; align-items: center; gap: 2px; }
@@ -4048,7 +4144,27 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-tool:disabled { opacity: .4; cursor: default; }
 .bd-tool:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
 .bd-dock-zoom .mono { min-width: 40px; text-align: center; font-size: 12px; color: var(--text-body); }
-.bd-holder { position: relative; flex: 1; min-height: 0; margin: 0 -24px; border-top: 1px solid var(--border-subtle); overflow: hidden; }
+.bd-body { position: relative; flex: 1; min-height: 0; display: flex; margin: 0 -24px; }
+.bd-holder { position: relative; flex: 1; min-width: 0; min-height: 0; border-top: 1px solid var(--border-subtle); overflow: hidden; }
+/* The list of what is on the board (panels/board/list.js, board sidebar canvas 2026-11-01, A): the
+   shared layers strip at the board's left, its rows the board's things; the selected thing's
+   relations are its foot (the corner panel is not drawn then). While the pen is held the rows wait.
+   With the list beside it the dock may take the corner the relations panel kept clear, so it keeps
+   to one line. */
+.bd-list.layers-strip { width: 248px; border-top: 1px solid var(--border-subtle); }
+.bd-list.layers-strip.folded { width: 26px; }
+.bd-list.waiting .layers-list, .bd-list.waiting .layers-top { opacity: .5; pointer-events: none; }
+.bd-list .layers-head { padding-top: 4px; }
+.layer-thumb.icon { display: inline-flex; align-items: center; justify-content: center; background-image: none; color: var(--text-secondary); }
+.layer-thumb.fill { object-fit: cover; image-rendering: auto; }
+.bd-list-swatch { display: flex; overflow: hidden; background-image: none; }
+.bd-list-swatch i { flex: 1; }
+.bd-relations.inline { position: static; width: auto; max-height: 30vh; padding: 0; border: none; background: none; }
+.bd-relations.inline .bd-relation { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 6px 8px; font-size: 12px; }
+.bd-relations.inline .bd-relation span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bd-body:has(> .bd-list:not(.folded)) .bd-dock { max-width: calc(100% - 420px); }
+.bd-item.hover:not(.on) { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.bd-group.hover:not(.on) { border-color: var(--accent-info); }
 .bd-stage { position: absolute; inset: 0; overflow: hidden; outline: none; cursor: default; touch-action: none;
   background-color: var(--bg-app); background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px); }
 .bd-stage.panning { cursor: grab; }
