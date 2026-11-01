@@ -202,6 +202,25 @@ step and the library place of before are this one place.
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
 
+## Tags (`shared/marks.js` `TagEditor`, `TagSuggestions`; tags canvas 2026-10-31, board 9)
+- The viewer's tag box offers the open game's tags (`shared/tag_vocab.js`, `GET /tags.json`, read once
+  and shared by every tag box: the catalog's forms, a saved prompt's row) under *this game's tags*,
+  then the ones the place knows of. A tag typed as an old spelling (kept by a rename or a merge in
+  the game place's [tags tab](game.md)) says *foxgirl is written fox-girl in this game* and is
+  added as the kept tag; the server maps it the same way on every save (`marks.clean_tags`).
+- **suggest tags** (`btn tonal small`, sparkles; a picture in the assets and generate viewers,
+  `Lightbox suggestOf`): `POST /tags/suggest` (`{library_id}` or `{render_id}`) asks the describe
+  pipeline for short tags with the game's tags in the question, used where they fit
+  (`services/tag_suggest.py`). Its words are sorted by spelling first (`catalog/tag_words.py`
+  `sort_words`: a tag as written, an old spelling, a look-alike); the words left go to the
+  writer's model when one is set up, which only names the game's tag a word means (`kimono` is
+  `robe`) and never makes one up; without it (no model, no key, the host down) the spelling alone
+  sorts them (`sorted_by`). The answer comes as rows under the box: *suggested from this game's
+  tags* (`+ tag` chips), *said as kimono, goblet: kept as robe, wine*, *new to this game* (as tags
+  are written: lower case, words joined by hyphens), and *add the N from the list* adds the
+  game's ones at once. Nothing is added without a click. It is not logged as a change
+  (`NOT_CHANGES`); the ComfyUI and model calls are.
+
 ## What is kept
 A sheet's or an animation's tile menu has *assign to catalog…*, which puts it on a character's anim
 type (`AssignDialog`, [catalog](catalog.md)). *Add to the catalog* links kept entries as they are
@@ -256,13 +275,13 @@ it was used. `GET /lineage.json`.
 
 ## Code map
 - `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.js` and `shared/show_menu.js` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
-- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
+- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js`, `tag_vocab.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
-  likeness_service,backgrounds,lineage_service}.py`, `exports/bundle.py` (the zip, the folder copy
+  likeness_service,backgrounds,lineage_service,tag_suggest}.py`, `web/routes/tags.py`, `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`), `tests/e2e/gallery/` (`test_assets_page.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`, `test_tags.py`), `tests/e2e/gallery/` (`test_tags_tab.py`, `test_assets_page.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2 built: edit renders with a
@@ -327,6 +346,7 @@ it was used. `GET /lineage.json`.
   where an item has both; *made from* is there for an item reached from what it went into.
   `AssetTile`'s `showSeed` / `showDate` went for `parts`; a kept render shows its seed now (the
   defaults), not the day it was kept, until *date* is ticked.
+- 2026-10-31, tags canvas (https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS), board 9 built: describe suggests tags. See *Tags* below.
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the library's head is a `PageHead`, its empty state and the
   gallery's no-match an `EmptyState` (centred, with an icon), its drawer the shared floating
   `Drawer` (3B), the viewer's parameters a stacked `Facts` list (4B).

@@ -221,7 +221,10 @@ viewer. The picker is a grid of large pictures, starred first, nothing linked un
 ### Shared on everything
 
 Tags (the rules of `marks.clean_tags`: 24 characters, 12 per item), notes, artist, licence,
-`created` and `updated`. Collections are not a separate concept; tags cover them.
+`created` and `updated`. Collections are not a separate concept; tags cover them. A tag is the
+game's, one vocabulary across the catalog, the assets, the saved prompts and the renders (the game
+place's tags tab, revision 0022): the catalog's tag field offers it, and a tag saved under an old
+spelling is saved as the kept one.
 
 ## Storage
 
@@ -412,6 +415,31 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
   `a..b`), `size:` (`square`, `tall`, `wide`, `>=N`), `w:` and `h:` (`>N`, `<N`, `N`),
   `bytes:` (`>2mb`), `used:` (`catalog`, `level`, `board`, `frameset`, `none`), `from:<id>`,
   `like:<id>`, `character:<name>`. A term that does not read stays a word.
+
+### The game's tags (revision 0022)
+
+The game's tags are one vocabulary (tags canvas 2026-10-31, https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS,
+board 10; the [game place's tags tab](sections/game.md)): every tag `tags`, `library_tags`,
+`prompt_tags` and the renders' `images.json` hold, counted per store (`catalog/repository/tags.py`,
+`services/tags.py`). Three tables keep what the stores cannot say:
+
+| table         | columns                       | what it is                                                                                   |
+| ------------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
+| `tag_aliases` | `alias` (PK), `tag`           | an old spelling, kept by a rename or a merge; `marks.clean_tags(aliases=)` saves it as `tag` |
+| `game_tags`   | `tag` (PK)                    | a tag made by hand (*new tag…*), listed before anything carries it                           |
+| `tag_pairs`   | `a`, `b` (PK, `a` before `b`) | two look-alike tags marked *not the same*, no longer offered for a merge                     |
+
+- Every save maps an old spelling to its tag: `CatalogRepository._tags`, `PromptRepository.add` and
+  `tag`, `GalleryService.mark` and `GenerateStage.mark` (`Studio.tag_aliases` reads the game's file).
+- `TagRepository.rewrite(mapping)` gives every row of each store the new tag for an old one
+  (`None` takes it off); an item that has both keeps one, an asset's tag keeps its place. The
+  auto-tag rules, the tags made by hand, the aliases (one of a renamed tag follows it, one of a
+  removed tag goes) and the pairs follow. A tag is never its own alias: renaming back to an old
+  spelling forgets that alias.
+- None of the three is in the catalog document (`dump`/`restore`): they speak for every store,
+  as the library and the prompts do. The downgrade drops them.
+- Routes: `GET /tags.json`, `POST /tags/{new,rename,merge,remove,apart,suggest}` (the `Tags` tag of
+  the API schema).
 
 ### Lineage (revision 0012)
 

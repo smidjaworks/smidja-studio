@@ -115,6 +115,11 @@ tags:
       render nobody judged yet), kept (the library) and dropped (put aside; its file stays).
   - name: Gallery
     description: Grouping renders by look, and checking whether they show the same character.
+  - name: Tags
+    description: >-
+      The open game's one vocabulary of tags across its catalog, assets, saved prompts and
+      renders: renaming, merging and removing a tag everywhere at once, and describe's tag
+      suggestions for a picture.
   - name: Library
     description: Everything kept or built in the open game.
   - name: History
@@ -412,6 +417,20 @@ paths:
     $ref: ./paths/gallery@looks@merge.yaml
   /gallery/looks/rename:
     $ref: ./paths/gallery@looks@rename.yaml
+  /tags.json:
+    $ref: ./paths/tags.json.yaml
+  /tags/new:
+    $ref: ./paths/tags@new.yaml
+  /tags/rename:
+    $ref: ./paths/tags@rename.yaml
+  /tags/merge:
+    $ref: ./paths/tags@merge.yaml
+  /tags/remove:
+    $ref: ./paths/tags@remove.yaml
+  /tags/apart:
+    $ref: ./paths/tags@apart.yaml
+  /tags/suggest:
+    $ref: ./paths/tags@suggest.yaml
   /assets.json:
     $ref: ./paths/assets.json.yaml
   /assets/facets:
@@ -846,6 +865,28 @@ components:
       $ref: './components/schemas/looks.yaml#/FrameLikeness'
     LikenessBody:
       $ref: './components/schemas/looks.yaml#/LikenessBody'
+    TagRow:
+      $ref: './components/schemas/tags.yaml#/TagRow'
+    LookAlike:
+      $ref: './components/schemas/tags.yaml#/LookAlike'
+    Vocabulary:
+      $ref: './components/schemas/tags.yaml#/Vocabulary'
+    TagChange:
+      $ref: './components/schemas/tags.yaml#/TagChange'
+    NewTagBody:
+      $ref: './components/schemas/tags.yaml#/NewTagBody'
+    RenameTagBody:
+      $ref: './components/schemas/tags.yaml#/RenameTagBody'
+    MergeTagsBody:
+      $ref: './components/schemas/tags.yaml#/MergeTagsBody'
+    OneTagBody:
+      $ref: './components/schemas/tags.yaml#/OneTagBody'
+    TagListBody:
+      $ref: './components/schemas/tags.yaml#/TagListBody'
+    SuggestTagsBody:
+      $ref: './components/schemas/tags.yaml#/SuggestTagsBody'
+    TagSuggestions:
+      $ref: './components/schemas/tags.yaml#/TagSuggestions'
     Event:
       $ref: './components/schemas/events.yaml#/Event'
     Events:

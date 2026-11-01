@@ -47,6 +47,7 @@ from ..db.base import now
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from .mapper import link_fields, link_of, row
 from .story import StoryRepository
+from .tags import aliases_of
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
@@ -245,7 +246,7 @@ class CatalogRepository(StoryRepository):
         if tags is None:
             return
         self._s.exec(delete(Tag).where(col(Tag.owner_kind) == kind, col(Tag.owner_id) == owner_id))
-        for tag in clean_tags(tags):
+        for tag in clean_tags(tags, aliases=aliases_of(self._s)):
             self._s.add(Tag(owner_kind=kind, owner_id=owner_id, tag=tag))
 
     def _log(self, kind: str, owner_id: str, label: str, before: str, after: str) -> None:

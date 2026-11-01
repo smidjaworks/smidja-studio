@@ -26,6 +26,7 @@ from ..db import (
     SavedPrompt,
     SavedSearch,
 )
+from .tags import aliases_of
 
 MAX_PROMPT_LENGTH = 4000
 MAX_LYRICS_LENGTH = 8000
@@ -239,6 +240,7 @@ class PromptRepository:
         """
         added: list[dict] = []
         ids: list[str | None] = []
+        aliases = aliases_of(self.session)
         already = 0
         # The ones already saved, looked up at once rather than a query per item (an import
         # can bring thousands); SQLite takes some hundreds of values in one IN.
@@ -261,7 +263,7 @@ class PromptRepository:
                     "a saved prompt can be at most {max} characters",
                     max=MAX_PROMPT_LENGTH,
                 )
-            tags = clean_tags(item.get("tags"))
+            tags = clean_tags(item.get("tags"), aliases=aliases)
             key = same(text)
             row = seen.get(key)
             wanted = item.get("parent_id")
@@ -338,7 +340,9 @@ class PromptRepository:
         gone = set(clean_tags(remove))
         tags = [
             t
-            for t in clean_tags([*self._tags_for([row.id])[row.id], *(add or [])])
+            for t in clean_tags(
+                [*self._tags_for([row.id])[row.id], *(add or [])], aliases=aliases_of(self.session)
+            )
             if t not in gone
         ]
         self._set_tags(row.id, tags)

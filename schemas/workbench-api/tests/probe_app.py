@@ -529,6 +529,17 @@ def session(s: Session, root: Path) -> None:
     library = s.call("GET", "/library.json")
     sheet = next(e for e in library["entries"] if e["kind"] == "sheet")
     s.call("POST", "/assets/mark", body={"ids": [sheet["id"]], "add_tags": ["walk"]})
+    s.call("GET", "/tags.json")
+    s.call("POST", "/tags/new", body={"tag": "walks"})
+    s.call("POST", "/tags/new", body={"tag": "walk"})  # 409: the game has it
+    s.call("POST", "/tags/apart", body={"tags": ["walk", "walks"]})
+    s.call("POST", "/tags/merge", body={"tags": ["walks"], "into": "walk"})
+    s.call("POST", "/tags/rename", body={"tag": "walk", "to": "stroll"})
+    s.call("POST", "/tags/rename", body={"tag": "nope", "to": "x"})  # 404
+    s.call("POST", "/tags/rename", body={"tag": "stroll", "to": "walk"})
+    s.call("POST", "/tags/new", body={"tag": "gone"})
+    s.call("POST", "/tags/remove", body={"tag": "gone"})
+    s.call("POST", "/tags/suggest", body={})  # 400: no picture named
     s.call("POST", "/assets/state", body={"ids": [sheet["id"]], "state": "dropped"})
     s.call("POST", "/assets/state", body={"ids": [sheet["id"]], "state": "kept"})
     s.call("GET", "/assets.json", "/assets.json?q=kind%3Asheet%20used%3Anone%20size%3Awide")

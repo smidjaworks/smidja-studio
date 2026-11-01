@@ -1,0 +1,230 @@
+"""The open game's tags (``services/tags.py``): the vocabulary the game place's tags tab lists,
+renaming, merging and removing a tag in every store, and describe's tag suggestions for one
+picture (``services/tag_suggest.py``).
+
+Every change answers the vocabulary as it is now, with how many items of each store changed.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
+from sqlmodel import Session
+
+from comfy_batch import media_of
+from sprite_workbench.web.errors import Invalid, Missing, Refusal
+
+from ...services import tag_suggest, tags
+from ...services.assets import AssetsService
+from ...services.comfy_service import ComfyService
+from ...services.describe_service import DescribeService, describe_pipeline
+from ...services.gallery_service import GalleryService
+from ...services.llm_service import LlmError, LlmService
+from ...services.progress import ProgressBoard
+from ...services.settings_service import SettingsService
+from ...studio import Studio
+from ..deps import (
+    get_comfy,
+    get_describe,
+    get_gallery,
+    get_llm,
+    get_progress_board,
+    get_read_session,
+    get_settings,
+    get_studio,
+    get_write_session,
+    progress_id,
+)
+
+router = APIRouter()
+
+TAG = Field(max_length=200)
+
+
+class NewTagBody(BaseModel):
+    tag: str = TAG
+
+
+class RenameTagBody(BaseModel):
+    tag: str = TAG
+    to: str = TAG
+
+
+class MergeTagsBody(BaseModel):
+    # The tags that go; each becomes an old spelling of ``into``.
+    tags: list[str] = Field(min_length=1, max_length=50)
+    into: str = TAG
+
+
+class OneTagBody(BaseModel):
+    tag: str = TAG
+
+
+class TagListBody(BaseModel):
+    tags: list[str] = Field(min_length=2, max_length=50)
+
+
+class SuggestTagsBody(BaseModel):
+    # The picture: a render held in the game, or an asset (any state) by its id.
+    render_id: str | None = None
+    library_id: str | None = None
+    # A describe pipeline's ref to use instead of the saved one.
+    workflow: str | None = None
+
+
+def synced(request: Request, studio: Studio = Depends(get_studio)) -> Studio:
+    """The open game, its assets' rows brought up to its renders first (``AssetsService.sync``),
+    so a render made since the assets were last read is counted as an asset too. Only for a read:
+    sync writes, and a change's own session holds the catalog's write lock."""
+    assets: AssetsService = request.app.state.assets
+    assets.sync(studio)
+    return studio
+
+
+@router.get("/tags.json")
+def vocabulary(
+    studio: Studio = Depends(synced),
+    session: Session | None = Depends(get_read_session, scope="function"),
+) -> dict:
+    """Every tag of the open game, most used first, with how many catalog items, assets, saved
+    prompts and renders carry it and its old spellings; and the tags that look alike."""
+    return tags.vocabulary(session, studio)
+
+
+def _answer(done: dict, session: Session, studio: Studio) -> dict:
+    session.flush()
+    return {**tags.vocabulary(session, studio), "done": done}
+
+
+@router.post("/tags/new")
+def new_tag(
+    body: NewTagBody,
+    session: Session = Depends(get_write_session, scope="function"),
+    studio: Studio = Depends(get_studio),
+) -> dict:
+    return _answer(tags.make(session, studio, body.tag), session, studio)
+
+
+@router.post("/tags/rename")
+def rename_tag(
+    body: RenameTagBody,
+    session: Session = Depends(get_write_session, scope="function"),
+    studio: Studio = Depends(get_studio),
+) -> dict:
+    """The tag is called ``to`` on everything that carries it; the old name is kept as an old
+    spelling, so typed later it saves as ``to``."""
+    return _answer(tags.rename(session, studio, body.tag, body.to), session, studio)
+
+
+@router.post("/tags/merge")
+def merge_tags(
+    body: MergeTagsBody,
+    session: Session = Depends(get_write_session, scope="function"),
+    studio: Studio = Depends(get_studio),
+) -> dict:
+    """Each of ``tags`` becomes ``into`` on everything that carries it, and an old spelling of it."""
+    return _answer(tags.merge(session, studio, body.tags, body.into), session, studio)
+
+
+@router.post("/tags/remove")
+def remove_tag(
+    body: OneTagBody,
+    session: Session = Depends(get_write_session, scope="function"),
+    studio: Studio = Depends(get_studio),
+) -> dict:
+    """The tag off everything; its old spellings and the auto-tag rules that add it go too."""
+    return _answer(tags.remove(session, studio, body.tag), session, studio)
+
+
+@router.post("/tags/apart")
+def keep_apart(
+    body: TagListBody,
+    session: Session = Depends(get_write_session, scope="function"),
+    studio: Studio = Depends(get_studio),
+) -> dict:
+    """These tags look alike but are not the same: they are no longer offered for a merge."""
+    return _answer(tags.keep_apart(session, studio, body.tags), session, studio)
+
+
+def _picture(body: SuggestTagsBody, studio: Studio, gallery: GalleryService) -> Path:
+    if len([x for x in (body.render_id, body.library_id) if x]) != 1:
+        raise Invalid("describe.choose_one", "choose one image to describe")
+    if body.render_id:
+        try:
+            file = Path(studio.generate.image(body.render_id)["file"])
+        except KeyError:
+            raise Missing("render.gone", "that render is no longer held") from None
+    else:
+        entry = gallery.entry(body.library_id)
+        if entry is None:
+            raise Missing("library.image_gone", "no such image in the library")
+        file = Path(entry["file"])
+    if media_of(file.name) != "image":
+        raise Invalid(
+            "describe.not_a_picture",
+            "describe reads a picture, and that is a video clip or an audio track",
+        )
+    if not file.is_file():
+        raise Invalid("source.file_gone", "that image's file is gone")
+    return file
+
+
+def _sorted(raw: str, vocabulary: list[str], aliases: dict[str, str], llm: LlmService) -> dict:
+    """The answer sorted with the writer's model when it is set up and answers; without it (no
+    model chosen, no key, the host down) by spelling alone, since the suggestions still help."""
+    try:
+        completer = llm.completer()
+    except Refusal:
+        return tag_suggest.sort_answer(raw, vocabulary, aliases)
+    try:
+        with llm.explaining():
+            return tag_suggest.sort_answer(raw, vocabulary, aliases, completer)
+    except LlmError:
+        return tag_suggest.sort_answer(raw, vocabulary, aliases)
+
+
+@router.post("/tags/suggest")
+def suggest_tags(
+    body: SuggestTagsBody,
+    studio: Studio = Depends(synced),
+    session: Session | None = Depends(get_read_session, scope="function"),
+    comfy: ComfyService = Depends(get_comfy),
+    gallery: GalleryService = Depends(get_gallery),
+    settings: SettingsService = Depends(get_settings),
+    describe: DescribeService = Depends(get_describe),
+    llm: LlmService = Depends(get_llm),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """The describe model looks at the picture with the game's tags in the question; its words
+    come back sorted into the game's tags (``listed``), the ones it said another way
+    (``said_as``) and the new ones (``new``). Nothing is put on the picture. With the writer's
+    model set up, it places the words spelling could not (``sorted_by``: ``writer``)."""
+    file = _picture(body, studio, gallery)
+    known = tags.vocabulary(session, studio)
+    vocabulary = [row["tag"] for row in known["tags"]]
+    chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
+    comfy.require_reachable()
+    job = board.job(watch, "suggesting tags", total=1)
+    job.phase("uploading")
+    try:
+        answer = describe.describe(
+            comfy.client(),
+            graph,
+            file.read_bytes(),
+            f"asset-workbench-tags{file.suffix.lower() or '.png'}",
+            tag_suggest.question(vocabulary),
+            shape="free",
+            detail="short",
+            temperature=0.2,
+            on_node=lambda node: job.phase(
+                f"running {graph.get(node, {}).get('class_type', 'node')}"
+            ),
+        )
+        job.phase("sorting the tags")
+        found = _sorted(answer["raw"], vocabulary, known["aliases"], llm)
+    finally:
+        job.done()
+    return {**found, "raw": answer["raw"], "workflow": chosen["ref"]}

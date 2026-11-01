@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 
 from ..catalog import library_query, tag_rules
-from ..catalog.repository import LibraryRepository
+from ..catalog.repository import LibraryRepository, aliases_of
 from ..marks import apply_marks, marks_of
 from .catalog_database import CatalogDatabase
 from .file_facts import file_facts
@@ -182,7 +182,8 @@ class GalleryService:
             missing = [i for i, entry in held.items() if entry is None]
             if missing:
                 raise KeyError(missing[0])
-            new = {i: apply_marks(held[i], **change) for i in entry_ids}
+            aliases = aliases_of(session)
+            new = {i: apply_marks(held[i], aliases=aliases, **change) for i in entry_ids}
             for entry_id, marks in new.items():
                 repo.set_marks(entry_id, marks)
                 held[entry_id].update(marks)

@@ -520,6 +520,14 @@ ErrorCode:
     - lineage.kind_unknown
     - tag.too_long
     - tag.too_many
+    - tags.blank
+    - tags.exists
+    - tags.is_alias
+    - tags.missing
+    - tags.same_name
+    - tags.name_taken
+    - tags.merge_nothing
+    - tags.apart_one
     - preferences.too_many
     - preferences.bad_name
     - preferences.too_large

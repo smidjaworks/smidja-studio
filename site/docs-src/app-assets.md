@@ -12,6 +12,7 @@ Everything generate made and everything the game keeps, in one place. A new rend
 - Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, edit, change view, build sprites, add to the catalog or remove.
 - **Show…** picks what the tiles say here (title, seed, kind, date, size, file size, pipeline, tab, keep and star). It is remembered; **reset to defaults** goes back to settings › tiles and viewer.
 - Open a picture for its details (its file, tags, prompt and parameters), its history, what it was made from, and more like it. The eye at the top of the viewer hides the sections you don't want. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …); only the programs that open that kind of file are offered.
+- The tag box offers the game's own tags. **Suggest tags** asks the describe model what is in the picture: it picks from the game's tags first, says which words it kept under an existing tag ("said as kimono: kept as robe"), and lists the new ones apart. Nothing is added until you click a tag or **add the N from the list**.
 - **Compare** shows two to four renders side by side or overlaid, with the words their prompts don't share marked.
 - **By look**: the LLM sorts renders into groups that each show one character. Groups can be renamed or merged and work as tags.
 - **Copy from another game** brings in pictures kept in another game.

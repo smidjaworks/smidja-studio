@@ -456,6 +456,26 @@ export const describe = {
   run: (body, progressId) => postJson("/prompts/describe", body, watching(progressId)),
 };
 
+// The open game's tags (the game place's tags tab): every tag with its counts per store, and
+// renaming, merging and removing one everywhere; each change answers the vocabulary again.
+export const tags = {
+  /** @returns {Promise<Answer<"getTags">>} */
+  vocabulary: () => getJson("/tags.json"),
+  /** @returns {Promise<Answer<"newTag">>} */
+  make: (tag) => postJson("/tags/new", { tag }),
+  /** @returns {Promise<Answer<"renameTag">>} */
+  rename: (tag, to) => postJson("/tags/rename", { tag, to }),
+  /** @returns {Promise<Answer<"mergeTags">>} */
+  merge: (tags, into) => postJson("/tags/merge", { tags, into }),
+  /** @returns {Promise<Answer<"removeTag">>} */
+  remove: (tag) => postJson("/tags/remove", { tag }),
+  /** @returns {Promise<Answer<"keepTagsApart">>} */
+  apart: (tags) => postJson("/tags/apart", { tags }),
+  // Describe looks at one picture ({render_id} or {library_id}) and suggests tags; none is added.
+  /** @returns {Promise<Answer<"suggestTags">>} */
+  suggest: (body, progressId) => postJson("/tags/suggest", body, watching(progressId)),
+};
+
 // The page's remembered choices: the shared ones and the open project's (see prefs.js).
 export const preferences = {
   /** @returns {Promise<Answer<"getPreferences">>} */

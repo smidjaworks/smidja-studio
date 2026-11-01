@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Tags
+  summary: Keep look-alike tags apart
+  description: >-
+    These tags look alike but are not the same: they are no longer offered for a merge.
+  operationId: keepTagsApart
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/tags.yaml#/TagListBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tags.yaml#/TagChange
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

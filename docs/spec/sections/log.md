@@ -55,7 +55,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   `/quit`, `/preferences` (the page remembering its own choices) and the POSTs that only preview,
   plan or test (`NOT_CHANGES` in `web/app.py`: pack layout and previews, pick regroup, animate and
   compose plans, edit resize and size, the game and level export plans, the palette read off a
-  picture, `/settings/test`). Each entry has:
+  picture, `/settings/test`, describe's tag suggestions `/tags/suggest`). Each entry has:
   - the route template as its action (`POST /items/{id}`) and the status
   - a body summary (up to 400 characters, with secrets blanked)
   - the error's `message` and `code` on a 4xx or 5xx (`docs/spec/errors.md`)
