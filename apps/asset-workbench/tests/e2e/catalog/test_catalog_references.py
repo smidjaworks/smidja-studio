@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import base64
 
-from conftest import get_json, post_json, put_json
+from conftest import TrackComfyClient, get_json, post_json, put_json
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_portrait import fox_girl, library_of_three, open_characters, picture
@@ -47,6 +47,24 @@ def test_several_library_pictures_are_added_at_once_and_one_starred_becomes_the_
     (character,) = get_json(workbench.base, "/catalog.json")["characters"]
     refs = [link["ref"] for link in character["references"]]
     assert refs[0] == entries[0]["id"] and character["portrait"]["ref"] == refs[2]
+
+
+def test_a_track_render_is_not_offered_as_a_reference(workbench, page):
+    library_of_three(workbench)
+    workbench.fakes.comfy = TrackComfyClient
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    renders = get_json(workbench.base, "/generate/images.json")["images"]
+    pictures = [i for i in renders if i.get("media", "image") == "image"]
+    assert 0 < len(pictures) < len(renders)
+    fox_girl(workbench)
+    open_characters(workbench, page)
+
+    page.get_by_role("button", name="add references…").click()
+    dialog = page.get_by_role("dialog", name="choose references")
+    dialog.get_by_role("tab", name="renders").click()
+    expect(dialog.locator(".pkr-grid .ptile-pick")).to_have_count(len(pictures))
+    expect(dialog.locator(".thumb-wave")).to_have_count(0)
+    expect(dialog.get_by_role("tab", name="renders")).to_contain_text(str(len(pictures)))
 
 
 def test_its_board_comes_first_and_a_board_picture_is_kept_in_the_library(workbench, page):

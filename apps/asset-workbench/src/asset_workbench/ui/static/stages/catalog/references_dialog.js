@@ -5,7 +5,8 @@
 // has; then everything: renders, library, frame sets, the game's boards, a file from disk), the
 // pictures in the middle, and what is picked on the right, in order, one of them starred as the
 // portrait if the person wants a new one. A click picks or unpicks, shift-click picks a range; a
-// reference it already has is greyed. Renders and board pictures are kept in the library on the way
+// reference it already has is greyed. Only pictures are offered: a clip, a track or a sheet is
+// not something a character is drawn from. Renders and board pictures are kept in the library on the way
 // (`POST /catalog/characters/add-references`, `pictures`).
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
@@ -15,6 +16,7 @@ import { plural } from "../../lib/format.js";
 import { useAction } from "../../ui/action.js";
 import { IconStar, IconX } from "../../ui/icons.js";
 import { PickerBody, PickerDialog, nameOf, readImageFile } from "../../shared/picker.js";
+import { isPicture } from "../../shared/pipeline_kind.js";
 import { keyOf } from "../../shared/sources.js";
 import { Thumb, thumbRef } from "../../shared/thumb.js";
 
@@ -117,7 +119,7 @@ export function ReferencesDialog({ character, act, onClose }) {
     <${PickerBody} places=${["renders", "library", "frameset", "disk", ...Object.keys(custom)]} side=${side} custom=${custom}
       first=${board ? "mine" : "renders"} chosen=${picked.map((p) => p.key)} multi=${true} detail=${false} aside=${aside}
       refuse=${(item) => (have.has(item.key) ? "already a reference" : null)} starredFirst=${true}
-      keep=${(item) => item.from !== "library" || !item.kind || item.kind === "still"}
+      keep=${(item) => isPicture(item) && (item.from !== "library" || !item.kind || item.kind === "still")}
       onClick=${click} onTake=${take} heading=${`references for ${character.name}`}
       empty=${{ mine: "no pictures among the things it was made of", refs: "no references yet", boards: "no pictures on the boards",
         library: "nothing kept in assets yet", frameset: "no project has frame sets yet" }} />
