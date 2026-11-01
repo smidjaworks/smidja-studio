@@ -145,6 +145,15 @@ an artifact the user can open and pick from. Do not substitute a description in
 chat, a local HTML file or a `.pen` file. Design first, the user picks, then
 implement.
 
+Every canvas always uses our design system, the "Asset Workbench" Design
+System artifact (`https://claude.ai/artifact/QAfyb5a8BhExZJw7agD4cS`, install
+it on the canvas), and draws with the page's real stylesheet and markup:
+`ui/static/style.css`, `build.css` scoped under `.build-scope` for the build
+steps, and the classes the components render (`.btn`, `.fchip`, `.fseg`,
+`.dd-list.ctx-menu`, `.layer-row`, ...). Never a look-alike stylesheet or
+invented classes. When the artifact lacks something the page has (a component,
+a token, a pattern), add it to the artifact later rather than drawing around it.
+
 A design is drawn from the components the system already has
 (`docs/spec/component-catalog.md`, `docs/design/components.md`). When a board
 needs a part the system lacks (a new control, a new state of an existing one,
