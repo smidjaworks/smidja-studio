@@ -35,7 +35,6 @@
 // nameField (the bar's), add(item, {write?}), pick(point) (the picture dialog, for there),
 // pictures (the board's), colours(picture) (a picture's colours), boardColours (the swatches').
 
-import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import * as api from "../../lib/api.js";
 import { Markdown, countsOf, titleOf } from "../../lib/markdown.js";
@@ -49,6 +48,7 @@ import { FIRST_COLOUR, MAX_COLOURS, addItems, addTo, swatchWidth } from "./swatc
 import { keyOf } from "../../lib/keymap.js";
 import { knob } from "../../lib/knobs.js";
 import { t, tn, w } from "../../lib/i18n.js";
+import { TextArea } from "../../ui/fields.js";
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -68,14 +68,12 @@ const asPage = (item, on) => {
 
 // A sticky is written in place; a page is a card here and is written in its drawer (page.js).
 function Note({ item, editing, zoom, onText, onDone, mdOpts }) {
-  const ref = useRef(null);
-  useEffect(() => { if (editing && ref.current) ref.current.focus(); }, [editing]);
   if (item.page) return html`<${PageCard} item=${item} zoom=${zoom} mdOpts=${mdOpts} />`;
   if (!editing) return html`<div class="bd-note-read" onWheel=${(e) => e.stopPropagation()}><${Markdown} text=${item.text} opts=${mdOpts} /></div>`;
-  return html`<textarea ref=${ref} class="bd-note-text" value=${item.text} spellcheck="false"
-    aria-label=${t("the note, in markdown")} onInput=${(e) => onText(e.currentTarget.value)}
+  return html`<${TextArea} bare autoFocus className="bd-note-text" value=${item.text} spellcheck=${false}
+    label=${t("the note, in markdown")} onInput=${(e) => onText(e.currentTarget.value)}
     onPointerDown=${(e) => e.stopPropagation()} onWheel=${(e) => e.stopPropagation()}
-    onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone}></textarea>`;
+    onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone} />`;
 }
 
 function Swatch({ item }) {

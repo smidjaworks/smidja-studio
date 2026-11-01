@@ -15,7 +15,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { EmptyState, GoTo } from "../ui/empty.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
-import { TextField } from "../ui/fields.js";
+import { TextArea, TextField } from "../ui/fields.js";
 import { Chip } from "../ui/chip.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
@@ -156,8 +156,8 @@ export function RotateDialog({ source, character = null, onClose, onAdded = null
               }} /></div>
           ${focus
             ? html`<label class="rot-field"><span class="rot-cap">${t("{side} · what to ask for", { side: sideLabel(focus) })}</span>
-                <textarea rows="4" aria-label=${t("{side} view", { side: sideLabel(focus) })} value=${instruction(focus)}
-                  onInput=${(e) => { const text = e.currentTarget.value; update((now) => ({ instructions: { ...now.instructions, [focus]: text } })); }}></textarea></label>`
+                <${TextArea} bare rows="4" label=${t("{side} view", { side: sideLabel(focus) })} value=${instruction(focus)}
+                  onInput=${(e) => { const text = e.currentTarget.value; update((now) => ({ instructions: { ...now.instructions, [focus]: text } })); }} /></label>`
             : html`<p class="hint">${t("Choose the sides to render on the compass; the one chosen last shows what it asks for here.")}</p>`}
           <div class="rot-field"><span class="rot-cap">${t("other direction")}</span>
             <${TextField} bare label=${t("other direction")} value=${session.other} maxLength=${400}
@@ -281,9 +281,9 @@ export function RotateDialog({ source, character = null, onClose, onAdded = null
               : null}</div>
           <div class="rot-big"><${Thumb} src=${s.own ? source.thumb : api.generate.thumbUrl(s.image, 320)} lazy=${false} /></div>
           ${(!s.own || session.clipSource) && html`<label class="rot-field"><span class="rot-cap">${t("how it moves")}</span>
-              <textarea rows="4" aria-label=${t("{side} clip", { side: sideLabel(s.id) })} value=${motion(s.id)}
+              <${TextArea} bare rows="4" label=${t("{side} clip", { side: sideLabel(s.id) })} value=${motion(s.id)}
                 placeholder=${t("what the character does in this clip")}
-                onInput=${(e) => setMotion(s.id, e.currentTarget.value)}></textarea></label>
+                onInput=${(e) => setMotion(s.id, e.currentTarget.value)} /></label>
             <button type="button" class="btn text small rot-draft" disabled=${drafting !== null}
               title=${t("ask the writer for the clip's prompt")} onClick=${() => draft(s.id)}>${drafting === s.id ? t("drafting…") : t("draft with the writer")}</button>`}
         </section>`)}

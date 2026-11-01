@@ -16,7 +16,7 @@ import { useBanner } from "../ui/banner.js";
 import { takeOfferedPrompt } from "../state/prompt_offer.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
-import { NumberField, TextField } from "../ui/fields.js";
+import { NumberField, TextArea, TextField } from "../ui/fields.js";
 import { MenuButton, SplitButton } from "../ui/menus.js";
 import { FoldSection, useFolds } from "../ui/fold_section.js";
 import { KeyHints } from "../ui/key_hints.js";
@@ -765,10 +765,10 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
                   <button type="button" class="btn text small" onClick=${() => setWordsOpen(true)}>${t("or start from words")}</button></div>`
               : html`<label class="writer-idea">
                   <span class="writer-cue">${ideaLabel}</span>
-                  <textarea ref=${anchorRef} rows="1" value=${anchor} aria-label=${ideaLabel === t("write about") ? t("anchor prompt (or a rough idea)") : ideaLabel}
-                    onInput=${(e) => setAnchor(e.target.value)}
+                  <${TextArea} bare inputRef=${anchorRef} rows="1" value=${anchor} label=${ideaLabel === t("write about") ? t("anchor prompt (or a rough idea)") : ideaLabel}
+                    onInput=${(e) => setAnchor(e.currentTarget.value)}
                     placeholder=${music ? "a calm temple theme for a fox spirit platformer, female alto, koto and soft strings"
-                      : t("a deer, side view, pixel art")}></textarea>
+                      : t("a deer, side view, pixel art")} />
                   <button type="button" class="btn text small" onClick=${() => setDescribeOpen("new")}>
                     <${IconImage} size="sm" /> ${t("from an image")}</button>
                 </label>`}
@@ -792,10 +792,9 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
           ${madeFrom}
           <${FoldSection} title=${t("rules and axes")} summary=${foldSummary} changed=${!!(rules.trim() || axesList.length)}
             ...${folds.fold("rules")}>
-            <label class="field"><span>rules for the writer (optional)</span>
-              <textarea value=${rules} onInput=${(e) => setRules(e.target.value)}
-                placeholder="keep each prompt under 40 words, no background description, no wings"></textarea>
-              <span class="hint">length, style, things to leave out; applied to every variation</span></label>
+            <${TextArea} label="rules for the writer (optional)" value=${rules} onInput=${(e) => setRules(e.currentTarget.value)}
+              placeholder="keep each prompt under 40 words, no background description, no wings"
+              hint="length, style, things to leave out; applied to every variation" />
             <${TextField} label="axes (optional, comma-separated)" value=${axes}
               placeholder="element, rarity tier"
               onInput=${(e) => setAxes(e.currentTarget.value)} />

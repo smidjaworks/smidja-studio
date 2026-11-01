@@ -51,6 +51,7 @@ caption with its control, laid out by `.knob`. Sliders and range inputs take
 | `Combo(props)`       | `.dd-box.combo` | `label, title, value, options, placeholder, onInput`                       | asset-workbench: type anything, or pick a suggestion; a typed name off the list is tagged `custom`                                                                                                                  |
 | `NumberField(props)` | `.dd-box.num`   | `label, title, value, min, max, step, unit, stepper, placeholder, onInput` | asset-workbench: − / + steppers (↑ ↓, Shift for ×10), clamps to min/max on blur, shows the limit when out of range; `stepper=${false}` for a typed value like a seed. sprite-workbench: the same copy   , 6em, mono |
 | `TextField(props)`   | `.select.text`  | `label, title, value, placeholder, onInput`                                | 12em wide, e.g. a `WxH` field                                                                                                                                                                                       |
+| `TextArea(props)`    | `label.field` + textarea | `label, value, placeholder, rows, onInput, hint, bare, className, onSubmit, autoFocus` | lines of text (a prompt, an instruction, a note): the caption over the box in `.field`, `hint` under it; `bare` is the box alone where a form captions it; ctrl+Enter is `onSubmit`; a place sizes it by `className` (`cat-notes`, `rf-edit`, `song-lyrics`) |
 
 ### Select, Combo and NumberField (asset-workbench)
 

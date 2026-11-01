@@ -20,7 +20,7 @@ import { titleOf } from "../../lib/markdown.js";
 import { useAction } from "../../ui/action.js";
 import { Check } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField } from "../../ui/fields.js";
+import { NumberField, TextArea } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Chip } from "../../ui/chip.js";
 import { IconNote, IconPage, IconPalette, IconRectDashed } from "../../ui/icons.js";
@@ -327,11 +327,11 @@ export function SentenceDialog({ doc, reads, onReads, picking, onPicking, onStar
     <${DialogHeader} title=${t("start from a sentence")} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body bd-make">
       <label class="handoff-field"><span class="cap">${t("what is the game about?")}</span>
-        <textarea class="cat-notes bd-sentence" rows="3" aria-label=${t("the game in a sentence")} value=${sentence}
+        <${TextArea} bare className="cat-notes bd-sentence" rows="3" label=${t("the game in a sentence")} value=${sentence}
           maxLength=${MAX_SENTENCE} autoFocus disabled=${busy}
           placeholder=${t("a cozy platformer about a fox who carries lanterns through a forest at dusk")}
           onInput=${(e) => setSentence(e.currentTarget.value)}
-          onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey && clean) { e.preventDefault(); write(); } }}></textarea>
+          onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey && clean) { e.preventDefault(); write(); } }} />
         <span class="bd-count mono">${sentence.length} / ${MAX_SENTENCE}</span></label>
       ${doc.items.length > 0 && html`<div class="handoff-field bd-reads">
         <div class="bd-reads-head">

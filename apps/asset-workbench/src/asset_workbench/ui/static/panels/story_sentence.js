@@ -15,6 +15,7 @@ import { useAction } from "../ui/action.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Check } from "../ui/toggles.js";
 import { toggled } from "../lib/collections.js";
+import { TextArea } from "../ui/fields.js";
 
 const MAX = 2000;
 
@@ -45,10 +46,10 @@ export function StepsDialog({ quest, onAdded, onClose }) {
     <${DialogHeader} title=${t("steps from writing")} step=${quest.name} disabled=${busy} onClose=${onClose} />
     <div class="dialog-body story-write-body">
       <label class="handoff-field"><span class="cap">${t("what happens in the quest?")}</span>
-        <textarea class="cat-notes story-write-text" rows="4" aria-label=${t("what happens in the quest")} value=${text} maxLength=${MAX} autoFocus disabled=${busy}
+        <${TextArea} bare className="cat-notes story-write-text" rows="4" label=${t("what happens in the quest")} value=${text} maxLength=${MAX} autoFocus disabled=${busy}
           placeholder=${t("Fox Girl asks the miller for the sluice key; he will not give it up until the imps are gone from the millrace. She clears them, he softens, and she opens the sluice.")}
           onInput=${(e) => setText(e.currentTarget.value)}
-          onKeyDown=${(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && clean) { e.preventDefault(); write(); } }}></textarea>
+          onSubmit=${() => clean && write()} />
         <span class="bd-count mono">${text.length} / ${MAX}</span></label>
       ${wrote
         ? html`<div class="handoff-field"><span class="cap">${t("what lands in the quest")}</span>

@@ -44,6 +44,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | free text with suggestions                          | `Combo` / `ComboBox`                                                 | `<input list>` with a `<datalist>`           |
 | a number                                            | `NumberField` (`stepper=${false}` for ids)                           | `<input type="number">`                      |
 | a short line of text                                | `TextField`                                                          | a bare `<input>` styled in place             |
+| lines of text (a prompt, an instruction, a note)    | `TextArea` (`ui/fields.js`)                                          | a bare `<textarea>`, a `label.field` per form |
 | on / off                                            | `Switch`                                                             | `<input type="checkbox">`                    |
 | tick rows in a list                                 | `Check`                                                              | a bare checkbox                              |
 | a modal                                             | `Dialog` (`ui/dialog.js`); `ConfirmDialog` for a question            | a `.dialog-scrim` and an Escape listener     |

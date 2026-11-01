@@ -19,6 +19,7 @@ PATTERNS = {
     "a segmented control (Segmented)": (r'class="fseg', set()),
     "a dialog scrim (Dialog)": (r'class="(dialog|cmp)-scrim', {"app:ui/dialog.js"}),
     "a native select (SelectBox)": (r"<select\b", set()),
+    "a text area of its own (TextArea)": (r"<textarea\b", {"app:ui/fields.js"}),
     "a range input (Slider)": (
         r'type="range"',
         {

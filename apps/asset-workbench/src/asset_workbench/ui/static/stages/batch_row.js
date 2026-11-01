@@ -12,7 +12,7 @@ import { html } from "../lib/html.js";
 import { t } from "../lib/i18n.js";
 import { pad, plural } from "../lib/format.js";
 import { Segmented, Check } from "../ui/toggles.js";
-import { TextField } from "../ui/fields.js";
+import { TextArea, TextField } from "../ui/fields.js";
 import { IconBookmark, IconCheck, IconCopy, IconRefine, IconRefresh, IconSparkles, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
 import { RowRender, RowTakes, renderStateOf } from "../shared/row_render.js";
@@ -117,9 +117,8 @@ export function BatchRow({
             ? html`<div class="field peditor-text"><span>${t("prompt")}</span>
                 <${SongEditor} caption=${row.prompt} lyrics=${row.lyrics}
                   onCaption=${(text) => editRow(i, text)} onLyrics=${(lyrics) => editRow(i, row.prompt, { lyrics })} /></div>`
-            : html`<label class="field peditor-text"><span>${t("prompt")}</span>
-                <textarea autofocus aria-label=${t("the prompt's text")} value=${row.prompt}
-                  onInput=${(e) => editRow(i, e.target.value)}></textarea></label>`}
+            : html`<${TextArea} label=${t("prompt")} ariaLabel=${t("the prompt's text")} autoFocus value=${row.prompt}
+                  onInput=${(e) => editRow(i, e.currentTarget.value)} />`}
         </div>
         <${TagEditor} tags=${tagsOf(row)} suggestions=${knownTags}
           onAdd=${(tag) => tagRow(i, (tags) => [...tags, tag])}

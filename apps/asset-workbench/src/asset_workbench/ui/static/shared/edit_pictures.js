@@ -13,7 +13,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { EmptyState, GoTo } from "../ui/empty.js";
 import { Check } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
-import { NumberField } from "../ui/fields.js";
+import { NumberField, TextArea } from "../ui/fields.js";
 import { Chip } from "../ui/chip.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
@@ -106,10 +106,9 @@ export function EditPicturesDialog({ pictures, onClose }) {
           ${slots.map((s) => html`<div class="fedit-slot" key=${s.node}>
             <span>${s.label} · ${s.node}</span><span class="fedit-gets">${t("← the render")}</span></div>`)}
         </div>`}
-        <label class="field"><span>${t("instruction")}</span>
-          <textarea rows="3" value=${instruction} maxLength=${4000}
-            placeholder=${t("the same character holding a staff, same outfit and colours…")}
-            onInput=${(e) => setInstruction(e.currentTarget.value)}></textarea></label>
+        <${TextArea} label=${t("instruction")} rows="3" value=${instruction} maxLength=${4000}
+          placeholder=${t("the same character holding a staff, same outfit and colours…")}
+          onInput=${(e) => setInstruction(e.currentTarget.value)} />
         <div class="fedit-presets" role="group" aria-label=${t("presets")}>
           ${EDIT_PRESETS.map((p) => html`<${Chip} key=${p.label} title=${p.text} onClick=${() => setInstruction(p.text)}>${tw(p.label)}<//>`)}
         </div>
