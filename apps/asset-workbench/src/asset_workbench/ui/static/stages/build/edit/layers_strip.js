@@ -1,14 +1,15 @@
 "use strict";
 
-// The layers strip, left of the picture next to the tool rail: what the tools paint on, beside
-// what they paint with (canvas 2026-10-25, B2). One row per layer of the set's layout, top of the
-// list drawn on top, the source locked at the bottom; the highlighted row is the one the tools
+// Edit's layers strip, left of the picture next to the tool rail: what the tools paint on, beside
+// what they paint with (canvas 2026-10-25, B2). The strip is the build stages' shared one
+// (../layers_strip.js); this gives it edit's rows: one per layer of the set's layout, top of the
+// list drawn on top, the source fixed at the bottom; the highlighted row is the one the tools
 // paint on. Props only: the layout and the actions come from index.js (layering.js).
 
-import { useEffect, useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { useLayoutEffect, useRef } from "../../../vendor/hooks.module.js";
 import { html } from "../../../lib/html.js";
-import { Slider, TextField } from "../components.js";
-import { IconArrowDown, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconLock, IconMore, IconPlus } from "../../../ui/icons.js";
+import { LayersStrip as Strip } from "../layers_strip.js";
+import { IconArrowDown } from "../../../ui/icons.js";
 
 // One layer of the frame on the canvas, small: a mask white on black for what stays, pixels as
 // they are, the source as it is. Drawn again when `stamp` moves.
@@ -40,96 +41,43 @@ function LayerThumb({ frame, layer, source = false, stamp }) {
 // (layering.js) plus `onSolo(id)` and `onMenu(id, at)`; `stamp` changes when anything was drawn;
 // `nameAsk` ({ id, n }) opens a layer's name for typing (F2, the menu's rename).
 export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, nameAsk = null }) {
-  const [naming, setNaming] = useState(null); // the id whose name is being typed
-  const [draft, setDraft] = useState("");
-  const [dragging, setDragging] = useState(null); // the index (bottom first) of the row held
-  useEffect(() => {
-    const slot = nameAsk && layout.layers.find((l) => l.id === nameAsk.id);
-    if (!slot) return;
-    if (!open) onOpen(true);
-    setNaming(slot.id);
-    setDraft(slot.name);
-  }, [nameAsk]);
-  if (!open) {
-    return html`<div class="layers-strip folded">
-      <button type="button" class="square-btn" title="layers" aria-label="show the layers" onClick=${() => onOpen(true)}><${IconChevronRight} size="md" /></button>
-    </div>`;
-  }
   const active = layout.layers.find((l) => l.id === layout.active) || null;
-  const rows = layout.layers.map((slot, at) => ({ slot, at })).reverse();
-  const startNaming = (slot) => {
-    setNaming(slot.id);
-    setDraft(slot.name);
-  };
-  const endNaming = (keep) => {
-    if (keep && naming) acts.rename(naming, draft);
-    setNaming(null);
-  };
-  return html`<div class="layers-strip" role="region" aria-label="layers">
-    <div class="layers-head">
-      <span>LAYERS</span>
-      <button type="button" class="layers-icon" title="new paint layer (shift+N)" aria-label="new paint layer" onClick=${() => acts.add("pixels")}>
-        <${IconPlus} size="md" />
-      </button>
-      <button type="button" class="layers-icon" title="fold the layers" aria-label="fold the layers" onClick=${() => onOpen(false)}><${IconChevronLeft} size="md" /></button>
-    </div>
-    <ul class="layers-list">
-      ${rows.map(({ slot, at }) => {
-        const layer = frame ? frame.layers.find((l) => l.id === slot.id) : null;
-        const on = slot.id === layout.active;
-        const painted = acts.paintedOn(slot.id);
-        return html`<li key=${slot.id}
-          class=${"layer-row" + (on ? " on" : "") + (slot.visible ? "" : " hidden") + (solo === slot.id ? " solo" : "") + (dragging === at ? " held" : "")}
-          draggable=${naming ? "false" : "true"}
-          onDragStart=${(event) => { setDragging(at); event.dataTransfer.effectAllowed = "move"; }}
-          onDragOver=${(event) => dragging !== null && event.preventDefault()}
-          onDrop=${(event) => { event.preventDefault(); if (dragging !== null) acts.move(dragging, at); setDragging(null); }}
-          onDragEnd=${() => setDragging(null)}
-          onContextMenu=${(event) => { event.preventDefault(); acts.onMenu(slot.id, { x: event.clientX, y: event.clientY }); }}>
-          <button type="button" class="layer-pick" aria-pressed=${on} title=${`paint on ${slot.name}`}
-                  onClick=${() => acts.choose(slot.id)} onDblClick=${() => startNaming(slot)}>
-            ${layer ? html`<${LayerThumb} frame=${frame} layer=${layer} stamp=${stamp} />` : html`<span class="layer-thumb"></span>`}
-            <span class="layer-text">
-              ${naming === slot.id
-                ? html`<${TextField} bare label="layer name" value=${draft} maxLength=${40} autoFocus className="layer-name-input"
-                    onInput=${(e) => setDraft(e.currentTarget.value)} onEnter=${() => endNaming(true)}
-                    onKeyDown=${(e) => e.key === "Escape" && endNaming(false)} onBlur=${() => endNaming(true)} />`
-                : html`<span class="layer-name">${slot.name}</span>`}
-              <span class="layer-kind">${slot.kind === "mask" ? "mask" : "pixels"}${slot.opacity < 1 ? ` · ${Math.round(slot.opacity * 100)}%` : ""}${painted ? ` · on ${painted}` : ""}</span>
-            </span>
-          </button>
-          <button type="button" class=${"layers-icon eye" + (solo === slot.id ? " on" : "")}
-                  aria-label=${`${slot.visible ? "hide" : "show"} ${slot.name}`}
-                  title=${slot.visible ? "hide (alt+click: show only this)" : "show (alt+click: show only this)"}
-                  onClick=${(event) => (event.altKey ? acts.onSolo(slot.id) : acts.toggle(slot.id))}>
-            ${slot.visible ? html`<${IconEye} size="md" />` : html`<${IconEyeOff} size="md" />`}
-          </button>
-        </li>`;
-      })}
-      <li class="layer-row source">
-        <span class="layer-pick">
-          ${frame ? html`<${LayerThumb} frame=${frame} source stamp=${stamp} />` : html`<span class="layer-thumb"></span>`}
-          <span class="layer-text">
-            <span class="layer-name">source</span>
-            <span class="layer-kind">${frame && frame.sourceOp ? "background removed" : "original"} · read-only</span>
-          </span>
-        </span>
-        <span class="layers-icon" title="the source is changed by remove background or reset"><${IconLock} size="sm" /></span>
-      </li>
-    </ul>
-    <div class="layers-foot">
-      ${active && html`<${Slider} layout="row" label="opacity" min="0" max="100" unit="%" value=${Math.round(active.opacity * 100)}
-        title=${`how opaque ${active.name} is, in every frame`}
-        onInput=${(e) => acts.fade(active.id, Number(e.currentTarget.value) / 100)} />`}
-      <div class="layers-buttons">
-        <button type="button" class="btn tonal small" onClick=${() => acts.add("mask")}>+ mask</button>
-        <button type="button" class="btn tonal small" disabled=${!active || !acts.canMerge(active.id)}
-                title="lay this layer onto the one under it (ctrl+E)" onClick=${() => active && acts.mergeDown(active.id)}>merge <${IconArrowDown} size="sm" /></button>
-        <button type="button" class="layers-icon" aria-label="more layer actions" title="more layer actions"
-                onClick=${(event) => active && acts.onMenu(active.id, { x: event.clientX, y: event.clientY })}>
-          <${IconMore} size="md" />
-        </button>
-      </div>
-    </div>
-  </div>`;
+  const count = layout.layers.length;
+  const rows = layout.layers.map((slot) => {
+    const layer = frame ? frame.layers.find((l) => l.id === slot.id) : null;
+    const painted = acts.paintedOn(slot.id);
+    return {
+      id: slot.id,
+      name: slot.name,
+      kind: `${slot.kind === "mask" ? "mask" : "pixels"}${slot.opacity < 1 ? ` · ${Math.round(slot.opacity * 100)}%` : ""}${painted ? ` · on ${painted}` : ""}`,
+      thumb: layer && html`<${LayerThumb} frame=${frame} layer=${layer} stamp=${stamp} />`,
+      visible: slot.visible,
+      on: slot.id === layout.active,
+      title: `paint on ${slot.name}`,
+    };
+  }).reverse();
+  rows.push({
+    id: "source",
+    name: "source",
+    kind: `${frame && frame.sourceOp ? "background removed" : "original"} · read-only`,
+    thumb: frame && html`<${LayerThumb} frame=${frame} source stamp=${stamp} />`,
+    fixed: true,
+    fixedTitle: "the source is changed by remove background or reset",
+    className: "source",
+  });
+  // The strip counts from the top; the layout from the bottom.
+  const bottomFirst = (at) => count - 1 - at;
+  return html`<${Strip} rows=${rows} solo=${solo} open=${open} onOpen=${onOpen} nameAsk=${nameAsk}
+    addLabel="new paint layer" addTitle="new paint layer (shift+N)" onAdd=${() => acts.add("pixels")}
+    onPick=${acts.choose} onRename=${acts.rename} onToggle=${acts.toggle} onSolo=${acts.onSolo}
+    onMove=${(from, to) => acts.move(bottomFirst(from), bottomFirst(Math.min(to, count - 1)))}
+    onMenu=${acts.onMenu} onMore=${acts.onMenu}
+    opacity=${active && {
+      value: Math.round(active.opacity * 100),
+      title: `how opaque ${active.name} is, in every frame`,
+      onInput: (e) => acts.fade(active.id, Number(e.currentTarget.value) / 100),
+    }}
+    buttons=${html`<button type="button" class="btn tonal small" onClick=${() => acts.add("mask")}>+ mask</button>
+      <button type="button" class="btn tonal small" disabled=${!active || !acts.canMerge(active.id)}
+              title="lay this layer onto the one under it (ctrl+E)" onClick=${() => active && acts.mergeDown(active.id)}>merge <${IconArrowDown} size="sm" /></button>`} />`;
 }

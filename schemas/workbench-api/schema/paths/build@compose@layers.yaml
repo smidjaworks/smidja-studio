@@ -16,6 +16,9 @@ put:
           properties:
             layers:
               type: array
+              description: >-
+                One stack, drawn first to last: the `behind` layers, the base, then the `front`
+                ones (put in that order when they come mixed).
               items:
                 $ref: ../components/schemas/stages.yaml#/ComposeLayer
             base:

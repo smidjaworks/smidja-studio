@@ -267,7 +267,7 @@ def test_open_in_scene_lands_on_compose_with_the_animation_as_the_base(workbench
     left.get_by_role("button", name="open in scene →").click()
     base = page.get_by_role("combobox", name=re.compile(r"^on .*fox-walk.* ›"))
     expect(base).to_contain_text("wave")
-    expect(page.locator(".cl-item.base")).to_contain_text("› wave · 2")
+    expect(page.locator(".layer-row.base")).to_contain_text("› wave · 2")
     state = get_json(workbench.base, "/build/compose/state.json")
     assert state["base"]["animation"] == "wave" and "fox-walk" in state["sheet"]
 

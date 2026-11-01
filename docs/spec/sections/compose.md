@@ -28,9 +28,24 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   base animation's own (*run's own · 7 · 12 fps · loops*, with *change it on the sheet →*); fps,
   loop, reverse and boomerang come back only when the sheet has no animation and the base is
   every frame of it (*make an animation on the sheet →*). With holds it adds *N positions held here*.
-- **Layer list**: each layer has a visibility check, a thumbnail and a name (up to 8 layers, at
-  most 96 played positions). A layer whose set is gone stays in the document, shown as gone.
-- **Source drawer** (*+ add layer*, or *replace* in the inspector): tabs *sheets* (first: every
+- **Layers strip** (canvas 5B, the build stages' shared `LayersStrip`, edit's too): one list,
+  top drawn last, with the **base** a row like the others (the base frame's thumbnail, *base*,
+  *sheet › animation · N frames*). Any row drags to a new place, the base included: a layer
+  above the base stands in front of it, below it behind. A row is a thumbnail, the layer's
+  **name** (its id until renamed; double-click or F2 types over it, the id stays the key) and a
+  line: *on `<point>`*, its window, its opacity under 100 % and its blend (a shadow's *under the
+  base*, a gone one's *its set is gone*); the source is the pick's title. Then a **lock**: a
+  locked layer is not dragged on the preview nor nudged by the arrows (the inspector's fields
+  still move it); and the **eye**: a layer's hides it, the base's hides the base in the preview
+  only, alt+click shows that row alone (a *showing only …* note with *show all* over the
+  preview; neither is saved). The head's `+` and the foot's *+ layer* open the source drawer,
+  *+ shadow* adds the shadow (one per scene) right under the base; up to 8 layers, at most 96
+  played positions. The foot's *opacity* slider is the selected layer's own (`opacity`, what a
+  frame without a key shows). Right-click a row (or the foot's ⋯) for its menu, headed by its
+  name: rename (F2), duplicate (ctrl+J, a copy right above it), replace the picture…, bring to
+  the front (`}`, shift+]), send behind the base, show only this (alt+click), remove. One hint
+  line under the strip. A layer whose set is gone stays in the document, shown as gone.
+- **Source drawer** (the strip's `+` or *+ layer*, or *replace* in the inspector or the menu): tabs *sheets* (first: every
   saved sheet's animations, grouped by sheet, each with its frames and pace; a layer from one
   plays at its own timing, mode `time`), *assets* (the host's
   renders and library through the shared inline picker, `pickers.md`; several pictures numbered in pick order become one layer), *frame sets*
@@ -38,7 +53,8 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   *file*; *ride* picks the point. Picture files dropped on the preview, or the drawer, add a layer.
 - **Player**: base and layers drawn where the server says. Tools: *move* (drag the selected layer
   on the frame in view) and *turn* (rotate clockwise about the grip). Arrows nudge (shift = 5 px),
-  Del lets it follow the hand again, ctrl+d copies the previous frame's key. *Show the point*
+  Del lets it follow the hand again, ctrl+d copies the previous frame's key; a locked layer
+  says so in the hint instead. *Show the point*
   draws the point it rides. *position k plays [ms]* holds the position in view longer (empty plays
   it as the base does; the base's ms is the placeholder), *×2* doubles it; `h` doubles it too and
   shift+h lets it go, with or without a layer selected.
@@ -46,13 +62,14 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   frames line up with the base (see modes). A change applies to **this frame**, **from here**, or
   **all frames** (`SCOPES`). Its **look**: *blend* (normal, add, multiply, each with a line on what
   it does) and *opacity %*, which is keyed like a place, by the scope.
-- **A shadow under the base** (the button beside *+ add layer*, one per scene): a soft dark
+- **A shadow under the base** (*+ shadow* in the strip's foot, one per scene): a soft dark
   ellipse drawn under the base's feet, no picture needed. Its inspector: *size %* (of what the
   base draws), *softness px*, *shrink as the pivot rises*, opacity, and a nudge; it starts behind
-  the base. It stays on the ground line of the lowest frame, so a jump leaves it on the ground,
-  smaller. The layer list and the timeline draw it as a small ellipse.
+  the base (the row right under the base). It stays on the ground line of the lowest frame, so
+  a jump leaves it on the ground, smaller. The strip and the timeline draw it as a small ellipse.
 - **Timeline**: one column per composed position; rows for the base frame, how long it plays
-  (held ones in the accent), the layer frame, where it was moved (a key), and in front or behind. Frames and positions are numbered from 1, like
+  (held ones in the accent), the layer frame, where it was moved (a key), and in front or behind (a frame's `z`,
+  which takes it to the other side of the base on that frame only). Frames and positions are numbered from 1, like
   everywhere else on the page.
 
 ## Document (`compose.json`, one per base set)
@@ -60,11 +77,18 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
 any frame of the sheet, so they outlive a change of base; a later `at` moves back onto a shorter
 base's last position. Layers with `id`, `set` (a project set, `anim:<name>` for an animation of
 the open sheet, `anim:<set>:<name>` for another set's, or `image:<name>`), `use` (optional `[first, last]` window
-of the set's frames; `start` and `pin` count inside it), `to` (point), `grip`, `mode`, `speed`, `start`, `at`, `before`, `after`,
-`pin`, `between`, `missing`, `order`, `flip`, `visible`, `dx`, `dy`, `rot`, `blend` (`normal`, `add`,
+of the set's frames; `start` and `pin` count inside it), `name` (optional, up to 40, what the page
+calls it), `to` (point), `grip`, `mode`, `speed`, `start`, `at`, `before`, `after`,
+`pin`, `between`, `missing`, `order`, `flip`, `visible`, `lock` (the page's only), `dx`, `dy`, `rot`, `blend` (`normal`, `add`,
 `multiply`), `opacity` (0-100), and `frames`: keys named by the base frame's file stem (so numbers
 survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` is a drawn shadow:
 `to` and `grip` are `pivot`, and it has `size` (10-400 %), `softness` (0-64 px) and `shrink`.
+- The stack: `layers` are drawn first to last, every `behind` one before every `front` one, the
+  base between the two, so the list's order and `order` together are the strip's order (the
+  base's place in it is where `behind` ends). `compose.stacked` keeps them so in `clean` and on
+  `read`, moving the behind ones first in their order; a document from before (`order` mixed
+  through the list) draws as it always did, since the two sides were drawn apart then too. No
+  version change: version 1 documents read the same.
 - Feet: a frame's pivot when edit marked any on the set, else the bottom middle of its pixels;
   a shadow is centred under them on the lowest feet's line, `SHADOW_FLAT` as high as it is wide,
   `SHADOW_ALPHA` dark, and with `shrink` narrower by how far the feet rise against the base's
@@ -114,8 +138,11 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
 ## Code map
 - `static/stages/build/compose.js` (page, keys: the `compose` scope of the keymap, rebound in
   settings › keys: `h` hold, `shift+H` release, arrows nudge the layer (fixed; shift 5 px), Del
-  lets it follow the hand, ctrl+D copies the previous frame's placement, undo and redo; the
-  shift nudge is a knob, settings › behaviour; save),
+  lets it follow the hand, ctrl+D copies the previous frame's placement, F2 renames the layer,
+  ctrl+J duplicates it, `}` brings it to the front, undo and redo; the shift nudge is a knob,
+  settings › behaviour; save; the strip's rows and menu), `layers_strip.js` (the shared strip,
+  props only; `compose_model.js` has the stack's arithmetic: `BASE`, `stackOf`, `restacked`,
+  `moved`, `toFront`, `behindBase`, `nameOf`),
   `compose_model.js`, `compose_inspector.js`,
   `compose_player.js`, `compose_timeline.js`, `compose_sources.js` (drawer), `compose_strip.js`;
   `edit/pills.js`. The drawer's gallery tab is the host's `stages/build/compose_gallery.js`, passed
@@ -125,7 +152,8 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
 - Layer sets come from the host's frame sets (`get_layers` in sprite-workbench's `web/deps.py`);
   other sets' sheets from its `sheet(name)` (asset-workbench's `services/layers.py`).
 - Tests: `libs/sprite-workbench/tests/{test_compose,test_compose_routes}.py`;
-  `tests/e2e/frames/test_compose_sheet.py`; opened from the catalog with a base,
+  `tests/e2e/frames/test_compose_sheet.py`, `test_compose_blend_shadow.py`,
+  `test_compose_layers_strip.py` (the stack, rename, lock, menu, solo); opened from the catalog with a base,
   `tests/e2e/catalog/test_catalog_playing.py`.
 
 ## Decisions and open
@@ -148,7 +176,14 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   uploaded from the page so a layer outlives the gallery; not removed with the layer, since undo
   may bring it back. A plan row's `child` counts inside the window, `file` in the whole set.
 - Gallery pictures are taken as already cut out. Not built from the canvas: live preview of a
-  hovered picture, dragging rows to reorder, solo, dragging from the gallery tab (only files drop).
+  hovered picture, dragging from the gallery tab (only files drop).
+- 2026-11-01, compose layers canvas (https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS), board
+  5B (*strip + menu, base is a row you move past*): the layer list is edit's strip, made one
+  shared component; the base is a row, so front and behind are where a layer stands against
+  it, not a per-layer switch. The stack stays in the document as the list's order plus `order`
+  (the base's place), not a new field, so old documents and the per-frame `z` work as before.
+  `remove` in the menu does not ask (undo brings it back), so it has no `…`; Del stays *follow
+  the hand again*, so remove has no key. The base's eye and solo are the page's, not saved.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): a set with no saved sheet is an `EmptyState needs` page (*a scene is made on a
   sheet*, *back to the sheet*), the player with nothing to show an `EmptySlot`, and the set is read

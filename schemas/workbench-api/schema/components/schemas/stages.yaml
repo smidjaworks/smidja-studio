@@ -1395,7 +1395,12 @@ ComposeLayer:
   properties:
     id:
       type: string
-      description: Lowercase letters, digits, - or _, starting with a letter.
+      description: Lowercase letters, digits, - or _, starting with a letter. Its key; a rename leaves it.
+    name:
+      type: string
+      maxLength: 40
+      description: >-
+        What the page calls it (trimmed, cut at 40); left out, the page shows the id.
     set:
       type: string
       description: >-
@@ -1457,10 +1462,19 @@ ComposeLayer:
     order:
       type: string
       enum: [front, behind]
+      description: >-
+        Which side of the base it stands on, the base's place in the stack. The layers are one
+        stack drawn first to last, every `behind` one before every `front` one; the server keeps
+        them so, moving the behind ones first in their order (an older document mixed them).
+        A key's `z` takes one frame to the other side.
     flip:
       type: boolean
     visible:
       type: boolean
+    lock:
+      type: boolean
+      default: false
+      description: The page does not move it on the preview (a drag or a nudge); the plan ignores it.
     dx:
       type: number
     dy:

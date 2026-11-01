@@ -69,6 +69,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Compose's layers are one list with the base a row in it** (canvas 5B): edit's layers strip,
+  now one shared `LayersStrip`. Drag any row, the base included; a layer above the base stands
+  in front of it, below it behind. A layer has a name of its own (double-click or F2; the id
+  stays its key) and a lock that keeps a drag on the preview and the arrows off it. The eye
+  hides a layer (the base's only in the preview), alt+click shows one alone; the foot has the
+  selected layer's opacity, *+ layer*, *+ shadow* and ⋯; right-click a row for rename,
+  duplicate, replace the picture, bring to the front, send behind the base, show only this and
+  remove. `compose.json` keeps the stack as the list's order (the behind layers first; an older
+  file is read so) and takes `name` and `lock`.
 - **A reference picture is optional**: on a pipeline whose encoder takes several pictures
   (Qwen-Image 2.1 edit), the render step asks for the *picture to edit* and keeps the others
   behind *+ add a reference picture*; added, one is named *reference · image N in the prompt* and

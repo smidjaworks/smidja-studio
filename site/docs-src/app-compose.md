@@ -6,10 +6,13 @@ Attach sprites to one of the sheet's animations (a sword on a hand) and see how 
 
 - Pick the base animation from the sheet.
 - Add up to 8 layers from another sheet's animations, renders and library pictures, a frame set, or a file. You can also drop a picture on the preview.
+- The layers list works like edit's: the base is a row too. Drag a layer above the base to put it in front, below to put it behind. Double-click a name (or press **F2**) to rename it.
+- The eye hides a layer; **alt+click** it to see that layer alone. The base's eye hides it in the preview only. The lock keeps a layer from moving when you drag on the preview.
+- Right-click a layer to rename, duplicate, replace its picture, bring it to the front, send it behind the base or remove it.
 - For each layer, choose the point it rides and its own grip point.
 - **move** and **turn** a layer on the frame shown. Arrow keys nudge it (**shift** for 5 px). Apply the change to this frame, from here on, or all frames.
 - Lay a layer on by **add** (a glow or a spark adds its light) or **multiply** (a shade darkens), at an opacity you can change frame by frame.
-- **+ a shadow under the base** draws a soft shadow under the feet: no picture needed. Set its size and softness; it shrinks when the character jumps.
+- **+ shadow** draws a soft shadow under the feet: no picture needed. Set its size and softness; it shrinks when the character jumps.
 - Hold a frame longer: **h** doubles it, **shift+h** releases it.
 - The timeline shows every frame: base frame, duration, layer frame, keys, and whether the layer is in front or behind.
 - Set the output format, scale and background.

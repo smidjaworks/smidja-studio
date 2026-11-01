@@ -37,7 +37,8 @@ PNG per frame, which pack and animate read next.
   and every frame grows to the largest width and height, centred, in the same step. *crop* keeps
   every size. Several frames turned at once are one undo step on all of them.
 - **Layers strip** (left of the picture, next to the rail; `layers_strip.js`, canvas 2026-10-25,
-  B2): one row per layer of the set's layout, top drawn on top, the source locked at the bottom.
+  B2; the strip itself is the build stages' shared `LayersStrip`, `stages/build/layers_strip.js`,
+  which compose's layers use too, and edit's file gives it edit's rows): one row per layer of the set's layout, top drawn on top, the source locked at the bottom.
   Each row has a thumbnail of the layer on this frame, its name (double-click or F2 renames), its
   kind, its opacity when under 100 % and "on N" (frames held that have pixels on it), and an eye
   (alt+click: show only this layer, with a "showing only" chip and *show all* on the picture).
@@ -299,7 +300,7 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
   (the selection's rules and actions + the ants), `toolbars.js`, `panel.js`, `filmstrip.js`,
   `sizestrip.js`, `resized.js`, `compare.js`, `menus.js` (the right-click menus' items),
   `anchors.js` (the marks' arithmetic + the overlay), `pills.js` (a captioned `Segmented`),
-  `layers_strip.js` (the strip, props only), `layering.js` (its actions, `makeLayering(env)`),
+  `layers_strip.js` (edit's rows for the shared `../layers_strip.js`, props only), `layering.js` (its actions, `makeLayering(env)`),
   `transforming.js` (flips and turns, `makeTransforming(env)`), `transform_dialog.js` (`TurnDialog`)
 - `static/stages/build/edit/model/`: `layers.js` (kinds, roles, composite, the wire), `history.js`
   (op types, the cursor, the op count), `layout.js` (the set's layout, `conform`, its ops),

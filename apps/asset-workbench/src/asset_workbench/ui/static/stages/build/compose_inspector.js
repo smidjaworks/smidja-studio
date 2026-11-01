@@ -8,7 +8,7 @@ import { html } from "../../lib/html.js";
 import { NumberField, Select, Switch } from "./components.js";
 import { Pills } from "./edit/pills.js";
 import { FrameStrip } from "./compose_strip.js";
-import { framesOf, isShadow, sourceLabel } from "./compose_model.js";
+import { framesOf, isShadow, nameOf, sourceLabel } from "./compose_model.js";
 
 const MODES = [["time", "own timing"], ["fit", "fit"], ["runs", "runs"], ["once", "once"], ["pin", "pin"]];
 const SCOPES = [["this", "this frame"], ["from", "from here"], ["all", "all frames"]];
@@ -55,7 +55,7 @@ export function Inspector({
   if (shadow) {
     return html`<div class="ci">
       <div class="ci-head">
-        <b>${layer.id}</b>
+        <b>${nameOf(layer)}</b>
         <span class="ci-actions"><button class="btn text small" onClick=${onRemove}>remove</button></span>
       </div>
       <div class="ci-sec"><b>shadow</b><span class="count">under the base's pivot</span></div>
@@ -79,7 +79,7 @@ export function Inspector({
 
   return html`<div class="ci">
     <div class="ci-head">
-      <b>${layer.id}</b>
+      <b>${nameOf(layer)}</b>
       <span class="ci-actions">
         <button class="btn text small" title="a copy with the same keys" onClick=${onDuplicate}>duplicate</button>
         <button class="btn text small" title="pick other pictures; its point and keys stay" onClick=${onReplace}>replace</button>

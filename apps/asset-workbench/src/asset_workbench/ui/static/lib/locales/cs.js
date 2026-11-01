@@ -8,6 +8,7 @@ import board from "./cs/board.js";
 import catalogMake from "./cs/catalog_make.js";
 import catalogPlay from "./cs/catalog_play.js";
 import catalogSides from "./cs/catalog_sides.js";
+import compose from "./cs/compose.js";
 import edit from "./cs/edit.js";
 import editTransform from "./cs/edit_transform.js";
 import errors from "./cs/errors.js";
@@ -25,5 +26,5 @@ import updates from "./cs/updates.js";
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags, ...compose },
 };
