@@ -6,17 +6,18 @@ set, or a file from disk) is one component, `PickerBody` (`shared/picker.js`). B
 hand-built pickers with four tile markups, three thumbnail sizes and three kinds of search.
 
 ## Where a picture is chosen
-| place                                          | file                                                 | what it does                                                 | picks   | from                                      |
-| ---------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ | ------- | ----------------------------------------- |
-| describe an image, refine's "picture to match" | `shared/picturepicker.js` (`PicturePicker`)          | choose, then use; keeps the six used last                    | one     | renders, library, disk                    |
-| generate: source image, prompt's start picture | `shared/imagepicker.js` (`ImagePicker`)              | a click picks and closes                                     | one     | renders, library, disk (palette: renders) |
-| prompts: clip sources                          | `shared/sourcespicker.js` (`SourcesPicker`)          | clicks numbered in order, shift-click a range; clips refused | several | renders, library, disk                    |
-| compose: gallery tab of the source drawer      | `stages/build/compose_gallery.js` (`ComposeGallery`) | numbered in pick order; inline                               | several | renders, library                          |
-| catalog: portrait, references, item sources    | `stages/catalog/link_field.js` (`LinkDialog`)        | choose, then "use"; returns a pointer, not an image          | one     | library, frame sets                       |
-| catalog: assign a sheet to a slot              | `shared/assign_dialog.js` (`PickerBody inline`)      | picks a library sheet, then its animation; inline            | one     | library (sheets)                          |
-| board: a picture for the board                 | `panels/board/picture_dialog.js` (`PicturePicker`)   | choose, then use                                             | one     | renders, library, disk                    |
-| levels: a picture for the level                | `panels/level_picture.js` (`PicturePicker`)          | choose, then use                                             | one     | renders, library, disk                    |
-| levels: the picture to split                   | `panels/level_split.js` (`PicturePicker`)            | choose, then use                                             | one     | renders, library, disk                    |
+| place                                          | file                                                       | what it does                                                 | picks   | from                                                                  |
+| ---------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ------- | --------------------------------------------------------------------- |
+| describe an image, refine's "picture to match" | `shared/picturepicker.js` (`PicturePicker`)                | choose, then use; keeps the six used last                    | one     | renders, library, disk                                                |
+| generate: source image, prompt's start picture | `shared/imagepicker.js` (`ImagePicker`)                    | a click picks and closes                                     | one     | renders, library, disk (palette: renders)                             |
+| prompts: clip sources                          | `shared/sourcespicker.js` (`SourcesPicker`)                | clicks numbered in order, shift-click a range; clips refused | several | renders, library, disk                                                |
+| compose: gallery tab of the source drawer      | `stages/build/compose_gallery.js` (`ComposeGallery`)       | numbered in pick order; inline                               | several | renders, library                                                      |
+| catalog: portrait, references, item sources    | `stages/catalog/link_field.js` (`LinkDialog`)              | choose, then "use"; returns a pointer, not an image          | one     | library, frame sets                                                   |
+| catalog: a character's references              | `stages/catalog/references_dialog.js` (`ReferencesDialog`) | side list of places, a picked column; shift-click a range    | several | its board, its references, renders, library, frame sets, boards, disk |
+| catalog: assign a sheet to a slot              | `shared/assign_dialog.js` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | library (sheets)                                                      |
+| board: a picture for the board                 | `panels/board/picture_dialog.js` (`PicturePicker`)         | choose, then use                                             | one     | renders, library, disk                                                |
+| levels: a picture for the level                | `panels/level_picture.js` (`PicturePicker`)                | choose, then use                                             | one     | renders, library, disk                                                |
+| levels: the picture to split                   | `panels/level_split.js` (`PicturePicker`)                  | choose, then use                                             | one     | renders, library, disk                                                |
 
 The gallery page's own selection is not a picker (it selects to act on, with `ImageTile` cards).
 
@@ -61,6 +62,15 @@ filmstrip and compose.
   dialog, so the inline grid was a second copy. Compose's source drawer and the catalog's assign dialog are the inline places left.
 - The pane's height is fixed in a dialog (`.pkr-main`), or the dialog re-centres under the pointer as the
   pane changes.
+- 2026-11-01: in a dialog only the grid scrolls. The dialog's height stays fixed (`.dialog.large`), and
+  the body around a picker is a column the picker and its main row fill; `.pkr-scroll` takes the height
+  left (no `max-height` of its own), the pane is capped at the row and scrolls itself if it must. The
+  body scrolls only as a fallback, once the grid would be under 120px in a very short window. It was two
+  scrollbars, the body's and the grid's. Inline pickers (`.pkr.inline`) keep their 300px box.
+- 2026-11-01: the references dialog offers pictures only (`isPicture`), like every other picker that
+  wants pictures: `usePictures` loads every render, so a picker's `keep` must leave out clips and tracks
+  itself. A pick tile is square whatever it holds: `.ptile-pick` hides its overflow and a track's
+  waveform (`.thumb-wave`) is laid over it, so it can never stretch a tile.
 - Tabs are the shared `Tabs` (`role=tab`, arrow keys move); they were a `Segmented` until `Tabs` took a
   node label for the count (2026-10-23).
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
