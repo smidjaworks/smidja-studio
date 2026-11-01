@@ -108,9 +108,26 @@ per setup, shown on every generate step.
   ("from prompt") by its id, named by the prompt's `source.label`.
   The filmstrip had the gallery inline under the button as well; it was dropped (TODO 2026-10-23)
   since the dialog does the same and the inline grid only made the step longer.
+- **The picture to edit and its references** (canvas 2026-10-31 *Pictures*, 4B): an encoder that
+  takes pictures through an autogrow input (Qwen-Image 2.1 edit's `images.image_1`,
+  `images.image_2`, …) works on the one in its first slot and reads the later ones beside it.
+  `/generate/sources` says so per source (comfy-batch's `find_source_images`): `role` `edit` or
+  `reference`, `position` its N; both null on a graph without such an input, which is as before
+  (every source needed, named by its node's title). The field of the `edit` one is named
+  **picture to edit**. A reference is optional and hidden until **+ add a reference picture**
+  (on a hint line: *this pipeline takes N more · without it the render uses only the picture to
+  edit*); added, it is a field like any other (its own mode chips), named **reference · image N
+  in the prompt**, with **take out**, which hides it again and forgets its choice. Only the shown
+  fields are asked for and sent. A render, retry, resume, *more like this* or a row's render
+  whose sources leave a reference out sends the graph without its `LoadImage` and every wire from
+  it (`generate_stage.without_unfilled_references`, comfy-batch's `drop_nodes`); a needed picture
+  left out is still `generate.source_missing`. A prompt's own picture (and a paste) goes to the
+  picture to edit, references or not; only a graph needing several pictures says the prompts'
+  pictures are not filled in. Not yet sent to a real ComfyUI (see next-steps §3).
 - **Generate with a character** (`generate_character.js`): a catalog character's description goes
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the
-  source pictures (a picture chosen by hand wins). The pick is the project's and remembered; the
+  source pictures (a picture chosen by hand wins). They fill the pictures a render needs (the
+  picture to edit), never a pipeline's optional reference slot. The pick is the project's and remembered; the
   character is kept in the recipe so a render can be told afterwards.
 - **Palette** (`generate_palette.js`, a fold, image pipelines only): off until
   switched on, and while off it changes nothing and its fold holds only the switch. On, it is a list
@@ -184,7 +201,7 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   `web/render_jobs.py`; `tools/comfy-batch` runs the graph.
 - Tests: `tests/make/` (`test_generate_tabs`, `test_kept_sources`, `test_music_pipeline`), `tests/e2e/make/` (`test_generate_tabs`, `test_source_well`, `test_render_controls`, `test_generate_sweep`,
   `test_generate_character`, `test_generate_palette`, `test_pipeline_kind`, `test_comfy_status`,
-  `test_track_card`, `test_render_step`).
+  `test_track_card`, `test_render_step`, `test_reference_slot`); `tests/make/test_source_images.py`.
 
 ## Decisions and open
 - Render step redesign (canvas 2026-10-31, D3 A2, one column) built: the WHAT and HOW cards and
@@ -209,6 +226,11 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   text and writes the instruction there, so only the rewrite is skipped; the prompt still goes to
   the enhancer's own widget, so a run without it is as before. Only edits take it for now.
 - Not yet shown to a real ComfyUI everywhere: describe-from-image is built but untested on one.
+- Several pictures (canvas 2026-10-31 *Pictures*, https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS):
+  4B built, *the workflow's slots, one at a time*. The role is read from the wires, not the
+  titles (the template titles both nodes *Load Image*): the first slot of an autogrow input is the
+  one the encoder works on and sets the result's size. An edit of frames (the set bar) still
+  fills every picture the workflow takes with the frame.
 - Generate tabs (canvas 2026-10-24): A (strip above the stepper), D (own prompts, copy to tab),
   F (one gallery, filtered by tab) and G (+ new tab menu, also in the line) built. B, C and E not
   picked. Compose keeps its set bar. The strip became the shared `TabStrip` when the board's boards

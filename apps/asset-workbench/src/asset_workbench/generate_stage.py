@@ -21,6 +21,7 @@ from pathlib import Path
 from comfy_batch import (
     Unreachable,
     auto_map,
+    drop_nodes,
     find_source_images,
     load_workflow,
     media_of,
@@ -116,6 +117,28 @@ def _seconds_between(start: str | None, end: str | None) -> float | None:
         )
     except ValueError:
         return None
+
+
+def without_unfilled_references(graph: dict, prompt_overrides: list[dict] | None) -> dict:
+    """``graph`` without the reference pictures :meth:`GenerateStage.use_sources` left unfilled.
+
+    A ``"reference"`` source (a later picture of an encoder that takes several, see comfy-batch's
+    ``find_source_images``) is optional: when no prompt points it at a picture, its ``LoadImage``
+    and every wire from it are taken out, so the render uses only the pictures it was given
+    instead of the file the workflow was saved with.
+    """
+    if not prompt_overrides:
+        return graph
+    filled = {node for entry in prompt_overrides for node in (entry or {})}
+    try:
+        unfilled = [
+            s["node"]
+            for s in find_source_images(graph)
+            if s.get("role") == "reference" and s["node"] not in filled
+        ]
+    except Exception:  # noqa: BLE001 -- a graph we can't read is rendered as it is
+        return graph
+    return drop_nodes(graph, unfilled) if unfilled else graph
 
 
 def _source_roles(graph: dict) -> dict[str, str]:
@@ -232,7 +255,8 @@ class GenerateStage:
         return param_fields(graph, auto_map(graph), object_info)
 
     def sources(self, workflow_path: Path) -> list[dict]:
-        """The ``LoadImage`` nodes of a workflow: each wants a source image."""
+        """The ``LoadImage`` nodes of a workflow: each wants a source image, but a ``"reference"``
+        (``role``) may be left out (:func:`without_unfilled_references`)."""
         return find_source_images(load_workflow(workflow_path))
 
     def use_sources(
@@ -243,7 +267,9 @@ class GenerateStage:
         ``chosen`` maps a ``LoadImage`` node id to a held image id (the same image
         for every prompt) or to a list of them (one per prompt). Every such node in
         the workflow needs one, since rendering with the file it was saved with
-        would only work by luck; a node the workflow lacks is refused. A list has
+        would only work by luck, except a ``"reference"``: left without one, the render
+        takes it out of the graph (:func:`without_unfilled_references`). A node the
+        workflow lacks is refused. A list has
         to cover ``count`` prompts (``exact``) or at least that many (a retry, whose
         prompts are some of the list). Returns one ``{node: {"image": name}}`` per
         prompt, or None when the workflow takes no source image. An image used by
@@ -258,7 +284,10 @@ class GenerateStage:
                 "the workflow has no source image node {nodes}",
                 nodes=", ".join(unknown),
             )
-        missing = [w["label"] for w in wanted if w["node"] not in chosen]
+        # A reference picture is optional: the render takes its node out instead.
+        missing = [
+            w["label"] for w in wanted if w["node"] not in chosen and w.get("role") != "reference"
+        ]
         if missing:
             raise Invalid(
                 "generate.source_missing",
@@ -384,7 +413,7 @@ class GenerateStage:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
         self._last_run = None
-        graph = load_workflow(workflow_path)
+        graph = without_unfilled_references(load_workflow(workflow_path), prompt_overrides)
         run_ids: list[str] = []
         # Worked out up front: images are held as each one lands, before the
         # manifest exists, so the batch's settings can't come from it.
@@ -547,7 +576,7 @@ class GenerateStage:
         sweep,
         merge=True,
     ) -> dict:
-        graph = load_workflow(workflow_path)
+        graph = without_unfilled_references(load_workflow(workflow_path), prompt_overrides)
         batch_params = _batch_params(
             graph, node_map_overrides, overrides, Path(workflow_path).name, size
         )

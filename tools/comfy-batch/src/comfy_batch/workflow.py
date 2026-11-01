@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -234,13 +235,69 @@ def _trace_latent_size(graph: dict, link, depth: int = 0) -> str | None:
     return None
 
 
+# An input a node grows one slot at a time (ComfyUI's autogrow): ``<group>.<name><N>``, as
+# ``images.image_1`` on Qwen-Image's edit encoder or ``images.image0`` on BatchImagesNode.
+_AUTOGROW = re.compile(r"^(?P<group>.+\.[A-Za-z]+?)(?P<sep>_?)(?P<n>\d+)$")
+
+
+def _source_roles(graph: dict, nodes: list[str]) -> dict[str, tuple[str | None, int | None]]:
+    """What each ``LoadImage`` in ``nodes`` is to the nodes that read it: ``(role, position)``.
+
+    A picture that goes into the first slot of an autogrow image input (``images.image_1``) is
+    the one the graph works on, ``"edit"``; one that goes only into later slots of such inputs
+    is a ``"reference"`` beside it, which the graph can do without once that slot is taken out
+    (:func:`drop_nodes`). ``position`` is its N in an ``image_N`` input. A picture read by no
+    autogrow input is neither (``None``), as are all of them when none is the first slot.
+    """
+    found: dict[str, tuple[str | None, int | None]] = {}
+    for node_id in nodes:
+        firsts = later = plain = 0
+        position = None
+        for node in graph.values():
+            inputs = node.get("inputs", {})
+            for name, value in inputs.items():
+                if not _is_link(value) or str(value[0]) != node_id:
+                    continue
+                grown = _AUTOGROW.match(name)
+                if not grown:
+                    plain += 1
+                    continue
+                if grown["sep"] and position is None:
+                    position = int(grown["n"])
+                siblings = [
+                    int(m["n"])
+                    for other, link in inputs.items()
+                    if _is_link(link)
+                    and (m := _AUTOGROW.match(other))
+                    and m["group"] == grown["group"]
+                ]
+                if int(grown["n"]) == min(siblings):
+                    firsts += 1
+                else:
+                    later += 1
+        if firsts:
+            found[node_id] = ("edit", position)
+        elif later and not plain:
+            found[node_id] = ("reference", position)
+        else:
+            found[node_id] = (None, position)
+    if not any(role == "edit" for role, _ in found.values()):
+        # No picture is the one worked on: none can be told from another.
+        return {node_id: (None, position) for node_id, (_, position) in found.items()}
+    return found
+
+
 def find_source_images(graph: dict) -> list[dict]:
     """The ``LoadImage`` nodes of a workflow: where a source image goes in.
 
-    Each is ``{node, widget, label, value}``; ``value`` is the file name saved in
-    the workflow, which only renders if ComfyUI has that file in its input folder,
-    so a caller that has an image of its own uploads it and overrides the widget.
-    A node whose image is wired from elsewhere has nothing to set and is left out.
+    Each is ``{node, widget, label, value, role, position}``; ``value`` is the file
+    name saved in the workflow, which only renders if ComfyUI has that file in its
+    input folder, so a caller that has an image of its own uploads it and overrides the
+    widget. A node whose image is wired from elsewhere has nothing to set and is left
+    out. ``role`` is ``"edit"`` for the picture an encoder with autogrow image inputs
+    works on, ``"reference"`` for one that only goes into its later slots (and can be
+    left out with :func:`drop_nodes`), ``None`` when the graph does not tell; ``position``
+    is its N in the encoder's ``image_N`` input, or ``None``.
     """
     found = []
     for node_id in sorted(graph, key=_id_key):
@@ -257,7 +314,30 @@ def find_source_images(graph: dict) -> list[dict]:
                 "value": value,
             }
         )
+    roles = _source_roles(graph, [f["node"] for f in found])
+    for source in found:
+        source["role"], source["position"] = roles[source["node"]]
     return found
+
+
+def drop_nodes(graph: dict, nodes) -> dict:
+    """A copy of ``graph`` without ``nodes`` and without every input wired from one of them.
+
+    Meant for a picture slot the graph can do without (a ``"reference"`` of
+    :func:`find_source_images`): an autogrow input simply has one slot fewer. Removing a
+    node a required input reads leaves a graph ComfyUI refuses.
+    """
+    gone = {str(n) for n in nodes}
+    kept = {}
+    for node_id, node in graph.items():
+        if node_id in gone:
+            continue
+        node = copy.deepcopy(node)
+        inputs = node.get("inputs", {})
+        for name in [k for k, v in inputs.items() if _is_link(v) and str(v[0]) in gone]:
+            del inputs[name]
+        kept[node_id] = node
+    return kept
 
 
 def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:

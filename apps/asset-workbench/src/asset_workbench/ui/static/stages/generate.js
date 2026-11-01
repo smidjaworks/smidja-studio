@@ -114,6 +114,15 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
     { initial: [], empty: [] });
   const sources = slots.filter((s) => !isPaletteSlot(s));
   const hasPaletteSlot = slots.some(isPaletteSlot);
+  // A reference beside the picture to edit is optional: hidden until "+ add a reference picture",
+  // and a render without it leaves its node out. Only the shown ones are chosen, asked for and sent.
+  const isReference = (s) => s.role === "reference";
+  const [added, setAdded] = useState([]);
+  useEffect(() => setAdded([]), [pipeline]);
+  const shownSources = sources.filter((s) => !isReference(s) || added.includes(s.node));
+  const hiddenRefs = sources.filter((s) => isReference(s) && !added.includes(s.node));
+  // The pictures a render cannot do without; a prompt's own picture and a paste go to the first.
+  const toEdit = sources.filter((s) => !isReference(s));
   // Off until switched on; the colours and where they go are the project's, kept between visits.
   const [palette, setPalette] = usePref(tk("palette"), mainPref("palette", PALETTE_OFF, validPalette), { valid: validPalette });
   const [chosen, setChosen] = useState({});
@@ -193,9 +202,9 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
   };
   // A character's references stand in for every source picture not chosen by hand.
   const refsOn = !!(character && character.references.length > 0 && sources.length > 0);
-  const missing = refsOn ? [] : sources.filter((s) => gaps(s) > 0);
+  const missing = refsOn ? [] : shownSources.filter((s) => gaps(s) > 0);
   const sourceBody = () =>
-    Object.fromEntries(sources.filter((s) => !refsOn || gaps(s) === 0).map((s) => {
+    Object.fromEntries(shownSources.filter((s) => !refsOn || gaps(s) === 0).map((s) => {
       const c = slot(s.node);
       return [s.node, c.mode === "all" ? c.one : prompts.map((_, i) => c.many[i])];
     }));
@@ -211,13 +220,14 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
       return { ...all, [node]: { ...c, mode, many } };
     });
   // Clip prompts written from pictures (stages/clip_sources.js) carry the render each starts
-  // from. With one picture to choose, those are the choice until the person changes it; with
-  // several, which node a picture is for cannot be told, so nothing is filled in.
+  // from. With one picture to edit, those are the choice until the person changes it (references
+  // beside it are not); with several needed, which node a picture is for cannot be told, so
+  // nothing is filled in.
   const fromPrompts = Object.fromEntries(prompts.map((p, i) => [i, p.source && p.source.render_id]).filter(([, id]) => id));
   const promptPictures = Object.keys(fromPrompts).length;
   useEffect(() => {
-    if (sources.length !== 1 || promptPictures === 0) return;
-    const node = sources[0].node;
+    if (toEdit.length !== 1 || promptPictures === 0) return;
+    const node = toEdit[0].node;
     setChosen((all) => (all[node] ? all : { ...all, [node]: { mode: "each", one: null, many: { ...fromPrompts } } }));
   }, [sources, prompts]);
   const setMany = (node, many) =>
@@ -228,6 +238,11 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
       const c = all[node] || { mode: "all", one: null, many: {} };
       return { ...all, [node]: index == null ? { ...c, one: id } : { ...c, many: { ...c.many, [index]: id } } };
     });
+  // A reference taken out is hidden again, and what was chosen for it is forgotten.
+  const takeOut = (node) => {
+    setAdded((now) => now.filter((n) => n !== node));
+    setChosen((all) => { const { [node]: _, ...rest } = all; return rest; });
+  };
   const setOne = (node, id) =>
     setChosen((all) => ({ ...all, [node]: { ...(all[node] || { mode: "all", many: {} }), one: id } }));
   // The filmstrip passes its own `onChosen`, which also moves its selection on.
@@ -469,20 +484,26 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
               <${CharacterBar} characters=${characters} value=${character} takesPictures=${sources.length > 0}
                 onChange=${setAsked} />
               ${sources.length > 0 && html`<div class="sources">
-                ${sources.map((src, n) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
+                ${shownSources.map((src) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
                   prompts=${prompts} images=${pictures} imageOf=${imageOf} disabled=${false}
                   keep=${keep} onOne=${(id) => setOne(src.node, id)} onToGallery=${toGallery} onError=${showError}
-                  pasteHere=${n === 0 && !picking} warn=${blocking.has(src.node)}
-                  fromPrompts=${sources.length === 1 && promptPictures ? fromPrompts : null}
+                  pasteHere=${src.node === toEdit[0]?.node && !picking} warn=${blocking.has(src.node)}
+                  fromPrompts=${toEdit.length === 1 && src.node === toEdit[0].node && promptPictures ? fromPrompts : null}
                   onMode=${(mode) => setMode(src.node, mode)}
                   onChoose=${(index, onChosen) => setPicking({ node: src.node, index: index ?? null, onChosen })}
-                  onMany=${(many) => setMany(src.node, many)} />`)}
+                  onMany=${(many) => setMany(src.node, many)}
+                  onTakeOut=${isReference(src) ? () => takeOut(src.node) : null} />`)}
+                ${hiddenRefs.length > 0 && html`<p class="hint">
+                  <button type="button" class="btn text small" onClick=${() => setAdded((now) => [...now, hiddenRefs[0].node])}>
+                    ${t("+ add a reference picture")}</button>
+                  ${" " + tn(hiddenRefs.length, "this pipeline takes {n} more · without it the render uses only the picture to edit",
+                    "this pipeline takes {n} more · without them the render uses only the picture to edit")}</p>`}
                 ${missing.length > 0 && html`<p class="hint">${"this workflow starts from a picture; choose "
                   + (missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one")
                   + ": from the assets, or drop or paste a picture"}${promptPictures > 0 && promptPictures < prompts.length
                     ? ` · the prompts written from words have no picture of their own` : ""}</p>`}
-                ${sources.length > 1 && promptPictures > 0 && html`<p class="hint">the prompts' own pictures are not filled in: this
-                  pipeline takes ${sources.length} pictures, and which one each is for cannot be told</p>`}
+                ${toEdit.length > 1 && promptPictures > 0 && html`<p class="hint">the prompts' own pictures are not filled in: this
+                  pipeline takes ${toEdit.length} pictures, and which one each is for cannot be told</p>`}
               </div>`}
               ${knobs && !audio && html`<${ClipKnobs} knobs=${knobs} values=${knobValues} onChange=${setKnobValues} />`}
               ${knobs && audio && html`<${TrackKnobs} track=${knobs.track} values=${knobValues.track || {}}

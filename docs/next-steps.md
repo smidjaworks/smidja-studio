@@ -119,6 +119,10 @@ BG removal B, animation viewer C.
 - Skipping the prompt enhancer (change view, edit with Qwen; on by default): how much faster a Qwen-Image
   2.1 edit is without it, and whether the views hold as well with the instruction as written.
 - With 640 px frames the catalog reel's walk row looked taller than the others; not looked into.
+- The optional reference picture (canvas 2026-10-31 *Pictures*, 4B): a Qwen-Image 2.1 edit rendered
+  without its second `LoadImage` (the node and the encoder's `images.image_2`, the batch's
+  `images.image1` wires taken out) has only been sent to the fake ComfyUI; a real run is owed, to
+  see that ComfyUI accepts the autogrow input one slot short and the prompt enhancer reads one picture.
 
 ## 4 · Tests
 

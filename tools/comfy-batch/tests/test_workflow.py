@@ -6,6 +6,7 @@ import pytest
 from comfy_batch.workflow import (
     NodeMap,
     auto_map,
+    drop_nodes,
     find_prompt_enhancer,
     find_source_images,
     inject,
@@ -274,7 +275,14 @@ def img2img() -> dict:
 
 def test_load_image_nodes_are_found_with_their_title_and_saved_file():
     assert find_source_images(img2img()) == [
-        {"node": "10", "widget": "image", "label": "the character", "value": "example.png"}
+        {
+            "node": "10",
+            "widget": "image",
+            "label": "the character",
+            "value": "example.png",
+            "role": None,
+            "position": None,
+        }
     ]
 
 
@@ -525,3 +533,34 @@ def test_the_qwen_edit_template_sends_its_prompt_through_an_enhancer_that_can_be
 def test_a_plain_graph_has_no_enhancer():
     graph = txt2img()
     assert find_prompt_enhancer(graph, auto_map(graph)) is None
+
+
+def test_the_qwen_edit_template_has_a_picture_to_edit_and_a_reference():
+    graph = load_workflow(SAMPLES / "image_qwen_image_2_1_edit.json")
+
+    found = {s["node"]: (s["role"], s["position"]) for s in find_source_images(graph)}
+
+    # 470 feeds the encoder's first picture (and sets the result's size); 475 only its second.
+    assert found == {"470": ("edit", 1), "475": ("reference", 2)}
+
+
+def test_a_dropped_reference_takes_every_wire_from_it_along():
+    graph = load_workflow(SAMPLES / "image_qwen_image_2_1_edit.json")
+
+    dropped = drop_nodes(graph, ["475"])
+
+    assert "475" not in dropped and "475" in graph  # the graph given is left as it was
+    encoder = dropped["459:474"]["inputs"]
+    assert "images.image_2" not in encoder and encoder["images.image_1"] == ["470", 0]
+    assert {k: v for k, v in dropped["459:485"]["inputs"].items() if isinstance(v, list)} == {
+        "images.image0": ["470", 0]
+    }
+    links = [v for node in dropped.values() for v in node["inputs"].values() if isinstance(v, list)]
+    assert not any(str(v[0]) == "475" for v in links)
+
+
+def test_the_only_picture_an_encoder_reads_is_the_one_to_edit_whatever_its_slot():
+    graph = img2img()
+    graph["12"] = {"class_type": "Encoder", "inputs": {"images.image_2": ["10", 0]}}
+
+    assert [(s["role"], s["position"]) for s in find_source_images(graph)] == [("edit", 2)]

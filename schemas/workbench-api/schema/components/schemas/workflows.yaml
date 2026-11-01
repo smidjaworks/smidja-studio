@@ -312,11 +312,25 @@ SourceField:
     value:
       type: string
       description: The file name the preset was saved with.
+    role:
+      description: >-
+        What the picture is to an encoder that takes several through an autogrow input
+        (`images.image_N`): `edit`, the one it works on (its first slot), or `reference`, a
+        later one. A reference is optional: a render without one takes its node and every
+        wire from it out of the graph. Null when the graph does not tell; the picture is
+        then needed, as an `edit` one is.
+      type: [string, 'null']
+      enum: [edit, reference, null]
+    position:
+      description: Its N in the encoder's `images.image_N` input, when it feeds one.
+      type: [integer, 'null']
   required:
     - node
     - widget
     - label
     - value
+    - role
+    - position
 
 SourceFields:
   type: object

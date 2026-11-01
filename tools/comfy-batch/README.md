@@ -245,6 +245,14 @@ gave it; passing `overrides={node: {"image": name}}` to `run_batch` points the n
 for the whole batch, and `prompt_overrides=[...]` (one map per prompt) gives each prompt its own.
 The command line renders such a workflow with the file it was saved with.
 
+Each source also says what it is to the graph, read from the wires: an encoder that takes
+pictures through an autogrow input (Qwen-Image 2.1 edit's `images.image_1`, `images.image_2`, …)
+works on the one in its first slot, `role: "edit"`, and reads the later ones as references,
+`role: "reference"`; `position` is the N of its `image_N` slot. A graph with no such input says
+`None` for both. A reference can be left out: `drop_nodes(graph, ["475"])` returns a copy
+without that `LoadImage` and without every input wired from it, so the encoder simply has one
+picture fewer.
+
 Some workflows rewrite the prompt with an LLM before the sampler sees it (ComfyUI's Qwen-Image
 2.1 edit template: `TextGenerate` behind an if/else switch whose other branch is a literal
 text). The prompt is then mapped into the enhancer. `find_prompt_enhancer(graph, node_map)`

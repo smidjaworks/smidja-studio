@@ -9,6 +9,10 @@
 //
 // A picture need not be a render: a file dropped or pasted on the field, or one from the
 // library, is kept in the project (shared/kept_sources.js) and chosen by its `ref:` id like a render's.
+//
+// An encoder that takes several pictures (Qwen-Image edit's `images.image_N`) says which one it works
+// on (`role: "edit"`, the picture to edit) and which it only reads beside it (`"reference"`, optional):
+// the field is named by that role, else by the node's title.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -16,8 +20,18 @@ import { imageFilesOf, useFileDrop } from "../shared/picker.js";
 import { SourcePicture as Shown, keptWord } from "../shared/kept_sources.js";
 import { ChipGroup } from "../ui/chip.js";
 import { pad, plural } from "../lib/format.js";
+import { t } from "../lib/i18n.js";
 
 const padded = (index) => pad(index + 1);
+
+/** What a source field is called: its role in the pipeline when the graph tells, else its node's title. */
+export function sourceLabel(source) {
+  if (source.role === "edit") return t("picture to edit");
+  if (source.role === "reference") {
+    return source.position ? t("reference · image {n} in the prompt", { n: source.position }) : t("reference");
+  }
+  return source.label;
+}
 
 function Thumb({ image, text }) {
   return html`<div class=${"source-thumb" + (image ? " has" : "")}>
@@ -76,12 +90,14 @@ function placeOn(many, count, start, ids) {
 // hands `onChosen(id)` back with what was chosen. `fromPrompts` is {prompt index: render id} when the prompts carry the picture each starts
 // from; a row still on its own picture says "from prompt". `keep` is useKeptSources(); `onOne`
 // sets the one picture for every prompt; `pasteHere` takes a picture pasted anywhere on the page
-// (the first field of a pipeline with several). `warn` draws it as the slot the render waits on
-// (amber, "needed to render"); `data-node` lets the render bar's blocker find it.
+// (the picture to edit of a pipeline with several). `warn` draws it as the slot the render waits on
+// (amber, "needed to render"); `data-node` lets the render bar's blocker find it. `onTakeOut`, for
+// an optional reference, hides the field again and clears its choice.
 export function SourceField({
   source, slot, prompts, images, imageOf, disabled, onMode, onChoose, onMany, onOne, fromPrompts, keep, onToGallery,
-  onError, pasteHere = false, warn = false,
+  onError, pasteHere = false, warn = false, onTakeOut = null,
 }) {
+  const label = sourceLabel(source);
   const each = slot.mode === "each";
   const [selected, setSelected] = useState(0);
   const [note, setNote] = useState(null);
@@ -142,14 +158,16 @@ export function SourceField({
   const one = imageOf(slot.one);
   return html`<div class=${"source-field" + (warn ? " warn" : "")} data-node=${source.node}>
     <div class="source-head">
-      <span class="source-label">${source.label}${warn && html`<span class="source-needed"> · needed to render</span>`}</span>
+      <span class="source-label">${label}${warn && html`<span class="source-needed"> · needed to render</span>`}</span>
       ${filled > 0 && html`<span class="source-from" title="the pictures the clip prompts were written from">filled from prompts · ${filled} of ${prompts.length}</span>`}
-      <${ChipGroup} className="handoff-choices" label=${source.label + ": which images"} value=${each ? "each" : "all"}
+      <${ChipGroup} className="handoff-choices" label=${label + ": which images"} value=${each ? "each" : "all"}
         onChange=${onMode} disabled=${disabled} options=${[["all", "same for every prompt"], ["each", "one per prompt"]]} />
+      ${onTakeOut && html`<span class="grow"></span>
+        <button type="button" class="btn text small" disabled=${disabled} onClick=${onTakeOut}>${t("take out")}</button>`}
     </div>
     ${!each
       ? html`<div class=${"source-row source-drop" + (overOne ? " over" : "")} ...${dropOne}
-          aria-label=${source.label + ": drop or paste a picture here"}>
+          aria-label=${label + ": drop or paste a picture here"}>
           <${Thumb} image=${one} text=${overOne ? "drop" : "none"} />
           <button class="btn tonal" disabled=${disabled} onClick=${() => onChoose()}>
             ${one ? "change" : "choose from assets"}</button>

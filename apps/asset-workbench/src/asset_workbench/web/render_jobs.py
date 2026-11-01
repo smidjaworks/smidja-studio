@@ -217,7 +217,13 @@ def reused_recipe(studio, comfy, indices: list[int]) -> dict:
             "render.no_settings",
             "render once from the Generate step first; the settings it used are reused",
         )
-    wanted = studio.generate.sources(comfy.resolve_workflow(chosen, studio.folder))
+    # A reference picture is optional (generate_stage.without_unfilled_references): only the
+    # pictures a render cannot do without are asked of a prompt.
+    wanted = [
+        w
+        for w in studio.generate.sources(comfy.resolve_workflow(chosen, studio.folder))
+        if w.get("role") != "reference"
+    ]
     sources = None
     if wanted:
         if len(wanted) > 1:

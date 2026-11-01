@@ -109,13 +109,15 @@ def resolved_body(body: dict, *, studio, comfy, catalog, gallery) -> dict:
             raise Invalid(
                 "character.use_invalid", "use_character: {reason}", reason=e.errors()[0].get("msg")
             ) from None
-        # The pipeline's "palette" picture is the palette's, never a character reference's.
+        # The pipeline's "palette" picture is the palette's, never a character reference's; and a
+        # reference slot beside the picture to edit is left to the person, so only the picture
+        # to edit is filled.
         wanted = [
             w
             for w in studio.generate.sources(
                 comfy.resolve_workflow(plain["workflow"], studio.folder)
             )
-            if not SLOT.search(w.get("label") or "")
+            if not SLOT.search(w.get("label") or "") and w.get("role") != "reference"
         ]
         plain = {
             **plain,

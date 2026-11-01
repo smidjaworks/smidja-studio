@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 
-// Generate in Czech: the run tabs (stages/generate_tabs.js) and the render step's new words (stages/generate.js). "blank", "duplicate {name}", "rename…",
+// Generate in Czech: the run tabs (stages/generate_tabs.js) and the render step's new words and pictures (stages/generate.js, generate_sources.js). "blank", "duplicate {name}", "rename…",
 // "rename {name}", "rename" and "close" are the board's and the shell's words. One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
@@ -28,4 +28,11 @@ export default {
   "the workflow's saved values": "uložené hodnoty workflow",
   "{n} changed": { one: "{n} změněn", few: "{n} změněny", other: "{n} změněno" },
   "these come from the loaded workflow; change one to override its saved value (steps, cfg, sampler, negative prompt)": "pocházejí z načteného workflow; změnou jednoho přepíšete jeho uloženou hodnotu (steps, cfg, sampler, negativní prompt)",
+  // ---- the render step's pictures (stages/generate.js, generate_sources.js) ----
+  "picture to edit": "obrázek k úpravě",
+  "reference": "reference",
+  "reference · image {n} in the prompt": "reference · obrázek {n} v promptu",
+  "take out": "vyjmout",
+  "+ add a reference picture": "+ přidat referenční obrázek",
+  "this pipeline takes {n} more · without them the render uses only the picture to edit": { one: "tato pipeline vezme ještě {n} · bez něj render použije jen obrázek k úpravě", few: "tato pipeline vezme ještě {n} · bez nich render použije jen obrázek k úpravě", other: "tato pipeline vezme ještě {n} · bez nich render použije jen obrázek k úpravě" },
 };
