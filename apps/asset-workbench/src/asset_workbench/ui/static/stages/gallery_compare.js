@@ -30,6 +30,7 @@ defineKeys("compare", {
 import { StarButton } from "../shared/marks.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { clamp } from "../lib/format.js";
+import { indexById } from "../lib/collections.js";
 
 const COMPARE_MIN = 2;
 const COMPARE_MAX = 4;
@@ -150,7 +151,7 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
   const [chosenMode, setMode] = usePref("compare.mode", "columns", { valid: (m) => m === "columns" || m === "overlay" });
   const [focus, setFocus] = useState(0);
   // The latest marks come in through `initial`; the comparison keeps its own order and members.
-  const byId = new Map(initial.map((item) => [item.id, item]));
+  const byId = indexById(initial);
   const items = ids.map((id) => byId.get(id)).filter(Boolean);
   const pictures = items.every(isPicture);
   // Overlaid was remembered from pictures; clips are only ever side by side.

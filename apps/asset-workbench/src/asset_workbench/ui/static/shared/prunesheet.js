@@ -15,6 +15,7 @@ import { Check } from "../ui/toggles.js";
 import { useAction } from "../ui/action.js";
 import { bytesText, plural } from "../lib/format.js";
 import * as api from "../lib/api.js";
+import { toggled } from "../lib/collections.js";
 
 // `project` (a folder) narrows the plan to one project; `onDone(answer)` hears what was freed.
 export function PruneSheet({ project, onClose, onDone }) {
@@ -37,11 +38,7 @@ export function PruneSheet({ project, onClose, onDone }) {
 
   const ticked = plan ? plan.filter((r) => !off.has(r.id)) : [];
   const bytes = ticked.reduce((sum, r) => sum + r.bytes, 0);
-  const toggle = (id) => setOff((prev) => {
-    const next = new Set(prev);
-    next.has(id) ? next.delete(id) : next.add(id);
-    return next;
-  });
+  const toggle = (id) => setOff((prev) => toggled(prev, id));
   const prune = () =>
     run(async () => {
       try {

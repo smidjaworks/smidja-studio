@@ -17,6 +17,7 @@ import { isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { plural } from "../lib/format.js";
 import { TextField } from "../ui/fields.js";
+import { indexById } from "../lib/collections.js";
 
 const MIN = 3;
 const MAX = 32;
@@ -62,7 +63,7 @@ export function useLooks(onMarks) {
 // that pass the filters, and the shown renders in no group come last.
 export function lookGroups(looks, shown) {
   if (!looks) return { groups: [], ungrouped: shown };
-  const byId = new Map(shown.map((img) => [img.id, img]));
+  const byId = indexById(shown);
   const groups = looks.groups.map((g, at) => ({
     at, name: `look ${letter(at)}`, summary: g.summary, tag: g.tag,
     items: g.ids.map((id) => byId.get(id)).filter(Boolean),

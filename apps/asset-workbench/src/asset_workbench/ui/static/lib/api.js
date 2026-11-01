@@ -23,7 +23,7 @@ export class ServerError extends Error {
 }
 
 /** @param {Response} response */
-async function failure(response) {
+export async function failure(response) {
   const data = await response.json().catch(() => ({}));
   return new ServerError(response.status, { ...data, message: data.message || response.statusText });
 }
@@ -63,8 +63,8 @@ async function postBlob(url, payload) {
   return (await post(url, payload)).blob();
 }
 
-// A GET whose answer is a file the page offers for download.
-async function getBlob(url) {
+// A GET whose answer is a file the page offers for download, or a picture.
+export async function getBlob(url) {
   const response = await fetch(url);
   if (!response.ok) throw await failure(response);
   return response.blob();
@@ -74,7 +74,8 @@ function watching(progressId) {
   return progressId ? { "X-Progress-Id": progressId } : {};
 }
 
-function query(params) {
+// "?a=1&b=x" from an object, leaving out what is null or undefined; "" when nothing is left.
+export function query(params) {
   const pairs = Object.entries(params)
     .filter(([, value]) => value != null)
     .map(([name, value]) => [name, String(value)]);

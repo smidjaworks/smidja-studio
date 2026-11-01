@@ -27,6 +27,18 @@ export function clamp(value, lo, hi) {
   return Math.max(lo, Math.min(hi, value));
 }
 
+// The class attribute from the names that apply: `classes("tile", on && "on", className)` is
+// "tile on" when `on`, with `className` after it when there is one.
+/** @param {...(string | false | null | undefined)} names */
+export const classes = (...names) => names.filter(Boolean).join(" ");
+
+// How far along a job is, 0 to 100; 0 while its total is not known. The whole percent, capped.
+/** @param {number | null | undefined} done @param {number | null | undefined} total */
+export function percentOf(done, total) {
+  if (total == null || !(total > 0)) return 0;
+  return Math.min(100, Math.round((100 * (done || 0)) / total));
+}
+
 // A zero-padded counter, "01".
 export function pad(n, width = 2) {
   return String(n).padStart(width, "0");

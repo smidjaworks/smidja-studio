@@ -15,11 +15,12 @@ import * as api from "../../lib/api.js";
 import { Drawer } from "../../ui/drawer.js";
 import { ConfirmButton, Field, NotesField, PriorityField, StatusField, TagsField, usedBy } from "./fields.js";
 import { text, whole } from "./state.js";
+import { indexById } from "../../lib/collections.js";
 
 
 // "Sprite > Prop > Furniture" for an asset type, from the tree.
 export function typePath(types, id) {
-  const byId = new Map(types.map((t) => [t.id, t]));
+  const byId = indexById(types);
   const names = [];
   for (let at = byId.get(id); at; at = byId.get(at.parent_id)) names.unshift(at.name);
   return names.join(" › ");

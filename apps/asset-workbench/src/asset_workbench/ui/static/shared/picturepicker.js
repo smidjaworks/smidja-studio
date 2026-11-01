@@ -13,6 +13,7 @@ import { pref, setPref } from "../lib/prefs.js";
 import { PickerBody, readImageFile } from "./picker.js";
 import { isSendable, keyOf, sourceOf } from "./sources.js";
 import { dayText, folderName } from "../lib/format.js";
+import { indexById } from "../lib/collections.js";
 
 // A shared preference, as the library's pictures are; a render's id is only found in its own project.
 const RECENT_PREF = "picture_picker.recent";
@@ -58,7 +59,7 @@ export function PicturePicker({ picked, onPick, onUse }) {
   const keep = (img) => isPicture(img) && img.kind !== "animation";
   const recent = (tab, all) => {
     const from = tab === "renders" ? "render" : "library";
-    const byId = new Map(all.map((img) => [img.id, img]));
+    const byId = indexById(all);
     return readRecent().filter((r) => r.kind === from && byId.has(r.id)).map((r) => byId.get(r.id));
   };
   return html`<${PickerBody} places=${["renders", "library", "disk"]} keep=${keep} recent=${recent} empty=${EMPTY}

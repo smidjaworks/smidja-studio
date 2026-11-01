@@ -11,9 +11,8 @@
 // hears Escape (a dialog closes from inside its own search box), `typing: true` hears every key.
 // A key let go (`onUp`) reaches every layer, so a held key is never left down.
 //
-// sprite-workbench's pages are served beside this app and keep a copy of this file (the two share
-// no package); both copies share one stack through `window`, so a dialog of this app covers a
-// build page's keys too. Keep the copies the same: tests/ui/test_keys_copy.py compares them.
+// The stack is kept on `window`, so a build page served on its own (sprite-workbench's stages)
+// shares it with the app, and a dialog of this app covers a build page's keys too.
 
 import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
 

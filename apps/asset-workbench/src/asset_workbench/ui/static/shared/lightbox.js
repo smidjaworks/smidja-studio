@@ -42,6 +42,7 @@ defineKeys("viewer", {
 import { bytesText, clamp, dayText, sizeText } from "../lib/format.js";
 import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
+import { indexById } from "../lib/collections.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded". The
 // size and the file's size are the file section's.
@@ -247,7 +248,7 @@ export function RenderLightbox({ ids, id, onClose }) {
     api.generate.images().then((d) => setAll(d.images)).catch(() => setAll([]));
   }, []);
   if (all == null) return null;
-  const byId = new Map(all.map((img) => [img.id, img]));
+  const byId = indexById(all);
   const items = ids.filter((i) => byId.has(i)).map((i) => {
     const img = byId.get(i);
     return { ...img, src: api.generate.imageUrl(i) };

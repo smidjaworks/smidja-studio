@@ -22,6 +22,7 @@ import { useAnswer } from "../../lib/hooks.js";
 import { Field } from "./fields.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
+import { toggled } from "../../lib/collections.js";
 
 // The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
 export function scopeOptions(data) {
@@ -92,7 +93,7 @@ export function GapsTab({ data, matrix, open }) {
   const rowOf = new Map(data.animations.map((a) => [a.id, a]));
   // What the linked frame set still needs, for a line whose slots are linked to one.
   const nextOf = (line) => nextStage(stagesOf((line.animationIds || []).map((id) => rowOf.get(id)).filter(Boolean)));
-  const toggleGroup = (key) => setFolded((now) => { const next = new Set(now); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  const toggleGroup = (key) => setFolded((now) => toggled(now, key));
   const allFolded = groups.length > 0 && groups.every((g) => folded.has(g.key));
   const counts = (name) => (listing ? listing.items.filter((i) => i.status === name).length : 0);
 

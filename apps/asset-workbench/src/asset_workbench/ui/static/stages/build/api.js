@@ -1,39 +1,13 @@
 "use strict";
 
-// The wire, in two layers. Underneath: how the stages talk -- JSON in, JSON
-// or an image out, a ServerError carrying the server's Error when it says no.
-// On top: what they can say -- every stage route, named by the stage it
-// belongs to, so no stage spells a path of its own.
+// The build steps' routes, named by the step they belong to, so no step spells a path of its
+// own. The transport is lib/api's (JSON in, JSON or an image out, a ServerError on a no); what
+// is the build pages' own is how a write is sent: the host's headers on every one, and the
+// "replace?" question a save refused for an earlier file is answered with.
 
-// A no from the server: `message` its English sentence, `code` a stable word,
-// `params` the values the sentence is built from, `errors` the problems behind it.
-export class ServerError extends Error {
-  constructor(status, body) {
-    super(body.message || `HTTP ${status}`);
-    this.name = "ServerError";
-    this.status = status;
-    this.code = body.code || "unknown";
-    this.params = body.params || {};
-    this.errors = body.errors || [];
-  }
-}
+import { ServerError, failure, getBlob, getJson, query } from "../../lib/api.js";
 
-async function failure(response) {
-  const data = await response.json().catch(() => ({}));
-  return new ServerError(response.status, { ...data, message: data.message || response.statusText });
-}
-
-export async function getJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw await failure(response);
-  return response.json();
-}
-
-export async function getBlob(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw await failure(response);
-  return response.blob();
-}
+export { ServerError, getBlob, getJson };
 
 // Headers the host wants on every write (the "replace without asking" switch sets
 // X-Overwrite through setExtraHeaders; see stages/build/build.js).
@@ -104,15 +78,6 @@ async function putJson(url, payload) {
 // An image answer as an object URL; the caller revokes it when done.
 export async function postImage(url, payload) {
   return URL.createObjectURL(await (await post(url, payload)).blob());
-}
-
-// "?a=1&b=x" from an object, leaving out what is null or undefined; the
-// empty string when nothing is left.
-function query(params) {
-  const pairs = Object.entries(params)
-    .filter(([, value]) => value != null)
-    .map(([name, value]) => [name, String(value)]);
-  return pairs.length ? "?" + new URLSearchParams(pairs) : "";
 }
 
 // ---- the routes ------------------------------------------------------------

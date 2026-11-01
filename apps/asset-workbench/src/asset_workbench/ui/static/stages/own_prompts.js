@@ -17,6 +17,7 @@ import { Check } from "../ui/toggles.js";
 import { TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { TagEditor } from "../shared/marks.js";
+import { toggled } from "../lib/collections.js";
 
 // A list number or bullet at the start of a line: "1. ", "2) ", "- ", "* ".
 const LEAD = /^\s*(?:\d+[.)]|[-*•])\s+/;
@@ -173,11 +174,7 @@ export function OwnPromptsDialog({ rows, knownTags = [], onAdd, onClose }) {
     if (blocked) return;
     onAdd(chosen.map(({ label: l, prompt, axes }) => ({ label: l, prompt, axes })), { tags, save });
   };
-  const flip = (prompt, on) => setOff((now) => {
-    const next = new Set(now);
-    if (on) next.delete(prompt); else next.add(prompt);
-    return next;
-  });
+  const flip = (prompt, on) => setOff((now) => toggled(now, prompt, !on));
   const keys = (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); }
   };

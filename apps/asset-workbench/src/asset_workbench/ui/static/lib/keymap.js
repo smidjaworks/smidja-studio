@@ -17,8 +17,8 @@
 // the arrows of a list, a held space or alt. `hint: false` keeps it out of the hints under a
 // view; `when` says when it applies ("two things selected").
 //
-// sprite-workbench's stages are served beside this app and keep a copy of this file (keymap.js,
-// checked by tests/ui/test_copies.py); both share one registry through `window`.
+// The registry is kept on `window`, so a build page served on its own (sprite-workbench's
+// stages) shares it with the app.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useKeys } from "./keys.js";

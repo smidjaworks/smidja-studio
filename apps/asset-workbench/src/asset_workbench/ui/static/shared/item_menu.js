@@ -9,6 +9,7 @@
 import { html } from "../lib/html.js";
 import { MenuButton } from "../ui/menus.js";
 import { IconMore, IconTrash } from "../ui/icons.js";
+import { indexById } from "../lib/collections.js";
 
 export const REMOVE = "remove…";
 
@@ -17,7 +18,7 @@ export const REMOVE = "remove…";
 export function ItemMenu({ label = "more actions", title = "more actions", items = [], onRemove = null }) {
   const own = items.filter(Boolean);
   if (own.length === 0 && !onRemove) return null;
-  const byId = new Map(own.map((item) => [item.id, item]));
+  const byId = indexById(own);
   const entries = [
     ...own.map(({ id, label: text, icon, disabled, desc }) => ({ id, label: text, icon, disabled, desc })),
     ...(onRemove ? [...(own.length ? ["divider"] : []), { id: "remove", label: REMOVE, icon: html`<${IconTrash} size="md" />`, danger: true }] : []),

@@ -44,6 +44,7 @@ import { plural } from "../lib/format.js";
 import { SONG_MODES } from "./prompt_song.js";
 import { CopyToTab } from "./prompt_copy.js";
 import { BatchRow, tagsOf } from "./batch_row.js";
+import { toggled } from "../lib/collections.js";
 
 // The step's keys (settings › keys, `prompts`): a cursor over the table's rows, and what it does
 // to the row it is on. Escape clears the selection first, then the cursor.
@@ -614,12 +615,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     if ([...selected].some((rid) => !live.has(rid))) setSelected(new Set([...selected].filter((rid) => live.has(rid))));
     if (cursorRid && !live.has(cursorRid)) setCursorRid(null);
   }, [rows]);
-  const select = (index, on) => setSelected((now) => {
-    const next = new Set(now);
-    const rid = rows[index].rid;
-    if (on) next.add(rid); else next.delete(rid);
-    return next;
-  });
+  const select = (index, on) => setSelected((now) => toggled(now, rows[index].rid, on));
   const allShown = shown.length > 0 && shown.every((i) => selected.has(rows[i].rid));
   const selectShown = (on) => setSelected(on ? new Set([...selected, ...shown.map((i) => rows[i].rid)]) : new Set());
   const cursorAt = cursorRid ? rows.findIndex((r) => r.rid === cursorRid) : -1;

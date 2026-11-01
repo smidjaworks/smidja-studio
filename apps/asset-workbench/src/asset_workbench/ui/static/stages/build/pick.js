@@ -19,6 +19,7 @@ import { Lightbox, NumberField, Select, Slider, Switch } from "./components.js";
 import { tileInRow } from "../../lib/gridnav.js";
 import { DEFAULT_FLAG, percent, surveyOf } from "./sizes.js";
 import { PicksTray } from "./pick_tray.js";
+import { toggled } from "../../lib/collections.js";
 
 export const EMPTY_KNOBS = {
   unique: true,
@@ -223,13 +224,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     "pick"
   );
 
-  const toggle = (i) => {
-    choose((set) => {
-      const next = new Set(set);
-      next.has(i) ? next.delete(i) : next.add(i);
-      return next;
-    });
-  };
+  const toggle = (i) => choose((set) => toggled(set, i));
 
   const onClick = (event, i) => {
     if (event.shiftKey && lastClicked.current !== null) {
@@ -324,7 +319,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     if (cell) cell.scrollIntoView({ block: "center", behavior: "smooth" });
     setFocus(i);
   };
-  const unpick = (i) => choose((set) => { const next = new Set(set); next.delete(i); return next; });
+  const unpick = (i) => choose((set) => toggled(set, i, false));
 
   return html`<div class="stage">
     <${StageHead}

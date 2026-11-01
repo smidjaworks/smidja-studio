@@ -19,6 +19,8 @@ import { NumberField } from "../../ui/fields.js";
 import * as api from "../../lib/api.js";
 import { pad, plural } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
+import { toggled } from "../../lib/collections.js";
+import { percent } from "./sizes.js";
 
 const CELL = 96; // px: the height one frame is drawn at in the strips
 
@@ -27,12 +29,6 @@ const RESAMPLES = [
   { value: "nearest", label: "nearest (pixel art)" },
   { value: "smooth", label: "smooth (Lanczos)" },
 ];
-
-// A drift as a signed whole percent: "−31%".
-function percent(drift) {
-  const n = Math.round(drift * 100);
-  return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n) + "%";
-}
 
 // Where the box's anchor line is in a frame, for the anchor in force.
 function anchorY(frame, anchor) {
@@ -123,11 +119,7 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
     survey.frames[i].height > 0 && (forced.has(i) || (!kept.has(i) && survey.scales[i] != null));
   const toggle = (i) => {
     const on = applied(i);
-    const flip = (was, add) => {
-      const next = new Set(was);
-      add ? next.add(i) : next.delete(i);
-      return next;
-    };
+    const flip = (was, add) => toggled(was, i, add);
     if (on) {
       setForced((was) => flip(was, false));
       setKept((was) => flip(was, true));

@@ -25,8 +25,9 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { IconPause, IconPlay, IconRing, IconStop } from "../ui/icons.js";
 import { useKeys } from "../lib/keys.js";
-import { pad } from "../lib/format.js";
+import { pad, percentOf } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
+import { useClickAway } from "../lib/hooks.js";
 
 const POLL_MS = 250;
 // The render line is read this often while anything in it is running or waiting, and
@@ -454,12 +455,7 @@ export function JobsPill() {
   const { strips, waiting, view, cancel, dismiss, renders } = useContext(JobContext);
   const [open, setOpen] = useState(false);
   const box = useRef(null);
-  useEffect(() => {
-    if (!open) return undefined;
-    const away = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
+  useClickAway(box, () => setOpen(false), open);
   useKeys((e, key) => (key === "escape" ? (setOpen(false), true) : false), { active: open, typing: "escape" });
   useEffect(() => { if (strips.length === 0) setOpen(false); }, [strips.length]);
   if (strips.length === 0) return null;
@@ -467,7 +463,7 @@ export function JobsPill() {
   const first = strips.find((j) => j.problem) || strips.find((j) => j.running && !j.queued) || strips[0];
   const bad = strips.some((j) => j.problem);
   const known = first.total != null && first.total > 0;
-  const percent = known ? Math.min(100, Math.round((100 * first.done) / first.total)) : 0;
+  const percent = percentOf(first.done, first.total);
   const text = first.problem ? "needs a look" : first.queued ? `${first.label} · waiting`
     : first.paused ? `${first.label} · paused` : known ? `${first.label} ${first.done} / ${first.total}` : first.label;
   const more = strips.length - 1;
@@ -497,7 +493,7 @@ export function stripDetail(job, idleMs) {
   const known = job.total != null && job.total > 0;
   const counted = job.running && known && job.items.length === 0;
   const slow = counted && !job.stalled && idleMs >= SLOW_AFTER_MS;
-  const percent = known ? Math.min(100, Math.round((100 * job.done) / job.total)) : 0;
+  const percent = percentOf(job.done, job.total);
   const failed = job.items.filter((i) => i.status === "failed").length;
   const running = job.items.find((i) => i.status === "running");
   let detail = "";

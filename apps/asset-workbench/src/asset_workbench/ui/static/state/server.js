@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "../vendor/hooks.module
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
+import { useRecheckOnVisible } from "../lib/hooks.js";
 
 const UP_MS = 5000;
 const DOWN_MS = 3000;
@@ -66,11 +67,7 @@ export function ServerHealthProvider({ children }) {
     return () => clearTimeout(timer);
   }, [asked, check]);
 
-  useEffect(() => {
-    const shown = () => { if (!document.hidden) check(); };
-    document.addEventListener("visibilitychange", shown);
-    return () => document.removeEventListener("visibilitychange", shown);
-  }, [check]);
+  useRecheckOnVisible(check);
 
   return children;
 }

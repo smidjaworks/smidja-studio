@@ -19,6 +19,7 @@ import { Select } from "../../ui/select.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
 import * as api from "../../lib/api.js";
 import { Thumb } from "../../shared/thumb.js";
+import { toggled } from "../../lib/collections.js";
 
 const MIN = 3;
 const MAX = 32;
@@ -114,7 +115,7 @@ export function LikenessBar({ frames, selected, setSelected }) {
         <button type="button" class="btn text small" onClick=${() => like.markFine(o.index)}>it is fine</button>
         <button type="button" class="btn filled small" disabled=${!selected.has(o.index)}
           title=${selected.has(o.index) ? "" : "it is not picked"}
-          onClick=${() => setSelected((now) => { const next = new Set(now); next.delete(o.index); return next; })}>
+          onClick=${() => setSelected((now) => toggled(now, o.index, false))}>
           ${selected.has(o.index) ? "unpick it" : "not picked"}</button>
       </div>`)}
     </div>`}

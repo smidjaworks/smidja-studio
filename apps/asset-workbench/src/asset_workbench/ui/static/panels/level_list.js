@@ -22,6 +22,8 @@ import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
 import { IconChevronDown, IconChevronRight, IconGrip, IconLayers, IconLevel, IconMore } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
+import { useReorderDrag } from "../lib/hooks.js";
+import { toggled } from "../lib/collections.js";
 
 export const VIEWS = ["layers", "things", "markers"];
 
@@ -57,18 +59,6 @@ function Row({ on, label, detail, warn, image, tile, hidden, onToggle, onClick, 
   </div>`;
 }
 
-// Drag to reorder within one group: `onDrop(from, to)` takes positions in the order shown.
-function useDrag(onDrop) {
-  const [state, setState] = useState(null); // {group, from, over}
-  return (group, at) => ({
-    over: state && state.group === group && state.over === at && state.from !== at,
-    start: (e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(at)); setState({ group, from: at, over: at }); },
-    hover: (e) => { if (state?.group !== group) return; e.preventDefault(); if (state.over !== at) setState({ ...state, over: at }); },
-    drop: (e) => { e.preventDefault(); if (state?.group === group && state.from !== at) onDrop(group, state.from, at); setState(null); },
-    end: () => setState(null),
-  });
-}
-
 // `on(kind, key)` says whether a row is selected; `onSelect(selection)`; `onMenu(kind, index | id, event)`;
 // `onReorder(group, from, to)` with group "front" | "behind" | "tiles" | "props-front" | "props".
 export function LevelList({ view, onView, layers, level, slotOf, selection, hidden, onToggle, onSelect, onMenu, onReorder,
@@ -77,9 +67,9 @@ export function LevelList({ view, onView, layers, level, slotOf, selection, hidd
   const [folded, setFolded] = useState(() => new Set(["unused"]));
   const [opened, setOpened] = useState(() => new Set());
   const needle = find.trim().toLowerCase();
-  const drag = useDrag(onReorder);
+  const drag = useReorderDrag(onReorder);
   const open = (key) => !!needle || !folded.has(key);
-  const flip = (key) => setFolded((now) => { const next = new Set(now); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  const flip = (key) => setFolded((now) => toggled(now, key));
   const isOn = (kind, key) => selection?.kind === kind && (kind === "layer" ? selection.id === key : selection.index === key);
   const props = level.props || [];
 
@@ -137,7 +127,7 @@ export function LevelList({ view, onView, layers, level, slotOf, selection, hidd
       const shown = !!needle || opened.has(key) || items.some(([, i]) => isOn("sprite", i));
       return html`<div key=${"g" + key}>
         <button type="button" class="lv-row lv-many" aria-expanded=${shown}
-          onClick=${() => setOpened((now) => { const next = new Set(now); if (next.has(key)) next.delete(key); else next.add(key); return next; })}>
+          onClick=${() => setOpened((now) => toggled(now, key))}>
           <span class="lv-chev" aria-hidden="true">${shown ? html`<${IconChevronDown} size="xs" />` : html`<${IconChevronRight} size="xs" />`}</span>
           <span class="lv-row-name">${slot?.owner || "slot gone"} <span class="hint">×${items.length}</span></span>
           <span class="lv-row-detail">${slot ? slot.animation : ""}</span>

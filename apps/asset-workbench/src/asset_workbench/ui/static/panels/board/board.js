@@ -50,6 +50,7 @@ import { Relations, SelectionBar } from "./selection_bar.js";
 import { BoardList } from "./list.js";
 import { NameDialog } from "../../shared/name_dialog.js";
 import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
+import { toggled } from "../../lib/collections.js";
 
 // The first board's view is `board.view`, as it was before there were several; another's `board.view.<id>`.
 const viewPref = (id) => (id === "1" ? "board.view" : `board.view.${id}`);
@@ -529,16 +530,14 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
   // screen, brought into view at the same zoom. While the writer's things are ticked, it ticks.
   const pickRow = (id, e) => {
     if (making?.what === "sentence" && making.picking) {
-      const next = new Set(making.reads);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      sentenceReads(next);
+      sentenceReads(toggled(making.reads, id));
       return;
     }
     if (pen) return;
     setSelEdge(null);
     setNoteEdit(null);
     if (e.shiftKey || e.ctrlKey || e.metaKey) {
-      setSelection((was) => { const next = new Set(was); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+      setSelection((was) => toggled(was, id));
       return;
     }
     setSelection(new Set([id]));
