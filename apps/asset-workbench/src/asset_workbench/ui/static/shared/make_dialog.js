@@ -21,7 +21,7 @@ import { useBanner } from "../ui/banner.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { Tabs } from "../ui/tabs.js";
 import { SelectBox } from "../ui/select.js";
-import { NumberField, TextField } from "../ui/fields.js";
+import { NumberField, TextArea, TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { IconBox, IconImage, IconSearch, IconUser, IconX } from "../ui/icons.js";
 import { useProgress } from "../state/progress.js";
@@ -218,9 +218,9 @@ export function MakeDialog({ pictures, kind: firstKind = "character", name: firs
         </div>
 
         <div class="handoff-field"><span class="cap">${group === "character" ? t("look") : t("notes")}</span>
-          <textarea class="cat-notes" rows="3" aria-label=${group === "character" ? t("look description") : t("notes")} value=${words}
+          <${TextArea} bare className="cat-notes" rows="3" label=${group === "character" ? t("look description") : t("notes")} value=${words}
             placeholder=${group === "character" ? t("what it looks like, for the prompts that will draw it") : t("what it is, where the game uses it")}
-            onInput=${(e) => setWords(e.currentTarget.value)}></textarea>
+            onInput=${(e) => setWords(e.currentTarget.value)} />
           <div class="handoff-choices">
             <button type="button" class="btn tonal small" disabled=${describing || busy || match.pick.none || !data}
               title=${match.pick.none ? t("no describe pipeline is set up; add one in settings") : t("read it from the portrait, and what it is")}

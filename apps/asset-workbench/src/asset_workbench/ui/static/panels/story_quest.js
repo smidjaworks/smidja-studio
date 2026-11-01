@@ -22,7 +22,7 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
-import { TextField } from "../ui/fields.js";
+import { TextArea, TextField } from "../ui/fields.js";
 import { MenuButton } from "../ui/menus.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { EmptyState, GoTo, Loading } from "../ui/empty.js";
@@ -107,8 +107,8 @@ function StepForm({ step, areas, characters, flags, save, onRemove, onOpenDialog
   return html`<div class="story-unfold" role="region" aria-label=${t("step {n}", { n: step.position + 1 })}>
     <div class="story-unfold-col">
       <${Labelled} label=${t("goal")}>
-        <textarea class="cat-notes story-goal" rows="3" aria-label=${t("goal")} value=${goal} placeholder=${t("what the player does here, in a sentence")}
-          onInput=${(e) => setGoal(e.currentTarget.value)} onBlur=${() => goal !== step.goal && save({ goal })}></textarea>
+        <${TextArea} bare className="cat-notes story-goal" rows="3" label=${t("goal")} value=${goal} placeholder=${t("what the player does here, in a sentence")}
+          onInput=${(e) => setGoal(e.currentTarget.value)} onBlur=${() => goal !== step.goal && save({ goal })} />
       <//>
       <div class="story-unfold-row">
         <${Labelled} label=${t("where")}>
@@ -200,9 +200,9 @@ export function QuestCard({ questId, version, acts, characters, onOpen, onOpenDi
       <button type="button" class="icon-btn" title=${t("the quest after")} aria-label=${t("the quest after")} disabled=${!data.next} onClick=${() => onOpen(data.next)}><${IconChevronRight} size="md" /></button>
       <${ItemMenu} label=${t("more for {name}", { name: quest.name })} items=${[{ id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />`, onPick: () => { setName(quest.name); setRenaming(true); } }]} onRemove=${() => setRemoving("quest")} />
     </div>
-    <textarea class="cat-notes story-summary" rows="2" aria-label=${t("summary")} placeholder=${t("what the quest is about, in a sentence or two")}
+    <${TextArea} bare className="cat-notes story-summary" rows="2" label=${t("summary")} placeholder=${t("what the quest is about, in a sentence or two")}
       value=${summary ?? quest.summary} onInput=${(e) => setSummary(e.currentTarget.value)}
-      onBlur=${() => { if (summary !== null && summary !== quest.summary) saveQuest({ summary }); setSummary(null); }}></textarea>
+      onBlur=${() => { if (summary !== null && summary !== quest.summary) saveQuest({ summary }); setSummary(null); }} />
     ${(data.needs.length > 0 || data.gives.length > 0) && html`<div class="story-flag-lines">
       ${data.needs.length > 0 && html`<span class="micro">${t("needs")}</span>${flagWords(data.needs, "from", "←")}`}
       ${data.gives.length > 0 && html`<span class="micro">${t("gives")}</span>${flagWords(data.gives, "to", "→")}`}

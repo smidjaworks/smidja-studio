@@ -14,7 +14,7 @@ import { EmptyState, GoTo } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Check, Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField, TextField } from "../../ui/fields.js";
+import { NumberField, TextArea, TextField } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import { EDIT_PRESETS, EditTiles, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
 import { useProgress } from "../../state/progress.js";
@@ -94,10 +94,9 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
           ${slots.length > 1 && html`<span class="hint">every picture the workflow takes gets the frame; take a slot
             you do not want out of the workflow</span>`}
         </div>`}
-        <label class="field"><span>instruction</span>
-          <textarea rows="3" value=${instruction} maxLength=${4000}
-            placeholder="the same character seen from behind, same pose…"
-            onInput=${(e) => setInstruction(e.currentTarget.value)}></textarea></label>
+        <${TextArea} label="instruction" rows="3" value=${instruction} maxLength=${4000}
+          placeholder="the same character seen from behind, same pose…"
+          onInput=${(e) => setInstruction(e.currentTarget.value)} />
         <div class="fedit-presets" role="group" aria-label="presets">
           ${EDIT_PRESETS.map((p) => html`<${Chip} key=${p.label} title=${p.text} onClick=${() => choose(p)}>${p.label}<//>`)}
         </div>

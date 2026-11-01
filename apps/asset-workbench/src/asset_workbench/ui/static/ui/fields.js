@@ -1,8 +1,9 @@
 // @ts-check
 "use strict";
 
-// A number (NumberField) and a line of text (TextField).
+// A number (NumberField), a line of text (TextField) and lines of text (TextArea).
 
+import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconMinus, IconPlus } from "./icons.js";
 import { t } from "../lib/i18n.js";
@@ -81,6 +82,21 @@ export function NumberField({
   </div>`;
 }
 
+// Focus on mount, when asked. The `autofocus` attribute only works on the first page load, and
+// these fields open later: in a dialog, a row that unfolds, a note clicked into.
+/** @param {{ current: HTMLElement | null }} ref @param {boolean | undefined} autoFocus */
+function useAutoFocus(ref, autoFocus) {
+  useEffect(() => { if (autoFocus && ref.current) ref.current.focus({ preventScroll: true }); }, []);
+}
+
+// The element into the caller's ref and our own.
+/** @param {{ current: any }} own @param {AnyRef | undefined} inputRef */
+const both = (own, inputRef) => (/** @type {any} */ el) => {
+  own.current = el;
+  if (typeof inputRef === "function") inputRef(el);
+  else if (inputRef) inputRef.current = el;
+};
+
 // A line of text. With `label` it is a captioned `.knob` row; `bare` draws the input alone, for a
 // field the caller captions itself (then `label`, or `ariaLabel`, only names it). `type` is "text",
 // "search" or "password"; `onEnter` hears Enter and takes it; `className` is the input's look
@@ -109,6 +125,8 @@ export function TextField({
   label, title, value, placeholder, onInput, type = "text", bare = false, className = "select text",
   onEnter, onKeyDown, onBlur, inputRef, disabled, maxLength, ariaLabel, autoFocus,
 }) {
+  const own = useRef(null);
+  useAutoFocus(own, autoFocus);
   const keys = onEnter || onKeyDown
     ? (e) => {
       if (onEnter && e.key === "Enter") { e.preventDefault(); onEnter(e); return; }
@@ -116,10 +134,62 @@ export function TextField({
     }
     : undefined;
   const input = html`<input type=${type} class=${className || undefined} value=${value} placeholder=${placeholder}
-    ref=${inputRef} aria-label=${ariaLabel || (bare ? label : undefined)} title=${bare ? title : undefined}
-    disabled=${disabled} maxlength=${maxLength} autofocus=${autoFocus}
+    ref=${both(own, inputRef)} aria-label=${ariaLabel || (bare ? label : undefined)} title=${bare ? title : undefined}
+    disabled=${disabled} maxlength=${maxLength}
     onInput=${onInput} onKeyDown=${keys} onBlur=${onBlur} />`;
   return bare ? input : html`<label class="knob" title=${title}>${label}
     ${input}
+  </label>`;
+}
+
+// Lines of text: a prompt, an instruction, a note. With `label` it is a captioned `.field` (the
+// caption over the box, `hint` under it); `bare` draws the box alone, for a field the caller
+// captions itself (then `label`, or `ariaLabel`, only names it). Enter is a new line; `onSubmit`
+// hears ctrl+Enter (cmd+Enter on a Mac), the way a message box sends. `className` is the box's
+// look where a place sizes it (`cat-notes`, `rf-edit`); anything else given (`rest`: the board
+// page's combobox roles, a note's onPointerDown) goes on the element.
+/**
+ * @param {{
+ *   label?: Children,
+ *   title?: string,
+ *   value: string | null | undefined,
+ *   placeholder?: string,
+ *   onInput?: (event: any) => void,
+ *   rows?: number | string,
+ *   bare?: boolean,
+ *   className?: string,
+ *   hint?: Children,
+ *   onSubmit?: (event: KeyboardEvent) => void,
+ *   onKeyDown?: (event: KeyboardEvent) => void,
+ *   onBlur?: (event: FocusEvent) => void,
+ *   onFocus?: (event: FocusEvent) => void,
+ *   inputRef?: AnyRef,
+ *   disabled?: boolean,
+ *   maxLength?: number,
+ *   ariaLabel?: string,
+ *   autoFocus?: boolean,
+ *   spellcheck?: boolean,
+ * } & Record<string, any>} props
+ */
+export function TextArea({
+  label, title, value, placeholder, onInput, rows, bare = false, className = "", hint,
+  onSubmit, onKeyDown, onBlur, onFocus, inputRef, disabled, maxLength, ariaLabel, autoFocus, spellcheck, ...rest
+}) {
+  const own = useRef(null);
+  useAutoFocus(own, autoFocus);
+  const keys = onSubmit || onKeyDown
+    ? (e) => {
+      if (onSubmit && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onSubmit(e); return; }
+      if (onKeyDown) onKeyDown(e);
+    }
+    : undefined;
+  // spellcheck is set only when asked: an undefined one would turn the browser's off.
+  const box = html`<textarea class=${className || undefined} rows=${rows} value=${value} placeholder=${placeholder}
+    ref=${both(own, inputRef)} aria-label=${ariaLabel || (bare ? label : undefined)} title=${bare ? title : undefined}
+    disabled=${disabled} maxlength=${maxLength} ...${spellcheck === undefined ? {} : { spellcheck }}
+    onInput=${onInput} onKeyDown=${keys} onBlur=${onBlur} onFocus=${onFocus} ...${rest}></textarea>`;
+  return bare ? box : html`<label class="field" title=${title}><span>${label}</span>
+    ${box}
+    ${hint && html`<span class="hint">${hint}</span>`}
   </label>`;
 }

@@ -20,7 +20,7 @@ import { defineKeys, handle, keyOf, useKeymapVersion } from "../../lib/keymap.js
 import { HEX, Markdown, countsOf, titleOf, withTitle } from "../../lib/markdown.js";
 import { Segmented } from "../../ui/toggles.js";
 import { MenuButton } from "../../ui/menus.js";
-import { TextField } from "../../ui/fields.js";
+import { TextArea, TextField } from "../../ui/fields.js";
 import { ColorBox } from "../../ui/color_box.js";
 import { Drawer } from "../../ui/drawer.js";
 import { EmptySlot } from "../../ui/empty.js";
@@ -418,14 +418,14 @@ export function PageEditor({ item, mdOpts, names = [], colours = [], where = "",
       ${view !== "preview" && html`<div class="bd-page-write">
         <div class="bd-page-sheet">
           <div class="bd-page-tone" aria-hidden="true">${toneOf(shown)}</div>
-          <textarea ref=${area} class="bd-page-text" value=${shown} spellcheck="false"
-            aria-label=${t("the page, in markdown")} placeholder=${t("Write the page in markdown.")}
+          <${TextArea} bare inputRef=${area} className="bd-page-text" value=${shown} spellcheck=${false}
+            label=${t("the page, in markdown")} placeholder=${t("Write the page in markdown.")}
             role="combobox" aria-autocomplete="list" aria-expanded=${found.length > 0}
             aria-controls=${found.length ? "bd-hash-list" : undefined}
             aria-activedescendant=${found.length ? "bd-hash-" + Math.min(hash.hi, found.length - 1) : undefined}
             onFocus=${settleColour} onBlur=${() => setHash(null)} onClick=${lookHash}
             onKeyDown=${(e) => { if (hashKeys(e) || keys(e)) e.preventDefault(); }}
-            onInput=${(e) => { if (e.isTrusted) colourAt.current = null; setShown(e.currentTarget.value); lookHash(); }}></textarea>
+            onInput=${(e) => { if (e.isTrusted) colourAt.current = null; setShown(e.currentTarget.value); lookHash(); }} />
           ${found.length > 0 && html`<${HashList} at=${hash.at} colours=${found} hi=${Math.min(hash.hi, found.length - 1)}
             onPick=${putHash} onHi=${(hi) => setHash({ ...hash, hi })} />`}
         </div>

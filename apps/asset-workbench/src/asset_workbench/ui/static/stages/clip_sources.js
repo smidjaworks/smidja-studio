@@ -18,6 +18,7 @@ import { imageFilesOf, useFileDrop } from "../shared/picker.js";
 import { SourcePicture, isKeptId, keptPicture, keptWord } from "../shared/kept_sources.js";
 import { useAnswer } from "../lib/hooks.js";
 import { indexById } from "../lib/collections.js";
+import { TextArea } from "../ui/fields.js";
 
 export { TARGET_FOR_KIND } from "../shared/pipeline_kind.js";
 
@@ -84,10 +85,10 @@ export function ClipPanel({
             onClick=${() => setOpen({ ...open, [img.id]: !open[img.id] })}>
             ${open[img.id] ? "hide base prompt" : bases[img.id] != null ? "base prompt · edited" : "base prompt"}</button>
           ${open[img.id] && html`<div class="clip-base">
-            <textarea aria-label=${"base prompt for picture " + (i + 1)} disabled=${disabled}
+            <${TextArea} bare label=${"base prompt for picture " + (i + 1)} disabled=${disabled}
               value=${bases[img.id] ?? img.prompt ?? ""}
               placeholder=${img.prompt ? "" : "no prompt; the picture is described first, or write what it shows"}
-              onInput=${(e) => onBase(img.id, e.target.value === (img.prompt || "") ? null : e.target.value)}></textarea>
+              onInput=${(e) => onBase(img.id, e.currentTarget.value === (img.prompt || "") ? null : e.currentTarget.value)} />
             <div class="clip-base-head">
               <span class="grow">${bases[img.id] != null
                 ? html`<span class="clip-base-edited">edited</span> · the clip is written from this, the picture stays as it is`
@@ -101,8 +102,8 @@ export function ClipPanel({
           <${IconPlus} size="lg" /><span>${pictures.length ? "change pictures…" : "choose pictures…"}</span></button></li>
       </ul>
       <label class="field clip-note"><span>what moves <span class="hint">(optional, for every clip)</span></span>
-        <textarea value=${note} disabled=${disabled} onInput=${(e) => onNote(e.target.value)}
-          placeholder="she turns toward the camera, cloak sways in the wind; slow push-in; soft footsteps"></textarea></label>
+        <${TextArea} bare label="what moves" value=${note} disabled=${disabled} onInput=${(e) => onNote(e.currentTarget.value)}
+          placeholder="she turns toward the camera, cloak sways in the wind; slow push-in; soft footsteps" /></label>
     </div>
   </section>`;
 }

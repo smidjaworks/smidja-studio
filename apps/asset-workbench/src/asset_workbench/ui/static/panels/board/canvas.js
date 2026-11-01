@@ -32,6 +32,7 @@ import { edgeLine, inside, membersOf, overlaps } from "./model.js";
 import { isContainer, kindFor } from "./kinds.js";
 import { SIZES, Stroke, thin } from "./ink.js";
 import { t, tw, w } from "../../lib/i18n.js";
+import { TextArea } from "../../ui/fields.js";
 
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 4;
@@ -375,10 +376,8 @@ export function Minimap({ doc, view, size, onView }) {
 
 // A relation's note being written: focused at once; Escape or leaving it stops.
 function EdgeNoteText({ value, onText, onDone }) {
-  const ref = useRef(null);
-  useEffect(() => { ref.current?.focus(); }, []);
-  return html`<textarea ref=${ref} class="bd-edge-note-text" value=${value} spellcheck="false" maxLength=${4000}
-    aria-label=${t("the relation's note, in markdown")} placeholder=${t("why the two are related…")}
+  return html`<${TextArea} bare autoFocus className="bd-edge-note-text" value=${value} spellcheck=${false} maxLength=${4000}
+    label=${t("the relation's note, in markdown")} placeholder=${t("why the two are related…")}
     onInput=${(e) => onText(e.currentTarget.value)}
-    onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone}></textarea>`;
+    onKeyDown=${(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur=${onDone} />`;
 }

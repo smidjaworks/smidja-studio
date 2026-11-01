@@ -13,6 +13,7 @@ import { IconChecklist, IconPlus } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import { plural } from "../../lib/format.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { TextArea } from "../../ui/fields.js";
 
 // A control under its caption, `hint` beside the caption. `as="label"` when it holds one input.
 export function Field({ label, hint = "", as = "div", children }) {
@@ -37,7 +38,7 @@ export function PriorityField({ value, onChange, wide = false }) {
 
 export function NotesField({ value, onChange, label = "notes", rows = 3 }) {
   return html`<${Field} as="label" label=${label}>
-    <textarea class="cat-notes" rows=${rows} aria-label=${label} value=${value} onInput=${(e) => onChange(e.currentTarget.value)}></textarea><//>`;
+    <${TextArea} bare className="cat-notes" rows=${rows} label=${label} value=${value} onInput=${(e) => onChange(e.currentTarget.value)} /><//>`;
 }
 
 // `clean(tag)` is applied to a tag added (characters keep theirs lower case).

@@ -16,6 +16,7 @@ import { dayText } from "../lib/format.js";
 import { SavedQueries, suggestionsOf } from "./saved_queries.js";
 import { EmptyState, NoMatch } from "../ui/empty.js";
 import { IconBookmark } from "../ui/icons.js";
+import { TextArea } from "../ui/fields.js";
 
 const PAGE = 100; // how many saved prompts show before "show more"
 export const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
@@ -98,7 +99,7 @@ export function PromptText({ entry, draft, setDraft, onSaved, className = "plib-
   const save = () =>
     api.promptLibrary.edit(entry.id, draft).then(() => { setDraft(null); onSaved(); }).catch((e) => showBanner.error(e));
   return html`<label class="field">
-      <textarea aria-label="edit the saved prompt" rows=${rows} value=${draft} onInput=${(e) => setDraft(e.currentTarget.value)}></textarea></label>
+      <${TextArea} bare label="edit the saved prompt" rows=${rows} value=${draft} onInput=${(e) => setDraft(e.currentTarget.value)} /></label>
     ${chat && html`<section class="regen" aria-label="ask the writer">
       <div class="cap">ask the writer</div>
       <${PromptChat} prompt=${draft} useLabel="put in the text box" onUse=${setDraft} />

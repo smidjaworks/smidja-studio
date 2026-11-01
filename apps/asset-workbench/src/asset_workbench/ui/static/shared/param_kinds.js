@@ -10,7 +10,7 @@
 
 import { html } from "../lib/html.js";
 import { Select } from "../ui/select.js";
-import { NumberField, TextField } from "../ui/fields.js";
+import { NumberField, TextArea, TextField } from "../ui/fields.js";
 
 const same = (raw) => raw;
 const parsed = (read) => (raw) => {
@@ -36,7 +36,7 @@ export const PARAM_KINDS = {
   text: {
     parse: same,
     Field: ({ field, value, onChange }) => html`<label class="knob param-wide">${field.label}
-      <textarea value=${value} onInput=${(e) => onChange(e.currentTarget.value)}></textarea>
+      <${TextArea} bare label=${field.label} value=${value} onInput=${(e) => onChange(e.currentTarget.value)} />
     </label>`,
   },
   line: {

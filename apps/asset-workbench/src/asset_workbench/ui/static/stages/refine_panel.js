@@ -13,7 +13,7 @@ import { MAX_AUTO, differing, isBusy, recordOf, useRefineLoops } from "../state/
 import { clock, stripDetail, useJob } from "../state/progress.js";
 import { Segmented } from "../ui/toggles.js";
 import { Select, SelectBox } from "../ui/select.js";
-import { TextField } from "../ui/fields.js";
+import { TextArea, TextField } from "../ui/fields.js";
 import { IconCheck } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
@@ -263,10 +263,9 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
         <${ComfyOffline} what="refining" />
         <div class="rf-want">
           <div class="dsc-lbl">what you want</div>
-          <label class="field"><span>target</span>
-            <textarea rows="4" aria-label="what you want" value=${target} disabled=${busy}
-              placeholder="a hooded deer carrying a lantern, muted forest-green palette, side view"
-              onInput=${(e) => setTarget(e.currentTarget.value)}></textarea></label>
+          <${TextArea} label="target" ariaLabel="what you want" rows="4" value=${target} disabled=${busy}
+            placeholder="a hooded deer carrying a lantern, muted forest-green palette, side view"
+            onInput=${(e) => setTarget(e.currentTarget.value)} />
           <div class="rf-pic">
             ${picture
               ? html`<${Thumb} src=${picture.preview} lazy=${false} /><span class="hint grow"><b>${picture.name}</b><br />the picture to match</span>
@@ -325,8 +324,8 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
             ${shown.note && html`<p class="note-warn" role="note">note: ${shown.note}.</p>`}
             <div class="dsc-lbl">proposed for round ${shown.n + 1}</div>
             ${editing && isLast
-              ? html`<textarea class="rf-edit" rows="3" aria-label="the proposal" value=${proposalText}
-                  onInput=${(e) => setEdit({ key, text: e.currentTarget.value })}></textarea>`
+              ? html`<${TextArea} bare className="rf-edit" rows="3" label="the proposal" value=${proposalText}
+                  onInput=${(e) => setEdit({ key, text: e.currentTarget.value })} />`
               : html`<div class="rf-prop">${diff.map((d, i) => html`<span key=${i} class=${"rf-w " + d.kind}>${d.text} </span>`)}
                   ${shown.unchanged && html`<div class="hint">the writer would not change it: nothing differs, or it could not tell</div>`}
                   ${shown.reason && html`<div class="rf-why"><b>why:</b> ${shown.reason}</div>`}</div>`}

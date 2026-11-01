@@ -14,7 +14,7 @@ import { usePref } from "../lib/prefs.js";
 import { EmptyState } from "../ui/empty.js";
 import { IconText } from "../ui/icons.js";
 import { Check } from "../ui/toggles.js";
-import { TextField } from "../ui/fields.js";
+import { TextArea, TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { TagEditor } from "../shared/marks.js";
 import { toggled } from "../lib/collections.js";
@@ -192,11 +192,9 @@ export function OwnPromptsDialog({ rows, knownTags = [], onAdd, onClose }) {
     <//>
     <div class="dialog-body own-body" onKeyDown=${keys}>
       <div class="own-main">
-        <label class="field"><span>${t("prompt")}</span>
-          <textarea rows="3" value=${text} autofocus aria-label=${t("your prompt")}
-            placeholder=${t("A 2D pixel art sprite of a deer, side view, carrying a lantern")}
-            onInput=${(e) => setText(e.currentTarget.value)}></textarea>
-          ${said && html`<span class="hint">${said}</span>`}</label>
+        <${TextArea} label=${t("prompt")} ariaLabel=${t("your prompt")} rows="3" value=${text} autoFocus
+          placeholder=${t("A 2D pixel art sprite of a deer, side view, carrying a lantern")}
+          onInput=${(e) => setText(e.currentTarget.value)} hint=${said || null} />
         <div class="own-adds" role="group" aria-label=${t("what will be added")}>
           <div class="own-adds-head">
             <span class="dsc-lbl">${tn(chosen.length, "adds {n} prompt", "adds {n} prompts")}</span>

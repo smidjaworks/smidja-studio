@@ -10,6 +10,7 @@ import { useRef, useState } from "../vendor/hooks.module.js";
 import { Segmented } from "../ui/toggles.js";
 import { sectionsOf, sungLines } from "../shared/song.js";
 import { plural } from "../lib/format.js";
+import { TextArea } from "../ui/fields.js";
 
 // The section tags Music 3 knows, in the order a song usually runs.
 export const SONG_TAGS = ["intro", "verse", "pre-chorus", "chorus", "bridge", "hook", "inst", "solo", "outro"];
@@ -55,12 +56,12 @@ export function SongEditor({ caption, lyrics, onCaption, onLyrics }) {
     <${Segmented} label="caption or lyrics" value=${tab} onChange=${setTab}
       options=${[["caption", "caption"], ["lyrics", "lyrics"]]} />
     ${tab === "caption"
-      ? html`<textarea aria-label="caption" value=${caption} onInput=${(e) => onCaption(e.target.value)}
-          placeholder="genre and mood, then the voice, then the instruments and how it builds"></textarea>`
+      ? html`<${TextArea} bare label="caption" value=${caption} onInput=${(e) => onCaption(e.currentTarget.value)}
+          placeholder="genre and mood, then the voice, then the instruments and how it builds" />`
       : html`<div class="song-tags" role="group" aria-label="insert a section">
           ${SONG_TAGS.map((t) => html`<button type="button" class="btn text small" key=${t} onClick=${() => insert(t)}>[${t}]</button>`)}
         </div>
-        <textarea ref=${area} aria-label="lyrics" class="song-lyrics" value=${lyrics || ""} onInput=${(e) => onLyrics(e.target.value)}
-          placeholder=${"[verse]\nthe words, a line each\n[chorus]\n…"}></textarea>`}
+        <${TextArea} bare inputRef=${area} label="lyrics" className="song-lyrics" value=${lyrics || ""} onInput=${(e) => onLyrics(e.currentTarget.value)}
+          placeholder=${"[verse]\nthe words, a line each\n[chorus]\n…"} />`}
   </div>`;
 }

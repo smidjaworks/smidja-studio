@@ -11,7 +11,7 @@ import { useJob, useProgress } from "../state/progress.js";
 import { useBanner } from "../ui/banner.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { Select } from "../ui/select.js";
-import { TextField } from "../ui/fields.js";
+import { TextArea, TextField } from "../ui/fields.js";
 import { IconCheck, IconStar } from "../ui/icons.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
@@ -42,8 +42,8 @@ function Result({ result, items, setItems, showRaw, setShowRaw, asked }) {
     ${items.map((it, i) => html`<div class="dsc-row" key=${i}>
       <${Check} checked=${it.on} ariaLabel=${"use " + it.label} onChange=${(e) => change(i, { on: e.currentTarget.checked })} />
       <span class="dsc-key">${it.label}</span>
-      <textarea class="dsc-val" rows="2" aria-label=${it.label} value=${it.text}
-        onInput=${(e) => change(i, { text: e.currentTarget.value })}></textarea>
+      <${TextArea} bare className="dsc-val" rows="2" label=${it.label} value=${it.text}
+        onInput=${(e) => change(i, { text: e.currentTarget.value })} />
       <${Chip} on=${it.target === "rules"} title="where this line goes"
         onClick=${() => change(i, { target: it.target === "rules" ? "anchor" : "rules" })}>${TARGET_NAME[it.target]}<//>
     </div>`)}
@@ -190,8 +190,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
           <${ChipGroup} className="tag-row" label="question presets" value=${presetId}
             onChange=${(id) => choose(presets.find((p) => p.id === id))}
             options=${presets.map((p) => [p.id, p.builtin ? p.name : html`<${IconStar} size="xs" filled /> ${p.name}`])} />
-          <label class="field"><span>what should it look for?</span>
-            <textarea rows="6" value=${question} onInput=${(e) => setQuestion(e.currentTarget.value)}></textarea></label>
+          <${TextArea} label="what should it look for?" rows="6" value=${question} onInput=${(e) => setQuestion(e.currentTarget.value)} />
           ${presetName === null
             ? html`<div class="actions">
               <button type="button" class="btn tonal small" disabled=${!question.trim()} onClick=${startSaving}>save as preset…</button>
