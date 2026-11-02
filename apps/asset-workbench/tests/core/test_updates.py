@@ -291,6 +291,7 @@ def test_installing_waits_for_another_copy_running_from_the_same_folder(
     assert installed == [] and not updates.pending(workbench.home)
 
 
+@pytest.mark.windows
 @pytest.mark.skipif(sys.platform != "win32", reason="the setup's processes are Windows ones")
 def test_another_process_running_an_exe_from_the_folder_is_found(tmp_path):
     child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])

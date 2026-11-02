@@ -22,9 +22,9 @@ def test_a_flip_of_run_is_saved_with_mirrored_frames_and_follows_it(workbench, p
     page.get_by_role("button", name='+ flip of "run"').click()
     expect(page.get_by_label("name")).to_have_value("run_left")
     expect(page.locator(".anim-edit")).to_contain_text('timing, holds and loop follow "run"')
-    expect(page.get_by_role("group", name="mirror").get_by_role("button", name="left – right")).to_have_attribute(
-        "aria-pressed", "true"
-    )
+    expect(
+        page.get_by_role("group", name="mirror").get_by_role("button", name="left – right")
+    ).to_have_attribute("aria-pressed", "true")
     page.get_by_role("button", name="save to sheet").click()
 
     left = page.get_by_role("option", name=re.compile("^run_left"))
@@ -40,7 +40,13 @@ def test_a_flip_of_run_is_saved_with_mirrored_frames_and_follows_it(workbench, p
     body = {"name": "run", "previous": "run", "knobs": {"fps": 20, "frames": [0, 2]}}
     assert post_json(workbench.base, "/build/animate/save", body)[0] == 200
     flip = next(
-        a for a in get_json(workbench.base, "/build/animate/state.json")["animations"] if a["name"] == "run_left"
+        a
+        for a in get_json(workbench.base, "/build/animate/state.json")["animations"]
+        if a["name"] == "run_left"
     )
     assert (flip["frames"], flip["durations"]) == ([3, 4], [50, 50])
-    assert Path(get_json(workbench.base, "/build/animate/state.json")["sheet"]).with_suffix(".json").is_file()
+    assert (
+        Path(get_json(workbench.base, "/build/animate/state.json")["sheet"])
+        .with_suffix(".json")
+        .is_file()
+    )

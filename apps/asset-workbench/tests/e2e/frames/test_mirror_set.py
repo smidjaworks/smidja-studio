@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 
+from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import post_json
 from e2e.conftest import import_set, open_stage
 
 
@@ -40,7 +40,9 @@ def test_a_mirrored_copy_is_made_from_the_this_set_menu_and_opened(workbench, pa
     sheet.get_by_role("button", name="make deer-left").click()
 
     expect(sheet).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-left")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "deer-left"
+    )
     expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
     with Image.open(root / "deer-left" / "frame_000.png") as frame:
         assert frame.getpixel((15, 2)) == (255, 0, 0, 255)
@@ -61,7 +63,9 @@ def test_a_taken_name_is_refused_until_replace_is_switched_on(workbench, page, t
     expect(make).to_be_enabled()
     make.click()
     expect(sheet).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-left")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "deer-left"
+    )
 
     open_mirror(page)
     expect(page.get_by_role("dialog", name="mirrored copy")).to_be_visible()

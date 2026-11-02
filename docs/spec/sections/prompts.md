@@ -12,7 +12,8 @@ written for from pictures; a video pipeline without one takes words written for 
   P1B2): the writer is one line over the list and the batch a table under it.
 - **Writer** (`.writer`): one line of the idea field (*write about …*, with *from an image* inside
   it; for music, the song or the lyrics), the target model (`qwen` for image, `h3` for video,
-  `music` for audio, until another is picked), how many, and the write button, a `SplitButton`
+  `music` for audio, until another is picked; it wins over the settings' default however late
+  that arrives), how many, and the write button, a `SplitButton`
   that says what it does: *add 8*, *refill 2 culled*, *replace all 8* (red; the only one that
   throws work away, so it alone leaves a 30-second undo), or *write 8* for a first batch. Its caret
   switches the way (each with a line on what it does) and never writes. The rules and axes

@@ -8,7 +8,6 @@ import re
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import SIZE
 from e2e.conftest import import_set, open_stage
 
 BLUE = (32, 96, 192, 255)
@@ -18,14 +17,23 @@ SIDE = 16
 
 def blue_set(workbench, tmp_path):
     """A few small frames of one flat colour, so a painted pixel can be told from what was there."""
-    import_set(workbench, tmp_path, lambda n: Image.new("RGBA", (SIDE, SIDE), BLUE), count=2, name="imp", prefix="px")
+    import_set(
+        workbench,
+        tmp_path,
+        lambda n: Image.new("RGBA", (SIDE, SIDE), BLUE),
+        count=2,
+        name="imp",
+        prefix="px",
+    )
 
 
 def open_pencil(workbench, page, tmp_path):
     blue_set(workbench, tmp_path)
     open_stage(page, workbench, "edit")
     expect(page.locator(".edit-viewport canvas.pixels")).to_be_visible()
-    page.wait_for_function("document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === 16")
+    page.wait_for_function(
+        "document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === 16"
+    )
     page.keyboard.press("p")
     expect(page.locator(".edit-options .tool-name")).to_have_text("pencil")
 
@@ -51,7 +59,9 @@ def painted(page):
         "() => Array.from(document.querySelector('canvas.pixels').getContext('2d').getImageData(0, 0, 16, 16).data)"
     )
     return {
-        (i % SIDE, i // SIDE): tuple(data[i * 4 : i * 4 + 4]) for i in range(SIDE * SIDE) if tuple(data[i * 4 : i * 4 + 4]) != BLUE
+        (i % SIDE, i // SIDE): tuple(data[i * 4 : i * 4 + 4])
+        for i in range(SIDE * SIDE)
+        if tuple(data[i * 4 : i * 4 + 4]) != BLUE
     }
 
 
@@ -87,7 +97,9 @@ def test_a_fast_drag_is_a_straight_line_with_no_gaps(workbench, page, tmp_path):
     open_pencil(workbench, page, tmp_path)
     page.mouse.move(*centre(page, 1, 1))
     page.mouse.down()
-    page.mouse.move(*centre(page, 14, 9), steps=1)  # one jump: the line between is the pencil's to fill
+    page.mouse.move(
+        *centre(page, 14, 9), steps=1
+    )  # one jump: the line between is the pencil's to fill
     page.mouse.up()
     assert set(painted(page)) == set(line_between((1, 1), (14, 9)))
 
@@ -117,7 +129,12 @@ def test_a_right_drag_erases_and_a_size_of_two_covers_a_square(workbench, page, 
 
     page.locator(".edit-options .pills button", has_text="erase").click()
     page.mouse.click(*centre(page, 8, 8))
-    assert {p for p, c in painted(page).items() if c == (0, 0, 0, 0)} >= {(8, 8), (9, 8), (8, 9), (9, 9)}
+    assert {p for p, c in painted(page).items() if c == (0, 0, 0, 0)} >= {
+        (8, 8),
+        (9, 8),
+        (8, 9),
+        (9, 9),
+    }
 
 
 def test_the_square_brackets_step_the_pencils_size_and_stop_at_its_ends(workbench, page, tmp_path):
@@ -129,7 +146,9 @@ def test_the_square_brackets_step_the_pencils_size_and_stop_at_its_ends(workbenc
     for _ in range(5):
         page.keyboard.press("]")
     page.mouse.click(*centre(page, 9, 9))  # four wide reaches one pixel up and left
-    assert {(x, y) for x, y in painted(page) if x >= 8} == {(x, y) for x in range(8, 12) for y in range(8, 12)}
+    assert {(x, y) for x, y in painted(page) if x >= 8} == {
+        (x, y) for x in range(8, 12) for y in range(8, 12)
+    }
 
     for _ in range(5):
         page.keyboard.press("[")
@@ -137,7 +156,9 @@ def test_the_square_brackets_step_the_pencils_size_and_stop_at_its_ends(workbenc
     assert {(x, y) for x, y in painted(page) if y >= 13} == {(5, 13)}
 
 
-def test_the_picker_and_alt_take_the_colour_of_the_pixel_under_the_pointer(workbench, page, tmp_path):
+def test_the_picker_and_alt_take_the_colour_of_the_pixel_under_the_pointer(
+    workbench, page, tmp_path
+):
     open_pencil(workbench, page, tmp_path)
     swatch = page.locator(".edit-options .color-box")
     expect(swatch).to_have_attribute("title", "#ff3b30")
@@ -160,7 +181,9 @@ def test_the_picker_and_alt_take_the_colour_of_the_pixel_under_the_pointer(workb
     expect(swatch).to_have_attribute("title", "#2060c0")
 
 
-def test_the_colour_picker_offers_the_frames_colours_sliders_and_the_last_ones_picked(workbench, page, tmp_path):
+def test_the_colour_picker_offers_the_frames_colours_sliders_and_the_last_ones_picked(
+    workbench, page, tmp_path
+):
     open_pencil(workbench, page, tmp_path)
     swatch = page.locator(".edit-options .color-box")
     swatch.click()
@@ -190,27 +213,39 @@ def test_the_colour_picker_offers_the_frames_colours_sliders_and_the_last_ones_p
     page.keyboard.press("Escape")
     expect(pop).to_have_count(0)
     swatch.click()
-    expect(page.locator(".color-pop > .color-chips .color-chip").first).to_have_attribute("title", picked)
+    expect(page.locator(".color-pop > .color-chips .color-chip").first).to_have_attribute(
+        "title", picked
+    )
 
 
-def test_the_picker_offers_the_shades_around_the_pointer_in_the_bar_and_a_tray(workbench, page, tmp_path):
+def test_the_picker_offers_the_shades_around_the_pointer_in_the_bar_and_a_tray(
+    workbench, page, tmp_path
+):
     def noisy(n):
         im = Image.new("RGBA", (SIDE, SIDE), BLUE)
-        for i in range(12):  # twelve blues a step apart along the top row, and one white far from them all
+        for i in range(
+            12
+        ):  # twelve blues a step apart along the top row, and one white far from them all
             im.putpixel((i, 0), (32, 96, 192 + i, 255))
         im.putpixel((15, 15), (255, 255, 255, 255))
         return im
 
     import_set(workbench, tmp_path, noisy, count=2, name="imp", prefix="px")
     open_stage(page, workbench, "edit")
-    page.wait_for_function("document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === 16")
+    page.wait_for_function(
+        "document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === 16"
+    )
     page.keyboard.press("i")
     bar = page.locator(".edit-options")
     expect(bar.locator(".option-hint")).to_contain_text("point at a pixel")
 
-    page.mouse.move(*centre(page, 5, 1))  # the flat blue under the top row: the twelve near it, not the white
+    page.mouse.move(
+        *centre(page, 5, 1)
+    )  # the flat blue under the top row: the twelve near it, not the white
     expect(bar.locator(".shade-row > .shade-chip")).to_have_count(10)
-    expect(bar.locator(".shade-more")).to_have_text(re.compile(r"\+2 more"))  # twelve shades, less the ten in the bar
+    expect(bar.locator(".shade-more")).to_have_text(
+        re.compile(r"\+2 more")
+    )  # twelve shades, less the ten in the bar
 
     bar.locator(".shade-more").click()
     tray = page.locator(".shade-tray")
@@ -219,10 +254,14 @@ def test_the_picker_offers_the_shades_around_the_pointer_in_the_bar_and_a_tray(w
 
     tray.locator(".shade-cell").nth(5).locator(".shade-chip").click()
     expect(tray).to_have_count(0)
-    expect(bar.locator(".color-box")).to_have_attribute("title", "#2060c6")  # lightest first, so the sixth is 203 - 5
+    expect(bar.locator(".color-box")).to_have_attribute(
+        "title", "#2060c6"
+    )  # lightest first, so the sixth is 203 - 5
 
 
-def test_the_grid_shows_from_eight_times_and_the_real_size_and_the_readout(workbench, page, tmp_path):
+def test_the_grid_shows_from_eight_times_and_the_real_size_and_the_readout(
+    workbench, page, tmp_path
+):
     open_pencil(workbench, page, tmp_path)
     grid = page.locator(".pixel-grid")
     zoom = page.locator(".edit-viewport .zoom-label")
@@ -242,4 +281,6 @@ def test_the_grid_shows_from_eight_times_and_the_real_size_and_the_readout(workb
 
     page.keyboard.press("0")
     expect(grid).to_have_count(1)
-    assert int(zoom.inner_text().rstrip("%")) % 100 == 0  # whole zooms, so every pixel is the same size
+    assert (
+        int(zoom.inner_text().rstrip("%")) % 100 == 0
+    )  # whole zooms, so every pixel is the same size

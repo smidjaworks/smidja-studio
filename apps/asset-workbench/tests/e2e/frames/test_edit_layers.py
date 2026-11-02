@@ -102,7 +102,9 @@ def test_solo_merge_down_and_delete(workbench, page, tmp_path):
 
     # The set keeps one paint layer and one mask.
     row(page, "cut").click(button="right")
-    expect(page.get_by_role("menuitem", name="delete layer")).to_have_attribute("aria-disabled", "true")
+    expect(page.get_by_role("menuitem", name="delete layer")).to_have_attribute(
+        "aria-disabled", "true"
+    )
 
 
 def test_a_reload_and_a_save_keep_the_layout(workbench, page, tmp_path):

@@ -132,6 +132,8 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   // The chosen pipeline decides how prompts are started: words for pictures, pictures for clips.
   const shape = usePipelineShape(pipeline);
   const [targetPinned, setTargetPinned] = useState(false);
+  // Counts the saved default arriving, so the kind is applied again after it (the kind wins).
+  const [defaultsLoaded, setDefaultsLoaded] = useState(0);
   const [wordsOpen, setWordsOpen] = useState(false);
   const [clipPics, setClipPics] = useState([]);
   const [motion, setMotion] = useState("");
@@ -184,7 +186,10 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         if (offer) {
           showBanner.done("added the prompt from the details view; render it from its row");
         }
-        if (data.defaults?.target_model) setTarget(data.defaults.target_model);
+        if (data.defaults?.target_model) {
+          setTarget(data.defaults.target_model);
+          setDefaultsLoaded((n) => n + 1);
+        }
         if (data.request?.anchor) setAnchor(data.request.anchor);
         if (data.request?.rules) setRules(data.request.rules);
         if (data.request?.song) setSong(data.request.song);
@@ -206,11 +211,12 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
     return () => clearTimeout(timer);
   }, [rows, reference, writing]);
 
-  // The target model follows the pipeline's kind until the person picks one themselves.
+  // The target model follows the pipeline's kind until the person picks one themselves, also
+  // when the saved default arrives after the kind is known.
   useEffect(() => {
     const wanted = TARGET_FOR_KIND[shape.kind];
     if (wanted && !targetPinned) setTarget(wanted);
-  }, [shape.kind, targetPinned]);
+  }, [shape.kind, targetPinned, defaultsLoaded]);
   const loadImages = () => api.generate.images().then((d) => setImages(d.images)).catch(() => {});
   useEffect(() => { if (shape.fromPictures) loadImages(); }, [shape.fromPictures]);
 

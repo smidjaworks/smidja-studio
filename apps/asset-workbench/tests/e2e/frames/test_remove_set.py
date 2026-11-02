@@ -32,11 +32,15 @@ def test_duplicate_copies_the_open_set_under_a_free_name_and_opens_it(workbench,
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer")
 
     pick_this_set(page, "duplicate")
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-copy")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "deer-copy"
+    )
     assert len(list((root / "deer-copy").glob("frame_*.png"))) == 3
 
     pick_this_set(page, "duplicate")
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-copy-copy")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "deer-copy-copy"
+    )
 
 
 def test_remove_says_what_goes_then_deletes_and_opens_the_next_set(workbench, page, tmp_path):

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from conftest import post_json
 from playwright.sync_api import expect
 
-from conftest import post_json
 from e2e.conftest import open_stage, rendered
 
 
@@ -41,7 +41,14 @@ def test_ticking_engines_on_pack_writes_their_files_beside_the_sheet(workbench, 
     expect(page.get_by_text("with ", exact=False).filter(has_text="deer-walk.tres")).to_be_visible()
 
     # An animation saved on the sheet is written into the engine files beside it.
-    expect(page.get_by_text('animations: none yet; the engine files play the whole sheet as "deer-walk"')).to_be_visible()
-    assert post_json(workbench.base, "/build/animate/save", {"name": "walk", "knobs": {"fps": 10}})[0] == 200
+    expect(
+        page.get_by_text(
+            'animations: none yet; the engine files play the whole sheet as "deer-walk"'
+        )
+    ).to_be_visible()
+    assert (
+        post_json(workbench.base, "/build/animate/save", {"name": "walk", "knobs": {"fps": 10}})[0]
+        == 200
+    )
     tres = files[0].read_text(encoding="utf-8")
     assert '"name": &"walk"' in tres and '"speed": 10.0' in tres and '&"deer-walk"' not in tres

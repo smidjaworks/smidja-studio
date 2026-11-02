@@ -41,7 +41,10 @@ def test_a_set_copies_the_renders_and_remembers_where_each_came_from(tmp_path, r
 
     folder = tmp_path / "frames" / "deer-walk"
     assert sorted(p.name for p in folder.iterdir()) == [
-        "frame_000.png", "frame_001.png", "frame_002.png", "frameset.json",
+        "frame_000.png",
+        "frame_001.png",
+        "frame_002.png",
+        "frameset.json",
     ]
     assert [f["render_id"] for f in built["frames"]] == ["a", "b", "c"]
     assert built["frames"][2]["tags"] == ["walk"]
@@ -97,7 +100,9 @@ def test_a_failed_build_changes_nothing(tmp_path, renders):
         frameset.build_set(tmp_path, [bad], "deer", mode="replace")
 
     assert [f["render_id"] for f in frameset.read_set(tmp_path, "deer")["frames"]] == [
-        "c", "a", "b",
+        "c",
+        "a",
+        "b",
     ]
     assert sorted(p.name for p in (tmp_path / "frames").iterdir()) == ["deer"]
 
@@ -115,20 +120,36 @@ def test_frames_of_different_sizes_are_noted_not_changed(tmp_path):
     assert built["frames"][2]["size"] == [6, 10]
 
 
-@pytest.mark.parametrize("name", [
-    "", " ", "../out", "a/b", ".hidden", "x" * 65,
-    "deer.building", "deer.replaced", "deer.extracting", "deer.", "NUL", "com1.x",  # staging folders, devices
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        " ",
+        "../out",
+        "a/b",
+        ".hidden",
+        "x" * 65,
+        "deer.building",
+        "deer.replaced",
+        "deer.extracting",
+        "deer.",
+        "NUL",
+        "com1.x",  # staging folders, devices
+    ],
+)
 def test_a_name_that_is_not_a_safe_folder_name_is_refused(tmp_path, renders, name):
     with pytest.raises(ValueError, match="set name"):
         frameset.build_set(tmp_path, renders, name)
 
 
-@pytest.mark.parametrize("chosen, options, message", [
-    (False, {}, "at least one"),
-    (True, {"order": "sideways"}, "order"),
-    (True, {"mode": "merge"}, "mode"),
-])
+@pytest.mark.parametrize(
+    "chosen, options, message",
+    [
+        (False, {}, "at least one"),
+        (True, {"order": "sideways"}, "order"),
+        (True, {"mode": "merge"}, "mode"),
+    ],
+)
 def test_nothing_chosen_and_bad_options_are_refused(tmp_path, renders, chosen, options, message):
     with pytest.raises(ValueError, match=message):
         frameset.build_set(tmp_path, renders if chosen else [], "deer", **options)
@@ -188,7 +209,16 @@ def _left_marked(folder: Path, name: str, count: int = 3) -> list[dict]:
         image = Image.new("RGBA", (8, 6), (0, 0, 0, 0))
         image.putpixel((0, 1), (255, 0, 0, 255))
         image.save(path)
-        out.append({"id": f"{name}{i}", "file": str(path), "seed": i, "prompt": "deer", "prompt_index": i, "tags": ["walk"]})
+        out.append(
+            {
+                "id": f"{name}{i}",
+                "file": str(path),
+                "seed": i,
+                "prompt": "deer",
+                "prompt_index": i,
+                "tags": ["walk"],
+            }
+        )
     return out
 
 
@@ -201,7 +231,9 @@ def test_a_mirrored_set_flips_every_frame_and_says_where_it_came_from(tmp_path):
         assert frame.getpixel((7, 1)) == (255, 0, 0, 255)  # was at the left edge
         assert frame.getpixel((0, 1))[3] == 0
     assert built["source"] == {"kind": "mirror", "set": "deer-walk", "flip": "horizontal"}
-    assert [f["mirrored_from"] for f in built["frames"]] == [f"deer-walk/frame_00{i}.png" for i in range(3)]
+    assert [f["mirrored_from"] for f in built["frames"]] == [
+        f"deer-walk/frame_00{i}.png" for i in range(3)
+    ]
     assert built["frames"][0]["render_id"] == "r0" and built["frames"][0]["tags"] == ["walk"]
     # The original is untouched.
     with Image.open(tmp_path / "frames" / "deer-walk" / "frame_000.png") as frame:
@@ -231,10 +263,14 @@ def test_a_derived_set_holds_the_new_pictures_and_says_what_each_was_made_from(t
     before = {p.name: p.read_bytes() for p in (tmp_path / "frames" / "deer").iterdir()}
     small = [(f"frame_00{i}.png", Image.new("RGBA", (4, 4), (0, 0, 255, 255))) for i in range(3)]
 
-    built = frameset.derive_set(tmp_path, "deer", "deer-4", small, op="resize", detail={"size": "4x4"})
+    built = frameset.derive_set(
+        tmp_path, "deer", "deer-4", small, op="resize", detail={"size": "4x4"}
+    )
 
     assert built["source"] == {"kind": "resize", "set": "deer", "size": "4x4"}
-    assert [f["derived_from"] for f in built["frames"]] == [f"deer/frame_00{i}.png" for i in range(3)]
+    assert [f["derived_from"] for f in built["frames"]] == [
+        f"deer/frame_00{i}.png" for i in range(3)
+    ]
     assert built["frames"][0]["render_id"] == "r0" and built["frames"][0]["size"] == [4, 4]
     with Image.open(tmp_path / "frames" / "deer-4" / "frame_000.png") as frame:
         assert frame.size == (4, 4)
@@ -301,7 +337,11 @@ def test_a_folder_opened_as_a_set_can_be_mirrored_and_its_name_becomes_a_stem(tm
 
     built = frameset.mirror_set(tmp_path, folder.name, "walk-left", folder=folder)
 
-    assert [f["mirrored_from"].split("/")[1] for f in built["frames"]] == ["frame_1.png", "frame_2.png", "frame_10.png"]
+    assert [f["mirrored_from"].split("/")[1] for f in built["frames"]] == [
+        "frame_1.png",
+        "frame_2.png",
+        "frame_10.png",
+    ]
     assert built["source"]["set"] == folder.name
     stem = frameset.slug(folder.name)
     assert stem == "My Walk -final"
@@ -315,4 +355,8 @@ def test_a_folders_images_list_in_natural_order_and_nothing_else(tmp_path):
     for name in ("frame_10.png", "frame_2.png", "Frame_1.jpg", "notes.txt"):
         (tmp_path / name).write_bytes(b"")
     (tmp_path / "frame_3.png").mkdir()
-    assert [f.name for f in frameset.image_files(tmp_path)] == ["Frame_1.jpg", "frame_2.png", "frame_10.png"]
+    assert [f.name for f in frameset.image_files(tmp_path)] == [
+        "Frame_1.jpg",
+        "frame_2.png",
+        "frame_10.png",
+    ]

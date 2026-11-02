@@ -9,6 +9,14 @@ root environment, so run it with any Python 3.11+.
     python scripts/affected-tests.py            # print the plan
     python scripts/affected-tests.py --run      # run it
     python scripts/affected-tests.py --all      # every project, whole (before main)
+    python scripts/affected-tests.py --run --host   # on this machine, not in Docker
+
+The tests run in a Linux container (docker/tests/Dockerfile) whenever Docker answers, so
+the host's antivirus never sees the servers, browsers and files they make; the working
+tree is streamed in (tracked and untracked files, not what .gitignore names), nothing is
+mounted. Only asset-workbench's `windows` tests (what holds only on Windows) then run here.
+Without Docker, or with --host, everything runs here as before. Ruff and the docs check
+always run here.
 
 A path nothing maps runs its whole project; one outside every project is ignored
 when it is documentation or tooling, and reported otherwise. A changed site/docs-src/
@@ -18,10 +26,17 @@ graph in CLAUDE.md; keep them in step with both.
 """
 
 import argparse
+import hashlib
+import io
 import os
 import re
+import shlex
+import shutil
+import ssl
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 from pathlib import Path
 
@@ -280,13 +295,86 @@ def docs_check(paths):
     return [("site", [sys.executable, "build-docs.py", "--check"])]
 
 
-def command(project, wanted):
+def command(project, wanted, docker=False):
     cmd = ["uv", "run", "pytest", "-q"]
     if project == WB:
         cmd += ["-n", WORKERS]
-        if wanted:
-            cmd += ["-m", " or ".join(sorted(wanted))]
+        marks = [" or ".join(sorted(wanted))] if wanted else []
+        if docker:  # what holds only on Windows runs on the host afterwards
+            marks.append("not windows")
+        if marks:
+            cmd += ["-m", marks[0] if len(marks) == 1 else " and ".join(f"({m})" for m in marks)]
     return cmd
+
+
+# The Docker test runner. Its venvs and uv's cache live in volumes, so a run after the first
+# only syncs what changed; each project's venv sits at its own path under /venvs.
+DOCKERFILE = ROOT / "docker" / "tests" / "Dockerfile"
+VOLUMES = ("smidja-tests-venvs:/venvs", "smidja-tests-cache:/cache")
+
+
+def docker_ready():
+    """Whether a Docker engine answers (the CLI alone is not enough)."""
+    if not shutil.which("docker"):
+        return False
+    probe = subprocess.run(
+        ["docker", "info", "--format", "{{.OSType}}"], capture_output=True, text=True
+    )
+    return probe.returncode == 0 and probe.stdout.strip() == "linux"
+
+
+def host_roots():
+    """The host's trusted root certificates as PEM: on Windows the system store (a
+    TLS-inspecting scanner's root lives there only), elsewhere the default bundle."""
+    if sys.platform == "win32":
+        ders = {der for der, enc, _ in ssl.enum_certificates("ROOT") if enc == "x509_asn"}
+        return "".join(ssl.DER_cert_to_PEM_cert(der) for der in sorted(ders))
+    cafile = ssl.get_default_verify_paths().cafile
+    return Path(cafile).read_text(encoding="ascii") if cafile and Path(cafile).is_file() else ""
+
+
+def docker_image():
+    """The runner's tag, built first when this Dockerfile and these roots have none yet."""
+    roots = host_roots()
+    recipe = DOCKERFILE.read_bytes()
+    tag = "smidja-tests:" + hashlib.sha256(recipe + roots.encode()).hexdigest()[:12]
+    if subprocess.run(["docker", "image", "inspect", tag], capture_output=True).returncode == 0:
+        return tag
+    print(
+        f"\n[docker] building {tag} (once per change of {DOCKERFILE.relative_to(ROOT).as_posix()})"
+    )
+    with tempfile.TemporaryDirectory() as context:
+        shutil.copy(DOCKERFILE, Path(context) / "Dockerfile")
+        Path(context, "host-roots.pem").write_text(roots, encoding="ascii", newline="\n")
+        if subprocess.run(["docker", "build", "-q", "-t", tag, context]).returncode != 0:
+            raise SystemExit("[docker] the test image did not build")
+    return tag
+
+
+def tree_tar():
+    """The working tree as a tar: tracked and untracked files, not what .gitignore names."""
+    listed = ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
+    names = subprocess.run(listed, cwd=ROOT, capture_output=True, check=True).stdout
+    names = names.decode("utf-8").split("\0")
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as tar:
+        for name in names:
+            path = ROOT / name
+            if name and path.is_file():  # a deleted but tracked file is not there
+                tar.add(path, arcname=name, recursive=False)
+    return buffer.getvalue()
+
+
+def in_docker(image, project, cmd):
+    """`cmd` in a fresh runner with the tree unpacked under /repo, run from `project`."""
+    script = f"tar -xf - -C /repo && cd /repo/{project} && exec {shlex.join(cmd)}"
+    return [
+        "docker", "run", "--rm", "-i", "--ipc=host",
+        *(arg for volume in VOLUMES for arg in ("-v", volume)),
+        "-e", f"UV_PROJECT_ENVIRONMENT=/venvs/{project}",
+        "-e", f"AW_TEST_WORKERS={WORKERS}",
+        image, "sh", "-c", script,
+    ]  # fmt: skip
 
 
 def main():
@@ -294,6 +382,7 @@ def main():
     parser.add_argument("--run", action="store_true", help="run the plan, not just print it")
     parser.add_argument("--all", action="store_true", help="every project, whole")
     parser.add_argument("--base", default="main", help="what to diff against (default main)")
+    parser.add_argument("--host", action="store_true", help="run every test here, not in Docker")
     args = parser.parse_args()
 
     if args.all:
@@ -326,15 +415,31 @@ def main():
         print(f"\n[ruff] {' '.join(cmd[:3])} {what} {shown}")
         if args.run and subprocess.run(cmd, cwd=ROOT).returncode != 0:
             failed.append(f"ruff {what}")
-    for project, cmd in [(p, command(p, runs[p])) for p in sorted(runs)] + extra:
-        print(f"\n[{project}] {' '.join(repr(c) if ' ' in c else c for c in cmd)}")
+    docker = not args.host and bool(runs) and docker_ready()
+    if not args.host and runs and not docker:
+        print("\n[docker] no Docker engine answers: the tests run on this machine")
+    # (label, where it runs from, the command, whether it goes into the container)
+    steps = [(p, p, command(p, runs[p], docker), docker) for p in sorted(runs)]
+    if docker and WB in runs:
+        steps.append((f"{WB} windows", WB, ["uv", "run", "pytest", "-q", "-m", "windows"], False))
+    steps += [(p, p, cmd, False) for p, cmd in extra]
+
+    image = tree = None
+    for label, project, cmd, boxed in steps:
+        where = " (docker)" if boxed else ""
+        print(f"\n[{label}]{where} {' '.join(repr(c) if ' ' in c else c for c in cmd)}")
         if not args.run:
             continue
         start = time.time()
-        code = subprocess.run(cmd, cwd=ROOT / project).returncode
-        print(f"[{project}] {'ok' if code == 0 else 'FAILED'} in {time.time() - start:.0f}s")
+        if boxed:
+            if image is None:
+                image, tree = docker_image(), tree_tar()
+            code = subprocess.run(in_docker(image, project, cmd), input=tree).returncode
+        else:
+            code = subprocess.run(cmd, cwd=ROOT / project).returncode
+        print(f"[{label}] {'ok' if code == 0 else 'FAILED'} in {time.time() - start:.0f}s")
         if code != 0:
-            failed.append(project)
+            failed.append(label)
     if failed:
         print("\nfailed: " + ", ".join(failed))
         return 1

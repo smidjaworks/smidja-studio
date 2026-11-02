@@ -56,6 +56,26 @@ the `-m` for asset-workbench. `--run` runs them; `--all` runs every project whol
 that script maps source paths to areas, from the code maps in `docs/spec/sections/`; a path it
 does not know runs the whole project. Run the whole suite once, before fast-forwarding `main`.
 
+### In Docker, and the `windows` group
+
+With a Docker engine running, `affected-tests.py` runs each project's tests in a Linux
+container instead of on this machine, whose antivirus otherwise scans (and at times holds) the
+servers, the Chromium and the files a run makes. The image is `docker/tests/Dockerfile`:
+Playwright's, at the release `uv.lock` pins, plus uv, node and the host's root certificates
+(the TLS-inspecting scanner's root only the host knows), built the first time and again when
+the Dockerfile or the roots change. Each run starts a fresh container and streams the working
+tree into it (tracked and untracked files, not ignored ones), so nothing on the host is
+written; the venvs and uv's cache stay in the volumes `smidja-tests-venvs` and
+`smidja-tests-cache` (`docker volume rm` them to start clean). The browser there is Playwright's
+own Chromium, linked as `chromium` on the PATH, where `find_browser` looks. Its fonts are not
+Windows', and its timing differs: a test that reads the page right after the server answers
+(before the page has drawn the answer) fails there first, so wait for what the page shows.
+
+A test that holds only on Windows (a `.exe`, the setup's processes) is marked
+`@pytest.mark.windows`. In the container the run is `-m "... and not windows"`, and the
+`windows` group runs on the host after it. `--host` runs everything on the host, as before;
+without Docker that happens anyway, with a line saying so.
+
 ## Where a test file goes
 
 Both suites are grouped by feature area, and `tests/e2e/` repeats the same area folders:
