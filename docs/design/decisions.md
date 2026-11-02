@@ -568,6 +568,11 @@ them: a light box on every dark theme, beside the menus' drawn `.dd-tick`. Every
 one), so no markup changed. The edit frames tab's box was brand orange and is info now: a
 check is a choice, and brand marks where you are.
 
+Over a picture (a frame set card's `.sel-box`, a film tile's `.tile-check`) it is the same box with
+one change: off, it sits on `--on-media-bg` under an `--on-media-text` ring, the same in every theme,
+since the theme's input ground can match the picture and vanish (a white render in light). On, it is
+the field's. The box is 14px inside a 20px button, so the card's target stays the size it was.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
