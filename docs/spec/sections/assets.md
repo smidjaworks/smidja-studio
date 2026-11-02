@@ -69,9 +69,9 @@ step and the library place of before are this one place.
 - **Tiles** (`shared/asset_tile.js`, `AssetTile` over `shared/imagetile.js`'s card; one tile for
   every state): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
-  image programs, then the ⋯ menu: edit with a pipeline (pictures), change view (a picture), add to the
+  image programs, then the ⋯ menu: edit with a pipeline (pictures), change view (a picture), make moves (a picture), add to the
   catalog, assign to catalog… (a kept sheet or animation), drop / restore, then a red *remove…* last; remove is offered
-  only there). Every row has an icon (wand, compass, checklist, ✕ / undo, trash). Kept and star state,
+  only there). Every row has an icon (wand, compass, film, checklist, ✕ / undo, trash). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
 - **Tracks** (`shared/track_player.js`, players canvas 2026-10-23, A2 + A3). The waveform is
@@ -117,7 +117,7 @@ step and the library place of before are this one place.
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (edit with a pipeline; change view, with one picture chosen; add to the catalog, compare; each with
+  (edit with a pipeline; change view and make moves, with one picture chosen; add to the catalog, compare; each with
   its icon), one orange
   **build sprites →**, then a red **remove N…** last. Build, compare, edit and the contact sheet take
   the open project's renders; what else was chosen is left out, said in the banner. It floats over the grid,
@@ -197,6 +197,30 @@ step and the library place of before are this one place.
     into its own frame set by hand. The views never make one frame set: each side is animated on its
     own. Closed while the views or clips render, it opens again where it was (by render, not across
     a reload).
+  - *Make moves…* (`stages/build/moves.js`, with `moves_seam.js`; moves canvas 2026-11-02, M1, M3,
+    M4): one picture, a clip per move. The moves are the catalog's anim types, each a row: a tick
+    (the first five, or from the catalog the ones the character owes), *loops* or *once*, a length
+    (2, 4 or 6 s, only when the pipeline has a duration or frames-and-fps knob; sent as the edit
+    body's `overrides`) and *how it moves*, prefilled from the way the picture faces (*this picture
+    faces* right, left, front, back) and the anim type's name; *draft all with the writer* asks
+    `POST /prompts/motion` for each. Four ticks add to every move (the camera does not move, in
+    place, whole body in frame, plain white background). One clip pipeline (video, takes a picture,
+    pref `moves.workflow`), seeds each (1, 2, 4, `moves.seeds`), *start from its seed*
+    (`moves.same_seed`). Each move is one `edit` render (`images: [picture]`; a library picture is
+    copied to the project's sources first), labelled `<name> · <move> · clip` and tagged `moves`,
+    the move and the character. Then a column per move (as change view's pick): the move with one
+    clip is picked as it lands; a looping move's pick shows its *seam*, how far its last frame is
+    from its first (measured on 32 px copies of the two frames in the page, `.seam.warn` past 10 %),
+    and past that *find the loop in it* ends the move where a later frame comes closest to the
+    first (*use the whole clip* undoes it). *keep N in assets* keeps the picks; *keep and build the
+    sheet…* runs each picked clip through the clip lane's steps (`lane.js` knobs: extract at most 48
+    frames of its range as a new frame set `<name>-<move>`, pick, remove the background, check the
+    heights) and packs the moves that went through onto one sheet, the first set's, the others
+    joined (`own_animation` and `sets`). A move that needs a person stops (*needs you*, with *open
+    <set> →*) and the others go on. Then *into the catalog*: each move whose name is an anim type is
+    assigned to a character (`POST /catalog/animations/assign`, the library's newest sheet of that
+    set, the direction the picture faces, or the one slot of a one-direction character; a taken
+    slot turns the button to *replace and assign*). *open the sheet →* opens pack.
   - *Export* (`shared/exportdialog.js`): a zip, a folder copy, a contact sheet, or on to build.
 - Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
@@ -276,12 +300,12 @@ it was used. `GET /lineage.json`.
 ## Code map
 - `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.js` and `shared/show_menu.js` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
 - `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js` (with `star_button.js`, `tag_editor.js`, `filter_bar.js`, `selection_bar.js`), `tag_vocab.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
-  `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
+  `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`; `static/stages/build/moves.js` and `moves_seam.js` (make moves)
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
   likeness_service,backgrounds,lineage_service,tag_suggest}.py`, `web/routes/tags.py`, `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`, `test_tags.py`), `tests/e2e/gallery/` (`test_tags_tab.py`, `test_assets_page.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`, `test_tags.py`), `tests/e2e/gallery/` (`test_tags_tab.py`, `test_assets_page.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2 built: edit renders with a
@@ -377,3 +401,9 @@ it was used. `GET /lineage.json`.
   stay. The ⋯ menu, the viewer's *open full file* and the selection bar's *more* give every row an
   icon (change view a new `IconCompass`). The filter bar's first row lost the kind chips'
   leftover bottom margin and took one height.
+- 2026-11-02, moves canvas (https://claude.ai/artifact/DDkUwTtJAZomyDoX9kZXMY): board 0 (*make
+  moves…* in the ⋯ menu and the selection bar's *more*), M1 (the ask), M3 (pick with the seam), M4
+  (the sheet and into the catalog) and M5 (the catalog portrait's *make ▾*) built. Not built: M2
+  (a sheet per direction), the mirrored other way (by hand on the sheet step), expressions (12A).
+  The moves' length is the edit body's `overrides`; a pipeline with no length knob uses its own.
+  Untried on a real ComfyUI.

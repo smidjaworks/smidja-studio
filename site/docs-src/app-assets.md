@@ -9,7 +9,7 @@ Everything generate made and everything the game keeps, in one place. A new rend
 - Layouts: by run, a grid, grouped by prompt, grouped by look, or a table per sweep.
 - **Keep shown** keeps everything the search shows; a run's **keep these** keeps that run.
 - **Review N →** goes through what waits one picture at a time, with its details beside it and the whole queue in a strip below. **Side by side** shows the next one too. When a render finishes, its toast offers **review N →** for that run.
-- Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, edit, change view, build sprites, add to the catalog or remove.
+- Tiles come in three sizes. Select with click and shift-click; the selection bar can keep, star, tag, export, compare, edit, change view, make moves, build sprites, add to the catalog or remove.
 - **Show…** picks what the tiles say here (title, seed, kind, date, size, file size, pipeline, tab, keep and star). It is remembered; **reset to defaults** goes back to settings › tiles and viewer.
 - Open a picture for its details (its file, tags, prompt and parameters), its history, what it was made from, and more like it. The eye at the top of the viewer hides the sections you don't want. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …); only the programs that open that kind of file are offered.
 - The tag box offers the game's own tags. **Suggest tags** asks the describe model what is in the picture: it picks from the game's tags first, says which words it kept under an existing tag ("said as kimono: kept as robe"), and lists the new ones apart. Nothing is added until you click a tag or **add the N from the list**.
@@ -25,6 +25,7 @@ One box. Type a word to find it in prompts, tags and labels, or a term like `tag
 
 - A clip plays frame by frame. Set a range to loop it or to build sprites from, or save the current frame as a picture.
 - **On to a sheet**, when building sprites from a clip, goes on past the frames: it picks the frames that stand out, removes the background and packs the sheet, each step with the settings you last used there. It stops at the first step that needs you (too few frames stand out, or the heights differ) and opens it.
+- **Make moves…** on one picture renders a clip per move (idle, walk, the game's animation types) through an image-to-video pipeline like MiniMax H3, each with its own words and length. Pick one clip per move; a looping move shows how far its last frame is from its first, and **find the loop in it** ends it where the first pose comes back. **Keep and build the sheet** extracts, picks and cuts out each clip and packs the moves onto one sheet, then can assign them to a character in the catalog.
 - A track shows its waveform. The viewer plays it and shows the song's caption and lyrics.
 
 ## Sending work on

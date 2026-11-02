@@ -13,7 +13,7 @@ import { html } from "../lib/html.js";
 import { useAnswer, useNearEnd } from "../lib/hooks.js";
 import { dropHashParam, hashParams, onHashParams, setHashParams, useHashParam } from "../lib/route.js";
 import { useBanner } from "../ui/banner.js";
-import { IconChecklist, IconChevronDown, IconChevronRight, IconCompass, IconGrid, IconUndo, IconWand, IconX } from "../ui/icons.js";
+import { IconChecklist, IconChevronDown, IconChevronRight, IconCompass, IconFilm, IconGrid, IconUndo, IconWand, IconX } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { AssetTile, assetWhat } from "../shared/asset_tile.js";
 import { KeyHints } from "../ui/key_hints.js";
@@ -28,6 +28,7 @@ import { RemoveDialog } from "../shared/remove_dialog.js";
 import { AssignDialog } from "../shared/assign_dialog.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ImportSheet } from "./build/framesource.js";
+import { MovesDialog } from "./build/moves.js";
 import { MakeDialog, fromLibrary, fromRenders } from "../shared/make_dialog.js";
 import { RotateDialog } from "../shared/rotate_dialog.js";
 import { EditPicturesDialog } from "../shared/edit_pictures.js";
@@ -306,6 +307,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   const [makingFor, setMakingFor] = useState(null);
   const [editing, setEditing] = useState(null);
   const [rotating, setRotating] = useState(null);
+  const [moving, setMoving] = useState(null);
   const [comparing, setComparing] = useState(null);
   const [exporting, setExporting] = useState(null);
   const [assigning, setAssigning] = useState(null);
@@ -339,6 +341,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   const alsoFor = (chosen) => [
     ...(chosen.every((i) => here(i) && isPicture(i)) ? [{ id: "edit", label: t("edit with a pipeline…"), icon: html`<${IconWand} size="md" />`, onPick: () => toEdit(chosen) }] : []),
     ...(chosen.length === 1 && isPicture(chosen[0]) ? [{ id: "rotate", label: t("change view…"), icon: html`<${IconCompass} size="md" />`, onPick: () => setRotating(chosen[0]) }] : []),
+    ...(chosen.length === 1 && isPicture(chosen[0]) ? [{ id: "moves", label: t("make moves…"), icon: html`<${IconFilm} size="md" />`, onPick: () => setMoving(chosen[0]) }] : []),
     ...(chosen.every(isPicture) && onCatalog ? [{ id: "catalog", label: t("add to the catalog…"), icon: html`<${IconChecklist} size="md" />`, onPick: () => toCatalog(chosen) }] : []),
     ...(chosen.length === 1 && chosen[0].state === "kept" && (chosen[0].kind === "sheet" || chosen[0].kind === "animation")
       ? [{ id: "assign", label: t("add to catalog…"), icon: html`<${IconChecklist} size="md" />`, onPick: () => setAssigning(chosen[0]) }] : []),
@@ -404,7 +407,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   const batches = { limit: ordered.length, held: pages.hasMore ? pages.total - all.length : 0, more: pages.more, sentinelRef };
   const selectedNow = useRef([]);
   selectedNow.current = marked.bulk.items;
-  const dialogOpen = open !== null || building || extracting || exporting || comparing || removing || makingFor || editing || rotating || assigning;
+  const dialogOpen = open !== null || building || extracting || exporting || comparing || removing || makingFor || editing || rotating || moving || assigning;
   const onButton = (event) => !!event.target && /^(BUTTON|A)$/.test(event.target.tagName);
   const under = (i) => (i === null ? null : ordered[i]);
   const { cursor, setCursor, gridRef } = useGridCursor({
@@ -472,6 +475,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
     onExport=${setExporting}
     onCatalog=${onCatalog ? toCatalog : undefined}
     onRotate=${(item) => (isPicture(item) ? setRotating(item) : showBanner(t("change view takes a picture")))}
+    onMoves=${(item) => (isPicture(item) ? setMoving(item) : showBanner(t("make moves takes a picture")))}
     onEdit=${toEdit}
     onBuild=${onBuilt ? toBuild : undefined}
     onDelete=${setRemoving} />`;
@@ -607,6 +611,13 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
           thumb: api.library.thumbUrl(rotating.id, 320), step: rotating.label ? assetWhat(rotating) : "" }
         : { key: "library:" + rotating.id, name: rotating.label || assetWhat(rotating, { seed: false }), library: rotating.id,
           seed: rotating.seed ?? null, thumb: api.library.thumbUrl(rotating.id, 320), step: "" }} />`}
+    ${moving && html`<${MovesDialog} onClose=${() => setMoving(null)}
+      onOpen=${onBuilt ? (result, stage) => { setMoving(null); onBuilt({ notes: [], ...result }, stage); } : null}
+      source=${here(moving) && moving.state !== "kept"
+        ? { key: moving.render_id, name: moving.label || assetWhat(moving), render: moving.render_id, seed: moving.seed ?? null,
+          thumb: api.library.thumbUrl(moving.id, 320), step: moving.label ? assetWhat(moving) : "" }
+        : { key: "library:" + moving.id, name: moving.label || assetWhat(moving, { seed: false }), library: moving.id,
+          seed: moving.seed ?? null, thumb: api.library.thumbUrl(moving.id, 320), step: "" }} />`}
     ${open !== null && lightboxItems.length > 0 && html`<${Lightbox} items=${lightboxItems} index=${at} place="assets"
       onIndex=${setOpen} onClose=${() => setOpen(null)}
       onKeep=${(item) => toggleKeep(item)} kept=${lightboxItems[at].state === "kept"}

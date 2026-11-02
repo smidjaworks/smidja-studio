@@ -10,10 +10,12 @@ import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
-import { IconBoard, IconChecklist, IconPlay, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
+import { IconBoard, IconChecklist, IconCompass, IconFilm, IconPlay, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
+import { MenuButton } from "../../ui/menus.js";
 import { EmptyState } from "../../ui/empty.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { RotateDialog } from "../../shared/rotate_dialog.js";
+import { MovesDialog } from "../build/moves.js";
 import { Avatar, Ring, ROLES } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { ReferencesDialog } from "./references_dialog.js";
@@ -24,7 +26,7 @@ import { ReelView } from "./reel.js";
 import { SidesView } from "./sides.js";
 import { countsFor } from "../../shared/game_view.js";
 import * as api from "../../lib/api.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
 import { plural } from "../../lib/format.js";
@@ -205,9 +207,19 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
 
   // The saved portrait, rotated: its other sides through an edit pipeline, kept as references.
   const [rotating, setRotating] = useState(false);
+  const [moving, setMoving] = useState(false);
   const { byId } = useLibrary();
   const rotatable = !fresh && live.portrait && live.portrait.kind === "library" && live.portrait.ok !== false;
   const row = matrix.rows.find((r) => r.character_id === draft.id);
+  // The moves the character owes: its required anim types not approved yet.
+  const owed = row ? data.anim_types.filter((a) => row.cells[a.id] && row.cells[a.id].required && row.cells[a.id].status !== "approved").map((a) => a.name) : [];
+  // The sheet a move set made, opened in the build half of the open project.
+  const openSheet = (result, stage) => api.projects.list()
+    .then((d) => {
+      const here = (d.entries || []).find((e) => e.is_active);
+      if (here && onOpenSet) onOpenSet({ project_path: here.path, set: result.name }, stage);
+    })
+    .catch(() => null);
   const original = data.characters.find((c) => c.id === draft.variant_of);
   const inherited = original ? original.standing_height : null;
   return html`<div class="panel cat-form" aria-busy=${saving ? "true" : undefined}>
@@ -233,13 +245,24 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
     return html`<div class="cat-details">
     <div class="cat-portrait-row">
       <${LinkField} portrait=${true} label="portrait" subject=${draft.name.trim()} value=${draft.portrait} onChange=${(portrait) => set({ portrait })}
-        actions=${rotatable && html`<button type="button" class="btn tonal small grow" title=${t("the other sides of the portrait, as references")}
-          onClick=${() => setRotating(true)}>${t("change view…")}</button>`} />
+        actions=${rotatable && html`<${MenuButton} caret className="grow" label=${t("make")} title=${t("make more from the portrait")}
+          items=${[
+            { id: "views", label: t("other views…"), icon: html`<${IconCompass} size="md" />`, desc: t("the other sides of the portrait, as references") },
+            { id: "moves", label: t("moves…"), icon: html`<${IconFilm} size="md" />`,
+              desc: owed.length ? tn(owed.length, "{n} owed: {names}", "{n} owed: {names}", { names: owed.join(", ") }) : t("a clip per move, onto one sheet") },
+          ]}
+          onPick=${(id) => (id === "views" ? setRotating(true) : setMoving(true))} />`} />
       ${rotating && html`<${RotateDialog} character=${{ id: live.id, name: live.name }} onClose=${() => setRotating(false)}
         source=${{ key: "library:" + live.portrait.ref, name: live.name, library: live.portrait.ref, step: "portrait",
           seed: byId.get(live.portrait.ref)?.seed ?? null,
           thumb: linkThumb(live.portrait, byId, 320) }}
         onAdded=${() => act(Promise.resolve(), null)} />`}
+      ${moving && html`<${MovesDialog} onClose=${() => { setMoving(false); act(Promise.resolve(), null); }}
+        character=${{ id: live.id, name: live.name, directions: live.directions, owed }}
+        onOpen=${openSheet}
+        source=${{ key: "library:" + live.portrait.ref, name: live.name, library: live.portrait.ref, step: "portrait",
+          seed: byId.get(live.portrait.ref)?.seed ?? null,
+          thumb: linkThumb(live.portrait, byId, 320) }} />`}
       <div class="cat-portrait-fields">
         <div class="cat-grid3 identity">
           <${TextField} label="name" value=${draft.name} placeholder="Fox Girl" onInput=${(e) => set({ name: e.currentTarget.value })} />

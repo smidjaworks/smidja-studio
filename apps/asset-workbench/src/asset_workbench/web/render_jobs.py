@@ -145,6 +145,9 @@ class EditBody(BaseModel):
     # Send the instruction straight to the model when the pipeline would have an LLM rewrite it
     # first (a prompt enhancer); a pipeline without one ignores it.
     skip_enhancer: bool = False
+    # Render-knob overrides as {node_id: {widget: value}}: a clip's length when make moves asks
+    # each move for its own (the pipeline's saved values otherwise).
+    overrides: dict[str, dict] | None = None
 
 
 BODIES = {
@@ -763,15 +766,16 @@ class RenderJobs:
         prompt_overrides = studio.generate.use_sources(
             client, workflow_path, plan["sources"], prepared["frames"]
         )
-        overrides = None
-        enhancer = prompt_enhancer(workflow_path) if prepared["body"].skip_enhancer else None
+        overrides = {node: dict(values) for node, values in (body.overrides or {}).items()}
+        enhancer = prompt_enhancer(workflow_path) if body.skip_enhancer else None
         if enhancer:
-            overrides = {
-                enhancer["node"]: {
+            overrides.setdefault(enhancer["node"], {}).update(
+                {
                     enhancer["widget"]: enhancer["bypass"],
-                    enhancer["text"]: prepared["body"].instruction.strip(),
+                    enhancer["text"]: body.instruction.strip(),
                 }
-            }
+            )
+        overrides = overrides or None
         job = board.job(entry_id, "editing", total=len(items))
         try:
             job.phase("editing")

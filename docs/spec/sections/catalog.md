@@ -141,7 +141,11 @@ kind); with directions that differ it says so, and a link is sent only once chan
 several directions keeps each one's own.
 
 **Change view** (`shared/rotate_dialog.js`, *rotate* in the code, as in the [assets](assets.md)): a character whose portrait
-is a library picture has *change view…* beside the portrait's *change*. The portrait is copied into the
+is a library picture has a *make ▾* menu beside the portrait's *change* (moves canvas 2026-11-02,
+M5): *other views…* is change view, *moves…* (its line names the moves the character owes) is make
+moves (see [assets](assets.md)) for the character: the owed anim types ticked, the clips tagged with
+its name, the moves assigned to it, and *open the sheet →* opens the sheet's frame set in the open
+project. For change view the portrait is copied into the
 open project's `references/` (`POST /generate/sources/keep`) and each side chosen on the compass is
 an `edit` render of it, labelled `<name> · <side>` and tagged `rotate`, the side and the name. The
 picks are *add N to <name>'s references*: `POST /catalog/characters/add-references` keeps each
@@ -250,9 +254,9 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   character_use}.py`; `exports/{game,handoff}.py` (the game export and the hand-off)
 - `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.js`
   (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.js` and
-  `views.js` (change view, and the eight sides' words)
+  `views.js` (change view, and the eight sides' words), `static/stages/build/moves.js` (make moves)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,
-  player, open in scene and the sides in `test_catalog_playing.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too); the game export's are
+  player, open in scene and the sides in `test_catalog_playing.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too), `test_moves.py` (make moves, from a portrait too); the game export's are
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open

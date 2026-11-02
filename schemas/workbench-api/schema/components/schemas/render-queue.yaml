@@ -234,6 +234,13 @@ FrameEditBody:
     size:
       type: [string, 'null']
       description: Like `768x768`; the workflow's own when left out.
+    overrides:
+      oneOf:
+        - type: 'null'
+        - $ref: './renders.yaml#/RenderOverrides'
+      description: >
+        Knob values patched into the graph, `{node_id: {widget: value}}`: a clip's length when
+        make moves asks each move for its own. The enhancer's switch, when skipped, joins them.
     skip_enhancer:
       type: boolean
       default: false

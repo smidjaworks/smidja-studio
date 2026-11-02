@@ -101,7 +101,8 @@ def test_a_characters_portrait_rotated_adds_the_picks_to_its_references(workbenc
     open_catalog(workbench, page, tab="Characters")
     page.get_by_role("button", name=re.compile("^Mira")).first.click()
     expect(page.locator(".cat-ref")).to_have_count(1)
-    page.get_by_role("button", name="change view…").click()
+    page.get_by_role("button", name="make", exact=True).click()
+    page.get_by_role("menuitem", name="other views…").click()
 
     dialog = page.get_by_role("dialog", name="change view")
     expect(dialog).to_contain_text("change the view of Mira")
