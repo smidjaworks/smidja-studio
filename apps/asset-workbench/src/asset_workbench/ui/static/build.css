@@ -532,7 +532,6 @@ canvas.pixels {
 .hud-chip.selected button:hover { color: var(--text-primary); }
 .hud-chip.selected .deselect { display: inline-flex; align-items: center; border-left: 1px solid rgba(0, 170, 255, .4); }
 .selection-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-strong); vertical-align: -1px; margin-right: 4px; }
-.panel-body .check-row input { flex: none; width: auto; }
 .selection-section .pills { width: 100%; }
 .selection-section .pills button { flex: 1; }
 .selection-keep { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -815,8 +814,8 @@ canvas.pixels {
   background: repeating-conic-gradient(var(--bg-panel-hover) 0 25%, var(--bg-panel) 0 50%) 0 0 / 8px 8px; }
 .frames-thumb img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
 .frames-check { position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-bar); color: var(--text-primary); }
-.frames-check.on { background: var(--accent-brand); border-color: var(--accent-brand); }
+  border: 1px solid var(--border-strong); border-radius: 3px; background: var(--bg-bar); color: var(--bg-app); }
+.frames-check.on { background: var(--accent-info); border-color: var(--accent-info); }
 .frames-meta { display: flex; justify-content: space-between; padding: 2px 6px; font-size: 10.5px; }
 .frames-num { font-family: var(--font-mono); color: var(--text-secondary); }
 .frames-clean { color: var(--accent-ok); }
