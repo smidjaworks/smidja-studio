@@ -284,3 +284,43 @@ def test_an_animation_of_a_set_that_joined_the_sheet_is_packed_from_that_set():
     assert named("run")["stems"] == ["frame_0", "frame_1", "frame_0"]
     assert named("both") == {"name": "both", "mixed": True}
     assert named("idle_left") == {"name": "idle_left", "flip_of": "idle"}
+
+
+def test_an_animation_kept_in_parts_is_played_once_through():
+    # Sheet grid + section loops canvas, L3: a loop until the game says is three animations.
+    from asset_workbench.exports.game import _sheet_animation
+
+    atlas = {
+        "frames": [{"file": f"frame_{i}.png"} for i in range(4)],
+        "animations": [
+            {
+                "name": "jump_start",
+                "part_of": "jump",
+                "part": "start",
+                "frames": [0],
+                "durations": [100],
+                "loop": 1,
+            },
+            {
+                "name": "jump_loop",
+                "part_of": "jump",
+                "part": "loop",
+                "frames": [1, 2],
+                "durations": [80, 80],
+                "loop": 0,
+            },
+            {
+                "name": "jump_end",
+                "part_of": "jump",
+                "part": "end",
+                "frames": [3],
+                "durations": [120],
+                "loop": 1,
+            },
+        ],
+    }
+    found = _sheet_animation({"sheet_ref": "s", "anim_name": "jump"}, lambda ref: atlas)
+
+    assert found["stems"] == ["frame_0", "frame_1", "frame_2", "frame_3"]
+    assert found["durations"] == [100, 80, 80, 120]
+    assert _sheet_animation({"sheet_ref": "s", "anim_name": "hop"}, lambda ref: atlas) is None

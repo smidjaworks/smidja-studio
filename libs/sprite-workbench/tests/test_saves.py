@@ -205,3 +205,53 @@ def test_a_sheet_packed_again_makes_its_flips_copies_again(workbench, tmp_path):
     assert workbench.animate.count == 2 and len(workbench.animate.paths) == 3
     up = next(a for a in workbench.animate.animations if a["name"] == "first_up")
     assert up["frames"] == [2]
+
+
+def test_a_run_until_the_game_says_is_kept_as_three_animations(workbench, tmp_path):
+    from sprite_workbench.refusals import Invalid
+
+    flow = make_flow(tmp_path)
+    flow.pack(workbench, {"exports": ["godot"]})
+    knobs = {"frames": [0, 1, 2, 3], "fps": 10, "runs": [{"start": 1, "end": 2, "times": 0}]}
+    answer = flow.animate(workbench, "jump", knobs)
+
+    assert answer["name"] == "jump"
+    parts = [(a["name"], a["frames"], a["loop"], a.get("part")) for a in answer["animations"]]
+    assert parts == [
+        ("jump_start", [0], 1, "start"),
+        ("jump_loop", [1, 2], 0, "loop"),
+        ("jump_end", [3], 1, "end"),
+    ]
+    assert {a["part_of"] for a in answer["animations"]} == {"jump"}
+    assert answer["animations"][1]["knobs"]["runs"] == knobs["runs"]
+    tres = Path(workbench.animate.sheet).with_suffix(".tres").read_text(encoding="utf-8")
+    assert '&"jump_loop"' in tres and '&"jump"' not in tres
+
+    # Renamed, the parts follow; stored plain again, they become one; a part's name is taken.
+    stored = flow.animate(workbench, "hop", knobs, previous="jump")["animations"]
+    assert [a["name"] for a in stored] == ["hop_start", "hop_loop", "hop_end"]
+    with pytest.raises(Invalid, match="already has an animation called 'hop_loop'"):
+        flow.animate(workbench, "hop_loop", {})
+    with pytest.raises(Invalid, match="flip it in the game"):
+        flow.animate(workbench, "hop_left", {}, flip_of="hop")
+    stored = flow.animate(workbench, "hop", {"frames": [0, 1]}, previous="hop")["animations"]
+    assert [a["name"] for a in stored] == ["hop"]
+
+    flow.animate(workbench, "hop", knobs, previous="hop")
+    assert flow.remove_animation(workbench, "hop")["animations"] == []
+
+
+def test_an_animation_with_flips_does_not_split_into_parts(workbench, tmp_path):
+    from sprite_workbench.refusals import Invalid
+
+    flow = make_flow(tmp_path)
+    flow.pack(workbench, {})
+    flow.animate(workbench, "run", {"frames": [0, 1, 2]})
+    flow.animate(workbench, "run_left", {}, flip_of="run")
+    with pytest.raises(Invalid, match="'run' has flips"):
+        flow.animate(
+            workbench,
+            "run",
+            {"frames": [0, 1, 2], "runs": [{"start": 1, "end": 1, "times": 0}]},
+            previous="run",
+        )

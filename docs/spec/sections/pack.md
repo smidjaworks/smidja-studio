@@ -10,7 +10,11 @@ ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and
 
 ## What the person sees
 - **Settings card**: layout (`grid` or `packed`) with columns / rows / cell for a grid or max width
-  for packed; padding, margin, background; power-of-two and square (packed only); *trim*
+  for packed. *cell* is a `Select` of the sizes the frames suggest (sheet grid canvas, G1): the
+  frames' own (the largest canvas, what an empty knob packs to), square, a power of two each way,
+  and a fifth more room rounded up to 8, each once; *a size of mine…* opens a *size* field (`WxH`),
+  and a typed cell off the list opens with it. The packer refuses a cell a frame does not fit, and
+  centres each frame in its cell; padding, margin, background; power-of-two and square (packed only); *trim*
   (crop transparent borders before packing).
 - **Pixel snap** (*snap to the art's grid*): pixel size (a number or `auto`), a shared palette of
   at most N colours, and *keep size* (scale the clean pixels back up). A before/after preview of
@@ -40,7 +44,8 @@ ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and
   stays its n-th while it has that many, so a retimed run keeps its timing when a set before it
   goes. Joined sets are the sheet's, not the remembered knobs'.
 - **Preview card** with four views: *sheet* (the composed sheet, shown at most 1280 wide,
-  with an occupancy bar and `% used`), *play* (the sheet played as an animation through the atlas:
+  with an occupancy bar and `% used`; a grid sheet has its cells drawn over it, dashed and numbered
+  from 1, `pack-grid`, the numbers left off past 16 columns), *play* (the sheet played as an animation through the atlas:
   each frame cut at its box and put back at its offset in its source frame, so a wrong order, a box
   off by a pixel or a trimmed frame that jumps shows before saving), *data* (per frame, where
   it sits on the sheet and its pivot, boxes and points; offers to turn frame data on), and
@@ -79,6 +84,9 @@ join). Bodies are the knobs, as `KnobBody`; layout, preview and save take the ho
   test_pack_pixel_snap,test_pack_play,test_pack_sets}.py`; `tests/export/test_game_export.py`.
 
 ## Decisions and open
+- 2026-11-02, sheet grid + section loops canvas (https://claude.ai/artifact/4pNxDTSCjZM4gXMEUR5n9z): G1 built (the cell sizes the frames
+  suggest, the grid always drawn on a grid sheet). G2 (width and height fields, a bottom anchor,
+  drawn-pixel boxes) and G3 (drag cell 1's corner) were not picked.
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), C2 built: the sheet stays the open
   set's (`sheets/<set>.png`); other sets join it. Compose plays a joined set's animation from that
   set's folder (`played`, its anchors too), and game export packs a slot whose sheet animation

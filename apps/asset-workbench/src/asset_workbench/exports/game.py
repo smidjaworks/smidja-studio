@@ -147,6 +147,24 @@ def _owner(snapshot: dict, animation: dict) -> tuple[str, dict | None]:
     return (found["name"] if found else ""), found
 
 
+def _joined_parts(atlas: dict, name: str) -> dict | None:
+    """An animation kept in parts (``name_start``, ``name_loop``, ``name_end``: a run until the
+    game says), played once through as one; None when the atlas has no parts of ``name``."""
+    order = {"start": 0, "loop": 1, "end": 2}
+    parts = sorted(
+        (a for a in atlas.get("animations") or [] if a.get("part_of") == name),
+        key=lambda a: order.get(a.get("part"), 3),
+    )
+    if not parts:
+        return None
+    return {
+        "name": name,
+        "frames": [i for part in parts for i in part.get("frames") or []],
+        "durations": [ms for part in parts for ms in part.get("durations") or []],
+        "loop": 0,
+    }
+
+
 def _sheet_animation(animation: dict, atlas_of) -> dict | None:
     """The slot's named animation on its sheet, with the frames it plays as file stems; None for
     a slot that names none, or whose sheet no longer carries it. On a sheet other sets joined
@@ -159,6 +177,8 @@ def _sheet_animation(animation: dict, atlas_of) -> dict | None:
     found = next(
         (a for a in atlas.get("animations") or [] if a.get("name") == animation["anim_name"]), None
     )
+    if found is None:
+        found = _joined_parts(atlas, animation["anim_name"])
     frames = atlas.get("frames") or []
     if found is None or not found.get("frames"):
         return None

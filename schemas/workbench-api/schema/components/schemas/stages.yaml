@@ -1112,6 +1112,15 @@ SheetAnimation:
     flip:
       type: string
       enum: [h, v]
+    part_of:
+      type: string
+      description: >-
+        One part of an animation with a loop until the game says (`jump_start`, `jump_loop`,
+        `jump_end` are parts of `jump`); the page lists the parts as one row. The knobs are kept
+        on the loop part.
+    part:
+      type: string
+      enum: [start, loop, end]
   required: [name, frames, durations, loop]
 
 AnimateState:
@@ -1148,7 +1157,7 @@ AnimationBody:
       additionalProperties: true
       description: >
         For a save, its timing (`AnimateKnobs`' frames, fps, duration, durations, holds, repeats,
-        loop, reverse, boomerang); for an export, the file's (format, scale, resize, ...).
+        runs, loop, reverse, boomerang); for an export, the file's (format, scale, resize, ...).
     flip_of:
       type: [string, 'null']
       description: >-
@@ -1218,6 +1227,28 @@ AnimateKnobs:
       description: '`3=2`: play a frame this many times.'
       items:
         type: string
+    runs:
+      type: array
+      description: >-
+        Runs of frames played more than once, one after another: `start` to `end` (positions
+        in the frames it is made of, from 0, before repeats), `times` 2 and up, or 0 for until
+        the game says. Runs may not overlap, and at most one plays until the game says; that one
+        splits the animation into `<name>_start`, `<name>_loop` and `<name>_end` when it is
+        saved, and turns reverse and boomerang down.
+      items:
+        type: object
+        properties:
+          start:
+            type: integer
+            minimum: 0
+          end:
+            type: integer
+            minimum: 0
+          times:
+            type: integer
+            minimum: 0
+            maximum: 99
+        required: [start, end, times]
     loop:
       type: integer
       minimum: 0
@@ -1320,6 +1351,27 @@ AnimatePlan:
         jumps:
           type: boolean
           description: The loop's seam stands out against the rest.
+    passes:
+      type: array
+      description: >-
+        Per position, the run it plays in and which pass of it, `[run, pass]` (both from 0 and
+        from 1), or null outside every run.
+      items:
+        type: [array, 'null']
+        items:
+          type: integer
+    parts:
+      type: [object, 'null']
+      description: >-
+        With a run that plays until the game says: how many positions play before it (`start`),
+        in it (`loop`, played once here) and after it (`end`). The seam is then the loop's own.
+      properties:
+        start:
+          type: integer
+        loop:
+          type: integer
+        end:
+          type: integer
   required:
     - folder
     - count

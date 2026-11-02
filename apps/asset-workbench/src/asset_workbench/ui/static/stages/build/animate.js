@@ -9,10 +9,14 @@
 // set on its tile, the same knob --repeat spells on the command line. An animation may be a
 // flip of another (run_left of run): it keeps its source's frames and timing, mirrored, and the
 // server puts the mirrored copies on the sheet when it is saved (see animate.py).
+// A run (sheet grid + section loops canvas, L3) plays a stretch of frames several times over;
+// one run may play until the game says, and the save then keeps the animation in three parts
+// (name_start, name_loop, name_end), which the list shows as one row.
 
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { IconFilm, IconMinus, IconPlus, IconStepBack, IconStepForward } from "../../ui/icons.js";
+import { IconFilm, IconMinus, IconPlus, IconRepeat, IconStepBack, IconStepForward } from "../../ui/icons.js";
+import { ContextMenu } from "../../ui/menus.js";
 import { EmptySlot, EmptyState, Loading } from "../../ui/empty.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
@@ -60,8 +64,9 @@ const shiftHold = (text, by) =>
 export const holdsOut = (text) => (text ? text.split(",").map((part) => part.trim()).filter(Boolean).map((part) => shiftHold(part, -1)) : []);
 export const holdsIn = (list) => (list || []).map((part) => shiftHold(part, 1)).join(", ");
 
-// `repeats` is {position: times}, positions counted in the frames played.
-export function payload(knobs, repeats = {}) {
+// `repeats` is {position: times}, positions counted in the frames played; `runs` are
+// {start, end, times} in positions too (see runsAt).
+export function payload(knobs, repeats = {}, runs = []) {
   return {
     ...(knobs.frames && knobs.frames.length ? { frames: knobs.frames } : {}),
     format: knobs.format,
@@ -83,6 +88,7 @@ export function payload(knobs, repeats = {}) {
     dither: knobs.dither,
     lossless: knobs.lossless,
     quality: Number(knobs.quality),
+    ...(runs.length ? { runs } : {}),
   };
 }
 
@@ -105,6 +111,51 @@ function byPosition(repeats, base) {
     if (at >= 0) out[at] = times;
   }
   return out;
+}
+
+// Runs are kept by sheet frame ({from, to, times}; `times` 0 plays until the game says), as
+// repeats are, in the order they play; the server counts positions in the frames played.
+function runsAt(runs, base) {
+  const at = (src) => base.indexOf(src);
+  return runs
+    .map((r) => ({ start: Math.min(at(r.from), at(r.to)), end: Math.max(at(r.from), at(r.to)), times: r.times }))
+    .filter((r) => r.start >= 0)
+    .sort((a, b) => a.start - b.start);
+}
+const inOrder = (runs, base) => [...runs].sort((a, b) => base.indexOf(a.from) - base.indexOf(b.from));
+
+// The runs as typed: frames as the strip numbers them, "3-6x3"; "x0" until the game says.
+export const runsText = (runs) =>
+  runs.map((r) => `${r.from === r.to ? r.from + 1 : `${r.from + 1}-${r.to + 1}`}x${r.times}`).join(", ");
+export function parseRuns(text, base) {
+  const out = [];
+  for (const part of text.split(",").map((p) => p.trim()).filter(Boolean)) {
+    const m = /^(\d+)(?:\s*-\s*(\d+))?\s*[x×*]\s*(\d+)$/i.exec(part);
+    if (!m) return null;
+    const a = Number(m[1]) - 1;
+    const b = Number(m[2] ?? m[1]) - 1;
+    const times = Number(m[3]);
+    if (!base.includes(a) || !base.includes(b) || times > 99 || times === 1) return null;
+    const [from, to] = base.indexOf(a) <= base.indexOf(b) ? [a, b] : [b, a];
+    out.push({ from, to, times });
+  }
+  return inOrder(out, base);
+}
+const runLabel = (from, to) => (from === to ? `${from + 1}` : `${from + 1} – ${to + 1}`);
+
+// An animation kept in parts (a run until the game says) is one row; its loop part holds the knobs.
+function grouped(animations) {
+  const rows = [];
+  for (const a of animations) {
+    if (!a.part_of) { rows.push(a); continue; }
+    let row = rows.find((r) => r.parts && r.name === a.part_of);
+    if (!row) { row = { name: a.part_of, parts: [], frames: [], durations: [], loop: 0 }; rows.push(row); }
+    row.parts.push(a);
+    row.frames = [...row.frames, ...a.frames];
+    row.durations = [...row.durations, ...a.durations];
+    if (a.knobs) row.knobs = a.knobs;
+  }
+  return rows;
 }
 
 // An animation as the atlas keeps it, opened again as the knobs it was made with.
@@ -132,25 +183,81 @@ function opened(item, count) {
     const [at, times] = String(text).split("=").map(Number);
     if (base[at] !== undefined) repeats[base[at]] = times;
   }
-  return { knobs, repeats };
+  const runs = (kept.runs || [])
+    .filter((r) => base[r.start] !== undefined && base[r.end] !== undefined)
+    .map((r) => ({ from: base[r.start], to: base[r.end], times: r.times }));
+  return { knobs, repeats, runs };
 }
 
 // Every frame of the sheet, in or out of the animation. Clicking a frame puts it in or takes it
-// out; an included frame's stepper sets how many times it plays where it stands.
-function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, v }) {
+// out; an included frame's stepper sets how many times it plays where it stands. Shift-click picks
+// a stretch of frames (a dashed outline) and right-click offers to make it a run; a run is an
+// outline round its tiles with the tile's ×N badge, and the selected one has the clip player's
+// drag ends.
+function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, seamAfter, runs, picking, selected,
+  onShiftPick, onMenu, onSelectRun, onDragEnd, v }) {
   const strip = useRef(null);
+  const [boxes, setBoxes] = useState(/** @type {{key: string, run: number, left: number, width: number}[]} */ ([]));
+  const [dragging, setDragging] = useState(/** @type {{run: number, end: string} | null} */ (null));
+  // The tile playing now is scrolled to, along the strip only: the page itself stays put, and a
+  // menu open over it (which closes on a scroll) stays open.
   useEffect(() => {
-    const tile = strip.current && strip.current.querySelector(".tile.now");
-    if (tile) tile.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const el = strip.current;
+    const tile = el && el.querySelector(".tile.now");
+    if (!tile) return;
+    const left = tile.offsetLeft - 8;
+    const right = tile.offsetLeft + tile.offsetWidth + 8;
+    if (left < el.scrollLeft) el.scrollLeft = left;
+    else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth;
   }, [now]);
+  // Where each run (and the frames being picked) sits over the tiles, measured once they are laid out.
+  useLayoutEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const spans = runs.map((r, i) => ({ key: `run-${r.from}`, run: i, from: r.from, to: r.to }));
+    if (picking) spans.push({ key: "picking", run: -1, from: picking.from, to: picking.to });
+    const next = [];
+    for (const span of spans) {
+      const a = el.querySelector(`.tile[data-src="${span.from}"]`);
+      const b = el.querySelector(`.tile[data-src="${span.to}"]`);
+      if (!a || !b) continue;
+      const left = Math.min(a.offsetLeft, b.offsetLeft);
+      const right = Math.max(a.offsetLeft + a.offsetWidth, b.offsetLeft + b.offsetWidth);
+      next.push({ key: span.key, run: span.run, left, width: right - left });
+    }
+    setBoxes((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+  });
   const countOf = (src) => repeats[src] || 1;
-  return html`<div class="strip sheet-strip" ref=${strip} role="group" aria-label="the sheet's frames">
+  // The included frame nearest the pointer, for a run's end being dragged.
+  const nearest = (x) => {
+    let best = null;
+    for (const tile of strip.current.querySelectorAll(".tile.in")) {
+      const r = tile.getBoundingClientRect();
+      const d = Math.abs(r.left + r.width / 2 - x);
+      if (!best || d < best.d) best = { d, src: Number(tile.dataset.src) };
+    }
+    return best && best.src;
+  };
+  const badge = (run, on) => {
+    const label = runLabel(run.from, run.to);
+    if (run.times === 0) return html`<${IconRepeat} size="xs" />${on ? ` ${label}` : ""} until the game says`;
+    return on ? `${label} ×${run.times}` : `×${run.times}`;
+  };
+  return html`<div class=${"strip sheet-strip" + (runs.length || picking ? " has-runs" : "")} ref=${strip}
+      role="group" aria-label="the sheet's frames"
+      onPointerMove=${(e) => {
+        if (!dragging || !(e.buttons & 1)) return;
+        const src = nearest(e.clientX);
+        if (src !== null) onDragEnd(dragging.run, dragging.end, src);
+      }}
+      onPointerUp=${() => setDragging(null)}>
     ${Array.from({ length: count }, (_, src) => {
       const inside = base.includes(src);
-      return html`<div key=${src}
+      return html`<div key=${src} data-src=${src}
         class=${"tile" + (inside ? " in" : " out") + (src === now ? " now" : "")}
-        title=${inside ? `frame ${src + 1}: in the animation, plays ${countOf(src)}× (click to take it out)` : `frame ${src + 1}: click to put it in`}
-        onClick=${() => onToggle(src)}>
+        title=${inside ? `frame ${src + 1}: in the animation, plays ${countOf(src)}× (click to take it out, shift-click to pick a run)` : `frame ${src + 1}: click to put it in`}
+        onClick=${(e) => (e.shiftKey ? onShiftPick(src) : onToggle(src))}
+        onContextMenu=${(e) => { if (!inside) return; e.preventDefault(); onMenu(src, { x: e.clientX, y: e.clientY }); }}>
         <img loading="lazy" draggable="false" alt=${"frame " + (src + 1)}
              src=${api.animate.thumbUrl(src, 96, v)} />
         ${inside && countOf(src) > 1 ? html`<span class="times">×${countOf(src)}</span>` : null}
@@ -165,16 +272,33 @@ function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, v }) {
                   onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) + 1); }}><${IconPlus} size="xs" /></button>`
             : null}
         </div>
-      </div>`;
+      </div>
+      ${seam && seamAfter === src && html`<div class="seam-mark" title="the loop jumps here, back to its first frame">
+        <span>seam</span><span>${seam.from + 1} → ${seam.to + 1}</span></div>`}`;
     })}
-    ${seam && html`<div class="seam-mark" title="the loop jumps here, back to the first frame">
+    ${seam && seamAfter == null && html`<div class="seam-mark" title="the loop jumps here, back to the first frame">
       <span>seam</span><span>${seam.from + 1} → ${seam.to + 1}</span></div>`}
+    ${boxes.map((box) => {
+      const run = box.run >= 0 ? runs[box.run] : null;
+      const on = !!run && run.from === selected;
+      return html`<div key=${box.key} class=${"strip-run" + (!run ? " picking" : on ? " on" : "")}
+          style=${`left: ${box.left - 4}px; width: ${box.width + 8}px`}>
+        ${run && html`<button type="button" class="times" aria-pressed=${on}
+          title=${run.times === 0 ? "plays until the game says: click to set it" : `plays ${run.times} times: click to set it`}
+          onClick=${() => onSelectRun(run.from)}>${badge(run, on)}</button>`}
+      </div>
+      ${on && ["from", "to"].map((end) => html`<span key=${`${box.key}-${end}`} class="strip-run-end"
+        style=${`left: ${end === "from" ? box.left - 4 : box.left + box.width + 4}px`}
+        title=${end === "from" ? "drag: where the run starts" : "drag: where the run ends"}
+        onPointerDown=${(e) => { e.preventDefault(); e.currentTarget.parentElement.setPointerCapture(e.pointerId); setDragging({ run: box.run, end }); }}></span>`)}`;
+    })}
   </div>`;
 }
 
 // When the loop jumps where it starts again: the two frames, how far apart they are
-// against a typical step, and what would close it.
-function SeamCard({ seam, onShow, onBoomerang, onFine, v }) {
+// against a typical step, and what would close it. `inLoop` when it is a run's loop until the game
+// says that jumps: there and back is not offered then (that loop plays forwards).
+function SeamCard({ seam, onShow, onBoomerang, onFine, inLoop, v }) {
   return html`<div class="seam-card" role="group" aria-label="loop seam">
     <div class="seam-pair">
       <img src=${api.animate.thumbUrl(seam.from, 96, v)} alt=${"frame " + (seam.from + 1)} />
@@ -185,10 +309,10 @@ function SeamCard({ seam, onShow, onBoomerang, onFine, v }) {
       <b>the loop jumps where it starts again</b>
       <span>frame ${seam.from + 1} to ${seam.to + 1} differs by ${seam.difference.toFixed(2)}; a typical step
         is ${seam.typical.toFixed(2)}. Frame ${seam.from + 1} may be a frame too many (take it out of the
-        animation), or the cycle may need to play there and back.</span>
+        ${inLoop ? "loop" : "animation"})${inLoop ? "." : ", or the cycle may need to play there and back."}</span>
     </div>
     <button class="btn tonal" onClick=${onShow}>show the seam</button>
-    <button class="btn tonal" onClick=${onBoomerang}>play there and back</button>
+    ${!inLoop && html`<button class="btn tonal" onClick=${onBoomerang}>play there and back</button>`}
     <button class="btn text" onClick=${onFine}>it is fine</button>
   </div>`;
 }
@@ -201,19 +325,43 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   const first = start || opened(item, sheet.count);
   const [name, setName] = useState(first.name ?? (item ? item.name : ""));
   const [repeats, setRepeats] = useState(first.repeats);
+  const [runs, setRuns] = useState(first.runs || []);
+  const [picking, setPicking] = useState(/** @type {{anchor: number, from: number, to: number} | null} */ (null));
+  const [selected, setSelected] = useState(/** @type {number | null} */ (null)); // the selected run's first frame
+  const [menu, setMenu] = useState(/** @type {any} */ (null));
+  const [runsDraft, setRunsDraft] = useState(/** @type {string | null} */ (null));
   const [plan, setPlan] = useState(null);
   const [fine, setFine] = useState(() => new Set());
   const order = plan ? plan.order : [];
   const durations = plan ? plan.effective : [];
-  const player = usePlayer(order.length, (p) => durations[p]);
+  const parts = plan && plan.parts;
+  // A loop until the game says goes round until "play the end", as the game will when it moves on.
+  const ending = useRef(false);
+  const pass = useRef(1);
+  const next = (i) => {
+    if (parts && !ending.current && i === parts.start + parts.loop - 1) {
+      pass.current += 1;
+      return parts.start;
+    }
+    if (i + 1 >= order.length) {
+      ending.current = false;
+      pass.current = 1;
+      return 0;
+    }
+    return i + 1;
+  };
+  const player = usePlayer(order.length, (p) => durations[p], { next });
   const { at: position, setAt: setPosition, playing, setPlaying } = player;
   const [dirty, setDirty] = useState(!!start && !!start.dirty);
 
   const { knobs, set: setKnob, setKnobs, notify } = useKnobs(
     { ...first.knobs, ...remembered(FILE_KEY, FILE) },
-    async (next, reps = repeats) => {
+    async (next, reps = repeats, rs = runs) => {
       try {
-        setPlan(await api.animate.plan(payload(next, byPosition(reps, baseOf(next, sheet.count)))));
+        const base = baseOf(next, sheet.count);
+        setPlan(await api.animate.plan(payload(next, byPosition(reps, base), runsAt(rs, base))));
+        ending.current = false;
+        pass.current = 1;
         setPosition(0);
       } catch (error) {
         setPlan(null);
@@ -225,10 +373,10 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
 
   // What is not saved goes back to the list when another animation is opened.
   const live = useRef(null);
-  live.current = { knobs, repeats, fine, name, dirty };
+  live.current = { knobs, repeats, runs, fine, name, dirty };
   useEffect(() => () => {
     const now = live.current;
-    if (now.dirty) onDraft({ name: now.name, knobs: now.knobs, repeats: now.repeats, dirty: true });
+    if (now.dirty) onDraft({ name: now.name, knobs: now.knobs, repeats: now.repeats, runs: now.runs, dirty: true });
   }, []);
 
   // Undo steps through the knobs, the frames, the repeats and the seams waved through.
@@ -245,9 +393,11 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   const restore = (state) => {
     setKnobs(state.knobs);
     setRepeats(state.repeats);
+    setRuns(state.runs);
+    setRunsDraft(null);
     setFine(state.fine);
     setDirty(state.dirty);
-    notify(state.knobs, state.repeats);
+    notify(state.knobs, state.repeats, state.runs);
   };
   useUndoKeys(
     () => { const state = history.undo(before()); if (state) restore(state); },
@@ -256,14 +406,114 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   );
 
   const base = baseOf(knobs, sheet.count);
-  const toggle = (src) => {
-    const now = base.includes(src) ? base.filter((f) => f !== src) : [...base, src].sort((a, b) => a - b);
+  // The animation made of `now` (sheet frames, in order); a run whose ends left goes with them.
+  const reframe = (now) => {
     if (!now.length) { showBanner.error("an animation plays at least one frame"); return; }
     history.record(before());
     changed();
     const next = { ...knobs, frames: now.length === sheet.count ? [] : now };
+    const kept = runs.filter((r) => now.includes(r.from) && now.includes(r.to));
     setKnobs(next);
-    notify(next, repeats);
+    setRuns(kept);
+    setPicking(null);
+    notify(next, repeats, kept);
+  };
+  const toggle = (src) => {
+    reframe(base.includes(src) ? base.filter((f) => f !== src) : [...base, src].sort((a, b) => a - b));
+  };
+
+  // ---- runs
+  const at = (src) => base.indexOf(src);
+  const hasUntil = runs.some((r) => r.times === 0);
+  const clashes = (from, to, except = null) =>
+    runs.some((r) => r.from !== except && at(r.from) <= at(to) && at(from) <= at(r.to));
+  const changeRuns = (list, { group = null, keepDraft = false } = {}) => {
+    const sorted = inOrder(list, base);
+    history.record(before(), group);
+    changed();
+    setRuns(sorted);
+    if (!keepDraft) setRunsDraft(null);
+    notify(knobs, repeats, sorted);
+  };
+  const makeRun = (from, to, times) => {
+    changeRuns([...runs, { from, to, times }]);
+    setSelected(from);
+    setPicking(null);
+  };
+  const shiftPick = (src) => {
+    if (!base.includes(src)) return;
+    setSelected(null);
+    setPicking((p) => {
+      const anchor = p ? p.anchor : src;
+      const [from, to] = at(anchor) <= at(src) ? [anchor, src] : [src, anchor];
+      return { anchor, from, to };
+    });
+  };
+  // The menu closes when the strip scrolls, as it does while playing, so a right-click pauses.
+  const openMenu = (src, where) => {
+    setPlaying(false);
+    const run = runs.find((r) => at(r.from) <= at(src) && at(src) <= at(r.to));
+    if (picking && at(picking.from) <= at(src) && at(src) <= at(picking.to)) {
+      setMenu({ at: where, from: picking.from, to: picking.to });
+    } else if (run) {
+      setPicking(null);
+      setSelected(run.from);
+      setMenu({ at: where, run });
+    } else {
+      setPicking({ anchor: src, from: src, to: src });
+      setMenu({ at: where, from: src, to: src });
+    }
+  };
+  const menuItems = (m) => {
+    if (m.run) return [{ id: "off", label: "take the run off" }];
+    const label = runLabel(m.from, m.to);
+    const busy = clashes(m.from, m.to);
+    const turned = knobs.reverse || knobs.boomerang;
+    return [
+      { id: "times", label: `play ${label} more than once`, icon: html`<${IconRepeat} size="sm" />`,
+        desc: busy ? "it shares frames with another run" : "a run: ×2, ×3… where it stands", disabled: busy },
+      { id: "until", label: `loop ${label} until the game says`,
+        desc: busy ? "it shares frames with another run" : hasUntil ? "another run already loops until the game says"
+          : turned ? "turn reverse and boomerang off first" : "start, loop, end: three animations in Godot",
+        disabled: busy || hasUntil || turned },
+      "divider",
+      { id: "out", label: `take ${label} out` },
+    ];
+  };
+  const pickMenu = (id) => {
+    const m = menu;
+    if (id === "off") { changeRuns(runs.filter((r) => r !== m.run)); setSelected(null); return; }
+    if (id === "times") { makeRun(m.from, m.to, 2); return; }
+    if (id === "until") { makeRun(m.from, m.to, 0); return; }
+    if (id === "out") reframe(base.filter((f) => at(f) < at(m.from) || at(f) > at(m.to)));
+  };
+  const dragEnd = (index, end, src) => {
+    const run = runs[index];
+    if (!run || run[end] === src) return;
+    const moved = { ...run, [end]: src };
+    const [from, to] = at(moved.from) <= at(moved.to) ? [moved.from, moved.to] : [moved.to, moved.from];
+    if (clashes(from, to, run.from)) return;
+    changeRuns(runs.map((r) => (r === run ? { ...r, from, to } : r)), { group: "drag-run" });
+    setSelected(from);
+  };
+  const typeRuns = (text) => {
+    setRunsDraft(text);
+    const parsed = parseRuns(text, base);
+    if (parsed && runsText(parsed) !== runsText(runs)) changeRuns(parsed, { group: "runs", keepDraft: true });
+  };
+  const chosen = runs.find((r) => r.from === selected) || null;
+  const setTimes = (times) => {
+    changeRuns(runs.map((r) => (r === chosen ? { ...r, times } : r)), { group: "run-times" });
+  };
+  const passText = () => {
+    if (!plan || !order.length) return "";
+    const p = Math.min(position, order.length - 1);
+    if (parts && p >= parts.start && p < parts.start + parts.loop) {
+      return `in the loop · pass ${pass.current}${ending.current ? " · the end next" : ""}`;
+    }
+    const where = plan.passes && plan.passes[p];
+    const run = where && runs[where[0]];
+    return run ? `frame ${order[p] + 1} · pass ${where[1]} of ${run.times}` : "";
   };
   const setCount = (src, times) => {
     const next = { ...repeats };
@@ -282,8 +532,8 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   const showSeam = seam && !fine.has(seamKey);
 
   const timing = () => {
-    const body = payload(knobs, byPosition(repeats, base));
-    return Object.fromEntries(Object.keys(TIMING).filter((k) => k in body).map((k) => [k, body[k]]));
+    const body = payload(knobs, byPosition(repeats, base), runsAt(runs, base));
+    return Object.fromEntries([...Object.keys(TIMING), "runs"].filter((k) => k in body).map((k) => [k, body[k]]));
   };
   const store = async () => {
     try {
@@ -320,12 +570,25 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
 
   const taken = name.trim() && name.trim() !== (item && item.name) && names.includes(name.trim());
   const loops = Number(knobs.loop) === 0 ? "loops forever" : `plays ${knobs.loop}×`;
+  const summary = !plan ? ""
+    : parts ? `${plan.played} played · start ${parts.start} · loop ${parts.loop} · end ${parts.end}`
+    : `${plan.played} played · ${plan.total_ms} ms · ${loops}`;
+  const stem = name.trim() || "name";
+  const hint = passText();
+  const loopRun = runs.find((r) => r.times === 0);
+  const timesOptions = chosen ? [
+    ...[2, 3, 4, ...(chosen.times > 4 ? [chosen.times] : [])].map((n) => [n, `×${n}`]),
+    { value: 0, label: html`<span class="strip-run-until"><${IconRepeat} size="xs" /> until the game says</span>`,
+      title: hasUntil && chosen.times !== 0 ? "another run already loops until the game says"
+        : knobs.reverse || knobs.boomerang ? "turn reverse and boomerang off first" : "until the game says",
+      disabled: chosen.times !== 0 && (hasUntil || knobs.reverse || knobs.boomerang) },
+  ] : [];
   return html`<div class="anim-edit">
     <div class="anim-head">
       <${TextField} label="name" title="the animation's name, as the game will call it (idle, run, attack)"
         value=${name} placeholder="idle"
         onInput=${(e) => { setName(e.currentTarget.value); changed(); }} />
-      <span class="anim-sum">${plan ? `${plan.played} played · ${plan.total_ms} ms · ${loops}` : ""}
+      <span class="anim-sum">${summary}
         ${dirty ? html`<span class="unsaved"> · not saved</span>` : null}</span>
       <span class="anim-acts">
       <button class="btn tonal" disabled=${order.length < 2} onClick=${() => setPlaying((p) => !p)}>
@@ -348,8 +611,17 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
       <${TextField} label="holds" title="hold some frames longer: last=400, 5-8=200 (positions in the animation, from 1)"
         value=${knobs.holds} placeholder="last=400"
         onInput=${(e) => set("holds", e.currentTarget.value)} />
-      <${NumberField} label="loop" title="times it plays, 0 for forever"
-        min="0" value=${knobs.loop}
+      <${TextField} label="runs" title="frames played more than once, one pass after another, numbered as on the strip: 3-6x3; x0 loops until the game says"
+        value=${runsDraft ?? runsText(runs)} placeholder="3-6x3"
+        onInput=${(e) => typeRuns(e.currentTarget.value)}
+        onBlur=${() => {
+          if (runsDraft !== null && !parseRuns(runsDraft, base)) {
+            showBanner.error("runs are typed as frames and times, as the strip numbers them: 3-6x3, 8x2, or 4-6x0 to loop until the game says");
+          }
+          setRunsDraft(null);
+        }} />
+      <${NumberField} label="loop" title=${loopRun ? "the loop part loops until the game says; the start and the end play once" : "times it plays, 0 for forever"}
+        min="0" value=${knobs.loop} disabled=${!!loopRun}
         onInput=${(e) => set("loop", e.currentTarget.value)} />
       <${Switch} label="reverse" title="play the frames backwards"
         checked=${knobs.reverse}
@@ -369,15 +641,37 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
           <div class="controls">
             <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size="md" /></button>
             <span class="count">${order.length ? position + 1 : 0} / ${order.length}</span>
+            ${hint && html`<span class="hint mono">${hint}</span>`}
             <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size="md" /></button>
           </div>
         </div>`
       : html`<${EmptySlot} className="stage-slot" icon=${IconFilm}>set the knobs to see the animation<//>`}
     <${SheetStrip} v=${v} count=${sheet.count} base=${base} repeats=${repeats}
       now=${order.length ? order[Math.min(position, order.length - 1)] : -1}
-      onToggle=${toggle} onCount=${setCount} seam=${showSeam ? seam : null} />
+      onToggle=${(src) => { setPicking(null); toggle(src); }} onCount=${setCount}
+      seam=${showSeam ? seam : null} seamAfter=${parts && loopRun ? loopRun.to : null}
+      runs=${runs} picking=${picking} selected=${selected}
+      onShiftPick=${shiftPick} onMenu=${openMenu} onSelectRun=${(from) => { setPicking(null); setSelected(from === selected ? null : from); }}
+      onDragEnd=${dragEnd} />
+    ${chosen && html`<div class="strip-run-row" role="group" aria-label="the run">
+      <span class="hint">${chosen.times === 0 ? "loop" : "run"} <b class="mono">${runLabel(chosen.from, chosen.to)}</b>
+        · ${plural(at(chosen.to) - at(chosen.from) + 1, "frame")}</span>
+      <${Segmented} label="how often the run plays" value=${chosen.times} options=${timesOptions} onChange=${setTimes} />
+      ${chosen.times === 0 && html`<button type="button" class="btn tonal small" disabled=${!playing}
+        title="leave the loop and play the end, as the game does when it moves on"
+        onClick=${() => { ending.current = true; }}>play the end</button>`}
+      <button type="button" class="btn text small" onClick=${() => { changeRuns(runs.filter((r) => r !== chosen)); setSelected(null); }}>
+        take the run off</button>
+      <span class="grow"></span>
+      <span class="hint">${chosen.times === 0
+        ? html`splits on save: <span class="mono">${stem}_start</span> · <span class="mono">${stem}_loop</span> · <span class="mono">${stem}_end</span>`
+        : `the engines get ${runLabel(chosen.from, chosen.to)} written out ${chosen.times} times · the sheet does not grow`}</span>
+    </div>`}
+    ${menu && html`<${ContextMenu} at=${menu.at} label="the frames picked"
+      head=${html`<span>${menu.run ? "run" : "frames"} <b class="mono">${menu.run ? runLabel(menu.run.from, menu.run.to) : runLabel(menu.from, menu.to)}</b></span>`}
+      items=${menuItems(menu)} onPick=${pickMenu} onClose=${() => setMenu(null)} />`}
     ${showSeam
-      ? html`<${SeamCard} v=${v} seam=${seam}
+      ? html`<${SeamCard} v=${v} seam=${seam} inLoop=${!!parts}
           onShow=${() => { setPlaying(false); setPosition(order.length - 1); }}
           onBoomerang=${() => set("boomerang", true)}
           onFine=${() => { history.record(before()); setFine((now) => new Set([...now, seamKey])); }} />`
@@ -415,8 +709,9 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
               <${NumberField} label="quality" title="webp quality when not lossless" min="0" max="100"
                 value=${knobs.quality} onInput=${(e) => set("quality", e.currentTarget.value)} />`
           : null}
-        <button class="btn tonal" disabled=${!item || dirty} onClick=${writeFile}
-          title=${!item || dirty ? "save it to the sheet first" : "encode this animation as a file, for assets and for sharing"}>
+        <button class="btn tonal" disabled=${!item || dirty || !!item.parts} onClick=${writeFile}
+          title=${item && item.parts ? "it is kept in parts (start, loop, end): its loop has no single file"
+            : !item || dirty ? "save it to the sheet first" : "encode this animation as a file, for assets and for sharing"}>
           write ${knobs.format} file</button>
       </div>
     </details>
@@ -526,8 +821,9 @@ export function SheetAnimations({ version, onSaved, onPack }) {
     api.animate.state().then((data) => {
       if (!live) return;
       setSheet(data);
-      setChosen((now) => (now && (now === "+new" || data.animations.some((a) => a.name === now))
-        ? now : data.animations.length ? data.animations[0].name : "+new"));
+      const rows = grouped(data.animations);
+      setChosen((now) => (now && (now === "+new" || rows.some((a) => a.name === now))
+        ? now : rows.length ? rows[0].name : "+new"));
     }).catch((error) => showBanner.error(error));
     return () => { live = false; };
   }, [version]);
@@ -540,8 +836,9 @@ export function SheetAnimations({ version, onSaved, onPack }) {
       the game gets them.<//>`;
   }
 
-  const names = sheet.animations.map((a) => a.name);
-  const item = sheet.animations.find((a) => a.name === chosen) || null;
+  const rows = grouped(sheet.animations);
+  const names = [...new Set([...rows.map((a) => a.name), ...sheet.animations.map((a) => a.name)])];
+  const item = rows.find((a) => a.name === chosen) || null;
   const open = (key) => { setChosen(key); setFresh((n) => n + 1); };
   const draftKey = item ? item.name : "+new";
   const keepDraft = (key) => (draft) => setDrafts((now) => ({ ...now, [key]: draft }));
@@ -554,7 +851,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
   const removed = (animations) => {
     setSheet({ ...sheet, animations });
     setDrafts((now) => { const next = { ...now }; delete next[draftKey]; return next; });
-    open(animations.length ? animations[0].name : "+new");
+    open(animations.length ? grouped(animations)[0].name : "+new");
   };
   const copy = () => {
     const from = opened(item, sheet.count);
@@ -575,6 +872,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
   const summary = (a) => {
     if (a.flip_of) return `flip of ${a.flip_of} · ${a.flip === "v" ? "up – down" : "left – right"}`;
     const unique = [...new Set(a.frames)];
+    if (a.parts) return `${plural(unique.length, "frame")} · ${a.parts.map((p) => p.part).join(", ")}`;
     const ms = a.durations.reduce((t, d) => t + d, 0);
     return `${plural(unique.length, "frame")} · ${ms} ms · ${a.loop ? `${a.loop}×` : "loops"}`;
   };
@@ -582,7 +880,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
   return html`<div class="anim-split">
     <div class="anim-list" role="listbox" aria-label="animations on this sheet">
       <div class="card-label sub">animations on this sheet</div>
-      ${sheet.animations.map((a) => html`<button type="button" key=${a.name} role="option"
+      ${rows.map((a) => html`<button type="button" key=${a.name} role="option"
         aria-selected=${a.name === chosen} class=${"anim-item" + (a.name === chosen ? " on" : "")}
         onClick=${() => open(a.name)}>
         <span class="anim-name">${a.name}${drafts[a.name] ? html`<span class="unsaved-dot" title="not saved yet" aria-label="not saved yet"></span>` : null}</span>
@@ -594,7 +892,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
       ${chosen === "+flip" && html`<button type="button" role="option" aria-selected="true" class="anim-item new on">
         + flip of "${flipping}"</button>`}
       ${item && !item.flip_of && html`<button type="button" class="btn text" onClick=${copy}>duplicate "${item.name}"</button>
-        <button type="button" class="btn text" title="the same frames mirrored, kept in step with it" onClick=${flipOf}>+ flip of "${item.name}"</button>`}
+        ${!item.parts && html`<button type="button" class="btn text" title="the same frames mirrored, kept in step with it" onClick=${flipOf}>+ flip of "${item.name}"</button>`}`}
       <p class="anim-hint">Frames are the sheet's (1–${sheet.count}); one frame can play in many animations.</p>
     </div>
     ${chosen === "+flip" || (item && item.flip_of)

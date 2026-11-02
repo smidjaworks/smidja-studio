@@ -9,13 +9,14 @@ Other frame sets can join the sheet after the open set's frames, so one characte
 ## Settings
 
 - **Layout**: a grid (columns, rows, cell size) or packed (max width, power of two, square). Padding, margin, background, trim.
+- **Cell**: pick a size the frames suggest (their own, square, a power of two, or with room to spare), or **a size of mine…** to type one. A cell must fit every frame; frames sit in its middle.
 - **Pixel snap**: snap to the art's pixel grid, share a palette of up to N colours, optionally scale back up. A before/after preview shows the result.
 - **Exports**: Godot `.tres`, Aseprite `.aseprite.json`, Unity `.png.meta`, written beside the sheet.
 - **Frame data**: writes each frame's pivot, boxes and points (set in edit) into the atlas. It can't be combined with pixel snap.
 
 ## Preview
 
-- **sheet**: the packed sheet and how much of it is used.
+- **sheet**: the packed sheet and how much of it is used. A grid sheet shows its cells, numbered.
 - **play**: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving.
 - **data**: where each frame sits, with its pivot and points.
 - **animations**: the sheet's named animations. See [Animate](app-animate.md).

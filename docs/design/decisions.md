@@ -573,6 +573,22 @@ one change: off, it sits on `--on-media-bg` under an `--on-media-text` ring, the
 since the theme's input ground can match the picture and vanish (a white render in light). On, it is
 the field's. The box is 14px inside a 20px button, so the card's target stays the size it was.
 
+## A run on the strip is the clip player's range
+
+The sheet grid + section loops canvas (https://claude.ai/artifact/4pNxDTSCjZM4gXMEUR5n9z) first drew a run as a bracket over the sheet
+strip with its own small steppers, and a looping part as a start / loop / end band. Neither was
+anything the page had, and the user sent them back. The page already marks a stretch of frames in
+one place, the clip player's range, so a run borrows it: an outline round the tiles badged with
+the tile's own `.times` (`3 – 6 ×3`), the clip player's two drag ends (`.clip-end`, now one rule
+with `.strip-run-end`), and a row under the strip laid out as `.clip-range` (one rule with
+`.strip-run-row`), holding shared controls only (`Segmented`, `btn tonal small`, `btn text small`).
+A run is made from the strip's `ContextMenu`, the way edit's layers are acted on. The rule:
+before drawing a new part, look for the nearest thing the page already does and wear its parts.
+
+A loop until the game says is saved as three real animations (`<name>_start`, `_loop`, `_end`,
+each with `part_of`), not one animation the engine writers split, so Godot, Aseprite and Unity
+read them as they read any other and sprite-packer knows nothing new; the page lists them as one.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

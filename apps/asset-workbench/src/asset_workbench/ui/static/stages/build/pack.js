@@ -67,6 +67,43 @@ const joinedBody = (joined, own) => ({
 
 // animation, fps and loop were the one exported animation's, before a sheet carried its own;
 // knobs remembered from then are dropped.
+// The cell sizes the frames suggest (sheet grid + section loops canvas, G1): their own canvas
+// (what an empty cell knob packs to), square, a power of two each way, and a fifth more room,
+// each once; any other is typed ("a size of mine…"). The packer refuses a cell a frame does not fit.
+const MINE = "+mine";
+const pow2 = (n) => 2 ** Math.ceil(Math.log2(Math.max(1, n)));
+const up8 = (n) => Math.ceil(n / 8) * 8;
+function cellSizes(frames) {
+  if (!frames || !frames.length) return [{ value: "", label: "the frames' size", detail: "the largest frame's canvas" }];
+  const w = Math.max(...frames.map((f) => f.source.w));
+  const h = Math.max(...frames.map((f) => f.source.h));
+  const s = Math.max(w, h);
+  const sizes = [
+    ["", w, h, "the frames", "the largest frame's canvas; nothing to spare"],
+    [null, s, s, "square", "the longer side both ways"],
+    [null, pow2(w), pow2(h), "power of two", "for engines and GPUs that want 2ⁿ"],
+    [null, up8(w * 1.2), up8(h * 1.2), "with room", "a fifth more, for frames that grow later"],
+  ];
+  const seen = new Set();
+  return sizes.filter(([, a, b]) => !seen.has(`${a}x${b}`) && seen.add(`${a}x${b}`))
+    .map(([value, a, b, what, detail]) => ({ value: value ?? `${a}x${b}`, label: `${a}×${b} · ${what}`, detail }));
+}
+
+// The grid's cells over the sheet preview, in its own pixels, numbered from 1 as the frames are.
+function gridCells(sheet, knobs) {
+  if (!sheet || sheet.layout !== "grid" || !sheet.cell) return [];
+  const margin = Number(knobs.margin) || 0;
+  const padding = Number(knobs.padding) || 0;
+  const { width: cw, height: ch } = sheet.cell;
+  return Array.from({ length: sheet.columns * sheet.rows }, (_, i) => ({
+    n: i + 1,
+    x: margin + (i % sheet.columns) * (cw + padding),
+    y: margin + Math.floor(i / sheet.columns) * (ch + padding),
+    w: cw,
+    h: ch,
+  }));
+}
+
 export function payload({ animation, fps, loop, ...knobs }) {
   return {
     ...knobs,
@@ -83,6 +120,7 @@ export function payload({ animation, fps, loop, ...knobs }) {
 export function PackStage({ stage, onSaved, startView = "sheet" }) {
   const [layout, setLayout] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [typingCell, setTypingCell] = useState(false); // "a size of mine…" chosen, typed in its own field
   // The preview card shows the sheet, plays it through its atlas, lists its frame data,
   // or makes the saved sheet's animations.
   const [view, setView] = useState(startView);
@@ -199,6 +237,9 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
   const zoom = snapped && snapped.size > 1 && sheet
     ? Math.max(1, Math.floor(Math.min(600 / sheet.width, 240 / sheet.height))) : 1;
   const used = layout ? Math.round(layout.occupancy * 100) : 0;
+  const sizes = cellSizes(layout && layout.frames);
+  const cellChoice = typingCell || (knobs.cell && !sizes.some((o) => o.value === knobs.cell)) ? MINE : knobs.cell;
+  const cells = gridCells(sheet, knobs);
   const count = layout ? layout.source.count : stage.count;
   // Each joined set's frames on the preview, tinted as its row, while other sets are on the sheet.
   const regions = sheet && joined.length > 0 && layout.sets
@@ -255,10 +296,17 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
                 <${NumberField} label="rows" title="grid rows; empty derives it"
                   min="1" value=${knobs.rows} placeholder="auto"
                   onInput=${(e) => set("rows", e.currentTarget.value)} />
-                <${TextField} label="cell"
-                  title="force the cell size as WxH; empty takes the largest image"
-                  value=${knobs.cell} placeholder="auto"
-                  onInput=${(e) => set("cell", e.currentTarget.value)} />`
+                <${Select} label="cell" title="each cell's size; a frame sits in the middle of its cell"
+                  value=${cellChoice}
+                  options=${[...sizes, { value: MINE, label: "a size of mine…", detail: "width × height, at least the frames' size" }]}
+                  onChange=${(e) => {
+                    const value = e.currentTarget.value;
+                    setTypingCell(value === MINE);
+                    if (value !== MINE) set("cell", value);
+                  }} />
+                ${cellChoice === MINE && html`<${TextField} label="size" title="the cell as WxH, at least the frames' size"
+                  value=${knobs.cell} placeholder="WxH"
+                  onInput=${(e) => set("cell", e.currentTarget.value)} />`}`
             : html`<${NumberField} label="max width"
                   title="packed layout wraps at this width" min="1"
                   value=${knobs.max_width}
@@ -376,6 +424,12 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
               : html`<div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
                   <div class="pack-sheet">
                     <img src=${preview} alt="sheet preview" style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
+                    ${cells.length > 0 && html`<div class="pack-grid" aria-hidden="true">
+                      ${cells.map((c) => html`<span key=${c.n} class="pack-cell"
+                        style=${`left: ${(c.x / sheet.width) * 100}%; top: ${(c.y / sheet.height) * 100}%; ` +
+                          `width: ${(c.w / sheet.width) * 100}%; height: ${(c.h / sheet.height) * 100}%`}>
+                        ${sheet.columns <= 16 && html`<span class="pack-cell-n">${c.n}</span>`}</span>`)}
+                    </div>`}
                     ${regions.map(({ frame, at }) => at >= 0 && html`<span key=${frame.index} class="pack-region" aria-hidden="true"
                       style=${`${tint(at)}; left: ${(frame.x / sheet.width) * 100}%; top: ${(frame.y / sheet.height) * 100}%; ` +
                         `width: ${(frame.w / sheet.width) * 100}%; height: ${(frame.h / sheet.height) * 100}%`}></span>`)}
