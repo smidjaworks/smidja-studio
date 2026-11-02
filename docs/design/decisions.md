@@ -558,6 +558,16 @@ difference the person had to know. *+ my own* reads what is typed instead of ask
 a matrix, a pasted list splits, anything else is one prompt; the *one / several* switch and the
 paste dialog's separator choice went.
 
+## A tick box is drawn, not the OS's
+
+`Check` and the notes' todos were native checkboxes tinted with `accent-color`, so the OS drew
+them: a light box on every dark theme, beside the menus' drawn `.dd-tick`. Every
+`input[type="checkbox"]` outside a `Switch` is now `appearance: none` and drawn as that box:
+14px, 3px corners, `--bg-input` under a `--border-strong` edge, filled `--accent-info` with a
+`--bg-app` tick once on. It stays the native input (found, focused, ticked and labelled like
+one), so no markup changed. The edit frames tab's box was brand orange and is info now: a
+check is a choice, and brand marks where you are.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
