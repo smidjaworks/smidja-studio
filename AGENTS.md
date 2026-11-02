@@ -103,6 +103,9 @@ site/                     the public project page: static HTML + CSS, no build
   files a run makes. `affected-tests.py` does that by itself when Docker answers (the tree is
   streamed into `docker/tests/Dockerfile`'s image) and then runs only the `windows` tests here;
   `--host` runs all here. A test that holds only on Windows carries `@pytest.mark.windows`.
+  One file or test goes there too, not through `uv run pytest`:
+  `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`
+  (or `task test:docker PROJECT=... -- ...`); the arguments after the project are pytest's.
 - Python is `uvx ruff@0.17.3 format` and `check` clean, by the root `ruff.toml`
   (`tests/test_style.py` in every project fails otherwise). Run both before committing; turn
   a rule off in `ruff.toml` with a reason, or `# noqa: CODE -- reason` for one line. A branch

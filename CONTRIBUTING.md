@@ -49,7 +49,8 @@ that the diff against `main` can break. When a Docker engine answers, it runs th
 container (`docker/tests/Dockerfile`: Playwright's Chromium, uv, node, the host's root
 certificates) with the working tree streamed in, so the antivirus on a Windows machine never
 sees what a run makes; asset-workbench's `windows` tests, which hold only there, then run on
-the host. `--host` runs everything on the host. The layout and markers are in
+the host. `--host` runs everything on the host. One file or test:
+`python scripts/docker_tests.py <project> <pytest args>` (`task test:docker`). The layout and markers are in
 `apps/asset-workbench/tests/README.md`.
 
 ## Style: ruff

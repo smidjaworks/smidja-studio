@@ -40,6 +40,13 @@ tasks:
     cmds:
       - python scripts/affected-tests.py --run --host --base {{.BASE}}
 
+  test:docker:
+    desc: "One project's tests, or any part, in Docker: task test:docker PROJECT=apps/asset-workbench -- tests/e2e/frames -x"
+    requires:
+      vars: [PROJECT]
+    cmds:
+      - python scripts/docker_tests.py {{.PROJECT}} {{.CLI_ARGS}}
+
   test:plan:
     desc: Print which projects and areas the diff against main would test
     cmds:

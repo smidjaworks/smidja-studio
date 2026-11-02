@@ -71,6 +71,12 @@ own Chromium, linked as `chromium` on the PATH, where `find_browser` looks. Its 
 Windows', and its timing differs: a test that reads the page right after the server answers
 (before the page has drawn the answer) fails there first, so wait for what the page shows.
 
+One file, one test or one area goes the same way: `python scripts/docker_tests.py
+apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x` (from the repo root; the arguments
+after the project are pytest's, `--host` first runs them here), or `task test:docker
+PROJECT=apps/asset-workbench -- -m frames`. `affected-tests.py` runs its plan through the same
+helpers in `scripts/docker_tests.py`.
+
 A test that holds only on Windows (a `.exe`, the setup's processes) is marked
 `@pytest.mark.windows`. In the container the run is `-m "... and not windows"`, and the
 `windows` group runs on the host after it. `--host` runs everything on the host, as before;
