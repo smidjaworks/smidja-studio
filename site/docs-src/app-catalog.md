@@ -19,7 +19,7 @@ What the game needs and how far along each part is: characters and their animati
 ## Working on a character
 
 - **Add references** from the board, renders, the library, frame sets or a file. A star makes one the portrait.
-- **Change view** renders the portrait from other sides and adds the views you pick as references.
+- **Make ▾** beside the portrait: **other views…** renders the portrait from other sides and adds the views you pick as references; **moves…** makes the moves the character still owes, a clip each, onto one sheet assigned to it (see Assets, make moves).
 - **Make the missing directions**: mirror an existing direction, or render a new view and a clip from it.
 - **Assign to the catalog**: put a kept sheet's animation on a character's animation type for the chosen directions.
 - Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. **open in scene** opens it in compose.

@@ -282,3 +282,26 @@ def test_the_writer_drafts_one_motion_prompt_without_touching_the_batch(workbenc
     assert made["prompt"] and set(made) == {"label", "prompt"}
     assert get_json(workbench.base, "/prompts.json")["prompts"] == before
     assert post_json(workbench.base, "/prompts/motion", {"still": ""})[0] == 400
+
+
+def test_overrides_patch_the_graph_and_join_the_enhancer_switch(workbench, tmp_path):
+    """Make moves asks each move for its own length: the edit body's overrides reach the graph,
+    alongside the enhancer's switch when it is skipped."""
+    _set(workbench, count=1)
+    ref = _enhanced(workbench, tmp_path)
+    clients = capture_comfy(workbench)
+
+    _edit(
+        workbench,
+        workflow=ref,
+        set="deer-walk",
+        frames=[0],
+        instruction="walks in place",
+        overrides={"3": {"steps": 7}},
+        skip_enhancer=True,
+    )
+
+    graph = clients[-1].graphs[-1]
+    assert graph["3"]["inputs"]["steps"] == 7
+    assert graph["21"]["inputs"]["switch"] is False
+    assert graph["21"]["inputs"]["on_false"] == "walks in place"

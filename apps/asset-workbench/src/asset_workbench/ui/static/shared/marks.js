@@ -10,7 +10,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
-import { IconArrowRight, IconCheck, IconChecklist, IconChevronDown, IconColumns, IconCompass, IconStar, IconWand } from "../ui/icons.js";
+import { IconArrowRight, IconCheck, IconChecklist, IconChevronDown, IconColumns, IconCompass, IconFilm, IconStar, IconWand } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import { indexById, toggled } from "../lib/collections.js";
 import { FilterBar, NO_FILTER, applyFilter, tagsOf } from "./filter_bar.js";
@@ -27,22 +27,23 @@ export function TagChips({ tags }) {
 }
 
 // The selection bar of renders and library pictures. One row in groups: the count (its x clears the selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
-// actions (edit with a pipeline, change the view of one, add to the catalog, compare), the one forward step, "build sprites", and last, after a
+// actions (edit with a pipeline, change the view of one, make moves of one, add to the catalog, compare), the one forward step, "build sprites", and last, after a
 // line, the red "remove N…" every selection bar ends with (RemoveSelected).
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCatalog, onRotate, onEdit, onExport, onKeep, allKept, onCompare, onDelete }) {
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCatalog, onRotate, onMoves, onEdit, onExport, onKeep, allKept, onCompare, onDelete }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   const more = [
     onEdit && { id: "edit", label: t("edit with a pipeline…"), icon: html`<${IconWand} size="md" />`,
       desc: t("an instruction for each picture, through a pipeline that takes one") },
     onRotate && count === 1 && { id: "rotate", label: t("change view…"), icon: html`<${IconCompass} size="md" />` },
+    onMoves && count === 1 && { id: "moves", label: t("make moves…"), icon: html`<${IconFilm} size="md" />` },
     onCatalog && { id: "catalog", label: t("add to the catalog…"), icon: html`<${IconChecklist} size="md" />` },
     onCompare && count >= 2 && {
       id: "compare", label: t("compare {n}", { n: count }), icon: html`<${IconColumns} size="md" />`, disabled: count > 4,
       desc: count > 4 ? t("compare takes 2 to 4 renders") : t("see them side by side"),
     },
   ].filter(Boolean);
-  const pickMore = (id) => ({ edit: onEdit, rotate: onRotate, catalog: onCatalog, compare: onCompare })[id]();
+  const pickMore = (id) => ({ edit: onEdit, rotate: onRotate, moves: onMoves, catalog: onCatalog, compare: onCompare })[id]();
   const untag = untagging && tags.length > 0 && html`<div class="tag-row">
       ${tags.map((tag) => html`<button type="button" class="tag-chip pick" key=${tag}
         onClick=${() => onUntag(tag)}>remove ${tag}</button>`)}
@@ -132,13 +133,14 @@ export function Marks({ marked, items, totals, shown, onBuild, onExport, onKeep,
       onKeep=${onKeep} onDelete=${onDelete} />`}`;
 }
 
-export function MarksBulk({ marked, onBuild, onCatalog, onRotate, onEdit, onExport, onKeep, allKept, onCompare, onDelete }) {
+export function MarksBulk({ marked, onBuild, onCatalog, onRotate, onMoves, onEdit, onExport, onKeep, allKept, onCompare, onDelete }) {
   if (marked.selected.size === 0) return null;
   return html`<${BulkBar} ...${marked.bulk}
     onCompare=${onCompare ? () => onCompare(marked.bulk.items) : undefined}
     onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined}
     onCatalog=${onCatalog ? () => onCatalog(marked.bulk.items) : undefined}
     onRotate=${onRotate ? () => onRotate(marked.bulk.items[0]) : undefined}
+    onMoves=${onMoves ? () => onMoves(marked.bulk.items[0]) : undefined}
     onEdit=${onEdit ? () => onEdit(marked.bulk.items) : undefined}
     onExport=${onExport ? () => onExport(marked.bulk.items) : undefined}
     onKeep=${onKeep ? () => onKeep(marked.bulk.items) : undefined}
