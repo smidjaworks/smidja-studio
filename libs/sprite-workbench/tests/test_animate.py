@@ -183,3 +183,65 @@ def test_a_loop_that_closes_does_not_jump_and_reversing_moves_the_seam(tmp_path)
         stage.plan({"reverse": True})["seam"]["from"],
         stage.plan({"reverse": True})["seam"]["to"],
     ) == (0, 7)
+
+
+def test_a_run_plays_its_frames_again_one_pass_after_another(frames):
+    plan = AnimateStage(frames).plan(
+        {"duration": 100, "runs": [{"start": 1, "end": 2, "times": 3}]}
+    )
+
+    assert plan["order"] == [0, 1, 2, 1, 2, 1, 2, 3]
+    assert plan["passes"] == [None, [0, 1], [0, 1], [0, 2], [0, 2], [0, 3], [0, 3], None]
+    assert plan["parts"] is None
+
+
+def test_a_run_takes_its_frames_repeats_and_holds_along(frames):
+    plan = AnimateStage(frames).plan(
+        {
+            "duration": 100,
+            "repeats": ["1=2"],
+            "holds": ["2=300"],
+            "runs": [{"start": 1, "end": 2, "times": 2}],
+        }
+    )
+
+    assert plan["order"] == [0, 1, 1, 2, 1, 1, 2, 3]
+    assert plan["durations"] == [100, 100, 100, 300, 100, 100, 300, 100]
+
+
+def test_a_run_until_the_game_says_splits_the_animation_in_parts(frames):
+    plan = AnimateStage(frames).plan(
+        {"runs": [{"start": 0, "end": 0, "times": 2}, {"start": 1, "end": 3, "times": 0}]}
+    )
+
+    assert plan["order"] == [0, 0, 1, 2, 3]
+    assert plan["parts"] == {"start": 2, "loop": 3, "end": 0}
+    # The seam is the loop part's own: its last frame back to its first.
+    assert (plan["seam"]["from"], plan["seam"]["to"]) == (3, 1)
+
+
+@pytest.mark.parametrize(
+    ("runs", "knobs", "match"),
+    [
+        ("3-4", {}, "runs must be a list"),
+        ([{"start": 2, "end": 1, "times": 2}], {}, "a run is a start"),
+        ([{"start": 0, "end": 1, "times": 100}], {}, "a run is a start"),
+        ([{"start": 2, "end": 4, "times": 2}], {}, "goes past the animation's 4 frames"),
+        (
+            [{"start": 0, "end": 1, "times": 2}, {"start": 1, "end": 2, "times": 2}],
+            {},
+            "share a frame",
+        ),
+        (
+            [{"start": 0, "end": 0, "times": 0}, {"start": 2, "end": 2, "times": 0}],
+            {},
+            "only one run",
+        ),
+        ([{"start": 1, "end": 2, "times": 0}], {"boomerang": True}, "plays forwards"),
+    ],
+)
+def test_runs_that_cannot_play_are_refused(frames, runs, knobs, match):
+    from sprite_workbench.refusals import Invalid
+
+    with pytest.raises(Invalid, match=match):
+        AnimateStage(frames).plan({**knobs, "runs": runs})

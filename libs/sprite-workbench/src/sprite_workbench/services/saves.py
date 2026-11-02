@@ -137,11 +137,13 @@ class SaveFlow:
             animations = stage.store_flip(name, flip_of, flip, previous=previous)
         else:
             animations = stage.store(name, knobs, previous=previous)
-        stored = next(a for a in animations if a["name"] == name.strip())
+        # One kept in parts (a run until the game says) is named by the animation they are of.
+        stored = next(a for a in animations if name.strip() in (a["name"], a.get("part_of")))
+        stored_name = stored.get("part_of") or stored["name"]
         self._refresh_library_sheet(workbench, animations)
-        self._record_animation(workbench, stored["name"], previous)
-        self._log(workbench, Animated(name=f"{stage.sheet.stem} › {stored['name']}"))
-        return {"sheet": str(stage.sheet), "name": stored["name"], "animations": animations}
+        self._record_animation(workbench, stored_name, previous)
+        self._log(workbench, Animated(name=f"{stage.sheet.stem} › {stored_name}"))
+        return {"sheet": str(stage.sheet), "name": stored_name, "animations": animations}
 
     def remove_animation(self, workbench: Workbench, name: str) -> dict:
         stage = workbench.sheet_stage()

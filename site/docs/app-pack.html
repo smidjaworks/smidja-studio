@@ -87,13 +87,14 @@
 <h2 id="settings">Settings</h2>
 <ul>
 <li><strong>Layout</strong>: a grid (columns, rows, cell size) or packed (max width, power of two, square). Padding, margin, background, trim.</li>
+<li><strong>Cell</strong>: pick a size the frames suggest (their own, square, a power of two, or with room to spare), or <strong>a size of mine…</strong> to type one. A cell must fit every frame; frames sit in its middle.</li>
 <li><strong>Pixel snap</strong>: snap to the art's pixel grid, share a palette of up to N colours, optionally scale back up. A before/after preview shows the result.</li>
 <li><strong>Exports</strong>: Godot <code>.tres</code>, Aseprite <code>.aseprite.json</code>, Unity <code>.png.meta</code>, written beside the sheet.</li>
 <li><strong>Frame data</strong>: writes each frame's pivot, boxes and points (set in edit) into the atlas. It can't be combined with pixel snap.</li>
 </ul>
 <h2 id="preview">Preview</h2>
 <ul>
-<li><strong>sheet</strong>: the packed sheet and how much of it is used.</li>
+<li><strong>sheet</strong>: the packed sheet and how much of it is used. A grid sheet shows its cells, numbered.</li>
 <li><strong>play</strong>: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving.</li>
 <li><strong>data</strong>: where each frame sits, with its pivot and points.</li>
 <li><strong>animations</strong>: the sheet's named animations. See <a href="app-animate.html">Animate</a>.</li>

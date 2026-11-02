@@ -23,7 +23,29 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   shifts a hold down when it sends it and up when it opens a saved one), loop (0 forever), reverse, boomerang.
 - **Sheet strip** under the player: every frame of the sheet; click puts a frame in or takes it
   out (at least one stays); an included frame's `+` / `-` sets how many times it plays where it
-  stands (`--repeat`). The tile playing now is scrolled to.
+  stands (`--repeat`). The tile playing now is scrolled to, along the strip only (the page does not
+  move, and a menu open over the strip stays open).
+- **Runs**: a stretch of frames played several times over, one pass after another. Shift-click two
+  frames to pick them (a dashed outline), right-click for the strip's `ContextMenu`: *play 3 – 6
+  more than once* (a run at ×2), *loop 3 – 6 until the game says*, *take 3 – 6 out*. A run is an
+  outline round its tiles badged `3 – 6 ×3`; clicking the badge selects it, and the selected one has
+  two drag ends and a row under the strip: *run 3 – 6 · 4 frames*, a `Segmented` ×2 ×3 ×4 (and its
+  own count past 4) / *until the game says*, *play the end* (for the loop), *take the run off*, and
+  what the engines get. Runs may not overlap. The counter adds the pass (`frame 5 · pass 2 of 3`,
+  `in the loop · pass 4`).
+- **runs** field beside holds: the same runs typed, frames numbered as the strip numbers them,
+  `3-6x3, 8x2`, and `x0` for until the game says. It and the strip follow each other; a typed line
+  that does not read is said on leaving the field and put back.
+- **Until the game says**: one run per animation may loop until the game moves on (a jump's hang).
+  The player then goes round the loop until *play the end*, plays the end and starts over; the
+  summary reads `start 2 · loop 4 · end 2`; the loop knob is off (the loop part loops, the start and
+  end play once); reverse and boomerang are refused with it (`animate.until_turns`). The seam card
+  and mark are the loop's own (its last frame back to its first), without *play there and back*.
+  Saved, it becomes three animations in the atlas, `<name>_start` (plays once), `<name>_loop`
+  (loops) and `<name>_end` (plays once), each with `part_of: <name>` and `part`; the knobs are kept
+  on the loop part. The list shows them as one row (*6 frames · start, loop, end*); renaming,
+  saving and removing work on the three. It has no *+ flip of* (`animate.flip_of_parts`), one with
+  flips cannot be split (`animate.parts_flipped`), and its preview file is not offered.
 - **Loop seam card**, as before: *show the seam*, *play there and back*, *it is fine*.
 - **Preview file** (folded): format, scale, resize, resample, background, gif colours and dither,
   webp lossless and quality; *write gif file* once the animation is saved. These knobs are
@@ -36,8 +58,14 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
 
 ## State
 - Stored in the atlas: `{name, frames: [sheet index per position], durations: [ms per position],
-  loop, knobs}`; `knobs` (frames, fps, holds, repeats, ...) lets the page open it again as it was
-  made. An animation stored by another tool (no `knobs`) opens frame by frame.
+  loop, knobs}`; `knobs` (frames, fps, holds, repeats, runs, ...) lets the page open it again as it
+  was made. An animation stored by another tool (no `knobs`) opens frame by frame. A run is
+  `{start, end, times}` in positions of the frames it is made of (from 0, before repeats; `times`
+  0 until the game says); the plan writes its passes out after the frames' repeats and before
+  reverse and boomerang, and answers `passes` (`[run, pass]` per position) and `parts`
+  (`{start, loop, end}` counts, or null). An animation in parts is three atlas entries with
+  `part_of` and `part` (see Runs above). Refusals: `animate.runs_not_list`, `animate.bad_run`,
+  `animate.run_outside`, `animate.runs_overlap`, `animate.two_untils`, `animate.until_turns`.
 - A flip is `{name, flip_of, flip: "h" | "v", frames, durations, loop}`: its frames are mirrored
   copies (`sprite_packer.mirror_frames`) put on the sheet under the packed frames, its durations
   and loop its source's. `animate.reflipped` makes every flip again whenever the animations are
@@ -46,8 +74,9 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   are taken off. `SheetStage.count` (the strip, `state.json`'s `count`) is the packed frames only.
   Engines get plain frames; the atlas's `flip_of` and `flip` are there for one that flips at play.
   Refusals: `animate.flip_of_flip`, `animate.bad_flip`, `animate.flip_of_itself`.
-- Page state: the drafts, repeats (by sheet frame; sent as positions), waved-through seams. Undo /
-  redo step through knobs, frames, repeats and seams.
+- Page state: the drafts, repeats and runs (by sheet frame; sent as positions), the frames being
+  picked, the selected run, waved-through seams. Undo / redo step through knobs, frames, repeats,
+  runs and seams.
 - The animate revision stamps the sheet image only: storing an animation does not remount the
   page; packing again does, and the list is read anew.
 - `SaveFlow.animate` stores (and renames with `previous`), refreshes the library's copy of the
@@ -70,9 +99,15 @@ too), `animate/save` (`{name, previous, knobs}`, or `{name, previous, flip_of, f
 - `tools/sprite-packer` (`animations.py`, engines), `tools/animation-builder` (`sheet.py`:
   plays a packed sheet or one of its animations; timing, seam, encoders)
 - Tests: `libs/sprite-workbench/tests/test_{animate,chain,saves,routes}.py`;
-  `tests/e2e/frames/test_animate_seam.py`, `test_undo.py`.
+  `tests/e2e/frames/test_animate_seam.py`, `test_animate_runs.py`, `test_undo.py`.
 
 ## Decisions and open
+- 2026-11-02, sheet grid + section loops canvas (https://claude.ai/artifact/4pNxDTSCjZM4gXMEUR5n9z), L3 picked (redrawn with the clip
+  player's range parts, see `docs/design/decisions.md`), plus a typed **runs** field the user asked
+  for. Godot's SpriteFrames has one frame list and one loop flag, so ×N is the run written out and
+  a loop until the game says is its own animation, chained by the game on `animation_finished`.
+  Game export plays an animation in parts as one, start, loop once and end (`exports/game.py`
+  `_joined_parts`); exporting the three to the game folder as parts is open.
 - 2026-10-23, canvas *pack · animate · compose*: 0B (one sheet page) + B1 (list + player) picked;
   animate needs a saved sheet ("pack first"); many animations per sheet.
 - D built: compose rides one of the sheet's animations, and any saved sheet's animation is a

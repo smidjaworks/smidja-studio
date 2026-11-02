@@ -255,6 +255,7 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.stats`     | the line describing the sheet (sprite count, shape, dimensions) |
 | `.occupancy` | the fill bar showing how much of the sheet is sprite (brand)    |
 | `.checker`   | the composed sheet on a checkerboard, recomposed for every knob |
+| `.pack-grid` / `.pack-cell` / `.pack-cell-n` | a grid sheet's cells over the preview: dashed `--accent-info`, each numbered from 1 on the `--on-media-*` wash |
 
 ### animate — the player and sequence strip
 
@@ -265,6 +266,10 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.tile`                    | a played position; `.now` is where the player is                   |
 | `.tile .times`             | the `×N` repeat badge (brand)                                      |
 | `.tile .bar` / `.step-btn` | the − / + icons that set a source frame's repeat count             |
+| `.strip-run` (`.on`, `.picking`) | a run of frames on the sheet strip: an outline round its tiles, `--border-strong`, `--accent-info` when selected, dashed while frames are picked; its badge is the tile's `.times` (neutral when not selected) |
+| `.strip-run-end`           | a selected run's drag ends: the clip player's `.clip-end`, one shared rule |
+| `.strip-run-row`           | the selected run's row under the strip: the clip player's `.clip-range` layout, one shared rule |
+| `.strip-run-until`         | the Repeat icon and *until the game says*, as a `Segmented` option's label |
 | `.unsaved-dot`             | a brand dot after an animation's name while it has edits not saved |
 
 ### compose — a layer's look and the shadow
@@ -532,6 +537,8 @@ is the section's spec.
 | `lbx-`, `clip-`, `track-`, `anim-`, `onion`                                       | the viewer and the players (`shared/lightbox.js`, `clip_player.js`, `track_player.js`, `anim_play.js`); `.onion` the frame before shown faintly (here and in normalise)                               |
 | `handoff-`, `newer-`, `norm-`, `fedit-`, `assign-`, `dirs-`                       | the build steps: the hand-off, newer renders, normalise, edit with a pipeline (sets and renders), sheet slots, missing directions                                                                     |
 | `pack-set`, `pack-set-tint`, `pack-region`                                        | the sheet's sets (canvas C2): a row per set with its tint, and that tint over its frames on the preview (`--tint`, an `--id-n` by place)                                                              |
+| `pack-grid`, `pack-cell`, `pack-cell-n`                                           | a grid sheet's cells over its preview, numbered (sheet grid canvas, G1)                                                                                                                              |
+| `strip-run`                                                                       | runs on animate's sheet strip, their ends and their row (sheet grid canvas, L3); the ends and the row share `clip-end` and `clip-range`'s rules                                                       |
 | `own-body`, `own-list`, `own-item` (`.off`), `own-help`, `own-way`                | *+ my own* (prompts canvas 2026-10-31, O1B2): one field, the prompts it adds as rows with a `Check` (`.off` left out), label and tags, the *ways to write several* card in `--bg-panel-raised` beside |
 | `mc-`                                                                             | add to the catalog (`shared/make_dialog.js`), with `make-`                                                                                                                                            |
 | `rot-`                                                                            | rotate: the compass of sides, the picks and the clips (`shared/rotate_dialog.js`)                                                                                                                     |

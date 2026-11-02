@@ -17,10 +17,17 @@ which are put on the sheet under the packed ones (``sprite_packer.mirror``), so 
 gets plain frames; its order, timing and loop are its source's, made again whenever the source
 is stored, renamed or the sheet packed again. A flip of a flip is refused; one whose source is
 removed goes with it.
+
+A **run** plays a stretch of the frames several times over, one pass after another
+(``runs``: ``start``, ``end``, ``times``); engines get the passes written out, so the sheet does
+not grow. One run may play **until the game says** (``times`` 0): Godot has no such thing inside
+one animation, so it is stored as three, ``<name>_start``, ``<name>_loop`` (looping) and
+``<name>_end``, each with ``part_of`` naming the animation, and the page lists them as one.
 """
 
 from __future__ import annotations
 
+import itertools
 import re
 import threading
 from collections import OrderedDict
@@ -83,6 +90,7 @@ TIMING_KNOBS = (
     "durations",
     "holds",
     "repeats",
+    "runs",
     "loop",
     "reverse",
     "boomerang",
@@ -201,6 +209,81 @@ def animation_args(knobs: dict) -> dict:
     }
 
 
+RUN_MOST = 99
+
+
+def parse_runs(value: object, count: int) -> list[dict]:
+    """The page's ``runs``, checked and in order: ``{start, end, times}``, positions in the frames
+    an animation is made of (``count`` of them, from 0); ``times`` 1 to 99, or 0 for until the game
+    says, which one run at most may be."""
+    if value in (None, "", []):
+        return []
+    if not isinstance(value, list):
+        raise Invalid("animate.runs_not_list", "runs must be a list of start, end and times")
+    runs = []
+    for run in value:
+        fields = (run.get(k) for k in ("start", "end", "times")) if isinstance(run, dict) else ()
+        numbers = list(fields)
+        if len(numbers) != 3 or any(
+            not isinstance(n, int) or isinstance(n, bool) or n < 0 for n in numbers
+        ):
+            raise Invalid(
+                "animate.bad_run", "a run is a start, an end and times, not {value!r}", value=run
+            )
+        start, end, times = numbers
+        if times > RUN_MOST or end < start:
+            raise Invalid(
+                "animate.bad_run", "a run is a start, an end and times, not {value!r}", value=run
+            )
+        if end >= count:
+            raise Invalid(
+                "animate.run_outside",
+                "the run {start}-{end} goes past the animation's {count} frames",
+                start=start + 1,
+                end=end + 1,
+                count=count,
+            )
+        runs.append({"start": start, "end": end, "times": times})
+    runs.sort(key=lambda r: r["start"])
+    if any(a["end"] >= b["start"] for a, b in itertools.pairwise(runs)):
+        raise Invalid("animate.runs_overlap", "two runs share a frame; runs may not overlap")
+    if sum(1 for r in runs if r["times"] == 0) > 1:
+        raise Invalid(
+            "animate.two_untils", "only one run of an animation can play until the game says"
+        )
+    return runs
+
+
+def played_runs(
+    order: list[int], spans: list[int], counts: list[int], runs: list[dict]
+) -> tuple[list[int], list[int], list, dict | None]:
+    """``order`` and ``spans`` (frames already played their repeat ``counts``) with each run's
+    passes written out: the order, the spans, each position's ``[run, pass]`` (or None) and, with a
+    run until the game says, how many positions play before it, in it (once) and after it."""
+    first = [sum(counts[:i]) for i in range(len(counts) + 1)]
+    out, out_spans, passes = [], [], []
+    parts = None
+    at = 0
+    for number, run in enumerate(runs):
+        a, b = first[run["start"]], first[run["end"] + 1]
+        out += order[at:a]
+        out_spans += spans[at:a]
+        passes += [None] * (a - at)
+        if run["times"] == 0:
+            parts = {"start": len(out), "loop": b - a}
+        for n in range(run["times"] or 1):
+            out += order[a:b]
+            out_spans += spans[a:b]
+            passes += [[number, n + 1]] * (b - a)
+        at = b
+    out += order[at:]
+    out_spans += spans[at:]
+    passes += [None] * (len(order) - at)
+    if parts is not None:
+        parts["end"] = len(out) - parts["start"] - parts["loop"]
+    return out, out_spans, passes, parts
+
+
 def reflipped(atlas_file: Path, animations: list[dict]) -> list[dict]:
     """``animations`` with every flip playing mirrored copies of its source's frames, at its
     source's timing; the copies are put on the sheet (and the ones no flip plays any more taken
@@ -228,6 +311,39 @@ def reflipped(atlas_file: Path, animations: list[dict]) -> list[dict]:
                 }
             )
     return kept
+
+
+def _parted(name: str, plan: dict, knobs: dict) -> list[dict]:
+    """What the atlas keeps for ``plan`` stored as ``name``: one animation, or, with a run until the
+    game says, its start (played once), its loop (looping, holding the knobs) and its end."""
+    order, durations, parts = plan["order"], plan["durations"], plan.get("parts")
+    if not parts:
+        return [
+            {
+                "name": name,
+                "frames": order,
+                "durations": durations,
+                "loop": plan["loop"],
+                "knobs": knobs,
+            }
+        ]
+    a = parts["start"]
+    b = a + parts["loop"]
+    items = []
+    for part, lo, hi, loop in (("start", 0, a, 1), ("loop", a, b, 0), ("end", b, len(order), 1)):
+        if hi > lo:
+            item = {
+                "name": f"{name}_{part}",
+                "frames": order[lo:hi],
+                "durations": durations[lo:hi],
+                "loop": loop,
+                "part_of": name,
+                "part": part,
+            }
+            if part == "loop":
+                item["knobs"] = knobs
+            items.append(item)
+    return items
 
 
 class AnimateStage:
@@ -377,13 +493,23 @@ class AnimateStage:
         counts = repeat_counts(len(order), args["repeats"])
         order = [index for index, times in zip(order, counts) for _ in range(times)]
         spans = [span for span, times in zip(spans, counts) for _ in range(times)]
+        # Runs count positions in the base too, so a run of frames 3-6 takes their repeats along.
+        runs = parse_runs(knobs.get("runs"), len(base))
+        if any(r["times"] == 0 for r in runs) and (args["reverse"] or args["boomerang"]):
+            raise Invalid(
+                "animate.until_turns",
+                "a run until the game says plays forwards; turn reverse and boomerang off",
+            )
+        order, spans, passes, parts = played_runs(order, spans, counts, runs)
         if args["reverse"]:
-            order, spans = order[::-1], spans[::-1]
+            order, spans, passes = order[::-1], spans[::-1], passes[::-1]
         if args["boomerang"] and len(order) >= 3:
             order = order + order[-2:0:-1]
             spans = spans + spans[-2:0:-1]
+            passes = passes + passes[-2:0:-1]
 
         effective = quantize_gif(spans) if fmt == "gif" else list(spans)
+        looped = order[parts["start"] : parts["start"] + parts["loop"]] if parts else order
         notes = []
         moved = sum(1 for asked, got in zip(spans, effective) if asked != got)
         if moved:
@@ -407,8 +533,11 @@ class AnimateStage:
             "loop": args["loop"],
             "total_ms": sum(effective),
             "notes": notes,
-            # Whether the loop jumps where it starts again (animation_builder.seam).
-            "seam": loop_seam([self.small(i) for i in order], order),
+            # Whether the loop jumps where it starts again (animation_builder.seam): the loop
+            # part's own ends when one plays until the game says.
+            "seam": loop_seam([self.small(i) for i in looped], looped),
+            "passes": passes,
+            "parts": parts,
         }
 
     def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
@@ -498,15 +627,12 @@ class SheetStage(AnimateStage):
         renamed); the sheet's animations afterwards. The engine files the atlas lists follow."""
         name = clean_name(name)
         plan = self.plan(knobs)
-        item = {
-            "name": name,
-            "frames": plan["order"],
-            "durations": plan["durations"],
-            "loop": plan["loop"],
-            "knobs": {key: knobs[key] for key in TIMING_KNOBS if key in knobs},
-        }
+        kept = {key: knobs[key] for key in TIMING_KNOBS if key in knobs}
+        items = _parted(name, plan, kept)
         animations = self.animations
-        names = [a["name"] for a in animations]
+        names = {a["name"] for a in animations} | {
+            a["part_of"] for a in animations if a.get("part_of")
+        }
         if name != previous and name in names:
             raise Invalid(
                 "animate.name_taken",
@@ -514,10 +640,28 @@ class SheetStage(AnimateStage):
                 name=name,
             )
         place = previous if previous in names else name
-        if place in names:
-            animations[names.index(place)] = item
-        else:
-            animations.append(item)
+        mine = [i for i, a in enumerate(animations) if place in (a["name"], a.get("part_of"))]
+        others = [a for i, a in enumerate(animations) if i not in mine]
+        taken = {a["name"] for a in others} | {a["part_of"] for a in others if a.get("part_of")}
+        for item in items:
+            if item["name"] in taken:
+                raise Invalid(
+                    "animate.name_taken",
+                    "the sheet already has an animation called {name!r}",
+                    name=item["name"],
+                )
+        if len(items) > 1 and any(a.get("flip_of") == place for a in others):
+            raise Invalid(
+                "animate.parts_flipped",
+                "{name!r} has flips; remove them before a run of it plays until the game says",
+                name=place,
+            )
+        at = mine[0] if mine else len(animations)
+        animations = (
+            [a for i, a in enumerate(animations) if i < at and i not in mine]
+            + items
+            + [a for i, a in enumerate(animations) if i >= at and i not in mine]
+        )
         if previous and previous != name:
             # Its flips follow it under its new name.
             animations = [
@@ -533,6 +677,13 @@ class SheetStage(AnimateStage):
         name = clean_name(name)
         animations = self.animations
         source = next((a for a in animations if a["name"] == of), None)
+        parted = next((a for a in animations if of in (a["name"], a.get("part_of"))), None)
+        if parted is not None and parted.get("part_of"):
+            raise Invalid(
+                "animate.flip_of_parts",
+                "{name!r} plays until the game says, in parts; flip it in the game instead",
+                name=parted["part_of"],
+            )
         if source is None:
             raise Invalid(
                 "animate.no_such_animation", "the sheet has no animation called {name!r}", name=of
@@ -566,11 +717,11 @@ class SheetStage(AnimateStage):
     def remove(self, name: str) -> list[dict]:
         """Take ``name`` off the sheet, and the flips of it with it."""
         animations = self.animations
-        if name not in [a["name"] for a in animations]:
+        if name not in {a.get("part_of") or a["name"] for a in animations}:
             raise Invalid(
                 "animate.no_such_animation", "the sheet has no animation called {name!r}", name=name
             )
-        return self._stored([a for a in animations if a["name"] != name])
+        return self._stored([a for a in animations if name not in (a["name"], a.get("part_of"))])
 
     def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
         """Encode the stored animation ``knobs`` name (``name``) as a preview file: its frames

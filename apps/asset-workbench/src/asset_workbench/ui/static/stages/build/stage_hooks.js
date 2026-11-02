@@ -11,14 +11,15 @@ import { prefStore } from "../../lib/prefs.js";
 // A loop over `count` frames: `at` moves on after `msOf(at)` ms (20 at the
 // least, 100 when it says nothing) while `playing`. `step(by)` pauses and moves
 // one either way, around the ends. Animate, compose, the sheet player and the
-// picks tray all play with it.
-export function usePlayer(count, msOf, { playing: start = true } = {}) {
+// picks tray all play with it. `next(at)`, when given, says where the loop goes from `at`
+// instead of the next frame (animate's loop until the game says goes back to its start).
+export function usePlayer(count, msOf, { playing: start = true, next = null } = {}) {
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(start);
   const ms = count ? Math.max(20, msOf(Math.min(at, count - 1)) || 100) : 0;
   useEffect(() => {
     if (!playing || count < 2) return undefined;
-    const timer = setTimeout(() => setAt((i) => (i + 1) % count), ms);
+    const timer = setTimeout(() => setAt((i) => (next ? next(i) : (i + 1) % count)), ms);
     return () => clearTimeout(timer);
   }, [playing, at, count, ms]);
   const step = (by) => {

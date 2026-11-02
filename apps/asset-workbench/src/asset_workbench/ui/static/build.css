@@ -1202,7 +1202,7 @@ canvas.pixels {
     0 0 / 16px 16px;
   user-select: none;
 }
-.tile .times {
+.tile .times, .strip-run .times {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -1596,6 +1596,24 @@ button.size-chip:hover { color: var(--text-primary); }
 .anim-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .anim-acts { display: flex; gap: 8px; margin-left: auto; }
 .anim-sum { flex: 1 1 auto; font-size: 12px; color: var(--text-secondary); padding-bottom: 8px; }
+/* Runs on the sheet strip (sheet grid + section loops canvas, L3): an outline round a run's
+   tiles, accent-info when selected and dashed while frames are picked, badged with the tile's
+   .times; the selected one has a range's drag ends (.strip-run-end, in style.css). */
+.sheet-strip { position: relative; }
+.sheet-strip.has-runs { padding-top: 30px; }
+.strip-run { position: absolute; top: 22px; bottom: 0; box-sizing: border-box; pointer-events: none;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+.strip-run.on { border: 2px solid var(--accent-info); }
+.strip-run.picking { border: 2px dashed var(--accent-info); }
+.strip-run .times { top: -9px; right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px; border: 0; font-family: inherit; line-height: 1.4;
+  cursor: pointer; pointer-events: auto; }
+.strip-run:not(.on) .times { background: var(--bg-panel-raised); color: var(--text-secondary); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.strip-run .times:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.sheet-strip .strip-run-end { top: 18px; bottom: 18px; }
+.strip-run-row { margin-top: 6px; }
+.strip-run-row .grow { flex: 1; }
+.strip-run-until { display: inline-flex; align-items: center; gap: 4px; }
 /* The whole sheet: a frame out of the animation is dimmed and has no steppers. */
 .sheet-strip .tile.out { opacity: .45; border-style: dashed; border-color: var(--border-strong); }
 .sheet-strip .tile.out:hover { opacity: .8; }
@@ -1618,6 +1636,12 @@ button.size-chip:hover { color: var(--text-primary); }
 .pack-set .icon-btn, .pack-set-gap { width: 24px; height: 24px; flex: none; }
 .pack-sets-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .pack-sheet { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+/* The grid's cells over a grid sheet (sheet grid canvas, G1): dashed accent-info, each numbered
+   on the on-media wash, so the cell size chosen shows against the frames in it. */
+.pack-grid { position: absolute; inset: 0; pointer-events: none; }
+.pack-cell { position: absolute; box-sizing: border-box; border: 1px dashed color-mix(in srgb, var(--accent-info) 75%, transparent); }
+.pack-cell-n { position: absolute; left: 3px; top: 3px; padding: 0 4px; border-radius: 3px; font: 10.5px/16px var(--font-mono);
+  color: var(--on-media-text); background: var(--on-media-bg); }
 .pack-region {
   position: absolute; box-sizing: border-box; pointer-events: none;
   border: 1px solid var(--tint);
