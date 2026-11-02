@@ -898,19 +898,18 @@ canvas.pixels {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  top: 3px;
-  left: 3px;
-  width: 14px;
-  height: 14px;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border: none;
   border-radius: 3px;
-  border: 1px solid var(--text-tertiary);
-  background: rgba(0, 0, 0, .4);
-  color: #fff;
-  font-size: 9px;
+  background: none;
+  color: var(--bg-app);
   padding: 0;
   cursor: pointer;
 }
-.tile-check.on { background: var(--accent-info); border-color: var(--accent-info); }
+/* Its box is the shared tick box over a picture (style.css, .sel-box). */
 .tile-num {
   position: absolute;
   bottom: 0;
