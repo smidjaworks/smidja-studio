@@ -1,0 +1,40 @@
+# The test runner: Linux, the Chromium the browser tests drive, uv and node. The tests run in
+# it so the host's antivirus never sees the servers, browsers and files a run makes.
+# scripts/affected-tests.py builds it (with the host's root certificates, see there) and
+# streams the working tree in; nothing of the repo is mounted.
+
+# The Playwright release in apps/asset-workbench/uv.lock: its browsers are the ones the
+# package expects. Raise both together.
+FROM mcr.microsoft.com/playwright/python:v1.63.0-noble
+
+# The uv the host runs, so the lockfiles read the same.
+COPY --from=ghcr.io/astral-sh/uv:0.5.25 /uv /uvx /usr/local/bin/
+
+# The host's root certificates (all of them, as native-tls trusts them there): the machine
+# sits behind a TLS-inspecting scanner whose root only the host knows.
+COPY host-roots.pem /usr/local/share/ca-certificates/host-roots.crt
+RUN update-ca-certificates
+
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
+    NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt \
+    UV_NATIVE_TLS=1 \
+    UV_LINK_MODE=copy \
+    UV_CACHE_DIR=/cache/uv \
+    UV_PYTHON_INSTALL_DIR=/opt/uv-python \
+    AW_TEST_PRIORITY=normal
+
+# node for the page's type check (tests/ui/test_types.py: npx tsc), git for what reads history.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends nodejs npm git \
+    && rm -rf /var/lib/apt/lists/*
+
+# The e2e tests drive a browser they find on the PATH (tests/conftest.py, find_browser):
+# Playwright's own Chromium, under the name they look for.
+RUN ln -s /ms-playwright/chromium-*/chrome-linux*/chrome /usr/local/bin/chromium \
+    && chromium --version
+
+# The projects' Python (.python-version), so a run does not download it.
+RUN uv python install 3.11
+
+WORKDIR /repo

@@ -5,11 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from conftest import get_json, post_json
 from PIL import Image
 
 from asset_workbench import frameset
 from asset_workbench.services import prune
-from conftest import get_json, post_json
 from frames.test_framesets_place import make_set
 
 
@@ -38,7 +38,9 @@ def game(folder: Path) -> Path:
 
 
 def target(folder: Path, **over) -> prune.Target:
-    return prune.Target(folder=folder, output_root=folder / "out", sets=frameset.list_sets(folder), **over)
+    return prune.Target(
+        folder=folder, output_root=folder / "out", sets=frameset.list_sets(folder), **over
+    )
 
 
 def found(t: prune.Target) -> dict[str, dict[str, str | None]]:
@@ -73,7 +75,10 @@ def test_what_a_prune_could_free_is_told_per_set(tmp_path):
 
     assert sorted(by_set) == ["raw", "walk"]
     assert [(r["rule"], r["risk"]) for r in by_set["walk"]] == [
-        ("compose-cache", "safe"), ("built-picks", "safe"), ("built-cutouts", "costly")]
+        ("compose-cache", "safe"),
+        ("built-picks", "safe"),
+        ("built-cutouts", "costly"),
+    ]
     assert all(r["bytes"] > 0 for rows in by_set.values() for r in rows)
 
 
@@ -95,7 +100,9 @@ def test_a_prune_deletes_the_keys_asked_for_and_leaves_a_key_no_rule_finds(tmp_p
 def test_a_whole_set_goes_through_the_hosts_remove(tmp_path):
     removed = []
 
-    gone = prune.prune(target(game(tmp_path / "forest")), "source-sets", ["raw"], remove_set=removed.append)
+    gone = prune.prune(
+        target(game(tmp_path / "forest")), "source-sets", ["raw"], remove_set=removed.append
+    )
 
     assert removed == ["raw"] and gone[0]["set"] == "raw"
 
@@ -129,7 +136,12 @@ def test_a_rule_is_registered_once_with_a_known_risk(monkeypatch):
     with pytest.raises(ValueError, match="risk"):
         prune.rule("new", "new", "", "risky")
     with pytest.raises(KeyError):
-        prune.prune(prune.Target(Path("."), Path("out"), []), "nothing-by-this-id", [], remove_set=pytest.fail)
+        prune.prune(
+            prune.Target(Path("."), Path("out"), []),
+            "nothing-by-this-id",
+            [],
+            remove_set=pytest.fail,
+        )
 
 
 # ---- the routes ---------------------------------------------------------------------
@@ -142,7 +154,9 @@ def opened(bare_workbench, tmp_path) -> str:
     return str(folder)
 
 
-def test_the_overview_sizes_each_set_and_counts_loose_caches_as_the_projects(bare_workbench, tmp_path):
+def test_the_overview_sizes_each_set_and_counts_loose_caches_as_the_projects(
+    bare_workbench, tmp_path
+):
     opened(bare_workbench, tmp_path)
 
     answer = get_json(bare_workbench.base, "/disk/overview.json")
@@ -154,8 +168,18 @@ def test_the_overview_sizes_each_set_and_counts_loose_caches_as_the_projects(bar
     assert sorted(sets) == ["raw", "raw-copy", "run", "walk"]
     assert sets["raw-copy"]["from"] == "raw"
     walk = sets["walk"]["kinds"]
-    assert walk["frames"] and walk["picks"] and walk["cutouts"] and walk["sheets"] and not walk["animations"]
-    assert {r["rule"] for r in sets["walk"]["prunable"]} == {"compose-cache", "built-picks", "built-cutouts"}
+    assert (
+        walk["frames"]
+        and walk["picks"]
+        and walk["cutouts"]
+        and walk["sheets"]
+        and not walk["animations"]
+    )
+    assert {r["rule"] for r in sets["walk"]["prunable"]} == {
+        "compose-cache",
+        "built-picks",
+        "built-cutouts",
+    }
     assert sets["run"]["prunable"] == []
     assert project["other"] > 0  # the drawing of the set that is gone
     assert project["bytes"] == sum(s["bytes"] for s in sets.values()) + project["other"]
@@ -169,21 +193,36 @@ def test_the_plan_lists_only_rules_that_found_something(bare_workbench, tmp_path
     rows = {r["id"]: r for r in plan["rules"]}
     assert sorted(rows) == ["built-cutouts", "built-picks", "compose-cache", "source-sets"]
     assert rows["compose-cache"]["count"] == 2
-    assert {(i["project"], i["key"]) for i in rows["built-picks"]["items"]} == {(str(Path(folder)), "walk")}
+    assert {(i["project"], i["key"]) for i in rows["built-picks"]["items"]} == {
+        (str(Path(folder)), "walk")
+    }
 
 
 def test_a_prune_deletes_only_what_a_rule_finds_and_logs_one_event(bare_workbench, tmp_path):
     folder = opened(bare_workbench, tmp_path)
     out = Path(folder) / "out"
 
-    status, answer = post_json(bare_workbench.base, "/disk/prune", {"items": [
-        {"project": folder, "rule": "built-picks", "key": "walk"},
-        {"project": folder, "rule": "built-picks", "key": "run"},  # not built: no rule finds it
-        {"project": folder, "rule": "compose-cache", "key": "gone"},
-    ]})
+    status, answer = post_json(
+        bare_workbench.base,
+        "/disk/prune",
+        {
+            "items": [
+                {"project": folder, "rule": "built-picks", "key": "walk"},
+                {
+                    "project": folder,
+                    "rule": "built-picks",
+                    "key": "run",
+                },  # not built: no rule finds it
+                {"project": folder, "rule": "compose-cache", "key": "gone"},
+            ]
+        },
+    )
 
     assert status == 200
-    assert sorted((p["rule"], p["key"]) for p in answer["pruned"]) == [("built-picks", "walk"), ("compose-cache", "gone")]
+    assert sorted((p["rule"], p["key"]) for p in answer["pruned"]) == [
+        ("built-picks", "walk"),
+        ("compose-cache", "gone"),
+    ]
     assert answer["freed"] == sum(p["bytes"] for p in answer["pruned"]) > 0
     assert not (out / "picked" / "walk").exists() and not (out / "compose" / "gone-drawn").exists()
     assert (out / "picked" / "run").is_dir() and (out / "cutouts" / "walk").is_dir()
@@ -197,8 +236,11 @@ def test_a_prune_that_finds_nothing_logs_nothing(bare_workbench, tmp_path):
     folder = opened(bare_workbench, tmp_path)
     before = get_json(bare_workbench.base, "/events.json")["events"]
 
-    status, answer = post_json(bare_workbench.base, "/disk/prune", {"items": [
-        {"project": folder, "rule": "built-picks", "key": "run"}]})
+    status, answer = post_json(
+        bare_workbench.base,
+        "/disk/prune",
+        {"items": [{"project": folder, "rule": "built-picks", "key": "run"}]},
+    )
 
     assert status == 200 and answer == {"freed": 0, "pruned": []}
     assert get_json(bare_workbench.base, "/events.json")["events"] == before

@@ -16,7 +16,9 @@ def painted_set(workbench, tmp_path):
     import_set(workbench, tmp_path, lambda n: painted_art(n, blur=0.8, background=(0, 0, 0, 0)))
 
 
-def test_pixel_snap_finds_the_grid_shows_before_and_after_and_saves_the_small_sheet(workbench, page, tmp_path):
+def test_pixel_snap_finds_the_grid_shows_before_and_after_and_saves_the_small_sheet(
+    workbench, page, tmp_path
+):
     painted_set(workbench, tmp_path)
     open_stage(page, workbench, "pack")
     expect(page.get_by_text("atlas settings").first).to_be_visible()

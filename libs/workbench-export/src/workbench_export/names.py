@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 # What a file name made from a label or an id may not hold.
 UNSAFE_IN_NAMES = re.compile(r"[^A-Za-z0-9._-]+")
@@ -57,7 +57,8 @@ def make_id(pattern: str, character: str, animation: str, direction: str) -> str
 
 def inside(root: Path, rel: str) -> Path | None:
     """``root / rel`` when it stays inside ``root``; None for an absolute path or one that climbs out."""
-    if not rel or PurePosixPath(rel).is_absolute() or Path(rel).is_absolute() or Path(rel).drive:
+    # Both spellings on every system: a `C:/...` from a Windows page is not a folder name on Linux.
+    if not rel or PurePosixPath(rel).is_absolute() or PureWindowsPath(rel).anchor:
         return None
     base = root.resolve()
     target = (base / rel).resolve()

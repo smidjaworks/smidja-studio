@@ -19,7 +19,9 @@ def two_sets(workbench, tmp_path):
     return root
 
 
-def test_manage_sets_opens_the_place_on_this_project_and_a_set_is_removed_from_there(workbench, page, tmp_path):
+def test_manage_sets_opens_the_place_on_this_project_and_a_set_is_removed_from_there(
+    workbench, page, tmp_path
+):
     root = two_sets(workbench, tmp_path)
     open_stage(page, workbench, "pick")
 
@@ -103,7 +105,9 @@ def test_sort_by_size_puts_the_largest_first(workbench, page, tmp_path):
     expect(names).to_have_text(["deer", "fox"])
 
 
-def test_the_key_hints_sit_at_the_bottom_of_the_view_with_one_row_of_cards(workbench, page, tmp_path):
+def test_the_key_hints_sit_at_the_bottom_of_the_view_with_one_row_of_cards(
+    workbench, page, tmp_path
+):
     two_sets(workbench, tmp_path)
     open_stage(page, workbench, "pick")
     page.locator(".place-framesets").click()
@@ -114,7 +118,7 @@ def test_the_key_hints_sit_at_the_bottom_of_the_view_with_one_row_of_cards(workb
 
 
 def test_the_open_button_shows_every_frame_and_steps_through_them(workbench, page, tmp_path):
-    root = two_sets(workbench, tmp_path)
+    two_sets(workbench, tmp_path)
     open_stage(page, workbench, "pick")
     page.locator(".place-framesets").click()
     deer = page.locator(".gallery-tile", has=page.locator(".name", has_text="deer"))

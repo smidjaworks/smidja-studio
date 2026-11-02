@@ -99,6 +99,10 @@ site/                     the public project page: static HTML + CSS, no build
   `uv run pytest -n 2 -m frames` (areas: `catalog core export frames gallery llm make refine ui`;
   `-m "make or refine"` combines; `-m "not e2e"` skips the browser). Run the whole
   suite (`--all`) once, before fast-forwarding `main`. See `apps/asset-workbench/tests/README.md`.
+- Tests run in Docker, not on this machine: its antivirus catches the servers, browsers and
+  files a run makes. `affected-tests.py` does that by itself when Docker answers (the tree is
+  streamed into `docker/tests/Dockerfile`'s image) and then runs only the `windows` tests here;
+  `--host` runs all here. A test that holds only on Windows carries `@pytest.mark.windows`.
 - Python is `uvx ruff@0.17.3 format` and `check` clean, by the root `ruff.toml`
   (`tests/test_style.py` in every project fails otherwise). Run both before committing; turn
   a rule off in `ruff.toml` with a reason, or `# noqa: CODE -- reason` for one line. A branch

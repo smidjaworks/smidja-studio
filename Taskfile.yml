@@ -27,11 +27,18 @@ tasks:
       - "{{.RUFF}} check --fix ."
 
   test:
-    desc: Run the tests the diff against main can break (BASE=main)
+    desc: Run the tests the diff against main can break, in Docker when it answers (BASE=main)
     vars:
       BASE: '{{.BASE | default "main"}}'
     cmds:
       - python scripts/affected-tests.py --run --base {{.BASE}}
+
+  test:host:
+    desc: Run the affected tests on this machine, not in Docker (BASE=main)
+    vars:
+      BASE: '{{.BASE | default "main"}}'
+    cmds:
+      - python scripts/affected-tests.py --run --host --base {{.BASE}}
 
   test:plan:
     desc: Print which projects and areas the diff against main would test

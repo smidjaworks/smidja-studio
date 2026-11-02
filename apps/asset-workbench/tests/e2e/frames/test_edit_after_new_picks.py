@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import post_json
 from e2e.conftest import import_set, open_stage, step
 
 
@@ -24,12 +24,16 @@ def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, 
     expect(page.locator(".film-tile")).to_have_count(2)
     # Both thumbnails are in before the picks change under them; one still on its way would
     # be asked for after the save and answered with a 404, which is no fault of the page.
-    page.wait_for_function("[...document.querySelectorAll('.film-tile img')].every(i => i.complete)")
+    page.wait_for_function(
+        "[...document.querySelectorAll('.film-tile img')].every(i => i.complete)"
+    )
 
     # Back to pick, the picks saved again over the same folder, and on to edit
     # in the same page: the session's frames and the browser's cache are both stale.
     step(page, "pick").click()
-    status, _ = post_json(workbench.base, "/build/pick/save", {"indices": [2]}, headers={"X-Overwrite": "1"})
+    status, _ = post_json(
+        workbench.base, "/build/pick/save", {"indices": [2]}, headers={"X-Overwrite": "1"}
+    )
     assert status == 200
     step(page, "edit").click()
 

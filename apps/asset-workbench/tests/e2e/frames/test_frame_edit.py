@@ -6,16 +6,22 @@ from __future__ import annotations
 
 import json
 
+from make.test_source_images import _img2img
 from PIL import Image
 from playwright.sync_api import expect
 
 from e2e.conftest import import_set, open_stage
-from make.test_source_images import _img2img
 
 
 def coloured_set(workbench, tmp_path, count=3):
-    return import_set(workbench, tmp_path, lambda n: Image.new("RGBA", (16, 12), (40 * n, 90, 200, 255)),
-                      count=count, name="deer", prefix="f")
+    return import_set(
+        workbench,
+        tmp_path,
+        lambda n: Image.new("RGBA", (16, 12), (40 * n, 90, 200, 255)),
+        count=count,
+        name="deer",
+        prefix="f",
+    )
 
 
 def open_edit(page):
@@ -24,7 +30,9 @@ def open_edit(page):
     return page.get_by_role("dialog", name="edit with a pipeline")
 
 
-def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linked_set(workbench, page, tmp_path):
+def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linked_set(
+    workbench, page, tmp_path
+):
     root = coloured_set(workbench, tmp_path)
     _img2img(workbench, tmp_path)
     open_stage(page, workbench, "pick")
@@ -33,11 +41,16 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
     expect(sheet.get_by_text("← the frame")).to_be_visible()
     render = sheet.get_by_role("button", name="render 4")
     expect(render).to_be_disabled()
-    sheet.get_by_role("listbox", name="the frame to send").get_by_role("option", name="frame 2").click()
+    sheet.get_by_role("listbox", name="the frame to send").get_by_role(
+        "option", name="frame 2"
+    ).click()
     expect(sheet.get_by_text("frame 2 of deer")).to_be_visible()
-    sheet.get_by_role("group", name="presets").get_by_role("button", name="seen from behind").click()
+    sheet.get_by_role("group", name="presets").get_by_role(
+        "button", name="seen from behind"
+    ).click()
     expect(sheet.get_by_role("textbox", name="instruction")).to_have_value(
-        "the same character seen from behind, same pose, same outfit, colours and pixel size, plain white background")
+        "the same character seen from behind, same pose, same outfit, colours and pixel size, plain white background"
+    )
     sheet.get_by_role("textbox", name="seeds").fill("2")
     sheet.get_by_role("button", name="render 2").click()
 
@@ -48,14 +61,18 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
     make.click()
 
     expect(sheet).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-back")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "deer-back"
+    )
     expect(page.get_by_role("button", name="↩ from deer")).to_be_visible()
     manifest = json.loads((root / "deer-back" / "frameset.json").read_text(encoding="utf-8"))
     assert manifest["source"] == {"kind": "edit", "set": "deer"}
     assert len(manifest["frames"]) == 1
 
 
-def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(workbench, page, tmp_path):
+def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(
+    workbench, page, tmp_path
+):
     root = coloured_set(workbench, tmp_path)
     _img2img(workbench, tmp_path)
     open_stage(page, workbench, "pick")
@@ -71,6 +88,8 @@ def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(workbe
     make.click()
 
     expect(sheet).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-edit")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "deer-edit"
+    )
     manifest = json.loads((root / "deer-edit" / "frameset.json").read_text(encoding="utf-8"))
     assert len(manifest["frames"]) == 3 and manifest["source"]["set"] == "deer"

@@ -129,6 +129,7 @@ def test_scanning_again_picks_up_an_editor_installed_since_startup(tmp_path):
     assert [row["id"] for row in service.scan() if row["found"]] == ["aseprite"]
 
 
+@pytest.mark.windows
 @pytest.mark.skipif(sys.platform != "win32", reason="only Windows insists on .exe")
 def test_a_path_that_is_not_a_program_is_refused(tmp_path):
     service, _ = _service(tmp_path)

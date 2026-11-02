@@ -33,7 +33,9 @@ def hexof(rgba):
 def open_edit(workbench, page, tmp_path, count=3):
     import_set(workbench, tmp_path, sprite, count=count, name="imp", prefix="sq")
     open_stage(page, workbench, "edit")
-    page.wait_for_function(f"document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === {SIDE}")
+    page.wait_for_function(
+        f"document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === {SIDE}"
+    )
 
 
 def at(page, x, y):
@@ -68,14 +70,18 @@ def frame_menu(page, x, y):
     return menu
 
 
-def test_the_frame_menu_selects_the_colour_under_it_and_erases_the_selection(workbench, page, tmp_path):
+def test_the_frame_menu_selects_the_colour_under_it_and_erases_the_selection(
+    workbench, page, tmp_path
+):
     open_edit(workbench, page, tmp_path)
     menu = frame_menu(page, 6, 6)
     expect(menu.locator(".ctx-head")).to_contain_text(hexof(FILL))
     expect(menu.locator(".ctx-head")).to_contain_text("x 6 · y 6")
     menu.get_by_role("menuitem", name="select this region").click()
     expect(page.get_by_role("menu")).to_have_count(0)
-    expect(page.locator(".hud-chip.selected button").first).to_have_text("36 px selected")  # the 6x6 fill
+    expect(page.locator(".hud-chip.selected button").first).to_have_text(
+        "36 px selected"
+    )  # the 6x6 fill
 
     menu = frame_menu(page, 6, 6)
     menu.get_by_role("menuitem", name=re.compile("^erase the selection")).click()
@@ -94,7 +100,9 @@ def test_the_frame_menu_takes_a_colour_and_answers_its_keys(workbench, page, tmp
     menu.press("ArrowDown")  # from "use as the colour" to the next
     menu.press("ArrowUp")
     menu.press("Enter")
-    expect(page.locator(".edit-options .color-box")).to_have_attribute("aria-label", f"colour {hexof(OUTLINE)}")
+    expect(page.locator(".edit-options .color-box")).to_have_attribute(
+        "aria-label", f"colour {hexof(OUTLINE)}"
+    )
 
     # Esc closes it and leaves the page as it was; nothing was painted by the right click.
     menu = frame_menu(page, 1, 1)
@@ -113,7 +121,9 @@ def test_a_filmstrip_tiles_menu_checks_from_it_to_the_end(workbench, page, tmp_p
     expect(page.locator(".film-count")).to_have_text("3/4 checked")
 
     page.locator(".film-tile").nth(2).click(button="right")
-    page.get_by_role("menu", name="frame 3 menu").get_by_role("menuitem", name="uncheck this frame").click()
+    page.get_by_role("menu", name="frame 3 menu").get_by_role(
+        "menuitem", name="uncheck this frame"
+    ).click()
     expect(page.locator(".film-count")).to_have_text("2/4 checked")
 
 
@@ -131,7 +141,9 @@ def test_an_anchor_marks_menu_copies_it_to_every_frame_and_deletes_it(workbench,
     expect(page.locator(".film-marks.on")).to_have_count(3)
 
     page.mouse.click(*corner(page, x, y), button="right")
-    page.get_by_role("menu", name="pivot menu").get_by_role("menuitem", name=re.compile("^delete")).click()
+    page.get_by_role("menu", name="pivot menu").get_by_role(
+        "menuitem", name=re.compile("^delete")
+    ).click()
     expect(page.locator(".film-marks.on")).to_have_count(2)
     page.keyboard.press("Control+z")  # with the anchors tool in hand, the marks' own undo
     expect(page.locator(".film-marks.on")).to_have_count(3)
@@ -146,7 +158,9 @@ def test_the_pipette_takes_a_pixels_colour_and_esc_puts_it_back(workbench, page,
     pop = page.get_by_role("dialog", name="colour")
     pop.get_by_role("button", name="pick from the frame").click()
     expect(page.locator(".edit-viewport.sampling")).to_have_count(1)
-    page.mouse.click(*at(page, 10, 10))  # clear of the open picker, which hangs over the frame's top left
+    page.mouse.click(
+        *at(page, 10, 10)
+    )  # clear of the open picker, which hangs over the frame's top left
     expect(swatch).to_have_attribute("aria-label", f"colour {hexof(FILL)}")
     expect(pop).to_be_visible()  # it stays open on the colour taken
     expect(page.locator(".edit-viewport.sampling")).to_have_count(0)
@@ -155,7 +169,9 @@ def test_the_pipette_takes_a_pixels_colour_and_esc_puts_it_back(workbench, page,
 
     pop.get_by_role("button", name="pick from the frame").click()
     page.mouse.move(*at(page, 11, 11))
-    expect(pop.get_by_label("hex")).to_have_value(hexof(OUTLINE))  # the picker shows the pixel under the pointer
+    expect(pop.get_by_label("hex")).to_have_value(
+        hexof(OUTLINE)
+    )  # the picker shows the pixel under the pointer
     page.keyboard.press("Escape")
     expect(pop.get_by_label("hex")).to_have_value(hexof(FILL))
     expect(swatch).to_have_attribute("aria-label", f"colour {hexof(FILL)}")

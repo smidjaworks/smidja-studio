@@ -68,6 +68,7 @@ markers = [
     "make: prompts and generate (tests/make/, tests/e2e/make/)",
     "refine: the refine loop, likeness, more-like-this (tests/refine/, tests/e2e/refine/)",
     "ui: static checks of the page's files (tests/ui/)",
+    "windows: holds only on Windows; when the suite runs in Docker these run on the host (scripts/affected-tests.py)",
     "allow_problems: the page fixture does not require page.problems to be empty at the end (the test provokes errors on purpose)",
 ]
 

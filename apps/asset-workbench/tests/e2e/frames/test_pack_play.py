@@ -6,8 +6,8 @@ import re
 
 from playwright.sync_api import expect
 
-from e2e.frames.test_animate_seam import dot_set
 from e2e.conftest import open_stage
+from e2e.frames.test_animate_seam import dot_set
 
 
 def test_the_sheet_plays_through_its_atlas_and_says_what_it_found(workbench, page, tmp_path):
@@ -19,7 +19,9 @@ def test_the_sheet_plays_through_its_atlas_and_says_what_it_found(workbench, pag
 
     player = page.locator(".sheet-play")
     expect(player.locator("canvas")).to_be_visible()
-    expect(player.locator(".sheet-check.ok")).to_have_text("6 of 6 frames found in the atlas, in packing order")
+    expect(player.locator(".sheet-check.ok")).to_have_text(
+        "6 of 6 frames found in the atlas, in packing order"
+    )
     # The frame is really drawn: the dot's colour is on the canvas.
     page.wait_for_function("""() => {
       const c = document.querySelector('.sheet-play canvas');
@@ -42,7 +44,9 @@ def test_the_sheet_plays_through_its_atlas_and_says_what_it_found(workbench, pag
 
     # Trimmed frames are put back at their offsets, and the check says so.
     page.get_by_text("trim", exact=True).click()
-    expect(player.locator(".sheet-check.ok")).to_contain_text(re.compile(r"6 trimmed and put back at their offsets"))
+    expect(player.locator(".sheet-check.ok")).to_contain_text(
+        re.compile(r"6 trimmed and put back at their offsets")
+    )
 
     views.get_by_role("button", name="sheet").click()
     expect(page.locator(".sheet-play")).to_have_count(0)

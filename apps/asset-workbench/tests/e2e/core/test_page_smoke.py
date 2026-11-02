@@ -582,6 +582,13 @@ def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, p
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     tile = page.locator(".rbox.failed")
     expect(tile).to_have_count(1)
+    # Measured once the tile has settled: it is laid out over a frame or two.
+    tile.get_by_role("button", name=re.compile("Retry")).element_handle().wait_for_element_state(
+        "stable"
+    )
+    tile.evaluate(
+        "t => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))"
+    )
     box, retry = (
         tile.bounding_box(),
         tile.get_by_role("button", name=re.compile("Retry")).bounding_box(),

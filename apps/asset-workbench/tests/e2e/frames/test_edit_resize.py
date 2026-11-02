@@ -54,6 +54,9 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     page.locator(".size-toggle").get_by_role("button", name="saved size").click()
     shown = page.locator(".resized-frame")
     expect(shown).to_be_visible()
+    # The answer reaches the test before the page has drawn it: wait for the 32 one.
+    expect(shown).to_have_attribute("alt", "frame 1 at 32×32")
+    shown.evaluate("img => img.decode()")
     assert shown.evaluate("img => [img.naturalWidth, img.naturalHeight]") == [32, 32]
     expect(page.locator(".edit-viewport canvas")).to_have_count(0)
     page.locator(".size-toggle").get_by_role("button", name="source").click()
