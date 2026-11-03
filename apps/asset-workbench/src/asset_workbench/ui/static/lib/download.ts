@@ -1,10 +1,8 @@
-"use strict";
-
 // Hand a file the page holds in memory to the browser to save, as if it had
 // been linked to. The link is clicked and dropped at once; the object URL is
 // released on the next turn so the download has started by then.
 
-export function saveBlob(blob, filename) {
+export function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -16,7 +14,7 @@ export function saveBlob(blob, filename) {
 }
 
 // Put text on the clipboard; true when it landed, false when the browser refused.
-export async function copyText(text) {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;

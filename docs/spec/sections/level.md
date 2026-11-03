@@ -65,7 +65,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
     tool (brush, box, fill, erase) takes the place of snap and animate; the level
     (`panels/level_canvas.js`); a **camera strip** under it (the backmost picture, a cut per screen,
     the camera's frame dragged along it, arrows step a tile, shift a screen); `KeyHints` reading
-    the `level` scope of the keymap (`lib/keymap.js`: undo and redo, the paint tools b r f e by
+    the `level` scope of the keymap (`lib/keymap.ts`: undo and redo, the paint tools b r f e by
     their ids, nudge (fixed), [ ] back and forward, h flip, ctrl+D duplicate, del remove, Escape
     (fixed); rebound in settings › keys).
   - Right: the inspector of what is selected. A **sprite**: its slot (`SelectBox`), name in the game,
@@ -208,7 +208,7 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   `static/panels/level_export.js` (`LevelExportDialog`, `exportFolder`), `static/panels/level_play.js`
   (`usePlay`, `slotFor`, `playable`, `findings`, `PlayPanel`), `static/panels/level_budget.js`
   (`useBudget`, `BudgetMain`, `BudgetPanel`), `static/panels/level_split.js` (`LevelSplitDialog`,
-  `placements`), `static/lib/api.js`
+  `placements`), `static/lib/api.ts`
   (`levels`), `IconLevel`
 - `services/levels.py` (`drawing`, `picture`, `slot_info`, `layers`, `view`, `overview`),
   `exports/level.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`; the writing is

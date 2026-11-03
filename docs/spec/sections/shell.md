@@ -29,7 +29,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `heading`, on a run's first item, the run's name drawn above it as a group head, a rule above
   every heading but the first (a hidden item hands its heading to the next one shown); `half`,
   make or build, for the project's two places; `aliases`, old hashes that still open it), drawn by the
-  shared `NavRail` (`ui/nav_rail.js`), which knows no place or run by name; the router (`lib/route.js`) and the halves' places in `app.js`
+  shared `NavRail` (`ui/nav_rail.js`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app.js`
   read the same list. A new place is an item there and a view in `app.js`'s `placeViews`; a new run
   is a `heading` on its first item (and its Czech in `cs/shell.js`).
   Board, generate and compose are marked as one flow (`"group": "flow"` in nav.json: a small ▾
@@ -108,7 +108,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   missing* in the head. Appearance: the everyday theme as swatch cards (plum dusk, the default,
   or light) and a *dark mode* switch beside them; the language (English or čeština; picking one
   reloads the page in it, see `docs/spec/i18n.md`). Keys (keys canvas 2026-10-27, K1): every
-  place's keys, a `SettingGroup` per place in the rail's order (`lib/keymaps.js` `SCOPES`), each
+  place's keys, a `SettingGroup` per place in the rail's order (`lib/keymaps.ts` `SCOPES`), each
   action one row: its name, when it applies, its keys as `KeyCapture` buttons (click, press the
   new keys; Escape cancels, Backspace clears), ↺ back to the default once changed; a fixed key
   (Escape, Enter, the arrows, a held space) is greyed with a lock; a key that also runs another
@@ -117,7 +117,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   *keys › place*. The kept keys are the global preference `keymap` (only what differs from the
   defaults, `{"board.fit": ["shift+f"]}`), installed over the defaults after the preferences are
   read. The dialog's own `/` is the `settings` scope. Behaviour (behaviour canvas 2026-10-27,
-  B1): the knobs the places read (`lib/knobs.js`; each declared by its place with `defineKnobs`
+  B1): the knobs the places read (`lib/knobs.ts`; each declared by its place with `defineKnobs`
   and read with `knob` or `useKnob`), a `SettingGroup` per place, each knob one row with the
   control its kind implies (a `NumberField` with its unit, a `Switch`, a `Segmented` or
   `SelectBox` for a choice, two `NumberField`s for a size), ↺ back to the default once changed,
@@ -149,7 +149,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
 - **ComfyUI status** (`shared/comfy_status.js`, `/comfy/health`): warns while it does not answer;
   renders are refused at once.
-- **The look** (`useTheme` in `lib/hooks.js`): the everyday theme from settings, and dark mode, the
+- **The look** (`useTheme` in `lib/hooks.ts`): the everyday theme from settings, and dark mode, the
   title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
   mode off, so the pick shows. `<html data-theme>` is the one painted: `dusk`, `light` or `dark`.
 - **Running jobs** (`JobsPill` in `state/progress.js`): a pill in the title bar's row, before
@@ -161,7 +161,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   anywhere and does anything, from any place, a field included (cmd+K too; a dialog open over the
   page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog
   characters and assets, every project's frame sets, the library, saved prompts, a few of each)
-  and of what the page offers now (`lib/commands.js`: a part of the page calls `useCommands(group,
+  and of what the page offers now (`lib/commands.ts`: a part of the page calls `useCommands(group,
   list)` while it is drawn; the shell offers the places, catalog tabs, the open project's steps,
   activity, dark mode, the log and each settings tab, a build step its set bar's *this set ▾* and
   *+ import…* items under "on <set>"). ↑↓ move, ↵ opens, Tab lists what can be done on the
@@ -196,7 +196,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `#/disk` lands on its first tab), `#/levels[?level=<area id>]`, then `?key=value` for what a page keeps (the assets' state, search,
   sort and open `?item=`). The old `#/library` opens the assets on what is kept, and the gallery
   step (`.../generate/gallery[?image=]`) the assets on everything, its image the open item
-  (`respellOld` in `lib/route.js`). The path is the App's, the query is the page's. `?stage=` is an
+  (`respellOld` in `lib/route.ts`). The path is the App's, the query is the page's. `?stage=` is an
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it,
   and so does `#/projects[/<id>]/workflow/<step id>`: it is respelled in place, keeping its query.
   The App writes the path only over an address it wrote or took in itself (`routeSeen` in
@@ -215,7 +215,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `catalog.sqlite3` (every project's activity log, `activity_events` keyed by project folder, see
   *Events* below; and the catalog files' tables for when no game is open, plus the shared rows of
   before games, kept after the merge), `games.json` (the merge is done), shared preferences.
-- **Preferences** (`GET/POST /preferences`, `lib/prefs.js`) hold what is shared across projects (the
+- **Preferences** (`GET/POST /preferences`, `lib/prefs.ts`) hold what is shared across projects (the
   pin, the catalog tab, view modes, what the activity bar has shown per project: `activity.seen`);
   `localStorage` is only read where a choice was kept before it moved to the server. The colour
   picker's recent colours are still browser-only (the picker is copied into sprite-workbench).

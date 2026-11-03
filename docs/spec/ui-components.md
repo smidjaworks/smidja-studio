@@ -21,7 +21,7 @@ props, what it replaces and the known hand-rolled copies still to retire. Look t
 | **shared**  | `shared/` | renders, prompts, images, jobs   | `Lightbox`, `ScopeBar`, `Marks`, `RenderJob`, `PicturePicker` |
 
 A general component could be dropped into any page of any tool unchanged. It takes
-values and callbacks, imports nothing from `lib/api.js`, `state/` or `shared/`, and
+values and callbacks, imports nothing from `lib/api.ts`, `state/` or `shared/`, and
 never names a render, a prompt or a project in its markup. `tests/ui/test_ui_layers.py`
 fails when a `ui/` module imports upward.
 
@@ -49,7 +49,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | tick rows in a list                                 | `Check`                                                              | a bare checkbox                              |
 | a modal                                             | `Dialog` (`ui/dialog.js`); `ConfirmDialog` for a question            | a `.dialog-scrim` and an Escape listener     |
 | a side panel beside the page                        | `Drawer` (`ui/drawer.js`)                                            | an `aside` with its own Escape listener      |
-| keys a view answers                                 | `useKeys` (`lib/keys.js`)                                            | a `window`/`document` `keydown` listener     |
+| keys a view answers                                 | `useKeys` (`lib/keys.ts`)                                            | a `window`/`document` `keydown` listener     |
 | a picture, clip or track at size                    | `Media` (`shared/media.js`)                                          | a local `<img>` / `<video>` switch           |
 | a render or library picture as a card               | `ImageTile` (`shared/imagetile.js`)                                  | `.gallery-tile` / `.rtile` markup per view   |
 | two to four views of the same thing                 | `Segmented`                                                          | a hand-written `.fseg`, tabs, radio inputs   |

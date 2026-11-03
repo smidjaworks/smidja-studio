@@ -53,7 +53,7 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
 (`Studio.forget_stages`). Contract: `schemas/workbench-api/schema/` (`disk.yaml`).
 
 ## Code map
-- `static/panels/disk.js`, `static/shared/prunesheet.js`, `static/lib/api.js` (`disk`)
+- `static/panels/disk.js`, `static/shared/prunesheet.js`, `static/lib/api.ts` (`disk`)
 - `services/prune.py` (rules, `scan`, `prune`), `services/set_admin.py` (`breakdown`, `path_bytes`),
   `web/routes/disk.py`
 - `libs/workbench-events/.../kinds.py` (`Pruned`), `static/panels/activity.js` (`pruned` shape)

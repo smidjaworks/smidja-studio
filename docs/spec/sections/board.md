@@ -44,7 +44,7 @@ it into characters, prompts and palettes).
   - the corner square resizes (a picture keeps its shape unless shift is held); the round dot on the
     right edge is dragged onto another thing to relate the two;
   - **pictures** (a library entry, a render, or a file dropped or pasted) with their name under them;
-  - **notes** drawn as markdown (`lib/markdown.js`: headings, lists, to-dos that tick in place,
+  - **notes** drawn as markdown (`lib/markdown.tsx`: headings, lists, to-dos that tick in place,
     quotes, code, a rule, bold, italic, struck, links, `#hex` shown with its colour, and `[[name]]`
     that selects and shows the thing of that name, dim when nothing has it). A note is a sticky,
     written in place: double-click or Enter writes, Escape stops. A **page** (`panels/board/page.js`)
@@ -201,7 +201,7 @@ it into characters, prompts and palettes).
     the active tab's palette, switched on; its other choices (in the words, as a picture, snapped)
     stay as they were.
   - *describe the pictures*: what the describe pipeline sees in each picture, as a note under it.
-- **Keys**: the `board` scope of the keymap (`lib/keymap.js`, declared at the top of `board.js`;
+- **Keys**: the `board` scope of the keymap (`lib/keymap.ts`, declared at the top of `board.js`;
   rebound in settings › keys), defaults: ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group,
   ctrl+shift+G ungroup, ctrl+A, Delete, F fit, L relate the two selected, N a note; fixed: Escape,
   Enter (write a note, open a page), space held (pan, the canvas's own layer). The hints under the
@@ -218,7 +218,7 @@ it into characters, prompts and palettes).
   were several, so an old game opens on it unchanged; any other is `boards/<id>.json`. Ids are never
   handed out twice. A board is opened afresh when switched to: its own undo and its own view (the
   first board's pref `board.view`, another's `board.view.<id>`).
-- **Knobs** (settings › behaviour, `lib/knobs.js`, the `board` scope declared at the top of
+- **Knobs** (settings › behaviour, `lib/knobs.ts`, the `board` scope declared at the top of
   `board.js`): what a double-click on the plane adds (a note, a page or nothing), a new note's
   and a new page's size, and the pause before the board is written; the zoom buttons' step is
   the `canvas` scope's.
@@ -238,7 +238,7 @@ it into characters, prompts and palettes).
   step's, a copy's or a removed board's ref still loads. The cleaner drops a stroke with an
   unknown pen, a bad colour, an odd count or more than 4000 numbers, keeps `pressure` only with one
   value per point and keeps 500 strokes; a vector with no stroke or past 400 000 numbers is
-  refused (`vector.invalid`). The page (`lib/vectors.js`; `readBoard` / `saveBoard` in `ink.js`)
+  refused (`vector.invalid`). The page (`lib/vectors.ts`; `readBoard` / `saveBoard` in `ink.js`)
   loads every drawing's vector before it shows a board (a board whose vector will not load is not
   shown, so never saved without it) and, saving, stores only strokes it has not stored, so a board
   rewritten after each change carries refs, not points. Strokes sent inline (an older page, a board
@@ -319,7 +319,7 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   `parcel`), `canvas.js` (`BoardCanvas`, `Minimap`), `kinds.js` (`KINDS`:
   what each kind is, see *Kinds*), `model.js` (geometry, relation suggestions, colours
   of a picture), `make.js` (scope, the prompts, character and sentence dialogs, the
-  palette hand-over), `lib/markdown.js`.
+  palette hand-over), `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py` (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).

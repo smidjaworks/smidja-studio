@@ -114,8 +114,9 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
   `logs.py`, `sink.py`, `model.py`
 - `audit/` (`store.py`, `schema.py`, `migrations/`), `web/routes/audit.py`, `web/app.py` (install,
   middleware, handler, close), `server.py`
-- `static/panels/log.js` (`LogDock`, `useLogErrors`), `static/app.js` (button, dock),
-  `static/panels/settings.js` (the *log* tab), `static/lib/api.js` (`audit`), `style.css`
+- `static/panels/log.js` (`LogDock`, `useLogErrors`; its top edge dragged through `lib/pointer.ts`
+  `dragOnWindow`), `static/app.js` (button, dock),
+  `static/panels/settings.js` (the *log* tab), `static/lib/api.ts` (`audit`), `style.css`
   (`.log-*`)
 - Tests:
   - `libs/workbench-audit/tests/test_audit.py`

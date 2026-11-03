@@ -8,6 +8,7 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { dragsFiles } from "../../lib/hooks.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import * as api from "./api.js";
@@ -62,7 +63,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
   };
 
   return html`<div class="cs-drawer" role="region" aria-label=${replacing ? "replace the source" : "add a layer"}
-      onDragOver=${(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
+      onDragOver=${(e) => { if (dragsFiles(e)) { e.preventDefault(); setOver(true); } }}
       onDragLeave=${() => setOver(false)}
       onDrop=${(e) => { e.preventDefault(); setOver(false); setTab("file"); addFiles(e.dataTransfer.files); }}>
     <div class="cs-head"><b>${replacing ? "replace the source" : "add a layer"}</b>

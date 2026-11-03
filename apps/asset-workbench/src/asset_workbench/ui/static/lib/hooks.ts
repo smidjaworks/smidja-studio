@@ -1,0 +1,325 @@
+// Small shared hooks: a debounce, a server answer that follows its inputs, a popover closed by a press
+// outside it, a check run again when the tab comes back, rows dragged into another order, files
+// dropped from the desktop, the theme and dark mode, whether something has scrolled away under a
+// fixed header, and a long list drawn a batch at a time.
+
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { pref, setPref } from "./prefs.js";
+import { w } from "./i18n.js";
+
+type ElementRef<E extends Element = Element> = { current: E | null };
+
+// A call the page wants soon but not on every keystroke. The latest callback
+// is the one that fires, so a closure over fresh state is safe to pass every
+// render.
+export function useDebounced<Args extends unknown[]>(callback: (...args: Args) => void, ms: number): (...args: Args) => void {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latest = useRef(callback);
+  latest.current = callback;
+  return (...args: Args) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => latest.current(...args), ms);
+  };
+}
+
+// ---- a server answer that follows its inputs ----
+
+export type AnswerOptions<T> = {
+  delay?: number;
+  onError?: ((error: Error) => void) | null;
+  initial?: T | null;
+  empty?: T | null;
+};
+// The answer, its setter and `reload`, as a tuple (`const [rows, setRows, reload] = …`), with the
+// same and whether an ask is in flight (`loading`) and how the last one failed (`error`) as
+// fields, for a caller that draws those (`const runs = useAnswer(…); runs.loading`).
+export type AnswerState<T> = [T | null, StateSetter<T | null>, () => void] & {
+  answer: T | null;
+  setAnswer: StateSetter<T | null>;
+  reload: () => void;
+  loading: boolean;
+  error: Error | null;
+};
+type AskStatus = { loading: boolean; error: Error | null };
+
+// Asks once now, or after `delay` ms; the cleanup drops an answer to an ask a newer one replaced.
+function askAndListen<T>(ask: () => Promise<T> | null | undefined | false, options: AnswerOptions<T>,
+  setAnswer: StateSetter<T | null>, setStatus: StateSetter<AskStatus>): () => void {
+  const { delay = 0, onError = null, empty } = options;
+  let isCurrent = true;
+  const clears = empty !== undefined;
+  const run = (): void => {
+    const asking = ask();
+    if (!asking) { if (clears) setAnswer(empty); setStatus({ loading: false, error: null }); return; }
+    setStatus({ loading: true, error: null });
+    asking.then((value) => {
+      if (!isCurrent) return;
+      setAnswer(value);
+      setStatus({ loading: false, error: null });
+    }).catch((error: Error) => {
+      if (!isCurrent) return;
+      if (clears) setAnswer(empty);
+      setStatus({ loading: false, error });
+      if (onError) onError(error);
+    });
+  };
+  const timer = delay ? setTimeout(run, delay) : undefined;
+  if (!delay) run();
+  return () => {
+    isCurrent = false;
+    clearTimeout(timer);
+  };
+}
+
+// What `ask()` answers, asked again whenever `deps` change: after `delay` ms of quiet when one is
+// given (a search being typed), and an answer to an older ask is dropped, so a slow one never
+// overwrites a newer one. `ask` may return null to ask nothing this time (the answer stays).
+// Returns [answer, setAnswer, reload] (and see AnswerState); `initial` until the first answer;
+// `onError` hears a failure; `reload()` asks again now (after a change the page made itself).
+// `empty`, when given, is the answer while nothing is asked and after a failure, so nothing an
+// older input answered lingers.
+export function useAnswer<T>(ask: () => Promise<T> | null | undefined | false, deps: ReadonlyArray<unknown>,
+  options: AnswerOptions<T> = {}): AnswerState<T> {
+  const [answer, setAnswer] = useState<T | null>(options.initial ?? null);
+  const [status, setStatus] = useState<AskStatus>({ loading: true, error: null });
+  const [askCount, setAskCount] = useState(0);
+  useEffect(() => askAndListen(ask, options, setAnswer, setStatus), [...deps, askCount]);
+  const reload = (): void => setAskCount((count: number) => count + 1);
+  return Object.assign([answer, setAnswer, reload] as [T | null, StateSetter<T | null>, () => void],
+    { answer, setAnswer, reload, loading: status.loading, error: status.error });
+}
+
+// `onAway()` on a press anywhere but inside the element `ref` holds, while `active` (a popover is
+// open). Listened on pointerdown, so a press that opens something else closes this first, and the
+// newest `onAway` is the one called.
+export function useClickAway(ref: ElementRef, onAway: () => void, active = true): void {
+  const latest = useRef(onAway);
+  latest.current = onAway;
+  useEffect(() => {
+    if (!active) return undefined;
+    const handleAway = (event: Event): void => {
+      const element = ref.current;
+      if (!(element && event.target instanceof Node && element.contains(event.target))) latest.current();
+    };
+    document.addEventListener("pointerdown", handleAway);
+    return () => document.removeEventListener("pointerdown", handleAway);
+  }, [active]);
+}
+
+// `check()` again when the tab is shown after being hidden: a health poll that paused while the
+// page was away asks at once instead of waiting out its timer.
+export function useRecheckOnVisible(check: () => void): void {
+  useEffect(() => {
+    const handleShown = (): void => { if (!document.hidden) check(); };
+    document.addEventListener("visibilitychange", handleShown);
+    return () => document.removeEventListener("visibilitychange", handleShown);
+  }, [check]);
+}
+
+// ---- rows dragged into another order ----
+
+export type ReorderRow = {
+  over: boolean;
+  start: (event: DragEvent) => void;
+  hover: (event: DragEvent) => void;
+  drop: (event: DragEvent) => void;
+  end: () => void;
+};
+type ReorderDrag = { group: string; from: number; over: number };
+
+// Rows dragged into another order within one group (the HTML drag events): `onDrop(group, from, to)`
+// takes positions in the order shown. Answers `drag(group, at)` for each row: `over` says the row is
+// the drop target, and `start`, `hover`, `drop`, `end` go on its onDragStart, onDragOver, onDrop
+// and onDragEnd.
+export function useReorderDrag(onDrop: (group: string, from: number, to: number) => void): (group: string, at: number) => ReorderRow {
+  const [dragging, setDragging] = useState<ReorderDrag | null>(null);
+  return (group, at) => ({
+    over: !!dragging && dragging.group === group && dragging.over === at && dragging.from !== at,
+    start: (event) => {
+      if (event.dataTransfer) { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(at)); }
+      setDragging({ group, from: at, over: at });
+    },
+    hover: (event) => {
+      if (dragging?.group !== group) return;
+      event.preventDefault();
+      if (dragging.over !== at) setDragging({ ...dragging, over: at });
+    },
+    drop: (event) => {
+      event.preventDefault();
+      if (dragging?.group === group && dragging.from !== at) onDrop(group, dragging.from, at);
+      setDragging(null);
+    },
+    end: () => setDragging(null),
+  });
+}
+
+// ---- files dropped from the desktop ----
+
+// What a drop or a paste carries: a DragEvent's dataTransfer, a ClipboardEvent's clipboardData.
+type CarriesFiles = { dataTransfer?: DataTransfer | null; clipboardData?: DataTransfer | null };
+
+// Every image file a drop or a paste carries, in the order given.
+export const imageFilesOf = (event: CarriesFiles): File[] =>
+  [...((event.clipboardData || event.dataTransfer)?.files || [])].filter((file) => file.type.startsWith("image/"));
+
+// Whether a drag carries files at all (their types are hidden until the drop).
+export const dragsFiles = (event: { dataTransfer?: DataTransfer | null }): boolean =>
+  [...(event.dataTransfer?.types || [])].includes("Files");
+
+export type FileDropHandlers = {
+  onDragOver: (event: DragEvent) => void;
+  onDragLeave: (event: DragEvent) => void;
+  onDrop: (event: DragEvent) => void;
+};
+
+// Where image files may be dropped: `over` while a drag of files is above it, and the handlers
+// to spread on the element. `onFiles` hears the images a drop carried, when it carried any.
+export function useFileDrop(onFiles: (files: File[]) => void, disabled?: boolean): [boolean, FileDropHandlers] {
+  const [isOver, setOver] = useState(false);
+  const handlers: FileDropHandlers = {
+    onDragOver: (event) => {
+      if (disabled || !dragsFiles(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOver(true);
+    },
+    onDragLeave: (event) => {
+      const area = event.currentTarget as Node | null;
+      if (!area || !area.contains(event.relatedTarget as Node | null)) setOver(false);
+    },
+    onDrop: (event) => {
+      if (disabled || !dragsFiles(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOver(false);
+      const files = imageFilesOf(event);
+      if (files.length) onFiles(files);
+    },
+  };
+  return [isOver, handlers];
+}
+
+// ---- what has scrolled out of view, and a long list drawn in batches ----
+
+// The nearest ancestor that scrolls, which an IntersectionObserver watches against.
+export function scroller(element: Element | null | undefined): HTMLElement | null {
+  let root = element ? element.parentElement : null;
+  while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+  return root || null;
+}
+
+// True once the element `ref` holds has scrolled up out of its scrolling container, under
+// the fixed band `coverRef` holds (its height is taken off the top). `ready` is false while
+// the element is not drawn, and the watch starts when it is.
+export function useOutOfView(ref: ElementRef, coverRef: ElementRef<HTMLElement> | null | undefined, ready = true): boolean {
+  const [isOut, setOut] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!ready || !element || typeof IntersectionObserver === "undefined") { setOut(false); return undefined; }
+    const cover = coverRef && coverRef.current ? coverRef.current.offsetHeight : 0;
+    const watch = new IntersectionObserver(([entry]) => {
+      const top = entry.rootBounds ? entry.rootBounds.top : 0;
+      // Out of view above, not below: a page scrolled to the top keeps it "in view".
+      setOut(!entry.isIntersecting && entry.boundingClientRect.bottom <= top + 1);
+    }, { root: scroller(element), rootMargin: `-${cover}px 0px 0px 0px` });
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, [ready]);
+  return isOut;
+}
+
+export type Progressive = { limit: number; more: () => void; sentinelRef: { current: HTMLElement | null }; held: number };
+
+// A long list drawn `step` at a time: `limit` is how many to draw, `more()` adds a batch,
+// and the element `sentinelRef` is put on (after the last one drawn) adds the next batch
+// on its own when it scrolls near the bottom of the view. Everything that works on the
+// whole list -- filters, counts, keep shown -- still has it; only drawing is held back.
+export function useProgressive(count: number, step = 96): Progressive {
+  const [limit, setLimit] = useState(step);
+  const sentinelRef = useRef<HTMLElement | null>(null);
+  const more = (): void => setLimit((now: number) => now + step);
+  useNearEnd(sentinelRef, more, limit < count, [limit, count]);
+  return { limit, more, sentinelRef, held: Math.max(0, count - limit) };
+}
+
+// `more()` whenever the element `ref` holds (a sentinel after the last item drawn) scrolls within
+// 600px of the bottom of its scrolling container, while `active`. Watched again when `deps`
+// change (every render when none are given), so a batch that left it in view asks for the next.
+export function useNearEnd(ref: ElementRef, more: () => void, active: boolean, deps?: ReadonlyArray<unknown>): void {
+  useEffect(() => {
+    const element = ref.current;
+    if (!active || !element || typeof IntersectionObserver === "undefined") return undefined;
+    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) more(); },
+      { root: scroller(element), rootMargin: "0px 0px 600px 0px" });
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, deps);
+}
+
+// ---- the theme ----
+
+// The look is two choices: the everyday theme, picked in settings (plum dusk or light), and
+// dark mode, the title bar's switch, which shows the dark theme over it while on.
+// <html data-theme> carries the one painted: "dusk", "light" or "dark".
+export type Everyday = "dusk" | "light";
+export type Look = { everyday: Everyday; dark: boolean };
+export type Theme = Look & { theme: string; toggleDark: () => void; setEveryday: (everyday: Everyday) => void };
+
+export const THEMES: [Everyday, string][] = [["dusk", w("plum dusk")], ["light", w("light")]];
+const THEME_KEY = "asset-workbench:theme";
+const EVERYDAY_PREF = "theme";
+const DARK_PREF = "dark_mode";
+
+const painted = ({ everyday, dark }: Look): string => (dark ? "dark" : everyday);
+
+// Until the server's choices are read, what index.html painted from this port's storage.
+const shown = typeof document !== "undefined" ? document.documentElement.dataset.theme : "dusk";
+let look: Look = { everyday: shown === "light" ? "light" : "dusk", dark: shown === "dark" };
+const watchers = new Set<(look: Look) => void>();
+
+function paintTheme(): void {
+  const theme = painted(look);
+  document.documentElement.dataset.theme = theme;
+  try {
+    // index.html reads this before the stylesheet paints; the server's copy is the truth.
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {
+    /* storage can be blocked; the switch still applies for this load */
+  }
+  watchers.forEach((watch) => watch(look));
+}
+
+// The look chosen last, wherever the page was served from: index.html painted what this
+// port's storage held, which a new port does not have. Before plum dusk, "theme" was
+// "dark" or "light", so a saved dark with no dark-mode choice is dark mode on.
+export function applyRememberedTheme(): void {
+  const saved = pref<string | null>(EVERYDAY_PREF, null);
+  look = {
+    everyday: saved === "light" ? "light" : "dusk",
+    dark: pref(DARK_PREF, saved === "dark", (on) => typeof on === "boolean"),
+  };
+  if (painted(look) !== document.documentElement.dataset.theme) paintTheme();
+}
+
+// The look and its two setters, shared by the title bar and settings. Picking an everyday
+// theme shows it, so it turns dark mode off.
+export function useTheme(): Theme {
+  const [now, setNow] = useState<Look>(look);
+  useEffect(() => {
+    watchers.add(setNow);
+    setNow(look);
+    return () => { watchers.delete(setNow); };
+  }, []);
+  const toggleDark = (): void => {
+    look = { ...look, dark: !look.dark };
+    setPref(DARK_PREF, look.dark, { scope: "global" });
+    paintTheme();
+  };
+  const setEveryday = (everyday: Everyday): void => {
+    look = { everyday, dark: false };
+    setPref(EVERYDAY_PREF, everyday, { scope: "global" });
+    setPref(DARK_PREF, false, { scope: "global" });
+    paintTheme();
+  };
+  return { ...now, theme: painted(now), toggleDark, setEveryday };
+}

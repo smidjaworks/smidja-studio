@@ -14,7 +14,7 @@ import { IconArrowDown, IconArrowUp, IconCopy, IconEye, IconImage, IconPencil, I
 import { EmptyState, Loading } from "../../ui/empty.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
-import { useDebounced } from "../../lib/hooks.js";
+import { dragsFiles, useDebounced } from "../../lib/hooks.js";
 import { useKnobs } from "./stage_hooks.js";
 import { useHistory, useUndoKeys } from "../../lib/history.js";
 import { usePlayer } from "../../lib/player.js";
@@ -444,7 +444,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
           ${soloName && html` · <span class="compose-solo">${t("showing only {name}", { name: soloName })}</span>
             <button type="button" class="btn text small" onClick=${() => setSolo(null)}>${t("show all")}</button>`}</div>
         <div class=${"cp-drop" + (dropping ? " over" : "")}
-          onDragOver=${(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDropping(true); } }}
+          onDragOver=${(e) => { if (dragsFiles(e)) { e.preventDefault(); setDropping(true); } }}
           onDragLeave=${() => setDropping(false)} onDrop=${dropped}>
           <${ComposePlayer} layout=${layout} base=${data.base} layers=${doc.layers} selected=${selected}
             solo=${solo} baseHidden=${baseHidden}

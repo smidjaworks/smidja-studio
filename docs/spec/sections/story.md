@@ -136,8 +136,9 @@ one with no picture, a jump to a dialog that is not there.
 - `static/panels/story.js` (the place), `story_outline.js`, `story_quest.js` (the card, the
   unfolding row, `makeOwed`), `story_map.js`, `story_sentence.js`, `story_dialog.js` (the dialog
   page and its script rows), `story_flow.js` (the flow); `static/shared/owed.js` (`OwedChip`,
-  `OwedStrip`), `shared/plane.js` (`usePlane`, `curve`), `StepPips` in `shared/catalog_status.js`;
-  `IconStory`, `IconFlag`, `IconQuote`; `lib/api.js` (`story`); `lib/locales/cs/story.js`; the
+  `OwedStrip`), `shared/plane.js` (`usePlane`, `curve`; its wheel zoom `lib/view.ts`), `StepPips` in
+  `shared/catalog_status.js`;
+  `IconStory`, `IconFlag`, `IconQuote`; `lib/api.ts` (`story`); `lib/locales/cs/story.js`; the
   `story-`, `owed-`, `script-` classes of `style.css`.
 - `catalog/db/story.py`, migrations `0019_story.py` and `0020_dialogs.py`,
   `catalog/repository/story.py` (a mixin of `CatalogRepository`: `story_rows`, `dialog_rows`,

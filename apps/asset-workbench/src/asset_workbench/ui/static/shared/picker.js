@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { imageFilesOf, useFileDrop } from "../lib/hooks.js";
 import { Tabs } from "../ui/tabs.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
@@ -64,11 +65,8 @@ export function usePictures(places, given = {}) {
 
 // ---- a file from disk -----------------------------------------------------------------------------
 
-// Every image file a drop or a paste carries, in the order given; `imageFileOf` is the first.
-export const imageFilesOf = (event) => [...((event.clipboardData || event.dataTransfer)?.files || [])].filter((f) => f.type.startsWith("image/"));
+// The first image file a drop or a paste carries (lib/hooks.js imageFilesOf has them all).
 const imageFileOf = (event) => imageFilesOf(event)[0];
-// Whether a drag carries files at all (their types are hidden until the drop).
-export const dragsFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
 
 // A DataURL's base64 part, with a preview for a strip. Rejects with a sentence.
 export function readImageFile(file) {
@@ -78,34 +76,6 @@ export function readImageFile(file) {
     reader.onerror = () => reject(new Error("the file could not be read"));
     reader.readAsDataURL(file);
   });
-}
-
-// Where files may be dropped: `over` while a drag of files is above it.
-/**
- * @param {(files: File[]) => void} onFiles
- * @param {boolean} [disabled]
- * @returns {[boolean, { onDragOver: (e: DragEvent) => void, onDragLeave: (e: DragEvent) => void, onDrop: (e: DragEvent) => void }]}
- */
-export function useFileDrop(onFiles, disabled) {
-  const [over, setOver] = useState(false);
-  const handlers = {
-    onDragOver: (e) => {
-      if (disabled || !dragsFiles(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOver(true);
-    },
-    onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); },
-    onDrop: (e) => {
-      if (disabled || !dragsFiles(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOver(false);
-      const files = imageFilesOf(e);
-      if (files.length) onFiles(files);
-    },
-  };
-  return [over, handlers];
 }
 
 // `multi`: a picker that picks several takes every file dropped or chosen, in order, one onTake each.

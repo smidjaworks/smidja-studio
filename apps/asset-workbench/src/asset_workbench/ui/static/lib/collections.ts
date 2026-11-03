@@ -23,3 +23,10 @@ export function toggled<T>(set: ReadonlySet<T>, key: T, on?: boolean): Set<T> {
   else next.delete(key);
   return next;
 }
+
+// The keys of `all` with those `order` names first, in its order, then the rest as they come
+// (a registry's scopes: the ones settings names, then any declared without a name).
+export function orderedFirst<T>(order: ReadonlyArray<T>, all: Iterable<T>): T[] {
+  const every = [...all];
+  return [...order.filter((key) => every.includes(key)), ...every.filter((key) => !order.includes(key))];
+}

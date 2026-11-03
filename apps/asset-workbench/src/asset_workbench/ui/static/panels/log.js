@@ -19,6 +19,7 @@ import { ChipGroup } from "../ui/chip.js";
 import { IconArrowDown, IconChevronDown, IconCopy, IconPause, IconPlay, IconTerminal, IconX } from "../ui/icons.js";
 import { clamp, folderName, msText, timeText } from "../lib/format.js";
 import { copyText } from "../lib/download.js";
+import { dragOnWindow } from "../lib/pointer.js";
 import { EmptyState } from "../ui/empty.js";
 import { Facts } from "../ui/facts.js";
 import { useExit } from "../ui/drawer.js";
@@ -243,10 +244,7 @@ function Dock({ project, onClose, leaving, still }) {
     const startY = down.clientY;
     const startH = height;
     const max = Math.round(window.innerHeight * 0.75);
-    const move = (e) => setHeight(clamp(startH + startY - e.clientY, MIN_HEIGHT, max));
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    dragOnWindow((e) => setHeight(clamp(startH + startY - e.clientY, MIN_HEIGHT, max)));
   };
 
   const errors = rows.filter((r) => r.level === "error").length;

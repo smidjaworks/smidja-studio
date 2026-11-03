@@ -31,7 +31,7 @@ PATTERNS = {
     ),
     "a keydown listener (useKeys)": (
         r'addEventListener\("keydown"',
-        {"app:lib/keys.js"},
+        {"app:lib/keys.ts"},
     ),
     "an inline svg (ui/icons.js)": (
         r"<svg\b",
@@ -63,7 +63,7 @@ PATTERNS = {
         r'type="checkbox"',
         {
             "app:ui/toggles.tsx",
-            "app:lib/markdown.js",  # a to-do's tick inside rendered markdown: lib/ sits under ui/ in the layers
+            "app:lib/markdown.tsx",  # a to-do's tick inside rendered markdown: lib/ sits under ui/ in the layers
         },
     ),
     # a button is one of .btn's weights, .icon-btn, .square-btn or a component's own class
@@ -155,9 +155,9 @@ PATTERNS = {
         r'<(\$\{ConfirmDialog\}|ConfirmDialog\b)\s+title=\$?\{?[`"]remove',
         set(),
     ),
-    "a format helper of its own (lib/format.js)": (
+    "a format helper of its own (lib/format.ts)": (
         r"\bfunction (pad|plural|folderName|clamp|playText)\b|\bconst (pad|plural|folderName|clamp|playText) = ",
-        {"app:lib/format.js"},
+        {"app:lib/format.ts"},
     ),
     "a plural of its own (plural)": (
         r'\$\{([^{}`]+?)\} \$\{\1 === 1 \? "(\w+)" : "\2s"\}|\$\{([^{}`]+?)\} \w+\$\{\3 === 1 \? "" : "s"\}',
@@ -165,7 +165,7 @@ PATTERNS = {
     ),
     "a path's last part split by hand (folderName)": (
         r"\.split\(/\[\\\\/\]/\)",
-        {"app:lib/format.js"},
+        {"app:lib/format.ts"},
     ),
     # sheet canvas 2026-11-03, P2: one play control under every picture
     "a play control of its own (Transport)": (
@@ -181,7 +181,7 @@ PATTERNS = {
         r"onDragStart=",
         {
             "app:ui/reorder.tsx",  # useReorder itself
-            "app:lib/hooks.js",  # useReorderDrag, the drag of lists in several groups
+            "app:lib/hooks.ts",  # useReorderDrag, the drag of lists in several groups
             "app:panels/level_list.js",  # its groups through useReorderDrag (component-catalog §7)
             "app:panels/story_outline.js",  # its acts and quests through useReorderDrag (§7)
             "app:ui/panel_tabs.js",  # a tab dragged to another dock, not rows into an order
@@ -192,6 +192,19 @@ PATTERNS = {
         {
             "app:stages/build/build.js",  # animate's "remove … from the sheet?": left for the UI pass
         },
+    ),
+    # duplication scan 2026-11-03, clusters 11, 14 and 15
+    "a wheel zoom of its own (useWheelZoom, lib/view.ts)": (
+        r'addEventListener\("wheel"',
+        {"app:lib/view.ts"},
+    ),
+    "a drag of files told by hand (dragsFiles, useFileDrop)": (
+        r'\.includes\("Files"\)',
+        {"app:lib/hooks.ts"},
+    ),
+    "a drag followed on the window by hand (dragOnWindow, lib/pointer.ts)": (
+        r'window\.addEventListener\("pointermove"',
+        {"app:lib/pointer.ts"},
     ),
 }
 

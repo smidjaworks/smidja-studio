@@ -13,8 +13,9 @@
 // `placeOf(id)` is where a node sits by its data; `at(id)` adds the drag in flight. `node` is
 // the size every node is drawn at (edges and fit use it), `pad` the room fit leaves around them.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useRef, useState } from "../vendor/hooks.module.js";
 import { clamp } from "../lib/format.js";
+import { useWheelZoom } from "../lib/view.js";
 
 export function usePlane({ nodes, placeOf, node, pad, onMoved, onPick, onClear, ready = true, zoomMin = 0.25, zoomMax = 2.5 }) {
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
@@ -26,21 +27,7 @@ export function usePlane({ nodes, placeOf, node, pad, onMoved, onPick, onClear, 
   live.current = { view, placeOf, onMoved, onPick, onClear };
   const at = (id) => (moving && moving.id === id ? moving : placeOf(id));
 
-  useEffect(() => {
-    const el = planeRef.current;
-    if (!el) return undefined;
-    const wheel = (e) => {
-      e.preventDefault();
-      const { view: v } = live.current;
-      const r = el.getBoundingClientRect();
-      const px = e.clientX - r.left;
-      const py = e.clientY - r.top;
-      const zoom = clamp(v.zoom * Math.exp(-e.deltaY * 0.0015), zoomMin, zoomMax);
-      setView({ zoom, x: px - ((px - v.x) * zoom) / v.zoom, y: py - ((py - v.y) * zoom) / v.zoom });
-    };
-    el.addEventListener("wheel", wheel, { passive: false });
-    return () => el.removeEventListener("wheel", wheel);
-  }, [ready]);
+  useWheelZoom(planeRef, { view, onView: setView, min: zoomMin, max: zoomMax }, [ready]);
 
   const fit = () => {
     const el = planeRef.current;

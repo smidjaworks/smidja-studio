@@ -22,10 +22,10 @@
 // stroke changes anything (for undo), `onItems(map)` with the frames that moved, `onDone()` when
 // let go.
 
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { useKeymap } from "../../lib/keymap.js";
-import { clamp } from "../../lib/format.js";
+import { useWheelZoom } from "../../lib/view.js";
 import { Markdown } from "../../lib/markdown.js";
 import { IconNote } from "../../ui/icons.js";
 import { edgeLine, inside, membersOf, overlaps } from "./model.js";
@@ -51,24 +51,9 @@ export function BoardCanvas({ doc, view, onView, selection, selEdge, hover = nul
   // The stroke being drawn, in board units, until it is let go.
   const [wet, setWet] = useState(null);
   const [space, setSpace] = useState(false);
-  const live = useRef({ view, onView });
-  live.current = { view, onView };
 
-  // The wheel zooms at the pointer; it has to be a listener of its own to stop the page scrolling.
-  useEffect(() => {
-    const el = stage.current;
-    const wheel = (e) => {
-      e.preventDefault();
-      const { view: v, onView: set } = live.current;
-      const r = el.getBoundingClientRect();
-      const px = e.clientX - r.left;
-      const py = e.clientY - r.top;
-      const zoom = clamp(v.zoom * Math.exp(-e.deltaY * 0.0015), ZOOM_MIN, ZOOM_MAX);
-      set({ zoom, x: px - ((px - v.x) * zoom) / v.zoom, y: py - ((py - v.y) * zoom) / v.zoom });
-    };
-    el.addEventListener("wheel", wheel, { passive: false });
-    return () => el.removeEventListener("wheel", wheel);
-  }, []);
+  // The wheel zooms at the pointer.
+  useWheelZoom(stage, { view, onView, min: ZOOM_MIN, max: ZOOM_MAX });
   // Space held pans, as in a paint program (the board scope's `pan`, fixed).
   useKeymap("board", {
     pan: (e) => {
