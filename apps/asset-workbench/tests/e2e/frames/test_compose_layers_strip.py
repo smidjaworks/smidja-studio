@@ -4,6 +4,8 @@ moved on the preview, and a row's menu brings it to the front."""
 
 from __future__ import annotations
 
+import re
+
 from conftest import get_json
 from playwright.sync_api import expect
 
@@ -79,7 +81,7 @@ def test_the_base_is_a_row_layers_cross_it_are_named_locked_and_moved_by_the_men
 
     # Locked, a drag on the preview and the arrows leave it where it is.
     row(page, "Halo").get_by_role("button", name="lock Halo").click()
-    expect(row(page, "Halo")).to_have_class("layer-row on locked")
+    expect(row(page, "Halo")).to_have_class(re.compile(r"^layer-row on locked( reorder-item)? *$"))
     settled(page, workbench, lambda ls: any(l["id"] == "glow" and l["lock"] for l in ls))
     expect(page.locator(".compose-hint")).to_contain_text("Halo is locked")
     box = page.locator(".cp-box").bounding_box()
