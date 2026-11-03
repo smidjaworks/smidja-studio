@@ -1577,6 +1577,11 @@ button.size-chip:hover { color: var(--text-primary); }
 .anim-split { display: grid; grid-template-columns: minmax(160px, 210px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .anim-split { grid-template-columns: 1fr; } }
 .anim-list { display: flex; flex-direction: column; gap: 4px; }
+/* Its rows drag into another order by their grips (ui/reorder.js, sheet canvas O1); the grip sits
+   just outside the card, in the list's left margin. */
+.anim-list .reorder-list { display: flex; flex-direction: column; gap: 4px; }
+.anim-list .reorder-row { gap: 4px; }
+.anim-list .reorder-row:has(> .reorder-grip) { margin-left: -14px; }
 .anim-item {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
   padding: 7px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
@@ -1605,6 +1610,11 @@ button.size-chip:hover { color: var(--text-primary); }
   border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
 .strip-run.on { border: 2px solid var(--accent-info); }
 .strip-run.picking { border: 2px dashed var(--accent-info); }
+/* Picking runs (the strip's frames | runs switch, sheet canvas R2): a run's outline takes the click. */
+.sheet-strip.picks-runs .strip-run:not(.picking) { pointer-events: auto; cursor: pointer; }
+.strip-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+.strip-mode + .strip { border-top: none; }
+.strip-order b { color: var(--text-primary); }
 .strip-run .times { top: -9px; right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap;
   display: inline-flex; align-items: center; gap: 4px; border: 0; font-family: inherit; line-height: 1.4;
   cursor: pointer; pointer-events: auto; }
@@ -1628,6 +1638,9 @@ button.size-chip:hover { color: var(--text-primary); }
 /* The sets on one sheet (canvas C2): a row each, the open set's first, tinted as its frames are on
    the preview. The tint is the catalog's identity colours (--id-0 … --id-5), by place on the sheet. */
 .pack-sets { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px; }
+/* The sets drag into another order by their grips (ui/reorder.js, sheet canvas O1): the sheet packs them so. */
+.pack-sets .reorder-row { gap: 4px; }
+.pack-sets .reorder-row:has(> .reorder-grip) { margin-left: -14px; }
 .pack-set { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 12px; color: var(--text-primary); }
 .pack-set-tint { width: 10px; height: 10px; flex: none; border-radius: 2px; background: var(--tint); }
 .pack-set-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

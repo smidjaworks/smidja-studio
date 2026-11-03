@@ -339,6 +339,15 @@ def test_the_animate_endpoints_plan_play_and_save(site):
     assert payload["animation"]["frames"] == 2
     assert (root / "anims" / f"{workbench.folder.name}.walk.gif").is_file()
 
+    # The list's order is kept, as given; every animation is named once or it is refused.
+    status, payload = post(base, "/animate/order", {"names": ["hurt", "walk"]})
+    assert status == 200, payload
+    assert [a["name"] for a in payload["animations"]] == ["hurt", "walk"]
+    assert payload["animations"][1]["frames"] == [3, 4]
+    status, payload = post(base, "/animate/order", {"names": ["hurt"]})
+    assert status == 400
+    assert payload["code"] == "animate.order_mismatch"
+
     status, payload = post(base, "/animate/remove", {"name": "walk"})
     assert [a["name"] for a in payload["animations"]] == ["hurt"]
     status, _, body = get(base, "/animate/state.json")

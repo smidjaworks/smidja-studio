@@ -80,6 +80,7 @@ from sprite_packer.mirror import packed_count
 
 from . import anchors as anchor_marks
 from .atomic import write_json
+from .pack import marked
 from .refusals import Exists, Invalid
 
 FILE = "compose.json"
@@ -237,7 +238,9 @@ def played(
     # The mirrored copies a sheet carries for its flips have no file of their own.
     packed = atlas["frames"][: packed_count(atlas)]
     homes = [folder] * len(packed)
-    for span in (atlas.get("sets") or [])[1:]:
+    for span in marked(atlas.get("sets") or []):
+        if span["own"]:
+            continue
         for i in range(span["first"], min(span["first"] + span["count"], len(homes))):
             homes[i] = Path(span["folder"])
     files = [home / (frame.get("file") or frame["name"]) for home, frame in zip(homes, packed)]

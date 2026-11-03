@@ -15,18 +15,33 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
 - With no saved sheet: *Animations are made on a sheet* and *back to the sheet*. Every route but
   `state.json` answers 409 (`no saved sheet yet; pack it first`).
 - **List** of the sheet's animations (name · frames · ms · loops), *+ new animation*, and
-  *duplicate "X"*. An animation changed and left unsaved keeps its draft and shows `•`.
+  *duplicate "X"*. An animation changed and left unsaved keeps its draft and shows `•`. A row
+  drags into another place by its grip (`ReorderList`; alt+↑/↓ on a focused row): the atlas keeps
+  the new order (`animate/order`) and the engine files follow; what each one plays does not change.
 - **Editor**: the *name* (letters, digits, space, `_ . -`, up to 64; a name another one has is
-  refused), the summary (played · ms · loop), *play / pause*, **save to sheet**. Timing knobs:
+  refused), the summary (played · ms · loop), **save to sheet**. The head has no play: `Transport`
+  under the player plays, pauses and steps (space plays and pauses anywhere in the view), its
+  counter reading `6 / 11`. Timing knobs:
   fps *or* a per-frame duration *or* `durations`, `holds` (`last=400`, `5-8=200`: positions in the
   animation, counted from 1 like every frame on the page; the builder counts from 0, so the page
   shifts a hold down when it sends it and up when it opens a saved one), loop (0 forever), reverse, boomerang.
-- **Sheet strip** under the player: every frame of the sheet; click puts a frame in or takes it
-  out (at least one stays); an included frame's `+` / `-` sets how many times it plays where it
-  stands (`--repeat`). The tile playing now is scrolled to, along the strip only (the page does not
-  move, and a menu open over the strip stays open).
+- **Sheet strip** under the player: every frame of the sheet, the animation's own in the order it
+  plays them in the places they take (a frame left out keeps its place). A `Segmented` *frames |
+  runs* over it says what a click does, with a hint beside it.
+  - *frames*: a click puts a frame in or takes it out (at least one stays; a frame put in takes its
+    place on the strip); an included frame's `+` / `-` sets how many times it plays where it
+    stands (`--repeat`); an included frame drags to play elsewhere (`useReorder`: it fades, an
+    accent line marks where it lands; alt+←/→ on a focused tile). While the order is not the
+    sheet's, a line under the strip reads *drag a frame to play it elsewhere: 1 2 7 3 … · the
+    sheet does not change*. A run the new order turned round is kept the right way round; one it
+    ran into another is let go.
+  - *runs*: the steppers hide; a click starts a run and a second click ends it (the run is made at
+    ×2 and selected), the first frame clicked again lets go, and a click on a run's outline selects
+    it (or lets go of the one selected).
+  - Esc lets go of the frames picked, then of the run selected. The tile playing now is scrolled
+    to, along the strip only (the page does not move, and a menu open over the strip stays open).
 - **Runs**: a stretch of frames played several times over, one pass after another. Shift-click two
-  frames to pick them (a dashed outline), right-click for the strip's `ContextMenu`: *play 3 – 6
+  frames to pick them (a dashed outline; in *runs*, two plain clicks), right-click for the strip's `ContextMenu`: *play 3 – 6
   more than once* (a run at ×2), *loop 3 – 6 until the game says*, *take 3 – 6 out*. A run is an
   outline round its tiles badged `3 – 6 ×3`; clicking the badge selects it, and the selected one has
   two drag ends and a row under the strip: *run 3 – 6 · 4 frames*, a `Segmented` ×2 ×3 ×4 (and its
@@ -74,8 +89,10 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   are taken off. `SheetStage.count` (the strip, `state.json`'s `count`) is the packed frames only.
   Engines get plain frames; the atlas's `flip_of` and `flip` are there for one that flips at play.
   Refusals: `animate.flip_of_flip`, `animate.bad_flip`, `animate.flip_of_itself`.
-- Page state: the drafts, repeats and runs (by sheet frame; sent as positions), the frames being
-  picked, the selected run, waved-through seams. Undo / redo step through knobs, frames, repeats,
+- Page state: the drafts, repeats and runs (by sheet frame; sent as positions), the strip's mode
+  (*frames* on opening), the frames being picked, the selected run, waved-through seams. An
+  animation's `frames` keep the order they play in; every frame of the sheet in the sheet's order
+  is sent as none (the whole sheet). Undo / redo step through knobs, frames, repeats,
   runs and seams.
 - The animate revision stamps the sheet image only: storing an animation does not remount the
   page; packing again does, and the list is read anew. The sheet page reads it after each save
@@ -100,7 +117,9 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
 `libs/sprite-workbench/.../web/routes/animate.py` (under `/build`): `animate/state.json`,
 `animate/thumb/{i}`, `animate/frame/{i}`, `animate/plan` (knobs incl. `frames`; answers `base`
 too), `animate/save` (`{name, previous, knobs}`, or `{name, previous, flip_of, flip}` for a flip),
-`animate/remove` (`{name}`),
+`animate/remove` (`{name}`), `animate/order` (`{names}`: every row of the list once, one in
+parts by the animation its parts are of, else `animate.order_mismatch`; `SheetStage.order`,
+`SaveFlow.order_animations`),
 `animate/export` (`{name, knobs}`).
 
 ## Code map
@@ -115,6 +134,11 @@ too), `animate/save` (`{name, previous, knobs}`, or `{name, previous, flip_of, f
   `test_undo.py`.
 
 ## Decisions and open
+- 2026-11-03, sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx): P2 (one play
+  control, `Transport` under the player, the head's text play / pause gone, space plays), R2 (the
+  strip's *frames | runs* switch, so no click does two things) and O1 (the list and the strip's
+  frames drag into another order, `ReorderList` / `useReorder`) picked and built. Rows S (the row
+  of what plays) and M (one picture on the sheet) are being redrawn.
 - 2026-11-02, sheet grid + section loops canvas (https://claude.ai/artifact/4pNxDTSCjZM4gXMEUR5n9z), L3 picked (redrawn with the clip
   player's range parts, see `docs/design/decisions.md`), plus a typed **runs** field the user asked
   for. Godot's SpriteFrames has one frame list and one loop flag, so ×N is the run written out and

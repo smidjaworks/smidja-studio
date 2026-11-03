@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { t } from "../lib/i18n.js";
 import { TextField } from "../ui/fields.js";
+import { useReorder } from "../ui/reorder.js";
 import {
   IconChevronDown, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconLock, IconMore, IconPlus, IconUnlock,
 } from "../ui/icons.js";
@@ -44,7 +45,9 @@ export function LayersStrip({
 }) {
   const [naming, setNaming] = useState(null); // the id whose name is being typed
   const [draft, setDraft] = useState("");
-  const [dragging, setDragging] = useState(null); // the index (from the top) of the row held
+  // Rows drag to a new place (ui/reorder.js): never onto a fixed row, by the mouse or alt+arrow.
+  const reorder = useReorder((from, to) => { if (onMove && !rows[to]?.fixed) onMove(from, to); },
+    { count: rows.length, disabled: !onMove });
   const head = title || t("layers");
   // The name field takes the focus as it opens, whatever opened it (a double-click, F2, a menu).
   const nameRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -117,16 +120,13 @@ export function LayersStrip({
           </li>`;
         }
         const named = naming === row.id;
-        const drags = !!onMove && !named;
+        const it = reorder.item(at);
         return html`<li key=${row.id}
           class=${"layer-row" + depth + (row.on ? " on" : "") + (row.visible === false ? " hidden" : "") + (solo === row.id ? " solo" : "")
-            + (row.locked ? " locked" : "") + (dragging === at ? " held" : "") + (row.className ? " " + row.className : "")}
-          draggable=${drags ? "true" : "false"}
+            + (row.locked ? " locked" : "") + it.className + (row.className ? " " + row.className : "")}
+          ...${it.props}
+          draggable=${onMove && !named ? "true" : "false"}
           onPointerEnter=${() => onHover && onHover(row.id)}
-          onDragStart=${(event) => { if (!drags) return; setDragging(at); event.dataTransfer.effectAllowed = "move"; }}
-          onDragOver=${(event) => dragging !== null && event.preventDefault()}
-          onDrop=${(event) => { event.preventDefault(); if (dragging !== null && dragging !== at) onMove(dragging, at); setDragging(null); }}
-          onDragEnd=${() => setDragging(null)}
           onContextMenu=${(event) => { event.preventDefault(); onMenu(row.id, { x: event.clientX, y: event.clientY }); }}>
           ${foldOf(row)}
           <button type="button" class="layer-pick" aria-pressed=${!!row.on} title=${row.title}

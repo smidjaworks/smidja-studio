@@ -83,7 +83,7 @@
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pack.md">the section spec</a>.</p>
 <p>Pack the set's frames into a sprite sheet and atlas, using the same packer as the <a href="tool-sprite-packer.html"><code>pack-sprites</code></a> tool. The preview updates as you change settings. Saving writes <code>sheets/&lt;set&gt;.png</code> and <code>.json</code>.</p>
 <h2 id="sets-on-this-sheet">Sets on this sheet</h2>
-<p>Other frame sets can join the sheet after the open set's frames, so one character's idle, run and attack share one atlas and one Godot file. <strong>+ add a set</strong> picks one; each set brings an animation named in its row (its own name when left empty), and its frames are tinted on the preview. Saving gives every set the sheet has no animation for one that plays its frames in order; an animation already made keeps its timing and moves with its set. The sets come back when the sheet is opened again. Frame data is written only for a sheet of one set.</p>
+<p>Other frame sets can join the sheet, so one character's idle, run and attack share one atlas and one Godot file. <strong>+ add a set</strong> picks one; each set brings an animation named in its row (its own name when left empty), and its frames are tinted on the preview. Drag a row by its grip (or <strong>alt+↑</strong> / <strong>alt+↓</strong>) to put the sets in another order, the open set's too; the sheet packs their frames in that order. Saving gives every set the sheet has no animation for one that plays its frames in order; an animation already made keeps its timing and moves with its set. The sets come back when the sheet is opened again. Frame data is written only for a sheet of one set.</p>
 <h2 id="settings">Settings</h2>
 <ul>
 <li><strong>Layout</strong>: a grid (columns, rows, cell size) or packed (max width, power of two, square). Padding, margin, background, trim.</li>
@@ -95,7 +95,7 @@
 <h2 id="preview">Preview</h2>
 <ul>
 <li><strong>sheet</strong>: the packed sheet and how much of it is used. A grid sheet shows its cells, numbered.</li>
-<li><strong>play</strong>: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving.</li>
+<li><strong>play</strong>: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving. The controls under it step a frame back, play or pause, and step a frame on.</li>
 <li><strong>data</strong>: where each frame sits, with its pivot and points.</li>
 <li><strong>animations</strong>: the sheet's named animations. See <a href="app-animate.html">Animate</a>.</li>
 </ul>

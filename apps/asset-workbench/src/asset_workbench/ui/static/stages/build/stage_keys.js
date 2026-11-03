@@ -82,10 +82,15 @@ defineKeys("compose", {
   duplicateLayer: { keys: ["ctrl+j"], label: "duplicate the layer" },
   // shift+] as the keyboard names it.
   toFront: { keys: ["}"], label: "bring the layer to the front" },
+  play: { keys: ["space"], label: "play or pause" },
   ...UNDO_ACTIONS,
 });
 
-defineKeys("animate", UNDO_ACTIONS);
+defineKeys("animate", {
+  play: { keys: ["space"], label: "play or pause" },
+  letGo: { keys: ["escape"], label: "let go of the frames picked or the run chosen", fixed: true },
+  ...UNDO_ACTIONS,
+});
 
 defineKnobs("edit", {
   zoom_step: { default: 1.5, label: "zoom step", hint: "what + and - zoom by", kind: "number", min: 1.1, max: 3, step: 0.1, unit: "×" },

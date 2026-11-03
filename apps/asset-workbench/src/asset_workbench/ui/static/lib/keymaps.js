@@ -33,6 +33,7 @@ export const SCOPES = [
   ["framesets", w("frame sets")],
   ["viewer", w("viewer")],
   ["players", w("players")],
+  ["lists", w("lists")],
   ["level", w("level")],
   ["level.play", w("level play")],
   ["story.step", w("story: a step")],

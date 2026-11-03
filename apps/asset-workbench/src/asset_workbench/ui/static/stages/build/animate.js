@@ -15,12 +15,17 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { IconFilm, IconMinus, IconPlus, IconRepeat, IconStepBack, IconStepForward } from "../../ui/icons.js";
+import { IconFilm, IconMinus, IconPlus, IconRepeat } from "../../ui/icons.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { EmptySlot, EmptyState, Loading } from "../../ui/empty.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
-import { remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "./stage_hooks.js";
+import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "./stage_hooks.js";
+import { usePlayer } from "../../lib/player.js";
+import { useKeymap } from "../../lib/keymap.js";
+import { moved } from "../../lib/collections.js";
+import { Transport } from "../../shared/anim_play.js";
+import { ReorderList, useReorder } from "../../ui/reorder.js";
 import "./stage_keys.js";
 import { folderName, plural } from "../../lib/format.js";
 import { NumberField, TextField } from "../../ui/fields.js";
@@ -160,8 +165,24 @@ function grouped(animations) {
 
 // The frames a new animation starts on: the whole sheet, or, when other sets joined it, the open
 // set's own (the sets' frames may not be the same size, and then do not play as one).
-const startFrames = (sets) =>
-  sets && sets.length > 1 ? Array.from({ length: sets[0].count }, (_, i) => sets[0].first + i) : [];
+function startFrames(sets) {
+  if (!sets || sets.length < 2) return [];
+  const own = sets.find((s) => s.own) || sets[0];
+  return Array.from({ length: own.count }, (_, i) => own.first + i);
+}
+
+// The animation's frames are all of the sheet's, in its order: it keeps no list of its own.
+const isWhole = (frames, count) => frames.length === count && frames.every((f, i) => f === i);
+
+// The strip's tiles, left to right: the sheet's frames, with the animation's own in the order it
+// plays them in the places they take (sheet canvas, O1). A frame left out keeps its place; when
+// the animation plays one frame twice in its list (stored by another tool) the sheet's order shows.
+export function stripOrder(base, count) {
+  const inside = new Set(base);
+  if (inside.size !== base.length) return Array.from({ length: count }, (_, i) => i);
+  let k = 0;
+  return Array.from({ length: count }, (_, src) => (inside.has(src) ? base[k++] : src));
+}
 
 // An animation as the atlas keeps it, opened again as the knobs it was made with; a new one
 // (`item` null) on the sheet's `sets`.
@@ -195,13 +216,17 @@ function opened(item, count, sets = []) {
   return { knobs, repeats, runs };
 }
 
-// Every frame of the sheet, in or out of the animation. Clicking a frame puts it in or takes it
-// out; an included frame's stepper sets how many times it plays where it stands. Shift-click picks
-// a stretch of frames (a dashed outline) and right-click offers to make it a run; a run is an
-// outline round its tiles with the tile's ×N badge, and the selected one has the clip player's
-// drag ends.
-function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, seamAfter, runs, picking, selected,
-  onShiftPick, onMenu, onSelectRun, onDragEnd, v }) {
+// Every frame of the sheet, in or out of the animation, its own in the order it plays them. What a
+// click means is the `mode` over the strip (sheet canvas, R2). "frames": clicking a frame puts it
+// in or takes it out, an included frame's stepper sets how many times it plays where it stands, and
+// an included frame drags to play elsewhere (`reorder`, positions in `base`). "runs": the steppers
+// hide, a click starts a run and a second one ends it (`onPick`), and a click on a run's outline
+// selects it. Either way shift-click picks a stretch (a dashed outline) and right-click offers to
+// make it a run; a run is an outline round its tiles with the tile's ×N badge, and the selected one
+// has the clip player's drag ends.
+function SheetStrip({ count, base, repeats, now, mode, onToggle, onPick, onCount, seam, seamAfter, runs, picking, selected,
+  onShiftPick, onMenu, onSelectRun, onDragEnd, reorder, v }) {
+  const picksRuns = mode === "runs";
   const strip = useRef(null);
   const [boxes, setBoxes] = useState(/** @type {{key: string, run: number, left: number, width: number}[]} */ ([]));
   const [dragging, setDragging] = useState(/** @type {{run: number, end: string} | null} */ (null));
@@ -249,7 +274,15 @@ function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, seamAf
     if (run.times === 0) return html`<${IconRepeat} size="xs" />${on ? ` ${label}` : ""} until the game says`;
     return on ? `${label} ×${run.times}` : `×${run.times}`;
   };
-  return html`<div class=${"strip sheet-strip" + (runs.length || picking ? " has-runs" : "")} ref=${strip}
+  const order = stripOrder(base, count);
+  const titleOf = (src, inside) => {
+    if (!inside) return picksRuns ? `frame ${src + 1}: not in the animation` : `frame ${src + 1}: click to put it in`;
+    if (picksRuns) {
+      return picking ? `frame ${src + 1}: click to end the run here` : `frame ${src + 1}: click to start a run here`;
+    }
+    return `frame ${src + 1}: in the animation, plays ${countOf(src)}× (click to take it out, drag to play it elsewhere, shift-click to pick a run)`;
+  };
+  return html`<div class=${"strip sheet-strip" + (runs.length || picking ? " has-runs" : "") + (picksRuns ? " picks-runs" : "")} ref=${strip}
       role="group" aria-label="the sheet's frames"
       onPointerMove=${(e) => {
         if (!dragging || !(e.buttons & 1)) return;
@@ -257,23 +290,25 @@ function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, seamAf
         if (src !== null) onDragEnd(dragging.run, dragging.end, src);
       }}
       onPointerUp=${() => setDragging(null)}>
-    ${Array.from({ length: count }, (_, src) => {
+    ${order.map((src) => {
       const inside = base.includes(src);
-      return html`<div key=${src} data-src=${src}
-        class=${"tile" + (inside ? " in" : " out") + (src === now ? " now" : "")}
-        title=${inside ? `frame ${src + 1}: in the animation, plays ${countOf(src)}× (click to take it out, shift-click to pick a run)` : `frame ${src + 1}: click to put it in`}
-        onClick=${(e) => (e.shiftKey ? onShiftPick(src) : onToggle(src))}
+      const it = inside && reorder ? reorder.item(base.indexOf(src)) : { className: "", props: {} };
+      return html`<div key=${src} data-src=${src} tabindex=${inside && reorder ? "0" : undefined}
+        class=${"tile" + (inside ? " in" : " out") + (src === now ? " now" : "") + it.className}
+        title=${titleOf(src, inside)}
+        ...${it.props}
+        onClick=${(e) => (e.shiftKey ? onShiftPick(src) : picksRuns ? onPick(src) : onToggle(src))}
         onContextMenu=${(e) => { if (!inside) return; e.preventDefault(); onMenu(src, { x: e.clientX, y: e.clientY }); }}>
         <img loading="lazy" draggable="false" alt=${"frame " + (src + 1)}
              src=${api.animate.thumbUrl(src, 96, v)} />
         ${inside && countOf(src) > 1 ? html`<span class="times">×${countOf(src)}</span>` : null}
         <div class="bar">
-          ${inside
+          ${inside && !picksRuns
             ? html`<button type="button" class="step-btn" title="play this frame less often" aria-label="less often" disabled=${countOf(src) <= 1}
                   onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) - 1); }}><${IconMinus} size="xs" /></button>`
             : null}
           <span class="src">${src + 1}</span>
-          ${inside
+          ${inside && !picksRuns
             ? html`<button type="button" class="step-btn" title="play this frame more often" aria-label="more often"
                   onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) + 1); }}><${IconPlus} size="xs" /></button>`
             : null}
@@ -287,8 +322,12 @@ function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, seamAf
     ${boxes.map((box) => {
       const run = box.run >= 0 ? runs[box.run] : null;
       const on = !!run && run.from === selected;
+      // Picking runs, a run's outline takes the click: it selects the run, or lets go of the one selected.
       return html`<div key=${box.key} class=${"strip-run" + (!run ? " picking" : on ? " on" : "")}
-          style=${`left: ${box.left - 4}px; width: ${box.width + 8}px`}>
+          style=${`left: ${box.left - 4}px; width: ${box.width + 8}px`}
+          onClick=${run && picksRuns ? (e) => { if (e.target === e.currentTarget) onSelectRun(run.from); } : undefined}
+          onContextMenu=${run && picksRuns ? (e) => { e.preventDefault(); onMenu(run.from, { x: e.clientX, y: e.clientY }); } : undefined}
+          title=${run && picksRuns ? (on ? "the run chosen: click to let go" : "click to choose this run") : undefined}>
         ${run && html`<button type="button" class="times" aria-pressed=${on}
           title=${run.times === 0 ? "plays until the game says: click to set it" : `plays ${run.times} times: click to set it`}
           onClick=${() => onSelectRun(run.from)}>${badge(run, on)}</button>`}
@@ -417,21 +456,41 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   );
 
   const base = baseOf(knobs, sheet.count);
-  // The animation made of `now` (sheet frames, in order); a run whose ends left goes with them.
+  // The animation made of `now` (sheet frames, in the order they play); a run whose ends left goes
+  // with them, and one the new order turned round or ran into another is kept the right way round
+  // or let go.
   const reframe = (now) => {
     if (!now.length) { showBanner.error("an animation plays at least one frame"); return; }
     history.record(before());
     changed();
-    const next = { ...knobs, frames: now.length === sheet.count ? [] : now };
-    const kept = runs.filter((r) => now.includes(r.from) && now.includes(r.to));
+    const next = { ...knobs, frames: isWhole(now, sheet.count) ? [] : now };
+    const pos = (f) => now.indexOf(f);
+    const kept = [];
+    for (const r of runs.filter((r) => now.includes(r.from) && now.includes(r.to))) {
+      const run = pos(r.from) <= pos(r.to) ? r : { ...r, from: r.to, to: r.from };
+      if (!kept.some((o) => pos(o.from) <= pos(run.to) && pos(run.from) <= pos(o.to))) kept.push(run);
+    }
+    const sorted = inOrder(kept, now);
     setKnobs(next);
-    setRuns(kept);
+    setRuns(sorted);
     setPicking(null);
-    notify(next, repeats, kept);
+    if (!sorted.some((r) => r.from === selected)) setSelected(null);
+    notify(next, repeats, sorted);
   };
+  // A frame put in takes its place on the strip: after the animation's frames shown before it.
   const toggle = (src) => {
-    reframe(base.includes(src) ? base.filter((f) => f !== src) : [...base, src].sort((a, b) => a - b));
+    if (base.includes(src)) { reframe(base.filter((f) => f !== src)); return; }
+    const strip = stripOrder(base, sheet.count);
+    const before = strip.slice(0, strip.indexOf(src)).filter((f) => base.includes(f));
+    const at = before.length ? base.indexOf(before[before.length - 1]) + 1 : 0;
+    reframe([...base.slice(0, at), src, ...base.slice(at)]);
   };
+  // A frame dragged to play elsewhere (sheet canvas, O1): the sheet itself does not change.
+  const unique = new Set(base).size === base.length;
+  const reorder = useReorder((from, to) => reframe(moved(base, from, to)), { count: base.length, axis: "x", disabled: !unique });
+  // What a click on the strip means (sheet canvas, R2): frames in or out, or picking runs.
+  const [mode, setModeState] = useState("frames");
+  const setMode = (to) => { setModeState(to); setPicking(null); };
 
   // ---- runs
   const at = (src) => base.indexOf(src);
@@ -460,6 +519,29 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
       return { anchor, from, to };
     });
   };
+  // Picking runs: a click starts a run, a second one ends it there (the run is made, ×2, and
+  // chosen to be set); the first frame clicked again lets go.
+  const pickRun = (src) => {
+    if (!base.includes(src)) return;
+    if (!picking) {
+      setSelected(null);
+      setPicking({ anchor: src, from: src, to: src });
+      return;
+    }
+    if (src === picking.anchor) { setPicking(null); return; }
+    const [from, to] = at(picking.anchor) <= at(src) ? [picking.anchor, src] : [src, picking.anchor];
+    if (clashes(from, to)) { showBanner.error(`frames ${runLabel(from, to)} share some with another run`); return; }
+    makeRun(from, to, 2);
+  };
+  // Escape lets go of the frames picked, then of the run chosen; space plays and pauses.
+  useKeymap("animate", {
+    letGo: () => {
+      if (picking) { setPicking(null); return true; }
+      if (selected !== null) { setSelected(null); return true; }
+      return false;
+    },
+    play: (event) => (order.length > 1 ? (event.preventDefault(), setPlaying((p) => !p), true) : false),
+  });
   // The menu closes when the strip scrolls, as it does while playing, so a right-click pauses.
   const openMenu = (src, where) => {
     setPlaying(false);
@@ -602,8 +684,6 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
       <span class="anim-sum">${summary}
         ${dirty ? html`<span class="unsaved"> · not saved</span>` : null}</span>
       <span class="anim-acts">
-      <button class="btn tonal" disabled=${order.length < 2} onClick=${() => setPlaying((p) => !p)}>
-        ${playing ? "pause" : "play"}</button>
       <button class="btn filled" disabled=${!plan || !name.trim() || taken} onClick=${store}
         title=${taken ? "another animation on this sheet has that name" : "keep it in the sheet's atlas, where the engine exports read it"}>
         save to sheet</button>
@@ -650,20 +730,31 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
               : null}
           </div>
           <div class="controls">
-            <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size="md" /></button>
-            <span class="count">${order.length ? position + 1 : 0} / ${order.length}</span>
+            <${Transport} playing=${playing} onToggle=${() => setPlaying((p) => !p)} onStep=${step} disabled=${order.length < 2} keys="space">
+              ${order.length ? position + 1 : 0} / ${order.length}<//>
             ${hint && html`<span class="hint mono">${hint}</span>`}
-            <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size="md" /></button>
           </div>
         </div>`
       : html`<${EmptySlot} className="stage-slot" icon=${IconFilm}>set the knobs to see the animation<//>`}
-    <${SheetStrip} v=${v} count=${sheet.count} base=${base} repeats=${repeats}
+    <div class="strip-mode">
+      <${Segmented} label="what a click on the strip does" value=${mode} onChange=${setMode}
+        options=${[["frames", "frames"], ["runs", "runs"]]} />
+      <span class="hint">${mode === "frames"
+        ? "click a frame to put it in or take it out · − / + plays it less or more often · drag one to play it elsewhere"
+        : picking
+        ? `frame ${picking.anchor + 1} starts the run: click where it ends · click it again or press esc to let go`
+        : "click a frame, then another: the run between · click a run to set it"}</span>
+    </div>
+    <${SheetStrip} v=${v} count=${sheet.count} base=${base} repeats=${repeats} mode=${mode}
       now=${order.length ? order[Math.min(position, order.length - 1)] : -1}
-      onToggle=${(src) => { setPicking(null); toggle(src); }} onCount=${setCount}
+      onToggle=${(src) => { setPicking(null); toggle(src); }} onPick=${pickRun} onCount=${setCount}
       seam=${showSeam ? seam : null} seamAfter=${parts && loopRun ? loopRun.to : null}
       runs=${runs} picking=${picking} selected=${selected}
       onShiftPick=${shiftPick} onMenu=${openMenu} onSelectRun=${(from) => { setPicking(null); setSelected(from === selected ? null : from); }}
-      onDragEnd=${dragEnd} />
+      onDragEnd=${dragEnd} reorder=${mode === "frames" && unique ? reorder : null} />
+    ${mode === "frames" && unique && (reorder.held !== null || base.some((f, i) => i > 0 && f < base[i - 1])) && html`<p class="hint strip-order">
+      drag a frame to play it elsewhere: ${(reorder.held !== null && reorder.over !== null ? moved(base, reorder.held, reorder.over) : base).map((f, i) => html`${i ? " " : ""}${
+        reorder.held !== null && f === base[reorder.held] ? html`<b>${f + 1}</b>` : f + 1}`)} · the sheet does not change</p>`}
     ${chosen && html`<div class="strip-run-row" role="group" aria-label="the run">
       <span class="hint">${chosen.times === 0 ? "loop" : "run"} <b class="mono">${runLabel(chosen.from, chosen.to)}</b>
         · ${plural(at(chosen.to) - at(chosen.from) + 1, "frame")}</span>
@@ -753,6 +844,9 @@ function FlipEditor({ sheet, item, of, names, onStored, onRemoved }) {
   const frames = source ? source.frames : [];
   const player = usePlayer(frames.length, (p) => source.durations[p]);
   const { at: position, playing, setPlaying } = player;
+  useKeymap("animate", {
+    play: (event) => (frames.length > 1 ? (event.preventDefault(), setPlaying((p) => !p), true) : false),
+  });
 
   const store = async () => {
     try {
@@ -786,7 +880,6 @@ function FlipEditor({ sheet, item, of, names, onStored, onRemoved }) {
         value=${name} onInput=${(e) => setName(e.currentTarget.value)} />
       <span class="anim-sum">${frames.length} played · ${ms} ms · flip of "${source.name}"</span>
       <span class="anim-acts">
-        <button class="btn tonal" disabled=${frames.length < 2} onClick=${() => setPlaying((p) => !p)}>${playing ? "pause" : "play"}</button>
         <button class="btn filled" disabled=${!trimmed || taken || same} onClick=${store}
           title=${taken ? "another animation on this sheet has that name" : "keep it in the sheet's atlas; its mirrored frames go on the sheet"}>
           save to sheet</button>
@@ -802,9 +895,8 @@ function FlipEditor({ sheet, item, of, names, onStored, onRemoved }) {
           style=${`max-width: 100%; image-rendering: pixelated; ${mirror}`} />` : null}
       </div>
       <div class="controls">
-        <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!frames.length} onClick=${() => player.step(-1)}><${IconStepBack} size="md" /></button>
-        <span class="count">${frames.length ? position + 1 : 0} / ${frames.length}</span>
-        <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!frames.length} onClick=${() => player.step(1)}><${IconStepForward} size="md" /></button>
+        <${Transport} playing=${playing} onToggle=${() => setPlaying((p) => !p)} onStep=${player.step} disabled=${frames.length < 2} keys="space">
+          ${frames.length ? position + 1 : 0} / ${frames.length}<//>
       </div>
     </div>
     <p class="anim-hint">Godot, Aseprite and Unity get it as a plain animation: the mirrored frames are packed onto the sheet. The atlas also says
@@ -889,20 +981,38 @@ export function SheetAnimations({ version, onSaved, onPack }) {
     return `${plural(unique.length, "frame")} · ${ms} ms · ${a.loop ? `${a.loop}×` : "loops"}`;
   };
 
+  // The list dragged into another order (sheet canvas, O1): the atlas keeps it, the engine files follow.
+  const reorderRows = async (from, to) => {
+    const names = moved(rows.map((a) => a.name), from, to);
+    const place = new Map(names.map((n, i) => [n, i]));
+    const before = sheet.animations;
+    setSheet({ ...sheet, animations: [...before].sort((a, b) => place.get(a.part_of || a.name) - place.get(b.part_of || b.name)) });
+    try {
+      const data = await api.animate.order(names);
+      setSheet((now) => ({ ...now, animations: data.animations }));
+      if (onSaved) onSaved();
+    } catch (error) {
+      setSheet((now) => ({ ...now, animations: before }));
+      showBanner.error(error);
+    }
+  };
+
   return html`<div class="anim-split">
-    <div class="anim-list" role="listbox" aria-label="animations on this sheet">
+    <div class="anim-list">
       <div class="card-label sub">animations on this sheet</div>
-      ${rows.map((a) => html`<button type="button" key=${a.name} role="option"
-        aria-selected=${a.name === chosen} class=${"anim-item" + (a.name === chosen ? " on" : "")}
-        onClick=${() => open(a.name)}>
-        <span class="anim-name">${a.name}${drafts[a.name] ? html`<span class="unsaved-dot" title="not saved yet" aria-label="not saved yet"></span>` : null}</span>
-        <span class="anim-meta">${summary(a)}</span>
-      </button>`)}
-      <button type="button" role="option" aria-selected=${chosen === "+new"}
-        class=${"anim-item new" + (chosen === "+new" ? " on" : "")} onClick=${() => open("+new")}>
-        + new animation${drafts["+new"] ? html`<span class="unsaved-dot" title="not saved yet" aria-label="not saved yet"></span>` : null}</button>
-      ${chosen === "+flip" && html`<button type="button" role="option" aria-selected="true" class="anim-item new on">
-        + flip of "${flipping}"</button>`}
+      <${ReorderList} items=${rows} keyOf=${(a) => a.name} onMove=${reorderRows} label="animations on this sheet"
+        role="listbox" itemRole="none" renderItem=${(a) => html`<button type="button" role="option"
+          aria-selected=${a.name === chosen} class=${"anim-item" + (a.name === chosen ? " on" : "")}
+          onClick=${() => open(a.name)}>
+          <span class="anim-name">${a.name}${drafts[a.name] ? html`<span class="unsaved-dot" title="not saved yet" aria-label="not saved yet"></span>` : null}</span>
+          <span class="anim-meta">${summary(a)}</span>
+        </button>`}>
+        <button type="button" role="option" aria-selected=${chosen === "+new"}
+          class=${"anim-item new" + (chosen === "+new" ? " on" : "")} onClick=${() => open("+new")}>
+          + new animation${drafts["+new"] ? html`<span class="unsaved-dot" title="not saved yet" aria-label="not saved yet"></span>` : null}</button>
+        ${chosen === "+flip" && html`<button type="button" role="option" aria-selected="true" class="anim-item new on">
+          + flip of "${flipping}"</button>`}
+      <//>
       ${item && !item.flip_of && html`<button type="button" class="btn text" onClick=${copy}>duplicate "${item.name}"</button>
         ${!item.parts && html`<button type="button" class="btn text" title="the same frames mirrored, kept in step with it" onClick=${flipOf}>+ flip of "${item.name}"</button>`}`}
       <p class="anim-hint">Frames are the sheet's (1–${sheet.count}); one frame can play in many animations.</p>

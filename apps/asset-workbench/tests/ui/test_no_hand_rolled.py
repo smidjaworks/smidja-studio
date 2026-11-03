@@ -166,6 +166,26 @@ PATTERNS = {
         r"\.split\(/\[\\\\/\]/\)",
         {"app:lib/format.js"},
     ),
+    # sheet canvas 2026-11-03, P2: one play control under every picture
+    "a play control of its own (Transport)": (
+        r'class="anim-transport|aria-label="a frame (back|on)"|class="btn tonal"[^>]*>\s*\$\{playing \? "pause"',
+        {"app:shared/anim_play.js"},
+    ),
+    "a player's loop of its own (usePlayer, lib/player.js)": (
+        r"setInterval\(\(\) => set\w+\(\(\w+\) => \(\w+ \+ 1\)",
+        set(),
+    ),
+    # sheet canvas 2026-11-03, O1: rows dragged into another order
+    "rows dragged into order by hand (useReorder, ReorderList)": (
+        r"onDragStart=",
+        {
+            "app:ui/reorder.js",  # useReorder itself
+            "app:lib/hooks.js",  # useReorderDrag, the drag of lists in several groups
+            "app:panels/level_list.js",  # its groups through useReorderDrag (component-catalog §7)
+            "app:panels/story_outline.js",  # its acts and quests through useReorderDrag (§7)
+            "app:ui/panel_tabs.js",  # a tab dragged to another dock, not rows into an order
+        },
+    ),
     "a remove asked with ConfirmDialog, its action named (RemoveDialog)": (
         r'<\$\{ConfirmDialog\}[^>]*action=\$\{[^}]*"remove',
         {

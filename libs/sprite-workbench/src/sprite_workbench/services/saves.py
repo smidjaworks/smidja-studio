@@ -113,7 +113,7 @@ class SaveFlow:
             "animations": [a["name"] for a in manifest.get("animations") or []],
             "changed": manifest.get("animations_changed", []),
             "sets": [
-                {k: s[k] for k in ("set", "animation", "first", "count")}
+                {k: s[k] for k in ("set", "animation", "first", "count", "own")}
                 for s in manifest.get("sets") or []
             ],
             "library_copy": extra["library_copy"],
@@ -150,6 +150,13 @@ class SaveFlow:
     def remove_animation(self, workbench: Workbench, name: str) -> dict:
         stage = workbench.sheet_stage()
         animations = stage.remove(name)
+        self._refresh_library_sheet(workbench, animations)
+        return {"sheet": str(stage.sheet), "animations": animations}
+
+    def order_animations(self, workbench: Workbench, names: list[str]) -> dict:
+        """Keep the sheet's animations in the order ``names`` gives; the engine files follow."""
+        stage = workbench.sheet_stage()
+        animations = stage.order(names)
         self._refresh_library_sheet(workbench, animations)
         return {"sheet": str(stage.sheet), "animations": animations}
 

@@ -8,7 +8,7 @@ import { useEffect } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { IconPause, IconPlay, IconX } from "../../ui/icons.js";
 import * as api from "./api.js";
-import { usePlayer } from "./stage_hooks.js";
+import { usePlayer } from "../../lib/player.js";
 import { plural } from "../../lib/format.js";
 
 const FPS = 8;

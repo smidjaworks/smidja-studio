@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Animate
+  summary: Keep the sheet's animations in another order
+  description: >-
+    The atlas lists them in this order, and the engine files beside it follow. What each
+    animation plays does not change. A list that does not name every animation once is a 400.
+  operationId: orderAnimations
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/AnimationOrder
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/AnimationsStored
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

@@ -508,6 +508,9 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/build/animate/save", body={"name": "walk", "knobs": {"fps": 8}})
     s.call("POST", "/build/animate/save", body={"name": "../x", "knobs": {}})  # 400
     s.call("POST", "/build/animate/save", body={"name": "idle", "knobs": {"frames": [0]}})
+    s.call("POST", "/build/animate/save", body={"name": "hop", "knobs": {"frames": [0]}})
+    s.call("POST", "/build/animate/order", body={"names": ["idle", "hop", "walk"]})
+    s.call("POST", "/build/animate/order", body={"names": ["walk"]})  # 400
     s.call("POST", "/build/animate/remove", body={"name": "idle"})
     s.call("POST", "/build/animate/export", body={"name": "walk", "knobs": {"format": "gif"}})
     s.call("GET", "/build/compose/base/{index}", "/build/compose/base/0")

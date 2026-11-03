@@ -5,6 +5,7 @@ Attach sprites to one of the sheet's animations (a sword on a hand) and see how 
 ## What you can do
 
 - Pick the base animation from the sheet.
+- Play it with the controls under the preview (**space** plays and pauses); they are greyed until there are two frames to play.
 - Add up to 8 layers from another sheet's animations, renders and library pictures, a frame set, or a file. You can also drop a picture on the preview.
 - The layers list works like edit's: the base is a row too. Drag a layer above the base to put it in front, below to put it behind. Double-click a name (or press **F2**) to rename it.
 - The eye hides a layer; **alt+click** it to see that layer alone. The base's eye hides it in the preview only. The lock keeps a layer from moving when you drag on the preview.

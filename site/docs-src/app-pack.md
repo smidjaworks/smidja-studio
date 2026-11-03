@@ -4,7 +4,7 @@ Pack the set's frames into a sprite sheet and atlas, using the same packer as th
 
 ## Sets on this sheet
 
-Other frame sets can join the sheet after the open set's frames, so one character's idle, run and attack share one atlas and one Godot file. **+ add a set** picks one; each set brings an animation named in its row (its own name when left empty), and its frames are tinted on the preview. Saving gives every set the sheet has no animation for one that plays its frames in order; an animation already made keeps its timing and moves with its set. The sets come back when the sheet is opened again. Frame data is written only for a sheet of one set.
+Other frame sets can join the sheet, so one character's idle, run and attack share one atlas and one Godot file. **+ add a set** picks one; each set brings an animation named in its row (its own name when left empty), and its frames are tinted on the preview. Drag a row by its grip (or **alt+↑** / **alt+↓**) to put the sets in another order, the open set's too; the sheet packs their frames in that order. Saving gives every set the sheet has no animation for one that plays its frames in order; an animation already made keeps its timing and moves with its set. The sets come back when the sheet is opened again. Frame data is written only for a sheet of one set.
 
 ## Settings
 
@@ -17,6 +17,6 @@ Other frame sets can join the sheet after the open set's frames, so one characte
 ## Preview
 
 - **sheet**: the packed sheet and how much of it is used. A grid sheet shows its cells, numbered.
-- **play**: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving.
+- **play**: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving. The controls under it step a frame back, play or pause, and step a frame on.
 - **data**: where each frame sits, with its pivot and points.
 - **animations**: the sheet's named animations. See [Animate](app-animate.md).

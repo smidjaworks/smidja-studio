@@ -57,10 +57,12 @@ def sets(
         if count:
             offered.append({"name": name, "count": count})
     on_sheet = sheet_sets(workbench.sheet_output().with_suffix(".json"))
+    own_at = next((at for at, span in enumerate(on_sheet) if span["own"]), 0)
     return {
         "own": workbench.pack.folder.name,
-        "own_animation": on_sheet[0]["animation"] if on_sheet else None,
-        "joined": on_sheet[1:],
+        "own_animation": on_sheet[own_at]["animation"] if on_sheet else None,
+        "own_at": own_at,
+        "joined": [span for span in on_sheet if not span["own"]],
         "offered": offered,
     }
 

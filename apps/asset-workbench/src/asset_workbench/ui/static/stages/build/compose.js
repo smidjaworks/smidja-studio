@@ -10,12 +10,14 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { IconArrowDown, IconArrowUp, IconCopy, IconEye, IconImage, IconPencil, IconStepBack, IconStepForward, IconTrash } from "../../ui/icons.js";
+import { IconArrowDown, IconArrowUp, IconCopy, IconEye, IconImage, IconPencil, IconTrash } from "../../ui/icons.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
 import { useDebounced } from "../../lib/hooks.js";
-import { useHistory, useKnobs, usePlayer, useUndoKeys } from "./stage_hooks.js";
+import { useHistory, useKnobs, useUndoKeys } from "./stage_hooks.js";
+import { usePlayer } from "../../lib/player.js";
+import { Transport } from "../../shared/anim_play.js";
 import { StageHead } from "./chrome.js";
 import { ContextMenu, findItem } from "../../ui/menus.js";
 import { LayersStrip } from "./layers_strip.js";
@@ -285,6 +287,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     renameLayer: onPicked((id) => setNameAsk({ id, n: Date.now() })),
     duplicateLayer: onPicked(duplicateOf),
     toFront: onPicked((id) => restack(toFront(doc.layers, id))),
+    play: (event) => (order.length > 1 ? (event.preventDefault(), setPlaying((p) => !p), true) : false),
   });
 
   const save = async () => {
@@ -386,9 +389,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
     <${StageHead} title="compose"
       count=${plan ? `${plan.animate.played} positions · ${plan.animate.total_ms} ms · ${plan.animate.size[0]}×${plan.animate.size[1]} · ${plural(doc.layers.length, "layer")}` : `${stage.count} frames`}
       folder=${stage.input}
-      actions=${html`<button class="btn tonal" disabled=${!plan || order.length < 2} onClick=${() => setPlaying((p) => !p)}>
-          ${playing ? "pause" : "play"}</button>
-        <button class="btn filled" disabled=${!plan} onClick=${save}>save composed animation</button>`}>
+      actions=${html`<button class="btn filled" disabled=${!plan} onClick=${save}>save composed animation</button>`}>
       ${animations.length > 0 && html`<${Select} label=${`on ${sheet} ›`} title="the sheet animation the layers ride"
         value=${on} options=${animations.map((a) => [a.name, a.name, pace(a)])}
         onChange=${(e) => commit({ ...doc, base: e.currentTarget.value })} />`}
@@ -450,9 +451,8 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
             showPoints=${points} resample=${knobs.resample} v=${stage.revision} />
         </div>
         <div class="controls compose-controls">
-          <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size="md" /></button>
-          <span class="count">${order.length ? k + 1 : 0} / ${order.length}</span>
-          <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size="md" /></button>
+          <${Transport} playing=${playing} onToggle=${() => setPlaying((p) => !p)} onStep=${step} disabled=${!plan || order.length < 2} keys="space">
+            ${order.length ? k + 1 : 0} / ${order.length}<//>
           ${layout && html`<${HoldField} position=${position} held=${holds[String(position)] ?? null} own=${ownMs(position)}
             onHold=${(ms) => hold(position, ms, `hold-${position}`)} />`}
           <${Pills} value=${tool} options=${[["move", "move"], ["turn", "turn"]]} onPick=${setTool} />
