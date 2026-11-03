@@ -22,7 +22,8 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   const { path } = folder;
   const { busy, run } = useAction();
 
-  useEffect(() => { folder.browse(); }, []);
+  // The first listing never wins over a path already typed (or Enter already pressed).
+  useEffect(() => { folder.start(); }, []);
 
   const openFolder = (then) => run(() => api.projects.openPath(path), { onDone: ([data, id]) => then(data, id) });
 

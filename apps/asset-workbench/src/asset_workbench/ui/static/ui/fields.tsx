@@ -140,6 +140,7 @@ type TextFieldProps = {
   onEnter?: (event: KeyboardEvent) => void;
   onKeyDown?: (event: KeyboardEvent) => void;
   onBlur?: (event: FocusEvent) => void;
+  onFocus?: (event: FocusEvent) => void;
   inputRef?: Ref<HTMLInputElement>;
   disabled?: boolean;
   maxLength?: number;
@@ -153,7 +154,7 @@ type TextFieldProps = {
 // ("select text" by default; `plib-search`, `fbar-search`, "" for a field's own).
 export function TextField({
   label, title, value, placeholder, onInput, type = "text", bare = false, className = "select text",
-  onEnter, onKeyDown, onBlur, inputRef, disabled, maxLength, ariaLabel, autoFocus,
+  onEnter, onKeyDown, onBlur, onFocus, inputRef, disabled, maxLength, ariaLabel, autoFocus,
 }: TextFieldProps): JSX.Element {
   const own = useRef<HTMLInputElement | null>(null);
   useAutoFocus(own, autoFocus);
@@ -161,7 +162,7 @@ export function TextField({
     <input type={type} class={className || undefined} value={value as string} placeholder={placeholder}
       ref={both(own, inputRef)} aria-label={ariaLabel || (bare ? (label as string) : undefined)} title={bare ? title : undefined}
       disabled={disabled} maxlength={maxLength}
-      onInput={onInput} onKeyDown={keysWith((event) => event.key === "Enter", onEnter, onKeyDown)} onBlur={onBlur} />
+      onInput={onInput} onKeyDown={keysWith((event) => event.key === "Enter", onEnter, onKeyDown)} onBlur={onBlur} onFocus={onFocus} />
   );
   return bare ? input : <label class="knob" title={title}>{label}{input}</label>;
 }

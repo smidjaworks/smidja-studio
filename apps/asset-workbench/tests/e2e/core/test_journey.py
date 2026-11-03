@@ -112,8 +112,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
 
     # A folder becomes the project.
     path = page.get_by_title("type or paste a path, then press Enter")
-    # The browser opens on the drives (or home); typing before that listing arrives would be overwritten.
-    expect(page.locator(".browse-list li").first).to_be_visible()
+    # Typed at once, before the first listing (drives or home) may have arrived: it must not win.
     path.fill(str(wb.project))
     path.press("Enter")
     dialog = page.locator(".dialog[aria-label='open a project']")

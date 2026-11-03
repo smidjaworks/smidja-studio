@@ -62,9 +62,12 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   or a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
   build-only projects open on pick.
 - **Open**: a `+ open` menu on the tabs (in every place) leads to the open dialog
-  (`stages/open.js`): a `FolderField` on the left, its list open,, closed projects on the right; open the folder as
+  (`stages/open.js`): a `FolderField` on the left, its list open, closed projects on the right; open the folder as
   a project, or straight onto the build steps (footage door). Closing a tab keeps the project in a
-  closed list that the dialog can reopen. Cancel leaves no half-made tab.
+  closed list that the dialog can reopen. Cancel leaves no half-made tab. The list starts on the
+  drives (or home) only if nothing was typed yet (`useFolder`'s `start()`), and a listing never
+  writes the path once the field was focused or typed in after it was asked (every `FolderField`):
+  a path typed or entered before the first listing arrives stays as typed.
 - **Landing page** (`stages/landing.js`), with no game open and no rail: *your games* first, newest
   opened on top, each card previewing its latest renders and saying where it stands (and how many
   footage folders it reads); a dashed *start a new game* card is the way in, by idea or by footage;
