@@ -14,6 +14,17 @@ one atlas). Their frames follow one another in the order given, the open set's a
 among them (first unless moved); each brings an animation named in its row, and the atlas keeps
 them under ``sets`` (the open set's marked ``own``) so the page, a later pack and compose know
 where each set's frames sit.
+
+A single **picture** may join the sheet as a set does (``{"picture": name}`` among ``sets``): one
+cell and a one-frame animation named after it. It is copied beside the set's other outputs
+(``PackStage.pictures``, ``<output root>/pack/<set>-pictures/<name>.png``), as compose keeps the
+pictures it is given, since a render's id, a library entry or a dropped file may all be gone by
+the next save.
+
+Each set's frame pictures may sit on the sheet in another order than their files' (knob
+``frame_order``: a set's file names in the order wanted). The files keep their names; the atlas
+keeps the order (``sets[].order``), and a save moves every kept animation's frames with their
+pictures, so each still plays what it played.
 """
 
 from __future__ import annotations
@@ -46,7 +57,7 @@ from sprite_packer.layout import DEFAULT_MAX_WIDTH
 from sprite_packer.mirror import packed_count
 
 from . import anchors as anchor_marks
-from .atomic import write_json
+from .atomic import write_bytes, write_json
 from .refusals import Exists, Invalid, Missing
 from .size import DEFAULT_FLAG, Measure, measure, median_height
 
@@ -65,6 +76,12 @@ MODES = ("grid", "packed")
 
 # Sets that may join one sheet besides the open one.
 MAX_JOINED = 32
+
+# A picture on the sheet is named among the sets as ``picture:<name>``; no folder is called so.
+PICTURE = "picture:"
+MAX_PICTURE_BYTES = 32 * 1024 * 1024
+MAX_PICTURE_SIDE = 4096
+_PICTURE_NAME = re.compile(r"[^A-Za-z0-9 _.-]+")
 
 _CELL = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 
@@ -149,12 +166,18 @@ class PackSettings:
     keep_size: bool = False
     # Carry the folder's anchors (pivot, boxes, points) into the atlas, a pivot for every frame.
     frame_data: bool = False
-    # Other frame sets on the sheet, in their order: (set, its animation's name).
+    # Other frame sets on the sheet, in their order: (set, its animation's name); a picture is
+    # named ``picture:<name>``.
     sets: tuple[tuple[str, str], ...] = ()
     # What the open set's own animation is called when other sets join it; None names it after the set.
     own_animation: str | None = None
     # Where the open set's frames sit among the sets: 0 first, len(sets) last.
     own_at: int = 0
+    # Sets whose frames sit on the sheet in another order: (set, its file names in that order).
+    frame_order: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+    def order_of(self, name: str) -> tuple[str, ...]:
+        return next((files for set_name, files in self.frame_order if set_name == name), ())
 
     @property
     def snap_key(self) -> tuple:
@@ -194,16 +217,25 @@ def _colors(knobs: dict) -> int | None:
     return number
 
 
+def _member(row: object) -> str | None:
+    """A row's set (a picture's as ``picture:<name>``), or None when it names neither."""
+    if not isinstance(row, dict):
+        return None
+    for key, prefix in (("set", ""), ("picture", PICTURE)):
+        value = row.get(key)
+        if isinstance(value, str) and value.strip():
+            return prefix + value.strip()
+    return None
+
+
 def _joined_sets(knobs: dict) -> tuple[tuple[str, str], ...]:
-    """The sets joining the open one, each with the name of the animation it brings."""
+    """The sets (and pictures) joining the open one, each with the name of the animation it
+    brings: its own name unless the row gives one."""
     # Imported here: animate imports this module.
     from .animate import clean_name
 
     chosen = knobs.get("sets") or []
-    if not isinstance(chosen, list) or not all(
-        isinstance(row, dict) and isinstance(row.get("set"), str) and row["set"].strip()
-        for row in chosen
-    ):
+    if not isinstance(chosen, list) or not all(_member(row) for row in chosen):
         raise Invalid(
             "pack.sets_malformed",
             "sets must be a list of rows, each naming a set and its animation",
@@ -212,8 +244,8 @@ def _joined_sets(knobs: dict) -> tuple[tuple[str, str], ...]:
         raise Invalid("pack.sets_too_many", "at most {max} sets join one sheet", max=MAX_JOINED)
     joined = []
     for row in chosen:
-        name = row["set"].strip()
-        joined.append((name, clean_name(row.get("animation") or name)))
+        name = _member(row)
+        joined.append((name, clean_name(row.get("animation") or name.removeprefix(PICTURE))))
     names = [name for name, _ in joined]
     twice = next((name for name in names if names.count(name) > 1), None)
     if twice:
@@ -252,7 +284,38 @@ def pack_settings(knobs: dict) -> PackSettings:
         sets=(joined := _joined_sets(knobs)),
         own_animation=_own_animation(knobs),
         own_at=_own_at(knobs, len(joined)),
+        frame_order=_frame_order(knobs),
     )
+
+
+def _frame_order(knobs: dict) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """``frame_order``: {set: [its file names, in the order they sit on the sheet]}."""
+    chosen = knobs.get("frame_order") or {}
+    if not isinstance(chosen, dict) or not all(
+        isinstance(files, list) and all(isinstance(f, str) and f for f in files)
+        for files in chosen.values()
+    ):
+        raise Invalid(
+            "pack.order_malformed",
+            "frame_order must name each set's frames by their file names, in the order wanted",
+        )
+    return tuple((name, tuple(dict.fromkeys(files))) for name, files in chosen.items() if files)
+
+
+def ordered(found: list[Path], order: tuple[str, ...] | list[str]) -> list[Path]:
+    """``found`` with the files ``order`` names first, in its order, then the rest as they were."""
+    if not order:
+        return list(found)
+    by_name = {path.name: path for path in found}
+    first = [by_name[name] for name in order if name in by_name]
+    taken = set(first)
+    return first + [path for path in found if path not in taken]
+
+
+def picture_name(file_name: str) -> str:
+    """What a picture is kept as: its file's stem, in the letters an animation's name may use."""
+    stem = _PICTURE_NAME.sub("-", Path(file_name).stem).strip(" .-")[:48].strip(" .-")
+    return stem if stem and stem[0].isalnum() else "picture"
 
 
 def _own_at(knobs: dict, joined: int) -> int:
@@ -299,11 +362,14 @@ class PackStage:
         recursive: bool = False,
         sort: str = "natural",
         force: bool = False,
+        pictures: str | Path | None = None,
     ) -> None:
         self.folder = Path(folder)
         self.recursive = recursive
         self.sort = sort
         self.force = force
+        # Where the single pictures put on the sheet are kept; None keeps none.
+        self.pictures = Path(pictures) if pictures else None
         self.paths = find_images(folder, recursive=recursive, sort=sort)
         self._sources: dict[tuple, list[Source]] = {}
         self._snapped: dict[tuple, dict | None] = {}
@@ -314,14 +380,68 @@ class PackStage:
         """How many images the stage will pack."""
         return len(self.paths)
 
+    def keep_picture(self, file_name: str, data: bytes) -> dict:
+        """Keep one picture to put on the sheet, as a PNG named after ``file_name``. A picture kept
+        under that name with other pixels takes the next free one (``fireball-2``); the same
+        pixels answer the name they already have."""
+        if self.pictures is None:
+            raise Invalid("pack.no_picture_store", "this host cannot keep pictures for a sheet")
+        if len(data) > MAX_PICTURE_BYTES:
+            raise Invalid("pack.picture_too_large", "that picture is too large")
+        try:
+            with Image.open(BytesIO(data)) as opened:
+                picture = opened.convert("RGBA")
+        except Exception as error:  # PIL raises many kinds for a file that is not a picture
+            raise Invalid(
+                "pack.picture_unusable", "that is not a picture the sheet can use"
+            ) from error
+        if max(picture.size) > MAX_PICTURE_SIDE:
+            raise Invalid(
+                "pack.picture_too_wide",
+                "a picture on the sheet is at most {max} px on a side",
+                max=MAX_PICTURE_SIDE,
+            )
+        buffer = BytesIO()
+        picture.save(buffer, "PNG")
+        png = buffer.getvalue()
+        stem = picture_name(file_name)
+        name, n = stem, 1
+        while (target := self.pictures / f"{name}.png").is_file():
+            if target.read_bytes() == png:
+                return {"picture": name, "width": picture.width, "height": picture.height}
+            n += 1
+            name = f"{stem}-{n}"
+        write_bytes(target, png)
+        return {"picture": name, "width": picture.width, "height": picture.height}
+
+    def picture_file(self, name: str) -> Path:
+        """A kept picture's file; Missing when there is none by that name."""
+        bare = name and name == Path(name).name and name not in (".", "..") and "\\" not in name
+        target = self.pictures / f"{name}.png" if self.pictures and bare else None
+        if target is None or not target.is_file():
+            raise Missing(
+                "pack.no_such_picture",
+                "there is no picture {picture} kept for this sheet",
+                picture=name,
+            )
+        return target
+
     def spans(
         self, settings: PackSettings, layers: Layers | None = None
     ) -> tuple[list[Path], list[dict]]:
         """Every frame the sheet packs, and where each set's frames sit on it: each joined set's
-        in the order given, the open set's at ``own_at`` among them (``layers`` says where the
-        joined ones are)."""
+        (or picture's) in the order given, the open set's at ``own_at`` among them (``layers``
+        says where the joined ones are), each set's frames in its ``frame_order``. A span's
+        ``files`` are its frames' file names, in the sheet's order; ``order`` is kept only while
+        that is not the files' own."""
         rows = []
         for name, animation in settings.sets:
+            if name.startswith(PICTURE):
+                picture = name.removeprefix(PICTURE)
+                file = self.picture_file(picture)
+                span = {"set": name, "picture": picture, "animation": animation}
+                rows.append(({**span, "folder": str(file.parent)}, [file]))
+                continue
             try:
                 if layers is None:
                     raise KeyError(name)
@@ -343,8 +463,19 @@ class PackStage:
         paths: list[Path] = []
         spans = []
         for span, found in rows:
-            spans.append({**span, "own": span is own, "first": len(paths), "count": len(found)})
-            paths += found
+            placed = ordered(found, settings.order_of(span["set"]))
+            files = [path.name for path in placed]
+            spans.append(
+                {
+                    **span,
+                    "own": span is own,
+                    "first": len(paths),
+                    "count": len(placed),
+                    "files": files,
+                    **({"order": files} if placed != found else {}),
+                }
+            )
+            paths += placed
         names = [span["animation"] for span in spans]
         twice = next((name for name in names if names.count(name) > 1), None)
         if twice:
@@ -518,6 +649,8 @@ class PackStage:
         settings = pack_settings(knobs)
         paths, spans = self.spans(settings, layers)
         joined = len(spans) > 1
+        # A sheet of one set in another order keeps its span too: the order lives there.
+        spelled = joined or any("order" in span for span in spans)
         output = Path(output)
         force = self.force if force is None else force
         if not force:
@@ -549,11 +682,11 @@ class PackStage:
             colors=settings.colors,
             keep_size=settings.keep_size,
             frame_data=self.frame_data(settings),
-            paths=paths if joined else None,
+            paths=paths if spelled else None,
             **settings.layout,
         )
-        if joined:
-            manifest["sets"] = spans
+        if spelled:
+            manifest["sets"] = [_saved(span) for span in spans]
             write_json(output.with_suffix(".json"), manifest)
         if flips:
             from .animate import reflipped  # animate imports this module
@@ -564,8 +697,17 @@ class PackStage:
 
 
 def _public(span: dict) -> dict:
-    """A set's place on the sheet as the page is told it, without where its frames are on disk."""
-    return {key: span[key] for key in ("set", "animation", "first", "count", "own")}
+    """A set's place on the sheet as the page is told it, without where its frames are on disk:
+    a picture's name and an order the frames were put in come along when it has them."""
+    return {
+        **{key: span[key] for key in ("set", "animation", "first", "count", "own")},
+        **{key: span[key] for key in ("picture", "order") if key in span},
+    }
+
+
+def _saved(span: dict) -> dict:
+    """A set's place as the atlas keeps it: its files' names are the atlas's frames already."""
+    return {key: value for key, value in span.items() if key != "files"}
 
 
 def marked(spans: list[dict]) -> list[dict]:
@@ -614,23 +756,18 @@ def carried_animations(atlas_file: Path, spans: list[dict]) -> tuple[list[dict],
     """The animations a sheet packed again over ``atlas_file`` keeps, now that its sets sit at
     ``spans``, and the names of those that lost frames (or went, having none left).
 
-    A frame moves with its set: a set's n-th frame is its n-th on the new sheet while it has that
-    many. A sheet saved before sets could join it (no ``sets``) is the open set's alone."""
+    A frame moves with its set. When the set has the same files as before (``spans``' ``files``),
+    a frame moves with its picture, wherever ``frame_order`` put it; otherwise a set's n-th frame
+    is its n-th on the new sheet while it has that many. The frames an animation was made of
+    (its knobs' ``frames``) move with them, so it opens again as it plays. A sheet saved before
+    sets could join it (no ``sets``) is the open set's alone."""
     try:
         atlas = json.loads(atlas_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return [], []
-    old_spans = atlas.get("sets") or [
-        {"set": own_span(spans)["set"], "first": 0, "count": packed_count(atlas)}
-    ]
-    now = {span["set"]: span for span in spans}
-    moved: dict[int, int] = {}
-    for span in old_spans:
-        new = now.get(span["set"])
-        if new is None:
-            continue
-        for k in range(min(span["count"], new["count"])):
-            moved[span["first"] + k] = new["first"] + k
+    count = packed_count(atlas)
+    old_spans = atlas.get("sets") or [{"set": own_span(spans)["set"], "first": 0, "count": count}]
+    moved = _moves(old_spans, atlas.get("frames") or [], spans)
     kept, changed = [], []
     for animation in atlas.get("animations") or []:
         if animation.get("flip_of"):
@@ -646,5 +783,45 @@ def carried_animations(atlas_file: Path, spans: list[dict]) -> tuple[list[dict],
             changed.append(animation["name"])
         if pairs:
             frames, durations = (list(column) for column in zip(*pairs))
-            kept.append({**animation, "frames": frames, "durations": durations})
+            kept.append(
+                {
+                    **animation,
+                    "frames": frames,
+                    "durations": durations,
+                    **_moved_knobs(animation, moved, count),
+                }
+            )
     return kept, changed
+
+
+def _moves(old_spans: list[dict], frames: list[dict], spans: list[dict]) -> dict[int, int]:
+    """Where each frame of the old sheet is on the new one (a frame gone is left out)."""
+    now = {span["set"]: span for span in spans}
+    moved: dict[int, int] = {}
+    for span in old_spans:
+        new = now.get(span["set"])
+        if new is None:
+            continue
+        at = range(span["first"], span["first"] + span["count"])
+        was = [frames[i].get("file") if i < len(frames) else None for i in at]
+        files = new.get("files")
+        if files and sorted(was, key=str) == sorted(files):
+            place = {name: k for k, name in enumerate(files)}
+            moved.update({i: new["first"] + place[name] for i, name in zip(at, was)})
+            continue
+        for k in range(min(span["count"], new["count"])):
+            moved[span["first"] + k] = new["first"] + k
+    return moved
+
+
+def _moved_knobs(animation: dict, moved: dict[int, int], count: int) -> dict:
+    """The knobs an animation was made with, their ``frames`` moved with the sheet's frames; none
+    to change when it has no knobs, or plays the whole sheet in a sheet that did not move."""
+    knobs = animation.get("knobs")
+    if not isinstance(knobs, dict):
+        return {}
+    base = knobs.get("frames") or list(range(count))
+    frames = [moved[i] for i in base if isinstance(i, int) and i in moved]
+    if frames == base:
+        return {}
+    return {"knobs": {**knobs, "frames": frames}}

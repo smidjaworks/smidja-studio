@@ -619,6 +619,8 @@ paths:
     $ref: ./paths/build@pack@save.yaml
   /build/pack/sets:
     $ref: ./paths/build@pack@sets.yaml
+  /build/pack/pictures/{name}:
+    $ref: ./paths/build@pack@pictures@{name}.yaml
   /build/animate/state.json:
     $ref: ./paths/build@animate@state.json.yaml
   /build/animate/thumb/{index}:

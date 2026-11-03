@@ -8,7 +8,9 @@
 // The saved sheet's named animations are made in the same card ("animations"):
 // they live in its atlas, and the engine files carry every one of them.
 // Other frame sets may join the sheet after the open set's frames (a character's idle, run
-// and attack on one atlas, canvas C2), each bringing an animation named in its row.
+// and attack on one atlas, canvas C2), each bringing an animation named in its row; so may one
+// picture (sheet canvas 2026-11-03, M3: pack_picture.js). The frames themselves drag into another
+// order on the sheet preview (F2a: pack_cells.js).
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
@@ -28,6 +30,9 @@ import { moved } from "../../lib/collections.js";
 import { NumberField, TextField } from "../../ui/fields.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
+import { useFileDrop } from "../../shared/picker.js";
+import { SheetPictureDialog, keepFile } from "./pack_picture.js";
+import { usePackCells } from "./pack_cells.js";
 
 export const DEFAULTS = {
   mode: "grid",
@@ -61,13 +66,21 @@ const ENGINES = [
 const TINTS = [0, 3, 2, 4, 5, 1];
 const tint = (at) => `--tint: var(--id-${TINTS[at % TINTS.length]}, var(--text-tertiary))`;
 
-// The sets joining the open one as the server takes them: a name left empty is the set's own;
-// `ownAt` is where the open set's frames sit among theirs (first unless dragged, canvas O1).
-const joinedBody = (joined, own, ownAt = 0) => ({
-  sets: joined.map((row) => ({ set: row.set, ...(row.animation.trim() ? { animation: row.animation.trim() } : {}) })),
+// The sets joining the open one as the server takes them: a name left empty is the set's own (a
+// picture's row names its picture instead of a set); `ownAt` is where the open set's frames sit
+// among theirs (first unless dragged, canvas O1); `order` each set's frames in the order dragged
+// on the sheet (F2a), by file name.
+const joinedBody = (joined, own, ownAt = 0, order = {}) => ({
+  sets: joined.map((row) => ({
+    ...(row.picture ? { picture: row.picture } : { set: row.set }),
+    ...(row.animation.trim() ? { animation: row.animation.trim() } : {}),
+  })),
   ...(joined.length && own.trim() ? { own_animation: own.trim() } : {}),
   ...(joined.length && ownAt ? { own_at: Math.min(ownAt, joined.length) } : {}),
+  ...(Object.keys(order).length ? { frame_order: order } : {}),
 });
+// The menu's last item: one picture, not a set.
+const A_PICTURE = "+picture";
 
 // animation, fps and loop were the one exported animation's, before a sheet carried its own;
 // knobs remembered from then are dropped.
@@ -141,13 +154,16 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
   const [ownAnimation, setOwnAnimationState] = useState("");
   const [ownAt, setOwnAtState] = useState(0);
   const [offered, setOffered] = useState(null);
-  const joining = useRef({ joined: [], own: "", ownAt: 0 });
+  const [pickingPicture, setPickingPicture] = useState(false);
+  const joining = useRef({ joined: [], own: "", ownAt: 0, order: {} });
+  const sheetImg = useRef(null);
   const showBanner = useBanner();
+  const bodyOf = (now) => joinedBody(now.joined, now.own, now.ownAt, now.order);
 
   const { knobs, set, notify } = useKnobs(
     DEFAULTS,
     async (next) => {
-      const body = { ...payload(next), ...joinedBody(joining.current.joined, joining.current.own, joining.current.ownAt) };
+      const body = { ...payload(next), ...bodyOf(joining.current) };
       try {
         setLayout(await api.pack.layout(body));
       } catch (error) {
@@ -198,34 +214,67 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
         const counts = new Map(data.offered.map((o) => [o.name, o.count]));
         setOffered(data.offered);
         if (saves === 0) {
+          // The order the saved sheet has each set's frames in, when it is not the files' own.
+          const order = Object.fromEntries([[data.own, data.own_order || []], ...data.joined.map((row) => [row.set, row.order || []])]
+            .filter(([, files]) => files.length));
           joining.current = {
-            joined: data.joined.map((row) => ({ set: row.set, animation: row.animation, count: counts.get(row.set) ?? row.count })),
+            joined: data.joined.map((row) => ({ set: row.set, picture: row.picture, animation: row.animation,
+              count: row.picture ? 1 : counts.get(row.set) ?? row.count })),
             own: data.own_animation || "",
             ownAt: data.own_at || 0,
+            order,
           };
           setJoinedState(joining.current.joined);
           setOwnAnimationState(joining.current.own);
           setOwnAtState(joining.current.ownAt);
-          if (data.joined.length) notify(knobs);
+          if (data.joined.length || Object.keys(order).length) notify(knobs);
         }
       })
       .catch(() => setOffered([]));
   }, [saves]);
   // A set taken off before the open one moves it up a place; the open set never sits past the last.
   const changeJoined = (rows, own = joining.current.own, at = Math.min(joining.current.ownAt, rows.length)) => {
-    joining.current = { joined: rows, own, ownAt: at };
+    joining.current = { ...joining.current, joined: rows, own, ownAt: at };
     setJoinedState(rows);
     setOwnAnimationState(own);
     setOwnAtState(at);
     notify(knobs);
   };
-  const addSet = (name) => {
-    const found = (offered || []).find((o) => o.name === name);
-    if (found) changeJoined([...joined, { set: name, animation: "", count: found.count }]);
+  // A set's frames in the order dragged on the sheet (F2a); none given puts every set back in its
+  // files' order. The layout it brings back redraws the page.
+  const changeOrder = (order) => {
+    joining.current = { ...joining.current, order };
+    notify(knobs);
   };
+  const addSet = (name) => {
+    if (name === A_PICTURE) { setPickingPicture(true); return; }
+    const found = (offered || []).find((o) => o.name === name);
+    if (found) changeJoined([...joining.current.joined, { set: name, animation: "", count: found.count }]);
+  };
+  // A picture the server kept goes on the sheet as a row of its own, after the others.
+  const addPicture = (kept) => {
+    const rows = joining.current.joined;
+    if (rows.some((r) => r.picture === kept.picture)) {
+      showBanner.error(`${kept.picture}.png is on this sheet already`);
+      return;
+    }
+    changeJoined([...rows, { set: `picture:${kept.picture}`, picture: kept.picture, animation: "", count: 1 }]);
+  };
+  const [dropOver, drop] = useFileDrop(async (files) => {
+    for (const file of files) {
+      try {
+        addPicture(await keepFile(file));
+      } catch (error) {
+        showBanner.error(error);
+        return;
+      }
+    }
+  });
   const takeOff = (name) => {
-    const gone = joined.findIndex((r) => r.set === name);
-    changeJoined(joined.filter((r) => r.set !== name), joining.current.own, gone >= 0 && gone < ownAt ? ownAt - 1 : ownAt);
+    const rows = joining.current.joined;
+    const gone = rows.findIndex((r) => r.set === name);
+    const at = joining.current.ownAt;
+    changeJoined(rows.filter((r) => r.set !== name), joining.current.own, gone >= 0 && gone < at ? at - 1 : at);
   };
   // The rows in the sheet's order, the open set's among them; dragged, the sheet packs in the new order.
   const OWN = { own: true };
@@ -238,7 +287,7 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
 
   const save = async () => {
     try {
-      const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joined, ownAnimation, ownAt) });
+      const data = await api.pack.save({ ...payload(knobs), ...bodyOf(joining.current) });
       const also = (data.exports || []).map((e) => e.file);
       const changed = data.changed || [];
       showBanner(`written to ${data.output} and ${data.atlas}` +
@@ -274,16 +323,29 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
     ? layout.frames.map((frame, i) => ({ frame, at: layout.sets.findIndex((span) => i >= span.first && i < span.first + span.count) }))
     : [];
   const available = (offered || []).filter((o) => !joined.some((row) => row.set === o.name));
+  // A row's own name: a set's, or a picture's.
+  const rowName = (row) => row.picture || row.set;
   // What a save gives an animation: every set the sheet has none for (by its name).
   const toMake = joined.length > 0 && animations !== null
-    ? [ownAnimation.trim() || name, ...joined.map((row) => row.animation.trim() || row.set)].filter((a) => !animations.includes(a))
+    ? [ownAnimation.trim() || name, ...joined.map((row) => row.animation.trim() || rowName(row))].filter((a) => !animations.includes(a))
     : [];
+  // The frames dragged on the sheet into another order (F2a), in the sheet view.
+  const cellDrag = usePackCells({
+    layout, cells, imgRef: sheetImg, disabled: view !== "sheet" || !preview,
+    onOrder: (setName, files) => changeOrder({ ...joining.current.order, [setName]: files }),
+  });
+  const addItems = [
+    ...available.map((o) => ({ id: o.name, label: o.name, desc: `${o.count} frames` })),
+    ...(available.length ? ["divider"] : []),
+    { id: A_PICTURE, label: "a picture…", desc: "one image from the renders, the library or disk; or drop it on this list" },
+  ];
 
   return html`<div class="stage">
     <${StageHead} title="sheet" count=${`${count} sprites`} folder=${stage.input} />
     <div class="cards">
       <div class="card">
         <div class="card-label" id="pack-sets">sets on this sheet</div>
+        <div class=${"pack-sets-drop" + (dropOver ? " over" : "")} ...${drop}>
         <${ReorderList} className="pack-sets" label="sets on this sheet" items=${setRows} keyOf=${(row) => (row === OWN ? "+own" : row.set)}
           onMove=${moveSet} renderItem=${(row, at) => (row === OWN
             ? html`<div class="pack-set" style=${tint(at)}>
@@ -296,21 +358,28 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
                   <span class="pack-set-gap" aria-hidden="true"></span>`}
               </div>`
             : html`<div class="pack-set" style=${tint(at)}>
-                <span class="pack-set-tint"></span>
-                <span class="pack-set-name" title=${row.set}>${row.set}</span>
+                ${row.picture
+                  ? html`<img class="pack-set-pic" src=${api.pack.pictureUrl(row.picture)} alt="" />`
+                  : html`<span class="pack-set-tint"></span>`}
+                <span class="pack-set-name" title=${row.picture ? `${row.picture}.png` : row.set}>${row.picture ? `${row.picture}.png` : row.set}</span>
+                ${row.picture && html`<span class="pack-set-kind">a picture</span>`}
                 <span class="pack-set-count">${row.count}</span>
-                <${TextField} bare label=${`animation ${row.set} brings`} className="select text pack-set-anim"
-                  value=${row.animation} placeholder=${row.set} maxLength=${64}
+                <${TextField} bare label=${`animation ${rowName(row)} brings`} className="select text pack-set-anim"
+                  value=${row.animation} placeholder=${rowName(row)} maxLength=${64}
                   onInput=${(e) => changeJoined(joined.map((r) => (r.set === row.set ? { ...r, animation: e.currentTarget.value } : r)))} />
-                <button type="button" class="icon-btn" aria-label=${`take ${row.set} off the sheet`} title="take it off the sheet"
+                <button type="button" class="icon-btn" aria-label=${`take ${rowName(row)} off the sheet`} title="take it off the sheet"
                   onClick=${() => takeOff(row.set)}><${IconX} size="sm" /></button>
               </div>`)} />
+        ${dropOver && html`<p class="hint pack-drop-hint">drop to add it as one picture: one cell, an animation of one frame</p>`}
+        </div>
         <div class="pack-sets-foot">
-          <${MenuButton} label="+ add a set" caret disabled=${!available.length}
-            title=${offered && !available.length ? "every other set is on the sheet already, or there is none" : "another frame set's frames after these, with an animation of its own: a character's idle, run and attack on one sheet"}
-            items=${available.map((o) => ({ id: o.name, label: o.name, desc: `${o.count} frames` }))} onPick=${addSet} />
+          <${MenuButton} label="+ add" caret
+            title="another frame set's frames after these, or one picture, each with an animation of its own: a character's idle, run and attack on one sheet"
+            items=${addItems} onPick=${addSet} />
           ${joined.length > 0 && html`<span class="hint">${count} frames · one sheet, one ${knobs.exports.length ? "set of engine files" : "atlas"}</span>`}
         </div>
+        ${pickingPicture && html`<${SheetPictureDialog} onClose=${() => setPickingPicture(false)}
+          onKept=${(kept) => { setPickingPicture(false); addPicture(kept); }} />`}
         <div class="card-label">atlas settings</div>
         <div class="fields">
           <${Select} label="layout" title="uniform grid, or shelf-packed by size"
@@ -444,6 +513,9 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
                   ${used}% used
                 </div>`
               : html`<div class="stats">turn the knobs to see a sheet</div>`}
+            ${view === "sheet" && cellDrag.line && html`<div class="hint pack-order">${cellDrag.line}
+              ${cellDrag.ordered && html`<button type="button" class="btn text small"
+                title="every set's frames back in the order of their files" onClick=${() => changeOrder({})}>back to file order</button>`}</div>`}
             ${view === "data" && layout
               ? html`<${FrameData} layout=${layout} on=${knobs.frame_data} name=${name} onTurnOn=${() => set("frame_data", true)} />`
               : view === "play" && preview && layout
@@ -453,8 +525,8 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
               ? html`<${EmptySlot} className="stage-slot" icon=${IconGrid}>the sheet shows here<//>`
               : html`<div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
                   <div class="pack-sheet">
-                    <img src=${preview} alt="sheet preview" style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
-                    ${cells.length > 0 && html`<div class="pack-grid" aria-hidden="true">
+                    <img ref=${sheetImg} src=${preview} alt="sheet preview" style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
+                    ${cellDrag.overlay || cells.length > 0 && html`<div class="pack-grid" aria-hidden="true">
                       ${cells.map((c) => html`<span key=${c.n} class="pack-cell"
                         style=${`left: ${(c.x / sheet.width) * 100}%; top: ${(c.y / sheet.height) * 100}%; ` +
                           `width: ${(c.w / sheet.width) * 100}%; height: ${(c.h / sheet.height) * 100}%`}>

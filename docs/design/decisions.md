@@ -618,6 +618,30 @@ A loop until the game says is saved as three real animations (`<name>_start`, `_
 each with `part_of`), not one animation the engine writers split, so Godot, Aseprite and Unity
 read them as they read any other and sprite-packer knows nothing new; the page lists them as one.
 
+## What plays, a picture on the sheet, cells moved (2026-11-03)
+
+The sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx) drew *what plays* five
+ways (S3 to S7); S7 was picked and the others were not built. It is one panel under the player
+and `Transport`, a `Segmented` between a timeline (segments as wide as they last, so a slow frame
+reads slow) and the pictures grouped by pass, drawn from the plan the server answers rather than
+worked out again on the page. Its runs wear the strip's colours (`--accent-info`, the chosen one
+outlined) and its playhead the warning hue, so it does not read as a second selection. A click on
+a run chooses it only on *runs*, as on the strip; on *frames* it moves the playhead.
+
+A single picture on the sheet (M3) is copied into the project, under
+`<output>/pack/<set>-pictures/<name>.png` beside compose's `<set>-images`, instead of named where
+it was: a render, a library entry or a dropped file may be gone by the next save, and a sheet
+packed again must find the same picture. The copy is a PNG; the same bytes kept twice are one
+file. It is a member of the sheet's sets (`picture:<name>`), so its span, its animation and its
+place on the list are a frame set's, and no new list or row kind was needed. The canvas drew a
+drag picture for a file over the list; the OS draws a file drag, so it was left out.
+
+Cells moved on the preview (F2a) mean *put it before this one*, which holds in a strip, a grid or
+a packed sheet alike. The order is kept in the pack settings and the atlas's `sets` spans by file
+name; the files are never renamed, since other tools and the game folder know them by name. A
+cell moves only within its own set, so a set stays one span, and every saved animation's frames
+follow their files by name when a sheet is packed again in another order.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

@@ -251,6 +251,32 @@ def test_the_pack_endpoints_lay_out_and_compose(site):
     assert "already exists" in payload["message"]
 
 
+def test_a_picture_is_kept_for_the_sheet_and_served_back(site):
+    base, workbench, root = site
+    buffer = BytesIO()
+    Image.new("RGBA", (12, 10), (200, 40, 40, 255)).save(buffer, "PNG")
+
+    response = base.post(
+        "/pack/pictures/fire ball.png",
+        content=buffer.getvalue(),
+        headers={"Content-Type": "image/png"},
+    )
+    assert response.status_code == 200
+    assert response.json() == {"picture": "fire ball", "width": 12, "height": 10}
+    kept = root / "pack" / f"{workbench.pack.folder.name}-pictures" / "fire ball.png"
+    assert kept.is_file()
+
+    _, kind, body = get(base, "/pack/pictures/fire ball")
+    assert kind == "image/png" and body == kept.read_bytes()
+    status, payload = post(base, "/pack/layout", {"sets": [{"picture": "fire ball"}]})
+    assert status == 200
+    assert payload["sets"][1]["picture"] == "fire ball"
+    with pytest.raises(Refused) as gone:
+        get(base, "/pack/pictures/nothing")
+    assert gone.value.code == 404
+    assert base.post("/pack/pictures/x.png", content=b"nope").status_code == 400
+
+
 def test_animate_waits_for_a_saved_sheet(site):
     base, _, _ = site
 

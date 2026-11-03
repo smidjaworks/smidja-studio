@@ -11,6 +11,7 @@ A saved sheet holds named animations (idle, run, attack), each with its own fram
 - Loop a stretch **until the game says** (a jump's hang): the player loops it until you press **play the end**. Saved, it becomes three animations, `jump_start`, `jump_loop` and `jump_end`, which the list shows as one; the game plays the loop and then the end when it moves on. Type it as `4-6x0`.
 - Timing: fps or per-frame durations, holds (`last=400, 5-8=200`), loop count, reverse, boomerang.
 - Play it with the controls under the picture: a frame back, play or pause (**space**), a frame on, and the frame it is on.
+- See what plays under the player: a **timeline**, each frame as wide as it lasts, with runs tinted and labelled, or the **pictures** in the order they play, each pass of a run in its own group. Drag the playhead or click anywhere to go there; on runs, clicking a run's part picks that run. The numbers played and the total time are written under it.
 - Check the loop seam by playing the join between the last frame and the first.
 - Write a gif, apng or webp preview file of an animation.
 - **+ flip of "run"** makes `run_left`: the same frames mirrored, left to right or up to down. It always plays at run's timing and changes when run does. The mirrored frames are added to the sheet, so every engine plays it as a normal animation.

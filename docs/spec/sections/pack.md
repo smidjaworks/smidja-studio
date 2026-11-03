@@ -48,6 +48,30 @@ ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and
   when the page opens, and lets a later save move an animation with its set: a set's n-th frame
   stays its n-th while it has that many, so a retimed run keeps its timing when a set before it
   goes. Joined sets are the sheet's, not the remembered knobs'.
+- **One picture on the sheet** (sheet canvas M3): *+ add* lists the frame sets, then *a
+  picture…*, which opens the shared `PicturePicker` (renders, library, a file from disk) in a
+  dialog, *a picture on the sheet*. A picture file dropped on the sets list (`useFileDrop`; the list
+  is outlined while a file is over it) does the same. Either way the picture is sent to
+  `POST /pack/pictures/{name}` and **copied into the project**, as a PNG under
+  `<output>/pack/<set>-pictures/<name>.png` (the name from the file's, letters, digits, space,
+  `_ . -`, up to 48; the same bytes kept twice are one file, another picture of that name gets
+  `-2`, `-3`). It becomes a row like a set's: its thumbnail, `name.png`, *a picture*, count 1, the
+  animation it brings (named after the picture when empty) and ×; it drags like the others. On the
+  wire it is `{picture: name, animation}` among `sets`, a member `picture:<name>`, and the atlas's
+  span for it carries `picture`. A picture already on the sheet is not added twice. Refusals:
+  `pack.no_picture_store`, `pack.picture_too_large` (32 MB), `pack.picture_unusable`,
+  `pack.picture_too_wide` (4096 px), `pack.no_such_picture`.
+- **Cells moved** (sheet canvas F2a): in the *sheet* view the cells over the preview (a grid's
+  cells, a packed sheet's boxes) take the pointer: one dragged onto another is put **before** it
+  (onto a set's dashed end cell, last), alt+←/→ on a focused cell moves it a place, and the line
+  under the preview says what is held and where it lands. A cell moves only within its own set.
+  The files keep their names: the order is the knob `frame_order` (`{set or picture:name: [file
+  names]}`, files missing from it follow in their own order; `pack.order_malformed`), and the
+  atlas's span keeps it as `order` (a sheet of one set gets a `sets` span only then). While an
+  order is on, a line reads *the pictures are in another order than their files* with **back to
+  file order**. On save, every saved animation's frames (`frames` and `knobs.frames`) follow
+  their files by name, so `walk` still plays the same pictures wherever they sit; runs and parts
+  are positions in the animation and need no change.
 - **Preview card** with four views: *sheet* (the composed sheet, shown at most 1280 wide,
   with an occupancy bar and `% used`; a grid sheet has its cells drawn over it, dashed and numbered
   from 1, `pack-grid`, the numbers left off past 16 columns), *play* (the sheet played as an animation through the atlas:
@@ -75,13 +99,17 @@ with none goes); the answer's `changed` names them and the banner asks to check 
 ## Routes
 `libs/sprite-workbench/.../web/routes/pack.py` (under `/build`): `pack/layout`, `pack/preview`,
 `pack/snap-preview`, `pack/save`, `pack/sets` (the sets on the saved sheet and those that may
-join). Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `Layers`.
+join; `own_order` and each joined row's `order` bring a frame order back), `pack/pictures/{name}`
+(POST an image body: kept for the sheet, answers `{picture, width, height}`; GET: the kept PNG).
+Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `Layers`.
 
 ## Code map
 - `static/stages/build/pack.js` (the page and its knobs), `pack_play.js`, `pack_data.js`,
-  `animate.js` (`SheetAnimations`, the animations view)
+  `pack_picture.js` (`SheetPictureDialog`, `keepFile`), `pack_cells.js` (`usePackCells`, the
+  cells moved), `animate.js` (`SheetAnimations`, the animations view)
 - `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`, `spans`,
-  `carried_animations`, `set_animations_for`, `sheet_sets`, `marked`, `own_span`), `anchors.py`;
+  `keep_picture`, `picture_file`, `ordered`, `carried_animations` with `_moves`,
+  `set_animations_for`, `sheet_sets`, `marked`, `own_span`), `chain.py` (`_pictures`), `anchors.py`;
   `static/ui/reorder.js` (`ReorderList`, the rows' drag), `static/lib/player.js` (`usePlayer`,
   the play view's loop)
 - `tools/sprite-packer` is the packer, pixel snap, atlas, `animations.py` and engine writers;
@@ -91,13 +119,17 @@ join). Bodies are the knobs, as `KnobBody`; layout, preview and save take the ho
   `PackStage.save(animations=...)`: the one the slot names, or every frame at the slot's fps when it
   names none.
 - Tests: `libs/sprite-workbench/tests/test_pack.py`; `tests/e2e/frames/{test_pack_exports,
-  test_pack_pixel_snap,test_pack_play,test_pack_sets}.py`; `tests/export/test_game_export.py`.
+  test_pack_pixel_snap,test_pack_play,test_sheet_order,test_sheet_picture,test_sheet_cell_order}.py`;
+  `tests/export/test_game_export.py`.
 
 ## Decisions and open
 - 2026-11-03, sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx): O1 built, the sets
   drag into another order by a grip, the open set's included (the board drags a joined set above
-  it); P2's `Transport` is the play view's control. M (a single picture on the sheet) is being
-  redrawn.
+  it); P2's `Transport` is the play view's control. Then M3 (one picture on the sheet, from the
+  menu or a drop; copied into the project so a later save finds it; the canvas's drag picture for
+  a file over the list was left out, the OS draws it) and F2a (cells dragged before one another;
+  the order kept by file name, never by renaming the files; within a set only) built. See
+  `docs/design/decisions.md`.
 - 2026-11-02, sheet grid + section loops canvas (https://claude.ai/artifact/4pNxDTSCjZM4gXMEUR5n9z): G1 built (the cell sizes the frames
   suggest, the grid always drawn on a grid sheet). G2 (width and height fields, a bottom anchor,
   drawn-pixel boxes) and G3 (drag cell 1's corner) were not picked.

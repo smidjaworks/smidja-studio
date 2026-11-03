@@ -48,6 +48,20 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   own count past 4) / *until the game says*, *play the end* (for the loop), *take the run off*, and
   what the engines get. Runs may not overlap. The counter adds the pass (`frame 5 · pass 2 of 3`,
   `in the loop · pass 4`).
+- **What plays** (sheet canvas S7), under the player and its `Transport`: the plan drawn as it
+  plays, a `Segmented` *timeline | pictures* (remembered for the person, `animate.what_plays`).
+  - *timeline*: a segment per played position, as wide as it lasts; a run's passes tinted
+    (`--accent-info-bg`) and labelled above (`2 – 4 ×2`, `… until`), a pass's seam marked, the
+    selected run outlined; a playhead that drags (and ←/→ on the focused bar, a slider), and a
+    peek on hover (the frame's thumbnail, `frame 5 · 80 ms`), a scale of ms under it.
+  - *pictures*: the played frames as thumbnails, each run's pass in a group of its own
+    (`2 – 4 ×2 · pass 1`); the playing one is outlined and scrolled to (along the row only).
+  - A mono caption: the played frame numbers (a run's tinted, the playing one marked), then
+    `· 9 played · 720 ms`.
+  - A click (or a drag on the timeline) moves the player there and pauses it. On *runs* a click on
+    a run's segment or group also selects that run, as on the strip; on *frames* it only moves the
+    playhead. Esc lets go here as on the strip. It follows the runs as they are made, changed and
+    taken off, since it draws the plan the server answers.
 - **runs** field beside holds: the same runs typed, frames numbered as the strip numbers them,
   `3-6x3, 8x2`, and `x0` for until the game says. It and the strip follow each other; a typed line
   that does not read is said on leaving the field and put back.
@@ -124,21 +138,22 @@ parts by the animation its parts are of, else `animate.order_mismatch`; `SheetSt
 
 ## Code map
 - `static/stages/build/animate.js` (`SheetAnimations`, the editor; also exports `DEFAULTS` and
-  `payload`, which compose reuses)
+  `payload`, which compose reuses), `animate_seq.js` (`PlayedSequence`, what plays)
 - `libs/sprite-workbench/src/sprite_workbench/animate.py` (`AnimateStage`, `SheetStage`,
   `clean_name`, `animation_args`), `chain.py` (`NoSheet`, `note_saved_sheet`)
 - `tools/sprite-packer` (`animations.py`, engines), `tools/animation-builder` (`sheet.py`:
   plays a packed sheet or one of its animations; timing, seam, encoders)
 - Tests: `libs/sprite-workbench/tests/test_{animate,chain,saves,routes}.py`;
   `tests/e2e/frames/test_animate_seam.py`, `test_animate_runs.py`, `test_animate_new.py`,
-  `test_undo.py`.
+  `test_sheet_what_plays.py`, `test_undo.py`.
 
 ## Decisions and open
 - 2026-11-03, sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx): P2 (one play
   control, `Transport` under the player, the head's text play / pause gone, space plays), R2 (the
   strip's *frames | runs* switch, so no click does two things) and O1 (the list and the strip's
-  frames drag into another order, `ReorderList` / `useReorder`) picked and built. Rows S (the row
-  of what plays) and M (one picture on the sheet) are being redrawn.
+  frames drag into another order, `ReorderList` / `useReorder`) picked and built. Then S7 (what
+  plays, a timeline or the pictures, under the player) built; S3–S6 not. M3 and F2a are the
+  sheet's (see [pack](pack.md)); a frame moved there takes every saved animation's frames with it.
 - 2026-11-02, sheet grid + section loops canvas (https://claude.ai/artifact/4pNxDTSCjZM4gXMEUR5n9z), L3 picked (redrawn with the clip
   player's range parts, see `docs/design/decisions.md`), plus a typed **runs** field the user asked
   for. Godot's SpriteFrames has one frame list and one loop flag, so ×N is the run written out and
