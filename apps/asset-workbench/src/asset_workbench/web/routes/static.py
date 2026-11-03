@@ -1,7 +1,10 @@
 """The page and its assets, served straight from the install's static folder.
 
 The path is never URL-decoded and must resolve inside the static folder, so
-there is no way to spell a path to anything outside it.
+there is no way to spell a path to anything outside it. A `.js` the static folder does
+not hold is looked for in ui/compiled/, where a `.ts` or `.tsx` module's output sits at
+the same path (ui/pagebuild.py), so a page importing ``./toggles.js`` reaches
+toggles.tsx's. A source `.js` wins: a module is one or the other.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from fastapi.responses import Response
 
 from sprite_workbench.web.errors import answer
 
+from ...ui.pagebuild import COMPILED
 from ..wire import file_inside, serve_file
 
 router = APIRouter()
@@ -23,7 +27,10 @@ STATIC = Path(__file__).resolve().parents[2] / "ui" / "static"
 def _static_file(url_path: str) -> Path | None:
     if url_path == "/":
         return STATIC / "index.html"
-    return file_inside(STATIC, url_path)
+    found = file_inside(STATIC, url_path)
+    if found is None and url_path.endswith(".js"):
+        found = file_inside(COMPILED, url_path)
+    return found
 
 
 # async: a file already read answers without a hop to the thread pool.

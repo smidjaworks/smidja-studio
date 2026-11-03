@@ -53,7 +53,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | a picture, clip or track at size                    | `Media` (`shared/media.js`)                                          | a local `<img>` / `<video>` switch           |
 | a render or library picture as a card               | `ImageTile` (`shared/imagetile.js`)                                  | `.gallery-tile` / `.rtile` markup per view   |
 | two to four views of the same thing                 | `Segmented`                                                          | a hand-written `.fseg`, tabs, radio inputs   |
-| the parts of a dialog, each its own panel           | `Tabs` (`ui/tabs.js`)                                                | a `.fseg`, a row of `.btn`s                  |
+| the parts of a dialog, each its own panel           | `Tabs` (`ui/tabs.tsx`)                                               | a `.fseg`, a row of `.btn`s                  |
 | the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/key_hints.js`), with `useGridCursor` for the cursor  | a hand-written `.key-hints` div              |
 | a filter that is on or off                          | `Chip` with `on` (`ui/chip.js`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`          |
 | an icon                                             | an export of `ui/icons.js`, sized `xs`–`xl`                          | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font   |

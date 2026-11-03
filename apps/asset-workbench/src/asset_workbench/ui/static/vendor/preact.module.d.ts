@@ -1,5 +1,10 @@
 // What the page uses of preact.module.js (preact 10.23.2), declared by hand
-// because the vendored file is minified and ships no types.
+// because the vendored file is minified and ships no types. The JSX namespace (what TSX
+// checks an element's attributes against) is preact's own, vendored as jsx.d.ts.
+
+import { JSXInternal } from "./jsx.js";
+
+export import JSX = JSXInternal;
 
 export type Key = string | number;
 
@@ -44,3 +49,16 @@ export function isValidElement(value: any): value is VNode<any>;
 export function toChildArray(children: ComponentChildren): ComponentChild[];
 export const Fragment: FunctionComponent<{}>;
 export const options: Record<string, any>;
+
+// What jsx.d.ts reads from the package's index.
+export interface Attributes {
+  key?: Key | undefined;
+  jsx?: boolean | undefined;
+}
+export interface ClassAttributes<T> extends Attributes {
+  ref?: Ref<T>;
+}
+export interface PreactDOMAttributes {
+  children?: ComponentChildren;
+  dangerouslySetInnerHTML?: { __html: string };
+}

@@ -127,8 +127,12 @@ site/                     the public project page: static HTML + CSS, no build
   flag and rerun `examples/run.ps1`/`run.sh`; do not edit the quoted output.
 - Never hand-roll a dropdown, number field, switch or other control that has a
   shared component.
-- The page stays `.js` with no build step; types are JSDoc that `tsc` checks in
-  modules starting with `// @ts-check` (`docs/spec/preact-conventions.md`, Types).
+- The page is moving to TypeScript: a new module is `.ts`, or `.tsx` with JSX (props as a
+  `type NameProps`, `function Name({ ... }: NameProps): JSX.Element`), and a module you
+  change much is converted (`docs/spec/preact-conventions.md`, Types and Converting a
+  module). esbuild compiles each one alone into the untracked `ui/compiled/` (`ui/pagebuild.py`;
+  the server does it on start, `task workbench:page:watch` on every save); imports keep
+  naming `.js`. `.ts`/`.tsx` are checked strictly; the `.js` left keep their `// @ts-check` JSDoc.
 - A failure is the one error shape, `{code, message, params, errors}`; the server
   never translates. Say no with a code through `Invalid`, `Missing`, `Gone`, `Exists` or
   `Conflict` and register it in `CODES` and `ErrorCode` (`docs/spec/errors.md`), and

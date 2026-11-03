@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from conftest import SRC, get_bytes, get_json, open_url, post_json, put_json, raw_status, render
 
+from asset_workbench.ui.pagebuild import module_source
+
 
 def test_settings_are_served_redacted(workbench):
     data = get_json(workbench.base, "/settings.json")
@@ -358,7 +360,8 @@ def test_every_module_the_page_imports_is_served(workbench):
         for target in re.findall(r'from "(\.\.?/[^"]+\.js)"', body.decode("utf-8")):
             pending.append(posixpath.normpath(posixpath.join(here, target)))
     assert {"panels/settings.js", "lib/api.js", "stages/open.js"} <= seen
-    assert all((static / name).is_file() for name in seen)
+    # A .tsx module is served compiled, at the .js path its importers name.
+    assert all(module_source(static, name) for name in seen)
 
 
 def test_marking_renders_stars_and_tags_them_and_the_marks_reach_the_library(workbench):

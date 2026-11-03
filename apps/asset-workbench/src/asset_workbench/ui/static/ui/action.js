@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { useBanner } from "./banner.js";
 import { errorText } from "../lib/i18n.js";
 
+/** @param {{ inline?: boolean }} [options] */
 export function useAction({ inline = false } = {}) {
   const showBanner = useBanner();
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,14 @@ export function useAction({ inline = false } = {}) {
   useEffect(() => () => { mounted.current = false; }, []);
   const running = useRef(false);
 
+  /**
+   * @param {() => any} task
+   * @param {{
+   *   say?: string | null | ((answer: any) => string | null | undefined),
+   *   onDone?: ((answer: any) => void) | null,
+   * }} [options]
+   * @returns {Promise<boolean>}
+   */
   const run = (task, { say = null, onDone = null } = {}) => {
     if (running.current) return Promise.resolve(false);
     running.current = true;

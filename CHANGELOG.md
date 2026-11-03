@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Changed
+
+- **The page is moving to TypeScript** (asset-workbench): a module may be `.ts` or `.tsx`,
+  strictly type-checked with its props checked where it is used. esbuild compiles each one
+  alone (no bundle) into `ui/compiled/`; the server compiles on start when a source changed,
+  `task workbench:page:watch` on every save, and the installer before it packs, so an install
+  still needs no node. The switches, tick boxes, tabs, setting rows, the check grid and
+  settings › programs are the first converted; the rest stay `.js` until touched.
+
 ### Fixed
 
 - **No more 500s from a file read while it is saved (Windows)**: a page polling a file the

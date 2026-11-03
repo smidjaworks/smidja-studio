@@ -120,7 +120,7 @@ note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and th
 ## The repository
 
 ```
-apps/asset-workbench/   Smidja Studio: the app (FastAPI + Preact, no build step)
+apps/asset-workbench/   Smidja Studio: the app (FastAPI + Preact, TypeScript per file)
 tools/                  the eight command-line tools
 libs/                   sprite-workbench (the build stages) and the workbench-* libraries
 schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema

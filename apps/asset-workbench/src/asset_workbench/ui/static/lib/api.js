@@ -498,8 +498,11 @@ export const preferences = {
 export const editors = {
   /** @returns {Promise<Answer<"getEditors">>} */
   read: () => getJson("/editors.json"),
+  /** @returns {Promise<Answer<"scanEditor">>} */
   scanOne: (id) => postJson(`/editors/${id}/scan`, {}),
+  /** @returns {Promise<Answer<"setEditorPath">>} */
   setPath: (id, path) => postJson(`/editors/${id}/path`, { path }),
+  /** @returns {Promise<Answer<"setEditorShown">>} */
   setShown: (id, shown) => postJson(`/editors/${id}/shown`, { shown }),
   /** @returns {Promise<Answer<"openInEditor">>} */
   open: (body) => postJson("/editors/open", body),

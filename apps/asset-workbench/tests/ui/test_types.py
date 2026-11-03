@@ -1,13 +1,20 @@
-"""The page's modules type-check: tsc reads the ones that start with `// @ts-check`
-(tsconfig.json), their JSDoc, the declarations beside the vendored files and the API
-types generated from schemas/workbench-api (types/api.d.ts, not tracked). Nothing is
-built or emitted; the page is served as it is.
+"""The page's modules type-check, in two passes over one tree (see tsconfig.json):
+
+- tsconfig.json: the `.ts` and `.tsx` modules, strict, TSX props included;
+- tsconfig.js.json: the `.js` modules that start with `// @ts-check`, by their JSDoc, as before.
+
+Each pass reads the other kind for its types, so each counts only its own kind's errors: a
+`.js` module a `.tsx` one imports is not held to strict. Both read the declarations beside the
+vendored files and the API types generated from schemas/workbench-api (types/api.d.ts, not
+tracked). tsc only checks; esbuild compiles (ui/pagebuild.py).
 
 Needs node (npx); skipped without it. types/api.d.ts is generated first when it is
-missing or older than the schema."""
+missing or older than the schema. A `tsc` of the pinned version on the PATH (the Docker
+image's) is used as it is, without npx."""
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -21,6 +28,8 @@ TYPESCRIPT_VERSION = "5.6.3"
 
 NPX = shutil.which("npx")
 SH = shutil.which("sh")
+# An error line: `path(line,col): error TSnnnn: ...`; the lines under it belong to it.
+ERROR = re.compile(r"^(\S.*?)\(\d+,\d+\): error TS\d+")
 
 
 def _schema_changed_since(path: Path) -> bool:
@@ -36,12 +45,68 @@ def _run(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
     )
 
 
-@pytest.mark.skipif(not (NPX and SH), reason="needs node (npx) and sh")
-def test_the_checked_modules_type_check():
+def _tsc() -> list[str]:
+    found = shutil.which("tsc")
+    if found and f"Version {TYPESCRIPT_VERSION}" in _run([found, "--version"], APP).stdout:
+        return [found]
+    return [NPX, "--yes", "-p", f"typescript@{TYPESCRIPT_VERSION}", "tsc"]
+
+
+def errors_in(output: str, suffixes: tuple[str, ...]) -> list[str]:
+    """The errors tsc printed for files ending in one of `suffixes`, each with its lines."""
+    kept: list[str] = []
+    keep = False
+    for line in output.splitlines():
+        start = ERROR.match(line)
+        if start:
+            keep = start.group(1).endswith(suffixes)
+        elif not line.startswith(" "):
+            keep = False  # a summary line, or an error with no file
+            if "error TS" in line:
+                kept.append(line)
+            continue
+        if keep:
+            kept.append(line)
+    return kept
+
+
+@pytest.fixture(scope="module")
+def tsc():
+    if not (NPX and SH):
+        pytest.skip("needs node (npx) and sh")
     if _schema_changed_since(API_TYPES):
         made = _run([SH, "generate-types.sh"], SCHEMA)
         assert made.returncode == 0, made.stdout + made.stderr
-    checked = _run(
-        [NPX, "--yes", "-p", f"typescript@{TYPESCRIPT_VERSION}", "tsc", "-p", "tsconfig.json"], APP
+    return _tsc()
+
+
+def test_the_typescript_modules_type_check_strictly(tsc):
+    checked = _run([*tsc, "-p", "tsconfig.json"], APP)
+    wrong = errors_in(checked.stdout, (".ts", ".tsx"))
+    assert not wrong, "\n".join(wrong)
+
+
+def test_the_checked_js_modules_type_check(tsc):
+    checked = _run([*tsc, "-p", "tsconfig.js.json"], APP)
+    wrong = errors_in(checked.stdout, (".js",))
+    assert not wrong, "\n".join(wrong)
+
+
+def test_errors_are_told_apart_by_the_file_they_are_in():
+    output = (
+        "a/one.js(1,2): error TS7006: Parameter 'x' implicitly has an 'any' type.\n"
+        "a/two.tsx(3,4): error TS2322: Type 'string' is not assignable to type 'number'.\n"
+        "  Type 'string' is not assignable.\n"
+        "a/three.d.ts(5,6): error TS2304: Cannot find name 'Foo'.\n"
+        "error TS5083: Cannot read file 'tsconfig.json'.\n"
     )
-    assert checked.returncode == 0, checked.stdout + checked.stderr
+    assert errors_in(output, (".ts", ".tsx")) == [
+        "a/two.tsx(3,4): error TS2322: Type 'string' is not assignable to type 'number'.",
+        "  Type 'string' is not assignable.",
+        "a/three.d.ts(5,6): error TS2304: Cannot find name 'Foo'.",
+        "error TS5083: Cannot read file 'tsconfig.json'.",
+    ]
+    assert errors_in(output, (".js",)) == [
+        "a/one.js(1,2): error TS7006: Parameter 'x' implicitly has an 'any' type.",
+        "error TS5083: Cannot read file 'tsconfig.json'.",
+    ]

@@ -54,8 +54,8 @@ SOURCE_AREAS = [
     # What is written out of the workbench, and what it reads from the catalog to do so.
     (
         r"exports/|catalog/export\.py|services/(exporter|game_export|level_export)\.py"
-        r"|ui/static/panels/level_export\.js|ui/static/stages/catalog/game_export\.js"
-        r"|ui/static/shared/exportdialog\.js",
+        r"|ui/static/panels/level_export\.(js|tsx?)|ui/static/stages/catalog/game_export\.(js|tsx?)"
+        r"|ui/static/shared/exportdialog\.(js|tsx?)",
         {"export"},
     ),
     (r"services/catalog_assign\.py", {"catalog", "export"}),
@@ -74,7 +74,7 @@ SOURCE_AREAS = [
     # The game's tags: the tags tab and describe's suggestions (gallery), the catalog's tag field.
     (
         r"catalog/(tag_words|repository/tags|db/shared)\.py|services/tag\w*\.py"
-        r"|web/routes/tags\.py|ui/static/shared/(tags_tab|tag_vocab)\.js",
+        r"|web/routes/tags\.py|ui/static/shared/(tags_tab|tag_vocab)\.(js|tsx?)",
         {"gallery", "catalog"},
     ),
     (r"catalog/(prompt_query|db/prompts|repository/prompts)", {"catalog", "make", "refine"}),
@@ -86,8 +86,8 @@ SOURCE_AREAS = [
         r"|services/(assets|gallery_service|looks|likeness_service|backgrounds|lineage_service"
         r"|file_facts)\.py"
         r"|web/routes/(assets|gallery|looks|lineage)\.py"
-        r"|ui/static/stages/(gallery|assets)\w*\.js|ui/static/shared/assets_search\.js"
-        r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope)\.js",
+        r"|ui/static/stages/(gallery|assets)\w*\.(js|tsx?)|ui/static/shared/assets_search\.(js|tsx?)"
+        r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope)\.(js|tsx?)",
         {"gallery"},
     ),
     (
@@ -103,15 +103,15 @@ SOURCE_AREAS = [
     ),
     (
         r"studio\.py|frameset\.py|thumbs\.py|services/set_admin\.py"
-        r"|ui/static/stages/build/|ui/static/panels/frame_sets\.js|ui/static/shared/removeset\.js",
+        r"|ui/static/stages/build/|ui/static/panels/frame_sets\.(js|tsx?)|ui/static/shared/removeset\.(js|tsx?)",
         {"frames"},
     ),
     (
         r"(server|cli|projects|projectdir|board|events|settings|preferences|keystore|activity_days|migrate|summary)\.py"
         r"|services/(registry|settings_service|progress|fsbrowse|editors)\.py"
         r"|web/routes/(projects|board|state|events|progress|settings|preferences|editors|browse|quit|static)\.py"
-        r"|ui/static/(app\.js|index\.html|style\.css|lib/|state/|vendor/|ui/)"
-        r"|ui/static/panels/(activity|settings|editors|places|stepper)\.js|ui/static/panels/board/",
+        r"|ui/static/(app\.(js|tsx?)|index\.html|style\.css|lib/|state/|vendor/|ui/)"
+        r"|ui/static/panels/(activity|settings|editors|places|stepper)\.(js|tsx?)|ui/static/panels/board/",
         {"core"},
     ),
 ]

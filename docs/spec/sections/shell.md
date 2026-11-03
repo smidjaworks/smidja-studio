@@ -84,13 +84,13 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   step that produced it. What is new is "since the bar was last open", kept per project folder.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
 - **Settings › gallery** (assets canvas 6A): `tile_parts` and `viewer_sections`, each a *check
-  grid* (a registry row kind: `rows` down, `columns` across, a `Check` per cell, `ui/check_grid.js`)
+  grid* (a registry row kind: `rows` down, `columns` across, a `Check` per cell, `ui/check_grid.tsx`)
   of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
   *show…* menu ends on a line that opens this page (the `open-settings` event, which `app.js` hears).
 - **Settings dialog** (`panels/settings.js`): a side list of sections under two heads, *services*
   (ComfyUI, LLM, library, gallery, programs) and *workbench* (appearance, keys, behaviour, log, updates), drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. Each setting is one `SettingRow`
-  (`ui/setting_row.js`: name, a short hint, the control at the right, "saved ✓" and the server's
+  (`ui/setting_row.tsx`: name, a short hint, the control at the right, "saved ✓" and the server's
   reason) listed in `ROWS`, which also feeds the **search** above the list: it matches names and
   hints without accents or case, counts the hits per section in the list and shows the matching
   settings themselves, live, under a crumb ("library ›"); Enter goes to the first hit's section,
@@ -101,7 +101,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   once kept; a provider with no key says so), the model, the target model; the head holds the
   connection status and *test* (the form's live values). Folders (workflow, library) are picked as
   every folder is, a `FolderField` (type or paste, *browse…*, up) with *cancel* and *use this
-  folder* under it. Programs (`panels/editors.js`) are one table: the mark, name (its title lists
+  folder* under it. Programs (`panels/editors.tsx`) are one table: the mark, name (its title lists
   the file types it opens, `opens`), path or "not
   found", a switch to offer it in the open-in menus, and a ⋯ menu (*detect again*, *choose its
   program…* through `FolderField` with `/browse?pick=program`, *use the one found*); *detect the

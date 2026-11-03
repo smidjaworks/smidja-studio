@@ -75,6 +75,12 @@ if ($signature.Status -ne "Valid") { throw "python.exe is not validly signed: $(
 $short = "python" + ($lock.version.Split(".")[0..1] -join "")
 Set-Content -Encoding ascii (Join-Path $runtime "$short._pth") @("$short.zip", ".", "Lib\site-packages", "import site")
 
+Step "the page's TypeScript (esbuild, ui/pagebuild.py)"
+# Compiled here, into src/asset_workbench/ui/compiled/, which the wheel carries (pyproject's
+# artifacts): the install never needs node. --force, so a stale manifest cannot slip through.
+Push-Location $app
+try { Native uv run --frozen asset-workbench-page --force } finally { Pop-Location }
+
 Step "the workbench and its locked dependencies"
 $requirements = Join-Path $build "requirements.txt"
 $packages = Join-Path $runtime "Lib\site-packages"
@@ -119,6 +125,9 @@ $server = $null
 try {
     $modules = "asset_workbench.desktop, sprite_workbench, frame_extractor, frame_picker, background_remover, sprite_packer, animation_builder, prompt_forge, comfy_batch, contact_sheet, workbench_core, workbench_events, workbench_audit, av, numpy, pystray, keyring"
     Native $python -c "import $modules; b = keyring.get_keyring(); print('   keyring:', type(b).__module__); assert type(b).__module__ == 'keyring.backends.Windows', b"
+    # The compiled page came along and matches its sources: otherwise the server would compile it
+    # on start with this machine's node, which an install does not have.
+    Native $python -c "from asset_workbench.ui.pagebuild import stale; why = stale(); assert not why, why"
     # A game open from the start, so its catalog is made by the bundled migrations.
     $server = Start-Process -FilePath $python -ArgumentList "-m", "asset_workbench", "`"$game`"", "--no-browser", "--port", $port -PassThru -WindowStyle Hidden
     $base = "http://127.0.0.1:$port"
@@ -127,8 +136,9 @@ try {
         try { $answered = (Invoke-WebRequest -UseBasicParsing "$base/").StatusCode -eq 200 } catch { Start-Sleep -Milliseconds 200 }
     }
     if (-not $answered) { throw "the staged workbench did not answer on $base" }
-    # The page, the build pages' scoped stylesheet and a catalog read (migrations).
-    foreach ($path in "/settings.json", "/logo.svg", "/build-ui/style.css", "/catalog.json") {
+    # The page, the build pages' scoped stylesheet, a catalog read (migrations) and a compiled module.
+    # /ui/toggles.js is a compiled .tsx module: the page's compiled output made it into the package.
+    foreach ($path in "/settings.json", "/logo.svg", "/build-ui/style.css", "/catalog.json", "/ui/toggles.js") {
         $status = (Invoke-WebRequest -UseBasicParsing "$base$path").StatusCode
         if ($status -ne 200) { throw "$path answered $status" }
     }
