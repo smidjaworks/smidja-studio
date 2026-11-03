@@ -4,6 +4,8 @@ the eraser takes a spot out of every paint layer; a reload and a save keep the l
 
 from __future__ import annotations
 
+import re
+
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -36,11 +38,11 @@ def settled(page):
 def test_a_new_layer_is_painted_on_hidden_shown_and_each_step_undoes(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
     rows(page, "paint", "cut", "source")
-    expect(row(page, "paint")).to_have_class("layer-row on")
+    expect(row(page, "paint")).to_have_class(re.compile(r"^layer-row on( reorder-item)? *$"))
 
     page.get_by_role("button", name="new paint layer").click()
     rows(page, "layer 1", "paint", "cut", "source")
-    expect(row(page, "layer 1")).to_have_class("layer-row on")
+    expect(row(page, "layer 1")).to_have_class(re.compile(r"^layer-row on( reorder-item)? *$"))
 
     dot(page)
     assert pixel(page, 8, 8) == RED
