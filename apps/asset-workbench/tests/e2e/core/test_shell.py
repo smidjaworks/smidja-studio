@@ -451,6 +451,7 @@ SECTIONS = [
     "tiles and viewer",
     "programs",
     "appearance",
+    "features",
     "keys",
     "behaviour",
     "log",
