@@ -198,8 +198,15 @@ class SaveFlow:
             if ids is not None:
                 entry["id"] = ids[done]
             elif image.get("id"):
-                # A render waiting in the assets becomes its row, which keeps its id.
-                entry["id"] = self._gallery.row_of(image["id"], studio.folder) or entry["id"]
+                # A render waiting in the assets becomes its row, which keeps its id. With no row
+                # yet, the entry takes the render's id as the assets' mirror would (see
+                # AssetsService._mirror): a read that mirrors the renders meanwhile then makes the
+                # same row, not one of another id that the kept entry is folded into.
+                entry["id"] = (
+                    self._gallery.row_of(image["id"], studio.folder)
+                    or (None if self._gallery.entry(image["id"]) else image["id"])
+                    or entry["id"]
+                )
             origin = _kept_from(studio, image, entry)
             if origin is not None:
                 entry["origin"] = origin
