@@ -11,7 +11,7 @@ from conftest import scene
 from PIL import Image
 
 from sprite_packer import set_animations
-from sprite_workbench.pack import PackStage, pack_settings, parse_cell, parse_color
+from sprite_workbench.pack import PackStage, _stamped, pack_settings, parse_cell, parse_color
 
 
 @pytest.fixture()
@@ -243,7 +243,7 @@ def test_only_the_latest_snapped_sets_are_kept_in_memory(tmp_path):
     snapped = [key for key, info in stage._snapped.items() if info is not None]
     assert len(snapped) == SNAPPED_KEPT
     assert snapped[-1][:4] == (False, 8, 5, False)  # then the frames it was snapped from
-    assert (False, None, None, False, tuple(stage.paths)) in stage._sources  # the plain frames stay
+    assert (False, None, None, False, _stamped(stage.paths)) in stage._sources  # the plain stay
 
 
 # ---- other sets on the sheet (a character atlas) -----------------------------------------
@@ -283,6 +283,20 @@ def test_other_sets_follow_the_open_ones_frames(sprites, tmp_path):
         {"set": "sprites", "animation": "sprites", "first": 0, "count": 6},
         {"set": "fox-run", "animation": "run", "first": 6, "count": 3},
     ]
+
+
+def test_a_joined_sets_frame_written_over_is_read_again(sprites, tmp_path):
+    # Another set on the sheet is edited in its own tab: the same names, new pixels. The preview
+    # and the save must pack the new ones, not the ones read before.
+    run = a_set(tmp_path, "fox-run", 2, 40)
+    found = Found(**{"fox-run": run})
+    knobs = {"columns": 8, "sets": [{"set": "fox-run", "animation": "run"}]}
+    stage = PackStage(sprites)
+    before = stage.preview(knobs, found)
+
+    scene(99, size=32).save(run / "frame_0001.png")
+
+    assert stage.preview(knobs, found) != before
 
 
 def test_a_saved_sheet_gets_an_animation_per_set_and_remembers_them(sprites, tmp_path):

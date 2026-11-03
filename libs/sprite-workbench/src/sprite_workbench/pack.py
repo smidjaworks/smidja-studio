@@ -257,6 +257,20 @@ def _own_animation(knobs: dict) -> str | None:
     return clean_name(knobs["own_animation"]) if knobs.get("own_animation") else None
 
 
+def _stamped(paths: list[Path]) -> tuple:
+    """``paths`` with each one's size and time: a frame written over under its name (an edit saved
+    in another set that joins this sheet) is another key, so it is loaded again."""
+    stamped = []
+    for path in paths:
+        try:
+            stat = path.stat()
+        except OSError:
+            stamped.append((path, None, None))
+            continue
+        stamped.append((path, stat.st_size, stat.st_mtime_ns))
+    return tuple(stamped)
+
+
 class PackStage:
     """A folder of images as sprite-packer sees it, re-laid on demand."""
 
@@ -334,10 +348,10 @@ class PackStage:
         snap: tuple = (None, None, False),
         paths: list[Path] | None = None,
     ) -> list[Source]:
-        """Every image loaded once, cached per trim and pixel-snap setting (and per the frames
-        on the sheet, when other sets join it)."""
+        """Every image loaded once, cached per trim and pixel-snap setting and per the frames on
+        the sheet as they are on disk (other sets may join it, and be edited meanwhile)."""
         paths = self.paths if paths is None else paths
-        frames = tuple(paths)
+        frames = _stamped(paths)
         key = (trim, *snap, frames)
         cached = self._sources.get(key)
         if cached is None:
@@ -359,7 +373,7 @@ class PackStage:
 
     def _forget_other_joins(self, frames: tuple) -> None:
         """Keep the open set's own frames and one choice of joined sets, the latest."""
-        own = tuple(self.paths)
+        own = _stamped(self.paths)
         for key in [k for k in self._sources if k[-1] not in (own, frames)]:
             del self._sources[key]
             del self._snapped[key]
@@ -376,7 +390,7 @@ class PackStage:
         settings = pack_settings(knobs)
         paths, spans = self.spans(settings, layers)
         sources = self.sources(trim=settings.trim, snap=settings.snap_key, paths=paths)
-        snapped = self._snapped.get((settings.trim, *settings.snap_key, tuple(paths)))
+        snapped = self._snapped.get((settings.trim, *settings.snap_key, _stamped(paths)))
         return settings, sources, snapped, spans
 
     def frame_data(self, settings: PackSettings) -> dict[str, dict] | None:
@@ -403,7 +417,7 @@ class PackStage:
 
     def drift(self, flag: int = DEFAULT_FLAG) -> dict:
         """The frames whose character is more than ``flag`` percent off the set's median height."""
-        key = tuple(str(path) for path in self.paths)
+        key = _stamped(self.paths)
         if key not in self._measured:
             self._measured = {
                 key: [measure(s.image, max_side=320) for s in self.sources(trim=False)]

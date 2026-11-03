@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
 from ...chain import Workbench
+from ...pack import sheet_sets
 from ...services.saves import SaveFlow
 from ..deps import get_save_flow, get_workbench
 from ..errors import answer
@@ -36,12 +37,15 @@ class AnimationName(BaseModel):
 
 @router.get("/animate/state.json")
 def state(workbench: Workbench = Depends(get_workbench)) -> dict:
-    """The sheet animations are made on, if any, and the animations it carries."""
+    """The sheet animations are made on, if any, the animations it carries, where each set's
+    frames sit on it when other sets joined it, and whether the frames changed since it was saved."""
     stage = workbench.animate
     return {
         "sheet": str(stage.sheet) if stage else None,
         "count": stage.count if stage else 0,
         "animations": stage.animations if stage else [],
+        "sets": sheet_sets(stage.atlas_file) if stage else [],
+        "behind": workbench.sheet_behind() if stage else False,
         "revision": workbench.stage_revision("animate"),
     }
 

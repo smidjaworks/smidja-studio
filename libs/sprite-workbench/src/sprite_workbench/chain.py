@@ -18,6 +18,7 @@ animations, played from the frames pack reads (where the anchors are).
 from __future__ import annotations
 
 import hashlib
+import threading
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
@@ -104,7 +105,8 @@ class Workbench:
             after_pick, output=edit_output, recursive=recursive, sort=sort, force=force
         )
         self.pack = PackStage(after_edit, recursive=recursive, sort=sort, force=force)
-        self.animate: SheetStage | None = None
+        self._animate: SheetStage | None = None
+        self._sheet_lock = threading.Lock()
         self.note_saved_sheet()
 
     def _aim_endings(self, folder: Path) -> None:
@@ -115,7 +117,25 @@ class Workbench:
     def note_saved_sheet(self) -> None:
         """Re-read the saved sheet the animate stage plays, or have none."""
         sheet = self.sheet_output()
-        self.animate = SheetStage(sheet, force=self.force) if is_sheet(sheet) else None
+        with self._sheet_lock:
+            self._animate = SheetStage(sheet, force=self.force) if is_sheet(sheet) else None
+
+    @property
+    def animate(self) -> SheetStage | None:
+        """The animate stage on the sheet as it is on disk now, or None without one.
+
+        Its frames are cut out of the sheet's picture once; a picture written since (packed again
+        here or by anything else, or a sheet of another name after picks or cutouts re-aimed
+        the chain) is cut again, so the animations never play the frames of a sheet that is gone.
+        """
+        sheet = self.sheet_output()
+        held = self._animate
+        if held is None and not is_sheet(sheet):
+            return None
+        if held is not None and held.sheet == sheet and held.is_current():
+            return held
+        self.note_saved_sheet()
+        return self._animate
 
     def sheet_stage(self) -> SheetStage:
         """The animate stage, or refuse: animations are made on a saved sheet."""
@@ -124,7 +144,8 @@ class Workbench:
         return self.animate
 
     def note_saved_picks(self) -> None:
-        """Re-aim the edit, pack and animate stages at the new picks."""
+        """Re-aim the edit, pack and animate stages at the new picks (``animate`` follows the
+        sheet the re-aimed pack stage names)."""
         self.edit = EditStage(
             self.pick.output,
             output=self.edit.output,
@@ -135,7 +156,8 @@ class Workbench:
         self._aim_endings(self.pick.output)
 
     def note_saved_edit(self) -> None:
-        """Re-aim the pack and animate stages at the new cutouts."""
+        """Re-aim the pack and animate stages at the new cutouts (``animate`` follows the sheet
+        the re-aimed pack stage names)."""
         self._aim_endings(self.edit.output)
 
     def sheet_output(self) -> Path:
@@ -161,6 +183,21 @@ class Workbench:
             stage = "pack"
         held = {"edit": self.edit, "pack": self.pack}[stage]
         return _revision(held.folder, held.paths)
+
+    def sheet_behind(self) -> bool:
+        """Whether the frames pack reads were written after the saved sheet: the animations play
+        the sheet as saved, and the sheet step's preview already shows the new frames."""
+        try:
+            saved = self.sheet_output().stat().st_mtime_ns
+        except OSError:
+            return False
+        for path in [*self.pack.paths, self.pack.folder / "manifest.json"]:
+            try:
+                if path.stat().st_mtime_ns > saved:
+                    return True
+            except OSError:
+                continue
+        return False
 
     def require_revision(self, stage: str, revision: str | None) -> None:
         """Refuse a write made on other frames than the page's: it was opened on a set or a

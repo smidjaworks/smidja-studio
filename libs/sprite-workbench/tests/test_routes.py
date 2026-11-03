@@ -255,7 +255,14 @@ def test_animate_waits_for_a_saved_sheet(site):
     base, _, _ = site
 
     status, _, body = get(base, "/animate/state.json")
-    assert json.loads(body) == {"sheet": None, "count": 0, "animations": [], "revision": "none"}
+    assert json.loads(body) == {
+        "sheet": None,
+        "count": 0,
+        "animations": [],
+        "sets": [],
+        "behind": False,
+        "revision": "none",
+    }
     status, payload = post(base, "/animate/plan", {"format": "gif"})
     assert status == 409
     assert "no saved sheet yet; pack it first" in payload["message"]

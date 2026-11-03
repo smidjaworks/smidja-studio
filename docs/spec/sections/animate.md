@@ -78,7 +78,19 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   picked, the selected run, waved-through seams. Undo / redo step through knobs, frames, repeats,
   runs and seams.
 - The animate revision stamps the sheet image only: storing an animation does not remount the
-  page; packing again does, and the list is read anew.
+  page; packing again does, and the list is read anew. The sheet page reads it after each save
+  and each time the animations view opens, and keys the view on it (not on a count of its own
+  saves), so a sheet written from another tab or by a flip's copies is read anew too; frame and
+  thumb URLs carry it (they are cached for an hour).
+- The frames are cut out of the sheet's picture once and kept with its size and time;
+  `Workbench.animate` cuts them again whenever the picture on disk is another (packed again by
+  anything, or a sheet of another name after picks or cutouts re-aimed the chain), and is None
+  once the sheet is gone. `state.json` also answers `sets` (where each set's frames sit, for a
+  sheet other sets joined) and `behind` (the frames pack reads were written after the sheet: the
+  list then says the animations play the saved sheet until it is saved again).
+- A new animation starts on every frame of the sheet, or on the open set's own frames when other
+  sets joined it: their frames may differ in size, and a plan of the whole sheet is then refused
+  (`animate.sizes_differ`).
 - `SaveFlow.animate` stores (and renames with `previous`), refreshes the library's copy of the
   sheet (its atlas and engine files), logs `animated` as `<sheet> › <name>` and calls the host's
   `_record_animation`. `SaveFlow.export_animation` writes the preview file (refusing an existing
@@ -99,7 +111,8 @@ too), `animate/save` (`{name, previous, knobs}`, or `{name, previous, flip_of, f
 - `tools/sprite-packer` (`animations.py`, engines), `tools/animation-builder` (`sheet.py`:
   plays a packed sheet or one of its animations; timing, seam, encoders)
 - Tests: `libs/sprite-workbench/tests/test_{animate,chain,saves,routes}.py`;
-  `tests/e2e/frames/test_animate_seam.py`, `test_animate_runs.py`, `test_undo.py`.
+  `tests/e2e/frames/test_animate_seam.py`, `test_animate_runs.py`, `test_animate_new.py`,
+  `test_undo.py`.
 
 ## Decisions and open
 - 2026-11-02, sheet grid + section loops canvas (https://claude.ai/artifact/4pNxDTSCjZM4gXMEUR5n9z), L3 picked (redrawn with the clip

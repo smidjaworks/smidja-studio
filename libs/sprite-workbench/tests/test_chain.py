@@ -130,6 +130,35 @@ def test_animate_plays_the_saved_sheet_and_follows_a_new_one(frames, tmp_path):
     assert workbench.stage_revision("animate") != revision
 
 
+def test_animate_cuts_a_sheet_written_since_again(frames, tmp_path):
+    # The sheet's picture is written again without the workbench being told (another writer, or
+    # the chain re-aimed): the animations must play the frames on disk, not the ones cut before.
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pack.save({"columns": 3}, workbench.sheet_output())
+    workbench.note_saved_sheet()
+    old_first, _ = workbench.sheet_stage().frame_bytes(0)
+    revision = workbench.stage_revision("animate")
+
+    workbench.pick.save([6, 7])
+    workbench.note_saved_picks()
+    workbench.pack.save({}, workbench.sheet_output(), force=True)
+
+    assert workbench.animate.count == 2
+    assert workbench.sheet_stage().frame_bytes(0)[0] != old_first
+    assert workbench.stage_revision("animate") != revision
+
+
+def test_animate_is_none_once_the_sheet_is_gone(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pack.save({"columns": 3}, workbench.sheet_output())
+    workbench.note_saved_sheet()
+
+    workbench.sheet_output().unlink()
+
+    assert workbench.animate is None
+    assert workbench.stage_revision("animate") == "none"
+
+
 def test_the_force_flag_reaches_every_stage(frames, tmp_path):
     workbench = Workbench(frames, output_root=tmp_path / "out", force=True)
 

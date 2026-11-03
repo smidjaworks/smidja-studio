@@ -84,7 +84,7 @@
 <p>A saved sheet holds named animations (idle, run, attack), each with its own frames and timing, like Godot's SpriteFrames or Aseprite's tags. They are stored in the sheet's atlas, and the engine files are rewritten to include them.</p>
 <h2 id="what-you-can-do">What you can do</h2>
 <ul>
-<li>Add, duplicate, rename and remove animations. Unsaved changes are marked with a •.</li>
+<li>Add, duplicate, rename and remove animations. Unsaved changes are marked with a •. A new animation starts on every frame of the sheet, or, when other sets share the sheet, on this set's own frames.</li>
 <li>Click frames in the sheet strip to put them in or take them out. <strong>+</strong> and <strong>-</strong> repeat a frame.</li>
 <li>Play a stretch of frames more than once: shift-click two frames, right-click, and choose <strong>play 3 – 6 more than once</strong>. Set ×2, ×3, ×4 in the row under the strip, or type runs in the <strong>runs</strong> field (<code>3-6x3, 8x2</code>).</li>
 <li>Loop a stretch <strong>until the game says</strong> (a jump's hang): the player loops it until you press <strong>play the end</strong>. Saved, it becomes three animations, <code>jump_start</code>, <code>jump_loop</code> and <code>jump_end</code>, which the list shows as one; the game plays the loop and then the end when it moves on. Type it as <code>4-6x0</code>.</li>
@@ -93,7 +93,7 @@
 <li>Write a gif, apng or webp preview file of an animation.</li>
 <li><strong>+ flip of "run"</strong> makes <code>run_left</code>: the same frames mirrored, left to right or up to down. It always plays at run's timing and changes when run does. The mirrored frames are added to the sheet, so every engine plays it as a normal animation.</li>
 </ul>
-<p>Nothing works here until the sheet has been saved once.</p>
+<p>Nothing works here until the sheet has been saved once. Animations play the saved sheet: when the frames are edited after it was saved, a note says so until the sheet is saved again.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-animate.md"><code>site/docs-src/app-animate.md</code></a>.</p>
   </main>
 </div>

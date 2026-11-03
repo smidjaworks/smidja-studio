@@ -138,8 +138,10 @@ class SaveFlow:
         else:
             animations = stage.store(name, knobs, previous=previous)
         # One kept in parts (a run until the game says) is named by the animation they are of.
-        stored = next(a for a in animations if name.strip() in (a["name"], a.get("part_of")))
-        stored_name = stored.get("part_of") or stored["name"]
+        stored = next(
+            (a for a in animations if name.strip() in (a["name"], a.get("part_of"))), None
+        )
+        stored_name = (stored.get("part_of") or stored["name"]) if stored else name.strip()
         self._refresh_library_sheet(workbench, animations)
         self._record_animation(workbench, stored_name, previous)
         self._log(workbench, Animated(name=f"{stage.sheet.stem} › {stored_name}"))
