@@ -124,10 +124,9 @@ One area per commit, with no behaviour change and no shim left at the old path:
 
 1. `git mv` each of the area's modules (its list in `AREAS`) to
    `src/asset_workbench/features/<area>/`: a route to `features/<area>/routes/`, the rest beside
-   it. Give `features/<area>/` and its `routes/` an `__init__.py`. A folder named like an
-   output folder (`frames/`) is ignored by the root `.gitignore`: un-ignore it in
-   asset-workbench's own `.gitignore`, as `features/frames/` is, and check that `git status`
-   shows every moved file.
+   it. Give `features/<area>/` and its `routes/` an `__init__.py`. Check that `git status`
+   shows every moved file (the root `.gitignore` ignores output folders only at a project's
+   top level, so `features/frames/` is tracked).
 2. Fix the relative imports in the moved files (base is now `...` from a service and `....` from
    a route), then every importer: `web/app.py` (import the routers from the new place, keep
    their order in `ROUTERS`, which is the order of the API schema), `web/deps.py`, other areas,
