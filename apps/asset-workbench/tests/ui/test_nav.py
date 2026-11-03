@@ -5,9 +5,21 @@ from __future__ import annotations
 import json
 import re
 
+from asset_workbench.feature_registry import FEATURES
 from asset_workbench.web.routes.static import STATIC
 
-FIELDS = {"id", "label", "icon", "path", "title", "group", "heading", "half", "aliases"}
+FIELDS = {
+    "id",
+    "label",
+    "icon",
+    "path",
+    "title",
+    "group",
+    "heading",
+    "half",
+    "aliases",
+    "feature",
+}
 
 
 def items() -> list[dict]:
@@ -78,3 +90,12 @@ def test_every_icon_is_one_icons_js_has():
         for item in items()
     }
     assert {id: name for id, name in named.items() if name not in icons} == {}
+
+
+def test_every_place_is_a_feature_of_its_own_name():
+    # Settings › features: the registry lists the rail's places, and each item names its own.
+    assert [item["id"] for item in items()] == FEATURES.ids()
+    for item in items():
+        assert item["feature"] == item["id"]
+        feature = FEATURES.get(item["id"])
+        assert (feature.kind, feature.label) == ("place", item["label"]), item["id"]

@@ -14,7 +14,8 @@
 // The path is the App's; the query belongs to whichever page wrote it, and a new path drops it.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { NAV_ITEMS as NAV } from "./nav.js";
+import { NAV_ITEMS as NAV, type NavItem } from "./nav.js";
+import { enabledOnly } from "./flags.js";
 
 export type Route = {
   place: string;
@@ -60,40 +61,74 @@ export function hashPath(hash: unknown): string {
   return splitHash(hash).path;
 }
 
-// The rail's places and their paths come from nav.json. A place without a half is its path alone
-// ("#/library"); the catalog adds a tab. A half's place is a view of the project ("#/projects/generate"),
-// the last part of its path, with a project before it and a step after.
+// The rail's places and their paths come from nav.json, as many as are turned on (settings ›
+// features, lib/flags.ts): the router knows no other, so an address to a place turned off names
+// nothing, as any unknown address does, and the page falls back as it always has. Read on every
+// call, never kept, so they follow what the server said. A place without a half is its path
+// alone ("#/library"); the catalog adds a tab. A half's place is a view of the project
+// ("#/projects/generate"), the last part of its path, with a project before it and a step after.
+export function navItems(): NavItem[] {
+  return withRunHeadings(new Set(enabledOnly(NAV)));
+}
+
+// A run's heading sits on its first place; with that one off, the next place of the run shown
+// carries it. The foot is no run's, so a heading owed when it comes is dropped.
+function withRunHeadings(shown: ReadonlySet<NavItem>): NavItem[] {
+  const items: NavItem[] = [];
+  let owed: string | undefined;
+  for (const item of NAV) {
+    if (item.heading) owed = item.heading;
+    else if (item.group === "foot") owed = undefined;
+    if (!shown.has(item)) continue;
+    items.push(owed && !item.heading ? { ...item, heading: owed } : item);
+    owed = undefined;
+  }
+  return items;
+}
+
+// Whether `place` is one the router can open now ("projects" is the App's name for the halves).
+export function isPlace(place: string): boolean {
+  return place === "projects" || navItems().some((item) => item.id === place);
+}
+
 const segmentOf = (path: string): string => path.replace(/^#\/?/, "").split("/").pop() ?? "";
-const PLAIN_PLACES: Record<string, string> = Object.fromEntries(NAV.filter((item) => !item.half).map((item) => [segmentOf(item.path), item.id]));
+const plainPlaces = (): Record<string, string> =>
+  Object.fromEntries(navItems().filter((item) => !item.half).map((item) => [segmentOf(item.path), item.id]));
 // Old addresses that still open a place (#/disk, now the game place's first tab).
-const ALIASES: Record<string, string> = Object.fromEntries(NAV.flatMap((item) => (item.aliases || []).map((alias) => [segmentOf(alias), item.id])));
-const PATH_OF: Record<string, string> = Object.fromEntries(NAV.map((item) => [item.id, item.path]));
+const aliases = (): Record<string, string> =>
+  Object.fromEntries(navItems().flatMap((item) => (item.aliases || []).map((alias) => [segmentOf(alias), item.id])));
+const pathOf = (): Record<string, string> => Object.fromEntries(navItems().map((item) => [item.id, item.path]));
 
 // The project's two places, by the half of the chain they hold, and back ("workflow" is the old
 // view that held both).
-const VIEW_OF_HALF: Record<string, string> = Object.fromEntries(NAV.filter((item) => item.half).map((item) => [item.half, segmentOf(item.path)]));
-const HALF_OF_VIEW: Record<string, string | null> = {
-  ...Object.fromEntries(Object.entries(VIEW_OF_HALF).map(([half, view]) => [view, half])),
+const viewOfHalf = (): Record<string, string> =>
+  Object.fromEntries(navItems().filter((item) => item.half).map((item) => [item.half, segmentOf(item.path)]));
+const halfOfView = (): Record<string, string | null> => ({
+  ...Object.fromEntries(Object.entries(viewOfHalf()).map(([half, view]) => [view, half])),
   workflow: null,
-};
+});
 // A step whose name in the address is not its id (the stepper's name for it), and back.
 const SEGMENT_OF_STEP: Record<string, string> = { generate: "render", compose: "scene" };
 const STEP_OF_SEGMENT: Record<string, string> = { render: "generate", scene: "compose" };
 
 // `half` says which of the project's places a step-less address names (make unless told).
 export function formatRoute({ place, projectId = null, stage, tab = null, half = null }: RouteTarget): string {
-  if (place === "catalog" && tab) return `${PATH_OF.catalog}/${tab}`;
-  if (place !== "projects" && PATH_OF[place]) return PATH_OF[place];
+  const paths = pathOf();
+  if (place === "catalog" && tab && paths.catalog) return `${paths.catalog}/${tab}`;
+  if (place !== "projects" && paths[place]) return paths[place];
   const base = projectId ? `#/projects/${encodeURIComponent(projectId)}` : "#/projects";
-  const view = (half && VIEW_OF_HALF[half]) || VIEW_OF_HALF.make;
+  const views = viewOfHalf();
+  const view = (half && views[half]) || views.make;
   return stage ? `${base}/${view}/${SEGMENT_OF_STEP[stage] || stage}` : `${base}/${view}`;
 }
 
 // The place a first segment names on its own (a plain place or an old alias), or null.
 const plainPlaceOf = (segment: string | undefined): string | null => {
   if (segment === undefined) return null;
-  if (Object.hasOwn(PLAIN_PLACES, segment)) return PLAIN_PLACES[segment];
-  return Object.hasOwn(ALIASES, segment) ? ALIASES[segment] : null;
+  const plain = plainPlaces();
+  if (Object.hasOwn(plain, segment)) return plain[segment];
+  const old = aliases();
+  return Object.hasOwn(old, segment) ? old[segment] : null;
 };
 
 type RouteMaker = (fields: Partial<Route>) => Route;
@@ -103,8 +138,9 @@ type RouteMaker = (fields: Partial<Route>) => Route;
 function projectRoute(rest: string[], projectId: string | null, stepNames: ReadonlyArray<string>,
   route: RouteMaker, catalog: (tab: string | undefined) => Route | null): Route | null {
   if (rest[0] === "catalog" && rest.length <= 2) return catalog(rest[1]);
-  if (Object.hasOwn(HALF_OF_VIEW, rest[0]) && rest.length <= 2) {
-    const half = HALF_OF_VIEW[rest[0]];
+  const halves = halfOfView();
+  if (Object.hasOwn(halves, rest[0]) && rest.length <= 2) {
+    const half = halves[rest[0]];
     if (rest.length === 1) return route({ projectId, half });
     if (rest[1] === "gallery") return route({ place: "assets" });
     // The old address used a step's id; the new one its name. Both open it.
@@ -121,7 +157,8 @@ export function parseRoute(hash: unknown, stepNames: ReadonlyArray<string>, tabN
   const parts = partsOf(path);
   const params = Object.fromEntries(query);
   const route: RouteMaker = (fields) => ({ place: "projects", projectId: null, stage: null, tab: null, half: null, params, ...fields });
-  const catalog = (tab: string | undefined): Route | null => (tab && !tabNames.includes(tab) ? null : route({ place: "catalog", tab: tab || null }));
+  const catalog = (tab: string | undefined): Route | null =>
+    !isPlace("catalog") || (tab && !tabNames.includes(tab)) ? null : route({ place: "catalog", tab: tab || null });
   const plain = plainPlaceOf(parts[0]);
   if (plain === "catalog" && parts.length <= 2) return catalog(parts[1]);
   if (plain && parts.length === 1) return route({ place: plain });
@@ -129,7 +166,7 @@ export function parseRoute(hash: unknown, stepNames: ReadonlyArray<string>, tabN
   // A project id sits before the view; the old shapes without one name the active project.
   let rest = parts.slice(1);
   let projectId: string | null = null;
-  if (rest.length && !Object.hasOwn(HALF_OF_VIEW, rest[0]) && rest[0] !== "catalog") {
+  if (rest.length && !Object.hasOwn(halfOfView(), rest[0]) && rest[0] !== "catalog") {
     try { projectId = decodeURIComponent(rest[0]); } catch (error) { return null; }
     rest = rest.slice(1);
   }

@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Settings
+  summary: Turn features on or off
+  description: >-
+    Only the features sent are turned; settings.json keeps a switch only while it differs from
+    the default. The only way to change one: `POST /settings` does not take `features`.
+  operationId: changeFeatures
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/features.yaml#/FeaturesBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/features.yaml#/Features
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

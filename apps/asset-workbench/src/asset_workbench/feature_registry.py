@@ -1,0 +1,45 @@
+"""Every feature the workbench can turn on and off, listed once (settings › features).
+
+A feature is one thing the page shows: today each place of the rail (``lib/nav.json``), one
+``Feature`` each, with the same id and label (``tests/ui/test_nav.py`` holds them together).
+Only the catalog, the levels and the story can be turned off; every other place is locked on,
+since the flow runs through it. The levels and the story are experimental. A switch is kept in
+``settings.json`` under ``features`` only while it differs from the default
+(``services/feature_service.py``).
+
+These are *feature flags*, the page's "features"; the ``features/<area>/`` folders beside this
+module are where an area's backend code lives, which is something else. The flags library is
+``workbench_flags``. The page and the server read a list the same way: an entry tagged
+``feature: "<id>"`` is left out while that feature is not enabled (``FeatureState.filter``,
+``lib/flags.ts``). The server's routes do not check flags.
+"""
+
+from __future__ import annotations
+
+from workbench_flags import Feature, Registry
+
+# What every place came in: the version the flags came in with, when each was already there.
+FIRST = "1.0.0"
+
+
+def _place(id: str, hint: str, *, label: str | None = None, **rules) -> Feature:
+    """A place of the rail, named as nav.json names it (its id, unless told)."""
+    return Feature(id, "place", label or id, FIRST, hint=hint, **rules)
+
+
+FEATURES = Registry(
+    [
+        _place("board", "the game's ideas: pictures, notes and colours", locked=True),
+        _place("generate", "the open project's prompts, renders and assets", locked=True),
+        _place(
+            "compose", "the open project's frame sets: pick, edit, sheet and scene", locked=True
+        ),
+        _place("assets", "what the game made and keeps", locked=True),
+        _place("framesets", "the open game's frame sets", label="frame sets", locked=True),
+        _place("prompts", "the open game's saved prompts and styles", locked=True),
+        _place("catalog", "what the game needs and which of it exists"),
+        _place("levels", "each area of the catalog as a level", experimental=True),
+        _place("story", "acts, quests and their steps", experimental=True),
+        _place("game", "the open game: its disk, pipelines and footage", locked=True),
+    ]
+)

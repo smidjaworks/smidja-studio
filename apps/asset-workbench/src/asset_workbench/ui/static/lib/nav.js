@@ -17,6 +17,7 @@ import NAV from "./nav.json" with { type: "json" };
  * @property {string} [group]
  * @property {string} [title]
  * @property {string[]} [aliases]
+ * @property {string} [feature] the feature it belongs to (settings › features, lib/flags.ts)
  */
 
 /** @type {NavItem[]} */

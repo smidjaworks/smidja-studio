@@ -426,6 +426,12 @@ export const settings = {
   clearKey: (provider: string): Promise<Answer<"clearProviderKey">> => postJson("/settings/clear-key", { provider }),
 };
 
+// Which features the page shows (settings › features); state/flags.tsx reads them once.
+export const features = {
+  read: (): Promise<Answer<"getFeatures">> => getJson("/features.json"),
+  change: (changes: BodyOf<"changeFeatures">["changes"]): Promise<Answer<"changeFeatures">> => postJson("/features", { changes }),
+};
+
 // The build half: frame sets made from renders, and what sprite-workbench's
 // pages are mounted with (the pages themselves reach /build/pick, /build/edit
 // and so on through their own api.js).

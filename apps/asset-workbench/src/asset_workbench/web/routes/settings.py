@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, create_model
 from sprite_workbench.web.errors import Invalid
 
 from ... import providers
+from ...feature_registry import FEATURES
 from ...services.llm_service import LlmService
 from ...services.settings_service import SettingsService
 from ...settings_registry import SETTINGS, described
@@ -56,11 +57,13 @@ class ClearKeyBody(BaseModel):
 def _payload(settings: SettingsService, shown: dict | None = None) -> dict:
     """The settings as the page sees them: no secret, plus providers, which keys are held, and
     how the page draws each setting's row."""
+    shown = shown or settings.get()
     return {
-        **(shown or settings.get()),
+        **shown,
         "providers": providers.public_list(),
         **settings.held(),
-        "described": described(),
+        # A row of a feature that is off is not sent (feature_registry.py).
+        "described": described(FEATURES.state(shown["features"])),
     }
 
 

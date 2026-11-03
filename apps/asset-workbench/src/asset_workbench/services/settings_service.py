@@ -10,6 +10,7 @@ LLM key) are in the OS keyring (``keystore.py``) and are never answered back.
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
@@ -80,6 +81,21 @@ class SettingsService:
             except Exception:
                 settings.save(previous, self.path)
                 raise
+            return updated
+
+    def put(self, key: str, change: Callable[[object], object]) -> dict:
+        """Write one file setting a service of its own keeps (``features``), as ``change``
+        makes it from the value kept now, under the same lock as ``update``.
+
+        Not checked here: the setting is not on the form, and its own service checked what
+        ``change`` answers. Answers the settings as written.
+        """
+        if BY_KEY[key].store != "file":
+            raise ValueError(f"{key} is not kept in the settings file")
+        with self._lock:
+            updated = self.get()
+            updated[key] = change(updated[key])
+            settings.save(updated, self.path)
             return updated
 
     def forget(self, key: str, scope_value: str) -> None:

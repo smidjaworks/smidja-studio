@@ -159,6 +159,8 @@ LIB_DEPENDENTS = {
     # The marks sit on the renders, the LLM and ComfyUI clients and every changing request.
     "workbench-audit": (set(), {"core", "make", "refine", "llm"}),
     "workbench-export": (set(), {"export"}),
+    # The rail, the router and the palette are drawn from what is enabled; settings answer it.
+    "workbench-flags": (set(), {"core", "ui"}),
 }
 
 # Which part of asset-workbench may import which: any Python change under src/ can break

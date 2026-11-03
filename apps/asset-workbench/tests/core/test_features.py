@@ -1,0 +1,94 @@
+"""The features (settings › features): which are on, turning them, and what is refused."""
+
+from __future__ import annotations
+
+import json
+import time
+
+from conftest import get_json, post_json
+
+from asset_workbench import settings
+from asset_workbench.feature_registry import FEATURES
+
+SWITCHABLE = {"catalog", "levels", "story"}
+
+
+def rows(answer: dict) -> dict[str, dict]:
+    return {row["id"]: row for row in answer["features"]}
+
+
+def kept() -> dict:
+    return json.loads(settings.default_path().read_text(encoding="utf-8")).get("features")
+
+
+def test_every_place_starts_on_and_only_three_can_be_turned(bare_workbench):
+    answer = get_json(bare_workbench.base, "/features.json")
+    assert answer["version"]
+    found = rows(answer)
+    assert list(found) == FEATURES.ids()
+    assert all(
+        row["on"] and row["enabled"] and row["added_in"] == "1.0.0" for row in found.values()
+    )
+    assert {id for id, row in found.items() if not row["locked"]} == SWITCHABLE
+    assert {id for id, row in found.items() if row["experimental"]} == {"levels", "story"}
+
+
+def test_turning_one_off_keeps_only_what_differs(bare_workbench):
+    status, answer = post_json(bare_workbench.base, "/features", {"changes": {"story": False}})
+    assert status == 200
+    assert rows(answer)["story"]["on"] is False and rows(answer)["story"]["enabled"] is False
+    assert kept() == {"story": False}
+    assert rows(get_json(bare_workbench.base, "/features.json"))["story"]["enabled"] is False
+
+    status, answer = post_json(bare_workbench.base, "/features", {"changes": {"story": True}})
+    assert status == 200 and rows(answer)["story"]["enabled"] is True
+    assert kept() == {}
+
+
+def test_settings_answer_the_switches(bare_workbench):
+    post_json(bare_workbench.base, "/features", {"changes": {"levels": False}})
+    assert get_json(bare_workbench.base, "/settings.json")["features"] == {"levels": False}
+
+
+def test_a_wrong_change_is_refused_with_its_code_and_changes_nothing(bare_workbench):
+    post_json(bare_workbench.base, "/features", {"changes": {"catalog": False}})
+    for changes, code in (
+        ({"story": False, "nowhere": False}, "features.unknown"),
+        ({"story": False, "board": False}, "features.locked"),
+        ({"story": "off"}, "features.not_bool"),
+    ):
+        status, refused = post_json(bare_workbench.base, "/features", {"changes": changes})
+        assert (status, refused["code"]) == (400, code), changes
+        assert refused["params"]["feature"] in changes
+    assert kept() == {"catalog": False}
+
+
+def test_junk_in_the_file_is_ignored_and_an_unknown_id_kept(bare_workbench):
+    path = settings.default_path()
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    stored["features"] = {"board": False, "story": "no", "from_a_newer_version": False}
+    path.write_text(json.dumps(stored), encoding="utf-8")
+
+    found = rows(get_json(bare_workbench.base, "/features.json"))
+    assert all(row["enabled"] for row in found.values())
+
+    post_json(bare_workbench.base, "/features", {"changes": {"levels": False}})
+    assert kept() == {"from_a_newer_version": False, "levels": False}
+
+
+def test_the_settings_form_does_not_take_features(bare_workbench):
+    status, refused = post_json(bare_workbench.base, "/settings", {"features": {"story": False}})
+    assert status == 400 and refused["code"].startswith("validation.")
+    assert get_json(bare_workbench.base, "/settings.json")["features"] == {}
+
+
+def test_a_change_is_in_the_audit_trail(bare_workbench):
+    post_json(bare_workbench.base, "/features", {"changes": {"story": False}})
+    end = time.time() + 5
+    while True:
+        found = get_json(bare_workbench.base, "/audit.json?source=request")["entries"]
+        if found or time.time() > end:
+            break
+        time.sleep(0.05)
+    assert [e["action"] for e in found] == ["POST /features"]
+    assert '"story": false' in found[0]["detail"]["body"]

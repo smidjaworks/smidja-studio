@@ -26,6 +26,8 @@ dependencies = [
     "workbench-audit>=0.1.0",
     # Writing exports out: names, the game folder that keeps what was edited there, bundles.
     "workbench-export>=0.1.0",
+    # Which features the page shows: the registry, the switches in settings.json, what is enabled.
+    "workbench-flags>=1.0.0",
     # The build half of the flow: its stages run inside this app, over the
     # frame sets made from renders. Pulls in the five sprite tools (and PyAV).
     "sprite-workbench>=0.1.0",
@@ -100,6 +102,7 @@ workbench-core = { path = "../../libs/workbench-core", editable = true }
 workbench-events = { path = "../../libs/workbench-events", editable = true }
 workbench-audit = { path = "../../libs/workbench-audit", editable = true }
 workbench-export = { path = "../../libs/workbench-export", editable = true }
+workbench-flags = { path = "../../libs/workbench-flags", editable = true }
 sprite-workbench = { path = "../../libs/sprite-workbench", editable = true }
 contact-sheet = { path = "../../tools/contact-sheet", editable = true }
 # sprite-workbench's own sources, repeated: uv reads path sources from the root
