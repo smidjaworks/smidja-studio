@@ -256,6 +256,10 @@ palette's `/search.json`).
 - Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons).
 
 ## Decisions and open
+- 2026-11-03: a field typed into and not yet kept is one that differs from the settings the form
+  was last filled from, not from the settings just arrived. Compared with the new ones, a save
+  that answered after the dialog had closed and opened again (the save on close, under load) made
+  the reopened dialog keep the old value as if typed, though the server had the new one.
 - 2026-10-31: the compose badge (*N frame sets not picked yet*) counted any set with no `picked`
   event among the latest 50 events, so sets that never need a pick (made from another set:
   resized, background removed, mirrored, copied, edited; footage folders) counted forever, and a

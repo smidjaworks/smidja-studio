@@ -411,6 +411,39 @@ def test_closing_settings_straight_from_a_field_keeps_what_was_typed(workbench, 
     expect(reopened.get_by_label("LLM model")).to_have_value("typed-then-closed")
 
 
+def test_settings_reopened_before_the_closing_save_answers_show_the_saved_value(workbench, page):
+    # Under load the save on close can land on the server and its answer reach the page only
+    # after the dialog is open again: that answer must refresh the field, not be taken as typing.
+    held = []
+
+    def hold(route):
+        if route.request.method != "POST":
+            route.continue_()
+            return
+        held.append((route, route.fetch()))  # the server keeps it; the page hears later
+
+    page.route("**/settings", hold)
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    dialog.get_by_role("tab", name="LLM").click()
+    dialog.get_by_label("LLM model").fill("typed-then-closed")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    # Route handlers only run while the page is being driven, so wait through it.
+    for _ in range(100):
+        if held:
+            break
+        page.wait_for_timeout(50)
+    assert held, "the save never went out"
+    assert get_json(workbench.base, "/settings.json")["llm_model"] == "typed-then-closed"
+
+    reopened = open_settings(page)
+    reopened.get_by_role("tab", name="LLM").click()
+    route, answer = held[0]
+    route.fulfill(response=answer)
+    expect(reopened.get_by_label("LLM model")).to_have_value("typed-then-closed")
+
+
 SECTIONS = [
     "ComfyUI",
     "LLM",
