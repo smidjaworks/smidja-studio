@@ -131,11 +131,18 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const knobScopes = knobsNow();
   // "reset all…" asked: "keys" or "knobs", or null.
   const [resetting, setResetting] = useState(null);
-  useEffect(() => { setForm((f) => ({ ...(settings || {}), ...pendingOf(f) })); }, [settings]);
+  // The settings the form was last filled from: a field typed into differs from these, not from
+  // the new ones (a save that answers after the dialog reopened changes a field nobody typed in).
+  const filledFrom = useRef(settings);
+  useEffect(() => {
+    const was = filledFrom.current;
+    filledFrom.current = settings;
+    setForm((f) => ({ ...(settings || {}), ...pendingOf(f, was) }));
+  }, [settings]);
 
   // The text fields typed into and not yet kept, so a settings read does not wipe them.
-  const pendingOf = (f) => Object.fromEntries(TEXT_FIELDS
-    .filter((k) => (f[k] ?? "") !== (settings?.[k] ?? "")).map((k) => [k, f[k]]));
+  const pendingOf = (f, was) => Object.fromEntries(TEXT_FIELDS
+    .filter((k) => (f[k] ?? "") !== (was?.[k] ?? "")).map((k) => [k, f[k]]));
 
   const timers = useRef({});
   useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
