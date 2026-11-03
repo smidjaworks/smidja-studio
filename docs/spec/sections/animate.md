@@ -138,7 +138,7 @@ parts by the animation its parts are of, else `animate.order_mismatch`; `SheetSt
 
 ## Code map
 - `static/stages/build/animate.js` (`SheetAnimations`, the editor; also exports `DEFAULTS` and
-  `payload`, which compose reuses), `animate_seq.js` (`PlayedSequence`, what plays)
+  `payload`, which compose reuses), `animate_seq.tsx` (`PlayedSequence`, what plays)
 - `libs/sprite-workbench/src/sprite_workbench/animate.py` (`AnimateStage`, `SheetStage`,
   `clean_name`, `animation_args`), `chain.py` (`NoSheet`, `note_saved_sheet`)
 - `tools/sprite-packer` (`animations.py`, engines), `tools/animation-builder` (`sheet.py`:

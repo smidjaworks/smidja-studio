@@ -105,7 +105,7 @@ Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `L
 
 ## Code map
 - `static/stages/build/pack.js` (the page and its knobs), `pack_play.js`, `pack_data.js`,
-  `pack_picture.js` (`SheetPictureDialog`, `keepFile`), `pack_cells.js` (`usePackCells`, the
+  `pack_picture.tsx` (`SheetPictureDialog`, `keepFile`), `pack_cells.tsx` (`usePackCells`, the
   cells moved), `animate.js` (`SheetAnimations`, the animations view)
 - `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`, `spans`,
   `keep_picture`, `picture_file`, `ordered`, `carried_animations` with `_moves`,
