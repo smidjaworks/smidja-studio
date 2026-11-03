@@ -1,0 +1,243 @@
+// A clip on the viewer's stage (players canvas 2026-10-23, V3 with V2's frame tools). The clip
+// sits above one panel, as a track sits above its own: the clip's frames are its seek bar (a
+// strip of them, the frame shown marked), then play and frame steps, which frame it is on, speed,
+// loop, mute and full screen. A clip is raw material for sprites, so a range is set on the strip
+// by dragging its ends ([ and ] set them at the frame shown); loop plays the range, *build
+// sprites* opens with the range filled in, and *save this frame* adds the frame shown to the
+// gallery as a picture. The frame facts come from GET /generate/clip/{id}; a clip that is not a
+// render (a library entry) has no strip and no range, only the seek bar and the rest.
+//
+// The clip plays in its <video>, on the element's own clock: not lib/player.ts's loop, which
+// steps frames it draws itself. The parts under the stage are clip_controls.tsx's.
+
+import type { JSX, RefObject } from "preact";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import * as api from "../lib/api.js";
+import { useAnswer } from "../lib/hooks.js";
+import { usePref } from "../lib/prefs.js";
+import { clamp } from "../lib/format.js";
+import { defineKeys, handle } from "../lib/keymap.js";
+import { usePlayerKeys } from "./player_keys.js";
+import { ClipControls, ClipFrameStrip, ClipRangeRow, ClipSeekBar, SPEEDS, ZOOMS } from "./clip_controls.js";
+import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
+
+export { along } from "./clip_controls.js";
+
+// A clip's own keys, in the players scope: step a frame, set the range.
+defineKeys("players", {
+  prevFrame: { keys: [","], label: "previous frame" },
+  nextFrame: { keys: ["."], label: "next frame" },
+  rangeStart: { keys: ["["], label: "range start" },
+  rangeEnd: { keys: ["]"], label: "range end" },
+});
+
+type VideoRef = RefObject<HTMLVideoElement | null>;
+type ClipRange = Omit<ClipFrames, "frame">;
+// The render a clip is (or a library entry): what names it, and what describes it.
+export type ClipItem = { label?: string; seed?: number | null; prompt?: string };
+export type ClipBuildRange = { start: number; end: number; label: string };
+
+const renderIdOf = (src: string): string | null => {
+  const match = /^\/generate\/image\/([^/?#]+)/.exec(src || "");
+  return match ? match[1] : null;
+};
+
+const isBoolean = (value: unknown) => typeof value === "boolean";
+
+function useClipPrefs(): ClipPrefs {
+  const [loop, setLoop] = usePref("clip.loop", true, { valid: isBoolean });
+  const [speed, setSpeed] = usePref("clip.speed", 1, { valid: (value: unknown) => SPEEDS.some(([speed]) => speed === value) });
+  const [muted, setMuted] = usePref("clip.muted", false, { valid: isBoolean });
+  const [zoom, setZoom] = usePref("clip.zoom", "fit", { valid: (value: unknown) => ZOOMS.some(([zoom]) => zoom === value) });
+  return { loop, setLoop, speed, setSpeed, muted, setMuted, zoom, setZoom };
+}
+
+// The clip's frames, and the range set on them: [start, end] frames, or null for the whole clip.
+function useClipRange(src: string) {
+  const id = renderIdOf(src);
+  const [answer] = useAnswer(() => (id ? api.generate.clip(id) : null), [id], { empty: null });
+  const info = answer as Answer<"getRenderClip"> | null;
+  const [range, setRange] = useState<[number, number] | null>(null);
+  const frames = info && info.frames > 0 && info.fps > 0 ? info.frames : 0;
+  const fps = frames && info ? info.fps : 0;
+  const last = Math.max(0, frames - 1);
+  const [rangeStart, rangeEnd] = range || [0, last];
+  const setEnd = (end: RangeEnd, at: number) => setRange((now) => {
+    const [low, high] = now || [0, last];
+    return end === "a" ? [Math.min(at, high), high] : [low, Math.max(at, low)];
+  });
+  const clipRange: ClipRange = { id, frames, fps, last, rangeStart, rangeEnd, isWhole: rangeStart === 0 && rangeEnd === last };
+  return { clipRange, info, setRange, setEnd };
+}
+
+// The frame shown `time` seconds in.
+const frameAtTime = ({ frames, fps, last }: ClipRange, time: number): number =>
+  (frames ? clamp(Math.floor(time * fps + 1e-3), 0, last) : 0);
+
+// Past the range's end the clip goes back to its start (or stops there, loop off).
+function keepInRange(video: HTMLVideoElement, clip: ClipRange, loop: boolean) {
+  const { frames, fps, rangeStart, rangeEnd, isWhole } = clip;
+  if (!frames || isWhole || video.currentTime * fps < rangeEnd + 1) return;
+  if (loop) video.currentTime = (rangeStart + 0.5) / fps;
+  else {
+    video.pause();
+    video.currentTime = (rangeEnd + 0.5) / fps;
+  }
+}
+
+// The time shown follows the clip every painted frame while it plays; whether it plays, and how long it is.
+function useVideoClock(video: VideoRef, clip: ClipRange, loop: boolean) {
+  const [time, setTime] = useState(0);
+  const [isPlaying, setPlaying] = useState(false);
+  const [length, setLength] = useState(NaN);
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return undefined;
+    let frameRequest = 0;
+    const tick = () => {
+      keepInRange(element, clip, loop);
+      setTime(element.currentTime);
+      if (!element.paused) frameRequest = requestAnimationFrame(tick);
+    };
+    const listeners: Record<string, () => void> = {
+      play: () => { setPlaying(true); frameRequest = requestAnimationFrame(tick); },
+      pause: () => { setPlaying(false); cancelAnimationFrame(frameRequest); setTime(element.currentTime); },
+      loadedmetadata: () => setLength(element.duration),
+      seeked: () => setTime(element.currentTime),
+    };
+    Object.entries(listeners).forEach(([name, listener]) => element.addEventListener(name, listener));
+    if (!element.paused) listeners.play();
+    return () => {
+      cancelAnimationFrame(frameRequest);
+      Object.entries(listeners).forEach(([name, listener]) => element.removeEventListener(name, listener));
+    };
+  }, [clip.frames, clip.fps, clip.rangeStart, clip.rangeEnd, clip.isWhole, loop]);
+  return { time, setTime, isPlaying, length };
+}
+
+function useVideoSettings(video: VideoRef, prefs: ClipPrefs, isWhole: boolean) {
+  const { loop, speed, muted } = prefs;
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    element.loop = loop && isWhole;
+    element.playbackRate = speed;
+    element.muted = muted;
+  }, [loop, isWhole, speed, muted]);
+}
+
+// Play and pause, and a jump to a frame or a place along the clip.
+function useClipSeek(video: VideoRef, clip: ClipFrames, seconds: number, setTime: (time: number) => void) {
+  const { frames, fps, last, frame, rangeStart, rangeEnd, isWhole } = clip;
+  const toggle = () => {
+    const element = video.current;
+    if (!element) return;
+    if (!element.paused) return element.pause();
+    if (frames && !isWhole && (frame < rangeStart || frame >= rangeEnd)) element.currentTime = (rangeStart + 0.5) / fps;
+    element.play().catch(() => {});
+  };
+  const goFrame = (at: number) => {
+    const element = video.current;
+    if (!element || !frames) return;
+    element.pause();
+    element.currentTime = (clamp(at, 0, last) + 0.5) / fps;
+    setTime(element.currentTime);
+  };
+  const goFraction = (fraction: number) => {
+    const element = video.current;
+    if (!element) return;
+    if (frames) goFrame(Math.round(fraction * last));
+    else if (seconds > 0) { element.currentTime = fraction * seconds; setTime(element.currentTime); }
+  };
+  return { toggle, goFrame, goFraction };
+}
+
+// The frame shown as a PNG's base64, or null before the clip has a picture.
+function framePng(video: HTMLVideoElement): string | null {
+  if (!video.videoWidth) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext("2d")?.drawImage(video, 0, 0);
+  return canvas.toDataURL("image/png").split(",", 2)[1];
+}
+
+const frameFileName = (item: ClipItem, frame: number): string =>
+  `${(item.label || (item.seed != null ? `seed ${item.seed}` : "clip")).replace(/[^\w-]+/g, "-")}-frame-${frame + 1}.png`;
+
+type SavedHandler = (image: Answer<"sourceToGallery">["image"], frame: number) => void;
+
+// *save this frame*: the frame shown kept as a source, then put in the gallery.
+function useSaveFrame(video: VideoRef, item: ClipItem, frame: number, onSaved?: SavedHandler | null, onError?: ((error: Error) => void) | null) {
+  const [isSaving, setSaving] = useState(false);
+  const save = () => {
+    const data = video.current && framePng(video.current);
+    if (!data) return;
+    const name = frameFileName(item, frame);
+    setSaving(true);
+    api.generate.keepSource({ upload: { name, data } })
+      .then((kept) => api.generate.sourceToGallery(kept.id, name))
+      .then((made) => onSaved && onSaved(made.image, frame))
+      .catch((error) => onError && onError(error))
+      .finally(() => setSaving(false));
+  };
+  return { isSaving, save };
+}
+
+function useClipKeys(clip: ClipFrames, prefs: ClipPrefs, seek: ReturnType<typeof useClipSeek>, setEnd: (end: RangeEnd, at: number) => void) {
+  const { frames, frame } = clip;
+  usePlayerKeys(handle("players", {
+    play: (event: KeyboardEvent) => { event.preventDefault(); seek.toggle(); },
+    loop: () => prefs.setLoop(!prefs.loop),
+    prevFrame: () => (frames ? seek.goFrame(frame - 1) : false),
+    nextFrame: () => (frames ? seek.goFrame(frame + 1) : false),
+    rangeStart: () => (frames ? setEnd("a", frame) : false),
+    rangeEnd: () => (frames ? setEnd("b", frame) : false),
+  }));
+}
+
+type ClipStageProps = {
+  item: ClipItem;
+  src: string;
+  onBuild?: ((item: ClipItem, range: ClipBuildRange) => void) | null;
+  onSaved?: SavedHandler | null;
+  onError?: ((error: Error) => void) | null;
+};
+
+export function ClipStage({ item, src, onBuild, onSaved, onError }: ClipStageProps): JSX.Element {
+  const video = useRef<HTMLVideoElement | null>(null);
+  const view = useRef<HTMLDivElement | null>(null);
+  const prefs = useClipPrefs();
+  const { clipRange, info, setRange, setEnd } = useClipRange(src);
+  const { time, setTime, isPlaying, length } = useVideoClock(video, clipRange, prefs.loop);
+  const clip: ClipFrames = { ...clipRange, frame: frameAtTime(clipRange, time) };
+  useVideoSettings(video, prefs, clip.isWhole);
+  useEffect(() => { setRange(null); setTime(0); }, [src]);
+  const seconds = Number.isFinite(length) && length > 0 ? length : info ? info.seconds : NaN;
+  const seek = useClipSeek(video, clip, seconds, setTime);
+  useClipKeys(clip, prefs, seek, setEnd);
+  const { isSaving, save } = useSaveFrame(video, item, clip.frame, onSaved, onError);
+  const { frames, fps, rangeStart, rangeEnd, isWhole } = clip;
+  const scale = prefs.zoom === "fit" ? null : Number(prefs.zoom);
+  const size = scale && info ? `width: ${info.width * scale}px; height: ${info.height * scale}px;` : "";
+  const build = onBuild && (() => onBuild(item, { start: rangeStart / fps, end: (rangeEnd + 1) / fps, label: isWhole ? "" : `${rangeStart + 1} – ${rangeEnd + 1}` }));
+  const fullScreen = () => view.current && view.current.requestFullscreen && view.current.requestFullscreen();
+
+  return (
+    <div class="clip-stage" onClick={(event) => event.stopPropagation()}>
+      <div class={"clip-view" + (scale ? " zoomed" : "")} ref={view}>
+        <video ref={video} src={src} preload="auto" playsinline class="clip-video" style={size}
+          aria-label={item.prompt || "a video clip"} onClick={seek.toggle}></video>
+      </div>
+      <section class="clip-player" aria-label="clip player">
+        {frames
+          ? <ClipFrameStrip clip={clip} onGoFrame={seek.goFrame} onGoFraction={seek.goFraction} onSetEnd={setEnd} />
+          : <ClipSeekBar time={time} seconds={seconds} onGoFraction={seek.goFraction} />}
+        <ClipControls clip={clip} isPlaying={isPlaying} time={time} seconds={seconds} onToggle={seek.toggle}
+          onGoFrame={seek.goFrame} prefs={prefs} onFullScreen={fullScreen} />
+        {frames > 0 && <ClipRangeRow clip={clip} isSaving={isSaving} onWhole={() => setRange(null)}
+          onSave={onSaved ? save : null} onBuild={build || null} />}
+      </section>
+    </div>
+  );
+}

@@ -61,7 +61,7 @@ step and the library place of before are this one place.
   (`tile_parts`, a check grid in settings › tiles and viewer). `lib/show_parts.ts` (`useShown`) reads the
   pref, else the settings, else its own copy of the server's defaults (seed, pipeline, kept and star
   here). The pipeline badge still shows only while more than one pipeline made what is listed.
-- **Viewer** (`shared/lightbox.js`, one for every asset; canvas 7B): details (a new *file* section:
+- **Viewer** (`shared/lightbox.tsx`, one for every asset; canvas 7B): details (a new *file* section:
   size, file size, kind, saved; then tags, prompt, negative prompt, parameters), *history*, *made
   from* (History `part="back"`, the chain alone) and *more like this*. The eye in its head ticks
   the sections for this place (`show.viewer.assets`, defaults `viewer_sections`); a section with
@@ -74,7 +74,7 @@ step and the library place of before are this one place.
   only there). Every row has an icon (wand, compass, film, checklist, ✕ / undo, trash). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
-- **Tracks** (`shared/track_player.js`, players canvas 2026-10-23, A2 + A3). The waveform is
+- **Tracks** (`shared/track_player.tsx`, players canvas 2026-10-23, A2 + A3). The waveform is
   drawn by the page from the track's peaks (`GET /generate/peaks/{id}`, `GET /library/peaks/{id}`;
   any other file is decoded in the browser): the part heard in the accent, the rest grey, never
   the audio kind's teal.
@@ -92,8 +92,8 @@ step and the library place of before are this one place.
     speed, mute; loop, speed and mute are remembered; arrows step 5 s), and under it the song:
     the caption and its sections, and for a sung track the lyrics a block per section, each
     copyable. The panel keeps tags, keep and the parameters (no negative prompt or size).
-- **Clips** (`shared/clip_player.js`, players canvas 2026-10-23, V3 + V2). The viewer plays a
-  clip in the app's own player, a panel under the picture like a track's (`shared/player_keys.js`
+- **Clips** (`shared/clip_player.tsx`, players canvas 2026-10-23, V3 + V2). The viewer plays a
+  clip in the app's own player, a panel under the picture like a track's (`shared/player_keys.ts`
   lets the player on the stage take its keys before the viewer's).
   - The seek bar is a strip of the clip's frames (`GET /generate/clip/{id}` for frames and fps,
     `GET /generate/frame/{id}?at=&w=` for any one, frame-exact); a playhead, and two ends that set
@@ -299,8 +299,8 @@ it was used. `GET /lineage.json`.
 
 ## Code map
 - `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.ts` and `shared/show_menu.js` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
-- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js` (with `star_button.js`, `tag_editor.js`, `filter_bar.js`, `selection_bar.js`), `tag_vocab.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
-  `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`; `static/stages/build/moves.js` and `moves_seam.js` (make moves)
+- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js` (with `star_button.js`, `tag_editor.js`, `filter_bar.js`, `selection_bar.js`), `tag_vocab.js`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.js`, `open_in.js`, `handoff.js`,
+  `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
   likeness_service,backgrounds,lineage_service,tag_suggest}.py`, `web/routes/tags.py`, `exports/bundle.py` (the zip, the folder copy

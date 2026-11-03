@@ -21,8 +21,8 @@ USE_KEYS_ALLOWED = {
     "app:ui/key_capture.js",  # the capture of a new key
     "app:shared/confirm.js",  # Enter and Escape of a question
     "app:shared/remove_dialog.js",  # the same
-    "app:shared/viewer_shell.js",  # the viewer's fixed keys, then the viewer's own through handle()
-    "app:shared/lightbox.js",  # the "gone" notice closes on Escape
+    "app:shared/viewer_shell.tsx",  # the viewer's fixed keys, then the viewer's own through handle()
+    "app:shared/lightbox.tsx",  # the "gone" notice closes on Escape
     "app:state/progress.js",  # the jobs pill's popover closes on Escape
     "app:stages/generate_palette.js",  # the palette popover closes on Escape
     "app:stages/build/build.js",  # the newer-renders popover closes on Escape
