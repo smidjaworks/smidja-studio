@@ -53,6 +53,18 @@ the host. `--host` runs everything on the host. One file or test:
 `python scripts/docker_tests.py <project> <pytest args>` (`task test:docker`). The layout and markers are in
 `apps/asset-workbench/tests/README.md`.
 
+## asset-workbench's backend: base and feature folders
+
+`apps/asset-workbench/src/asset_workbench/` is a base (the models, the stores, the clients,
+the web plumbing: the top-level modules, `services/`, `web/`, `catalog/`, `exports/`,
+`audit/`) and the areas that stand on it. An area is moving into its own folder,
+`features/<area>/`: its services at the top of it, its routes in `features/<area>/routes/`,
+and `web/app.py` mounts each area's routers from there. `frames` has moved; `core`,
+`catalog`, `gallery`, `make` and `refine` are still lists of paths in
+`tests/core/test_boundaries.py` until theirs. That test holds the import rules either way; the
+rules and the recipe for moving the next area are in `apps/asset-workbench/tests/README.md`
+(What may import what).
+
 ## Style: ruff
 
 Every project's Python is linted and formatted by [ruff](https://docs.astral.sh/ruff/), with
@@ -77,6 +89,12 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # blame skips the big r
 The hook formats and fixes the staged Python and, when ruff changed anything, stops the
 commit so the change can be looked at and staged. A rule is turned off in `ruff.toml` with
 a comment saying why, never file by file; a single exception is `# noqa: CODE -- reason`.
+
+A function stays small: at most ten branches (`C901`) and fifty statements (`PLR0915`). The
+files that broke either when the two came in (2026-11-03) are listed at the end of
+`ruff.toml`'s `per-file-ignores`, each marked "baseline 2026-11-03, split pending"; that list
+only shrinks. Splitting a file's long functions into small, named ones takes it off the list
+in the same commit; new code never joins it.
 To move to a newer ruff, change `required-version` in `ruff.toml` and the version above,
 then run `format` and `check --fix` over the repo in a commit of their own.
 

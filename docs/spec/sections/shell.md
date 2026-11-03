@@ -241,7 +241,7 @@ until the API's `events.yaml` is regenerated from it.
 `web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
 games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
 prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py`, `editors.py`,
-`browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `build_ui.py`, `audit.py` ([log](log.md)), `search.py` (the
+`browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `audit.py` ([log](log.md)), `search.py` (the
 palette's `/search.json`).
 
 ## Code map

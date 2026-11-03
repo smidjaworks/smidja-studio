@@ -80,7 +80,7 @@ and mounts the step pages on whichever is open.
 - A step's page is imported the first time it opens (`build.js`, `PAGES`); a session that only
   makes images never pays for it.
 - The build pages' stylesheet (`static/build.css`, served as `/build-ui/style.css` by
-  `web/routes/build_ui.py`) is scoped to `.build-scope` (`web/scopecss.py`). Its
+  `features/frames/routes/build_ui.py`) is scoped to `.build-scope` (`web/scopecss.py`). Its
   `:root` tokens are wrapped in `:where()`, so this app's tokens win; and no scoped rule reaches
   inside this app's own pieces on the page: dialogs (`.dialog-scrim`), viewers (`.lbx-scrim`) and
   the toolbar, menu, gallery and empty state the host hands a stage, each in a `.host-ui` box
@@ -102,7 +102,7 @@ and mounts the step pages on whichever is open.
 - Measuring a new set is watched through the progress board (`measuring frames`).
 
 ## Routes
-`web/routes/build.py`, prefix `/build`: `state.json`, `frames/{sets,newer,build,import,mirror,
+`features/frames/routes/build.py`, prefix `/build`: `state.json`, `frames/{sets,newer,build,import,mirror,
 duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`. The step routes
 (`/build/pick/*`, `/build/edit/*`, `/build/pack/*`, `/build/animate/*`, `/build/compose/*`) are
 sprite-workbench's own routers mounted whole under the prefix. Contract: `schemas/workbench-api/schema/`.
@@ -112,7 +112,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   `normalise.js`, `likeness.js`; the pages `pick.js`, `edit/`, `pack.js`, `animate.js`,
   `compose*.js`, with `api.js` their routes' client, `slider.js`, `zoom_box.js`, `height_bars.js`,
   `frame_lightbox.js`, `stage_hooks.js`,
-  `stage_keys.js`), `static/build.css`, `web/routes/build_ui.py` (the scoped stylesheet), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.js`, `services/set_admin.py` (footprint and removal)
+  `stage_keys.js`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.js`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads)
 - Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`

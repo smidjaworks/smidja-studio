@@ -53,7 +53,7 @@ references, animation / background / asset sources); library sheets and animatio
 are counted in the remove dialog, not in *used by*.
 
 ## Routes
-`web/routes/framesets.py`, prefix `/framesets`: `overview.json` (the open game's sets and its
+`features/frames/routes/framesets.py`, prefix `/framesets`: `overview.json` (the open game's sets and its
 sources', sized, with `used_by`; `?project=<folder>` narrows it), `footprint?project&name`,
 `DELETE ?project&name`. What is known is `registry.known()`: the open game and its sources (with no
 game open, every game and theirs); an unknown folder is a 404. Removing in the open project goes

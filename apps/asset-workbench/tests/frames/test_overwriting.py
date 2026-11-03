@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import inspect
 
-from asset_workbench.services.build_flow import BuildFlow
+from asset_workbench.features.frames.build_flow import BuildFlow
 
 
 def test_every_save_of_the_overwriting_flow_takes_the_flows_own_arguments():

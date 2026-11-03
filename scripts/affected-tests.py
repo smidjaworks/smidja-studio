@@ -103,7 +103,6 @@ SOURCE_AREAS = [
     ),
     (
         r"studio\.py|frameset\.py|thumbs\.py|services/set_admin\.py"
-        r"|web/routes/(build|build_ui|framesets)\.py"
         r"|ui/static/stages/build/|ui/static/panels/frame_sets\.js|ui/static/shared/removeset\.js",
         {"frames"},
     ),
@@ -116,6 +115,26 @@ SOURCE_AREAS = [
         {"core"},
     ),
 ]
+
+# An area moved to its folder, features/<area>/, needs no rule above: a path in it maps to that
+# area unless a narrower rule above names it first (see tests/core/test_boundaries.py).
+FEATURE = re.compile(r"features/(\w+)/")
+
+# A route module, where the API's contract lives.
+ROUTE = re.compile(r"web/routes/|features/\w+/routes/")
+
+
+def source_areas(inner):
+    """The test areas a path under src/asset_workbench/ can break: the first SOURCE_AREAS rule
+    that matches, else the area whose folder holds it; None when nothing knows it."""
+    for pattern, wanted in SOURCE_AREAS:
+        if re.match(pattern, inner):
+            return wanted
+    found = FEATURE.match(inner)
+    if found and found.group(1) in AREAS:
+        return {found.group(1)}
+    return None
+
 
 # A tool is always run whole; what else it can break (libs and asset-workbench areas).
 # A tool absent from here stands alone.
@@ -231,16 +250,15 @@ def plan(paths):
                     whole(project)  # tests/e2e/conftest.py and loose files
             elif rest.startswith("src/asset_workbench/"):
                 inner = rest[len("src/asset_workbench/") :]
-                for pattern, wanted in SOURCE_AREAS:
-                    if re.match(pattern, inner):
-                        areas(project, wanted)
-                        break
-                else:
+                wanted = source_areas(inner)
+                if wanted is None:
                     whole(project)
+                else:
+                    areas(project, wanted)
                 if inner.startswith("ui/static/"):
                     areas(project, {"ui"})
                 # A route, a body or an answer changed: the schema test checks the contract.
-                if inner.startswith("web/routes/") or inner == "catalog/models.py":
+                if ROUTE.match(inner) or inner == "catalog/models.py":
                     whole("schemas/workbench-api")
             else:
                 whole(project)

@@ -21,7 +21,7 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
    music have no `lib/locales/cs/` file; about 140 modules never import `i18n.js`. Then a test
    that fails on an English literal outside `t()`.
 4. **Coded refusals left**: `HTTPException` in sprite-workbench's `routes/compose.py`, and plain
-   `ValueError`/`KeyError`/`RuntimeError` reaching the page from `routes/build.py`, `prompts.py`,
+   `ValueError`/`KeyError`/`RuntimeError` reaching the page from `features/frames/routes/build.py`, `prompts.py`,
    `projects.py`, `sources.py`, `editors.py`, `gallery.py`, `games.py`, `catalog.py`, `tabs.py`,
    `keystore.py`, `server.py`, `catalog_service.py`, `prompt_library.py`, sprite-workbench's
    `pick.py` and `extraction.py`, and workbench-export's `ValueError`s uncaught at the route.

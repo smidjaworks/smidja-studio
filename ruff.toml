@@ -13,7 +13,9 @@ respect-gitignore = false
 extend-exclude = [".claude/worktrees", "**/out", "docs/demos", "site", "**/.venv*", "**/node_modules"]
 
 [lint]
-select = ["E", "W", "F", "I", "UP", "B", "BLE", "SIM", "C4", "PIE", "RUF"]
+# C901 and PLR0915: a function stays small enough to read in one go (limits below); the files
+# that broke them when they came in are the baseline at the end of per-file-ignores.
+select = ["E", "W", "F", "I", "UP", "B", "BLE", "SIM", "C4", "PIE", "RUF", "C901", "PLR0915"]
 # Codes the code already names in noqa comments but this config does not check.
 external = ["N802", "ANN001"]
 ignore = [
@@ -35,6 +37,75 @@ ignore = [
 "**/tests/**" = ["B011", "B017", "RUF059", "E731", "E741", "RUF012", "F811"]
 # The thread limits must be set before numpy is first imported.
 "apps/asset-workbench/tests/conftest.py" = ["E402"]
+
+# Baseline 2026-11-03: what was too complex (C901) or too long (PLR0915) when the rules came in.
+# New code passes them; a file leaves this list once its functions are split, never joins it.
+# What it holds back: uvx ruff@0.17.3 check . --select C901,PLR0915 --config "lint.per-file-ignores = {}"
+".claude/skills/demo-record/scripts/record_demo.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/audit/store.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/board.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/catalog/library_query.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/catalog/repository/catalog.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/catalog/repository/library.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/catalog/repository/prompts.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/catalog/repository/story.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/catalog/repository/tags.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/exports/board/board_zip.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/exports/game.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/exports/level.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/frameset.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/generate_stage.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/catalog_links.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/catalog_service.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/character_use.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/comfy_service.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/dialog_script.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/editors.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/game_merge.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/level_budget.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/likeness_service.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/refine_service.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/services/saves.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/studio.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/tabs.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/web/render_jobs.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/web/routes/catalog.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/web/routes/describe.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/src/asset_workbench/web/routes/prompts.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/tests/core/test_boundaries.py" = ["C901"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/tests/e2e/catalog/test_story_dialog.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/tests/e2e/core/test_keymap.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/tests/e2e/frames/test_anchor_shapes.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/tests/e2e/frames/test_anchors.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/tests/e2e/frames/test_edit_resize.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
+"apps/asset-workbench/tests/ui/test_i18n.py" = ["C901"]  # baseline 2026-11-03, split pending
+"libs/sprite-workbench/src/sprite_workbench/anchors.py" = ["C901"]  # baseline 2026-11-03, split pending
+"libs/sprite-workbench/src/sprite_workbench/compose.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"libs/sprite-workbench/src/sprite_workbench/edit.py" = ["C901"]  # baseline 2026-11-03, split pending
+"libs/sprite-workbench/src/sprite_workbench/web/errors.py" = ["C901"]  # baseline 2026-11-03, split pending
+"libs/sprite-workbench/tests/test_routes.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
+"libs/workbench-audit/src/workbench_audit/middleware.py" = ["C901"]  # baseline 2026-11-03, split pending
+"schemas/workbench-api/tests/probe_app.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
+"scripts/affected-tests.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"tools/animation-builder/src/animation_builder/animate.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"tools/background-remover/src/background_remover/cutout.py" = ["C901"]  # baseline 2026-11-03, split pending
+"tools/comfy-batch/src/comfy_batch/batch.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"tools/comfy-batch/src/comfy_batch/client.py" = ["C901"]  # baseline 2026-11-03, split pending
+"tools/comfy-batch/src/comfy_batch/workflow.py" = ["C901"]  # baseline 2026-11-03, split pending
+"tools/comfy-batch/tests/conftest.py" = ["C901"]  # baseline 2026-11-03, split pending
+"tools/prompt-forge/src/prompt_forge/parse.py" = ["C901"]  # baseline 2026-11-03, split pending
+"tools/sprite-packer/src/sprite_packer/animations.py" = ["C901"]  # baseline 2026-11-03, split pending
+"tools/sprite-packer/src/sprite_packer/godot_scene.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"tools/sprite-packer/src/sprite_packer/mirror.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
+"tools/sprite-packer/src/sprite_packer/sheet.py" = ["C901"]  # baseline 2026-11-03, split pending
+
+[lint.mccabe]
+# Branches a function may take: past ten, it is two functions.
+max-complexity = 10
+
+[lint.pylint]
+# Statements in one function (ruff's default); past it, split by what each part is for.
+max-statements = 50
 
 [lint.isort]
 known-first-party = [

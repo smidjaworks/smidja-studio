@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..studio import Studio
+from ...studio import Studio
 
 
 def _has_files(folder: Path) -> bool:

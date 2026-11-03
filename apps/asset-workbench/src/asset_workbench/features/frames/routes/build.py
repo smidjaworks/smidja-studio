@@ -15,15 +15,15 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sprite_workbench.web.errors import Invalid
 from workbench_events import Likeness
 
-from ...services.comfy_service import ComfyService
-from ...services.describe_service import DescribeService, describe_pipeline
-from ...services.gallery_service import GalleryService
-from ...services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
-from ...services.llm_service import LlmService
-from ...services.progress import ProgressBoard
-from ...services.settings_service import SettingsService
-from ...studio import Stopped, Studio
-from ..deps import (
+from ....services.comfy_service import ComfyService
+from ....services.describe_service import DescribeService, describe_pipeline
+from ....services.gallery_service import GalleryService
+from ....services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
+from ....services.llm_service import LlmService
+from ....services.progress import ProgressBoard
+from ....services.settings_service import SettingsService
+from ....studio import Stopped, Studio
+from ....web.deps import (
     get_comfy,
     get_describe,
     get_gallery,
@@ -270,16 +270,7 @@ def likeness(
         raise Invalid("frameset.open_first", "open a frame set first")
     pick = studio.bench().pick
     listed = pick.payload()["frames"]
-    indices = sorted(set(body.indices)) if body.indices else list(range(len(listed)))
-    if any(not 0 <= i < len(listed) for i in indices):
-        raise Invalid("frameset.frame_outside", "a frame asked for is not in the set")
-    if not MIN_FRAMES <= len(indices) <= MAX_FRAMES:
-        raise Invalid(
-            "likeness.frame_count",
-            "check between {low} and {high} frames at a time; pick the ones to check first",
-            low=MIN_FRAMES,
-            high=MAX_FRAMES,
-        )
+    indices = frames_to_check(body.indices, len(listed))
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     completer = llm.completer()
 
@@ -295,7 +286,33 @@ def likeness(
             verdict = compare(completer, described)
     finally:
         job.done()
-    odd = [
+    odd = odd_frames(verdict, indices, listed)
+    studio.events.record(
+        Likeness(set=studio.active_set, checked=len(indices), odd=len(odd), workflow=chosen["ref"])
+    )
+    return {"checked": indices, "odd": odd, "agree": verdict["agree"], "workflow": chosen["ref"]}
+
+
+def frames_to_check(asked: list[int] | None, count: int) -> list[int]:
+    """The frames a likeness check reads: those asked for, or all; refused when one is not in
+    the set or there are too few or too many to compare."""
+    indices = sorted(set(asked)) if asked else list(range(count))
+    if any(not 0 <= i < count for i in indices):
+        raise Invalid("frameset.frame_outside", "a frame asked for is not in the set")
+    if not MIN_FRAMES <= len(indices) <= MAX_FRAMES:
+        raise Invalid(
+            "likeness.frame_count",
+            "check between {low} and {high} frames at a time; pick the ones to check first",
+            low=MIN_FRAMES,
+            high=MAX_FRAMES,
+        )
+    return indices
+
+
+def odd_frames(verdict: dict, indices: list[int], listed: list[dict]) -> list[dict]:
+    """The verdict's odd ones out, named by their frame on the pick page rather than their
+    place among the frames checked."""
+    return [
         {
             "index": indices[o["frame"]],
             "name": listed[indices[o["frame"]]]["name"],
@@ -303,7 +320,3 @@ def likeness(
         }
         for o in verdict["odd"]
     ]
-    studio.events.record(
-        Likeness(set=studio.active_set, checked=len(indices), odd=len(odd), workflow=chosen["ref"])
-    )
-    return {"checked": indices, "odd": odd, "agree": verdict["agree"], "workflow": chosen["ref"]}
