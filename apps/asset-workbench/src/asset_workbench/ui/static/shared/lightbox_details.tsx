@@ -7,7 +7,7 @@ import { t } from "../lib/i18n.js";
 import { copyText } from "../lib/download.js";
 import { bytesText, dayText, sizeText } from "../lib/format.js";
 import { IconCheck, IconCopy } from "../ui/icons.js";
-import { Facts } from "../ui/facts.js";
+import { Facts, type Fact } from "../ui/facts.js";
 import { mediaOf } from "./pipeline_kind.js";
 import { TagEditor } from "./tag_editor.js";
 import { tagsOf } from "./filter_bar.js";
@@ -77,8 +77,6 @@ function paramText(item: LightboxItem, key: string): unknown {
   return params[key];
 }
 
-type Fact = [string, unknown, { mono?: boolean; wide?: boolean }?];
-
 // The file: its size in pixels and on disk, what it is, when it was made or kept.
 function fileFactsOf(item: LightboxItem): Fact[] {
   const params = item.params;
@@ -118,14 +116,14 @@ function FileBlock({ item }: { item: LightboxItem }): JSX.Element | null {
 }
 
 function ParamsBlock({ item, isTrack }: { item: LightboxItem; isTrack: boolean }): JSX.Element {
-  const facts = (isTrack ? TRACK_FIELDS : FIELDS).map(([key, label]) => {
+  const facts = (isTrack ? TRACK_FIELDS : FIELDS).map(([key, label]): Fact => {
     const value = paramText(item, key);
     return [label, value == null ? null : String(value), { mono: true, wide: key === "workflow" }];
   });
   return (
     <section class="lbx-block">
       <div class="lbx-label">parameters</div>
-      <Facts className="lbx-params" none="not recorded" label={undefined} items={facts} />
+      <Facts className="lbx-params" none="not recorded" items={facts} />
       {!item.params && <p class="hint">this image has no recorded parameters; only the prompt and seed were kept.</p>}
     </section>
   );
