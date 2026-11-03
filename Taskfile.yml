@@ -81,15 +81,27 @@ tasks:
       - cp scripts/git-hooks/pre-push "{{.HOOKS}}/pre-push"
       - chmod +x "{{.HOOKS}}/pre-push"
 
+  run:sync:
+    desc: uv sync the workbench's .venv, only when a pyproject.toml or uv.lock it reads changed
+    dir: apps/asset-workbench
+    # Every path source is editable, so code changes need no sync; dependency changes do.
+    sources:
+      - pyproject.toml
+      - uv.lock
+      - ../../libs/*/pyproject.toml
+      - ../../tools/*/pyproject.toml
+    generates:
+      - .venv/pyvenv.cfg
+    cmds:
+      - uv sync
+
   run:dev:
-    desc: Serve the workbench from its .venv, skipping uv's sync (arguments after --)
+    desc: Serve the workbench from its .venv, synced first when its dependencies changed (arguments after --)
     dir: apps/asset-workbench
     vars:
       EXE: '{{if eq OS "windows"}}.venv/Scripts/asset-workbench.exe{{else}}.venv/bin/asset-workbench{{end}}'
-    preconditions:
-      - sh: test -f {{.EXE}}
-        msg: "No .venv yet: run `task workbench:dev` (or `uv sync` in apps/asset-workbench) once"
     cmds:
+      - task: run:sync
       - "{{.EXE}} {{.CLI_ARGS}}"
 
   tool:test:
