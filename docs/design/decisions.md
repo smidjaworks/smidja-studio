@@ -14,7 +14,7 @@ its pictures four ways: icon buttons in the play view, a text *play* in animate'
 heads, the frame set viewer's own loop. P2 made `Transport` the only one: it sits under the
 picture it plays, greys out (`disabled`) rather than vanishing when there is nothing to play, and
 takes the counter as children so each place keeps its own words (`frame 3 / 8`). Its loop,
-`usePlayer`, moved to `lib/player.js`, so a shared module plays the same way a stage does. The
+`usePlayer`, moved to `lib/player.ts`, so a shared module plays the same way a stage does. The
 picks tray's tile keeps its play over the picture: a tile has no room under it.
 
 O1 made reordering one component, `ReorderList` over `useReorder`, instead of a third hand-wired

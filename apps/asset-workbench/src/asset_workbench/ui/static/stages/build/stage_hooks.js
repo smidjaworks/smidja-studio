@@ -2,7 +2,7 @@
 
 // Hooks the build stages share: the knob pattern every settings-driven stage follows (on
 // lib/hooks' debounce) and the undo history pick and animate keep. The loop every player runs
-// is lib/player.js's usePlayer.
+// is lib/player.ts's usePlayer.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { useDebounced } from "../../lib/hooks.js";

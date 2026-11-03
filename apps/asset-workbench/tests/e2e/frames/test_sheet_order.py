@@ -1,6 +1,6 @@
 """The sheet canvas's R2 and O1: the strip's *frames | runs* switch (two clicks make a run), the
 frames of an animation and the sheet's animations put in another order, by the keyboard as by a
-drag (`ui/reorder.js`)."""
+drag (`ui/reorder.tsx`)."""
 
 from __future__ import annotations
 

@@ -1577,7 +1577,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .anim-split { display: grid; grid-template-columns: minmax(160px, 210px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .anim-split { grid-template-columns: 1fr; } }
 .anim-list { display: flex; flex-direction: column; gap: 4px; }
-/* Its rows drag into another order by their grips (ui/reorder.js, sheet canvas O1); the grip sits
+/* Its rows drag into another order by their grips (ui/reorder.tsx, sheet canvas O1); the grip sits
    just outside the card, in the list's left margin. */
 .anim-list .reorder-list { display: flex; flex-direction: column; gap: 4px; }
 .anim-list .reorder-row { gap: 4px; }
@@ -1689,7 +1689,7 @@ button.size-chip:hover { color: var(--text-primary); }
 /* The sets on one sheet (canvas C2): a row each, the open set's first, tinted as its frames are on
    the preview. The tint is the catalog's identity colours (--id-0 … --id-5), by place on the sheet. */
 .pack-sets { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px; }
-/* The sets drag into another order by their grips (ui/reorder.js, sheet canvas O1): the sheet packs them so. */
+/* The sets drag into another order by their grips (ui/reorder.tsx, sheet canvas O1): the sheet packs them so. */
 .pack-sets .reorder-row { gap: 4px; }
 .pack-sets .reorder-row:has(> .reorder-grip) { margin-left: -14px; }
 .pack-set { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 12px; color: var(--text-primary); }
