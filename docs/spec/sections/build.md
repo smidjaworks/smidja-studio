@@ -33,7 +33,7 @@ and mounts the step pages on whichever is open.
 - Sheets: `framesource.js` (import: folder or video, with a range and a frame cap, new / add /
   replace), `mirror.js` (flip left-right or upside down, into a set of its own),
   `frame_edit.js` (edit with a pipeline…, below),
-  `shared/removeset.js` (says what goes, from the footprint routes, before a red delete; the
+  `shared/removeset.tsx` (says what goes, from the footprint routes, before a red delete; the
   frame sets place uses it too), `normalise.js` (see
   [edit](edit.md)), `likeness.js` (see [pick](pick.md)).
 
@@ -41,7 +41,7 @@ and mounts the step pages on whichever is open.
   frames of the open set through an edit pipeline, with an instruction (a text area). The sheet shows the frame that goes in and a strip to choose
   another; a pipeline select of the image pipelines that take a picture (the last one used is kept,
   pref `frame_edit.workflow`); the workflow's Load Image slots, each `← the frame`; the
-  instruction with preset chips (`EDIT_PRESETS` in `shared/edit_render.js`, shared with the gallery's edit: seen
+  instruction with preset chips (`EDIT_PRESETS` in `shared/edit_render.tsx`, shared with the gallery's edit: seen
   from behind / from the front / 3/4 view / change what it holds… / recolour… / remove… / fix hands), each also suggesting the new set's name (`<set>-back`, …); this frame
   (with 1-8 seeds) or every frame (one seed for all, so they stay alike); snap to the set's
   colours (16, from the first frame sent, pref `frame_edit.snap`); for a pipeline with a prompt
@@ -113,7 +113,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   with its `pack_*` / `animate_*` parts), `compose*.js`, with `api.js` their routes' client,
   `slider.js`, `zoom_box.js`, `height_bars.js`, `frame_lightbox.js`, `stage_hooks.ts` (`useKnobs`;
   the undo history is `static/lib/history.ts`),
-  `stage_keys.js`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.js`, `services/set_admin.py` (footprint and removal)
+  `stage_keys.js`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads)
 - Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`

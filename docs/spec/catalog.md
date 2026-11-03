@@ -19,14 +19,14 @@ ids), frame sets (the source of an animation) and library entries of
 
 ## Decisions
 
-| Question           | Decision                                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| Where in the app   | A place in the rail of its own, beside the library, prompts and levels. It is the open game's.  |
-| How it is reached  | The rail's **catalog**; its tabs sit in a row where a project's steps would be.                 |
+| Question           | Decision                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| Where in the app   | A place in the rail of its own, beside the library, prompts and levels. It is the open game's.   |
+| How it is reached  | The rail's **catalog**; its tabs sit in a row where a project's steps would be.                  |
 | Storage            | One SQLite file per game: `<game>/.asset-workbench/catalog.sqlite3` (the home's with none open). |
-| How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`).  |
-| Link to real files | Manual. The user attaches a library entry or frame set. Status is set by hand.                  |
-| Status automation  | None. Building a sheet does not move a status; the drawer only offers "mark approved".          |
+| How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`).   |
+| Link to real files | Manual. The user attaches a library entry or frame set. Status is set by hand.                   |
+| Status automation  | None. Building a sheet does not move a status; the drawer only offers "mark approved".           |
 
 It was first a per-project view, chosen from eight placements drawn on a Claude Design
 canvas. It became global in 5.0, because a game was made across several projects, and then one
@@ -194,10 +194,10 @@ ones under it and leaves its assets untyped.
 
 A link is a pointer, never a copy.
 
-| Kind       | Ref              | Project                      | Resolved by                                   |
-| ---------- | ---------------- | ---------------------------- | --------------------------------------------- |
-| `library`  | library entry id | none (the game's library)    | `GalleryService` (a file still on disk)       |
-| `frameset` | frame set name   | the project's folder         | `studio.project_sets` over `Registry.known()` |
+| Kind       | Ref              | Project                   | Resolved by                                   |
+| ---------- | ---------------- | ------------------------- | --------------------------------------------- |
+| `library`  | library entry id | none (the game's library) | `GalleryService` (a file still on disk)       |
+| `frameset` | frame set name   | the project's folder      | `studio.project_sets` over `Registry.known()` |
 
 A frame-set link without a project is refused. A project that has left the projects list
 counts as gone, so its sets' links read `ok: false`.
@@ -536,7 +536,7 @@ with an `id` updates and keeps every field the body leaves out; without one it c
 | POST   | `/catalog/requirements/set`                                                                                                          | add, remove or default one requirement                                   |
 | POST   | `/catalog/layer-presets/apply`                                                                                                       | make an area's backgrounds from a preset                                 |
 | GET    | `/story/overview.json`, `/story/quest.json`, `/story/map.json`, `/story/dialog.json`                                                 | the outline, one quest's card, the map, one dialog (the `Story` tag)     |
-| POST   | `/story/{acts,quests,steps,lines}/save`, `/remove`, `/reorder`; `/story/{relations,dialogs}/save`, `/remove`                           | the story's writes; a line is saved from its row of text                 |
+| POST   | `/story/{acts,quests,steps,lines}/save`, `/remove`, `/reorder`; `/story/{relations,dialogs}/save`, `/remove`                         | the story's writes; a line is saved from its row of text                 |
 | POST   | `/story/steps/from-sentence`                                                                                                         | steps written by the writer's model; nothing saved                       |
 
 `/catalog/animations/save` takes `directions` to set a whole cell at once. The API schema
@@ -566,9 +566,9 @@ Markdown, grouped by character, is the hand-off to an artist:
 
 ## Moss Imp (enemy, 4 directions)
 
-| Asset | Direction | Status  | Priority | Notes      |
-|-------|-----------|---------|----------|------------|
-| attack | all 4    | missing | must     | club swing |
+| Asset  | Direction | Status  | Priority | Notes      |
+| ------ | --------- | ------- | -------- | ---------- |
+| attack | all 4     | missing | must     | club swing |
 ```
 
 Only gaps are exported unless `include=all`. Slots of one animation sharing a status and
@@ -612,7 +612,7 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `tag_rules.js`   | the auto-tag rules and *run on the library*                                                                         |
 | `game_export.js` | export game assets: where and how, and exactly what would be written                                                |
 
-`shared/catalog_status.js` holds the statuses, `StatusTag` and `DirectionSquares`. Controls are
+`shared/catalog_status.tsx` holds the statuses, `StatusTag` and `DirectionSquares`. Controls are
 the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`, `.fseg`,
 `.fchip`, the dialog); see [`ui-components.md`](ui-components.md).
 

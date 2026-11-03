@@ -9,8 +9,8 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | place                                          | file                                                       | what it does                                                 | picks   | from                                                                  |
 | ---------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ------- | --------------------------------------------------------------------- |
 | describe an image, refine's "picture to match" | `shared/picturepicker.tsx` (`PicturePicker`)               | choose, then use; keeps the six used last                    | one     | renders, library, disk                                                |
-| generate: source image, prompt's start picture | `shared/imagepicker.js` (`ImagePicker`)                    | a click picks and closes                                     | one     | renders, library, disk (palette: renders)                             |
-| prompts: clip sources                          | `shared/sourcespicker.js` (`SourcesPicker`)                | clicks numbered in order, shift-click a range; clips refused | several | renders, library, disk                                                |
+| generate: source image, prompt's start picture | `shared/imagepicker.tsx` (`ImagePicker`)                   | a click picks and closes                                     | one     | renders, library, disk (palette: renders)                             |
+| prompts: clip sources                          | `shared/sourcespicker.tsx` (`SourcesPicker`)               | clicks numbered in order, shift-click a range; clips refused | several | renders, library, disk                                                |
 | compose: gallery tab of the source drawer      | `stages/build/compose_gallery.js` (`ComposeGallery`)       | numbered in pick order; inline                               | several | renders, library                                                      |
 | catalog: portrait, references, item sources    | `stages/catalog/link_field.js` (`LinkDialog`)              | choose, then "use"; returns a pointer, not an image          | one     | library, frame sets                                                   |
 | catalog: a character's references              | `stages/catalog/references_dialog.js` (`ReferencesDialog`) | side list of places, a picked column; shift-click a range    | several | its board, its references, renders, library, frame sets, boards, disk |
@@ -53,8 +53,8 @@ filmstrip and compose.
   as `given`), `nameOf`; `picker_parts.tsx` its tabs or side list, bars, grid and tiles; `picker_disk.tsx` a file
   from disk (`readImageFile`, re-exported by `picker.tsx`); `picker_model.ts` what a place holds, its groups and a
   tile's words.
-- `shared/imagetile.js`: the `pick` shape. `shared/pickdetail.js`: `PickDetail`, `usePointed`.
-- An item is its record plus `from` (render, library, frameset) and `key` (`sources.js` `keyOf`): a render's
+- `shared/imagetile.tsx`: the `pick` shape. `shared/pickdetail.tsx`: `PickDetail`, `usePointed`.
+- An item is its record plus `from` (render, library, frameset) and `key` (`sources.ts` `keyOf`): a render's
   id and a library entry's id can be the same string. `thumbRef(item)` makes the `Thumb` item.
 - A picker only says what it wants (`places`, `multi`, `chosen`, `refuse`, `keep`, `onClick`, `onUse`);
   the caller holds the choice.

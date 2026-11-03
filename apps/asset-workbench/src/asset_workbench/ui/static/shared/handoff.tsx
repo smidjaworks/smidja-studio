@@ -16,7 +16,7 @@ import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { ChipGroup } from "../ui/chip.js";
 import { renderRef } from "./thumb.js";
-import { Thumb } from "./pending_types.js";
+import { Thumb } from "./thumb.js";
 import { useAction } from "../ui/action.js";
 import { pad, plural } from "../lib/format.js";
 import { TextField } from "../ui/fields.js";

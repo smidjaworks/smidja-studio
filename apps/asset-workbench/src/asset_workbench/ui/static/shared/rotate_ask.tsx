@@ -9,7 +9,7 @@ import { SelectBox } from "../ui/select.js";
 import { TextArea, TextField } from "../ui/fields.js";
 import { Chip } from "../ui/chip.js";
 import { SEED_LIMIT, SNAP_COLOURS, canEdit, pipelineLabel, startEdit } from "./edit_render.js";
-import { Thumb } from "./pending_types.js";
+import { Thumb } from "./thumb.js";
 import { SIDES } from "./views.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";

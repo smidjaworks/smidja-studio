@@ -28,7 +28,7 @@ step and the library place of before are this one place.
   its date and generate tab as the head and *keep these N*), grid, *by prompt* (under the prompt
   that made them), *by look*, and *by sweep* while a sweep exists (one table per sweep, rows by
   columns, the same seeds in every cell).
-- **Search** (`shared/assets_search.js`, `AssetsSearch` over `ui/query_input.tsx`): one text, the
+- **Search** (`shared/assets_search.tsx`, `AssetsSearch` over `ui/query_input.tsx`): one text, the
   server's grammar (`catalog/library_query.py`): a finished `key:value` term is a chip (key dim, value
   bright, ×; a minus term `-tag:old` drawn as one that takes away). As a word is typed the box
   offers the keys (`tag:`, `project:`, `pipeline:`, `tab:`, `run:`, `seed:`, `starred:`, `busy:`,
@@ -54,7 +54,7 @@ step and the library place of before are this one place.
   · skipped N*. It is in the address (`?review=1`); leaving waits for the decisions still on
   their way, then reads the assets again. A render that ends well says so in a toast (`app.js`,
   key `review`) whose *review N →* opens the stage on that run (`run:` and `?review=1`).
-- **Show…** (`shared/show_menu.js`, `ShowMenu`; canvas 7A) beside the tile size: an eye and a tick
+- **Show…** (`shared/show_menu.tsx`, `ShowMenu`; canvas 7A) beside the tile size: an eye and a tick
   row per tile part (title, seed, kind, date, size, file size, pipeline, tab, kept and star), then
   *reset to defaults* and *defaults for every place in settings › tiles and viewer…*. A change is this place's
   and remembered (the global pref `show.tiles.assets`); reset hands it back to the settings
@@ -66,7 +66,7 @@ step and the library place of before are this one place.
   from* (History `part="back"`, the chain alone) and *more like this*. The eye in its head ticks
   the sections for this place (`show.viewer.assets`, defaults `viewer_sections`); a section with
   nothing to say (no prompt, no negative prompt) is left out, not shown empty.
-- **Tiles** (`shared/asset_tile.js`, `AssetTile` over `shared/imagetile.js`'s card; one tile for
+- **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
   every state): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
   image programs, then the ⋯ menu: edit with a pipeline (pictures), change view (a picture), make moves (a picture), add to the
@@ -84,7 +84,7 @@ step and the library place of before are this one place.
     has an id (the activity rail, a row's takes, a saved prompt's row, the landing cards) the
     server's thumbnail is a PNG of grey bars on nothing, so the theme shows through it.
   - Tile: the waveform fills it; *sung* or *instrumental* top left (sung = its lyrics have a
-    line that is not a section tag, `shared/song.js`), its length bottom right, a play button on
+    line that is not a section tag, `shared/song.ts`), its length bottom right, a play button on
     hover; `p` plays the track under the cursor. While it plays, the part heard is lit, its time
     shows and a bar runs along its foot; clicking the waveform seeks. One track plays at a time,
     and playing never selects or opens the tile.
@@ -112,7 +112,7 @@ step and the library place of before are this one place.
     stray past the flag (10 %) from their median; the button then opens that step (*open pick →*,
     *open edit →*, *open the sheet →*). Closed while it runs, it stops after the step under way; *save this frame to assets* keeps the frame shown as a new picture (through
     keep-source + to-gallery). Compare and the assign dialog still use the browser's own player.
-- **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered for the whole workbench
+- **Tile size** (`shared/tilesize.tsx`): S / M / L beside sort, remembered for the whole workbench
   (`assets.tiles`, global); only a
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
@@ -170,12 +170,12 @@ step and the library place of before are this one place.
   - *Change view…* (`shared/rotate_dialog.tsx`, *rotate* in the code, prefs and tags; rotate character
     canvas 2026-10-27, 2A), from one picture's
     ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the
-    eight sides (`shared/views.js`), the one it faces (*this picture faces*, front unless changed)
+    eight sides (`shared/views.ts`), the one it faces (*this picture faces*, front unless changed)
     greyed. Each side chosen is an `edit` render of the picture (`images: [id]`) through an image
     pipeline that takes one (pref `rotate.workflow`), its instruction ("the same character seen from
     behind, same pose, same outfit, colours and proportions, plain white background"; with the
     game's view set, its camera follows the side, "seen from behind, in an isometric view, the
-    camera above at a 30 degree angle", `shared/game_view.js` `cameraOf`) editable for
+    camera above at a 30 degree angle", `shared/game_view.ts` `cameraOf`) editable for
     the side chosen last; *other direction* adds one written by hand. Seeds each 1 / 2 / 4 / 8
     (`rotate.seeds`); *start from this picture's seed* (`rotate.same_seed`, on; shown when the
     picture has a seed, the others following it, off with the reason under it when seed + seeds
@@ -226,8 +226,8 @@ step and the library place of before are this one place.
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
 
-## Tags (`shared/tag_editor.js` `TagEditor`, `TagSuggestions`; tags canvas 2026-10-31, board 9)
-- The viewer's tag box offers the open game's tags (`shared/tag_vocab.js`, `GET /tags.json`, read once
+## Tags (`shared/tag_editor.tsx` `TagEditor`, `TagSuggestions`; tags canvas 2026-10-31, board 9)
+- The viewer's tag box offers the open game's tags (`shared/tag_vocab.ts`, `GET /tags.json`, read once
   and shared by every tag box: the catalog's forms, a saved prompt's row) under *this game's tags*,
   then the ones the place knows of. A tag typed as an old spelling (kept by a rename or a merge in
   the game place's [tags tab](game.md)) says *foxgirl is written fox-girl in this game* and is
@@ -298,9 +298,9 @@ it was used. `GET /lineage.json`.
 `lineage.py`.
 
 ## Code map
-- `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.ts` and `shared/show_menu.js` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
-- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js` (with `star_button.js`, `tag_editor.js`, `filter_bar.js`, `selection_bar.js`), `tag_vocab.js`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.js`, `open_in.js`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
-  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.js`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `pending_types.ts`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
+- `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
+- `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
+  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
   likeness_service,backgrounds,lineage_service,tag_suggest}.py`, `web/routes/tags.py`, `exports/bundle.py` (the zip, the folder copy
@@ -327,7 +327,7 @@ it was used. `GET /lineage.json`.
   B1 (contain on the checker, in a square) and C1 (S / M / L segmented, `-` / `=`) built. A1, A2
   (actions on hover, info on the picture), B2 (the picture's edge colour behind it), B3 (cover),
   C2 (slider) and C3 (one view menu) were not picked.
-- 2026-10-29: the gallery and the library draw one tile, `AssetTile` (`shared/asset_tile.js`);
+- 2026-10-29: the gallery and the library draw one tile, `AssetTile` (`shared/asset_tile.tsx`);
   the library's had its own caption (`seed N` on every kept still, which has no size), a mono
   name, text badges for clips and tracks and no hover. It takes the gallery's look at its width
   and hides the seed. `tests/ui/test_no_hand_rolled.py` sends back a render or library card put
@@ -378,7 +378,7 @@ it was used. `GET /lineage.json`.
   now) for the last line of each tile's ⋯ menu, and the selection bar's *more* for a red *remove N…*
   at its end; the same in the library, frame sets, saved prompts and the catalog.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
-  (I2, S2, N2, L2): `NoMatch` lives in `ui/empty.tsx` (`filter_bar.js`'s `FilterNoMatch` puts the filter's words on it); the
+  (I2, S2, N2, L2): `NoMatch` lives in `ui/empty.tsx` (`filter_bar.tsx`'s `FilterNoMatch` puts the filter's words on it); the
   library waits with *reading the library…*, and a picture's history says *no history yet* inline.
 - 2026-10-27, rotate character canvas (https://claude.ai/artifact/CNqmom61RNe4MMFCHU17ta): 2A (the
   compass around the picture) built; 2B (a row per side) and 2C (a turnaround strip) not picked.

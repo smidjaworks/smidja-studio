@@ -132,7 +132,7 @@ it into characters, prompts and palettes).
   (`TextField`); a picture also *its colours* (a swatch of its main colours); a note a `Segmented`
   note/page and *write* (a page: *open*); a swatch its count, *colours…* and + (the sheet's add menu).
 - **The list** (`panels/board/list.js`, `BoardList`; board sidebar canvas 2026-11-01): the shared
-  `LayersStrip` (`shared/layers_strip.js`, edit's and compose's) at the board's left, 248px, headed
+  `LayersStrip` (`shared/layers_strip.tsx`, edit's and compose's) at the board's left, 248px, headed
   *on the board*, shown even on an empty board (*nothing on the board yet*) so nothing jumps when
   the first thing lands. Its rows are in reading order, as the markdown export reads: the groups
   top to bottom, then left to right, each with its things under it (`.depth-1`), then the things in
@@ -313,7 +313,7 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
 - `static/panels/board/` (the rest of the page imports only `board.js`): `board.js` (`BoardPlace`
   holds the list and shows the active board in a `BoardEditor` keyed by its id: load, save, undo,
-  keys, menus, hand-off, move / copy), `selection_bar.js` (`SelectionBar`, the bar over the
+  keys, menus, hand-off, move / copy), `selection_bar.tsx` (`SelectionBar`, the bar over the
   selection; `Relations`, the corner list), `ink.js` (`Ink`, `PenBar`, `putStroke`, `erase`, `thin`), `picture_dialog.js` (`BoardPictureDialog`), `page.js` (`PageCard`, `PageEditor`), `swatch.js` (`SwatchSheet`,
   the add menu, `boardColours`), `dock.js` (`BoardDock`, `AddButtons`), `list.js` (`BoardList`, the list of what the board holds), `boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
   `parcel`), `canvas.js` (`BoardCanvas`, `Minimap`), `kinds.js` (`KINDS`:

@@ -100,7 +100,7 @@ PATTERNS = {
             "app:ui/query_input.tsx",  # QueryInput's chips
         },
     ),
-    "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/selection_bar.js"}),
+    "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/selection_bar.tsx"}),
     "a viewer scrim (ViewerShell)": (
         r'class="lbx-scrim',
         {
@@ -114,7 +114,7 @@ PATTERNS = {
         r"|bd-empty|lv-empty|hist-empty|anim-empty|pick-detail-empty)",
         {
             "app:ui/empty.tsx",
-            "app:shared/pickdetail.js",  # the pane's own `empty` state around an EmptySlot
+            "app:shared/pickdetail.tsx",  # the pane's own `empty` state around an EmptySlot
             "app:stages/build/pick_tray.js",  # the loop's box before any pick sits inside a button: a span, not a div
         },
     ),
@@ -140,14 +140,14 @@ PATTERNS = {
     ),  # pipeline: its shape card
     "a pick tile (ImageTile pick, pick mini)": (
         r'class=\$?\{?"(ptile-pick|ptile-mini|copy-tile|mc-thumb|char-ref)',
-        {"app:shared/imagetile.js"},
+        {"app:shared/imagetile.tsx", "app:shared/pick_tile.tsx"},
     ),
-    # the gallery's and the library's tiles are one (shared/asset_tile.js), seed shown or not
+    # the gallery's and the library's tiles are one (shared/asset_tile.tsx), seed shown or not
     "a render or library card of its own (AssetTile)": (
         r"<\$\{ImageTile\}(?![^>]*\b(pick|compact)\b)[^>]*api\.(generate|library)\.thumbUrl"
         r'|class=\$?\{?"(kind-badge kind-|missing-tag|(mono )?tile-date)',
         {
-            "app:shared/asset_tile.js",
+            "app:shared/asset_tile.tsx",
             "app:panels/batchview.js",  # a run's renders to look through: no marks, menu or keep
         },
     ),

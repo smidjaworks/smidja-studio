@@ -4,7 +4,7 @@
 // place. The renders wait *to review*; *keep* saves one to the library at once; *drop* puts one
 // aside (restorable, or removed for good). It is the gallery and the library of before: every
 // project of the game, every kind (stills, clips, tracks, sheets, animations), narrowed by a
-// search the server reads (catalog/library_query.py, shared/assets_search.js) and listed a page
+// search the server reads (catalog/library_query.py, shared/assets_search.tsx) and listed a page
 // at a time. To review is grouped by run, newest first; by prompt, by look and by sweep lay the
 // same tiles out as the gallery did.
 

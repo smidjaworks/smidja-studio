@@ -1,0 +1,99 @@
+// What an item's history says, in words (shared/history.tsx draws it): the chain back from an
+// item, what was made from it grouped by how it was used, and how a step, a role and a count of
+// things read. Pure, so the panel and a test read it the same.
+
+import { sourceOf } from "./sources.js";
+import { agoText, dayText, plural } from "../lib/format.js";
+
+export type HistoryNode = Schema<"ItemHistoryNode">;
+export type HistoryLink = Schema<"ItemHistoryLink">;
+
+// What a node is, in a word or two: a still, a clip, a frame set, a sheet in the library.
+export function kindWord(node: HistoryNode): string {
+  return sourceOf(node).word(node);
+}
+
+export const nameOf = (node: HistoryNode): string => sourceOf(node).name(node);
+
+// How a step was used, as the rail says it: "start frame", "8 frames of", "packed from · picked, cut out".
+export function roleWords(link: HistoryLink): string {
+  const role = link.role || link.op || "made from";
+  const counted = link.count && role === "frames of" ? `${plural(link.count, "frame")} of` : role;
+  return link.detail ? `${counted} · ${link.detail}` : counted;
+}
+
+// Within a day, how long ago; older, the day.
+export function when(iso: string | undefined): string {
+  const at = Date.parse(iso ?? "");
+  return Number.isNaN(at) || Date.now() - at < 86400000 ? agoText(iso) : dayText(iso);
+}
+
+// The line under a step: its pipeline, its seed, and where it is kept when not here.
+export function metaLine(node: HistoryNode): string {
+  const bits: string[] = [];
+  if (node.workflow) bits.push(String(node.workflow).replace(/\.json$/, ""));
+  if (node.seed != null) bits.push(`seed ${node.seed}`);
+  const home = sourceOf(node).home;
+  if (home) bits.push(home);
+  else if (!node.here && node.project_name) bits.push(`in ${node.project_name}`);
+  return bits.join(" · ");
+}
+
+export const STATE_WORDS: Record<string, string> = { gone: "gone · from its snapshot", "on disk": "no longer held · file on disk" };
+
+// The chain back from `item`: each level is the links to its parents; the walk goes on
+// through the first, the others standing beside it.
+export function chainOf(item: HistoryNode): { levels: HistoryLink[][]; root: HistoryNode } {
+  const levels: HistoryLink[][] = [];
+  let node = item;
+  while (node && node.parents && node.parents.length) {
+    levels.push(node.parents);
+    node = node.parents[0].node;
+  }
+  return { levels, root: node };
+}
+
+export type MadeGroup = { key: string; role: string; links: HistoryLink[] };
+
+// What was made from an item, by how it was used and what it is: "start frame of 8 clips".
+export function groupsOf(links: ReadonlyArray<HistoryLink>): MadeGroup[] {
+  const groups = new Map<string, MadeGroup>();
+  for (const link of links) {
+    const key = `${link.role}|${kindWord(link.node)}|${link.node.kind}`;
+    if (!groups.has(key)) groups.set(key, { key, role: link.role, links: [] });
+    groups.get(key)?.links.push(link);
+  }
+  return [...groups.values()];
+}
+
+// A link's role read from the parent's side: the still was the "start frame of" a clip,
+// the render was "kept as" a library still, the set was "packed into" a sheet.
+const FORWARD: Record<string, string> = {
+  "kept from": "kept as",
+  "frames of": "frames in",
+  "packed from": "packed into",
+  "animated from": "animated into",
+  "mirrored from": "mirrored into",
+  "background removed from": "background removed into",
+  "resized from": "resized into",
+  "normalised from": "normalised into",
+  "more like": "rendered again as",
+};
+
+export function forward(role: string): string {
+  return FORWARD[role] || `${role || "used"} of`;
+}
+
+const PLURALS: Record<string, string> = { "frame set": "frame sets", still: "stills", clip: "clips", track: "tracks", sheet: "sheets", animation: "animations" };
+
+// `count` things like `node`, as a group's heading names them: "clips in the library".
+export function nounOf(node: HistoryNode, count: number): string {
+  const word = kindWord(node);
+  const noun = count === 1 ? word : PLURALS[word] || word + "s";
+  const home = sourceOf(node).home;
+  return home ? `${noun} in the ${home}` : noun;
+}
+
+export function countMade(item: HistoryNode): number {
+  return (item.children || []).length;
+}

@@ -145,7 +145,7 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   lets it follow the hand, ctrl+D copies the previous frame's placement, F2 renames the layer,
   ctrl+J duplicates it, `}` brings it to the front, space plays and pauses, undo and redo; the
   loop is `lib/player.ts`'s `usePlayer`, its control `shared/anim_play.tsx`'s `Transport`; the shift nudge is a knob,
-  settings › behaviour; save; the strip's rows and menu), `layers_strip.js` (the shared strip,
+  settings › behaviour; save; the strip's rows and menu), `layers_strip.tsx` (the shared strip,
   props only; `compose_model.js` has the stack's arithmetic: `BASE`, `stackOf`, `restacked`,
   `moved`, `toFront`, `behindBase`, `nameOf`),
   `compose_model.js`, `compose_inspector.js`,

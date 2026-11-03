@@ -72,7 +72,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   - **sides** (`sides.js`, canvas 2026-10-29 sides A + P2): one animation (picked above when it
     has several; a looping one first) from every direction the character faces, each placed
     where it faces, on one clock with the shared `PlayBar`. The layout follows how the game is
-    seen (`game.view`, `shared/game_view.js` `layoutOf`): two directions or fewer stand on one
+    seen (`game.view`, `shared/game_view.ts` `layoutOf`): two directions or fewer stand on one
     floor (a side view); from above, four stand in a cross and eight in a 3 by 3 square
     (top-down) or round a 5 by 5 diamond (isometric), the ground drawn dashed behind them; no
     view set reads as top-down. A side with no file shows the opposite one mirrored and dimmed
@@ -157,7 +157,7 @@ a direction linked to a frame set and others with none (and not approved), its d
 *make N more ▸*. The dialog lists every direction: the ones it has, then each missing one made by
 **mirror** (its opposite flipped, `frames/mirror` with `source`; only when the opposite has a set),
 **edit + clip**, or **skip**. Edit + clip has a view instruction (`seen from behind`, `seen from the
-front`, side and three-quarter views by direction, in the words change view uses: `shared/views.js`,
+front`, side and three-quarter views by direction, in the words change view uses: `shared/views.ts`,
 with the game's camera when its view is set) and a clip prompt (prefilled from the character's
 description, the anim type and which way it moves; *draft with the writer* asks `POST
 /prompts/motion`), an edit pipeline (image, takes a picture; shared with edit with a pipeline's pref) and a
@@ -176,7 +176,7 @@ default), snap the views to the set's colours, and tag the clips. The steps:
 The renders go on the line of the project the linked set is in: when another project (or none) is
 open, the dialog first offers *open <project>*, which makes it the open one and leaves the catalog
 shown (`app.js`, `useProjectAt`). Closed between steps, the dialog opens again where it was (kept by
-owner and anim type, `shared/edit_render.js` keeps each render by a key); a reload forgets the
+owner and anim type, `shared/edit_render.tsx` keeps each render by a key); a reload forgets the
 steps, while the renders stay in assets.
 
 **Playing** (`shared/anim_play.tsx`; read in `anim_decode.ts`, timed in `anim_clock.ts`): the browser decodes a gif, apng or webp (`ImageDecoder`)
@@ -244,7 +244,7 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
 `apply-template`). Bodies are in `catalog/models.py`.
 
 ## Code map
-- `static/stages/catalog/*`, `static/shared/catalog_status.js` (statuses, rings, pips, roles, layer types)
+- `static/stages/catalog/*`, `static/shared/catalog_status.tsx` (statuses, rings, pips, roles, layer types)
 - `static/stages/catalog/fields.js`: what every form is made of (captioned field, status, priority,
   notes, tags, the red-text *remove…* (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.tsx` (with `assign_model.ts`)
   `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
@@ -252,9 +252,9 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   `library_query.py`, `models.py`, `migrations/`)
 - `services/{catalog_service,catalog_database,catalog_links,catalog_assign,character_sizes,
   character_use}.py`; `exports/{game,handoff}.py` (the game export and the hand-off)
-- `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.js`
+- `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.tsx`
   (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`) and
-  `views.js` (change view, and the eight sides' words), `static/stages/build/moves.js` (make moves)
+  `views.ts` (change view, and the eight sides' words), `static/stages/build/moves.js` (make moves)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,
   player, open in scene and the sides in `test_catalog_playing.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too), `test_moves.py` (make moves, from a portrait too); the game export's are
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.

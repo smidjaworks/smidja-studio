@@ -6,7 +6,7 @@
 // it, keeping that render as the row's `source` so generate starts the clip from it. A video
 // pipeline without a picture to start from takes words, written for a clip. A picture may also be a
 // file from disk or a library picture, kept in the project and chosen by its `ref:` id
-// (shared/kept_sources.js); it has no prompt, so its clip is written from a base typed here or
+// (shared/kept_sources.tsx); it has no prompt, so its clip is written from a base typed here or
 // from what the describe pipeline reads off it.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";

@@ -38,7 +38,7 @@ build half still works on one open set ([build](build.md)); this is the overview
   name, `N frames · size`, `project · updated`; then the set's `History` (which says what it was
   made from), *used by* (the catalog entries linking to the set), and a foot: a red-text
   *remove…* at its start, then *show frames* and *open in pick*.
-- **Remove** asks first (`shared/removeset.js`, the dialog the set bar uses too, built on the shared
+- **Remove** asks first (`shared/removeset.tsx`, the dialog the set bar uses too, built on the shared
   `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, picks, cutouts, sheets and
   animations, the size, and the sets made from it that stay; *remove set* / *remove N sets*, Enter removes.
   Several sets can be ticked and removed together, across sources; their bar ends with a red *remove N…* and floats above the
@@ -63,7 +63,7 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 `schemas/workbench-api/schema/`.
 
 ## Code map
-- `static/panels/frame_sets.js`, `static/shared/frameviewer.tsx`, `static/shared/removeset.js`,
+- `static/panels/frame_sets.js`, `static/shared/frameviewer.tsx`, `static/shared/removeset.tsx`,
   `static/lib/api.ts` (`framesets`)
 - `services/set_admin.py` (footprint, size, remove for any folder; `project_root`, `remove_in` for a
   known project, which the disk place shares), `services/catalog_links.py`

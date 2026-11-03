@@ -654,7 +654,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       startEdit(cursorAt);
       return true;
     },
-    render: () => (cursorAt < 0 || !rr.ready ? false : (rr.renderOne(cursorAt), true)),
+    render: () => (cursorAt < 0 || !rr.isReady ? false : (rr.renderOne(cursorAt), true)),
     remove: () => {
       if (cursorAt < 0) return false;
       // The cursor moves on to the next row shown (or the one before, at the end).
@@ -724,7 +724,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const bulk = selected.size > 0 && html`<${SelectionBar} count=${selected.size} label=${t("selected prompts")}
       onClear=${() => setSelected(new Set())}>
     <span class="bulk-group">
-      ${rr.ready && html`<button type="button" class="btn tonal small" onClick=${() => rr.renderSome(chosenIdx)}>
+      ${rr.isReady && html`<button type="button" class="btn tonal small" onClick=${() => rr.renderSome(chosenIdx)}>
         ${t("render ×{per}", { per: rr.per })}</button>`}
       <button type="button" class="btn tonal small" onClick=${() => saveToLibrary(chosenRows)}>
         <${IconBookmark} size="sm" /> ${t("add to saved prompts")}</button>

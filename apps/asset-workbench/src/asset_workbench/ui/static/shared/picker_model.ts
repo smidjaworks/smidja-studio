@@ -2,7 +2,7 @@
 // each place's pictures as picker items, the groups a tab shows, and what a tile says.
 //
 // An item is its record with two fields added: `from` (render, library or frameset) and `key`
-// (sources.js keyOf), because a render's id and a library entry's id can be the same string.
+// (sources.ts keyOf), because a render's id and a library entry's id can be the same string.
 
 import { groupByRun, runLabel } from "./gallery_scope.js";
 import { keyOf } from "./sources.js";

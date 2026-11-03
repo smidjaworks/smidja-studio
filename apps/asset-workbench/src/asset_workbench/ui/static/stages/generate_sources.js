@@ -8,7 +8,7 @@
 // opens the picker dialog; what is chosen there lands on the row and the selection moves on.
 //
 // A picture need not be a render: a file dropped or pasted on the field, or one from the
-// library, is kept in the project (shared/kept_sources.js) and chosen by its `ref:` id like a render's.
+// library, is kept in the project (shared/kept_sources.tsx) and chosen by its `ref:` id like a render's.
 //
 // An encoder that takes several pictures (Qwen-Image edit's `images.image_N`) says which one it works
 // on (`role: "edit"`, the picture to edit) and which it only reads beside it (`"reference"`, optional):

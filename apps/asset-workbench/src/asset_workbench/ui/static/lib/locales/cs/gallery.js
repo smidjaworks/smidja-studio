@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 
-// The assets place in Czech (panels/assets.js, shared/assets_search.js, shared/asset_tile.js).
+// The assets place in Czech (panels/assets.js, shared/assets_search.tsx, shared/asset_tile.tsx).
 // "{n} frames" and "more for {name}" are the shell's words. One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */

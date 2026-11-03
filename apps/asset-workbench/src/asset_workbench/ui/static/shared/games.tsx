@@ -1,0 +1,203 @@
+// A project is a game (canvas 2026-10-24, G3 and G4). The sources dialog lists the folders the
+// open game reads: its own, which keeps its prompts, renders, library and catalog, and footage
+// folders, which only bring frames (each opens as a set). The merge dialog is asked once, when
+// the workbench still has the shared catalog of before: each project becomes a game, or footage
+// of the project whose folder it is in, and the library, prompts and catalog go to their game.
+
+import type { JSX } from "preact";
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import * as api from "../lib/api.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { SelectBox } from "../ui/select.js";
+import { IconFilm, IconFolder } from "../ui/icons.js";
+import { FolderField, useFolder } from "./folder_browser.js";
+import { useAction } from "../ui/action.js";
+import { useBanner } from "../ui/banner.js";
+import { plural } from "../lib/format.js";
+import { RemoveDialog } from "./remove_dialog.js";
+
+type Listing = Answer<"listSources">;
+type SourceListed = Listing["sources"][number];
+type Proposal = Answer<"proposeGameMerge">;
+type ProposedRow = Proposal["rows"][number];
+
+type SourceRowProps = {
+  icon: typeof IconFolder; label: string; kind: string; path: string; what: string;
+  onRemove?: (() => void) | null; isBusy?: boolean;
+};
+
+function SourceRow({ icon: Icon, label, kind, path, what, onRemove, isBusy }: SourceRowProps): JSX.Element {
+  return <li class="src-row">
+    <Icon size="xl" />
+    <span class="src-name">
+      <span>{label} <span class="src-kind">{kind}</span></span>
+      <span class="src-path" title={path}>{path}</span>
+    </span>
+    <span class="src-what">{what}</span>
+    {onRemove && <button type="button" class="btn text small" disabled={isBusy} title="stop reading this folder; nothing in it is deleted"
+      onClick={onRemove}>remove…</button>}
+  </li>;
+}
+
+type SourcesOptions = { adding?: boolean; onChanged?: (() => void) | null; onBusy?: ((isBusy: boolean) => void) | null };
+
+// The folders the open game reads, with "+ add a folder…": the game place's sources tab, and the
+// body of the sources dialog. `adding` opens straight on the folder field (the set bar's
+// "+ add footage…"); `onChanged()` tells the page the game's sets changed; `onBusy(busy)` lets a
+// dialog lock while a folder is added or dropped. The dialog puts the add's buttons in its own
+// foot (board 2 A: one foot), the tab under the field.
+function useSources({ adding: startAdding = false, onChanged, onBusy }: SourcesOptions) {
+  const showBanner = useBanner();
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [isAdding, setAdding] = useState(startAdding);
+  const [removing, setRemoving] = useState<SourceListed | null>(null);
+  const folder = useFolder("folder");
+  const { busy: isBusy, run } = useAction();
+
+  useEffect(() => { api.sources.list().then(setListing).catch((error) => showBanner.error(error)); }, []);
+  useEffect(() => { onBusy && onBusy(isBusy); }, [isBusy]);
+
+  const changed = (answer: Listing) => { setListing(answer); onChanged && onChanged(); };
+  const add = () => run(() => api.sources.add(folder.path), { onDone: (answer) => { changed(answer); setAdding(false); } });
+  const remove = (id: string) => api.sources.remove(id).then(changed).catch((error) => { showBanner.error(error); return false; });
+  return { listing, isAdding, setAdding, removing, setRemoving, folder, isBusy, add, remove };
+}
+
+type Sources = ReturnType<typeof useSources>;
+
+function SourcesBody({ sources }: { sources: Sources }): JSX.Element {
+  const { listing, isAdding, setAdding, removing, setRemoving, folder, isBusy, remove } = sources;
+  return <div class="src-body">
+    <p class="hint">The folders this game reads. The main folder keeps the game's prompts, renders, assets and
+      catalog; footage folders only bring frame sets, and what is built from them goes to their own out/.</p>
+    {listing && <ul class="src-list">
+      <SourceRow icon={IconFolder} label={listing.main.label} kind="main folder" path={listing.main.path}
+        what={plural(listing.main.sets, "set")} />
+      {listing.sources.map((row) => <SourceRow key={row.id || row.path} icon={IconFilm} label={row.label} kind="footage"
+        path={row.path} what={plural(row.sets ?? 0, "set")} isBusy={isBusy} onRemove={row.id ? () => setRemoving(row) : null} />)}
+    </ul>}
+    {removing && <RemoveDialog what={`the footage folder ${removing.label}`} kind="source"
+      goes={[["frame sets this game stops listing", removing.sets ?? 0]]}
+      stays="Nothing in the folder is deleted: its frames and what was built from them stay on disk, and the folder can be added again."
+      onConfirm={() => remove(removing.id || "")} onClose={() => setRemoving(null)} />}
+    {isAdding
+      ? <FolderField folder={folder} open className="import-list" label="footage folder" />
+      : <button type="button" class="btn tonal src-more" onClick={() => setAdding(true)}>+ add a folder…</button>}
+  </div>;
+}
+
+function AddButtons({ sources }: { sources: Sources }): JSX.Element {
+  return <><button type="button" class="btn text" onClick={() => sources.setAdding(false)}>cancel</button>
+    <button type="button" class="btn filled" disabled={!sources.folder.path || sources.isBusy} onClick={sources.add}>add this folder</button></>;
+}
+
+export function SourcesPanel(props: SourcesOptions): JSX.Element {
+  const sources = useSources(props);
+  return <><SourcesBody sources={sources} />
+    {sources.isAdding && <div class="src-add-foot"><AddButtons sources={sources} /></div>}</>;
+}
+
+type SourcesDialogProps = { game: string; adding?: boolean; onChanged?: (() => void) | null; onClose: () => void };
+
+// The same, as a dialog: the set bar's "+ add footage…". While a folder is being chosen its foot
+// is cancel and add this folder; otherwise close.
+export function SourcesDialog({ game, adding = false, onChanged, onClose }: SourcesDialogProps): JSX.Element {
+  const [isBusy, setBusy] = useState(false);
+  const sources = useSources({ adding, onChanged, onBusy: setBusy });
+  return <Dialog wide label={`${game} sources`} locked={isBusy} onClose={onClose}>
+    <DialogHeader title={`${game} · sources`} disabled={isBusy} onClose={onClose} />
+    <div class="dialog-body">
+      <SourcesBody sources={sources} />
+    </div>
+    <div class="dialog-footer">
+      {sources.isAdding ? <AddButtons sources={sources} /> : <button type="button" class="btn tonal" onClick={onClose}>close</button>}
+    </div>
+  </Dialog>;
+}
+
+// What a project has, in a few words.
+function has(row: ProposedRow): string {
+  const parts: string[] = [];
+  if (row.library) parts.push(plural(row.library, "kept asset"));
+  if (row.prompts) parts.push(plural(row.prompts, "saved prompt"));
+  parts.push(plural(row.sets, "set"));
+  return parts.join(", ");
+}
+
+type Becomes = Record<string, string>;
+
+type MergeRowProps = { row: ProposedRow; rows: ProposedRow[]; becomes: Becomes; onBecome: (value: string) => void };
+
+// One project today: what it has, and what it becomes (its own game, or footage of another).
+function MergeRow({ row, rows, becomes, onBecome }: MergeRowProps): JSX.Element {
+  return <div class="merge-row" role="row">
+    <span class="src-name" role="cell"><span>{row.label}</span><span class="src-path" title={row.path}>{row.path}</span></span>
+    <span class="src-what" role="cell">{has(row)}</span>
+    <span role="cell"><SelectBox label={`${row.label} becomes`} value={becomes[row.id]}
+      options={[
+        { value: "", label: "its own game" },
+        // Footage joins a game that stays one; a project that has footage stays a game.
+        ...(Object.values(becomes).includes(row.id) ? []
+          : rows.filter((other) => other.id !== row.id && !becomes[other.id]).map((other) => ({ value: other.id, label: `${other.label} · footage` }))),
+      ]}
+      onChange={(event) => onBecome(event.currentTarget.value)} /></span>
+  </div>;
+}
+
+type MergeNoteProps = { proposal: Proposal; games: ProposedRow[]; rest: string; onRest: (id: string) => void };
+
+// What moves, and the game the catalog and the rows of no listed project go to.
+function MergeNote({ proposal, games, rest, onRest }: MergeNoteProps): JSX.Element {
+  const moves = proposal.moves;
+  const catalogCount = Object.values(moves.catalog).reduce((sum, count) => sum + count, 0);
+  const saved = [moves.library && plural(moves.library, "kept asset"), moves.prompts && plural(moves.prompts, "saved prompt")]
+    .filter(Boolean).join(" and ") || "nothing saved yet";
+  const restCount = proposal.rest.length;
+  const labelOf = (id: string) => proposal.rows.find((row) => row.id === id)?.label || id;
+  return <div class="merge-note">
+    What moves: {saved}, each to the game its project becomes{catalogCount ? <>, the catalog ({catalogCount} {catalogCount === 1 ? "entry" : "entries"})</> : ""} and the item
+    history. {restCount > 0 && <>{proposal.rest.map((row) => row.label).join(", ")} match{restCount === 1 ? "es" : ""} no
+    project; {restCount === 1 ? "it goes" : "they go"} with the catalog to</>}
+    {!restCount && catalogCount ? "The catalog goes to" : ""}
+    {(restCount > 0 || catalogCount > 0) && games.length > 1
+      ? <><SelectBox label="the rest goes to" value={rest} options={games.map((game) => ({ value: game.id, label: game.label }))}
+          onChange={(event) => onRest(event.currentTarget.value)} />.</>
+      : (restCount > 0 || catalogCount > 0) ? <><b>{labelOf(rest)}</b>.</> : ""}
+    A copy of the old catalog file is kept, and the activity calendar stays as it is.
+  </div>;
+}
+
+type MergeDialogProps = { proposal: Proposal; onDone: () => void; onLater: () => void };
+
+// `proposal` is /games/merge.json; `onDone()` after the games are made (the page reloads its lists).
+export function MergeDialog({ proposal, onDone, onLater }: MergeDialogProps): JSX.Element {
+  const [becomes, setBecomes] = useState<Becomes>(() => Object.fromEntries(proposal.rows.map((row) => [row.id, row.becomes || ""])));
+  const games = proposal.rows.filter((row) => !becomes[row.id]);
+  const [restTo, setRestTo] = useState("");
+  const rest = games.some((game) => game.id === restTo) ? restTo : games[0]?.id || "";
+  const { busy: isBusy, run } = useAction();
+  const make = (choice: Becomes) => run(() => api.games.merge(
+    Object.fromEntries(Object.entries(choice).map(([id, game]) => [id, game || null])), rest || null), { onDone });
+  return <Dialog wide label="projects are games now" locked={isBusy} onClose={onLater}>
+    <DialogHeader title="projects are games now" disabled={isBusy} closeTitle="not now" onClose={onLater} />
+    <div class="dialog-body merge-body">
+      <p class="hint">Each game keeps its own assets, prompts, catalog and frame sets. Folders that live inside
+        another project join it as footage.</p>
+      <div class="merge-grid" role="table" aria-label="what each project becomes">
+        <div class="merge-head" role="row"><span role="columnheader">project today</span><span role="columnheader">what it has</span>
+          <span role="columnheader">becomes</span></div>
+        {proposal.rows.map((row) => <MergeRow key={row.id} row={row} rows={proposal.rows} becomes={becomes}
+          onBecome={(value) => setBecomes((now) => ({ ...now, [row.id]: value }))} />)}
+      </div>
+      <MergeNote proposal={proposal} games={games} rest={rest} onRest={setRestTo} />
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn text" disabled={isBusy} onClick={onLater}>not now</button>
+      <span class="grow"></span>
+      <button type="button" class="btn tonal" disabled={isBusy}
+        onClick={() => make(Object.fromEntries(proposal.rows.map((row) => [row.id, ""])))}>each its own game</button>
+      <button type="button" class="btn filled" disabled={isBusy || games.length === 0} onClick={() => make(becomes)}>
+        {isBusy ? "making…" : `make ${plural(games.length, "game")}`}</button>
+    </div>
+  </Dialog>;
+}

@@ -14,7 +14,7 @@ room went.
   what belongs to no set.
 - **Can be made again**: in the warning colour what a prune would tick for you (safe and costly
   rules); `+ N MB source, not ticked` for what is only the way back to something.
-- **prune…** (the tab's tool row; `shared/prunesheet.js`) opens a sheet of one row per rule that
+- **prune…** (the tab's tool row; `shared/prunesheet.tsx`) opens a sheet of one row per rule that
   found something: label, hint (what redoing it costs), item count, size, a tick. Rules whose risk
   is `way-back` start unticked and dashed. The solid red button ("remove 3 MB") says what it frees and removes only what
   is ticked; afterwards a banner says how much went and the table re-reads. The sheet is scoped to
@@ -33,7 +33,7 @@ the plan route and the event need no change for a new rule. `risk` is `safe` (re
 | `built-cutouts`  | costly   | `cutouts/<set>/` of a set that has a sheet or an animation, unless it holds edit's kept work                                               |
 | `source-sets`    | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |
 | `board-pictures` | way-back | pictures dropped or pasted on a board and since taken off it, held by no board, removed or not ([board](board.md))                         |
-| `board-vectors`  | way-back | drawings' vector files (`vectors/`) no board, removed or not, names: rubbed out, changed or removed ([board](board.md))                     |
+| `board-vectors`  | way-back | drawings' vector files (`vectors/`) no board, removed or not, names: rubbed out, changed or removed ([board](board.md))                    |
 
 Renders, the library and sets used by a catalog entry are never candidates.
 
@@ -53,7 +53,7 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
 (`Studio.forget_stages`). Contract: `schemas/workbench-api/schema/` (`disk.yaml`).
 
 ## Code map
-- `static/panels/disk.js`, `static/shared/prunesheet.js`, `static/lib/api.ts` (`disk`)
+- `static/panels/disk.js`, `static/shared/prunesheet.tsx`, `static/lib/api.ts` (`disk`)
 - `services/prune.py` (rules, `scan`, `prune`), `services/set_admin.py` (`breakdown`, `path_bytes`),
   `web/routes/disk.py`
 - `libs/workbench-events/.../kinds.py` (`Pruned`), `static/panels/activity.js` (`pruned` shape)

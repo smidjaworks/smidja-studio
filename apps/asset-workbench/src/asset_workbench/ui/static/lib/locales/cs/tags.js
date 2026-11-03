@@ -1,8 +1,8 @@
 // @ts-check
 "use strict";
 
-// The game's tags in Czech: the game place's tags tab (shared/tags_tab.js) and the tag box with
-// describe's suggestions (shared/marks.js TagEditor). "tags", "all", "catalog", "assets",
+// The game's tags in Czech: the game place's tags tab (shared/tags_tab.tsx) and the tag box with
+// describe's suggestions (shared/marks.tsx TagEditor). "tags", "all", "catalog", "assets",
 // "prompts", "actions", "show", "rename", "remove…" and "cancel" are said
 // elsewhere. One entry per line.
 

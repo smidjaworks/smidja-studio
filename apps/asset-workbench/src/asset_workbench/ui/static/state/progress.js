@@ -13,7 +13,7 @@
 // by another tab, by a refine loop, or before a reload), and holds the line's controls:
 // pause, resume, stop after this image, stop now, and hold, release or stop one prompt.
 //
-// The stage that started a job shows it in full (see shared/jobpanel.js). Everywhere
+// The stage that started a job shows it in full (see shared/jobpanel.tsx). Everywhere
 // else a pill in the title bar says it is still going (JobsPill), and its list holds a
 // compact strip per job; a job that ended with something to know about (a failed
 // image, a dropped connection) stays there, the pill red, until it is looked at or
@@ -544,8 +544,9 @@ function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss }) 
 }
 
 /**
- * `track(label, run, opts)`: runs `run(progressId)` with the progress bar following it.
- * @returns {<T>(label: string, run: (progressId: string) => Promise<T>, opts?: { stage?: string, tab?: string | null, id?: string, render?: boolean, onId?: (id: string) => void }) => Promise<T>}
+ * `track(label, run, opts)`: runs `run(progressId)` with the progress bar following it. With
+ * `opts.render` (the render line's `{kind, body}`) there is no `run`: the job goes on the line.
+ * @returns {(<T>(label: string, run: (progressId: string) => Promise<T>, opts?: { stage?: string, tab?: string | null, id?: string, onId?: (id: string) => void }) => Promise<T>) & (<T = any>(label: string, run: null, opts: { stage?: string, tab?: string | null, id?: string, render: unknown, onId?: (id: string) => void }) => Promise<T>)}
  */
 export function useProgress() {
   return useContext(ProgressContext);

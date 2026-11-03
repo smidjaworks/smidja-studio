@@ -1,7 +1,7 @@
 "use strict";
 
 // The board's list (board sidebar canvas 2026-11-01: A + E + F2 + G2, with B's find): everything
-// on the board in a strip at its left, the shared layers strip (shared/layers_strip.js). Rows are
+// on the board in a strip at its left, the shared layers strip (shared/layers_strip.tsx). Rows are
 // in reading order, as the markdown export reads a board: the groups top to bottom, then left to
 // right, each with its things under it, then the things in no group. A group folds; one holding
 // something selected stays open. The list and the board are one selection: a click selects (shift

@@ -70,7 +70,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   footage folders it reads); a dashed *start a new game* card is the way in, by idea or by footage;
   an activity calendar by day, drawn as a coloured bar with a legend, quiet games dimmed.
 - **A game and its sources**: a project is a game, its folder the main one. The tab's ▾ (*this game*)
-  has *sources…* (`shared/games.js`, `SourcesDialog`): the main folder and each footage folder the
+  has *sources…* (`shared/games.tsx`, `SourcesDialog`): the main folder and each footage folder the
   game reads, with how many frame sets each brings, *+ add footage folder* and *remove* (nothing on
   disk is touched). The set bar's dropdown groups its sets by source and ends on *+ add footage…*.
   A footage folder opens as an external set named after it, built into its own `out/`.
@@ -159,7 +159,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   remembered like game export's replace.
 - **Log dock** (`panels/log.js`): the audit trail under the stage, live; see [log](log.md).
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
-- **ComfyUI status** (`shared/comfy_status.js`, `/comfy/health`): warns while it does not answer;
+- **ComfyUI status** (`shared/comfy_status.tsx`, `/comfy/health`): warns while it does not answer;
   renders are refused at once.
 - **The look** (`useTheme` in `lib/hooks.ts`): the everyday theme from settings, and dark mode, the
   title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
@@ -400,7 +400,7 @@ palette's `/search.json`).
   (`EmptyState`), a section (`EmptyState inline`, now with the section's icon at its left), a slot
   (`EmptySlot`, a dashed box at the picture's size with the icon of what goes in), needs something
   first (`EmptyState needs`, a warn-tinted note whose action is a `GoTo` there; never a red error),
-  nothing matches (`NoMatch`, moved from marks.js) and loading (`Loading`, a small turning ring and
+  nothing matches (`NoMatch`, moved from marks.tsx) and loading (`Loading`, a small turning ring and
   what it reads, drawn after 250 ms, still under reduced motion). The activity rail's empties carry its icon; the
   page waits with *opening the game…* and *reading your games…*. The guard test knows every
   hand-rolled empty class, empty hint and loading line.

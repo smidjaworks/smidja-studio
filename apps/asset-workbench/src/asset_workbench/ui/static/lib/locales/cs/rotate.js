@@ -77,7 +77,7 @@ export default {
   "in assets": "v podkladech",
   "rendering…": "vykresluji…",
   "From here it is the usual build steps: open each clip in assets and build sprites from it, one frame set per side. The clips go on if you close this.": "Odtud jsou to obvyklé kroky sestavení: otevři každý klip v podkladech a sestav z něj sprity, jednu sadu snímků na stranu. Když tohle zavřeš, klipy běží dál.",
-  // ---- from assets (stages/assets.js), the selection bar (shared/marks.js) and a character's portrait ----
+  // ---- from assets (stages/assets.js), the selection bar (shared/marks.tsx) and a character's portrait ----
   "change view…": "změnit pohled…",
   "change view takes a picture": "pohled jde změnit jen u obrázku",
   "the other sides of the portrait, as references": "další strany portrétu jako reference",

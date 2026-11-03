@@ -8,16 +8,15 @@ import { t, tw } from "../lib/i18n.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
 import { OpenIn } from "./open_in.js";
 import { ItemMenu } from "./item_menu.js";
+import type { ItemAction } from "./item_menu.js";
+import type { OpenTarget } from "./open_in.js";
 import { KeepButton } from "./lightbox_details.js";
 import type { LightboxItem, MarkChange } from "./lightbox_details.js";
 
 // One of the workbench's own actions in an item's ⋯ menu.
-export type MenuAction = { id: string; label: Children; icon?: Children; onPick: () => void };
+export type MenuAction = ItemAction;
 // The image an editor opens.
-export type EditorTarget = { kind: string; id: string };
-
-// item_menu.js is not typed yet: what the lightbox passes it.
-const ActionsMenu = ItemMenu as unknown as (props: { items: MenuAction[]; onRemove: (() => void) | null }) => JSX.Element;
+export type EditorTarget = OpenTarget;
 
 type ShowMenuProps = { shown: Set<string>; shownHere: ReturnType<typeof useShown> };
 
@@ -50,7 +49,7 @@ export function LightboxTools({ item, menu, onMark, editorOf, alsoOf, onDelete }
         aria-label={item.starred ? "starred" : "star"} title={item.starred ? "starred (s)" : "star (s)"}
         onClick={() => onMark(item, { starred: !item.starred })}><IconStar size="md" filled={!!item.starred} /></button>}
       {editor && <OpenIn key={item.id} target={editor} file={item.file} wide />}
-      <ActionsMenu items={[
+      <ItemMenu items={[
         { id: "full", label: t("open full file"), icon: <IconExternal size="md" />, onPick: () => window.open(item.fullSrc || item.src, "_blank", "noopener") },
         ...(alsoOf ? alsoOf(item) : []),
       ]}

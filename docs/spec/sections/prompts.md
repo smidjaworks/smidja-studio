@@ -23,7 +23,7 @@ written for from pictures; a video pipeline without one takes words written for 
   one filled button (D7). A row can be rewritten on its own, steered by a quick nudge (shorter,
   different pose, more detail, change the element) or a nudge typed in free words. The rewrite panel
   has two modes: *new variation* (the writer writes a fresh one, seeing the others) and *edit this
-  one* (`shared/prompt_chat.js`): say what to change, see the prompt with only that changed as a word
+  one* (`shared/prompt_chat.tsx`): say what to change, see the prompt with only that changed as a word
   diff, keep asking, then *use this*; the row keeps the old text for *keep old*.
 - **The table** (`.ptable`, a `tbody.prow` per prompt, `batch_row.js`): a `Check` to select it, its
   number, label, the text on one line, its takes (up to three 28px thumbs, a button to assets),
@@ -72,11 +72,11 @@ written for from pictures; a video pipeline without one takes words written for 
   the prompt that made it, keeping the render as the row's `source` so generate starts the clip from it.
   The pictures may also come from the library or disk: the picker's tabs (several files at once, kept
   in the order given), a drop on the panel, or a paste. They are kept in the project (`POST
-  /generate/sources/keep`, `shared/kept_sources.js`) and sent by their `ref:` id with their names
+  /generate/sources/keep`, `shared/kept_sources.tsx`) and sent by their `ref:` id with their names
   (`labels`); having no prompt, such a picture's clip is written from the base typed for it, else from
   what the describe pipeline reads off it. The row's `source` keeps the `ref:` id and its `label`
   ("from fox-run.png"); a row's "change picture" offers the same three places.
-- **Saved prompts drawer** (*saved prompts* in the head; `prompt_library.js`, `shared/prompt_panes.js`): the game's saved prompts and styles,
+- **Saved prompts drawer** (*saved prompts* in the head; `prompt_library.js`, `shared/prompt_panes.tsx`): the game's saved prompts and styles,
   to search and put into this batch. It is the shared `Drawer`, floating over the step on a
   light scrim; Escape closes it. Each saved prompt is a `PromptRow` card: the newest image kept in
   the library with the same text (the search's `render`; an empty square without one), the text,
@@ -140,7 +140,7 @@ remove, collections), `refine.py`, `describe.py`, `games.py` (another game's pro
 ## Code map
 - `static/stages/prompts.js`, `batch_row.js` (`BatchRow`, one prompt of the batch), `prompt_copy.js`
   (`CopyToTab`), `own_prompts.js`, `describe_dialog.js`, `clip_sources.js`,
-  `prompt_library.js`, `prompt_song.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat,prompt_row}.js`; `static/state/{refine,
+  `prompt_library.js`, `prompt_song.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat,prompt_row,prompt_parts,prompt_item_dialogs}.tsx`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
 - `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
   refine_runner,describe_service,llm_service,prompt_chat}.py`, `catalog/db/prompts.py`,

@@ -11,7 +11,7 @@
 // change); undo and redo go back through the changes made since it was opened. Where a board is
 // looked at from is remembered per board. The canvas (canvas.js) draws it and takes
 // the pointer; this file holds the document, the menus and the keys; the bar over the selection
-// is selection_bar.js.
+// is selection_bar.tsx.
 // What can be put on it, and the zoom, are in the dock at its foot (dock.js); while the pen is
 // held the dock is the pen's bar, and what is drawn becomes drawings (ink.js).
 // "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.

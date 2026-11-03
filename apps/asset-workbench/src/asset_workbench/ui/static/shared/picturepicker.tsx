@@ -17,7 +17,7 @@ import { indexById } from "../lib/collections.js";
 // The picture chosen: a render or a library file by its id, or a file from disk by its bytes.
 export type PictureChoice = { kind: string; id?: string; name: string; detail: string; preview: string; data?: string };
 // What the picker needs to know of the choice it shows, and what is remembered of one used.
-type PictureRef = { kind: string; id?: unknown };
+type PictureRef = { kind: string; id?: string | number | null };
 type RecentPicture = { kind: string; id: string };
 
 // A shared preference, as the library's pictures are; a render's id is only found in its own project.

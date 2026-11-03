@@ -1,0 +1,62 @@
+// The picker's tiles of ImageTile (imagetile.tsx draws them for `pick` and `pick mini`): the pick
+// tile `.ptile`, a square picture with a caption under it, a star, a full-size button and its
+// number when several are chosen in order; and the mini tile `.ptile-mini`, a small square toggle.
+
+import type { ComponentChildren, JSX } from "preact";
+import { IconExpand, IconStar } from "../ui/icons.js";
+import type { PointHandlers } from "./pickdetail.js";
+
+// Pick props:
+//   thumb                the picture, drawn by the picker (a Thumb)
+//   caption, sub         the caption line, and a second small line (the kind, the project)
+//   on, order            chosen; `order` is its number when several are chosen in order
+//   refused              why it cannot be chosen, in a few words ("not a picture"); the tile is greyed and disabled
+//   starred              draws the star badge
+//   title, label         the tooltip and the accessible name
+//   onClick, onDblClick  choose it, use it at once
+//   onEnlarge            the full-size button, and the space key on the tile
+//   pointer              the hover/focus handlers a detail pane follows (usePointed)
+export type PickProps = {
+  thumb: ComponentChildren;
+  caption?: ComponentChildren;
+  sub?: ComponentChildren;
+  on?: boolean;
+  order?: number | null;
+  refused?: string | null;
+  starred?: boolean;
+  title?: string;
+  label?: string;
+  badge?: ComponentChildren;
+  onClick?: ((event: MouseEvent) => void) | null;
+  onDblClick?: ((event: MouseEvent) => void) | null;
+  onEnlarge?: (() => void) | null;
+  pointer?: Partial<PointHandlers>;
+};
+
+export function PickTile({ thumb, caption, sub, on = false, order = null, refused = null, starred = false, title, label, badge, onClick, onDblClick, onEnlarge, pointer = {} }: PickProps): JSX.Element {
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === " " && onEnlarge) { event.preventDefault(); onEnlarge(); }
+  };
+  return <div class={"ptile" + (on ? " on" : "") + (refused ? " refused" : "")}>
+    <button type="button" class="ptile-pick" aria-pressed={on} disabled={!!refused} title={refused || title}
+      aria-label={label} onClick={onClick ?? undefined} onDblClick={onDblClick ?? undefined}
+      onKeyDown={handleKeyDown}
+      onKeyUp={(event) => { if (event.key === " ") event.preventDefault(); }} {...pointer}>
+      {thumb}
+    </button>
+    {badge}
+    {starred && <span class="ptile-star" title="starred"><IconStar size="sm" filled={true} /></span>}
+    {order !== null && <span class="ptile-n">{order}</span>}
+    {onEnlarge && !refused && <button type="button" class="ptile-zoom" aria-label="enlarge" title="enlarge (space)"
+      onClick={onEnlarge}><IconExpand size="sm" /></button>}
+    <div class="ptile-cap"><span>{refused || caption}</span>{sub && <small>{sub}</small>}</div>
+  </div>;
+}
+
+// Mini props: thumb, on, title, label, className, onClick, onDblClick (as Pick's).
+export type MiniProps = Pick<PickProps, "thumb" | "on" | "title" | "label" | "onClick" | "onDblClick"> & { className?: string };
+
+export function MiniTile({ thumb, on = false, title, label, className = "", onClick, onDblClick }: MiniProps): JSX.Element {
+  return <button type="button" class={"ptile-mini" + (on ? " on" : "") + (className ? " " + className : "")}
+    aria-pressed={on} aria-label={label} title={title} onClick={onClick ?? undefined} onDblClick={onDblClick ?? undefined}>{thumb}</button>;
+}
