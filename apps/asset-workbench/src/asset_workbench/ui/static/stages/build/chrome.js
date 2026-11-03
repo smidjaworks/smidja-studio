@@ -9,6 +9,7 @@ import { folderName } from "../../lib/format.js";
 // What it does, a word of status, the folder it reads (its last name, the
 // whole path on hover), anything else the stage puts beside those, and its
 // actions pushed to the right.
+/** @param {{ title: Children, count?: Children, folder?: string, actions?: Children, children?: Children }} props */
 export function StageHead({ title, count, folder, actions, children }) {
   return html`<div class="stage-head">
     <span class="stage-title">${title}</span>

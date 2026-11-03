@@ -1,0 +1,73 @@
+// "preview file" under animate's editor: a gif, apng or webp of a saved animation, a separate,
+// optional file (for assets and for sharing). Its knobs only shape that file and are remembered
+// between visits; the timing comes from the atlas.
+
+import type { JSX } from "preact";
+import { NumberField, TextField } from "../../ui/fields.js";
+import { Switch } from "../../ui/toggles.js";
+import { Select } from "../../ui/select.js";
+import type { AnimKnobs, AnimRow } from "./animate_model.js";
+
+type SetKnob = <N extends keyof AnimKnobs>(name: N, value: AnimKnobs[N]) => void;
+type Value = { currentTarget: { value: string } };
+
+type PreviewFileProps = {
+  knobs: AnimKnobs;
+  set: SetKnob;
+  item: AnimRow | null;
+  dirty: boolean;
+  onWrite: () => void;
+};
+
+export function PreviewFile({ knobs, set, item, dirty, onWrite }: PreviewFileProps): JSX.Element {
+  return (
+    <details class="anim-file">
+      <summary>preview file{item ? ` · ${item.name}` : ""}</summary>
+      <div class="knobs">
+        <Select label="format" title="gif, apng or webp" value={knobs.format}
+          options={["gif", "apng", "webp"]}
+          onChange={(e: Value) => set("format", e.currentTarget.value)} />
+        <NumberField label="scale" title="resize by a factor, e.g. 0.5" step="0.1"
+          value={knobs.scale} placeholder="1"
+          onInput={(e) => set("scale", e.currentTarget.value)} />
+        <TextField label="resize" title="resize to an exact size, as WxH"
+          value={knobs.resize} placeholder="WxH"
+          onInput={(e: Value) => set("resize", e.currentTarget.value)} />
+        <Select label="resample" title="nearest keeps pixel art crisp" value={knobs.resample}
+          options={["nearest", "bilinear", "bicubic", "lanczos"]}
+          onChange={(e: Value) => set("resample", e.currentTarget.value)} />
+        <TextField label="background" title="fill colour: none, #rrggbb[aa], a colour name, or r,g,b[,a]"
+          value={knobs.background}
+          onInput={(e: Value) => set("background", e.currentTarget.value)} />
+        {knobs.format === "gif" && <FormatKnobs knobs={knobs} set={set} format="gif" />}
+        {knobs.format === "webp" && <FormatKnobs knobs={knobs} set={set} format="webp" />}
+        <button class="btn tonal" disabled={!item || dirty || !!item.parts} onClick={onWrite}
+          title={item && item.parts ? "it is kept in parts (start, loop, end): its loop has no single file"
+            : !item || dirty ? "save it to the sheet first" : "encode this animation as a file, for assets and for sharing"}>
+          write {knobs.format} file</button>
+      </div>
+    </details>
+  );
+}
+
+// The knobs only one format has: a gif's palette, a webp's compression.
+function FormatKnobs({ knobs, set, format }: { knobs: AnimKnobs; set: SetKnob; format: "gif" | "webp" }): JSX.Element {
+  if (format === "gif") {
+    return (
+      <>
+        <NumberField label="colors" title="gif palette size" min="2" max="256" value={knobs.colors}
+          onInput={(e) => set("colors", e.currentTarget.value)} />
+        <Switch label="dither" title="dither the gif palette" checked={knobs.dither}
+          onChange={(e) => set("dither", (e.currentTarget as HTMLInputElement).checked)} />
+      </>
+    );
+  }
+  return (
+    <>
+      <Switch label="lossless" title="webp: compress losslessly" checked={knobs.lossless}
+        onChange={(e) => set("lossless", (e.currentTarget as HTMLInputElement).checked)} />
+      <NumberField label="quality" title="webp quality when not lossless" min="0" max="100"
+        value={knobs.quality} onInput={(e) => set("quality", e.currentTarget.value)} />
+    </>
+  );
+}

@@ -11,7 +11,7 @@
 
 import { defineKeys } from "../../lib/keymap.js";
 import { defineKnobs } from "../../lib/knobs.js";
-import { UNDO_ACTIONS } from "./stage_hooks.js";
+import { UNDO_ACTIONS } from "../../lib/history.js";
 
 defineKeys("pick", {
   move: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "move", fixed: true },

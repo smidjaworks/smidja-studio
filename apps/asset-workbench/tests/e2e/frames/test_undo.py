@@ -16,9 +16,9 @@ SELECTED = re.compile(r"\bselected\b")
 
 
 def history_run(page, script: str):
-    """Run `script` with `createHistory` from the stages' shared hooks in scope; its value comes back."""
+    """Run `script` with `createHistory` from lib/history in scope; its value comes back."""
     return page.evaluate(
-        "async (script) => { const { createHistory } = await import('/stages/build/stage_hooks.js');"
+        "async (script) => { const { createHistory } = await import('/lib/history.js');"
         " return new Function('createHistory', script)(createHistory); }",
         script,
     )
