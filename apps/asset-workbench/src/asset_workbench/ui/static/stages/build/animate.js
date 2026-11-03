@@ -12,7 +12,7 @@
 // A run (sheet grid + section loops canvas, L3) plays a stretch of frames several times over;
 // one run may play until the game says, and the save then keeps the animation in three parts
 // (name_start, name_loop, name_end), which the list shows as one row.
-// Under the player, "what plays" (sheet canvas S7, animate_seq.js) draws the plan as a timeline
+// Under the player, "what plays" (sheet canvas S7, animate_seq.tsx) draws the plan as a timeline
 // or as the pictures grouped by pass.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";

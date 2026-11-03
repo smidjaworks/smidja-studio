@@ -9,8 +9,8 @@
 // they live in its atlas, and the engine files carry every one of them.
 // Other frame sets may join the sheet after the open set's frames (a character's idle, run
 // and attack on one atlas, canvas C2), each bringing an animation named in its row; so may one
-// picture (sheet canvas 2026-11-03, M3: pack_picture.js). The frames themselves drag into another
-// order on the sheet preview (F2a: pack_cells.js).
+// picture (sheet canvas 2026-11-03, M3: pack_picture.tsx). The frames themselves drag into another
+// order on the sheet preview (F2a: pack_cells.tsx).
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";

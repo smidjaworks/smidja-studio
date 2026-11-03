@@ -1,5 +1,3 @@
-"use strict";
-
 // The frame pictures put in another order on the sheet itself (sheet canvas 2026-11-03, F2a): a
 // cell of the sheet preview drags, and lands *before* the cell it is dropped on, so it works in
 // every layout (a grid places it there; a packed sheet packs again in the new order). The drag is
@@ -10,23 +8,40 @@
 // set's file names in order); the files keep their names, and a save moves every saved animation
 // with its pictures (pack.py, carried_animations).
 
-import { html } from "../../lib/html.js";
+import type { JSX, RefObject } from "preact";
 import { moved } from "../../lib/collections.js";
 import { useReorder } from "../../ui/reorder.js";
 
-const pct = (part, whole) => `${(part / whole) * 100}%`;
-const boxStyle = (box, sheet) =>
+type Box = { x: number; y: number; w: number; h: number };
+type Frame = Box & { file: string };
+type Cell = Box & { n: number };
+type Span = { set: string | null; first: number; count: number; order?: string[] };
+type Sheet = { width: number; height: number; layout: string; columns?: number };
+export type Layout = { sheet?: Sheet; frames?: Frame[]; sets?: Span[] } | null;
+
+type PackCellsOptions = {
+  layout: Layout;
+  cells: Cell[];
+  imgRef: RefObject<HTMLImageElement | null>;
+  onOrder: (set: string | null, files: string[]) => void;
+  disabled?: boolean;
+};
+
+type PackCells = { overlay: JSX.Element | null; line: JSX.Element | null; ordered: boolean };
+
+const pct = (part: number, whole: number) => `${(part / whole) * 100}%`;
+const boxStyle = (box: Box, sheet: Sheet) =>
   `left: ${pct(box.x, sheet.width)}; top: ${pct(box.y, sheet.height)}; width: ${pct(box.w, sheet.width)}; height: ${pct(box.h, sheet.height)}`;
 
-// The frame at `index` cut out of the preview, as the picture a drag carries.
-function lift(event, img, sheet, frame) {
-  if (!event.dataTransfer || !img || !img.naturalWidth) return;
+// The frame cut out of the preview, as the picture a drag carries.
+function lift(event: DragEvent, img: HTMLImageElement | null, sheet: Sheet | undefined, frame: Frame | undefined): void {
+  if (!event.dataTransfer || !img || !img.naturalWidth || !sheet || !frame) return;
   const scale = img.naturalWidth / sheet.width;
   const shown = img.getBoundingClientRect().width / sheet.width;
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(frame.w * shown));
   canvas.height = Math.max(1, Math.round(frame.h * shown));
-  canvas.getContext("2d").drawImage(img, frame.x * scale, frame.y * scale, frame.w * scale, frame.h * scale, 0, 0, canvas.width, canvas.height);
+  canvas.getContext("2d")?.drawImage(img, frame.x * scale, frame.y * scale, frame.w * scale, frame.h * scale, 0, 0, canvas.width, canvas.height);
   const ghost = document.createElement("div");
   ghost.className = "pack-cell-ghost";
   ghost.appendChild(canvas);
@@ -38,46 +53,53 @@ function lift(event, img, sheet, frame) {
 // `layout` is the atlas the page was answered (frames in sheet order, `sets` where each set's sit),
 // `cells` the grid's cells when the sheet is a grid; `onOrder(set, files)` hears a set's frames in
 // their new order. Answers the cells drawn over the preview and the line said above it.
-export function usePackCells({ layout, cells, imgRef, onOrder, disabled = false }) {
-  const sheet = layout && layout.sheet;
-  const frames = (layout && layout.frames) || [];
-  const spans = (layout && layout.sets) || [];
+export function usePackCells({ layout, cells, imgRef, onOrder, disabled = false }: PackCellsOptions): PackCells {
+  const sheet = layout?.sheet;
+  const frames = layout?.frames || [];
+  const spans = layout?.sets || [];
   const count = frames.length;
-  const spanOf = (i) => spans.find((s) => i >= s.first && i < s.first + s.count) || { set: null, first: 0, count };
+  const spanOf = (i: number): Span =>
+    spans.find((s) => i >= s.first && i < s.first + s.count) || { set: null, first: 0, count };
   // A frame lands before another of its own set's, or after its set's last (the next set's first
   // place, or the place after the sheet's last frame when its set is last).
-  const canDrop = (from, at) => {
+  const canDrop = (from: number, at: number) => {
     const span = spanOf(from);
     return at >= span.first && at <= span.first + span.count && (at < count || span.first + span.count === count);
   };
-  const move = (from, to) => {
+  const move = (from: number, to: number) => {
     const span = spanOf(from);
     const files = frames.slice(span.first, span.first + span.count).map((f) => f.file);
     onOrder(span.set, moved(files, from - span.first, to - span.first));
   };
   const reorder = useReorder(move, {
     count, axis: "x", before: true, canDrop, disabled: disabled || count < 2,
-    onLift: (event, at) => lift(event, imgRef.current, sheet, frames[at]),
+    onLift: (event: DragEvent, at: number) => lift(event, imgRef.current, sheet, frames[at]),
   });
   if (!sheet || count < 2 || disabled) return { overlay: null, line: null, ordered: false };
 
   // A grid's cells in order, the frame in each, and the first empty one as the place after the
   // last; a packed sheet's frames where they were packed.
-  const targets = sheet.layout === "grid" && cells.length
-    ? cells.slice(0, count + (cells.length > count ? 1 : 0)).map((c, i) => ({ at: i, box: c, n: c.n }))
-    : frames.map((f, i) => ({ at: i, box: f, n: i + 1 }));
   const grid = sheet.layout === "grid" && cells.length > 0;
-  const overlay = html`<div class=${"pack-grid movable" + (grid ? "" : " boxes")} role="list" aria-label="the sheet's frames, in their order">
-    ${targets.map(({ at, box, n }) => {
-      const it = reorder.item(at);
-      const frame = at < count ? frames[at] : null;
-      return html`<span key=${n} role="listitem" class=${"pack-cell" + (frame ? "" : " empty") + it.className}
-        tabindex=${frame ? "0" : undefined} style=${boxStyle(box, sheet)} ...${it.props}
-        title=${frame ? `frame ${at + 1} · ${frame.file}: drag it before another, or alt+arrow` : "drop here to put a frame last"}
-        aria-label=${frame ? `frame ${at + 1}, ${frame.file}` : "after the last frame"}>
-        ${grid && sheet.columns <= 16 && html`<span class="pack-cell-n">${n}</span>`}</span>`;
-    })}
-  </div>`;
+  const targets = grid
+    ? cells.slice(0, count + (cells.length > count ? 1 : 0)).map((c, i) => ({ at: i, box: c as Box, n: c.n }))
+    : frames.map((f, i) => ({ at: i, box: f as Box, n: i + 1 }));
+  const numbered = grid && (sheet.columns ?? 0) <= 16;
+  const overlay = (
+    <div class={"pack-grid movable" + (grid ? "" : " boxes")} role="list" aria-label="the sheet's frames, in their order">
+      {targets.map(({ at, box, n }) => {
+        const it = reorder.item(at);
+        const frame = at < count ? frames[at] : null;
+        return (
+          <span key={n} role="listitem" class={"pack-cell" + (frame ? "" : " empty") + it.className}
+            tabindex={frame ? 0 : undefined} style={boxStyle(box, sheet)} {...it.props}
+            title={frame ? `frame ${at + 1} · ${frame.file}: drag it before another, or alt+arrow` : "drop here to put a frame last"}
+            aria-label={frame ? `frame ${at + 1}, ${frame.file}` : "after the last frame"}>
+            {numbered && <span class="pack-cell-n">{n}</span>}
+          </span>
+        );
+      })}
+    </div>
+  );
 
   const held = reorder.held;
   const over = reorder.over;
@@ -87,7 +109,7 @@ export function usePackCells({ layout, cells, imgRef, onOrder, disabled = false 
     : over === held + 1 ? null
     : `between ${over} and ${over + 1}`.replace("between 0 and 1", "first");
   const line = held !== null
-    ? html`<span><b class="mono">frame ${held + 1}</b>${where ? html` → ${where}` : ""} · drop to move it on the sheet; the files keep their names, saved animations follow their frames</span>`
-    : html`<span>drag a frame on the sheet to put it before another · the files keep their names, saved animations follow their frames</span>`;
+    ? <span><b class="mono">frame {held + 1}</b>{where ? ` → ${where}` : ""} · drop to move it on the sheet; the files keep their names, saved animations follow their frames</span>
+    : <span>drag a frame on the sheet to put it before another · the files keep their names, saved animations follow their frames</span>;
   return { overlay, line, ordered };
 }

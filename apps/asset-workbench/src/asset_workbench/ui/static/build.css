@@ -1624,7 +1624,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .strip-run-row { margin-top: 6px; }
 .strip-run-row .grow { flex: 1; }
 .strip-run-until { display: inline-flex; align-items: center; gap: 4px; }
-/* What plays (sheet canvas 2026-11-03, S7, animate_seq.js): a panel under the player, a
+/* What plays (sheet canvas 2026-11-03, S7, animate_seq.tsx): a panel under the player, a
    Segmented timeline | pictures in its head and the played numbers as one quiet mono line (.seq-caption:
    run frames accent-info, the playing one on an accent-warn chip). The timeline's segments are as
    wide as their time, runs in the accent-info-bg tint, a later pass cut by a dashed line, the chosen
