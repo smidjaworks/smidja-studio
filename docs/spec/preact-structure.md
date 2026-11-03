@@ -81,7 +81,7 @@ first one has, it moves down to `shared/`.
   another app through the map (`asset-workbench` shares `html.js`, `banner.js` and
   `icons.js` with the build pages), moving it means updating the map, and `tests/ui/test_importmap.py`
   fails until you do.
-- **Name a file for what it exports.** `lightbox.js` exports `Lightbox`; a file named
+- **Name a file for what it exports.** `lightbox.tsx` exports `Lightbox`; a file named
   `utils.js` or `helpers.js` is a sign something has not found its home.
 - **One concern per module, and a comment block saying why** (as in
   `preact-conventions.md`). Components, their hooks and their small helpers may share

@@ -1,5 +1,3 @@
-"use strict";
-
 // The keys of the player on the viewer's stage. The viewer owns the keyboard (useViewerKeys), so
 // the player shown registers what its keys do and the viewer asks it first: space plays, and a
 // clip's , . step a frame and [ ] set its range. One player is on the stage at a time.
@@ -14,17 +12,19 @@ defineKeys("players", {
   loop: { keys: ["l"], label: "loop" },
 });
 
-let current = null;
+export type KeyHandler = (event: KeyboardEvent, key: string) => boolean;
 
-// `handle(event, key)` answers true when the key was the player's.
-export function usePlayerKeys(handle) {
-  const latest = useRef(handle);
-  latest.current = handle;
+let current: KeyHandler | null = null;
+
+// `handler(event, key)` answers true when the key was the player's.
+export function usePlayerKeys(handler: KeyHandler): void {
+  const latest = useRef(handler);
+  latest.current = handler;
   useEffect(() => {
-    const mine = (event, key) => latest.current(event, key);
+    const mine: KeyHandler = (event, key) => latest.current(event, key);
     current = mine;
     return () => { if (current === mine) current = null; };
   }, []);
 }
 
-export const playerKey = (event, key) => !!(current && current(event, key));
+export const playerKey = (event: KeyboardEvent, key: string): boolean => !!(current && current(event, key));

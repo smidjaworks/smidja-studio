@@ -20,7 +20,7 @@ from sprite_workbench.thumbs import flatten_over_white, jpeg_thumbnail
 
 # A waveform is drawn this size, then shrunk like any picture. It is a PNG of grey bars on
 # nothing, so it sits on whatever the theme puts under it, as the page's own waveforms
-# (shared/track_player.js) do; the page draws those wherever it knows a picture is a track.
+# (shared/track_player.tsx) do; the page draws those wherever it knows a picture is a track.
 WAVE_SIZE = (640, 360)
 WAVE_BARS = 96
 WAVE_COLOUR = (128, 128, 136, 200)

@@ -55,7 +55,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     a slot for stands side by side on one floor at one zoom (a file's pixel a game pixel), each by
     its lowest opaque pixel as in the line-up, the name under it and `N px · fps`, in the warn
     colour when a looping type's opaque height is more than a tenth off the set standing height
-    (`standsOff`, `shared/anim_play.js`, shared with the line-up; a jump or an attack is meant to
+    (`standsOff`, `shared/anim_play.tsx`, shared with the line-up; a jump or an attack is meant to
     differ); a dashed line marks that height (`N px`). The shared
     `PlayBar` (play and step, speed, zoom with *fit*, behind) runs every sprite on one clock, and
     its row ends in what is off (*2 off: run stands 46 px, …*). A direction with no file shows
@@ -82,7 +82,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     opens the player. Its words are in `cs/catalog_sides.js`.
   A slot plays its animation file (`anim_ref`) when it has one, else the animation its
     sheet names: `GET /catalog.json` gives such a slot `draw` (`services/levels.py` `drawing`, what a
-    level draws), and `shared/anim_play.js` cuts the frames from the sheet (`sheetAnimUrl`), so the
+    level draws), and `shared/anim_decode.ts` cuts the frames from the sheet (`sheetAnimUrl`), so the
     reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
     `anim_ref` only, and a sheet assigned by hand showed under *sheets* but never in the reel.
 - **Line-up** (`lineup.js`): does every character stand as tall as it should and move at the same
@@ -179,16 +179,16 @@ shown (`app.js`, `useProjectAt`). Closed between steps, the dialog opens again w
 owner and anim type, `shared/edit_render.js` keeps each render by a key); a reload forgets the
 steps, while the renders stay in assets.
 
-**Playing** (`shared/anim_play.js`): the browser decodes a gif, apng or webp (`ImageDecoder`)
+**Playing** (`shared/anim_play.tsx`; read in `anim_decode.ts`, timed in `anim_clock.ts`): the browser decodes a gif, apng or webp (`ImageDecoder`)
 into frames with their own durations and measures the opaque box; a view's sprites share one
 clock (`usePlayback`, `PlayBar`: play, step, speed, zoom with *fit*, what is behind, remembered).
 Where the browser cannot decode, a sprite is the file in an `<img>`, on its own clock. A click on a
-reel or line-up sprite opens the **player** (`shared/anim_player.js`, wrapped for a slot by
+reel or line-up sprite opens the **player** (`shared/anim_player.tsx`, wrapped for a slot by
 `slot_player.js`): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of
 the frames with their ms that scrolls to keep the one shown in view, *try a speed* (preview only), the character's other animations and
 directions, and *open the slot*, *assign another file…*, *open in scene →* (as the reel's, disabled
 for a slot that is only an animation file), *open its animations* (animate). It is built on
-`shared/viewer_shell.js`, as the lightbox and the frame set viewer are.
+`shared/viewer_shell.tsx`, as the lightbox and the frame set viewer are.
 
 **Assign to the catalog** (`shared/assign_dialog.js`, `AssignDialog`): a library sheet, and one of
 its animations, becomes a character's (or an asset's) anim type, for the directions chosen. Opened

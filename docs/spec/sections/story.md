@@ -68,7 +68,7 @@ one with no picture, a jump to a dialog that is not there.
   dashed edge is a tie drawn by hand (*relates*). Nodes are laid along their lane in the
   outline's order; a dragged node keeps its place (saved on the quest); *tidy* lays the lanes
   out again, *fit* shows everything; the wheel zooms at the pointer, a drag on the plane pans
-  (the shared `usePlane`, `shared/plane.js`). A click on a node opens its **card** (a popover):
+  (the shared `usePlane`, `shared/plane.ts`). A click on a node opens its **card** (a popover):
   what it needs and from whom, what it gives and to whom, its ties (each with a clear), *open the
   quest*, *relate to…* (then click the other quest). Escape closes it (the `story.map` scope).
 - The **dialog page** (3E, `panels/story_dialog.js`, `?dialog=<id>`, in place of the outline and
@@ -136,7 +136,7 @@ one with no picture, a jump to a dialog that is not there.
 - `static/panels/story.js` (the place), `story_outline.js`, `story_quest.js` (the card, the
   unfolding row, `makeOwed`), `story_map.js`, `story_sentence.js`, `story_dialog.js` (the dialog
   page and its script rows), `story_flow.js` (the flow); `static/shared/owed.js` (`OwedChip`,
-  `OwedStrip`), `shared/plane.js` (`usePlane`, `curve`; its wheel zoom `lib/view.ts`), `StepPips` in
+  `OwedStrip`), `shared/plane.ts` (`usePlane`, `curve`; its wheel zoom `lib/view.ts`), `StepPips` in
   `shared/catalog_status.js`;
   `IconStory`, `IconFlag`, `IconQuote`; `lib/api.ts` (`story`); `lib/locales/cs/story.js`; the
   `story-`, `owed-`, `script-` classes of `style.css`.
@@ -178,7 +178,7 @@ one with no picture, a jump to a dialog that is not there.
   music track and a sound cue are only names (the catalog has no tracks). They become owed once
   the catalog has them; the owed kinds (`character`, `area`, `dialog`) joined the three the steps
   had.
-- The map and the flow stand on one plane (`shared/plane.js`), extracted from the map when the
+- The map and the flow stand on one plane (`shared/plane.ts`), extracted from the map when the
   flow needed it: pan, zoom, drag, fit, pick and clear; each view keeps its own layout, nodes and
   edges. The flow's svg is allowed in `tests/ui/test_no_hand_rolled.py` like the map's.
 - The choice marker is `‣`, not `▸`: the latter is a fold's glyph by the design system's rules

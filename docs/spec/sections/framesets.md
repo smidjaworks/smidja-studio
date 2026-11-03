@@ -27,7 +27,7 @@ build half still works on one open set ([build](build.md)); this is the overview
   cursor's set, else the drawer's), `enter` opens the drawer, `esc` closes the drawer, then clears the selection, `- =` size.
   The key hints sit at the bottom of the view however few cards there are (shared with the library
   and gallery: a body holding `.key-hints` is a column and the bar takes the space left).
-- **Viewer** (`shared/frameviewer.js`), the enlarge view's shape: every frame of the set at full
+- **Viewer** (`shared/frameviewer.tsx`), the enlarge view's shape: every frame of the set at full
   size, a play button and its fps (`NumberField`, 1-60, 12 by default), `frame N / count`, and a
   filmstrip of every frame that follows the one shown. Beside it the drawer's facts, `History`, *used
   by*, *remove…* and *open in pick*. Keys: `← →` step, `home`/`end`, `space` plays, `[ ]` the set
@@ -63,7 +63,7 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 `schemas/workbench-api/schema/`.
 
 ## Code map
-- `static/panels/frame_sets.js`, `static/shared/frameviewer.js`, `static/shared/removeset.js`,
+- `static/panels/frame_sets.js`, `static/shared/frameviewer.tsx`, `static/shared/removeset.js`,
   `static/lib/api.ts` (`framesets`)
 - `services/set_admin.py` (footprint, size, remove for any folder; `project_root`, `remove_in` for a
   known project, which the disk place shares), `services/catalog_links.py`

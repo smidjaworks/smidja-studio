@@ -1,0 +1,235 @@
+// The enlarge view: one render at full size beside what it was rendered with. A clip
+// plays in a <video> and a track in an <audio>, with the same panel beside them.
+// `Lightbox` takes ready items; `RenderLightbox` looks a render's items up by id,
+// for the places that only know ids (the job panel).
+//
+// One viewer for every asset (assets canvas 2026-10-31, 7B): details (file, tags, prompt,
+// negative prompt, parameters), history, made from and more like this. A place that names itself
+// (`place`) shows the sections it chose (lib/show_parts.js), changed from the eye in the head;
+// a section with nothing to say is left out rather than shown empty. The details tab is
+// lightbox_details.tsx's.
+
+import type { JSX } from "preact";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { t } from "../lib/i18n.js";
+import { ROWS, useShown } from "../lib/show_parts.js";
+import { Tabs } from "../ui/tabs.js";
+import { useBanner } from "../ui/banner.js";
+import { mediaOf, unitOf } from "./pipeline_kind.js";
+import { Media } from "./media.js";
+import { playerKey } from "./player_keys.js";
+import { History } from "./history.js";
+import * as api from "../lib/api.js";
+import { useKeys } from "../lib/keys.js";
+import { defineKeys, handle } from "../lib/keymap.js";
+import { clamp } from "../lib/format.js";
+import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
+import { indexById } from "../lib/collections.js";
+import { tagsOf } from "./filter_bar.js";
+import { useMarked } from "./marks.js";
+import { DetailsTab, MoreCard } from "./lightbox_details.js";
+import { LightboxFoot, LightboxTools, ShowSectionsMenu } from "./lightbox_tools.js";
+import type { EditorTarget, MenuAction } from "./lightbox_tools.js";
+import type { LightboxItem, MarkChange, SuggestTarget } from "./lightbox_details.js";
+import type { ClipBuildRange } from "./clip_player.js";
+
+export type { LightboxItem, MarkChange } from "./lightbox_details.js";
+
+// The lightbox's own keys, in the viewer scope (viewer_shell.tsx has the shared ones).
+defineKeys("viewer", {
+  use: { keys: ["enter"], label: "use", fixed: true },
+  keep: { keys: ["k"], label: "keep" },
+  remove: { keys: ["delete", "backspace"], label: "delete" },
+  star: { keys: ["s"], label: "star" },
+  more: { keys: ["m"], label: "more like this" },
+  tags: { keys: ["t"], label: "tags" },
+});
+
+// Every section, for a viewer no place named (the job panel's).
+const EVERY = new Set<string>(ROWS.viewer.map(([id]) => id));
+
+// The item a history is of.
+type HistoryTarget = { kind: string; id: string; project?: string | null };
+
+// media.js and history.js are not typed yet: what the lightbox passes them.
+type ClipHandlers = { onBuild?: LightboxProps["onBuildClip"]; onSaved?: LightboxProps["onFrameSaved"]; onError: (error: Error) => void };
+const ItemMedia = Media as unknown as (props: { item: LightboxItem; src: string; className: string; song: boolean; clip: ClipHandlers }) => JSX.Element;
+const ItemHistory = History as unknown as (props: HistoryTarget & { key: string; part?: string }) => JSX.Element;
+
+type LightboxProps = {
+  items: LightboxItem[];
+  index: number;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+  onKeep?: ((item: LightboxItem) => void) | null;
+  kept?: boolean;
+  onMark?: ((item: LightboxItem, change: MarkChange) => void) | null;
+  onUse?: ((item: LightboxItem) => void) | null;
+  onMore?: ((item: LightboxItem) => void) | null;
+  onDelete?: ((item: LightboxItem) => void) | null;
+  historyOf?: ((item: LightboxItem) => HistoryTarget) | null;
+  editorOf?: ((item: LightboxItem) => EditorTarget | null) | null;
+  alsoOf?: ((item: LightboxItem) => MenuAction[]) | null;
+  knownTags?: string[];
+  suggestOf?: ((item: LightboxItem) => SuggestTarget) | null;
+  useLabel?: string;
+  heading?: string;
+  onBuildClip?: ((item: LightboxItem, range: ClipBuildRange) => void) | null;
+  onFrameSaved?: ((image: unknown, frame: number) => void) | null;
+  place?: string | null;
+};
+
+// m and t switch to the tab their control is on; focus it once that tab has painted.
+function useTabFocus() {
+  const [tab, setTab] = useState("details");
+  const tagInput = useRef<HTMLInputElement | null>(null);
+  const moreButton = useRef<HTMLButtonElement | null>(null);
+  const isFocusingMore = useRef(false);
+  const isFocusingTag = useRef(false);
+  useEffect(() => {
+    if (isFocusingMore.current && tab === "more" && moreButton.current) moreButton.current.focus();
+    if (isFocusingTag.current && tab === "details" && tagInput.current) tagInput.current.focus();
+    isFocusingMore.current = isFocusingTag.current = false;
+  }, [tab]);
+  const showMore = () => {
+    isFocusingMore.current = true;
+    setTab("more");
+    if (moreButton.current) moreButton.current.focus();
+  };
+  const showTags = () => {
+    setTab("details");
+    if (tagInput.current) tagInput.current.focus();
+    else isFocusingTag.current = true;
+  };
+  return { tab, setTab, tagInput, moreButton, showMore, showTags };
+}
+
+type TabFocus = ReturnType<typeof useTabFocus>;
+
+const isOn = (event: KeyboardEvent, tags: RegExp): boolean =>
+  !!event.target && tags.test((event.target as HTMLElement).tagName);
+
+// A modal layer: a dialog under the viewer (a picker) hears nothing, Escape included. Typing
+// a tag does not step images or toggle the star; Escape still closes.
+function useLightboxKeys(props: LightboxProps, item: LightboxItem | undefined, go: (delta: number) => void, focus: TabFocus) {
+  const { onClose, onUse, onKeep, onDelete, onMark, onMore } = props;
+  const own = handle("viewer", {
+    // Enter on a focused button already presses it.
+    use: (event: KeyboardEvent) => (onUse && item && !isOn(event, /^(BUTTON|A)$/) ? onUse(item) : false),
+    keep: () => (onKeep && item ? onKeep(item) : false),
+    remove: (event: KeyboardEvent) => { if (!onDelete || !item) return false; event.preventDefault(); onDelete(item); },
+    star: () => (onMark && item ? onMark(item, { starred: !item.starred }) : false),
+    more: (event: KeyboardEvent) => { if (!onMore) return false; event.preventDefault(); focus.showMore(); },
+    tags: (event: KeyboardEvent) => { if (!onMark) return false; event.preventDefault(); focus.showTags(); },
+  });
+  useViewerKeys({ onClose, step: go, active: !!item, keys: (event, key) => {
+    // The player on the stage first: space plays; a clip's , . [ ] step and set its range.
+    if (!isOn(event, /^(INPUT|TEXTAREA|BUTTON|A)$/) && playerKey(event, key)) return true;
+    return own(event, key);
+  } });
+}
+
+// One part of the panel at a time; a tab the caller gave no way to fill is not offered.
+function tabsOf({ historyOf, onMore }: LightboxProps, shown: Set<string>): [string, string][] {
+  return [["details", "details"],
+    ...(historyOf && shown.has("history") ? [["history", "history"] as [string, string]] : []),
+    ...(historyOf && shown.has("made_from") ? [["made_from", t("made from")] as [string, string]] : []),
+    ...(onMore && shown.has("more") ? [["more", "more like this"] as [string, string]] : [])];
+}
+
+// The keys the stage answers, said under it.
+function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse, useLabel = "use this" }: LightboxProps): string {
+  const media = mediaOf(item);
+  return "left / right step · "
+    + (media === "video" ? "space plays · , . a frame · [ ] the range · " : media === "audio" ? "space plays · " : "")
+    + (onKeep ? "k keeps · " : "") + (onMark ? "s stars · t adds a tag · " : "") + (onMore ? "m more like this · " : "")
+    + (onDelete ? "del removes · " : "") + (onUse ? `enter: ${useLabel} · ` : "") + "esc closes";
+}
+
+function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxProps }): JSX.Element {
+  const { items, index, onIndex, onClose, onBuildClip, onFrameSaved } = props;
+  const showBanner = useBanner();
+  return (
+    <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
+      <ItemMedia item={item} src={item.fullSrc || item.src} className="lbx-img" song={true}
+        clip={{ onBuild: onBuildClip, onSaved: onFrameSaved, onError: (error) => showBanner.error(error) }} />
+      <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
+      <div class="lbx-hint">{stageHint(item, props)}</div>
+    </div>
+  );
+}
+
+// items: [{src, fullSrc, prompt, seed, params, starred, tags}], index into it.
+// onKeep/kept are passed only by the stage that owns a keep selection (the
+// gallery), and onMark(item, change) by one that can star and tag; knownTags are
+// the tags used elsewhere, offered when adding one. suggestOf(item) names a picture for describe's
+// tag suggestions ({render_id} or {library_id}); without it the tags have no "suggest tags".
+// onUse(item) adds a button (labelled useLabel) and Enter, for a picker that opens the viewer to choose;
+// heading replaces the "image" in the title ("portrait for Fox Girl · 1 of 8").
+// historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
+// editorOf(item) names the image for opening in another program ({kind, id}, or null); without it there is no such button.
+// alsoOf(item) adds the workbench's own actions to its ⋯ menu (shared/item_menu.js), before remove….
+// onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
+// onBuildClip(item, {start, end}) and onFrameSaved(image) give a clip's player its build sprites
+// and save this frame buttons (shared/clip_player.tsx).
+// place names the place it opens in ("assets", "pickers"): its sections are that place's choice,
+// with the eye in the head to change them; without one every section is shown.
+export function Lightbox(props: LightboxProps): JSX.Element | null {
+  const { items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, historyOf, knownTags = [], suggestOf = null, heading = "", useLabel = "use this", place = null } = props;
+  const item = items[index];
+  const shownHere = useShown("viewer", place || "assets");
+  const shown: Set<string> = place ? shownHere.on : EVERY;
+  const focus = useTabFocus();
+  useLightboxKeys(props, item, (delta) => onIndex(clamp(index + delta, 0, items.length - 1)), focus);
+  if (!item) return null;
+  const tabs = tabsOf(props, shown);
+  const shownTab = tabs.some(([id]) => id === focus.tab) ? focus.tab : "details";
+  const menu = place && <ShowSectionsMenu shown={shown} shownHere={shownHere} />;
+  return (
+    <ViewerShell label="image details" main={<LightboxStage item={item} props={props} />} onClose={onClose}
+      tools={<LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />}
+      foot={(onUse || (onKeep && !onMark)) && <LightboxFoot item={item} useLabel={useLabel} isKept={!!kept} onUse={onUse} onKeep={onMark ? null : onKeep} />}
+      title={`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${index + 1} of ${items.length}`}
+      tabs={tabs.length > 1 && <Tabs label="image details" tabs={tabs} value={shownTab} onChange={focus.setTab} />}>
+      {shownTab === "details" && <DetailsTab item={item} shown={shown} tagInput={focus.tagInput} knownTags={knownTags}
+        suggestOf={suggestOf} isKept={!!kept} onKeep={onKeep} onMark={onMark} />}
+      {shownTab === "history" && historyOf && <ItemHistory key={item.id} {...historyOf(item)} />}
+      {shownTab === "made_from" && historyOf && <ItemHistory key={item.id + ":back"} {...historyOf(item)} part="back" />}
+      {shownTab === "more" && onMore && <MoreCard item={item} onMore={onMore} buttonRef={focus.moreButton} />}
+    </ViewerShell>
+  );
+}
+
+type RenderImage = Answer<"listRenders">["images"][number];
+
+type RenderLightboxProps = { ids: string[]; id: string; onClose: () => void };
+
+// A render's images by id, in the order given. Fetches their details when opened,
+// since the job panel only carries ids.
+export function RenderLightbox({ ids, id, onClose }: RenderLightboxProps): JSX.Element | null {
+  const [all, setAll] = useState<RenderImage[] | null>(null);
+  const [index, setIndex] = useState(Math.max(0, ids.indexOf(id)));
+  const marked = useMarked(all || [], setAll, api.generate.mark, useBanner());
+  useEffect(() => {
+    api.generate.images().then((answer) => setAll(answer.images)).catch(() => setAll([]));
+  }, []);
+  if (all == null) return null;
+  const byId = indexById(all);
+  const items = ids.filter((each) => byId.has(each)).map((each) => ({ ...(byId.get(each) as RenderImage), src: api.generate.imageUrl(each) }));
+  // After a restart the images are gone; say so rather than showing nothing.
+  if (items.length === 0) return <Gone onClose={onClose} />;
+  return (
+    <Lightbox items={items} index={Math.min(index, items.length - 1)}
+      onIndex={setIndex} onClose={onClose}
+      onMark={(item, change) => marked.apply([item.id], change)}
+      knownTags={[...new Set(all.flatMap(tagsOf))] as string[]} />
+  );
+}
+
+function Gone({ onClose }: { onClose: () => void }): JSX.Element {
+  useKeys((_event, key) => key === "escape" && (onClose(), true), { modal: true, typing: "escape" });
+  return (
+    <div class="lbx-scrim" onClick={onClose}>
+      <div class="lbx-gone">these images are no longer in memory.</div></div>
+  );
+}

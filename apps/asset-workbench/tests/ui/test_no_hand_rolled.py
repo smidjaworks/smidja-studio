@@ -38,7 +38,7 @@ PATTERNS = {
         {
             "app:ui/icons.js",
             "app:stages/build/height_bars.js",  # HeightBars, a chart
-            "app:shared/track_player.js",  # a track's waveform, a chart
+            "app:shared/track_player.tsx",  # a track's waveform, a chart
             "app:stages/build/edit/anchors.js",  # the anchor marks drawn over the frame
             "app:stages/build/edit/select.js",  # the selection's marching ants over the frame
             "app:panels/board/canvas.js",  # the relations drawn between the board's things
@@ -100,8 +100,8 @@ PATTERNS = {
     "a viewer scrim (ViewerShell)": (
         r'class="lbx-scrim',
         {
-            "app:shared/viewer_shell.js",
-            "app:shared/lightbox.js",  # "these images are no longer in memory", no viewer to frame
+            "app:shared/viewer_shell.tsx",
+            "app:shared/lightbox.tsx",  # "these images are no longer in memory", no viewer to frame
         },
     ),
     # board 3 of the UI consistency canvas (2026-10-26): every empty and loading look is ui/empty.js's
@@ -170,7 +170,7 @@ PATTERNS = {
     # sheet canvas 2026-11-03, P2: one play control under every picture
     "a play control of its own (Transport)": (
         r'class="anim-transport|aria-label="a frame (back|on)"|class="btn tonal"[^>]*>\s*\$\{playing \? "pause"',
-        {"app:shared/anim_play.js"},
+        {"app:shared/anim_play.tsx"},
     ),
     "a player's loop of its own (usePlayer, lib/player.ts)": (
         r"setInterval\(\(\) => set\w+\(\(\w+\) => \(\w+ \+ 1\)",
