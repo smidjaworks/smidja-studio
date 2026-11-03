@@ -604,6 +604,35 @@ def test_making_two_characters_from_the_same_render_does_not_save_it_twice(workb
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
 
 
+def test_a_character_links_the_kept_rows_when_the_assets_mirror_the_renders_meanwhile(
+    workbench, monkeypatch
+):
+    """The page reads the assets while a character is made; that read writes each render's row
+    to review, and keeping the render becomes that row. The character links the rows kept."""
+    from asset_workbench.services.saves import SaveFlow
+
+    copy_in = SaveFlow._copy_in
+
+    def mirrored_meanwhile(self, studio, images, *args, **kwargs):
+        answer = copy_in(self, studio, images, *args, **kwargs)
+        get_json(workbench.base, "/tags.json")  # a read that mirrors the renders first
+        return answer
+
+    monkeypatch.setattr(SaveFlow, "_copy_in", mirrored_meanwhile)
+    ids = [image["id"] for image in render(workbench, save=False)[:2]]
+
+    status, answer = post_json(
+        workbench.base, "/catalog/characters/from-images", {"name": "Mira", "render_ids": ids}
+    )
+
+    assert status == 200, answer
+    library = {e["id"] for e in get_json(workbench.base, "/library.json")["entries"]}
+    saved = next(c for c in get_json(workbench.base, "/catalog.json")["characters"])
+    refs = [link["ref"] for link in saved["references"]]
+    assert len(refs) == 2 and set(refs) <= library, (refs, library)
+    assert all(link["ok"] for link in saved["references"])
+
+
 def test_removing_a_character_removes_its_references_but_not_the_library_entries(workbench):
     _, _, answer = made_from(workbench, count=2)
 

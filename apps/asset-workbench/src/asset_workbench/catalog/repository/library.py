@@ -406,7 +406,8 @@ class LibraryRepository:
         A file is in the library once: an entry for a file already held (a sheet packed again
         to the same name) updates that entry in place, keeping its id, place, star and tags.
         So does a kept render whose row waits for review or was dropped: keeping it is that
-        row, now kept, at the end of the order kept.
+        row, now kept, at the end of the order kept. Either way the entry is given the id of
+        the row it became, so the caller links what was recorded.
         """
         position = self._next()
         for entry in entries:
@@ -428,6 +429,7 @@ class LibraryRepository:
                 held.state = entry.get("state", KEPT)
                 held.file = entry["file"]
                 self._update(held, entry)
+                entry["id"] = held.id
                 continue
             if self.session.get(LibraryEntry, entry["id"]) is not None:
                 raise Invalid("library.duplicate", "the library already holds {id}", id=entry["id"])
