@@ -35,36 +35,37 @@ Before writing markup for a control, take it from this table. A hand-rolled
 version of something listed here is a bug, however small: it misses the keyboard,
 the theme, the clipping fix and the tests the shared one already has.
 
-| the page needs                                      | use                                                                  | not                                          |
-| --------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------- |
-| one value from a list                               | `Select` (with its label) / `SelectBox`                              | `<select>`, a button with a popover          |
-| one value from a long list (runs, sets, files)      | `SelectBox` (searches by itself past 8)                              | a scrolling `<div>` of buttons               |
-| a list choice dressed as a filter chip              | `SelectBox variant="chip"`                                           | a `.fchip` that opens a popover              |
-| several values from a list (a filter's pipelines)   | `SelectBox multiple` (with `variant="chip"` in a filter bar)         | a `Chip` per value, which runs off the bar   |
-| free text with suggestions                          | `Combo` / `ComboBox`                                                 | `<input list>` with a `<datalist>`           |
-| a number                                            | `NumberField` (`stepper=${false}` for ids)                           | `<input type="number">`                      |
-| a short line of text                                | `TextField`                                                          | a bare `<input>` styled in place             |
-| lines of text (a prompt, an instruction, a note)    | `TextArea` (`ui/fields.js`)                                          | a bare `<textarea>`, a `label.field` per form |
-| on / off                                            | `Switch`                                                             | `<input type="checkbox">`                    |
-| tick rows in a list                                 | `Check`                                                              | a bare checkbox                              |
-| a modal                                             | `Dialog` (`ui/dialog.js`); `ConfirmDialog` for a question            | a `.dialog-scrim` and an Escape listener     |
-| a side panel beside the page                        | `Drawer` (`ui/drawer.js`)                                            | an `aside` with its own Escape listener      |
-| keys a view answers                                 | `useKeys` (`lib/keys.ts`)                                            | a `window`/`document` `keydown` listener     |
-| a picture, clip or track at size                    | `Media` (`shared/media.js`)                                          | a local `<img>` / `<video>` switch           |
-| a render or library picture as a card               | `ImageTile` (`shared/imagetile.js`)                                  | `.gallery-tile` / `.rtile` markup per view   |
-| two to four views of the same thing                 | `Segmented`                                                          | a hand-written `.fseg`, tabs, radio inputs   |
-| the parts of a dialog, each its own panel           | `Tabs` (`ui/tabs.tsx`)                                               | a `.fseg`, a row of `.btn`s                  |
-| the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/key_hints.js`), with `useGridCursor` for the cursor  | a hand-written `.key-hints` div              |
-| a filter that is on or off                          | `Chip` with `on` (`ui/chip.js`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`          |
-| an icon                                             | an export of `ui/icons.js`, sized `xs`–`xl`                          | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font   |
-| telling the user anything                           | `useBanner()`                                                        | `alert()`, a stage-local message line        |
-| removing a thing                                    | `ItemMenu`'s last line; `RemoveSelected` in a bar                    | a trash icon on a tile, "delete"             |
-| a request that takes a while                        | `useProgress()` / `useJob(stage)`                                    | a stage-local spinner and poll loop          |
-| what kind a pipeline is (image, video, audio, text) | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.js`) | a grey badge with the word, a local icon map |
-| an image looked at large                            | `Lightbox` / `RenderLightbox`                                        | a second viewer                              |
-| two to four renders weighed against each other      | `CompareView` (`stages/gallery_compare.js`)                          | a lightbox per render, a page's own columns  |
-| a prompt's images rendered from its row             | `useRowRender` with `RowRender`                                      | a render button wired to `api.generate`      |
-| star, tags, a filter bar and bulk marks             | `Marks` with `useMarked`                                             | a page's own selection and tag code          |
+| the page needs                                      | use                                                                  | not                                           |
+| --------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------- |
+| one value from a list                               | `Select` (with its label) / `SelectBox`                              | `<select>`, a button with a popover           |
+| one value from a long list (runs, sets, files)      | `SelectBox` (searches by itself past 8)                              | a scrolling `<div>` of buttons                |
+| a list choice dressed as a filter chip              | `SelectBox variant="chip"`                                           | a `.fchip` that opens a popover               |
+| several values from a list (a filter's pipelines)   | `SelectBox multiple` (with `variant="chip"` in a filter bar)         | a `Chip` per value, which runs off the bar    |
+| free text with suggestions                          | `Combo` / `ComboBox`                                                 | `<input list>` with a `<datalist>`            |
+| a number                                            | `NumberField` (`stepper=${false}` for ids)                           | `<input type="number">`                       |
+| a short line of text                                | `TextField`                                                          | a bare `<input>` styled in place              |
+| a name renamed where it stands (a title, a tag)     | `InlineName` (`ui/fields.js`)                                        | a button swapped for a `TextField` by hand    |
+| lines of text (a prompt, an instruction, a note)    | `TextArea` (`ui/fields.tsx`)                                         | a bare `<textarea>`, a `label.field` per form |
+| on / off                                            | `Switch`                                                             | `<input type="checkbox">`                     |
+| tick rows in a list                                 | `Check`                                                              | a bare checkbox                               |
+| a modal                                             | `Dialog` (`ui/dialog.tsx`); `ConfirmDialog` for a question           | a `.dialog-scrim` and an Escape listener      |
+| a side panel beside the page                        | `Drawer` (`ui/drawer.tsx`)                                           | an `aside` with its own Escape listener       |
+| keys a view answers                                 | `useKeys` (`lib/keys.ts`)                                            | a `window`/`document` `keydown` listener      |
+| a picture, clip or track at size                    | `Media` (`shared/media.js`)                                          | a local `<img>` / `<video>` switch            |
+| a render or library picture as a card               | `ImageTile` (`shared/imagetile.js`)                                  | `.gallery-tile` / `.rtile` markup per view    |
+| two to four views of the same thing                 | `Segmented`                                                          | a hand-written `.fseg`, tabs, radio inputs    |
+| the parts of a dialog, each its own panel           | `Tabs` (`ui/tabs.tsx`)                                               | a `.fseg`, a row of `.btn`s                   |
+| the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/key_hints.tsx`), with `useGridCursor` for the cursor | a hand-written `.key-hints` div               |
+| a filter that is on or off                          | `Chip` with `on` (`ui/chip.tsx`), a row of them `ChipGroup`          | a checkbox, a hand-written `.fchip`           |
+| an icon                                             | an export of `ui/icons.tsx`, sized `xs`–`xl`                         | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font    |
+| telling the user anything                           | `useBanner()`                                                        | `alert()`, a stage-local message line         |
+| removing a thing                                    | `ItemMenu`'s last line; `RemoveSelected` in a bar                    | a trash icon on a tile, "delete"              |
+| a request that takes a while                        | `useProgress()` / `useJob(stage)`                                    | a stage-local spinner and poll loop           |
+| what kind a pipeline is (image, video, audio, text) | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.js`) | a grey badge with the word, a local icon map  |
+| an image looked at large                            | `Lightbox` / `RenderLightbox`                                        | a second viewer                               |
+| two to four renders weighed against each other      | `CompareView` (`stages/gallery_compare.js`)                          | a lightbox per render, a page's own columns   |
+| a prompt's images rendered from its row             | `useRowRender` with `RowRender`                                      | a render button wired to `api.generate`       |
+| star, tags, a filter bar and bulk marks             | `Marks` with `useMarked`                                             | a page's own selection and tag code           |
 
 Patterns without a component yet are written the same way everywhere. Copy an
 existing one rather than inventing a variant:
@@ -146,7 +147,7 @@ Every control works without a pointer, the way its native counterpart does:
 A list, menu or tooltip that floats over the page:
 
 - is `position: fixed` and placed from its trigger's `getBoundingClientRect()`
-  (`useAnchoredList` in `ui/anchored_list.js`), so a parent with `overflow: auto`, like
+  (`useAnchoredList` in `ui/anchored_list.tsx`), so a parent with `overflow: auto`, like
   a dialog body, cannot clip it;
 - opens under the trigger, or over it when there is more room above, and is capped
   to the room on that side (at most 320px) so it scrolls rather than leaving the
@@ -194,7 +195,7 @@ one layer, the innermost.
   start of its foot. It is never a trash icon on a tile and never in another menu.
 - **A dialog's size** is one of `Dialog`'s three (5A): `small`, `medium`, `large`. Medium and large
   keep one height on every tab and step; no dialog sets its own width or height.
-- **A dialog** is a `Dialog` (`ui/dialog.js`), which owns Escape. Dialogs register in the
+- **A dialog** is a `Dialog` (`ui/dialog.tsx`), which owns Escape. Dialogs register in the
   order they open and only the innermost answers, so a picker opened from a dialog closes
   first. The lightbox (`.lbx-scrim`) handles Escape itself and is left to close before any
   dialog; `Dialog` checks for it.
@@ -207,12 +208,12 @@ one layer, the innermost.
 
 - **An export is named for what it is.** A second meaning gets its own name. The tile's
   selection tick is `PickTick` (`shared/marks.js`), so `SelectBox` means only the dropdown; the filter's
-  empty result is `FilterNoMatch` (`shared/filter_bar.js`), so `NoMatch` means only `ui/empty.js`'s.
+  empty result is `FilterNoMatch` (`shared/filter_bar.js`), so `NoMatch` means only `ui/empty.tsx`'s.
   Some modules still import it as `SelectBox as Dropdown`; that alias is harmless but
   needs no comment now.
 - Hooks a component needs and nothing else uses stay private in its module. What
   several list controls share (`useAnchoredList`, `useScrollToHighlight`, `Options`,
-  `normalize`, the `changed` event) is exported from `ui/anchored_list.js` for its
+  `normalize`, the `changed` event) is exported from `ui/anchored_list.tsx` for its
   siblings; a page outside `ui/` takes only `useAnchoredList` from it.
 
 ## Adding a general component
@@ -223,7 +224,7 @@ keeps its own until then; when the second arrives, the change that adds the comp
 1. **Check it is general**: describable without the words render, prompt, image,
    project or job. If not, it is a shared component and goes in `shared/`.
 2. **Put it in its own `ui/<name>.js`**, named for what it exports, or beside its
-   family (`ui/select.js`, `ui/menus.js`, `ui/fields.js`) while that stays under the
+   family (`ui/select.tsx`, `ui/menus.tsx`, `ui/fields.tsx`) while that stays under the
    300 lines `preact-structure.md` asks for. A control sprite-workbench shares gets a
    same-named copy there and a line in `tests/ui/test_copies.py`.
 3. **Keep the contract above**: the props shape, the change event, `label`, tokens

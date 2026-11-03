@@ -1,0 +1,208 @@
+// One value from a list: SelectBox (bare) and Select (in a .knob row with its caption), and free
+// text with suggestions: ComboBox and Combo (ui/select_combo.tsx, imported through here). Placed
+// and keyed as anchored_list.tsx says.
+
+import type { ComponentChildren, JSX, RefObject } from "preact";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { IconChevronDown } from "./icons.js";
+import { t, tx } from "../lib/i18n.js";
+import {
+  Options, SEARCH_AFTER, changed, labelText, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
+} from "./anchored_list.js";
+import type { OptionRow } from "./anchored_list.js";
+
+export { ComboBox, Combo } from "./select_combo.js";
+
+// The values chosen and whether a row is one of them, for one value or (`multiple`) several.
+function chosenValues(value: any, multiple: boolean) {
+  const values: string[] = multiple ? (Array.isArray(value) ? value : []).map(String) : [];
+  const isOn = (row: OptionRow) =>
+    multiple ? (row.value === "" ? values.length === 0 : values.includes(row.value)) : row.value === String(value);
+  return { values, isOn };
+}
+
+// What the closed box reads: the value's label, or with `multiple` the one chosen, or the first
+// and how many more.
+function boxText(rows: OptionRow[], value: any, values: string[], multiple: boolean, placeholder: string): ComponentChildren {
+  if (!multiple) {
+    const current = rows.find((row) => row.value === String(value));
+    return current ? current.label : String(value ?? "") || placeholder;
+  }
+  const chosen = rows.filter((row) => row.value !== "" && values.includes(row.value));
+  if (chosen.length === 0) return placeholder;
+  return chosen.length === 1 ? chosen[0].label : tx("{first} +{n}", { first: chosen[0].label, n: chosen.length - 1 });
+}
+
+// Typing jumps to the next row starting with what was typed, like a native select: keys typed
+// within 700 ms of each other add up.
+function useTypeAhead(rows: OptionRow[], onFound: (row: OptionRow) => void) {
+  const typed = useRef({ text: "", at: 0 });
+  return (key: string) => {
+    const now = Date.now();
+    const sofar = typed.current;
+    sofar.text = now - sofar.at < 700 ? sofar.text + key.toLowerCase() : key.toLowerCase();
+    sofar.at = now;
+    const found = rows.find((row) => labelText(row).startsWith(sofar.text));
+    if (found) onFound(found);
+  };
+}
+
+type SelectState = {
+  rows: OptionRow[];
+  shown: OptionRow[];
+  isOpen: boolean;
+  highlight: number;
+  setHighlight: (update: number | ((at: number) => number)) => void;
+  hasSearch: boolean;
+  multiple: boolean;
+  show: (start?: string) => void;
+  close: (refocus: boolean) => void;
+  pick: (row: OptionRow) => void;
+  typeAhead: (key: string) => void;
+};
+
+// The select's keys: arrows open it and move the highlight, Enter (space without a search) picks,
+// Esc and Tab close, and a letter on a closed box searches, or jumps to a row.
+function selectKeyHandler(select: SelectState, isDisabled: boolean) {
+  const { shown, isOpen, highlight, hasSearch } = select;
+  return (event: KeyboardEvent) => {
+    if (isDisabled) return;
+    const key = event.key;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      event.preventDefault();
+      if (!isOpen) return select.show();
+      if (shown.length) select.setHighlight((at) => (at + (key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
+    } else if ((key === "Home" || key === "End") && isOpen && !hasSearch) {
+      event.preventDefault();
+      select.setHighlight(key === "Home" ? 0 : shown.length - 1);
+    } else if (isOpen && (key === "Enter" || (key === " " && !hasSearch))) {
+      event.preventDefault();
+      if (shown[highlight]) select.pick(shown[highlight]);
+    } else if (key === "Escape" && isOpen) {
+      event.preventDefault();
+      event.stopPropagation(); // a dialog under it closes on Escape too
+      select.close(true);
+    } else if (key === "Tab" && isOpen) {
+      select.close(false);
+    } else if (!isOpen && key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && key !== " ") {
+      if (hasSearch) { event.preventDefault(); return select.show(key); }
+      if (!select.multiple) select.typeAhead(key); // typing never ticks a row by itself
+    }
+  };
+}
+
+type SelectBoxProps = {
+  value: any;
+  options: ReadonlyArray<Choice>;
+  onChange: InputHandler;
+  label?: string;
+  disabled?: boolean;
+  searchable?: boolean;
+  variant?: "box" | "chip";
+  placeholder?: string;
+  className?: string;
+  multiple?: boolean;
+};
+
+// The open state, the search and the highlight of a SelectBox, and what a pick does.
+function useSelectBox({ value, options, onChange, searchable, multiple = false }: SelectBoxProps, boxRef: RefObject<HTMLElement | null>) {
+  const rows = normalize(options);
+  const [isOpen, setOpen] = useState(false);
+  const [highlight, setHighlight] = useState(0);
+  const [query, setQuery] = useState("");
+  const hasSearch = searchable ?? rows.length > SEARCH_AFTER;
+  const needle = query.trim().toLowerCase();
+  const shown = hasSearch ? rows.filter((row) => matches(row, needle)) : rows;
+  const { values, isOn } = chosenValues(value, multiple);
+  const show = (start = "") => {
+    setQuery(start);
+    const from = start ? rows.filter((row) => matches(row, start.toLowerCase())) : rows;
+    setHighlight(Math.max(0, start ? 0 : from.findIndex(isOn)));
+    setOpen(true);
+  };
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    setQuery("");
+    if (refocus && boxRef.current) boxRef.current.focus();
+  };
+  const pick = (row: OptionRow) => {
+    if (!multiple) { onChange(changed(row.value)); close(true); return; }
+    // Several values: a row ticks or unticks, the "" row clears; the list stays open for more.
+    const toggled = values.includes(row.value) ? values.filter((chosen) => chosen !== row.value) : [...values, row.value];
+    onChange(changed(row.value === "" ? [] : toggled));
+  };
+  const typeAhead = useTypeAhead(rows, (row) => onChange(changed(row.value)));
+  const state: SelectState = { rows, shown, isOpen, highlight, setHighlight, hasSearch, multiple, show, close, pick, typeAhead };
+  return { ...state, query, setQuery, needle, values, isOn };
+}
+
+// The bare select, for forms that lay out their own label (the settings dialog). An option
+// may carry a second line (`detail`), words it is found by (`search`), a `group` it is headed
+// under (rows of a group follow each other) and `action` for a last row that does rather than chooses. A long list opens
+// with a search field (`searchable` forces it either way). `variant="chip"` draws the box as
+// a filter-bar chip, lit when a value other than "" is chosen; `placeholder` names "".
+// `multiple` takes and answers an array of values: a pick ticks or unticks its row and the list
+// stays open, the row whose value is "" (when there is one) clears them all, and the box reads
+// the one chosen, or the first and how many more.
+export function SelectBox(props: SelectBoxProps): JSX.Element {
+  const { value, label, disabled, variant = "box", placeholder = "", className = "", multiple = false } = props;
+  const [id] = useState(() => nextId("dd-list"));
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const boxRef = useRef<HTMLButtonElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const select = useSelectBox(props, boxRef);
+  const { isOpen, rows, values } = select;
+  useScrollToHighlight(listRef, isOpen, select.highlight);
+  const style = useAnchoredList(boxRef, listRef, isOpen);
+  useEffect(() => { if (isOpen && select.hasSearch && searchRef.current) searchRef.current.focus(); }, [isOpen]);
+  const isChip = variant === "chip";
+  const isLit = multiple ? values.length > 0 : !!value;
+  const search = select.hasSearch && (
+    <input ref={searchRef} type="text" class="dd-search" value={select.query}
+      placeholder={t("search")} aria-label={t("search {what}", { what: label || t("options") })} aria-controls={id}
+      onInput={(event) => { select.setQuery(event.currentTarget.value); select.setHighlight(0); }} />
+  );
+  // Focus leaving the whole control (a click elsewhere, Tab) closes the list; the list itself
+  // takes focus when its scrollbar is used, so that does not.
+  const handleFocusOut = (event: FocusEvent) => {
+    if (isOpen && !(wrapRef.current && wrapRef.current.contains(event.relatedTarget as Node | null))) select.close(false);
+  };
+  return (
+    <div class={"dd" + (isChip ? " dd-chip" : "") + (className ? " " + className : "")} ref={wrapRef}
+      onKeyDown={selectKeyHandler(select, !!disabled)} onFocusOut={handleFocusOut}>
+      <button type="button" ref={boxRef} disabled={disabled} role="combobox"
+        class={isChip ? "fchip dd-chipbox" + (isLit ? " on" : "") + (isOpen ? " open" : "") : "dd-box" + (isOpen ? " open" : "")}
+        aria-haspopup="listbox" aria-expanded={isOpen} aria-controls={id} aria-label={label} data-value={multiple ? values.join(",") : String(value ?? "")}
+        onClick={() => (isOpen ? select.close(false) : select.show())}>
+        <span class="dd-value">{boxText(rows, value, values, multiple, placeholder)}</span>
+        <span class={"dd-chev" + (isOpen ? " up" : "")}><IconChevronDown size={isChip ? "sm" : "md"} /></span>
+      </button>
+      {isOpen && rows.length > 0 && (
+        <Options listRef={listRef} id={id} style={style} rows={select.shown} hi={select.highlight} onPick={select.pick} onHover={select.setHighlight}
+          hit={select.needle} search={search} empty={t("nothing matches “{query}”", { query: select.query.trim() })}
+          isOn={select.isOn} multiple={multiple} />
+      )}
+    </div>
+  );
+}
+
+type SelectProps = {
+  label: Children;
+  title?: string;
+  value: any;
+  options: ReadonlyArray<Choice>;
+  onChange: InputHandler;
+  disabled?: boolean;
+  searchable?: boolean;
+};
+
+export function Select({ label, title, value, options, onChange, disabled, searchable }: SelectProps): JSX.Element {
+  return (
+    <div class="knob" title={title}>
+      <span class="knob-label">{label}</span>
+      <SelectBox value={value} options={options} onChange={onChange}
+        label={label as string} disabled={disabled} searchable={searchable} />
+    </div>
+  );
+}

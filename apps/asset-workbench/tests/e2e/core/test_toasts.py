@@ -1,4 +1,4 @@
-"""The toaster itself (ui/banner.js): a second BannerProvider is mounted beside the page's,
+"""The toaster itself (ui/banner.tsx): a second BannerProvider is mounted beside the page's,
 from the page's own modules, and its toaster is driven straight from the test. One behaviour
 per test."""
 

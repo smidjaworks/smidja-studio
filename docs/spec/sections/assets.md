@@ -28,7 +28,7 @@ step and the library place of before are this one place.
   its date and generate tab as the head and *keep these N*), grid, *by prompt* (under the prompt
   that made them), *by look*, and *by sweep* while a sweep exists (one table per sweep, rows by
   columns, the same seeds in every cell).
-- **Search** (`shared/assets_search.js`, `AssetsSearch` over `ui/query_input.js`): one text, the
+- **Search** (`shared/assets_search.js`, `AssetsSearch` over `ui/query_input.tsx`): one text, the
   server's grammar (`catalog/library_query.py`): a finished `key:value` term is a chip (key dim, value
   bright, ×; a minus term `-tag:old` drawn as one that takes away). As a word is typed the box
   offers the keys (`tag:`, `project:`, `pipeline:`, `tab:`, `run:`, `seed:`, `starred:`, `busy:`,
@@ -137,7 +137,7 @@ step and the library place of before are this one place.
   (a slider, a flicker or the difference; B steps through the rest).
 - **By look** (`gallery_looks.js`): the describe pipeline describes each render and the writer's
   model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
-  renamed or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
+  renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
 - **Hand-offs**:
   - *Build sprites* (`shared/handoff.js`): copies chosen renders into a frame set (name, order
@@ -378,7 +378,7 @@ it was used. `GET /lineage.json`.
   now) for the last line of each tile's ⋯ menu, and the selection bar's *more* for a red *remove N…*
   at its end; the same in the library, frame sets, saved prompts and the catalog.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
-  (I2, S2, N2, L2): `NoMatch` lives in `ui/empty.js` (`filter_bar.js`'s `FilterNoMatch` puts the filter's words on it); the
+  (I2, S2, N2, L2): `NoMatch` lives in `ui/empty.tsx` (`filter_bar.js`'s `FilterNoMatch` puts the filter's words on it); the
   library waits with *reading the library…*, and a picture's history says *no history yet* inline.
 - 2026-10-27, rotate character canvas (https://claude.ai/artifact/CNqmom61RNe4MMFCHU17ta): 2A (the
   compass around the picture) built; 2B (a row per side) and 2C (a turnaround strip) not picked.

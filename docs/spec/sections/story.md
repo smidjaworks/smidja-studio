@@ -34,7 +34,7 @@ one with no picture, a jump to a dialog that is not there.
   reorder within their group. Removing asks with the shared `RemoveDialog` (what goes: quests,
   steps; the catalog stays). With no quests the place is an `EmptyState` with *make a quest*.
 - The **quest card** (1D, `panels/story_quest.js`), on the right: the name (a click renames it in
-  place), its kind as a `ChipGroup`, its status read from the steps (planned · in progress ·
+  place, `InlineName`: the name selected, Enter or leaving keeps it, Esc gives up), its kind as a `ChipGroup`, its status read from the steps (planned · in progress ·
   done, drawn as the catalog's `.st`), its act as a `SelectBox` (moving the quest), ‹ › to the
   quest before and after in the outline, ⋯ with *rename…* and *remove…*; the summary (a
   textarea, saved when left); the flags the quest needs (← the quests giving them) and gives (→
@@ -73,7 +73,7 @@ one with no picture, a jump to a dialog that is not there.
   quest*, *relate to…* (then click the other quest). Escape closes it (the `story.map` scope).
 - The **dialog page** (3E, `panels/story_dialog.js`, `?dialog=<id>`, in place of the outline and
   card): a crumb (*story › act › quest › step n*, the quest a link back), the name (a click
-  renames it in place), the step's staging as a chip, the counts (lines said, choices, ends,
+  renames it in place, `InlineName`), the step's staging as a chip, the counts (lines said, choices, ends,
   jumps), an `OwedChip`, a `Segmented` *script* / *flow* kept in the address (`?view=flow`), a
   *flow beside* `Chip` on the script view, ⋯ with *rename…* and *remove…* (`RemoveDialog`: the
   lines go, the step stays); the owed strip along the foot.

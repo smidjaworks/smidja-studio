@@ -1,0 +1,98 @@
+// The filter chip (`.fchip`): the small round button of filters, saved searches and choice rows.
+//
+// `Chip` is one. With `on` it is a toggle (aria-pressed); without, an action. `role` "radio" or
+// "tab" makes it one of a ChipGroup's choices instead (aria-checked / aria-selected). `count` is
+// drawn after the label in mono; `onRemove` makes it a chip that stands for something set, with
+// a clear button in it, instead of a button of its own. `expanded` is for a chip that opens
+// something beneath it.
+//
+// `ChipGroup` is a row of them over `options` (`[value, label, count?]` or `{value, label, count,
+// title, disabled, className}`): `value` an array chooses several (toggles), one value chooses
+// one (`kind` "radio", or "tab" when each shows a different panel).
+
+import type { ComponentChildren, JSX } from "preact";
+import { IconX } from "./icons.js";
+import { t } from "../lib/i18n.js";
+
+type ChipRole = "radio" | "tab" | null;
+
+type ChipProps = {
+  on?: boolean;
+  onClick?: (event: MouseEvent) => void;
+  onRemove?: (() => void) | null;
+  removeLabel?: string;
+  role?: ChipRole;
+  count?: ComponentChildren | false;
+  title?: string;
+  disabled?: boolean;
+  expanded?: boolean;
+  className?: string;
+  label?: string;
+  children?: ComponentChildren;
+};
+
+// How a chip says it is on: checked as a radio, selected as a tab, pressed as a toggle.
+function chipState(role: ChipRole | undefined, on: boolean | undefined): Record<string, boolean> {
+  if (role === "radio") return { "aria-checked": !!on };
+  if (role === "tab") return { "aria-selected": !!on };
+  return on === undefined ? {} : { "aria-pressed": !!on };
+}
+
+export function Chip({ on, onClick, onRemove, removeLabel, role, count, title, disabled, expanded, className = "", label, children }: ChipProps): JSX.Element {
+  const classes = "fchip" + (on ? " on" : "") + (className ? " " + className : "");
+  const body = <>{children}{count != null && count !== false && <> <span class="mono">{count}</span></>}</>;
+  if (onRemove) {
+    return (
+      <span class={classes}>{body}
+        <button type="button" aria-label={removeLabel || t("clear {what}", { what: label || "" })} onClick={onRemove}><IconX size="xs" /></button></span>
+    );
+  }
+  return (
+    <button type="button" class={classes} role={role ?? undefined} title={title} aria-label={label} disabled={disabled}
+      aria-expanded={expanded} onClick={onClick} {...chipState(role, on)}>{body}</button>
+  );
+}
+
+type ChipOption = { value: any; label: ComponentChildren; count?: ComponentChildren; title?: string; disabled?: boolean; className?: string };
+
+const optionOf = (option: ChipOption | [any, ComponentChildren, ComponentChildren?]): ChipOption =>
+  Array.isArray(option) ? { value: option[0], label: option[1], count: option[2] } : option;
+
+type ChipGroupProps = {
+  label: string;
+  options: ReadonlyArray<ChipOption | [any, ComponentChildren, ComponentChildren?]>;
+  value: any;
+  onChange: (value: any) => void;
+  kind?: "radio" | "tab";
+  className?: string;
+  chipClass?: string;
+  disabled?: boolean;
+};
+
+export function ChipGroup({ label, options, value, onChange, kind = "radio", className = "", chipClass = "", disabled }: ChipGroupProps): JSX.Element {
+  const isMany = Array.isArray(value);
+  const groupRole = isMany ? "group" : kind === "tab" ? "tablist" : "radiogroup";
+  const toggle = (picked: any) =>
+    onChange(isMany ? (value.includes(picked) ? value.filter((kept: any) => kept !== picked) : [...value, picked]) : picked);
+  return (
+    <div class={className} role={groupRole} aria-label={label}>
+      {options.map(optionOf).map((option) => (
+        <Chip key={String(option.value)} role={isMany ? null : kind}
+          on={isMany ? value.includes(option.value) : value === option.value} count={option.count} title={option.title}
+          disabled={disabled || option.disabled} className={[chipClass, option.className].filter(Boolean).join(" ")}
+          onClick={() => toggle(option.value)}>{option.label}</Chip>
+      ))}
+    </div>
+  );
+}
+
+type TagChipProps = { tag: ComponentChildren; onRemove: () => void; removeLabel?: string };
+
+// A tag that is set, with its clear button (`.tag-chip.live`): the tag editor's tags and a saved
+// prompt's. `onRemove` clears it.
+export function TagChip({ tag, onRemove, removeLabel }: TagChipProps): JSX.Element {
+  return (
+    <span class="tag-chip live">{tag}
+      <button type="button" aria-label={removeLabel || t("remove tag {tag}", { tag })} onClick={onRemove}><IconX size="xs" /></button></span>
+  );
+}

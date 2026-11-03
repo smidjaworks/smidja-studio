@@ -86,7 +86,7 @@ first one has, it moves down to `shared/`.
 - **One concern per module, and a comment block saying why** (as in
   `preact-conventions.md`). Components, their hooks and their small helpers may share
   a file while it stays under about 300 lines. The general controls are one family to
-  a file (`ui/toggles.tsx`, `ui/select.js`, `ui/menus.js`, `ui/fields.js`, …), never one
+  a file (`ui/toggles.tsx`, `ui/select.tsx`, `ui/menus.tsx`, `ui/fields.tsx`, …), never one
   `components.js` of everything.
 - **CSS stays in one `style.css`** for now, grouped by the same names as the folders
   (a `/* ---- shared/lightbox ---- */` banner per section), because the design tokens

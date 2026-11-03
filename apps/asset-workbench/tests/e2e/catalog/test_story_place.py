@@ -70,3 +70,34 @@ def test_a_quest_is_made_its_step_filled_in_the_unfolded_row_and_mapped(workbenc
     expect(popover).to_contain_text("nobody gives it")
     popover.get_by_role("button", name="open the quest").click()
     expect(page.locator(".story-card")).to_contain_text("talk to the miller")
+
+
+def test_a_quests_name_is_renamed_where_it_stands(workbench, page):
+    """The quest card's title is an InlineName: a click makes it a field with the name selected,
+    Esc gives up, Enter keeps the new name."""
+    page.goto(workbench.base + "/#/story")
+    page.get_by_role("button", name="make a quest").click()
+    dialog = page.get_by_role("dialog", name="new quest")
+    dialog.get_by_role("textbox", name="quest name").fill("the miller's key")
+    dialog.get_by_role("button", name="make the quest").click()
+    card = page.locator(".story-card")
+    title = card.locator("button.story-title")
+    expect(title).to_contain_text("the miller's key")
+
+    title.click()
+    field = card.get_by_role("textbox", name="quest name")
+    expect(field).to_be_focused()
+    assert (
+        field.evaluate("(input) => input.value.slice(input.selectionStart, input.selectionEnd)")
+        == "the miller's key"
+    )
+    field.press("Escape")
+    expect(field).to_have_count(0)
+    expect(title).to_contain_text("the miller's key")
+
+    title.click()
+    field.fill("  the mill's key ")
+    field.press("Enter")
+    expect(title).to_contain_text("the mill's key")
+    quest = get_json(workbench.base, "/story/overview.json")["acts"][0]["quests"][0]
+    assert quest["name"] == "the mill's key"

@@ -1,0 +1,217 @@
+// A number (NumberField), a line of text (TextField), lines of text (TextArea), and a name that
+// is renamed where it stands (InlineName, in ui/inline_name.tsx, imported through here).
+
+import type { ComponentChildren, ComponentType, JSX, Ref, RefObject } from "preact";
+import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { IconMinus, IconPlus } from "./icons.js";
+import type { IconProps } from "./icons.js";
+import { t } from "../lib/i18n.js";
+import { changed } from "./anchored_list.js";
+
+export { InlineName } from "./inline_name.js";
+
+// Typed text as a number ("1,5" too), or null when it is not one.
+export const number = (text: unknown): number | null => {
+  const typed = String(text ?? "").trim().replace(",", ".");
+  return typed !== "" && !Number.isNaN(Number(typed)) ? Number(typed) : null;
+};
+
+// The limits a NumberField keeps to, and a value put inside them at the step's decimals.
+function numberLimits(min: number | string | undefined, max: number | string | undefined, step: number | string | undefined) {
+  const low = min === undefined || min === "" ? -Infinity : Number(min);
+  const high = max === undefined || max === "" ? Infinity : Number(max);
+  const by = Number(step) || 1;
+  const places = by < 1 ? String(by).split(".")[1].length : 0;
+  const fit = (value: number) => Number(Math.min(high, Math.max(low, value)).toFixed(places));
+  const range = Number.isFinite(low) && Number.isFinite(high) ? t("{lo} to {hi}", { lo: low, hi: high })
+    : Number.isFinite(low) ? t("{lo} or more", { lo: low }) : Number.isFinite(high) ? t("{hi} or less", { hi: high }) : "";
+  return { low, high, by, fit, range };
+}
+
+type StepButtonProps = { label: string; disabled: boolean; onClick: () => void; children: ComponentChildren };
+
+// A − or + beside the number; it never takes the focus from the field.
+function StepButton({ label, disabled, onClick, children }: StepButtonProps): JSX.Element {
+  return (
+    <button type="button" class="num-btn" tabindex={-1} aria-label={label} disabled={disabled}
+      onMouseDown={(event) => event.preventDefault()} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+type FieldAction = { label: string; icon: ComponentType<IconProps>; onClick: () => void; disabled?: boolean };
+
+type NumberFieldProps = {
+  label?: Children;
+  title?: string;
+  value: string | number | null | undefined;
+  min?: number | string;
+  max?: number | string;
+  step?: number | string;
+  unit?: Children;
+  placeholder?: string;
+  onInput: InputHandler;
+  stepper?: boolean;
+  disabled?: boolean;
+  action?: FieldAction | null;
+};
+
+// A number box with - / + steppers. Typed text is passed up as typed; it is
+// clamped to min/max, and rounded to the step's decimals, when the field loses
+// focus. Out-of-range text shows the limit instead of silently changing.
+export function NumberField({
+  label, title, value, min, max, step, unit, placeholder, onInput, stepper = true, disabled, action,
+}: NumberFieldProps): JSX.Element {
+  const { low, high, by, fit, range } = numberLimits(min, max, step);
+  const text = String(value ?? "");
+  const typed = number(text);
+  const isBad = text.trim() !== "" && (typed === null || typed < low || typed > high);
+  const nudge = (direction: number, isBig: boolean) =>
+    onInput(changed(String(fit((typed ?? (Number.isFinite(low) ? low : 0)) + direction * by * (isBig ? 10 : 1)))));
+  const handleBlur = () => {
+    if (typed === null) return;
+    const fitted = String(fit(typed));
+    if (fitted !== text) onInput(changed(fitted));
+  };
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (!stepper || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+    event.preventDefault();
+    nudge(event.key === "ArrowUp" ? 1 : -1, event.shiftKey);
+  };
+  return (
+    <div class="knob" title={title || (range ? t("{range}, step {by}", { range, by }) : "")}>
+      <span class="knob-label">{label}</span>
+      <div class="dd">
+        <div class={"dd-box num" + (isBad ? " err" : "")} aria-disabled={disabled} style={disabled ? "opacity:.5;pointer-events:none" : ""}>
+          {stepper && <StepButton label="decrease" disabled={typed !== null && typed <= low} onClick={() => nudge(-1, false)}><IconMinus size="sm" /></StepButton>}
+          <input type="text" inputmode="decimal" class={"num-input" + (stepper ? "" : " left")}
+            value={text} placeholder={placeholder} aria-label={label as string} aria-invalid={isBad} disabled={disabled}
+            onInput={(event) => onInput(changed(event.currentTarget.value))} onBlur={handleBlur} onKeyDown={handleKeyDown} />
+          {unit && <span class="num-unit">{unit}</span>}
+          {stepper && <StepButton label="increase" disabled={typed !== null && typed >= high} onClick={() => nudge(1, false)}><IconPlus size="sm" /></StepButton>}
+          {action && (
+            <button type="button" class="num-btn" title={action.label} aria-label={action.label}
+              disabled={action.disabled} onClick={action.onClick}><action.icon size="md" /></button>
+          )}
+        </div>
+        {isBad && <span class="dd-err">{typed === null ? t("enter a number") : t("must be {range}", { range })}</span>}
+      </div>
+    </div>
+  );
+}
+
+// Focus on mount, when asked. The `autofocus` attribute only works on the first page load, and
+// these fields open later: in a dialog, a row that unfolds, a note clicked into.
+function useAutoFocus(ref: RefObject<HTMLElement | null>, autoFocus: boolean | undefined): void {
+  useEffect(() => { if (autoFocus && ref.current) ref.current.focus({ preventScroll: true }); }, []);
+}
+
+// The element into the caller's ref and our own.
+const both = <T,>(own: RefObject<T | null>, inputRef: Ref<T> | undefined) => (element: T | null) => {
+  own.current = element;
+  if (typeof inputRef === "function") inputRef(element);
+  else if (inputRef) inputRef.current = element;
+};
+
+// Keys with one of them taken first: `isTaken(event)` picks it out and `onTaken` hears it alone;
+// every other key goes to `onKeyDown`. Undefined when neither is given, as the element expects.
+function keysWith(
+  isTaken: (event: KeyboardEvent) => boolean,
+  onTaken: ((event: KeyboardEvent) => void) | undefined,
+  onKeyDown: ((event: KeyboardEvent) => void) | undefined,
+) {
+  if (!onTaken && !onKeyDown) return undefined;
+  return (event: KeyboardEvent) => {
+    if (onTaken && isTaken(event)) { event.preventDefault(); onTaken(event); return; }
+    if (onKeyDown) onKeyDown(event);
+  };
+}
+
+type TextFieldProps = {
+  label?: Children;
+  title?: string;
+  value: string | number | null | undefined;
+  placeholder?: string;
+  onInput?: (event: JSX.TargetedEvent<HTMLInputElement>) => void;
+  type?: "text" | "search" | "password";
+  bare?: boolean;
+  className?: string;
+  onEnter?: (event: KeyboardEvent) => void;
+  onKeyDown?: (event: KeyboardEvent) => void;
+  onBlur?: (event: FocusEvent) => void;
+  inputRef?: Ref<HTMLInputElement>;
+  disabled?: boolean;
+  maxLength?: number;
+  ariaLabel?: string;
+  autoFocus?: boolean;
+};
+
+// A line of text. With `label` it is a captioned `.knob` row; `bare` draws the input alone, for a
+// field the caller captions itself (then `label`, or `ariaLabel`, only names it). `type` is "text",
+// "search" or "password"; `onEnter` hears Enter and takes it; `className` is the input's look
+// ("select text" by default; `plib-search`, `fbar-search`, "" for a field's own).
+export function TextField({
+  label, title, value, placeholder, onInput, type = "text", bare = false, className = "select text",
+  onEnter, onKeyDown, onBlur, inputRef, disabled, maxLength, ariaLabel, autoFocus,
+}: TextFieldProps): JSX.Element {
+  const own = useRef<HTMLInputElement | null>(null);
+  useAutoFocus(own, autoFocus);
+  const input = (
+    <input type={type} class={className || undefined} value={value as string} placeholder={placeholder}
+      ref={both(own, inputRef)} aria-label={ariaLabel || (bare ? (label as string) : undefined)} title={bare ? title : undefined}
+      disabled={disabled} maxlength={maxLength}
+      onInput={onInput} onKeyDown={keysWith((event) => event.key === "Enter", onEnter, onKeyDown)} onBlur={onBlur} />
+  );
+  return bare ? input : <label class="knob" title={title}>{label}{input}</label>;
+}
+
+// Lines of text: a prompt, an instruction, a note. With `label` it is a captioned `.field` (the
+// caption over the box, `hint` under it); `bare` draws the box alone, for a field the caller
+// captions itself (then `label`, or `ariaLabel`, only names it). Enter is a new line; `onSubmit`
+// hears ctrl+Enter (cmd+Enter on a Mac), the way a message box sends. `className` is the box's
+// look where a place sizes it (`cat-notes`, `rf-edit`); anything else given (`rest`: the board
+// page's combobox roles, a note's onPointerDown) goes on the element, so it is loosely typed.
+type TextAreaProps = {
+  label?: Children;
+  title?: string;
+  value: string | null | undefined;
+  placeholder?: string;
+  onInput?: (event: JSX.TargetedEvent<HTMLTextAreaElement>) => void;
+  rows?: number | string;
+  bare?: boolean;
+  className?: string;
+  hint?: Children;
+  onSubmit?: (event: KeyboardEvent) => void;
+  onKeyDown?: (event: KeyboardEvent) => void;
+  onBlur?: (event: FocusEvent) => void;
+  onFocus?: (event: FocusEvent) => void;
+  inputRef?: Ref<HTMLTextAreaElement>;
+  disabled?: boolean;
+  maxLength?: number;
+  ariaLabel?: string;
+  autoFocus?: boolean;
+  spellcheck?: boolean;
+} & Record<string, any>;
+
+export function TextArea({
+  label, title, value, placeholder, onInput, rows, bare = false, className = "", hint,
+  onSubmit, onKeyDown, onBlur, onFocus, inputRef, disabled, maxLength, ariaLabel, autoFocus, spellcheck, ...rest
+}: TextAreaProps): JSX.Element {
+  const own = useRef<HTMLTextAreaElement | null>(null);
+  useAutoFocus(own, autoFocus);
+  const isSubmit = (event: KeyboardEvent) => event.key === "Enter" && (event.ctrlKey || event.metaKey);
+  // spellcheck is set only when asked: an undefined one would turn the browser's off.
+  const box = (
+    <textarea class={className || undefined} rows={rows as number} value={value as string} placeholder={placeholder}
+      ref={both(own, inputRef)} aria-label={ariaLabel || (bare ? (label as string) : undefined)} title={bare ? title : undefined}
+      disabled={disabled} maxlength={maxLength} {...(spellcheck === undefined ? {} : { spellcheck })}
+      onInput={onInput} onKeyDown={keysWith(isSubmit, onSubmit, onKeyDown)} onBlur={onBlur} onFocus={onFocus} {...rest}></textarea>
+  );
+  return bare ? box : (
+    <label class="field" title={title}><span>{label}</span>
+      {box}
+      {hint && <span class="hint">{hint}</span>}
+    </label>
+  );
+}

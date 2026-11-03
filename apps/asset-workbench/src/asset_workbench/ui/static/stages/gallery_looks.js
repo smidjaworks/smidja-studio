@@ -8,7 +8,7 @@
 // Each group also tags its renders (look-a unless renamed in its head), so a look can be
 // filtered on in any layout and goes to the library with a kept render.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { jobLine, useJob, useProgress } from "../state/progress.js";
@@ -16,7 +16,7 @@ import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "../s
 import { isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { plural } from "../lib/format.js";
-import { TextField } from "../ui/fields.js";
+import { InlineName } from "../ui/fields.js";
 import { indexById } from "../lib/collections.js";
 
 const MIN = 3;
@@ -72,21 +72,12 @@ export function lookGroups(looks, shown) {
   return { groups, ungrouped: shown.filter((img) => !placed.has(img.id)) };
 }
 
-// A group's tag, shown as a chip; clicking it lets it be renamed (Enter saves, Esc leaves it).
+// A group's tag, shown as a chip; clicking it lets it be renamed (Enter saves; Esc, or leaving
+// the field, leaves it as it was).
 function LookTag({ tag, onRename }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(tag || "");
-  const input = useRef(null);
-  useEffect(() => { if (editing && input.current) input.current.select(); }, [editing]);
-  if (editing)
-    return html`<${TextField} bare inputRef=${input} className="tagedit-input look-tag-input" label="the look's tag" maxLength="24"
-      value=${draft} onInput=${(e) => setDraft(e.currentTarget.value)}
-      onBlur=${() => setEditing(false)}
-      onEnter=${() => { setEditing(false); if (draft.trim() && draft.trim() !== tag) onRename(draft); }}
-      onKeyDown=${(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditing(false); } }} />`;
-  return html`<button type="button" class="tag-chip look-tag" title="the tag its renders carry; click to rename"
-    aria-label=${tag ? `tag ${tag}, rename it` : "give this look a tag"}
-    onClick=${() => { setDraft(tag || ""); setEditing(true); }}>${tag ? `# ${tag}` : "+ tag"}</button>`;
+  return html`<${InlineName} name=${tag || ""} onRename=${onRename} label="the look's tag" maxLength=${24} blurKeeps=${false}
+    className="tag-chip look-tag" inputClassName="tagedit-input look-tag-input" title="the tag its renders carry; click to rename"
+    ariaLabel=${tag ? `tag ${tag}, rename it` : "give this look a tag"}>${tag ? `# ${tag}` : "+ tag"}<//>`;
 }
 
 // What one grouping run takes. Pictures ticked in the gallery win over the ones merely shown, so

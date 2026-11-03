@@ -1,0 +1,179 @@
+// Toasts: what was done, or what went wrong, dropping from under the title bar. The
+// provider at the root holds them, and every page and stage reaches them through
+// useBanner(). News leaves after a while;
+// an error stays until it is closed, because it asks for something. The same message
+// again counts up on the toast it already has instead of stacking.
+//
+//   const showBanner = useBanner();
+//   showBanner.done(`removed ${name}`);
+//   showBanner.error(e);                                   // text or an Error
+//   showBanner.info("…", { action: { label: "show", onClick } });
+//   const close = showBanner.warn("…", { key: "comfy" });  // a key: one toast, changed in place
+//
+// showBanner(what, true) and showBanner(what, { kind }) are the older spelling and still work.
+
+import type { ComponentChildren, JSX } from "preact";
+import { createContext } from "../vendor/preact.module.js";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
+import { IconAlert, IconCheck, IconInfo, IconWarn, IconX } from "./icons.js";
+import { errorText, t } from "../lib/i18n.js";
+
+export type ToastKind = "info" | "done" | "warn" | "error";
+export type ToastAction = { label: string; onClick: () => void };
+export type ToastWhat = string | Error;
+// How a toast is shown; every field may be left out.
+export type ToastOptions = {
+  kind?: ToastKind; // info unless said, or error for an Error
+  action?: ToastAction | null; // one button beside the text; a click on it closes the toast
+  sticky?: boolean; // stays until closed (an error's default)
+  ms?: number | null; // how long it shows, instead of its kind's time
+  key?: string; // one toast per key: showing the key again changes that toast in place
+};
+// What a call asked for, before the provider holds it.
+type ToastAsked = { text: string; kind: ToastKind; action: ToastAction | null; sticky: boolean; ms: number | null; key: string | null };
+// A toast as the provider holds it.
+type Toast = ToastAsked & {
+  id: number;
+  count: number; // how many times it was shown, drawn as ×N past one
+  until: number; // when a timed one leaves
+  leases: number[]; // the callers still holding it; it leaves when the last lets go
+};
+export type CloseToast = () => void;
+type Show = (what: ToastWhat, how?: boolean | ToastOptions) => CloseToast;
+type ShowKind = (what: ToastWhat, opts?: ToastOptions) => CloseToast;
+// What useBanner() answers: call it, or one of its kinds. Every call answers how to take
+// that toast away again, for a caller whose news goes stale.
+export type Toaster = Show & { info: ShowKind; done: ShowKind; warn: ShowKind; error: ShowKind };
+
+// How long each kind shows; an error has no time and waits for its ×.
+const SHOWN_MS: Record<ToastKind, number | null> = { info: 6000, done: 6000, warn: 10000, error: null };
+// More than this and the oldest fold into "+N more".
+const AT_ONCE = 3;
+const ICONS = { info: IconInfo, done: IconCheck, warn: IconWarn, error: IconAlert };
+
+let nextId = 1;
+let nextLease = 1;
+
+// What a call asked for: (text | Error, isError), or (text | Error, ToastOptions).
+export function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsked {
+  const opts = typeof how === "object" && how !== null ? how : {};
+  const isError = typeof how === "boolean" ? how : what instanceof Error;
+  const asked = opts.kind || (isError ? "error" : "info");
+  const kind: ToastKind = asked in ICONS ? asked : "info";
+  return {
+    text: what instanceof Error ? errorText(what) : String(what),
+    kind,
+    action: opts.action || null,
+    sticky: opts.sticky ?? SHOWN_MS[kind] == null,
+    ms: opts.ms || null,
+    key: opts.key || null,
+  };
+}
+
+// The callable with its kinds, around one show.
+function toaster(show: Show): Toaster {
+  const kinded = (kind: ToastKind): ShowKind => (what, opts = {}) => show(what, { ...opts, kind });
+  return Object.assign((what: ToastWhat, how?: boolean | ToastOptions) => show(what, how), {
+    info: kinded("info"), done: kinded("done"), warn: kinded("warn"), error: kinded("error"),
+  });
+}
+
+const BannerContext = createContext<Toaster>(toaster(() => () => {}));
+
+// The toasts with `toast` shown once more under `lease`. A key names the toast; without one, the
+// same words of the same kind are the same toast. A keyed toast changed is that caller's news
+// now; the same words again are one more holder.
+function withShown(all: Toast[], toast: ToastAsked, lease: number): Toast[] {
+  const until = Date.now() + (toast.ms || SHOWN_MS[toast.kind] || SHOWN_MS.info || 0);
+  const same = all.find((held) => (toast.key ? held.key === toast.key : !held.key && held.text === toast.text && held.kind === toast.kind));
+  if (!same) return [...all, { ...toast, id: nextId++, count: 1, until, leases: [lease] }];
+  const isRepeat = same.text === toast.text && same.kind === toast.kind;
+  return [...all.filter((held) => held !== same), {
+    ...same, ...toast, until,
+    count: isRepeat ? same.count + 1 : 1,
+    leases: toast.key ? [lease] : [...same.leases, lease],
+  }];
+}
+
+// The toasts with `lease` let go: a toast leaves once nobody else showed it too.
+function withReleased(all: Toast[], lease: number): Toast[] {
+  const held = all.find((toast) => toast.leases.includes(lease));
+  if (!held) return all;
+  const leases = held.leases.filter((kept) => kept !== lease);
+  return leases.length ? all.map((toast) => (toast === held ? { ...toast, leases } : toast)) : all.filter((toast) => toast !== held);
+}
+
+// The toasts, and the ways to show, close and clear them. They live in the ref, so a show knows
+// at once which toast it lands on; the state only draws them. One clock serves every timed
+// toast; while the pointer is on them (`hovered`), none leaves.
+function useToasts() {
+  const live = useRef<Toast[]>([]);
+  const [toasts, setToasts] = useState(live.current);
+  const commit = useCallback((next: Toast[]) => { live.current = next; setToasts(next); }, []);
+  const hovered = useRef(false);
+  const hasTimed = toasts.some((toast) => !toast.sticky);
+  useEffect(() => {
+    if (!hasTimed) return undefined;
+    const timer = setInterval(() => {
+      if (hovered.current) return;
+      const now = Date.now();
+      if (live.current.some((toast) => !toast.sticky && toast.until <= now)) commit(live.current.filter((toast) => toast.sticky || toast.until > now));
+    }, 250);
+    return () => clearInterval(timer);
+  }, [hasTimed]);
+  const close = useCallback((id: number) => commit(live.current.filter((toast) => toast.id !== id)), []);
+  const show = useCallback((what: ToastWhat, how?: boolean | ToastOptions) => {
+    const lease = nextLease++;
+    commit(withShown(live.current, toastOf(what, how), lease));
+    return () => {
+      const next = withReleased(live.current, lease);
+      if (next !== live.current) commit(next);
+    };
+  }, []);
+  return { toasts, hovered, commit, close, show };
+}
+
+export function BannerProvider({ children }: { children?: ComponentChildren }): JSX.Element {
+  const { toasts, hovered, commit, close, show } = useToasts();
+  const value = useMemo(() => toaster(show), [show]);
+  const folded = Math.max(0, toasts.length - AT_ONCE);
+  // The stack is always there, so what lands in it is read out; an error is an alert of its own.
+  return (
+    <BannerContext.Provider value={value}>
+      {children}
+      <div class="toasts" aria-live="polite" onMouseEnter={() => { hovered.current = true; }}
+        onMouseLeave={() => { hovered.current = false; }}>
+        {folded > 0 && (
+          <button type="button" class="btn tonal small toast-more" onClick={() => commit([])}>
+            {t("+{n} more · clear all", { n: folded })}</button>
+        )}
+        {toasts.slice(folded).map((toast) => <ToastView key={toast.id} toast={toast} onClose={() => close(toast.id)} />)}
+      </div>
+    </BannerContext.Provider>
+  );
+}
+
+function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): JSX.Element {
+  const Icon = ICONS[toast.kind];
+  const { action } = toast;
+  return (
+    <div class={"toast " + toast.kind} role={toast.kind === "error" ? "alert" : undefined}>
+      <span class="toast-icon"><Icon size="lg" /></span>
+      <div class="toast-body">
+        <span class="toast-text">{toast.text}</span>
+        {toast.count > 1 && <span class="toast-count">×{toast.count}</span>}
+        {action && (
+          <button type="button" class="btn text small"
+            onClick={() => { action.onClick(); onClose(); }}>{action.label}</button>
+        )}
+      </div>
+      <button type="button" class="icon-btn" aria-label={t("dismiss")} title={t("dismiss")} onClick={onClose}><IconX size="sm" /></button>
+    </div>
+  );
+}
+
+// The toaster: showBanner.done(text), .info, .warn, .error(text | Error), each with
+// ToastOptions; or showBanner(what, true | ToastOptions) as before. Each answers a CloseToast.
+export function useBanner(): Toaster {
+  return useContext(BannerContext);
+}

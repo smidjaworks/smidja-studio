@@ -1,0 +1,66 @@
+// The small parts of ColorBox's picker (ui/color_box.tsx): a slider with its number, the
+// saturation x value square, and a row of colour chips to take one from.
+
+import type { JSX } from "preact";
+import { t } from "../lib/i18n.js";
+import { NumberField, number } from "./fields.js";
+import { clamp } from "../lib/format.js";
+import { arrowStep, dragOn, hsvHex } from "./color_model.js";
+import type { Hsv, Slider } from "./color_model.js";
+
+type ColorTrackProps = { slider: Slider };
+
+function ColorTrack({ slider }: ColorTrackProps): JSX.Element {
+  const { name, value, max, background, onChange } = slider;
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const step = arrowStep(event);
+    if (step) onChange(clamp(value + step[0] + step[1], 0, max));
+  };
+  return (
+    <div class="color-track" style={{ background }} role="slider" tabindex={0} aria-label={name}
+      aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(value)}
+      onPointerDown={(event) => dragOn(event, (x) => onChange(x * max))} onKeyDown={handleKeyDown}>
+      <span class="color-knob" style={{ left: `${(value / max) * 100}%` }}></span>
+    </div>
+  );
+}
+
+// A slider and its number, which takes a typed value as well.
+export function ColorSliderRow({ slider }: { slider: Slider }): JSX.Element {
+  const { short, name, value, max, onChange } = slider;
+  return (
+    <div class="color-row">
+      <ColorTrack slider={slider} />
+      <NumberField label={short} title={name} value={String(Math.round(value))} min="0" max={max} stepper={false}
+        onInput={(event) => { const typed = number(event.currentTarget.value); if (typed !== null) onChange(clamp(typed, 0, max)); }} />
+    </div>
+  );
+}
+
+export function ColorChips({ colours, onPick }: { colours: string[]; onPick: (colour: string) => void }): JSX.Element {
+  return (
+    <div class="color-chips">
+      {colours.map((colour) => (
+        <button type="button" key={colour} class="color-chip" style={{ background: colour }}
+          title={colour} aria-label={colour} onClick={() => onPick(colour)}></button>
+      ))}
+    </div>
+  );
+}
+
+// The saturation x value square, its hue the picker's.
+export function ColorSquare({ hsv, onChange }: { hsv: Hsv; onChange: (change: Partial<Hsv>) => void }): JSX.Element {
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const step = arrowStep(event);
+    if (step) onChange({ s: clamp(hsv.s + step[0], 0, 100), v: clamp(hsv.v + step[1], 0, 100) });
+  };
+  return (
+    <div class="color-square" role="slider" tabindex={0} aria-label={t("saturation and value")}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hsv.s)}
+      aria-valuetext={t("saturation {s}, value {v}", { s: Math.round(hsv.s), v: Math.round(hsv.v) })}
+      style={{ background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${hsvHex({ h: hsv.h, s: 100, v: 100 })})` }}
+      onPointerDown={(event) => dragOn(event, (x, y) => onChange({ s: x * 100, v: (1 - y) * 100 }))} onKeyDown={handleKeyDown}>
+      <span class="color-knob" style={{ left: `${hsv.s}%`, top: `${100 - hsv.v}%` }}></span>
+    </div>
+  );
+}

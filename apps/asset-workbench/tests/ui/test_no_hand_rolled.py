@@ -15,13 +15,17 @@ CATALOGUE = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-c
 # arrow's => sits inside the braces) whole, with one level of braces inside
 _TAG = r"(?:[^>${}]|\$?\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*"
 
+# a class attribute's opening quote, written as text (`class="x`), as an html expression
+# (`class=${"x" + …}`) or as a TSX one (`class={"x" + …}`)
+_CLASS = r'class=\$?\{?"'
+
 # what is hand-rolled -> (the pattern, the files allowed to hold it: "app:" + path)
 PATTERNS = {
-    "a filter chip (Chip)": (r'class="fchip', set()),
-    "a segmented control (Segmented)": (r'class="fseg', set()),
-    "a dialog scrim (Dialog)": (r'class="(dialog|cmp)-scrim', {"app:ui/dialog.js"}),
+    "a filter chip (Chip)": (_CLASS + "fchip", set()),
+    "a segmented control (Segmented)": (_CLASS + "fseg", {"app:ui/toggles.tsx"}),
+    "a dialog scrim (Dialog)": (_CLASS + "(dialog|cmp)-scrim", {"app:ui/dialog.tsx"}),
     "a native select (SelectBox)": (r"<select\b", set()),
-    "a text area of its own (TextArea)": (r"<textarea\b", {"app:ui/fields.js"}),
+    "a text area of its own (TextArea)": (r"<textarea\b", {"app:ui/fields.tsx"}),
     "a range input (Slider)": (
         r'type="range"',
         {
@@ -33,10 +37,10 @@ PATTERNS = {
         r'addEventListener\("keydown"',
         {"app:lib/keys.ts"},
     ),
-    "an inline svg (ui/icons.js)": (
+    "an inline svg (ui/icons.tsx)": (
         r"<svg\b",
         {
-            "app:ui/icons.js",
+            "app:ui/icons.tsx",
             "app:stages/build/height_bars.js",  # HeightBars, a chart
             "app:shared/track_player.tsx",  # a track's waveform, a chart
             "app:stages/build/edit/anchors.js",  # the anchor marks drawn over the frame
@@ -49,11 +53,11 @@ PATTERNS = {
     ),
     # a fold's ▾ ▴ ▸, a menu's ⋯, a drag handle's ⋮, a close's ✕, a mark's ⌖ ◆ outside a comment;
     # ×, …, → and › stay text (sizes, counts, waiting, a path through menus)
-    "a text glyph for an icon (ui/icons.js)": (r"(?m)^(?!\s*(//|\*)).*[▾▴▸⋯⋮✕✖⌖◆▭⬚]", set()),
+    "a text glyph for an icon (ui/icons.tsx)": (r"(?m)^(?!\s*(//|\*)).*[▾▴▸⋯⋮✕✖⌖◆▭⬚]", set()),
     # the glyphs that are also words stand for an icon when they are all a button or tag holds, lead a
     # label, or close one: ‹ › × ✓ # alone, "▶ play", "★ name", "merge ↓", "nodes ✓", an unsaved •.
     # Arrows in a hint's or a key's words ("← → step") and × in a size or a count stay text.
-    "a glyph standing for an icon (ui/icons.js)": (
+    "a glyph standing for an icon (ui/icons.tsx)": (
         r"(?m)^(?!\s*(//|\*)).*(>\s*[‹›×✓★●▶◎•#]\s*</|<button[^>]*>\s*[←→]|[↑↓✓•]\s*</button>"
         r"|[\"'`>]\s*[✓★●▶◎] |[\"'`]\s*[✓•]\s*[\"'`]| [✓•][`\"])",
         set(),
@@ -70,8 +74,8 @@ PATTERNS = {
     "a button with no class (.btn, .icon-btn)": (
         r"<button(?![\w-])(?!" + _TAG + r"\bclass=)" + _TAG + ">",
         {
-            "app:ui/chip.js",  # the bare × inside a chip, styled by the chip
-            "app:ui/query_input.js",
+            "app:ui/chip.tsx",  # the bare × inside a chip, styled by the chip
+            "app:ui/query_input.tsx",
         },
     ),
     "a .btn with no weight (filled, tonal, text, danger)": (
@@ -92,8 +96,8 @@ PATTERNS = {
     "a set tag with its clear (TagChip)": (
         r'class="tag-chip live"',
         {
-            "app:ui/chip.js",
-            "app:ui/query_input.js",  # QueryInput's chips
+            "app:ui/chip.tsx",
+            "app:ui/query_input.tsx",  # QueryInput's chips
         },
     ),
     "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/selection_bar.js"}),
@@ -104,12 +108,12 @@ PATTERNS = {
             "app:shared/lightbox.tsx",  # "these images are no longer in memory", no viewer to frame
         },
     ),
-    # board 3 of the UI consistency canvas (2026-10-26): every empty and loading look is ui/empty.js's
-    "an empty state, slot or no-match of its own (ui/empty.js)": (
+    # board 3 of the UI consistency canvas (2026-10-26): every empty and loading look is ui/empty.tsx's
+    "an empty state, slot or no-match of its own (ui/empty.tsx)": (
         r'class="[^"]*(empty|empty-state|empty-inline|empty-slot|empty-glyph|no-match|placeholder|cat-empty|rail-empty|log-empty'
         r"|bd-empty|lv-empty|hist-empty|anim-empty|pick-detail-empty)",
         {
-            "app:ui/empty.js",
+            "app:ui/empty.tsx",
             "app:shared/pickdetail.js",  # the pane's own `empty` state around an EmptySlot
             "app:stages/build/pick_tray.js",  # the loop's box before any pick sits inside a button: a span, not a div
         },
@@ -128,11 +132,11 @@ PATTERNS = {
         r"<(div|p|span)[^>]*>\s*(loading|reading|measuring|looking)[^<]*…\s*</",
         set(),
     ),
-    "a page head (PageHead)": (r'class="(cat-toolbar|plib-head|pdetail-head)', set()),
-    "a side drawer (Drawer)": (r'class="(lib-drawer|plib)"', set()),
+    "a page head (PageHead)": (_CLASS + "(cat-toolbar|plib-head|pdetail-head)", set()),
+    "a side drawer (Drawer)": (_CLASS + '(lib-drawer|plib)"', set()),
     "a facts list (Facts)": (
         r"<dl",
-        {"app:ui/facts.js", "app:stages/pipeline.js"},
+        {"app:ui/facts.tsx", "app:stages/pipeline.js"},
     ),  # pipeline: its shape card
     "a pick tile (ImageTile pick, pick mini)": (
         r'class=\$?\{?"(ptile-pick|ptile-mini|copy-tile|mc-thumb|char-ref)',
@@ -184,7 +188,8 @@ PATTERNS = {
             "app:lib/hooks.ts",  # useReorderDrag, the drag of lists in several groups
             "app:panels/level_list.js",  # its groups through useReorderDrag (component-catalog §7)
             "app:panels/story_outline.js",  # its acts and quests through useReorderDrag (§7)
-            "app:ui/panel_tabs.js",  # a tab dragged to another dock, not rows into an order
+            "app:ui/panel_tabs.tsx",  # a tab dragged to another dock, not rows into an order
+            "app:ui/panel_tabs_dock.tsx",  # the same, on the dock's strip
         },
     ),
     "a remove asked with ConfirmDialog, its action named (RemoveDialog)": (
@@ -242,13 +247,13 @@ EXPORTS = re.compile(r"^export function ([A-Z]\w*)", re.M)
 
 def test_every_shared_component_is_in_the_catalogue():
     """A component in ui/ or shared/ that the catalogue does not name is one nobody will reach for
-    (component-catalog.md, Keeping this page true). The icons are listed in ui/icons.js itself."""
+    (component-catalog.md, Keeping this page true). The icons are listed in ui/icons.tsx itself."""
     named = set(re.findall(r"`([A-Za-z]\w*)", CATALOGUE.read_text(encoding="utf-8")))
     missing = sorted(
         f"{path.relative_to(STATIC).as_posix()}: {name}"
         for folder in ("ui", "shared")
         for path in page_modules()
-        if path.parent == STATIC / folder and path.name != "icons.js"
+        if path.parent == STATIC / folder and path.name != "icons.tsx"
         for name in EXPORTS.findall(path.read_text(encoding="utf-8"))
         if name not in named
     )

@@ -25,7 +25,7 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
 import { Chip } from "../ui/chip.js";
-import { TextField } from "../ui/fields.js";
+import { InlineName, TextField } from "../ui/fields.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { IconLink, IconPencil, IconQuote, IconX } from "../ui/icons.js";
 import { ItemMenu } from "../shared/item_menu.js";
@@ -126,17 +126,14 @@ export function DialogPage({ dialogId, version, onChanged, onBack, onOpenQuest, 
   const [picked, setPicked] = useState(null); // the lit block (a node id)
   const [beside, setBeside] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const [name, setName] = useState("");
   const [removing, setRemoving] = useState(false);
-  const nameBox = useRef(null);
-  useEffect(() => { if (renaming) nameBox.current?.focus(); }, [renaming]);
 
   const failed = (e) => { showBanner.error(e); load(); };
   const keepLine = (id, text) => api.story.lines.save({ id, text }).then(() => { setEditing(null); setAdding({ after: id }); onChanged(); }).catch((e) => showBanner.error(e));
   const addLine = (text, after) => api.story.lines.save({ dialog_id: dialogId, text, ...(after ? { after } : {}) })
     .then((made) => { setAdding(after ? { after: made.id } : null); onChanged(); }).catch((e) => showBanner.error(e));
   const removeLine = (line) => api.story.lines.remove(line.id).then(() => { if (editing === line.id) setEditing(null); onChanged(); }).catch(failed);
-  const rename = () => { setRenaming(false); const clean = name.trim(); if (clean && data && clean !== data.dialog.name) api.story.dialogs.save({ id: dialogId, name: clean }).then(() => onChanged()).catch(failed); };
+  const rename = (name) => api.story.dialogs.save({ id: dialogId, name }).then(() => onChanged()).catch(failed);
   const removeDialog = () => api.story.dialogs.remove(dialogId).then(() => { showBanner.done(t("removed the dialog")); onBack(); }).catch((e) => { showBanner.error(e); return false; });
   const landAt = (lineId, blockId) => {
     setPicked(blockId);
@@ -186,10 +183,8 @@ export function DialogPage({ dialogId, version, onChanged, onBack, onOpenQuest, 
       ${data.step && html` › ${t("step {n}", { n: data.step.position + 1 })}`}
     </div>
     <div class="story-card-head">
-      ${renaming
-        ? html`<${TextField} bare=${true} className="story-rename" label=${t("dialog name")} value=${name} maxLength=${120} inputRef=${nameBox}
-            onInput=${(e) => setName(e.currentTarget.value)} onEnter=${rename} onBlur=${rename} onKeyDown=${(e) => e.key === "Escape" && setRenaming(false)} />`
-        : html`<button type="button" class="story-title" title=${t("rename")} onClick=${() => { setName(data.dialog.name); setRenaming(true); }}><h3>${data.dialog.name}</h3><${IconPencil} size="xs" /></button>`}
+      <${InlineName} name=${data.dialog.name} onRename=${rename} label=${t("dialog name")} title=${t("rename")} className="story-title"
+        inputClassName="story-rename" maxLength=${120} editing=${renaming} onEditing=${setRenaming}><h3>${data.dialog.name}</h3><${IconPencil} size="xs" /><//>
       ${data.step && html`<span class="chip" title=${t("how the step is staged")}>${STAGING[data.step.staging] ? STAGING[data.step.staging]() : data.step.staging}</span>`}
       <span class="mono hint">${countWords}</span>
       <${OwedChip} count=${data.owed.length} />
@@ -200,7 +195,7 @@ export function DialogPage({ dialogId, version, onChanged, onBack, onOpenQuest, 
           { value: "script", label: html`<${IconQuote} size="sm" /> ${t("script")}`, title: t("script") },
           { value: "flow", label: html`<${IconLink} size="sm" /> ${t("flow")}`, title: t("flow") },
         ]} />
-      <${ItemMenu} label=${t("more for {name}", { name: data.dialog.name })} items=${[{ id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />`, onPick: () => { setName(data.dialog.name); setRenaming(true); } }]} onRemove=${() => setRemoving(true)} />
+      <${ItemMenu} label=${t("more for {name}", { name: data.dialog.name })} items=${[{ id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />`, onPick: () => setRenaming(true) }]} onRemove=${() => setRemoving(true)} />
     </div>
     ${view === "flow"
       ? html`<${DialogFlow} ...${flowProps} />`

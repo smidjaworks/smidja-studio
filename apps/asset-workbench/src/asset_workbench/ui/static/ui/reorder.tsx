@@ -48,6 +48,75 @@ type ReorderOptions = {
   onLift?: ((event: DragEvent, at: number) => void) | null;
 };
 
+// One drag's state, as an item's drag handlers read it.
+type Drag = {
+  held: number | null;
+  over: number | null;
+  armed: number | null;
+  isGrip: boolean;
+  lands: (from: number, at: number) => boolean;
+  landing: (from: number, at: number) => number;
+  onLift: ((event: DragEvent, at: number) => void) | null;
+  onMove: (from: number, to: number) => void;
+  lift: (at: number) => void;
+  hover: (at: number) => void;
+  end: () => void;
+};
+
+// The drag handlers of the item at `at`; one that cannot move (the place after the last) only
+// takes drops.
+function dragProps(at: number, isMovable: boolean, drag: Drag): Record<string, any> {
+  const { held, over, armed, isGrip, lands } = drag;
+  return {
+    draggable: !isMovable ? "false" : isGrip ? (armed === at ? "true" : "false") : "true",
+    onDragStart: (event: DragEvent) => {
+      if (!isMovable || (isGrip && armed !== at)) {
+        event.preventDefault();
+        return;
+      }
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", String(at));
+      }
+      if (drag.onLift) drag.onLift(event, at);
+      drag.lift(at);
+    },
+    onDragOver: (event: DragEvent) => {
+      if (held === null || (held !== at && !lands(held, at))) return;
+      event.preventDefault();
+      if (over !== at) drag.hover(at);
+    },
+    onDrop: (event: DragEvent) => {
+      if (held === null) return;
+      event.preventDefault();
+      if (lands(held, at)) drag.onMove(held, drag.landing(held, at));
+      drag.end();
+    },
+    onDragEnd: drag.end,
+  };
+}
+
+// alt+arrow on the item at `at`: `step(at, to)` moves it a place, as a drop there would, and
+// answers whether it did. The item keeps the focus where it now stands.
+function reorderKeyDown(at: number, step: (at: number, to: number) => boolean) {
+  return (event: KeyboardEvent) => {
+    // A field's own alt+arrows stay the field's.
+    if (!event.altKey || isTyping(event)) return;
+    const element = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    const isMoved = handle("lists", {
+      earlier: () => step(at, at - 1),
+      later: () => step(at, at + 1),
+    })(event, event.key.toLowerCase());
+    if (!isMoved) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const focused = document.activeElement;
+    requestAnimationFrame(() => {
+      if (focused instanceof HTMLElement && element?.contains(focused)) focused.focus();
+    });
+  };
+}
+
 // `axis` "y" draws the line above or below the target, "x" before or after it. With `grip`, an
 // item drags only from the element `item(at).grip` is spread on (a row with fields in it); else
 // the whole item drags. `count` is how many there are (alt+arrow stops at the last); `disabled`
@@ -81,61 +150,17 @@ export function useReorder(
     onMove(at, to);
     return true;
   };
-  const keys = (at: number) =>
-    handle("lists", {
-      earlier: () => step(at, at - 1),
-      later: () => step(at, at + 1),
-    });
-  const onKeyDown = (at: number) => (e: KeyboardEvent) => {
-    // A field's own alt+arrows stay the field's.
-    if (!e.altKey || isTyping(e)) return;
-    const element = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
-    if (keys(at)(e, e.key.toLowerCase())) {
-      e.preventDefault();
-      e.stopPropagation();
-      // The item moved with its key; it keeps the focus where it now stands.
-      const focused = document.activeElement;
-      requestAnimationFrame(() => {
-        if (focused instanceof HTMLElement && element?.contains(focused)) focused.focus();
-      });
-    }
+  const lift = (at: number) => {
+    setHeld(at);
+    setOver(at);
   };
+  const drag: Drag = { held, over, armed, isGrip: grip, lands, landing, onLift, onMove, lift, hover: setOver, end };
   const item = (at: number): ReorderItem => {
     if (disabled) return { className: "", props: {}, grip: {} };
     const side = over === at && held !== null && lands(held, at) ? (before || held > at ? "before" : "after") : null;
-    const className = " reorder-item" + (held === at ? " held" : "") + (side ? ` drop-${side} on-${axis}` : "");
-    const moves = at < count;
     return {
-      className,
-      props: {
-        draggable: !moves ? "false" : grip ? (armed === at ? "true" : "false") : "true",
-        onDragStart: (e: DragEvent) => {
-          if (!moves || (grip && armed !== at)) {
-            e.preventDefault();
-            return;
-          }
-          if (e.dataTransfer) {
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", String(at));
-          }
-          if (onLift) onLift(e, at);
-          setHeld(at);
-          setOver(at);
-        },
-        onDragOver: (e: DragEvent) => {
-          if (held === null || (held !== at && !lands(held, at))) return;
-          e.preventDefault();
-          if (over !== at) setOver(at);
-        },
-        onDrop: (e: DragEvent) => {
-          if (held === null) return;
-          e.preventDefault();
-          if (lands(held, at)) onMove(held, landing(held, at));
-          end();
-        },
-        onDragEnd: end,
-        onKeyDown: onKeyDown(at),
-      },
+      className: " reorder-item" + (held === at ? " held" : "") + (side ? ` drop-${side} on-${axis}` : ""),
+      props: { ...dragProps(at, at < count, drag), onKeyDown: reorderKeyDown(at, step) },
       grip: grip ? { onPointerDown: () => setArmed(at), onPointerUp: () => held === null && setArmed(null) } : {},
     };
   };

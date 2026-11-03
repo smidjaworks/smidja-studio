@@ -1,0 +1,185 @@
+// What the list controls share (select.tsx, menus.tsx, query_input.tsx, color_box.tsx): the options
+// normalised, a list fixed to the window under its box, the highlighted row kept in view, the
+// rows drawn one way, and the change event every control sends.
+//
+// Custom controls, because the native ones can't be themed the same on every OS
+// (the dropdown list stays light in dark mode, the number spinner is tiny) and
+// can't carry a description beside an option. They keep the props, and the
+// change-event shape, of the elements they replace -- onChange / onInput are
+// called with { currentTarget: { value }, target: { value } } -- so a stage
+// reads e.currentTarget.value exactly as before.
+
+import type { ComponentChildren, JSX, RefObject } from "preact";
+import { useEffect, useLayoutEffect, useState } from "../vendor/hooks.module.js";
+import { IconCheck } from "./icons.js";
+
+// The event a control sends as it changes: what InputHandler hears.
+export type ChangedEvent = { currentTarget: { value: string }; target: { value: string } };
+
+export const changed = (value: any): ChangedEvent => ({ currentTarget: { value }, target: { value } });
+
+// An option as the lists draw it, whatever shape it was given in.
+export type OptionRow = {
+  value: string;
+  label: ComponentChildren;
+  desc: string;
+  detail?: string;
+  search?: string;
+  group?: string;
+  action?: boolean;
+  partial?: boolean;
+};
+
+export type ListStyle = Record<string, string | number>;
+
+// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search }:
+// `detail` is a second line under the label, `search` more words it is found by.
+export function normalize(options: ReadonlyArray<Choice> | null | undefined): OptionRow[] {
+  return (options || []).map((option: any): OptionRow =>
+    Array.isArray(option)
+      ? { value: String(option[0]), label: option[1] ?? String(option[0]), desc: option[2] || "" }
+      : typeof option === "object" && option !== null
+      ? { value: String(option.value), label: option.label ?? String(option.value), desc: option.desc || "", detail: option.detail || "",
+          search: option.search || "", group: option.group || "", action: !!option.action, partial: !!option.partial }
+      : { value: String(option), label: String(option), desc: "" }
+  );
+}
+
+// Keep the highlighted row in view when arrowing through a long list.
+export function useScrollToHighlight(listRef: RefObject<HTMLElement | null>, isOpen: boolean, highlight: number): void {
+  useEffect(() => {
+    if (!isOpen || !listRef.current) return;
+    const row = listRef.current.querySelector(".dd-opt.dd-hi");
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+  }, [isOpen, highlight]);
+}
+
+export const LIST_MAX = 320; // tallest a list grows before it scrolls
+export const LIST_GAP = 4;
+export const EDGE = 8; // kept clear of the window's edges
+export const SEARCH_AFTER = 8; // a list longer than this opens with a search field
+
+// Where a list goes for a box at `box`: under it, or over it when there is more room above, as
+// tall as that room allows, no wider than the window.
+function listPlace(box: DOMRect, list: HTMLElement | null): ListStyle {
+  const windowWidth = window.innerWidth;
+  const windowHeight = window.innerHeight;
+  const below = windowHeight - box.bottom - LIST_GAP - EDGE;
+  const above = box.top - LIST_GAP - EDGE;
+  const isUp = below < Math.min(LIST_MAX, 180) && above > below;
+  const room = Math.max(60, Math.min(LIST_MAX, isUp ? above : below));
+  const maxWidth = Math.min(420, windowWidth - 2 * EDGE);
+  const width = list ? Math.min(list.offsetWidth, maxWidth) : box.width;
+  const left = Math.max(EDGE, Math.min(box.left, windowWidth - EDGE - width));
+  return {
+    left: `${left}px`, minWidth: `${Math.min(box.width, maxWidth)}px`, maxWidth: `${maxWidth}px`,
+    maxHeight: `${room}px`,
+    ...(isUp ? { bottom: `${windowHeight - box.top + LIST_GAP}px` } : { top: `${box.bottom + LIST_GAP}px` }),
+  };
+}
+
+// Where an open list goes. It is fixed to the window rather than placed under its box in
+// the page, so a dialog that scrolls (the refine panel) cannot clip it. It is placed again
+// whenever anything scrolls or the window changes size. Until it is measured it is
+// drawn transparent, so it never flashes in the wrong place.
+export function useAnchoredList(
+  boxRef: RefObject<HTMLElement | null>, listRef: RefObject<HTMLElement | null>, isOpen: boolean,
+): ListStyle {
+  const [style, setStyle] = useState<ListStyle | null>(null);
+  // Before the browser paints, so the list is never seen, or found, where it was not put.
+  useLayoutEffect(() => {
+    if (!isOpen) { setStyle(null); return undefined; }
+    const place = () => {
+      const box = boxRef.current;
+      if (box) setStyle(listPlace(box.getBoundingClientRect(), listRef.current));
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [isOpen]);
+  // Transparent rather than hidden, so the search field in it can take focus at once.
+  return style || { opacity: 0, pointerEvents: "none", left: "0px", top: "0px" };
+}
+
+let listSeq = 0;
+
+// A fresh id for an open list or popover, which its box names in aria-controls.
+export const nextId = (prefix: string): string => `${prefix}-${++listSeq}`;
+
+// A row's words, lower-cased, for typing ahead and narrowing; "" for a label that is not text.
+export const labelText = (row: OptionRow): string => (typeof row.label === "string" ? row.label.toLowerCase() : "");
+
+// An option matches a search when its label, its description or its second line holds it.
+export const matches = (row: OptionRow, needle: string): boolean =>
+  !needle || [row.label, row.desc, row.detail, row.search].some((text) => typeof text === "string" && text.toLowerCase().includes(needle));
+
+// A row's label with the part the search found in bold.
+function FoundLabel({ label, hit }: { label: ComponentChildren; hit: string }): JSX.Element {
+  const text = typeof label === "string" ? label : "";
+  const at = hit && text ? text.toLowerCase().indexOf(hit) : -1;
+  if (at < 0) return <span class="dd-label">{label}</span>;
+  return <span class="dd-label">{text.slice(0, at)}<b>{text.slice(at, at + hit.length)}</b>{text.slice(at + hit.length)}</span>;
+}
+
+type OptionLineProps = {
+  row: OptionRow;
+  isLit: boolean;
+  isOn: boolean;
+  hit: string;
+  onHover: () => void;
+  onPick: () => void;
+};
+
+function OptionLine({ row, isLit, isOn, hit, onHover, onPick }: OptionLineProps): JSX.Element {
+  return (
+    <div class={"dd-opt" + (row.detail ? " two" : "") + (row.action ? " dd-action" : "") + (isLit ? " dd-hi" : "") + (isOn ? " on" : "")}
+      role="option" aria-selected={isOn}
+      onMouseMove={() => !isLit && onHover()}
+      onMouseDown={(event) => { event.preventDefault(); onPick(); }}>
+      <span class="dd-main">
+        <FoundLabel label={row.label} hit={hit} />
+        {row.desc && <span class="dd-desc">{row.desc}</span>}
+        {isOn && <span class="dd-check"><IconCheck size="sm" /></span>}
+      </span>
+      {row.detail && <span class="dd-detail">{row.detail}</span>}
+    </div>
+  );
+}
+
+type OptionsProps = {
+  listRef: RefObject<HTMLDivElement | null>;
+  id: string;
+  style: ListStyle;
+  rows: ReadonlyArray<OptionRow>;
+  hi: number;
+  isOn: (row: OptionRow) => boolean;
+  onPick: (row: OptionRow) => void;
+  onHover: (at: number) => void;
+  hit?: string;
+  search?: ComponentChildren;
+  empty?: ComponentChildren;
+  multiple?: boolean;
+};
+
+// The open list of a select or a search: the rows, a heading over the first row of each group (a
+// frame set's source), the part a search found in bold.
+export function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit = "", search, empty, multiple = false }: OptionsProps): JSX.Element {
+  return (
+    <div class="dd-list" ref={listRef} id={id} style={style} tabindex={-1}>
+      {search}
+      <div role="listbox" aria-multiselectable={multiple ? "true" : undefined}>
+        {rows.map((row, at) => {
+          const heading = row.group && (at === 0 || rows[at - 1].group !== row.group)
+            ? <div key={"g:" + row.group} class="dd-group" role="presentation">{row.group}</div> : null;
+          return [heading, <OptionLine key={row.value} row={row} isLit={at === hi} isOn={isOn(row)} hit={hit}
+            onHover={() => onHover(at)} onPick={() => onPick(row)} />];
+        })}
+        {rows.length === 0 && <div class="dd-empty">{empty}</div>}
+      </div>
+    </div>
+  );
+}

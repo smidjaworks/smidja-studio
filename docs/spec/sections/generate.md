@@ -11,7 +11,7 @@ can become frames to build with.
 
 ## Tabs
 Several run setups side by side (canvas 2026-10-24, https://claude.ai/artifact/JoywvvxhS2S3ui4DQDNCey,
-A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.js` on the shared `ui/tab_strip.js`), one tab
+A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.js` on the shared `ui/tab_strip.tsx`), one tab
 per setup, shown on every generate step.
 - A **tab** holds its own name, pipeline, prompts, last recipe and How-card knobs. The pipeline,
   prompts and render steps are the active tab's; its renders are reviewed in the assets (`tab:` a
@@ -196,7 +196,7 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   `generate_knobs.js`, `generate_track.js`, `generate_sources.js`, `generate_sweep.js`, `generate_character.js`,
   `generate_palette.js`
 - `static/shared/jobpanel.js`, `imagetile.js`, `pipeline_kind.js`, `param_kinds.js`, `static/state/progress.js`,
-  `static/ui/fold_section.js` (`FoldSection`, `useFolds`)
+  `static/ui/fold_section.tsx` (`FoldSection`, `useFolds`)
 - `tabs.py`, `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
   `web/render_jobs.py`; `tools/comfy-batch` runs the graph.
 - Tests: `tests/make/` (`test_generate_tabs`, `test_kept_sources`, `test_music_pipeline`), `tests/e2e/make/` (`test_generate_tabs`, `test_source_well`, `test_render_controls`, `test_generate_sweep`,

@@ -1,4 +1,4 @@
-"""The component catalogue lists every icon ui/icons.js has, so a page author finds it there."""
+"""The component catalogue lists every icon ui/icons.tsx has, so a page author finds it there."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ CATALOG = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-cat
 
 def test_the_catalogue_names_every_icon():
     icons = re.findall(
-        r"^export function Icon(\w+)\(", (STATIC / "ui/icons.js").read_text(encoding="utf-8"), re.M
+        r"^export function Icon(\w+)\(", (STATIC / "ui/icons.tsx").read_text(encoding="utf-8"), re.M
     )
     listed = (
         CATALOG.read_text(encoding="utf-8").split("Icons available:", 1)[1].split("(`tests/", 1)[0]

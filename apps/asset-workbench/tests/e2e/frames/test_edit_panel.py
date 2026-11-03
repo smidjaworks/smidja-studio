@@ -1,4 +1,4 @@
-"""Edit's properties panel: docks of tabs (ui/panel_tabs.js), each dock showing its one tab, the tabs
+"""Edit's properties panel: docks of tabs (ui/panel_tabs.tsx), each dock showing its one tab, the tabs
 moved by their menu or by a drag, folded, remembered; a dot on a tab holding something live; the
 scope row at the head of a tab that acts on frames."""
 
@@ -245,7 +245,7 @@ def test_the_filmstrip_checks_every_frame_whatever_tab_is_shown_and_ctrl_a_does_
 
 
 def test_the_dock_arithmetic_puts_a_saved_layout_right_and_moves_tabs(workbench, page, tmp_path):
-    """ui/panel_tabs.js's pure functions, in the page: a stale layout is mended, a move lands where asked."""
+    """ui/panel_tabs.tsx's pure functions, in the page: a stale layout is mended, a move lands where asked."""
     sprite_set(workbench, tmp_path, count=1)
     open_stage(page, workbench, "edit")
     page.locator(".edit-panel .ptabs-strip").first.wait_for()
