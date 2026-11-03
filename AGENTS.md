@@ -133,6 +133,10 @@ site/                     the public project page: static HTML + CSS, no build
   module). esbuild compiles each one alone into the untracked `ui/compiled/` (`ui/pagebuild.py`;
   the server does it on start, `task workbench:page:watch` on every save); imports keep
   naming `.js`. `.ts`/`.tsx` are checked strictly; the `.js` left keep their `// @ts-check` JSDoc.
+- A typed page module keeps its shape (`preact-conventions.md`, Shape): a component renders and a
+  `use…` hook holds its state, a component or hook stays near 50 lines and a plain function near
+  30 (`tests/ui/test_shape.py` fails past 80), and names say what a value is (`isX`/`hasX`/`canX`,
+  `onX` props, `handleX` inside; no `v`, `s`, `tmp`).
 - A failure is the one error shape, `{code, message, params, errors}`; the server
   never translates. Say no with a code through `Invalid`, `Missing`, `Gone`, `Exists` or
   `Conflict` and register it in `CODES` and `ErrorCode` (`docs/spec/errors.md`), and
