@@ -100,6 +100,33 @@ tsc only checks (`noEmit`), in two passes over one tree, both run by `tests/ui/t
   its JSDoc says, else what tsc infers. A prop defaulted to `null` there is inferred as only
   `null`, so the `.ts` caller cannot pass anything: give the `.js` function a JSDoc
   `@param` (as `useAction`, `useFolder` and `FolderField` have) or convert it first.
+- **No `any`**, but where props are spread onto an element of any kind, and there with a
+  comment saying so. What the wire carries is `Answer<>`, `Body<>` or `Schema<>`; a value
+  whose shape is not known yet is `unknown`, narrowed where it is read. `lib/api.ts` types
+  every route's answer, so a caller's `.then((answer) => …)` is typed without a cast.
+
+## Shape: one job per function, short, named for what it holds
+
+The rules a converted module keeps; `tests/ui/test_shape.py` holds the length line for every
+`.ts` and `.tsx` module (the `.js` left meet it when they convert).
+
+- **One job per function.** A component renders. Its state, effects and server calls go in a
+  `use…` hook beside it (`useAnimateRun` for `AnimateStage`), and pure logic (what a sheet
+  holds, how a list is grouped) in a `*_model.ts` the hook and a test can both read, as the
+  sheet's `pack_model.ts` and `animate_model.ts` do.
+- **Short.** A component or a hook stays near **50 lines**, a plain function near **30**, a
+  file near **250** (past that it becomes a folder, `preact-structure.md`). The test fails
+  past **80**: a longer one is split into small named, typed parts in the same module (a
+  row, a menu's items, the effect that follows a run), with no change in behaviour.
+  `BASELINE` there names what was over it when it came in, each with a reason; it only
+  shrinks.
+- **Names say what a value is:** `frameIndex`, `selectedRun`, `sheetSize`, never `v`, `s`,
+  `p`, `tmp` or `data2`. One letter is for a loop index or a coordinate (`i`, `x`, `y`) and
+  nothing else.
+  - A boolean reads as a question: `isPlaying`, `hasSheet`, `canDrop`.
+  - A handler is `onX` as a prop and `handleX` inside the component that defines it.
+  - Props are `type NameProps`; a hook's options `type UseNameOptions` when it has several.
+  - No abbreviation the page does not already use (`anim`, `prefs`, `knobs` and `ref` stay).
 
 ## Converting a module
 
@@ -117,8 +144,10 @@ without casts. One module per step, its behaviour unchanged:
    `</Thing>`, `${cond && html`<p/>`}` → `{cond && <p />}`, several roots → `<>…</>`. A
    `/** @type {T} */ (x)` cast becomes `x as T`; an event's target is
    `e.currentTarget as HTMLInputElement`.
-4. A function or component over about 80 lines is split into small named, typed parts in
-   the same module (a row, a menu's items, a `Where` line), with no behaviour change.
+4. The module takes the Shape above: a function or component over about 80 lines is split
+   into small named, typed parts in the same module (a row, a menu's items, a `Where` line),
+   state and effects move into a `use…` hook, and names that do not say what they hold are
+   renamed, all with no behaviour change. `tests/ui/test_shape.py` checks the length.
 5. Rename the path where the docs and tests name it (`component-catalog.md`,
    `components.md`, a section's spec, `tests/ui/test_no_hand_rolled.py`'s allow lists);
    a test that reads `html` templates by pattern does not see TSX yet, so look by eye.
