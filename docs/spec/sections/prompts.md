@@ -48,6 +48,8 @@ written for from pictures; a video pipeline without one takes words written for 
 - **Saved as you edit**: a moment after a change the kept rows go to `POST /prompts/edit`, which
   writes the tab's prompts.json; *apply edits* and *save prompts* went. Rows write `label`, `prompt`,
   `axes`, `yours`, `refine`, `source`, `from_library`; tags belong to the library, not the batch.
+  Rows added before the step's first read answers (the list opens empty) go after what it reads,
+  numbered on, and are saved as any change is; the read never replaces them.
 - **Your own prompts** (`own_prompts.js`, canvas O1B2): *+ my own* opens a dialog of one field. What
   it makes is read from it, with no switch: braces are a matrix, a pasted numbered or bulleted list,
   blank-line blocks or one a line split into one prompt each (said under the field), anything else

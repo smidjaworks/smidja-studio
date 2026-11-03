@@ -180,9 +180,15 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
         // A prompt sent from the details view joins the list as one of the person's own.
         const offer = takeOfferedPrompt();
         const first = Math.max(-1, ...data.prompts.map((r) => r.index)) + 1;
-        setRows(offer
+        const held = offer
           ? [...data.prompts, { index: first, label: offer.label, prompt: offer.prompt, axes: [], tags: [], yours: true, fresh: true }]
-          : data.prompts);
+          : data.prompts;
+        // Rows the person added before the list arrived (the step opens with none) go after it,
+        // numbered on from its last, and are then saved like any other change.
+        setRows((early) => {
+          const next = Math.max(-1, ...held.map((r) => r.index)) + 1;
+          return [...held, ...early.map((r, k) => ({ ...r, index: next + k }))];
+        });
         if (offer) {
           showBanner.done("added the prompt from the details view; render it from its row");
         }
