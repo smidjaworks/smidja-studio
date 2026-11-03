@@ -580,8 +580,21 @@ class SheetStage(AnimateStage):
         self._lock = threading.Lock()
         self._cut()
 
+    def _picture(self) -> tuple[int, int] | None:
+        """The sheet's picture's size and time on disk, or None when it is gone."""
+        try:
+            stat = self.sheet.stat()
+        except OSError:
+            return None
+        return stat.st_size, stat.st_mtime_ns
+
+    def is_current(self) -> bool:
+        """Whether the frames were cut from the picture on disk now (not one written since)."""
+        return self._picture() == self._stamp
+
     def _cut(self) -> None:
         """Cut the frames out of the sheet as it is now on disk."""
+        self._stamp = self._picture()
         atlas = read_atlas(self.sheet)
         cut = cut_frames(self.sheet, atlas)
         self._images = [frame.image for frame in cut]

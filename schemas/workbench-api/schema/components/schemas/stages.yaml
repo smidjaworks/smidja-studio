@@ -1138,10 +1138,24 @@ AnimateState:
       type: array
       items:
         $ref: '#/SheetAnimation'
+    sets:
+      type: array
+      description: >-
+        Where each set's frames sit on a sheet other sets joined, the open set's first; empty for
+        a sheet of one set. A new animation starts on the open set's frames.
+      items:
+        $ref: '#/SheetSet'
+    behind:
+      type: boolean
+      description: >-
+        The frames the sheet step packs were written after the sheet was saved: the animations
+        play the sheet as saved until it is saved again.
     revision:
       type: string
-      description: Changes when the sheet is packed again.
-  required: [sheet, count, animations, revision]
+      description: >-
+        Changes when the sheet's picture is written again (packed again, or a flip's mirrored
+        copies put on it); image URLs carry it.
+  required: [sheet, count, animations, sets, behind, revision]
 
 AnimationBody:
   type: object

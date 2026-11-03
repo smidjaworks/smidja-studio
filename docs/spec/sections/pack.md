@@ -56,6 +56,8 @@ ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and
 ## State
 Nothing is kept until Save. The server loads sources once per trim / snap setting and caches them
 (only the latest two snapped sets are kept), so turning a layout knob afterwards is pure geometry.
+The cache is keyed on each frame's path, size and time, so a frame written over under its name (a
+joined set edited in its own tab) is loaded again.
 Knobs are remembered between visits (the old `animation`, `fps` and `loop` knobs are dropped).
 Save refuses an existing sheet or export file unless overwrite is on, copies the finished sheet
 and its manifest into the library when the host names one, and records it (`SaveFlow.pack`).

@@ -158,12 +158,18 @@ function grouped(animations) {
   return rows;
 }
 
-// An animation as the atlas keeps it, opened again as the knobs it was made with.
-function opened(item, count) {
+// The frames a new animation starts on: the whole sheet, or, when other sets joined it, the open
+// set's own (the sets' frames may not be the same size, and then do not play as one).
+const startFrames = (sets) =>
+  sets && sets.length > 1 ? Array.from({ length: sets[0].count }, (_, i) => sets[0].first + i) : [];
+
+// An animation as the atlas keeps it, opened again as the knobs it was made with; a new one
+// (`item` null) on the sheet's `sets`.
+function opened(item, count, sets = []) {
   const kept = (item && item.knobs) || {};
   const knobs = {
     ...TIMING,
-    frames: kept.frames || (item ? item.frames.filter((f, i, all) => all.indexOf(f) === i) : []),
+    frames: kept.frames || (item ? item.frames.filter((f, i, all) => all.indexOf(f) === i) : startFrames(sets)),
     fps: kept.fps ?? (item ? "" : TIMING.fps),
     duration: kept.duration ?? "",
     durations: kept.durations ?? "",
@@ -317,12 +323,15 @@ function SeamCard({ seam, onShow, onBoomerang, onFine, inLoop, v }) {
   </div>`;
 }
 
+// Counts the editors made, so each new draft keeps an undo history of its own.
+let drafted = 0;
+
 // One animation: its name, its timing, the player and the sheet strip. `item` is the saved
 // animation (null for a new one); `start` what to open with (a draft left unsaved, or a copy).
 function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemoved }) {
   const showBanner = useBanner();
   const v = sheet.revision;
-  const first = start || opened(item, sheet.count);
+  const first = start || opened(item, sheet.count, sheet.sets);
   const [name, setName] = useState(first.name ?? (item ? item.name : ""));
   const [repeats, setRepeats] = useState(first.repeats);
   const [runs, setRuns] = useState(first.runs || []);
@@ -379,8 +388,10 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
     if (now.dirty) onDraft({ name: now.name, knobs: now.knobs, repeats: now.repeats, runs: now.runs, dirty: true });
   }, []);
 
-  // Undo steps through the knobs, the frames, the repeats and the seams waved through.
-  const history = useHistory(`${v}:${item ? item.name : "new"}`);
+  // Undo steps through the knobs, the frames, the repeats and the seams waved through: this
+  // editor's own, never another new draft's.
+  const [mount] = useState(() => (drafted += 1));
+  const history = useHistory(`${v}:${item ? item.name : `new ${mount}`}`);
   const before = () => ({ ...live.current });
   const changed = () => setDirty(true);
   const set = (key, value) => {
@@ -806,8 +817,9 @@ function FlipEditor({ sheet, item, of, names, onStored, onRemoved }) {
 
 const pickFile = (knobs) => Object.fromEntries(Object.keys(FILE).map((k) => [k, knobs[k]]));
 
-// The sheet's animations: the list, and the one chosen in the editor. `version` changes when
-// the sheet is saved again, so its frames and animations are read anew.
+// The sheet's animations: the list, and the one chosen in the editor. `version` is the sheet's
+// revision as the host last read it: it changes when the sheet's picture is written again, so
+// its frames and animations are read anew.
 export function SheetAnimations({ version, onSaved, onPack }) {
   const [sheet, setSheet] = useState(null);
   const [chosen, setChosen] = useState(null); // a name, "+new", or "+flip" (of `flipping`)
@@ -854,7 +866,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
     open(animations.length ? grouped(animations)[0].name : "+new");
   };
   const copy = () => {
-    const from = opened(item, sheet.count);
+    const from = opened(item, sheet.count, sheet.sets);
     let n = 2;
     while (names.includes(`${item.name}-${n}`)) n += 1;
     setDrafts((now) => ({ ...now, "+new": { ...from, name: `${item.name}-${n}`, dirty: true } }));
@@ -894,6 +906,8 @@ export function SheetAnimations({ version, onSaved, onPack }) {
       ${item && !item.flip_of && html`<button type="button" class="btn text" onClick=${copy}>duplicate "${item.name}"</button>
         ${!item.parts && html`<button type="button" class="btn text" title="the same frames mirrored, kept in step with it" onClick=${flipOf}>+ flip of "${item.name}"</button>`}`}
       <p class="anim-hint">Frames are the sheet's (1–${sheet.count}); one frame can play in many animations.</p>
+      ${sheet.behind && html`<p class="note-warn" role="note">The frames changed after this sheet was saved. The
+        animations play the saved sheet; save the sheet again to play the new frames.</p>`}
     </div>
     ${chosen === "+flip" || (item && item.flip_of)
       ? html`<${FlipEditor} key=${`${version}:${chosen}:${fresh}`} sheet=${sheet} item=${chosen === "+flip" ? null : item}

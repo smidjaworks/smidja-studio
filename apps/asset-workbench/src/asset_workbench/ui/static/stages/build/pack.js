@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { EmptySlot } from "../../ui/empty.js";
+import { EmptySlot, Loading } from "../../ui/empty.js";
 import { IconGrid, IconX } from "../../ui/icons.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
@@ -173,11 +173,18 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
     { initial: true, key: "pack.knobs" }
   );
 
+  // The saved sheet's revision: the animations view is made again when it changes (a save here,
+  // a flip's copies put on the sheet, or the sheet written from another tab), never on a stale one.
+  const [revision, setRevision] = useState(null);
   const readAnimations = () =>
     api.animate.state()
-      .then((data) => setAnimations(data.sheet ? data.animations.map((a) => a.name) : null))
-      .catch(() => setAnimations(null));
-  useEffect(() => { readAnimations(); }, [saves]);
+      .then((data) => {
+        setAnimations(data.sheet ? data.animations.map((a) => a.name) : null);
+        setRevision(data.revision);
+      })
+      .catch(() => { setAnimations(null); setRevision((now) => now ?? ""); });
+  // Read again after each save, and each time the animations view is opened.
+  useEffect(() => { readAnimations(); }, [saves, view === "animations"]);
 
   // The sets the saved sheet carries come back with it; a sheet saved again keeps what it holds.
   useEffect(() => {
@@ -398,8 +405,10 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
             { value: "animations", label: "animations", title: "the animations the saved sheet carries: idle, run, attack" },
           ]} />
         </div>
-        ${view === "animations"
-          ? html`<${SheetAnimations} version=${saves}
+        ${view === "animations" && revision === null
+          ? html`<${Loading} slot className="stage-slot">reading the sheet…<//>`
+          : view === "animations"
+          ? html`<${SheetAnimations} version=${revision}
               onSaved=${() => { readAnimations(); if (onSaved) onSaved(); }}
               onPack=${() => setView("sheet")} />`
           : html`${sheet
