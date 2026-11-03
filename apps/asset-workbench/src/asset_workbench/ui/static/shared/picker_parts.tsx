@@ -1,0 +1,180 @@
+// The parts of the shared picker's body (picker.tsx): the row of places over the grid, or the
+// side list beside it; the filter and scope bars; the pictures used before; the grid of tiles
+// under their groups; and the pane that reads the prompt of the one pointed at.
+
+import type { ComponentChildren, JSX } from "preact";
+import { Tabs } from "../ui/tabs.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+import { IconImage } from "../ui/icons.js";
+import { NO_SCOPE, ScopeBar, isScoped, pipelinesOf, runsOf } from "./gallery_scope.js";
+import { ImageTile } from "./imagetile.js";
+import { PickDetail } from "./pickdetail.js";
+import { thumbRef } from "./thumb.js";
+import { Thumb } from "./pending_types.js";
+import { TileSize } from "./tilesize.js";
+import { ShowMenu } from "./show_menu.js";
+import { FilterBar as UntypedFilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
+import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
+import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
+import { Disk } from "./picker_disk.js";
+
+const NO_KEPT = new Set<string>();
+
+export type Filter = typeof NO_FILTER;
+export type Scope = typeof NO_SCOPE;
+
+// filter_bar.js is not typed yet: the bar as the picker passes it props (no `totals`: it counts
+// the items it is given).
+type FilterBarProps = { items: PickerItem[]; filter: Filter; onChange: (filter: Filter) => void; shown: number; searchable: boolean };
+const FilterBar = UntypedFilterBar as unknown as (props: FilterBarProps) => JSX.Element;
+
+// A side list's row: a place's id, or a group's head.
+export type SideEntry = string | { head: string };
+
+type Pointed = {
+  shown: PickerItem | null;
+  handlers: (key: string) => Record<string, () => void>;
+  clicked: (key: string) => void;
+};
+
+// What the body worked out, for its parts to draw.
+export type PickerView = {
+  tab: string;
+  choose: (id: string) => void;
+  filter: Filter;
+  setFilter: (filter: Filter) => void;
+  scope: Scope;
+  setScope: (scope: Scope) => void;
+  size: string;
+  setSize: (size: string) => void;
+  parts: Set<string>;
+  all: PickerItem[];
+  narrowed: PickerItem[];
+  shown: PickerItem[];
+  groups: PickerGroup[];
+  chosen: ReadonlyArray<string>;
+  multi: boolean;
+  pointed: Pointed;
+  isLoading: boolean;
+  lead: PickerItem[];
+  counted: (id: string) => string;
+  handleClick: (item: PickerItem, event: MouseEvent) => void;
+  enlarge: (item: PickerItem) => void;
+};
+
+// The body's own props, as the parts read them.
+type PickerOptions = {
+  places: ReadonlyArray<string>;
+  refuse?: ((item: PickerItem) => string | null | undefined | false) | null;
+  onUse?: ((item: PickerItem) => void) | null;
+  onTake?: ((file: File) => void) | null;
+  detail?: boolean;
+  bar?: ComponentChildren;
+  empty?: Record<string, string>;
+  custom?: Record<string, CustomPlace>;
+  side?: ReadonlyArray<SideEntry> | null;
+};
+
+type PickerPartProps = { picker: PickerView; options: PickerOptions };
+
+const labelOf = (id: string, custom: Record<string, CustomPlace> = {}): string => custom[id]?.label || TABS[id as PlaceId][0];
+
+// The row over the grid: the places as tabs (unless they are a side list), the caller's bar,
+// what the tiles show and how big they are.
+export function PickerTop({ picker, options }: PickerPartProps): JSX.Element {
+  const { places, side, bar, custom } = options;
+  return (
+    <div class="pkr-top">
+      {!side && places.length > 1 && <Tabs className="pkr-tabs" label="where the pictures are" value={picker.tab} onChange={picker.choose}
+        tabs={places.map((id) => [id, <>{labelOf(id, custom)} <span class="mono">{picker.counted(id)}</span></>] as const)} />}
+      <span class="grow"></span>
+      {bar}
+      <ShowMenu place="pickers" />
+      <TileSize value={picker.size} onChange={picker.setSize} />
+    </div>
+  );
+}
+
+// The places as a side list on the left (references canvas B2), when the caller asks for one.
+export function PickerPlaces({ picker, options }: PickerPartProps): JSX.Element | null {
+  const { side, custom } = options;
+  if (!side) return null;
+  return (
+    <nav class="pkr-side" aria-label="where the pictures are">
+      <Tabs vertical label="where the pictures are" value={picker.tab} onChange={picker.choose}
+        tabs={side.map((entry) => (typeof entry === "object" ? entry.head : [entry, <span class="set-nav-it"><span class="set-nav-name">{labelOf(entry, custom)}</span>
+          <span class="mono hint">{picker.counted(entry).trim()}</span></span>] as const))} />
+    </nav>
+  );
+}
+
+type PickerTileProps = { item: PickerItem; picker: PickerView; refuse: PickerOptions["refuse"]; onUse: PickerOptions["onUse"] };
+
+// One picture to choose: its caption and small line by the parts shown, its place in the order.
+function PickerTile({ item, picker, refuse, onUse }: PickerTileProps): JSX.Element {
+  const chosenAt = picker.chosen.indexOf(item.key);
+  const refused = (refuse && refuse(item)) || null;
+  const words = wordsOf(item, picker.parts);
+  return (
+    <ImageTile pick thumb={<Thumb item={thumbRef(item)} w={320} alt={item.prompt || ""} />}
+      caption={words[0] || ""} sub={words.slice(1).join(" · ")} on={chosenAt >= 0} order={picker.multi && chosenAt >= 0 ? chosenAt + 1 : null}
+      refused={refused} starred={!!item.starred && picker.parts.has("marks")} title={item.prompt || nameOf(item)}
+      label={tileLabel(item, refused, chosenAt, picker.multi)}
+      onClick={(event: MouseEvent) => picker.handleClick(item, event)} onDblClick={onUse ? () => onUse(item) : undefined}
+      onEnlarge={() => picker.enlarge(item)} pointer={picker.pointed.handlers(item.key)} />
+  );
+}
+
+// The pictures used before, offered again above the grid.
+function PickerRecent({ picker, onUse }: { picker: PickerView; onUse: PickerOptions["onUse"] }): JSX.Element {
+  return (
+    <div class="pkr-recent"><span class="hint">used before</span>
+      {picker.lead.map((item) => <ImageTile pick mini key={item.key} on={picker.chosen.includes(item.key)}
+        label={"use again: " + nameOf(item)} title={item.prompt || nameOf(item)} thumb={<Thumb item={thumbRef(item)} w={120} />}
+        onClick={(event: MouseEvent) => picker.handleClick(item, event)} onDblClick={onUse ? () => onUse(item) : undefined} />)}
+    </div>
+  );
+}
+
+// The grid: reading, nothing there, nothing matching, or the tiles under their groups.
+function PickerGrid({ picker, options }: PickerPartProps): JSX.Element {
+  const { all, shown, groups, tab } = picker;
+  if (picker.isLoading) return <Loading inline>reading the pictures…</Loading>;
+  if (all.length === 0) return <EmptyState inline icon={IconImage} title={options.empty?.[tab] || "nothing here yet"} />;
+  if (shown.length === 0) {
+    return (
+      <FilterNoMatch filter={picker.filter} total={all.length} narrowing={isScoped(picker.scope)}
+        onClear={() => { picker.setFilter(NO_FILTER); picker.setScope(NO_SCOPE); }} />
+    );
+  }
+  return (
+    <>
+      {groups.map((group) => (
+        <section key={group.id}>
+          {group.title && <div class="pkr-grp">{group.title}{group.hint && <> <span class="hint">{group.hint}</span></>}</div>}
+          <div class="pkr-grid">{group.items.map((item) => <PickerTile key={item.key} item={item} picker={picker} refuse={options.refuse} onUse={options.onUse} />)}</div>
+        </section>
+      ))}
+    </>
+  );
+}
+
+// Under the top row: a file from disk, or the bars, what was used before, the grid and the pane.
+export function PickerMain({ picker, options }: PickerPartProps): JSX.Element {
+  const { all, narrowed, tab } = picker;
+  if (tab === "disk") return <Disk onTake={(file) => options.onTake && options.onTake(file)} multi={picker.multi} />;
+  const hasScopes = tab === "renders" && (pipelinesOf(all).length > 1 || runsOf(all, NO_KEPT).length > 1);
+  return (
+    <>
+      {all.length > 0 && <>
+        <FilterBar items={narrowed} filter={picker.filter} onChange={picker.setFilter} shown={picker.shown.length} searchable={true} />
+        {hasScopes && <ScopeBar images={all} kept={NO_KEPT} scope={picker.scope} onChange={picker.setScope} showKept={false} />}
+      </>}
+      {picker.lead.length > 0 && <PickerRecent picker={picker} onUse={options.onUse} />}
+      <div class="pkr-main">
+        <div class="pkr-scroll"><PickerGrid picker={picker} options={options} /></div>
+        {(options.detail === undefined || options.detail) && <PickDetail img={picker.pointed.shown} />}
+      </div>
+    </>
+  );
+}

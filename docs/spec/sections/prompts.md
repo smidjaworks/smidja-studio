@@ -97,7 +97,7 @@ written for from pictures; a video pipeline without one takes words written for 
   text), and its variations. While the text is edited, *ask the writer* sits under the box (the same
   thread as a row's *edit this one*); *put in the text box* fills it, and save makes a version. Searches can be saved by name. Styles keep a
   narrow column. It is one list, the open game's (*saved in <game>*); *copy from another game…*
-  (`shared/copy_from_game.js`) picks a game, ticks its prompts and saves them here.
+  (`shared/copy_from_game.tsx`) picks a game, ticks its prompts and saves them here.
 - Removing a saved prompt, a style, a saved search (its ×) or a describe preset is asked first with
   the shared `RemoveDialog` (canvas 2026-10-24, 1A). A
   describe question is saved as a preset by naming it in place (no browser prompt).

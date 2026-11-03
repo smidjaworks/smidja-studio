@@ -140,11 +140,11 @@ step and the library place of before are this one place.
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
 - **Hand-offs**:
-  - *Build sprites* (`shared/handoff.js`): copies chosen renders into a frame set (name, order
+  - *Build sprites* (`shared/handoff.tsx`): copies chosen renders into a frame set (name, order
     given / prompt / seed, new / add / replace) and opens the build half on it. *Check they match*
     asks the describe pipeline whether they show one character and lets an odd one be left out. A
     clip is decoded into frames instead (`framesource.js`).
-  - *Add to the catalog…* (`shared/make_dialog.js`, catalog canvas 2026-10-28, C4; also a look
+  - *Add to the catalog…* (`shared/make_dialog.tsx`, catalog canvas 2026-10-28, C4; also a look
     group's button): settings' shell, the kinds in a side list on the left (a search, then
     *character*, *asset* with each asset type, *background* with each layer type), the kind's form
     beside it. A character takes a role and every picture (one the portrait, the rest its
@@ -155,7 +155,7 @@ step and the library place of before are this one place.
     a kind is picked by hand. The renders are kept in assets first (one already there is
     reused); the catalog then opens on what was made (a character's form, an asset's or a
     background's drawer). See [catalog](catalog.md).
-  - *Edit with a pipeline…* (`shared/edit_pictures.js`, `EditPicturesDialog`; canvas G2), from
+  - *Edit with a pipeline…* (`shared/edit_pictures.tsx`, `EditPicturesDialog`; canvas G2), from
     the ⋯ menu, the lightbox or the selection bar's *more*, for pictures (a clip or a track chosen
     with them is left out, said in the banner): one `edit` render (`images`) through an image
     pipeline that takes a picture (pref `frame_edit.workflow`, shared with a frame set's edit), the
@@ -167,7 +167,7 @@ step and the library place of before are this one place.
     tab's batch, else `edited`), tagged `edited`, and linked in the history to the render it was
     made from. The dialog then shows the results as they land (`EditTiles`); they are in assets
     already, so closing it leaves the render running. Nothing is picked: a render is never changed.
-  - *Change view…* (`shared/rotate_dialog.js`, *rotate* in the code, prefs and tags; rotate character
+  - *Change view…* (`shared/rotate_dialog.tsx`, *rotate* in the code, prefs and tags; rotate character
     canvas 2026-10-27, 2A), from one picture's
     ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the
     eight sides (`shared/views.js`), the one it faces (*this picture faces*, front unless changed)
@@ -221,7 +221,7 @@ step and the library place of before are this one place.
     assigned to a character (`POST /catalog/animations/assign`, the library's newest sheet of that
     set, the direction the picture faces, or the one slot of a one-direction character; a taken
     slot turns the button to *replace and assign*). *open the sheet →* opens pack.
-  - *Export* (`shared/exportdialog.js`): a zip, a folder copy, a contact sheet, or on to build.
+  - *Export* (`shared/exportdialog.tsx`): a zip, a folder copy, a contact sheet, or on to build.
 - Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
@@ -250,7 +250,7 @@ A sheet's or an animation's tile menu has *assign to catalog…*, which puts it 
 type (`AssignDialog`, [catalog](catalog.md)). *Add to the catalog* links kept entries as they are
 (`library_ids`, `fromLibrary`, no *check they match*, which reads renders) and renders here through
 `fromRenders`; *change view* copies a kept picture into the project's sources first (its clip, when
-asked, starts from that copy). *copy from another game…* (`shared/copy_from_game.js`) shows another
+asked, starts from that copy). *copy from another game…* (`shared/copy_from_game.tsx`) shows another
 game's kept items to tick and copy here (`POST /library/copy`: the same file, prompt, stars and tags).
 Removing asks with the shared `RemoveDialog`: a render held here is deleted with its file, a kept
 item is forgotten (its file stays).
@@ -299,8 +299,8 @@ it was used. `GET /lineage.json`.
 
 ## Code map
 - `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.ts` and `shared/show_menu.js` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
-- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js` (with `star_button.js`, `tag_editor.js`, `filter_bar.js`, `selection_bar.js`), `tag_vocab.js`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.js`, `open_in.js`, `handoff.js`,
-  `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
+- `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js` (with `star_button.js`, `tag_editor.js`, `filter_bar.js`, `selection_bar.js`), `tag_vocab.js`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.js`, `open_in.js`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
+  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.js`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `pending_types.ts`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
   likeness_service,backgrounds,lineage_service,tag_suggest}.py`, `web/routes/tags.py`, `exports/bundle.py` (the zip, the folder copy

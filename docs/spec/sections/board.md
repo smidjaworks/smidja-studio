@@ -185,7 +185,7 @@ it into characters, prompts and palettes).
   things selected (a selected group counts as its things); what is made is kept on the group, or on
   each thing selected, as `made`, drawn as green chips (→ character Ember, → 6 prompts · tab 2,
   → palette · tab 1) that open it: the catalog on what was made, generate's prompts step on the tab.
-  - *add to the catalog…* (needs a picture): the gallery's dialog (`shared/make_dialog.js`), a
+  - *add to the catalog…* (needs a picture): the gallery's dialog (`shared/make_dialog.tsx`), a
     character, an asset or a background, its name the group's and its look (or notes) started from
     the notes. The pictures are kept in the library on the way; the chip says what was made
     (→ character Ember, → asset Lantern) and opens it in the catalog. A character remembers the board

@@ -90,7 +90,7 @@ PATTERNS = {
         r'class="knob cat-field"',
         {
             "app:stages/catalog/fields.js",
-            "app:shared/assign_dialog.js",  # shared/ sits below stages/catalog/ in the layers
+            "app:shared/assign_dialog.tsx",  # shared/ sits below stages/catalog/ in the layers
         },
     ),
     "a set tag with its clear (TagChip)": (

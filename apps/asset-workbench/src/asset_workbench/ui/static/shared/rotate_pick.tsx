@@ -1,0 +1,209 @@
+// Change view's later steps (rotate_dialog.tsx). Picking (rotate pick canvas 2026-10-30, B + H): a
+// column per side, this picture first, each with its renders under the one picked; the picks are
+// kept in the library, or added to a character's references. Clips: one from each picked view (and
+// this picture, when ticked), through an image-to-video pipeline, each its own render; the build
+// steps make each its own frame set. Then where the clips land.
+
+import type { JSX } from "preact";
+import { useEffect } from "../vendor/hooks.module.js";
+import { EmptyState, GoTo } from "../ui/empty.js";
+import { Check } from "../ui/toggles.js";
+import { SelectBox } from "../ui/select.js";
+import { TextArea } from "../ui/fields.js";
+import { pipelineLabel, startEdit } from "./edit_render.js";
+import { EditTiles, Thumb, useEditRun } from "./pending_types.js";
+import * as api from "../lib/api.js";
+import { t, tn } from "../lib/i18n.js";
+import { canClip, clipSides, sideLabel, stillOf, tagsOf } from "./rotate_model.js";
+import type { AskedSide, ClipSide } from "./rotate_model.js";
+import type { Rotate } from "./rotate_dialog.js";
+
+type StepProps = { rotate: Rotate };
+
+const clipKeyOf = (rotate: Rotate, id: string): string => `${rotate.runKey(id)}:clip`;
+const pickedOf = (rotate: Rotate): AskedSide[] => rotate.session.asked.filter((side) => rotate.session.picks[side.id]);
+
+type ViewPickProps = { side: AskedSide; runKey: string; chosen: string | null; onPick: (imageId: string) => void };
+
+// One side's column: the view picked big, its renders under it to pick from, and what it asked.
+function ViewPick({ side, runKey, chosen, onPick }: ViewPickProps): JSX.Element {
+  const run = useEditRun(runKey);
+  const label = sideLabel(side.id);
+  // A side with one view has nothing to choose between: it is picked as it lands.
+  const only = run && run.done && run.ids.length === 1 ? run.ids[0] : null;
+  useEffect(() => { if (only && !chosen) onPick(only); }, [only]);
+  const seed = run && chosen ? (run.items.find((item) => item.image_id === chosen) || { seed: undefined }).seed : null;
+  const state = !run ? null : run.failed ? t("did not run: {why}", { why: run.failed })
+    : chosen ? t("picked") : run.done ? t("pick one") : t("{done} of {total}", { done: run.ids.length, total: run.total });
+  return (
+    <section class="rot-col" aria-label={t("{side} view", { side: label })}>
+      <div class="rot-col-head"><h4>{label}</h4>{seed != null && <span class="mono hint">{seed}</span>}<span class="grow"></span>
+        {state && <span class={"hint" + (chosen ? " rot-ok" : "")}>{state}</span>}</div>
+      <div class={"rot-big" + (chosen ? " on" : " empty")}>{chosen
+        ? <Thumb src={api.generate.thumbUrl(chosen, 320)} lazy={false} />
+        : <span class="hint">{t("not picked yet")}</span>}</div>
+      {run ? <EditTiles run={run} chosen={chosen} onChoose={onPick} />
+        : <p class="hint">{t("this view was asked before a reload; its renders are in assets")}</p>}
+      <span class="hint rot-ask-line" title={side.instruction}>{side.instruction}</span>
+    </section>
+  );
+}
+
+export function PickBody({ rotate }: StepProps): JSX.Element {
+  const { session, source, update, runKey } = rotate;
+  const pick = (id: string, image: string) => update((now) => ({ picks: { ...now.picks, [id]: image } }));
+  return (
+    <>
+      <div class="rot-cols">
+        <section class="rot-col here" aria-label={t("{side} view", { side: sideLabel(session.faces) })}>
+          <div class="rot-col-head"><h4>{sideLabel(session.faces)}</h4><span class="rot-head">{t("this picture")}</span></div>
+          <div class="rot-big"><Thumb src={source.thumb} lazy={false} /></div>
+          <span class="hint">{t("what the others are rendered from")}</span>
+        </section>
+        {session.asked.map((side) => <ViewPick key={side.id} side={side} runKey={runKey(side.id)}
+          chosen={session.picks[side.id] || null} onPick={(image) => pick(side.id, image)} />)}
+      </div>
+      <p class="hint">{t("The views not picked stay in assets, labelled {name} · their side. The renders go on if you close this.", { name: source.name })}</p>
+    </>
+  );
+}
+
+// The picks kept in the library (`then` after), or added to the character's references.
+function usePickActions(rotate: Rotate) {
+  const { session, character, action, finish, showBanner, onAdded } = rotate;
+  const picked = pickedOf(rotate);
+  const pickedIds = picked.map((side) => session.picks[side.id]);
+  const keep = (then: () => void) => action.run(() => api.library.keep(pickedIds), { onDone: then });
+  const kept = () => {
+    finish();
+    showBanner.done(tn(picked.length, "kept {n} view in assets", "kept {n} views in assets"));
+  };
+  const addReferences = () => action.run(
+    () => api.catalog.characters.addReferences({ id: character!.id, render_ids: pickedIds }), {
+      onDone: (answer) => {
+        finish();
+        showBanner.done(tn(answer.added, "added {n} reference to {name}", "added {n} references to {name}", { name: character!.name }));
+        if (onAdded) onAdded(answer);
+      },
+    });
+  return { picked, keep, kept, addReferences };
+}
+
+export function PickFoot({ rotate }: StepProps): JSX.Element {
+  const { session, character, action, update, onClose } = rotate;
+  const { picked, keep, kept, addReferences } = usePickActions(rotate);
+  const { busy } = action;
+  return (
+    <>
+      <span class="hint grow">{t("{picked} / {asked} picked", { picked: picked.length, asked: session.asked.length })}</span>
+      <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
+      {character && <button type="button" class="btn text" disabled={busy || !picked.length}
+        onClick={addReferences}>{t("add {n} to {name}'s references", { n: picked.length, name: character.name })}</button>}
+      <button type="button" class="btn tonal" disabled={busy || !picked.length}
+        title={t("keeps them, then a clip from each, each animated on its own")}
+        onClick={() => keep(() => update({ phase: "clips" }))}>{t("keep and make clips…")}</button>
+      <button type="button" class="btn filled" disabled={busy || !picked.length} title={picked.length ? "" : t("pick a view first")}
+        onClick={() => keep(kept)}>{busy ? t("keeping…") : t("keep {n} in assets", { n: picked.length })}</button>
+    </>
+  );
+}
+
+const motionOf = (rotate: Rotate, id: string): string => rotate.session.motions[id] ?? "";
+// The sides a clip is wanted of: every picked view, and this picture when ticked.
+const wantedOf = (rotate: Rotate): ClipSide[] => clipSides(rotate.session).filter((side) => !side.isOwn || rotate.session.clipSource);
+
+// One side's clip: its picture, how it moves, and the writer to draft that.
+function ClipColumn({ rotate, side }: { rotate: Rotate; side: ClipSide }): JSX.Element {
+  const { session, source, camera, update, showBanner } = rotate;
+  const [drafting, setDrafting] = rotate.drafting;
+  const setMotion = (text: string) => update((now) => ({ motions: { ...now.motions, [side.id]: text } }));
+  const draft = () => {
+    setDrafting(side.id);
+    api.prompts.motion({ still: stillOf(source, session, side.id, camera), note: motionOf(rotate, side.id).trim() })
+      .then((made) => setMotion(made.prompt))
+      .catch((error: Error) => showBanner.error(error))
+      .finally(() => setDrafting(null));
+  };
+  return (
+    <section class={"rot-col" + (side.isOwn ? " here" : "")} aria-label={t("{side} clip", { side: sideLabel(side.id) })}>
+      <div class="rot-col-head"><h4>{sideLabel(side.id)}</h4>
+        {side.isOwn ? <><span class="rot-head">{t("this picture")}</span><span class="grow"></span>
+          <Check label={t("a clip too")} checked={session.clipSource}
+            onChange={(event) => update({ clipSource: (event.currentTarget as HTMLInputElement).checked })} /></>
+          : null}</div>
+      <div class="rot-big"><Thumb src={side.isOwn ? source.thumb : api.generate.thumbUrl(side.image, 320)} lazy={false} /></div>
+      {(!side.isOwn || session.clipSource) && <><label class="rot-field"><span class="rot-cap">{t("how it moves")}</span>
+        <TextArea bare rows={4} label={t("{side} clip", { side: sideLabel(side.id) })} value={motionOf(rotate, side.id)}
+          placeholder={t("what the character does in this clip")}
+          onInput={(event) => setMotion(event.currentTarget.value)} /></label>
+        <button type="button" class="btn text small rot-draft" disabled={drafting !== null}
+          title={t("ask the writer for the clip's prompt")} onClick={draft}>{drafting === side.id ? t("drafting…") : t("draft with the writer")}</button></>}
+    </section>
+  );
+}
+
+export function ClipsBody({ rotate }: StepProps): JSX.Element {
+  return <div class="rot-cols">{clipSides(rotate.session).map((side) => <ClipColumn key={side.id} rotate={rotate} side={side} />)}</div>;
+}
+
+// Each wanted side's clip onto the render line.
+function startClips(rotate: Rotate, wanted: ClipSide[]) {
+  const { source, character, knobs, track, update } = rotate;
+  for (const side of wanted) {
+    startEdit(track, clipKeyOf(rotate, side.id), {
+      workflow: knobs.clipWorkflow, images: [side.image], instruction: motionOf(rotate, side.id).trim(), seeds: 1,
+      label: `${source.name} · ${sideLabel(side.id)} · clip`, tags: tagsOf(side.id, character),
+    }, t("{name} · {side} clip", { name: source.name, side: sideLabel(side.id) }), 1);
+  }
+  update({ phase: "clipping", clipped: wanted.map((side) => side.id) });
+}
+
+export function ClipsFoot({ rotate }: StepProps): JSX.Element {
+  const { knobs, update } = rotate;
+  const clipWorkflows = (knobs.workflows || []).filter(canClip);
+  const wanted = wantedOf(rotate);
+  const isReady = !!knobs.clipWorkflow && clipWorkflows.some((one) => one.ref === knobs.clipWorkflow) && wanted.length > 0
+    && wanted.every((side) => motionOf(rotate, side.id).trim());
+  return (
+    <>
+      {clipWorkflows.length
+        ? <div class="rot-knob"><span class="rot-cap">{t("clip pipeline")}</span>
+          <SelectBox label={t("clip pipeline")} value={knobs.clipWorkflow}
+            options={clipWorkflows.map((one) => ({ value: one.ref, label: pipelineLabel(one) }))}
+            onChange={(event) => knobs.setClipWorkflow(event.currentTarget.value)} /></div>
+        : <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
+          action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an image-to-video workflow.")}</EmptyState>}
+      <span class="hint grow">{t("kept in assets; each clip is built into its own frame set")}</span>
+      <button type="button" class="btn text" onClick={() => update({ phase: "pick" })}>{t("← pick")}</button>
+      <button type="button" class="btn filled" disabled={!isReady} onClick={() => startClips(rotate, wanted)}>
+        {tn(wanted.length, "make {n} clip →", "make {n} clips →")}</button>
+    </>
+  );
+}
+
+// Where one clip has got: its tiles, then in assets.
+function ClipLanding({ label, runKey }: { label: string; runKey: string }): JSX.Element {
+  const run = useEditRun(runKey);
+  return (
+    <section class="rot-col" aria-label={t("{side} clip", { side: label })}>
+      <div class="rot-col-head"><h4>{label}</h4></div>
+      {run && <><EditTiles run={run} />
+        <span class="hint">{run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? t("in assets") : t("rendering…")}</span></>}
+    </section>
+  );
+}
+
+export function LandingBody({ rotate }: StepProps): JSX.Element {
+  return (
+    <>
+      <div class="rot-cols">
+        {rotate.session.clipped.map((id) => <ClipLanding key={id} label={sideLabel(id)} runKey={clipKeyOf(rotate, id)} />)}
+      </div>
+      <p class="hint">{t("From here it is the usual build steps: open each clip in assets and build sprites from it, one frame set per side. The clips go on if you close this.")}</p>
+    </>
+  );
+}
+
+export function LandingFoot({ rotate }: StepProps): JSX.Element {
+  return <button type="button" class="btn filled" onClick={rotate.finish}>{t("done")}</button>;
+}

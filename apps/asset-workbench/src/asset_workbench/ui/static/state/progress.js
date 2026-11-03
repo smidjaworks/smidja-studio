@@ -543,6 +543,10 @@ function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss }) 
   </div>`;
 }
 
+/**
+ * `track(label, run, opts)`: runs `run(progressId)` with the progress bar following it.
+ * @returns {<T>(label: string, run: (progressId: string) => Promise<T>, opts?: { stage?: string, tab?: string | null, id?: string, render?: boolean, onId?: (id: string) => void }) => Promise<T>}
+ */
 export function useProgress() {
   return useContext(ProgressContext);
 }

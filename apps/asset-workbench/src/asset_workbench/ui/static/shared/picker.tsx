@@ -1,0 +1,222 @@
+// The one way to choose pictures from what the workbench holds. Every picker is this body in a
+// different place: PickerDialog around it (a modal, with the pane beside the grid that reads the
+// prompt of the picture pointed at) or PickerInline (in a drawer or a step, no dialog). It brings
+// the same pieces everywhere: where the pictures are (renders, library, frame sets, a file from
+// disk) as tabs, the filter bar, the tile (ImageTile pick), the S / M / L size, the enlarge view,
+// and the pane. A picker only says what it wants: single or several in click order, which
+// pictures are refused, and what a click does. It only picks; the caller holds the choice.
+//
+// What a place holds and how a tab groups and words it is picker_model.ts's; the tabs, the grid
+// and the tiles are picker_parts.tsx's; the file from disk is picker_disk.tsx's.
+
+import type { ComponentChildren, JSX } from "preact";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import * as api from "../lib/api.js";
+import { Lightbox } from "./lightbox.js";
+import type { LightboxItem, MarkChange } from "./lightbox.js";
+import { NO_SCOPE, applyScope } from "./gallery_scope.js";
+import { usePointed } from "./pickdetail.js";
+import { sourceOf } from "./sources.js";
+import { thumbRef } from "./thumb.js";
+import { tileClass, useTileSize } from "./tilesize.js";
+import { useShown } from "../lib/show_parts.js";
+import { applyFilter, NO_FILTER } from "./filter_bar.js";
+import { groupsOf, ofLibrary, ofRenders, ofSets } from "./picker_model.js";
+import type { CustomPlace, PickerItem } from "./picker_model.js";
+import { PickerMain, PickerPlaces, PickerTop } from "./picker_parts.js";
+import type { PickerView, SideEntry } from "./picker_parts.js";
+import { imageFileOf } from "./picker_disk.js";
+
+export { nameOf } from "./picker_model.js";
+export type { PickerItem } from "./picker_model.js";
+export { readImageFile } from "./picker_disk.js";
+export type { ReadFile } from "./picker_disk.js";
+
+const NO_KEPT = new Set<string>();
+
+// Lists a caller already holds, used instead of asking the server again.
+type GivenPictures = { renders?: ReadonlyArray<Schema<"Render">> | null; library?: ReadonlyArray<Schema<"LibraryEntry">> | null };
+type Held = { renders: PickerItem[] | null; library: PickerItem[] | null; frameset: PickerItem[] | null };
+
+// The pictures of each place the picker offers. A caller that already holds a list (the generate step's
+// renders, the catalog's live library) passes it in `given`, and it is used instead of asking again.
+// Each is null until it has loaded.
+export function usePictures(places: ReadonlyArray<string>, given: GivenPictures = {}): Held {
+  const [held, setHeld] = useState<Held>({ renders: null, library: null, frameset: null });
+  useEffect(() => {
+    const setPlace = (place: keyof Held, items: PickerItem[]) => setHeld((now) => ({ ...now, [place]: items }));
+    if (places.includes("renders") && !given.renders) {
+      api.generate.images().then((answer) => setPlace("renders", ofRenders(answer.images))).catch(() => setPlace("renders", []));
+    }
+    if (places.includes("library") && !given.library) {
+      api.library.list().then((answer) => setPlace("library", ofLibrary(answer.entries.filter((entry) => entry.exists !== false))))
+        .catch(() => setPlace("library", []));
+    }
+    if (places.includes("frameset")) api.catalog.framesets().then((answer) => setPlace("frameset", ofSets(answer.projects))).catch(() => setPlace("frameset", []));
+  }, []);
+  return {
+    renders: given.renders ? ofRenders(given.renders) : held.renders,
+    library: given.library ? ofLibrary(given.library) : held.library,
+    frameset: held.frameset,
+  };
+}
+
+type UsePickerViewOptions = { places: ReadonlyArray<string>; pictures: Record<string, PickerItem[] | null>; first: string | null; place: string };
+
+// Which place is open, its filter and scope, the tile size, the parts the tiles show and the
+// picture enlarged. It opens on whichever place has something, unless the person already chose.
+function usePickerView({ places, pictures, first, place }: UsePickerViewOptions) {
+  const [tab, setTab] = useState(first || places[0]);
+  const isTouched = useRef(false);
+  const [filter, setFilter] = useState(NO_FILTER);
+  const [scope, setScope] = useState(NO_SCOPE);
+  const [open, setOpen] = useState<number | null>(null);
+  const [size, setSize] = useTileSize(place, "global");
+  const parts = useShown("tiles", "pickers").on;
+  useEffect(() => {
+    if (isTouched.current || first) return;
+    const asked = places.filter((id) => id !== "disk");
+    const loaded = asked.filter((id) => pictures[id] !== null);
+    if (loaded.length !== asked.length) return;
+    const withPictures = loaded.find((id) => (pictures[id] || []).length > 0);
+    if (withPictures && (pictures[places[0]] || []).length === 0) setTab(withPictures);
+  }, [pictures.renders, pictures.library, pictures.frameset]);
+  const choose = (id: string) => { isTouched.current = true; setTab(id); setFilter(NO_FILTER); setScope(NO_SCOPE); setOpen(null); };
+  return { tab, choose, filter, setFilter, scope, setScope, open, setOpen, size, setSize, parts };
+}
+
+type PickerBodyProps = {
+  places: ReadonlyArray<string>;
+  given?: GivenPictures;
+  keep?: ((item: PickerItem) => boolean) | null;
+  refuse?: ((item: PickerItem) => string | null | undefined | false) | null;
+  chosen?: ReadonlyArray<string>;
+  multi?: boolean;
+  onClick: (item: PickerItem, event: MouseEvent, shown: PickerItem[]) => void;
+  onUse?: ((item: PickerItem) => void) | null;
+  detail?: boolean;
+  starredFirst?: boolean;
+  recent?: ((tab: string, items: PickerItem[]) => PickerItem[]) | null;
+  onTake?: ((file: File) => void) | null;
+  onMark?: ((item: LightboxItem, change: MarkChange) => void) | null;
+  useLabel?: string;
+  heading?: string;
+  place?: string;
+  bar?: ComponentChildren;
+  inline?: boolean;
+  empty?: Record<string, string>;
+  custom?: Record<string, CustomPlace>;
+  side?: ReadonlyArray<SideEntry> | null;
+  first?: string | null;
+  aside?: ComponentChildren;
+};
+
+// ---- the body --------------------------------------------------------------------------------------
+//
+//   places       which tabs, in order: "renders", "library", "frameset", "disk"
+//   given        lists the caller already holds ({renders, library}), instead of asking the server
+//   keep(item)   false hides an item (an animation is not a picture)
+//   refuse(item) a reason, and the tile is greyed and cannot be chosen
+//   chosen       the keys chosen, in order; `multi` numbers them
+//   onClick(item, event)   a click on a tile; onUse(item) a double click or Enter, for pickers that
+//                          choose first and use after
+//   detail       the pane beside the grid, reading the prompt of the picture pointed at
+//   starredFirst the library tab leads with its starred
+//   recent(tab, items)     items to offer again above the grid
+//   onTake(file) a file from disk; onMark(item, change) the enlarge view may star a library entry
+//   place        where the S / M / L size is remembered (a dialog and an inline picker differ)
+//   bar          extra controls at the end of the tab row
+//   inline       in a drawer or a step instead of a dialog: the grid scrolls in a short box
+//   custom       more places the caller fills: {id: {label, items}}, items as the picker's own
+//                (`from`, `id`, `key`), null while they load
+//   side         the places as a side list on the left instead of tabs (references canvas B2):
+//                ids, and {head} for a group's head
+//   first        the place to open on, when not the first of `places`
+//   aside        a column on the right (what is picked)
+export function PickerBody(props: PickerBodyProps): JSX.Element {
+  const { places, given, keep = null, chosen = [], multi = false, onClick, onUse = null, starredFirst = false, recent = null,
+    onTake = null, onMark, useLabel, heading, place = "picker", inline = false, custom = {}, side = null, first = null, aside = null } = props;
+  const held = usePictures(places, given);
+  const pictures: Record<string, PickerItem[] | null> = { ...held, ...Object.fromEntries(Object.entries(custom).map(([id, own]) => [id, own.items])) };
+  const view = usePickerView({ places, pictures, first, place });
+  const pointed = usePointed(Object.values(pictures).flat().filter(Boolean));
+  const kept = (items: PickerItem[]) => items.filter((item) => !keep || keep(item));
+  const all = kept(view.tab === "disk" ? [] : pictures[view.tab] || []);
+  const narrowed = view.tab === "renders" ? applyScope(all, view.scope, NO_KEPT) : all;
+  const shown: PickerItem[] = applyFilter(narrowed, view.filter);
+  const groups = groupsOf(view.tab, shown, starredFirst);
+  const flat = groups.flatMap((group) => group.items);
+  const picker: PickerView = {
+    ...view, all, narrowed, shown, groups, chosen, multi, pointed,
+    isLoading: view.tab !== "disk" && pictures[view.tab] === null,
+    lead: recent && view.tab !== "disk" ? recent(view.tab, all) : [],
+    counted: (id: string) => (pictures[id] ? ` ${kept(pictures[id] || []).length}` : ""),
+    handleClick: (item: PickerItem, event: MouseEvent) => { pointed.clicked(item.key); onClick(item, event, flat); },
+    enlarge: (item: PickerItem) => view.setOpen(flat.indexOf(item)),
+  };
+  const body = (
+    <div class={"pkr " + tileClass(view.size) + (inline ? " inline" : "") + (side ? " sided" : "")}
+      onPaste={onTake ? (event) => { const file = imageFileOf(event); if (file) { event.preventDefault(); onTake(file); } } : undefined}
+      onKeyDown={onUse ? (event) => {
+        if (event.key === "Enter" && pointed.shown && (event.target as HTMLElement).closest(".ptile-pick")) { event.preventDefault(); onUse(pointed.shown); }
+      } : undefined}>
+      <PickerTop picker={picker} options={props} />
+      <PickerMain picker={picker} options={props} />
+      {view.open !== null && <PickerLightbox items={flat} open={view.open} onOpen={view.setOpen} heading={heading} onMark={onMark} onUse={onUse} useLabel={useLabel} />}
+    </div>
+  );
+  return side || aside ? <div class="pkr-cols"><PickerPlaces picker={picker} options={props} />{body}{aside}</div> : body;
+}
+
+type PickerLightboxProps = {
+  items: PickerItem[];
+  open: number;
+  onOpen: (index: number | null) => void;
+  heading?: string;
+  onMark?: ((item: LightboxItem, change: MarkChange) => void) | null;
+  onUse: ((item: PickerItem) => void) | null;
+  useLabel?: string;
+};
+
+// The enlarge view over the tiles shown; a library entry can be starred there when the caller marks.
+function PickerLightbox({ items, open, onOpen, heading, onMark, onUse, useLabel }: PickerLightboxProps): JSX.Element | null {
+  const viewed = items.map((item) => ({
+    ...item, src: sourceOf(item.from).imageUrl(thumbRef(item)), entryId: item.from === "library" ? item.id : undefined,
+  }));
+  if (viewed.length === 0) return null;
+  // A picker item's `created` is the server's string where the lightbox's is a moment; both are
+  // read by dayText, so the items go as they are.
+  return (
+    <Lightbox items={viewed as unknown as LightboxItem[]} index={Math.min(open, viewed.length - 1)}
+      onIndex={onOpen} onClose={() => onOpen(null)} heading={heading} place="pickers"
+      onMark={onMark && viewed.every((item) => item.entryId) ? onMark : undefined}
+      onUse={onUse ? (item) => { onOpen(null); const used = items.find((one) => one.key === (item as unknown as PickerItem).key); if (used) onUse(used); } : undefined}
+      useLabel={useLabel} />
+  );
+}
+
+// ---- the shells ------------------------------------------------------------------------------------
+
+type PickerDialogProps = {
+  title: ComponentChildren;
+  label?: string;
+  hint?: ComponentChildren;
+  onClose: () => void;
+  footer?: ComponentChildren;
+  children?: ComponentChildren;
+  className?: string;
+  scrimClass?: string;
+};
+
+// Inline, the body is used as it is (`inline`). A modal around a body: the header, the body, and a footer the picker fills (what is chosen, the
+// keys, cancel and use). `className` and `scrimClass` reach the Dialog for the pickers stacked on another.
+export function PickerDialog({ title, label, hint, onClose, footer, children, className = "", scrimClass = "" }: PickerDialogProps): JSX.Element {
+  return (
+    <Dialog size="large" label={label || String(title)} className={"picker " + className} scrimClass={scrimClass} onClose={onClose}>
+      <DialogHeader title={<>{title}{hint && <> <span class="hint">{hint}</span></>}</>} onClose={onClose} />
+      <div class="dialog-body picker-body">{children}</div>
+      {footer && <div class="dialog-footer picker-foot">{footer}</div>}
+    </Dialog>
+  );
+}
