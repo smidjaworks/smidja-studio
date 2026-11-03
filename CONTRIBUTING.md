@@ -158,8 +158,9 @@ Copy the shape above. The details that are easy to miss:
   than its own bundled roots. Every project carries it with a comment saying so.
 - The tool's `.gitignore` lists its own output folder. The root `.gitignore`
   also catches `frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`,
-  `prompts/`, `renders/` and `out/` anywhere in the tree, since the tools
-  are usually run from one folder.
+  `prompts/` and `renders/` at the repo root and at each project's top level
+  (where the tools are run from), and `out/` anywhere; a code folder of the
+  same name deeper down (`features/frames/`) stays tracked.
 - The chain tools stay standalone: no tool depends on a sibling. The two
   exceptions are the workbenches, which point at the libraries they drive
   with `[tool.uv.sources]` path entries — a new tool does not get to do that

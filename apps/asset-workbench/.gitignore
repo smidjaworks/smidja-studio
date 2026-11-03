@@ -15,6 +15,3 @@ out/
 
 # The build steps' pages are a stage folder, not an output folder (build/ above).
 !src/asset_workbench/ui/static/stages/build/
-
-# The frames area's code is a feature folder, not pipeline output (frames/ at the root).
-!src/asset_workbench/features/frames/

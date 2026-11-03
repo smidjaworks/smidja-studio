@@ -18,14 +18,24 @@ wheels/
 # Local Claude settings
 .claude/settings.local.json
 
-# Pipeline output, wherever a tool is run from
-frames/
-picked/
-cutouts/
-anims/
-sheets/
-prompts/
-renders/
+# Pipeline output where a tool is run: the repo root or a project's own folder
+# (tools/x/frames/, apps/x/frames/). Anchored, so code folders of the same name
+# deeper down (features/frames/, tests/e2e/frames/) stay tracked.
+/frames/
+/*/*/frames/
+/picked/
+/*/*/picked/
+/cutouts/
+/*/*/cutouts/
+/anims/
+/*/*/anims/
+/sheets/
+/*/*/sheets/
+/prompts/
+/*/*/prompts/
+/renders/
+/*/*/renders/
+# out/ stays ignored everywhere: examples write examples/out/.
 out/
 
 # Generated from schemas/workbench-api (generate-types.sh)
