@@ -24,16 +24,22 @@ export type BoundPath = { value: string; onChange: (path: string) => void };
 export type Folder = {
   path: string;
   setPath: (text: string) => void;
+  touch: () => void;
   parent: string | null;
   entries: BrowseEntry[];
   browse: (target?: string | null) => Promise<void>;
+  start: () => void;
   started: () => boolean;
   listed: () => boolean;
 };
 
 // The folder being shown and how to move. Only the newest listing counts: an older one landing
 // late would put the path back, and typing counts as newer, so a listing in flight never wipes
-// what was typed. `browse()` with no path starts where the server says (the project, or home).
+// what was typed. Nor does it write the path once the field was entered (`touch`, on focus) after
+// it was asked: rewriting the value under a caret drops the selection, and what is typed next
+// lands after the listing's path. It still fills the list. `browse()` with no path starts where
+// the server says (the project, or home); `start()` does that only while nothing has been typed
+// or asked yet, for a caller's mount effect, which runs after paint and may come after the typing.
 // `bound` ({ value, onChange }) keeps the path in the caller's own state instead (an export's
 // remembered folder), so typing, browsing and going up all land there.
 export function useFolder(pick: BrowsePick, bound: BoundPath | null = null): Folder {
@@ -44,15 +50,17 @@ export function useFolder(pick: BrowsePick, bound: BoundPath | null = null): Fol
   const [parent, setParent] = useState<string | null>(null);
   const [entries, setEntries] = useState<BrowseEntry[]>([]);
   const latestAsk = useRef(0);
+  const touches = useRef(0);
   const hasListed = useRef(false);
   const browse = (target?: string | null): Promise<void> => {
     const ask = ++latestAsk.current;
+    const touchesAtAsk = touches.current;
     return api
       .browse(target || undefined, pick)
       .then((listing) => {
         if (ask !== latestAsk.current) return;
         hasListed.current = true;
-        setPathState(listing.path || "");
+        if (touches.current === touchesAtAsk) setPathState(listing.path || "");
         setParent(listing.parent ?? null);
         setEntries(listing.entries);
       })
@@ -62,7 +70,12 @@ export function useFolder(pick: BrowsePick, bound: BoundPath | null = null): Fol
     latestAsk.current += 1;
     setPathState(text);
   };
-  return { path, setPath, parent, entries, browse, started: () => latestAsk.current > 0, listed: () => hasListed.current };
+  const touch = () => { touches.current += 1; };
+  const start = () => {
+    if (latestAsk.current === 0) void browse();
+  };
+  const started = () => latestAsk.current > 0;
+  return { path, setPath, touch, parent, entries, browse, start, started, listed: () => hasListed.current };
 }
 
 type IconComponent = (props: IconProps) => JSX.Element;
@@ -124,7 +137,7 @@ export function FolderField({
   folder, label = null, name = null, hint = null, open: startOpen = false, onFile = null, chosen = null,
   fileIcon = null, badge = null, empty = t("no subfolders here"), className = "",
 }: FolderFieldProps): JSX.Element {
-  const { path, setPath, browse } = folder;
+  const { path, setPath, touch, browse } = folder;
   const [isOpen, setOpen] = useState(startOpen);
   const handleToggle = () => {
     if (!isOpen && !folder.listed()) browse(path || undefined);
@@ -136,7 +149,7 @@ export function FolderField({
     <div class="browse-bar">
       <TextField bare label={label || name || t("path")} title={t("type or paste a path, then press Enter")}
         value={path} placeholder={t("paste a path, or browse")}
-        onInput={(event) => setPath(event.currentTarget.value)} onEnter={(event) => goTo((event.currentTarget as HTMLInputElement).value)} />
+        onFocus={touch} onInput={(event) => setPath(event.currentTarget.value)} onEnter={(event) => goTo((event.currentTarget as HTMLInputElement).value)} />
       <button type="button" class="btn tonal" aria-expanded={isOpen} onClick={handleToggle}>{t("browse…")}</button>
     </div>
   );
