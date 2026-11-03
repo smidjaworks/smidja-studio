@@ -128,6 +128,10 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/settings", body={"no_such_setting": 1})  # 400
     s.call("POST", "/settings/clear-key", body={"provider": "openai"})
     s.call("POST", "/settings/test", body={})
+    s.call("GET", "/features.json")
+    s.call("POST", "/features", body={"changes": {"story": False}})
+    s.call("POST", "/features", body={"changes": {"board": False}})  # 400: locked
+    s.call("POST", "/features", body={"changes": {"story": True}})
     # The release feed is out of reach: the check says offline, and a checkout has no setup.
     os.environ["ASSET_WORKBENCH_RELEASES"] = NOWHERE + "/latest"
     s.call("GET", "/updates")

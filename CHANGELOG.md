@@ -84,6 +84,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Places can be turned off** (feature flags, the server and the page's plumbing; the settings ›
+  features section follows its design): the catalog, the levels and the story (the last two
+  experimental) can be switched off with `POST /features`, and a place that is off is gone from
+  the rail, the router (its address is an unknown one), the palette and settings › keys and ›
+  behaviour. Every other place is locked on. `GET /features.json` answers each with its switch.
+  The switches are `settings.json`'s `features`, only what differs from the default. New
+  library `libs/workbench-flags` (1.0.0, standard library only): the registry, the state a
+  settings file holds, and what is enabled.
 - **The board lists everything on it** (board sidebar canvas, A): a strip at the board's left,
   edit's layers strip, with every thing in reading order, each group's things under it (a group
   folds), a thumbnail or the kind's icon, and what it is (a note's words, a picture's relations).
@@ -247,8 +255,9 @@ project and for the API schema, which counts its own versions from here on. What
 ### Libraries and schema
 
 - `sprite-workbench`: the pick, edit, pack and compose stages as a library.
-- `workbench-core`, `workbench-events`, `workbench-audit`, `workbench-export`: the
-  server scaffolding, the activity events, the audit marks and the export writer.
+- `workbench-core`, `workbench-events`, `workbench-audit`, `workbench-export`,
+  `workbench-flags`: the server scaffolding, the activity events, the audit marks, the export
+  writer and the feature flags.
 - `workbench-api`: asset-workbench's HTTP API as an OpenAPI 3.1 schema (1.0.0), tested
   against the running app.
 

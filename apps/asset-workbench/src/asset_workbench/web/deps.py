@@ -20,6 +20,7 @@ from ..services.catalog_service import CatalogService
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
 from ..services.editors import EditorService
+from ..services.feature_service import FeatureService
 from ..services.gallery_service import GalleryService
 from ..services.lineage_service import LineageService
 from ..services.llm_service import LlmService
@@ -121,6 +122,10 @@ def get_audit(request: Request) -> AuditLog:
 
 def get_settings(request: Request) -> SettingsService:
     return request.app.state.settings
+
+
+def get_features(request: Request) -> FeatureService:
+    return request.app.state.features
 
 
 def get_preferences(request: Request) -> Preferences:

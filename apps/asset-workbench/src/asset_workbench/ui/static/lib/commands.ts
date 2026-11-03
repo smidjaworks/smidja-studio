@@ -3,9 +3,12 @@
 // drawn, and the palette reads every offer as it opens. A command is
 // `{ id, label, detail, run, disabled, key }`; a part's commands sit under one `group` heading
 // ("on fox-run", "settings"). `key` names the keymap action that does the same ("board.fit"),
-// so the palette shows its key as bound now. Nothing is kept once the part is gone.
+// so the palette shows its key as bound now. Nothing is kept once the part is gone. A command
+// that opens a feature names it (`feature: "catalog"`); while that feature is off the palette is
+// not offered it (lib/flags.ts), so no part has to ask.
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { enabledOnly } from "./flags.js";
 
 export type Command = {
   id: string;
@@ -14,6 +17,7 @@ export type Command = {
   run: () => void;
   disabled?: boolean;
   key?: string;
+  feature?: string;
 };
 export type OfferedCommand = Command & { group: string };
 type Offer = { current: { group: string; commands: ReadonlyArray<Command | null | false> | null } };
@@ -40,7 +44,7 @@ export function commandsNow(): OfferedCommand[] {
       if (command && !command.disabled) offered.push({ ...command, group });
     }
   }
-  return offered;
+  return enabledOnly(offered);
 }
 
 // How well `text` fits `needle`, lower is better, or null when it does not: the whole of it,

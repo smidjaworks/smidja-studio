@@ -197,6 +197,10 @@ paths:
     $ref: ./paths/settings@clear-key.yaml
   /settings/test:
     $ref: ./paths/settings@test.yaml
+  /features.json:
+    $ref: ./paths/features.json.yaml
+  /features:
+    $ref: ./paths/features.yaml
   /preferences.json:
     $ref: ./paths/preferences.json.yaml
   /preferences:
@@ -1115,6 +1119,14 @@ components:
       $ref: './components/schemas/settings.yaml#/TestBody'
     ConnectionTest:
       $ref: './components/schemas/settings.yaml#/ConnectionTest'
+    Features:
+      $ref: './components/schemas/features.yaml#/Features'
+    Feature:
+      $ref: './components/schemas/features.yaml#/Feature'
+    FeatureSwitches:
+      $ref: './components/schemas/features.yaml#/FeatureSwitches'
+    FeaturesBody:
+      $ref: './components/schemas/features.yaml#/FeaturesBody'
     Preferences:
       $ref: './components/schemas/preferences.yaml#/Preferences'
     PreferenceMap:

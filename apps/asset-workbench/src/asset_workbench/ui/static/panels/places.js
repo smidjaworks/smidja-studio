@@ -10,15 +10,13 @@
 // choosing one keeps the place. `badges` puts a count on a place (what waits in compose).
 //
 // The places are declared in lib/nav.json (id, label, icon, path, title, group, heading, half,
-// aliases) and drawn by the shared ui/nav_rail.js; lib/route.js reads their paths from the same list.
+// aliases, feature) and drawn by the shared ui/nav_rail.js; lib/route.js reads their paths from
+// the same list and answers the places turned on (`navItems`), which is all the rail is given.
 
 import { NavRail } from "../ui/nav_rail.js";
-import NAV from "../lib/nav.json" with { type: "json" };
+import { navItems } from "../lib/route.js";
 import { t } from "../lib/i18n.js";
 
-/** @type {import("../ui/nav_rail.js").NavItem[]} */
-export const PLACES = NAV;
-
-export function PlacesRail({ place, onPlace, badges = {}, hidden = [] }) {
-  return NavRail({ items: PLACES, current: place, onPick: onPlace, badges, hidden, label: t("places") });
+export function PlacesRail({ place, onPlace, badges = {} }) {
+  return NavRail({ items: navItems(), current: place, onPick: onPlace, badges, label: t("places") });
 }

@@ -25,6 +25,8 @@ libs/
                           context, request middleware, the sink (stdlib only)
   workbench-export/       writing exports out: names, a game folder that keeps
                           what was edited there, bundles (stdlib only)
+  workbench-flags/        feature flags: a registry of features, the switches a
+                          settings file holds, what is enabled (stdlib only)
 docs/                     design/ (design system), spec/ (conventions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use;
                           workflows/, real ComfyUI exports the tests load
@@ -40,8 +42,8 @@ site/                     the public project page: static HTML + CSS, no build
   background-remover, sprite-packer and animation-builder as libraries, and
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
-  sprite-workbench, workbench-core, workbench-events, workbench-audit and
-  workbench-export, all through uv path sources. It repeats
+  sprite-workbench, workbench-core, workbench-events, workbench-audit,
+  workbench-export and workbench-flags, all through uv path sources. It repeats
   sprite-workbench's own path sources, since uv reads those from the root
   project only.
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`
@@ -58,6 +60,15 @@ site/                     the public project page: static HTML + CSS, no build
   out); never mark a tool itself. The trail is kept in `audit.sqlite3`, apart
   from the catalog, with its own alembic history (`src/asset_workbench/audit/`).
   Only changing requests are logged. See `docs/spec/sections/log.md`.
+- *Feature flags* (the page's settings › features) are listed once in
+  `src/asset_workbench/feature_registry.py`, a `workbench_flags.Registry`;
+  workbench-flags knows nothing of the app. They are not the `features/<area>/`
+  folders, which hold an area's backend code. Components never ask a flag: an
+  entry of a registry (a place in `lib/nav.json`, a palette command, a keymap
+  scope, a server `Setting`) is tagged `feature: "<id>"`, and the registry's
+  accessor answers it filtered (`lib/flags.ts` `withFeatures`, or
+  `FeatureState.filter`). `tests/ui/test_flags_boundary.py` holds who may
+  import the flags. See `docs/spec/sections/shell.md`.
 - An activity event kind lives in `libs/workbench-events/.../kinds.py`. Adding
   or changing one also needs a `SHAPES` entry in the activity rail and a
   regenerated `events.yaml` in workbench-api (see that lib's README);

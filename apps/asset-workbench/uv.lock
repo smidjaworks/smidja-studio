@@ -87,6 +87,7 @@ dependencies = [
     { name = "workbench-core" },
     { name = "workbench-events" },
     { name = "workbench-export" },
+    { name = "workbench-flags" },
 ]
 
 [package.dev-dependencies]
@@ -115,6 +116,7 @@ requires-dist = [
     { name = "workbench-core", editable = "../../libs/workbench-core" },
     { name = "workbench-events", editable = "../../libs/workbench-events" },
     { name = "workbench-export", editable = "../../libs/workbench-export" },
+    { name = "workbench-flags", editable = "../../libs/workbench-flags" },
 ]
 
 [package.metadata.requires-dev]
@@ -2065,6 +2067,16 @@ dev = [
 name = "workbench-export"
 version = "1.0.0"
 source = { editable = "../../libs/workbench-export" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "workbench-flags"
+version = "1.0.0"
+source = { editable = "../../libs/workbench-flags" }
 
 [package.metadata]
 

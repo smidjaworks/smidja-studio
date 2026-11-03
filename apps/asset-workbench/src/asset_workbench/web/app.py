@@ -24,6 +24,7 @@ from ..services.catalog_database import CatalogDatabase
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
 from ..services.editors import EditorService
+from ..services.feature_service import FeatureService
 from ..services.gallery_service import GalleryService
 from ..services.lineage_service import LineageService
 from ..services.llm_service import LlmService
@@ -47,6 +48,7 @@ from .routes import (
     disk,
     editors,
     events,
+    features,
     gallery,
     games,
     generate,
@@ -82,6 +84,7 @@ ROUTERS = (
     sources.router,
     state.router,
     settings.router,
+    features.router,
     health.router,
     comfy.router,
     tabs.router,
@@ -220,6 +223,8 @@ def create_app(
     app.state.lineage = LineageService(registry, gallery_service)
     app.state.save_flow = save_flow
     app.state.settings = settings_service
+    # Which features the page shows (settings › features), switched in the same settings file.
+    app.state.features = FeatureService(settings_service)
     app.state.thumb_cache = thumb_cache
     app.state.backgrounds = BackgroundCheck()
     # The open game's renders and kept files in one place, by review state.

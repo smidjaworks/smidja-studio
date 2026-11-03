@@ -37,6 +37,8 @@ type KeymapRegistry = {
   scopes: Map<string, Record<string, KeyAction>>;
   names: Map<string, string>;
   order: string[];
+  // Scopes settings leaves out: a place's that is turned off (lib/keymaps.ts says which).
+  hidden: string[];
   overrides: KeyOverrides;
   save: ((overrides: KeyOverrides) => void) | null;
   version: number;
@@ -48,7 +50,7 @@ declare global {
 }
 
 const MAP: KeymapRegistry = (() => {
-  const fresh: KeymapRegistry = { scopes: new Map(), names: new Map(), order: [], overrides: {}, save: null, version: 0, listeners: new Set() };
+  const fresh: KeymapRegistry = { scopes: new Map(), names: new Map(), order: [], hidden: [], overrides: {}, save: null, version: 0, listeners: new Set() };
   if (typeof window === "undefined") return fresh;
   if (!window.__workbenchKeymap) window.__workbenchKeymap = fresh;
   return window.__workbenchKeymap;
@@ -68,9 +70,11 @@ export function defineKeys(scope: string, actions: Record<string, KeyAction>): v
   bump();
 }
 
-// The scopes in the order settings lists them, each with its name: [[id, name], …].
-export function nameScopes(list: ReadonlyArray<readonly [string, string]>): void {
+// The scopes in the order settings lists them, each with its name: [[id, name], …]; `hidden`
+// are declared but not listed.
+export function nameScopes(list: ReadonlyArray<readonly [string, string]>, hidden: ReadonlyArray<string> = []): void {
   MAP.order = list.map(([id]) => id);
+  MAP.hidden = [...hidden];
   for (const [id, name] of list) MAP.names.set(id, name);
   bump();
 }
@@ -122,6 +126,7 @@ export const changedKeys = (): number => Object.keys(MAP.overrides).length;
 // The scopes settings lists, in order, each { id, name, actions }.
 export function scopesNow(): { id: string; name: string; actions: Record<string, Binding> }[] {
   return orderedFirst(MAP.order, MAP.scopes.keys())
+    .filter((id) => !MAP.hidden.includes(id))
     .map((id) => ({ id, name: MAP.names.get(id) || id, actions: bindingsOf(id) }));
 }
 

@@ -1,6 +1,7 @@
 [
   {
     "id": "board",
+    "feature": "board",
     "heading": "make",
     "label": "board",
     "icon": "board",
@@ -10,6 +11,7 @@
   },
   {
     "id": "generate",
+    "feature": "generate",
     "label": "generate",
     "icon": "sparkles",
     "path": "#/projects/generate",
@@ -19,6 +21,7 @@
   },
   {
     "id": "compose",
+    "feature": "compose",
     "label": "compose",
     "icon": "layers",
     "path": "#/projects/compose",
@@ -28,6 +31,7 @@
   },
   {
     "id": "assets",
+    "feature": "assets",
     "heading": "kept",
     "label": "assets",
     "icon": "grid",
@@ -39,6 +43,7 @@
   },
   {
     "id": "framesets",
+    "feature": "framesets",
     "label": "frame sets",
     "icon": "film",
     "path": "#/framesets",
@@ -46,6 +51,7 @@
   },
   {
     "id": "prompts",
+    "feature": "prompts",
     "label": "prompts",
     "icon": "bookmark",
     "path": "#/prompts",
@@ -53,6 +59,7 @@
   },
   {
     "id": "catalog",
+    "feature": "catalog",
     "heading": "plan",
     "label": "catalog",
     "icon": "checklist",
@@ -61,6 +68,7 @@
   },
   {
     "id": "levels",
+    "feature": "levels",
     "label": "levels",
     "icon": "level",
     "path": "#/levels",
@@ -68,6 +76,7 @@
   },
   {
     "id": "story",
+    "feature": "story",
     "label": "story",
     "icon": "story",
     "path": "#/story",
@@ -75,6 +84,7 @@
   },
   {
     "id": "game",
+    "feature": "game",
     "label": "game",
     "icon": "sliders",
     "path": "#/game",

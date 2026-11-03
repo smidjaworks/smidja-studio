@@ -23,13 +23,16 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import urlsplit
 
 from prompt_forge.system import TARGET_MODELS
 from sprite_workbench.web.errors import Invalid
 
 from . import providers
+
+if TYPE_CHECKING:
+    from workbench_flags import FeatureState
 
 # How often a newer release is asked for, and what the page calls each.
 UPDATE_CHECK_OPTIONS = (("day", "once a day"), ("start", "each time it starts"), ("never", "never"))
@@ -94,6 +97,9 @@ class Setting:
     # the rows ticked in it.
     rows: tuple[tuple[str, str], ...] = ()
     columns: tuple[tuple[str, str], ...] = ()
+    # The feature (feature_registry.py) the row belongs to: while it is off, the page is not
+    # sent the row. None, always there.
+    feature: str | None = None
 
     def allowed(self) -> list[str]:
         """The values a choice may take: its ``choices``, else its options' values."""
@@ -334,6 +340,10 @@ SETTINGS: tuple[Setting, ...] = (
     ),
     # The pipeline that reads a picture (a "text" preset ref); unset, the first one found.
     Setting("describe_workflow", None, preset),
+    # The features switched away from their defaults ({id: bool}; feature_registry.py). Not on
+    # the settings page's form: settings › features changes it, through POST /features
+    # (services/feature_service.py), which checks each switch against the registry.
+    Setting("features", {}),
     # Whether a launched workbench opens a browser tab.
     Setting("open_browser", True, flag),
     # How often the latest release is asked for (settings › updates).
@@ -367,6 +377,8 @@ IN_FILE = tuple(s for s in SETTINGS if s.store == "file")
 IN_KEYRING = tuple(s for s in SETTINGS if s.store == "keyring")
 
 
-def described() -> list[dict]:
-    """The settings on the settings page, in its order, as the page draws them."""
-    return [s.described() for s in SETTINGS if s.section]
+def described(features: FeatureState | None = None) -> list[dict]:
+    """The settings on the settings page, in its order, as the page draws them; with the
+    ``features`` switched as they are, only the rows of features that are enabled."""
+    shown = [s for s in SETTINGS if s.section]
+    return [s.described() for s in (features.filter(shown) if features else shown)]

@@ -1,0 +1,108 @@
+Features:
+  type: object
+  description: >
+    Every feature the workbench can show (settings › features), in the order the registry lists
+    them, with the version running, which "added in" is read against.
+  properties:
+    features:
+      type: array
+      items:
+        $ref: '#/Feature'
+    version:
+      type: string
+      description: The version of the workbench running.
+      examples:
+        - 1.0.0
+  required:
+    - features
+    - version
+
+Feature:
+  type: object
+  description: >
+    One feature: its words and rules from the registry, its switch, and whether it is enabled.
+    The page leaves a feature that is not enabled out of its rail, routes, palette and keys.
+  properties:
+    id:
+      type: string
+      description: The feature, as the page's lists tag their entries (`feature`).
+      examples:
+        - story
+    kind:
+      type: string
+      description: What the feature is; `place` is a place of the rail.
+      examples:
+        - place
+    label:
+      type: string
+      description: Its name, in English.
+    hint:
+      type: string
+      description: A line on what it is, in English; empty when it has none.
+    added_in:
+      type: string
+      description: The version it came in.
+    parent:
+      type: [string, 'null']
+      description: The feature it is part of; enabled only while that one is.
+    requires:
+      type: array
+      description: The features it is enabled only with.
+      items:
+        type: string
+    experimental:
+      type: boolean
+      description: It works but may still change or go.
+    default:
+      type: boolean
+      description: Its switch when settings.json says nothing.
+    locked:
+      type: boolean
+      description: Always at its default; `POST /features` refuses to turn it.
+    'on':
+      type: boolean
+      description: Its own switch.
+    enabled:
+      type: boolean
+      description: On, with its parent and what it requires enabled too.
+    blocked_by:
+      type: array
+      description: What it needs that is not enabled, which keeps it off though its switch is on.
+      items:
+        type: string
+  required:
+    - id
+    - kind
+    - label
+    - hint
+    - added_in
+    - parent
+    - requires
+    - experimental
+    - default
+    - locked
+    - 'on'
+    - enabled
+    - blocked_by
+
+FeatureSwitches:
+  type: object
+  description: Features by id, each with its switch.
+  additionalProperties:
+    type: boolean
+
+FeaturesBody:
+  type: object
+  additionalProperties: false
+  properties:
+    changes:
+      type: object
+      description: >
+        The switches to turn, `{id: true | false}`; a feature left out keeps its switch. An id
+        the registry does not list, a locked feature and a value that is not true or false are
+        refused (`features.unknown`, `features.locked`, `features.not_bool`), and nothing is
+        changed.
+      additionalProperties:
+        type: boolean
+  required:
+    - changes

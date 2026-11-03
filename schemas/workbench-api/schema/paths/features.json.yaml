@@ -1,0 +1,15 @@
+get:
+  tags:
+  - Settings
+  summary: Read the features and their switches
+  description: >-
+    Every feature the page can show (settings › features), each with its switch and whether
+    it is enabled. The page reads it once as it starts.
+  operationId: getFeatures
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/features.yaml#/Features

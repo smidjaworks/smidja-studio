@@ -63,7 +63,9 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
 
   A 4xx is a warning; a 5xx is an error. The request id and the open project go into the context,
   so the calls the route makes are filed under it. A read (GET) that crashes is recorded by the
-  last-resort handler in `web/errors.py` as a `server` error.
+  last-resort handler in `web/errors.py` as a `server` error. A feature turned on or off
+  (`POST /features {changes}`, settings › features) is one such entry, its body the switches; it
+  records no activity event.
 - **Marked code** (`@audited`, around-advice):
 
   | where                                                 | source | records                                                                          |

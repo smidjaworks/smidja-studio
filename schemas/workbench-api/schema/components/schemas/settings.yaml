@@ -41,6 +41,11 @@ Settings:
     open_browser:
       type: boolean
       description: Whether starting the server opens a browser tab.
+    features:
+      $ref: './features.yaml#/FeatureSwitches'
+      description: >
+        The features switched away from their defaults, `{id: bool}` (settings › features).
+        Changed only through `POST /features`; an id this version does not know is kept.
     show_log:
       type: boolean
       description: Whether the title bar shows the log dock's button. The audit trail is kept either way.
@@ -81,6 +86,7 @@ Settings:
     - describe_workflow
     - open_browser
     - show_log
+    - features
     - update_check
     - tile_parts
     - viewer_sections

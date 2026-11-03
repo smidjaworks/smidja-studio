@@ -642,6 +642,25 @@ name; the files are never renamed, since other tools and the game folder know th
 cell moves only within its own set, so a set stays one span, and every saved animation's frames
 follow their files by name when a sheet is packed again in another order.
 
+## Features turned off are not there (2026-11-03)
+
+A place can be turned off (settings › features: the catalog, the levels and the story; the
+others are locked on). Off, it is not hidden behind a guard: it does not exist for the page. The
+router's tables are built from the places turned on, so a link to it is an unknown address and
+falls back as any other does, with no redirect and no toast; its keys and behaviour rows go too.
+A guard that redirects would have to know every way in (a link, Back, the palette, an open-in
+button, resuming); a list that never held the place needs no such knowledge.
+
+The flags are applied where a registry is read, never asked by a component: an entry is tagged
+`feature: "<id>"` in data (nav.json, a palette command, a keymap scope, a server `Setting`) and
+the registry's accessor answers the list filtered (`lib/flags.ts`, `FeatureState.filter`). An
+edit tool or a pipeline kind becomes switchable the same way, a tag and a `Feature` row, with no
+component changed. A run whose first place is off hands its heading to the next place of the run
+shown; the foot takes none. A change of the switches reloads the page, as a change of language
+does, since the page reads what is on once, before it reads the address. The library is
+`workbench-flags` so it does not clash with the backend's `features/<area>/` folders; the page's
+word is "features".
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

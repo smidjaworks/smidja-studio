@@ -32,6 +32,8 @@ type KnobRegistry = {
   scopes: Map<string, Record<string, Knob>>;
   names: Map<string, string>;
   order: string[];
+  // Scopes settings leaves out: a place's that is turned off (lib/keymaps.ts says which).
+  hidden: string[];
   values: KnobValues;
   save: ((values: KnobValues) => void) | null;
   version: number;
@@ -43,7 +45,7 @@ declare global {
 }
 
 const REG: KnobRegistry = (() => {
-  const fresh: KnobRegistry = { scopes: new Map(), names: new Map(), order: [], values: {}, save: null, version: 0, listeners: new Set() };
+  const fresh: KnobRegistry = { scopes: new Map(), names: new Map(), order: [], hidden: [], values: {}, save: null, version: 0, listeners: new Set() };
   if (typeof window === "undefined") return fresh;
   if (!window.__workbenchKnobs) window.__workbenchKnobs = fresh;
   return window.__workbenchKnobs;
@@ -61,9 +63,11 @@ export function defineKnobs(scope: string, knobs: Record<string, Knob>): void {
   bump();
 }
 
-// The scopes in the order settings lists them, each with its name: [[id, name], …].
-export function nameKnobScopes(list: ReadonlyArray<readonly [string, string]>): void {
+// The scopes in the order settings lists them, each with its name: [[id, name], …]; `hidden`
+// are declared but not listed.
+export function nameKnobScopes(list: ReadonlyArray<readonly [string, string]>, hidden: ReadonlyArray<string> = []): void {
   REG.order = list.map(([id]) => id);
+  REG.hidden = [...hidden];
   for (const [id, name] of list) REG.names.set(id, name);
   bump();
 }
@@ -130,6 +134,7 @@ function knobStatesOf(scope: string): Record<string, KnobState> {
 // The scopes settings lists, in order, each { id, name, knobs: { id: { …def, value, changed } } }.
 export function knobsNow(): { id: string; name: string; knobs: Record<string, KnobState> }[] {
   return orderedFirst(REG.order, REG.scopes.keys())
+    .filter((id) => !REG.hidden.includes(id))
     .map((id) => ({ id, name: REG.names.get(id) || id, knobs: knobStatesOf(id) }));
 }
 

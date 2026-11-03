@@ -99,7 +99,10 @@ from `CODES`. A new code is a line in `CODES` and one in `ErrorCode`.
 
 The tools stay as they are: they know nothing of the app, and their
 exceptions arrive through the fallback codes. A stage that wants a finer code
-catches a tool's exception and raises a `Refusal`.
+catches a tool's exception and raises a `Refusal`. The libraries that know nothing
+of the app do the same: `workbench-flags` raises `UnknownFeature`, `LockedFeature`
+and `NotAFlag`, each naming its feature, and `services/feature_service.py` says them
+as `features.unknown`, `features.locked` and `features.not_bool` (params `feature`).
 
 ## The page
 

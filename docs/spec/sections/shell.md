@@ -32,6 +32,12 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   shared `NavRail` (`ui/nav_rail.tsx`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app.js`
   read the same list. A new place is an item there and a view in `app.js`'s `placeViews`; a new run
   is a `heading` on its first item (and its Czech in `cs/shell.js`).
+  Every item is a feature (`"feature": "<id>"`, its own id; `feature_registry.py` lists the same
+  places with the same labels, `tests/ui/test_nav.py`). The *catalog*, *levels* and *story* can
+  be turned off (settings › features; levels and story are experimental); every other place is
+  locked on. A place turned off is not in the rail (`navItems()` in `lib/route.ts` answers only
+  the places on, and the next place of a run carries the heading of a first place that is off),
+  nor anywhere else: see *Feature flags* below.
   Board, generate and compose are marked as one flow (`"group": "flow"` in nav.json: a small ▾
   under board and generate). Opening a game lands where it left off; a game
   opened *by idea* with nothing made yet (no prompts, renders or frame sets) lands on the board.
@@ -203,6 +209,24 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `app.js`), and once a `hashchange` names another place, only for that place (`adopting`): a
   write for the page as it was (a catalog tab read late, after the address had moved) once put
   `#/catalog/<tab>` back over `#/assets?state=kept`, losing the query.
+  The router's tables (the plain places, the aliases, each place's path, the halves' views) are
+  read from `navItems()` on every call, so they hold only the places turned on: an address to a
+  place that is off names nothing, and the page falls back as for any unknown address (no
+  redirect, no toast). `setPlace` in `app.js` opens only a place the router knows (`isPlace`).
+- **Feature flags** (settings › features). `feature_registry.py` lists every feature once (today one
+  `Feature` per place, `kind` "place", added in 1.0.0), with `libs/workbench-flags`; their
+  switches are `settings.json`'s `features`, only what differs from a default, changed only through
+  `POST /features` (`services/feature_service.py`; the settings form refuses the key). The page reads
+  `GET /features.json` once, before it reads the address (`await loadFlags()` in `app.js`,
+  `state/flags.tsx`); until it answers, or if it does not, every feature is on. A change reloads
+  the page, as a language change does. Components never know about flags: an entry of a registry
+  is tagged `feature: "<id>"` in data (nav.json's items, the palette's commands in `lib/commands.ts`,
+  `lib/keymaps.ts`'s key scopes), and `withFeatures`/`enabledOnly` (`lib/flags.ts`) are applied
+  once, in the registry's accessor (`navItems()`, `commandsNow()`, `loadKeymap()`), so the rail,
+  the router, the palette and settings › keys and › behaviour get lists in which an off feature
+  does not exist. `tests/ui/test_flags_boundary.py` holds who may import the flags. The server
+  filters its own lists the same way (`FeatureState.filter`: the settings page's rows, by a
+  `Setting`'s `feature`); its routes do not check flags.
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `waiting.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
   `pipeline.json`, `refine.json`, `preferences.json`, `sources.json`, `board.json` and `boards.json`
   ([board](board.md)). Declared once in `projectdir.STATE`; projects from
@@ -240,22 +264,37 @@ until the API's `events.yaml` is regenerated from it.
 ## Routes
 `web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
 games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
-prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py`, `editors.py`,
+prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `features.py`
+(`GET /features.json`, `POST /features`: settings › features), `preferences.py`, `editors.py`,
 `browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `audit.py` ([log](log.md)), `search.py` (the
 palette's `/search.json`).
 
 ## Code map
 - `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.js` the
   palette, `places.js` the rail, `stepper.js` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
+- `static/lib/flags.ts` (`withFeatures`, what is off), `static/state/flags.tsx` (`loadFlags`,
+  `FlagsProvider`, `useFlags` for settings › features); `feature_registry.py`,
+  `services/feature_service.py`, `libs/workbench-flags`
 - `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates}.py`
 - `desktop.py` (the installed app's tray entry), `installer/` (the bundled Python, launcher and
   setup exe; see its README)
-- Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons).
+- Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons),
+  `tests/core/test_features.py`, `tests/e2e/core/test_features.py`, `tests/ui/test_flags_boundary.py`.
 
 ## Decisions and open
+- 2026-11-03, feature flags (plan `workbench-features-plan-2026-11-03`, user's answers): only the
+  catalog, levels and story can be turned off, levels and story experimental, all on by default;
+  every row says "added in". A place turned off is not reachable at all: the router's tables are
+  built from the places on, so its address is an unknown one, not a redirect with a toast; its
+  keys and behaviour rows are hidden too. Things are tagged, not components: the flags are applied
+  where a registry is read, never asked in JSX. The library is `workbench-flags`, so its name does
+  not clash with the `features/<area>/` folders; the page's word stays "features". Built: the
+  library, the server (registry, service, routes, codes, schema) and the page's plumbing. Open:
+  the settings › features section, waiting for the design canvas's pick; levels do not `require`
+  the catalog (the catalog's data stays when its place is off).
 - 2026-11-03: a field typed into and not yet kept is one that differs from the settings the form
   was last filled from, not from the settings just arrived. Compared with the new ones, a save
   that answered after the dialog had closed and opened again (the save on close, under load) made

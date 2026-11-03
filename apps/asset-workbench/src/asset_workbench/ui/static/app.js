@@ -11,7 +11,8 @@ import { folderName } from "./lib/format.js";
 import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
 import { loadPrefs, pref, setPref } from "./lib/prefs.js";
 import { applyRememberedLanguage } from "./lib/language.js";
-import { formatRoute, hashPath, parseRoute, respellOld, setHashParams } from "./lib/route.js";
+import { formatRoute, hashPath, isPlace, navItems, parseRoute, respellOld, setHashParams } from "./lib/route.js";
+import { FlagsProvider, loadFlags } from "./state/flags.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { JobsPill, ProgressProvider, useJobs, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
 import { setShowDefaults } from "./lib/show_parts.js";
@@ -38,7 +39,7 @@ import { GenerateTabs, tabNames } from "./stages/generate_tabs.js";
 import { PipelineDialog } from "./stages/pipeline_dialog.js";
 import { AssetsView } from "./stages/assets.js";
 import { OPEN_ITEM_EVENT } from "./shared/history.js";
-import { PLACES, PlacesRail } from "./panels/places.js";
+import { PlacesRail } from "./panels/places.js";
 import { Stepper } from "./panels/stepper.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { GamePlace } from "./panels/game.js";
@@ -58,6 +59,10 @@ import { useCommands } from "./lib/commands.js";
 import { Loading } from "./ui/empty.js";
 import { MergeDialog, SourcesDialog } from "./shared/games.js";
 import { t, tn, tw, w } from "./lib/i18n.js";
+
+// Which features are on (settings › features), before anything reads the places or the address:
+// the router, the rail, the palette and the keys are drawn from the places turned on.
+await loadFlags();
 
 // The chain has two halves, each a place of the rail: make is *generate* (prompts to renders)
 // and build is *compose* (frames to a sheet and its animations, sprite-workbench's own pages).
@@ -79,7 +84,7 @@ const STEPS = [
 const MAKE_STEPS = STEPS.filter((s) => s.half === "make");
 const BUILD_STEPS = STEPS.filter((s) => s.half === "build");
 // The rail's place for each half, and back (nav.json's `half`).
-const HALF_OF_PLACE = Object.fromEntries(PLACES.filter((p) => p.half).map((p) => [p.id, p.half]));
+const HALF_OF_PLACE = Object.fromEntries(navItems().filter((p) => p.half).map((p) => [p.id, p.half]));
 const PLACE_OF = Object.fromEntries(Object.entries(HALF_OF_PLACE).map(([id, half]) => [half, id]));
 const halfOf = (id) => (id === "animate" ? "build" : STEPS.find((s) => s.id === id)?.half ?? null);
 // "animate" was a step of its own; asked for, it opens the sheet step on its animations.
@@ -184,7 +189,9 @@ function App() {
   // The rail's places. "projects" stands for generate and compose, the open project's steps:
   // which of the two is lit follows the step shown. The assets, the prompts and the catalog
   // are shared by every project and open with one or without.
-  const [place, setPlace] = useState(INITIAL_ROUTE?.place ?? "projects");
+  const [place, setPlaceNow] = useState(INITIAL_ROUTE?.place ?? "projects");
+  // Only a place the router knows opens: one turned off (settings › features) is not there.
+  const setPlace = (next) => { if (isPlace(next)) setPlaceNow(next); };
   const catalogOpen = place === "catalog";
   const inProjects = place === "projects";
   const setLibraryOpen = (on) => setPlace(on ? "assets" : "projects");
@@ -843,14 +850,14 @@ function App() {
   // project's activity, the ComfyUI server, then the app (theme and settings).
   // What the palette can do from anywhere: the places, the open project's steps, the app's own
   // switches and every settings tab.
-  useCommands("places", PLACES.map((p) => ({
+  useCommands("places", navItems().map((p) => ({
     id: p.id, label: tw(p.label), detail: tw(p.title), run: () => goPlace(p.id),
   })).concat(TABS.map(([id, name]) => ({
-    id: "catalog:" + id, label: t("catalog › {tab}", { tab: tw(name).toLowerCase() }), detail: t("catalog"),
+    id: "catalog:" + id, feature: "catalog", label: t("catalog › {tab}", { tab: tw(name).toLowerCase() }), detail: t("catalog"),
     run: () => { catalog.setTab(id); setPlace("catalog"); },
   }))));
   useCommands(studio ? t("in {folder}", { folder: folderName(studio.folder) }) : t("project"), showProject ? STEPS.map((step) => ({
-    id: step.id, label: t("go to {step}", { step: tw(step.name) }), detail: t("{place} step", { place: tw(PLACE_OF[step.half]) }),
+    id: step.id, feature: PLACE_OF[step.half], label: t("go to {step}", { step: tw(step.name) }), detail: t("{place} step", { place: tw(PLACE_OF[step.half]) }),
     disabled: blocked.has(step.id),
     run: () => { setPlace("projects"); setStage(activeId, step.id); },
   })).concat([{ id: "activity", label: shown ? t("close activity") : t("show activity"), detail: t("title bar"), run: toggleActivity }]) : []);
@@ -922,9 +929,9 @@ function App() {
         : activePipeline ? t("write prompts there") : t("choose a pipeline there")}
       tabs=${genTabs} workflows=${workflows} onTabs=${(d) => takeTabs(d)}
       onOpenTab=${(id) => api.generate.openTab(id).then((d) => { setPlace("projects"); takeTabs(d, "prompts"); }).catch(tabError)}
-      onCatalog=${openInCatalog} />`,
+      onCatalog=${isPlace("catalog") ? openInCatalog : null} />`,
     assets: () => html`<${AssetsView} key=${"assets:" + visit + ":" + activeId} game=${gameLabel} folder=${studio && studio.folder}
-      tabNames=${genTabNames} workflows=${workflows} onChanged=${() => setAssetsTick((n) => n + 1)} onBuilt=${built} onCatalog=${madeInCatalog}
+      tabNames=${genTabNames} workflows=${workflows} onChanged=${() => setAssetsTick((n) => n + 1)} onBuilt=${built} onCatalog=${isPlace("catalog") ? madeInCatalog : null}
       onToPrompts=${() => { setPlace("projects"); setStage(activeId, "prompts"); }} />`,
     prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit + ":" + activeId} game=${gameLabel} />`,
     framesets: () => html`<${FrameSetsPlace} game=${gameLabel} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
@@ -1106,6 +1113,6 @@ applyRememberedTheme();
 applyRememberedLanguage();
 
 render(
-  html`<${BannerProvider}><${ServerHealthProvider}><${ComfyHealthProvider}><${UpdatesProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//><//><//><//>`,
+  html`<${FlagsProvider}><${BannerProvider}><${ServerHealthProvider}><${ComfyHealthProvider}><${UpdatesProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//><//><//><//><//>`,
   document.getElementById("app")
 );
