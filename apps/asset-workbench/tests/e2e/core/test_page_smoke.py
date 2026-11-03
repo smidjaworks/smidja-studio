@@ -9,6 +9,7 @@ Skipped when no browser is installed (see conftest.py).
 from __future__ import annotations
 
 import re
+import threading
 
 import pytest
 from conftest import SRC, get_json, post_json
@@ -1259,6 +1260,31 @@ def test_prompts_are_written_by_hand_and_saved_as_yours(workbench, page):
     # New this visit; back on the step later they read as yours.
     open_stage(page, workbench, "prompts")
     expect(page.locator(".prow").first.locator(".pstate")).to_have_text("yours")
+
+
+def test_prompts_written_before_the_list_arrives_are_kept_after_it_and_saved(
+    workbench, page, monkeypatch
+):
+    from asset_workbench.services.llm_service import LlmService
+
+    seed_prompts(workbench)
+    held = [p["prompt"] for p in get_json(workbench.base, "/prompts.json")["prompts"]]
+    # The step's read of its list waits until the person has added their own.
+    added = threading.Event()
+    defaults = LlmService.defaults
+    monkeypatch.setattr(LlmService, "defaults", lambda self: (added.wait(10), defaults(self))[1])
+    open_stage(page, workbench, "prompts")
+    own_prompts(page, "a deer with a lantern")
+    added.set()
+
+    expect(page.locator(".prow")).to_have_count(len(held) + 1)
+    expect(page.locator(".prow").last.locator(".pstate")).to_have_text("new")
+    eventually(
+        lambda: (
+            [p["prompt"] for p in get_json(workbench.base, "/prompts.json")["prompts"]]
+            == [*held, "a deer with a lantern"]
+        )
+    )
 
 
 def test_cancelling_the_dialog_adds_nothing(workbench, page):
