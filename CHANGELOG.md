@@ -84,11 +84,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
-- **Places can be turned off** (feature flags, the server and the page's plumbing; the settings ›
-  features section follows its design): the catalog, the levels and the story (the last two
-  experimental) can be switched off with `POST /features`, and a place that is off is gone from
-  the rail, the router (its address is an unknown one), the palette and settings › keys and ›
-  behaviour. Every other place is locked on. `GET /features.json` answers each with its switch.
+- **Places can be turned off** (settings › features, canvas F1): the section lists every place of
+  the rail with the version it came in; the catalog, the levels and the story (the last two
+  marked *experimental*) have a switch, the others a locked one, *always on*. A switch turned
+  there (or `POST /features`) reloads the page, and a place that is off is gone from
+  the rail, the router (its address is an unknown one), the palette (its commands, and the
+  catalog's characters and assets from its search, whose hits now name their `feature`) and
+  settings › keys and › behaviour. Every other place is locked on. `GET /features.json` answers each with its switch.
   The switches are `settings.json`'s `features`, only what differs from the default. New
   library `libs/workbench-flags` (1.0.0, standard library only): the registry, the state a
   settings file holds, and what is enabled.

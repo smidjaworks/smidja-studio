@@ -8,6 +8,7 @@ import urllib.parse
 from conftest import get_json, post_json, render
 from frames.test_framesets_place import two_projects
 
+from asset_workbench.feature_registry import FEATURES
 from asset_workbench.web.routes.search import rank
 
 
@@ -60,6 +61,22 @@ def test_catalog_characters_are_found_by_name(workbench):
     (character,) = [h for h in hits if h["kind"] == "character"]
     assert character["id"] == made["id"] and character["label"] == "Fox Girl"
     assert character["detail"] == "character · player"
+
+
+def test_catalog_hits_name_their_feature_and_the_rest_name_none(workbench):
+    # The palette leaves out a hit whose feature is off (lib/commands.ts), so a catalog hit says
+    # it is the catalog's; a hit of a place that is always on says nothing.
+    post_json(workbench.base, "/catalog/characters/save", {"name": "Moss Imp", "role": "enemy"})
+    post_json(
+        workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "moss", "label": "moss"}]}
+    )
+
+    by_kind = {h["kind"]: h for h in search(workbench.base, "moss")}
+
+    assert {"character", "prompt"} <= set(by_kind)
+    assert by_kind["character"]["feature"] == "catalog"
+    assert not FEATURES.get("catalog").locked
+    assert "feature" not in by_kind["prompt"]
 
 
 def test_saved_prompts_and_library_entries_are_asked_in_their_own_query(workbench):

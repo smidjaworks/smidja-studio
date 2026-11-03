@@ -1,6 +1,7 @@
 """Features turned off (settings › features): a place that is off is not in the rail, the router,
-the palette or settings › keys; turned back on, it is all back. Driven through POST /features
-until the settings section is drawn."""
+the palette (its commands and its search hits) or settings › keys; turned back on, it is all
+back. The first tests turn them through POST /features; the later ones through the settings
+section, as a user does (canvas "Features on and off" 2026-11-03, F1)."""
 
 from __future__ import annotations
 
@@ -8,6 +9,8 @@ import re
 
 from conftest import post_json
 from playwright.sync_api import expect
+
+from e2e.core.test_shell import open_settings
 
 COMMANDS_JS = """() => import("/lib/commands.js").then((m) => m.commandsNow().map((c) => c.id))"""
 SCOPES_JS = """() => import("/lib/keymap.js").then((m) => m.scopesNow().map((s) => s.id))"""
@@ -75,3 +78,96 @@ def test_a_run_whose_first_place_is_off_keeps_its_heading(workbench, page):
     expect(page.locator(".places .place-label")).to_have_text(
         [p for p in RAIL if p not in ("catalog", "levels", "story")]
     )
+
+
+# ---- the settings section ------------------------------------------------------------------
+
+
+def open_features(page):
+    dialog = open_settings(page)
+    dialog.get_by_role("tab", name="features").click()
+    return dialog
+
+
+def switch_of(dialog, place):
+    return dialog.get_by_role("checkbox", name=place, exact=True)
+
+
+def turn_in_settings(page, dialog, place):
+    """Click a place's switch; the page reloads, drawn from the new switches."""
+    row = dialog.locator(".set-row").filter(
+        has=page.get_by_role("checkbox", name=place, exact=True)
+    )
+    with page.expect_navigation():
+        row.locator(".switch").click()
+    expect(page.locator(".places")).to_be_visible()
+
+
+def test_the_section_lists_every_place_and_locks_the_fixed_ones(workbench, page):
+    open_board(page, workbench)
+    dialog = open_features(page)
+
+    places = dialog.get_by_role("group", name="places")
+    expect(places.locator(".set-row-name")).to_have_text([re.compile(p) for p in RAIL])
+    expect(places.locator(".set-added")).to_have_text(["added in 1.0.0"] * len(RAIL))
+    expect(places.locator(".badge.warn")).to_have_text(["experimental"] * 2)
+    for place in RAIL:
+        expect(switch_of(dialog, place)).to_be_checked()
+        if place in ("catalog", "levels", "story"):
+            expect(switch_of(dialog, place)).to_be_enabled()
+        else:
+            expect(switch_of(dialog, place)).to_be_disabled()
+    expect(places.locator(".switch.locked")).to_have_count(len(RAIL) - 3)
+    expect(places.locator(".switch.locked").first).to_contain_text("always on")
+
+
+def test_story_turned_off_in_settings_is_gone_after_the_reload_and_comes_back(workbench, page):
+    open_board(page, workbench)
+    turn_in_settings(page, open_features(page), "story")
+
+    expect(page.locator(".places .place-label")).to_have_text([p for p in RAIL if p != "story"])
+    assert "story" not in page.evaluate(COMMANDS_JS)
+    assert not [s for s in page.evaluate(SCOPES_JS) if s.startswith("story")]
+    dialog = open_features(page)
+    expect(switch_of(dialog, "story")).not_to_be_checked()
+
+    turn_in_settings(page, dialog, "story")
+    expect(page.locator(".places .place-label")).to_have_text(RAIL)
+    assert "story" in page.evaluate(COMMANDS_JS)
+
+
+def test_the_settings_search_finds_a_place_under_features(workbench, page):
+    open_board(page, workbench)
+    dialog = open_settings(page)
+    dialog.get_by_label("search settings").fill("features story")
+    found = dialog.get_by_role("region", name="search results")
+    expect(found.locator(".set-row-crumb")).to_have_text(["features ›"])
+    expect(switch_of(found, "story")).to_be_checked()
+
+
+def palette_labels(page, words):
+    page.keyboard.press("Control+k")
+    box = page.get_by_role("dialog", name="search everything")
+    box.get_by_label("search everything").fill(words)
+    return box
+
+
+def test_with_the_catalog_off_the_palette_finds_none_of_its_characters(workbench, page):
+    post_json(workbench.base, "/catalog/characters/save", {"name": "Moss Imp", "role": "enemy"})
+    post_json(
+        workbench.base,
+        "/prompt-library/add",
+        {"prompts": [{"prompt": "moss on stones", "label": "moss on stones"}]},
+    )
+    open_board(page, workbench)
+    turn_in_settings(page, open_features(page), "catalog")
+
+    box = palette_labels(page, "moss")
+    # The prompt's hit shows the search answered; the character's is left out.
+    expect(box.locator(".cmdk-label", has_text="moss on stones")).to_have_count(1)
+    expect(box.locator(".cmdk-label", has_text="Moss Imp")).to_have_count(0)
+    page.keyboard.press("Escape")
+
+    turn_in_settings(page, open_features(page), "catalog")
+    box = palette_labels(page, "moss")
+    expect(box.locator(".cmdk-label", has_text="Moss Imp")).to_have_count(1)

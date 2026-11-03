@@ -1,0 +1,105 @@
+// Settings › features (canvas "Features on and off" 2026-11-03, F1): every place of the rail, in
+// the rail's order, each a row with the rail's icon and words, the version it came in and its
+// switch. Only the catalog, the levels and the story can be turned off (the levels and the story
+// are experimental); every other place is locked on, its switch drawn disabled with a lock, since
+// the flow runs through it. Turning one goes to the server (state/flags.tsx), and the page
+// reloads, drawn afresh from the new switches.
+//
+// This is the one component that names flags: it edits them. Everything else is handed lists in
+// which a feature that is off does not exist (lib/flags.ts; tests/ui/test_flags_boundary.py).
+// The rows are also what settings' search finds, under "features ›" (`useFeatureSearchRows`).
+
+import { useState } from "../vendor/hooks.module.js";
+import type { JSX } from "preact";
+import { useFlags } from "../state/flags.js";
+import { NAV_ITEMS } from "../lib/nav.js";
+import { iconOf } from "../ui/nav_rail.js";
+import { SettingGroup, SettingRow } from "../ui/setting_row.js";
+import { Switch } from "../ui/toggles.js";
+import { errorText, t, tw } from "../lib/i18n.js";
+
+type Feature = Schema<"Feature">;
+type Place = (typeof NAV_ITEMS)[number];
+
+// A feature as settings' search reads it: its words, under the features section.
+export type FeatureSearchRow = { id: string; section: "features"; label: string; hint: string; feature: Feature };
+
+// The rail's own entry for a place, which names its icon and its words.
+function placeOf(feature: Feature): Place | undefined {
+  return NAV_ITEMS.find((item) => (item.feature ?? item.id) === feature.id);
+}
+
+// The places the server describes, in the rail's order.
+function placesInRailOrder(features: ReadonlyArray<Feature>): Feature[] {
+  const railIndex = (feature: Feature): number => NAV_ITEMS.findIndex((item) => (item.feature ?? item.id) === feature.id);
+  return features.filter((feature) => feature.kind === "place").sort((a, b) => railIndex(a) - railIndex(b));
+}
+
+const nameOf = (feature: Feature): string => placeOf(feature)?.label ?? feature.label;
+const hintOf = (feature: Feature): string => placeOf(feature)?.title ?? feature.hint;
+
+// Every place as a row the settings search can find.
+export function useFeatureSearchRows(): FeatureSearchRow[] {
+  const { answer } = useFlags();
+  return placesInRailOrder(answer?.features ?? []).map((feature) => ({
+    id: "feature:" + feature.id, section: "features", label: nameOf(feature), hint: hintOf(feature), feature,
+  }));
+}
+
+// Turning one feature: the switch shows what was asked until the page reloads, or the refusal.
+function useTurn(feature: Feature): { isOn: boolean; refusal: string | null; turn: (on: boolean) => void } {
+  const { change } = useFlags();
+  const [asked, setAsked] = useState<boolean | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const turn = (on: boolean): void => {
+    setAsked(on);
+    setRefusal(null);
+    change({ [feature.id]: on }).catch((error: unknown) => { setAsked(null); setRefusal(errorText(error)); });
+  };
+  return { isOn: asked ?? feature.on, refusal, turn };
+}
+
+type FeatureNameProps = { feature: Feature };
+
+// The rail's icon, the place's name, and "experimental" when it is.
+function FeatureName({ feature }: FeatureNameProps): JSX.Element {
+  const Icon = iconOf(placeOf(feature)?.icon ?? "");
+  return (
+    <>
+      {Icon && <Icon size={20} className="set-row-icon" />}
+      {tw(nameOf(feature))}
+      {feature.experimental && <span class="badge warn" title={t("it works, but may still change or go")}>{t("experimental")}</span>}
+    </>
+  );
+}
+
+type FeatureRowProps = { feature: Feature; crumb?: Children };
+
+export function FeatureRow({ feature, crumb = null }: FeatureRowProps): JSX.Element {
+  const { isOn, refusal, turn } = useTurn(feature);
+  const name = tw(nameOf(feature));
+  return (
+    <SettingRow label={<FeatureName feature={feature} />} hint={tw(hintOf(feature))} crumb={crumb} error={refusal}>
+      <span class="set-added">{t("added in {version}", { version: feature.added_in })}</span>
+      {feature.locked
+        ? <Switch locked checked={feature.on} ariaLabel={name} label={t("always on")}
+            title={t("the flow runs through it, so it stays on")} />
+        : <Switch checked={isOn} ariaLabel={name}
+            onChange={(event) => turn((event.currentTarget as HTMLInputElement).checked)} />}
+    </SettingRow>
+  );
+}
+
+// The section's body under its head: one group, every place.
+export function FeaturesSection(): JSX.Element {
+  const { answer } = useFlags();
+  if (!answer) return <p class="set-quiet">{t("the features could not be read")}</p>;
+  return (
+    <>
+      <p class="set-quiet">{t("a change reloads the page")}</p>
+      <SettingGroup label={t("places")} title={t("places")}>
+        {placesInRailOrder(answer.features).map((feature) => <FeatureRow key={feature.id} feature={feature} />)}
+      </SettingGroup>
+    </>
+  );
+}

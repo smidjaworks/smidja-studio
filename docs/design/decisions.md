@@ -661,6 +661,16 @@ does, since the page reads what is on once, before it reads the address. The lib
 `workbench-flags` so it does not clash with the backend's `features/<area>/` folders; the page's
 word is "features".
 
+## A locked switch is drawn, not left out (2026-11-03)
+
+Settings › features lists every place of the rail, in its order, the fixed ones too (canvas
+"Features on and off", F1, over F2's three switches and a line): the section then also says
+which places cannot be turned off and why, and the list reads as the rail does. A fixed place's
+switch is drawn on and locked (`Switch locked`: disabled, its track at .45, a lock and *always
+on*) rather than missing, so every row has the same parts. Every row also says the version it
+came in (`.set-added`, quiet mono), even while all say 1.0.0, so a later feature's row needs no
+new part. *experimental* reuses the warn badge, not a new one.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

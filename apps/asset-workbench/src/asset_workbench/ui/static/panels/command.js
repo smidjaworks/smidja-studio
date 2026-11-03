@@ -2,17 +2,17 @@
 
 // The ctrl+K palette (feature ideas canvas 2026-10-23, 13A): one box that goes anywhere and does
 // anything. Typed words are asked of the server (/search.json: projects, catalog characters and
-// assets, frame sets of every project, the library, saved prompts) and of what the page offers
+// assets, frame sets of every project, the library, saved prompts; read through lib/commands.js's
+// searchHits, which leaves out the hits of a feature turned off) and of what the page offers
 // right now (lib/commands.js: the shell's places and settings, a build step's "this set" menu).
 // ↑↓ move, ↵ opens, Tab shows what can be done on the highlighted hit, a leading ">" lists only
 // what can be done. What was opened from here is remembered (`command.recent`) and comes first.
 
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { commandsNow, rank } from "../lib/commands.js";
+import { commandsNow, rank, searchHits } from "../lib/commands.js";
 import { keyOf } from "../lib/keymap.js";
 import { pref, setPref } from "../lib/prefs.js";
-import * as api from "../lib/api.js";
 import { Dialog } from "../ui/dialog.js";
 import { KeyHints } from "../ui/key_hints.js";
 import { TextField } from "../ui/fields.js";
@@ -76,7 +76,7 @@ export function CommandPalette({ onOpen, onClose }) {
     if (actionsOnly || !needle) { setHits([]); return undefined; }
     let current = true;
     const timer = setTimeout(() => {
-      api.search(needle).then((d) => { if (current) setHits(d.hits); }).catch(() => { if (current) setHits([]); });
+      searchHits(needle).then((found) => { if (current) setHits(found); }).catch(() => { if (current) setHits([]); });
     }, DELAY);
     return () => { current = false; clearTimeout(timer); };
   }, [needle, actionsOnly]);
