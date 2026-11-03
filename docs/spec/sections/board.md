@@ -13,7 +13,7 @@ it into characters, prompts and palettes).
   read as one flow (a small ▾ under board and generate, a rule under compose); the shelves follow.
   An existing game opens where it left off; only a game opened *by idea* with nothing made yet lands
   on the board (`app.js`, the open dialog's `onOpened`).
-- **Board tabs** under the project tabs, generate's strip (`ui/tab_strip.js` `TabStrip`;
+- **Board tabs** under the project tabs, generate's strip (`ui/tab_strip.tsx` `TabStrip`;
   `panels/board/boards.js` `BoardTabs`): a tab per board with how many things it holds, the one
   shown underlined in `--accent-info`. A double-click on a tab, or *rename…* on its right-click
   menu, renames it (a name dialog; refused for a name another board has); the right-click menu also

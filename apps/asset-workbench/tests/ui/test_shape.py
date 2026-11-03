@@ -21,10 +21,7 @@ from asset_workbench.ui.pagebuild import STATIC, SUFFIXES, page_modules
 LIMIT = 80
 
 # "path:Name" -> why it is still over LIMIT. Remove a row when its function is split.
-BASELINE: dict[str, str] = {
-    "ui/reorder.tsx:useReorder": "converted before the limit; one drag's start, move and drop, "
-    "to split when ui/ converts",
-}
+BASELINE: dict[str, str] = {}
 
 DECLARED = re.compile(
     r"^(?P<indent>[ \t]*)(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*"

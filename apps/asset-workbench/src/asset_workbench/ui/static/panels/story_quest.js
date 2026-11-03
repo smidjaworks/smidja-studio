@@ -13,7 +13,7 @@
 // opens the writer (story_sentence.js, 2B). A step's *dialog* field opens its dialog page
 // (story_dialog.js, 3E), or writes one.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { t, tn, w } from "../lib/i18n.js";
 import { defineKeys, useKeymap } from "../lib/keymap.js";
@@ -22,7 +22,7 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
-import { TextArea, TextField } from "../ui/fields.js";
+import { InlineName, TextArea, TextField } from "../ui/fields.js";
 import { MenuButton } from "../ui/menus.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { EmptyState, GoTo, Loading } from "../ui/empty.js";
@@ -155,12 +155,9 @@ export function QuestCard({ questId, version, acts, characters, onOpen, onOpenDi
   });
   const [unfolded, setUnfolded] = useState(null);
   const [renaming, setRenaming] = useState(false);
-  const [name, setName] = useState("");
   const [summary, setSummary] = useState(null);
   const [removing, setRemoving] = useState(null); // "quest" | a step
   const [writing, setWriting] = useState(false);
-  const nameBox = useRef(null);
-  useEffect(() => { if (renaming) nameBox.current?.focus(); }, [renaming]);
 
   const quest = data ? data.quest : null;
   const steps = quest ? quest.steps : [];
@@ -178,7 +175,6 @@ export function QuestCard({ questId, version, acts, characters, onOpen, onOpenDi
   const writeDialog = (step) => api.story.dialogs.save({ step_id: step.id }).then((made) => onOpenDialog(made.id)).catch(failed);
   const removeStep = (step) => api.story.steps.remove(step.id).then(() => { if (unfolded === step.id) setUnfolded(null); onChanged(); }).catch((e) => { showBanner.error(e); return false; });
   const removeQuest = () => api.story.quests.remove(questId).then(() => { showBanner.done(t("removed {name}", { name: quest.name })); onRemoved(); }).catch((e) => { showBanner.error(e); return false; });
-  const rename = () => { setRenaming(false); const clean = name.trim(); if (clean && clean !== quest.name) saveQuest({ name: clean }); };
 
   if (data === null) return html`<div class="story-card"><${Loading}>${t("reading the quest…")}<//></div>`;
   const status = STATUS[quest.status] || STATUS.planned;
@@ -188,17 +184,15 @@ export function QuestCard({ questId, version, acts, characters, onOpen, onOpenDi
 
   return html`<div class="story-card" aria-label=${quest.name}>
     <div class="story-card-head">
-      ${renaming
-        ? html`<${TextField} bare=${true} className="story-rename" label=${t("quest name")} value=${name} maxLength=${120} inputRef=${nameBox}
-            onInput=${(e) => setName(e.currentTarget.value)} onEnter=${rename} onBlur=${rename} onKeyDown=${(e) => e.key === "Escape" && setRenaming(false)} />`
-        : html`<button type="button" class="story-title" title=${t("rename")} onClick=${() => { setName(quest.name); setRenaming(true); }}><h3>${quest.name}</h3><${IconPencil} size="xs" /></button>`}
+      <${InlineName} name=${quest.name} onRename=${(name) => saveQuest({ name })} label=${t("quest name")} title=${t("rename")} className="story-title"
+        inputClassName="story-rename" maxLength=${120} editing=${renaming} onEditing=${setRenaming}><h3>${quest.name}</h3><${IconPencil} size="xs" /><//>
       <${ChipGroup} label=${t("kind")} value=${quest.kind} options=${KINDS()} onChange=${(v) => saveQuest({ kind: v })} className="story-kind" />
       <span class=${"st " + status.cls}>${status.words()}</span>
       <span class="grow"></span>
       <${SelectBox} label=${t("act")} variant="chip" value=${quest.act_id} options=${actOptions} onChange=${(e) => saveQuest({ act_id: e.currentTarget.value })} />
       <button type="button" class="icon-btn" title=${t("the quest before")} aria-label=${t("the quest before")} disabled=${!data.prev} onClick=${() => onOpen(data.prev)}><${IconChevronLeft} size="md" /></button>
       <button type="button" class="icon-btn" title=${t("the quest after")} aria-label=${t("the quest after")} disabled=${!data.next} onClick=${() => onOpen(data.next)}><${IconChevronRight} size="md" /></button>
-      <${ItemMenu} label=${t("more for {name}", { name: quest.name })} items=${[{ id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />`, onPick: () => { setName(quest.name); setRenaming(true); } }]} onRemove=${() => setRemoving("quest")} />
+      <${ItemMenu} label=${t("more for {name}", { name: quest.name })} items=${[{ id: "rename", label: t("rename…"), icon: html`<${IconPencil} size="md" />`, onPick: () => setRenaming(true) }]} onRemove=${() => setRemoving("quest")} />
     </div>
     <${TextArea} bare className="cat-notes story-summary" rows="2" label=${t("summary")} placeholder=${t("what the quest is about, in a sentence or two")}
       value=${summary ?? quest.summary} onInput=${(e) => setSummary(e.currentTarget.value)}

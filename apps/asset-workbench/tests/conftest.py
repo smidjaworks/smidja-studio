@@ -664,7 +664,7 @@ def chosen(scope, label):
 
 
 def open_section(panel, name):
-    """Shows one of edit's panel tabs (ui/panel_tabs.js) in its dock: a click on the tab, or on its
+    """Shows one of edit's panel tabs (ui/panel_tabs.tsx) in its dock: a click on the tab, or on its
     line in the » menu of the strip it waits behind."""
     panel.locator(".ptabs-strip").first.wait_for()
     tab = panel.get_by_role("tab", name=name, exact=True)

@@ -16,9 +16,9 @@ USE_KEYS_ALLOWED = {
     "app:lib/keys.ts",  # itself
     "app:lib/keymap.ts",  # built on it
     "app:lib/gridcursor.ts",  # the arrows and Escape of a grid, then the scope's actions
-    "app:ui/dialog.js",  # Escape closes
-    "app:ui/drawer.js",  # Escape closes
-    "app:ui/key_capture.js",  # the capture of a new key
+    "app:ui/dialog.tsx",  # Escape closes
+    "app:ui/drawer.tsx",  # Escape closes
+    "app:ui/key_capture.tsx",  # the capture of a new key
     "app:shared/confirm.js",  # Enter and Escape of a question
     "app:shared/remove_dialog.js",  # the same
     "app:shared/viewer_shell.tsx",  # the viewer's fixed keys, then the viewer's own through handle()

@@ -129,7 +129,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   templates, layer presets), auto-tag rules (`tag_rules.js`), and a backup of the whole catalog
   (dump / restore).
 
-Drawers (each a `ui/drawer.js` `Drawer`): `cell_drawer.js` edits one animation of one owner for the directions picked on a compass
+Drawers (each a `ui/drawer.tsx` `Drawer`): `cell_drawer.js` edits one animation of one owner for the directions picked on a compass
 (what is typed applies to the picked directions; nothing is written until save), with a stage strip,
 *open in pick / edit / pack / animate*, and once every stage is reached *mark approved*.
 `item_drawer.js` does the same for a background or an asset. `link_field.js` attaches a file the

@@ -24,12 +24,12 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   areas are drawn as ([levels](level.md)) and its *story* ([story](story.md)). At its foot, apart from the runs, the
   *game* itself: disk, pipelines, footage sources ([game](game.md)). Every place belongs to the open game, so with
   no game open there is no rail and every address lands on the landing page. The places are data,
-  `static/lib/nav.json`, a list of items in rail order (`id`, `label`, `icon` named as `ui/icons.js`
+  `static/lib/nav.json`, a list of items in rail order (`id`, `label`, `icon` named as `ui/icons.tsx`
   names it without `Icon`, kebab-case; `path`, the hash it opens; `title`; `group`, a class on the button (`foot` sits at the foot; the last of a run also gets `<group>-last`);
   `heading`, on a run's first item, the run's name drawn above it as a group head, a rule above
   every heading but the first (a hidden item hands its heading to the next one shown); `half`,
   make or build, for the project's two places; `aliases`, old hashes that still open it), drawn by the
-  shared `NavRail` (`ui/nav_rail.js`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app.js`
+  shared `NavRail` (`ui/nav_rail.tsx`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app.js`
   read the same list. A new place is an item there and a view in `app.js`'s `placeViews`; a new run
   is a `heading` on its first item (and its Czech in `cs/shell.js`).
   Board, generate and compose are marked as one flow (`"group": "flow"` in nav.json: a small ▾
@@ -38,7 +38,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **Generate tabs** over the stepper while a generate step is shown: run setups of the open
   project, each its own pipeline and prompts; the pipeline, prompts and render steps are the active
   tab's, and switching tabs draws them again for it (see [generate](generate.md), Tabs). The strip
-  is the shared `TabStrip` (`ui/tab_strip.js`), which the board's boards use too ([board](board.md)).
+  is the shared `TabStrip` (`ui/tab_strip.tsx`), which the board's boards use too ([board](board.md)).
 - **Stepper** joined by hairlines, the half of the place shown: generate's (pipeline, prompts, render)
   or compose's (pick, edit, sheet, scene; the sheet step is pack and names the sheet's
   animations, see [animate](animate.md)). Each place numbers from 1. A step's id stays what the
@@ -176,7 +176,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   the page's quit stops it). Installed, *Smidja Studio* starts `desktop.py` with no console: a tray
   icon (the logo) with *Open Smidja Studio* (also its double-click), *Open data folder* and *Quit*;
   the page's quit ends it too. One runs at a time: a second start opens the browser on the first.
-- **Toasts** (`ui/banner.js`, `useBanner()`): messages drop from under the title bar, top centre,
+- **Toasts** (`ui/banner.tsx`, `useBanner()`): messages drop from under the title bar, top centre,
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
   holds them all). One may carry an action (*undo*, *show*). The same message again counts up
   (×N); past three the oldest fold into *+N more · clear all*. Callers say the kind
@@ -342,7 +342,7 @@ palette's `/search.json`).
   runs it in a job object, and an Inno Setup per-user install. The bundled runtime is also what a
   later Wails shell would start as its sidecar. Uninstalling keeps the home and the game folders.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
-  (I2, S2, N2, L2): every empty and loading look is `ui/empty.js`'s, in six kinds: a page
+  (I2, S2, N2, L2): every empty and loading look is `ui/empty.tsx`'s, in six kinds: a page
   (`EmptyState`), a section (`EmptyState inline`, now with the section's icon at its left), a slot
   (`EmptySlot`, a dashed box at the picture's size with the icon of what goes in), needs something
   first (`EmptyState needs`, a warn-tinted note whose action is a `GoTo` there; never a red error),

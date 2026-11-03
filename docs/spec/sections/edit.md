@@ -96,7 +96,7 @@ PNG per frame, which pack and animate read next.
   height and a readout of the pixel under the pointer (x, y, colour). The
   *saved size / source* toggle swaps the canvas for the frame at the size a save would write
   (`resized.js`).
-- **Panel** (right), docks of tabs (`ui/panel_tabs.js` `PanelTabs`, canvas 2026-10-31 9B): the
+- **Panel** (right), docks of tabs (`ui/panel_tabs.tsx` `PanelTabs`, canvas 2026-10-31 9B): the
   tabs **background**, **selection**, **size**, **anchors**, **frames**, **history** sit in docks
   stacked down the panel, each dock showing its one active tab, so two are on screen at once. They
   start as background, selection over size, anchors, frames, history. A tab drags to another
@@ -312,8 +312,8 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 - `panel.js` `EditPanel`: the tabs are one list (`TABS`, with `DEFAULT_DOCKS`) and one part each
   (`PARTS`); `index.js` hands each its props as `parts[id]`, the dots as `dots`, the layout and the
   save row as `foot`, so a new tab is one entry and one part. The docks themselves are
-  `ui/panel_tabs.js` (`PanelTabs`, `ScopeRow`, and the layout's arithmetic: `conformDocks`,
-  `moveTab`, `showTab`, `shownTabs`); the size anchor is `ui/anchor_grid.js`
+  `ui/panel_tabs.tsx` (`PanelTabs`, `ScopeRow`, and the layout's arithmetic: `conformDocks`,
+  `moveTab`, `showTab`, `shownTabs`); the size anchor is `ui/anchor_grid.tsx`
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `layers.py` (layer kinds and
   the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors

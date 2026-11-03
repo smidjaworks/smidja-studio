@@ -1,4 +1,4 @@
-"""lib/nav.json declares the places rail's items; ui/nav_rail.js draws them and lib/route.js reads their paths."""
+"""lib/nav.json declares the places rail's items; ui/nav_rail.tsx draws them and lib/route.js reads their paths."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ def test_every_icon_is_one_icons_js_has():
     icons = set(
         re.findall(
             r"^export function Icon(\w+)\(",
-            (STATIC / "ui/icons.js").read_text(encoding="utf-8"),
+            (STATIC / "ui/icons.tsx").read_text(encoding="utf-8"),
             re.M,
         )
     )

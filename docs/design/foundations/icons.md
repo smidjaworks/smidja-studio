@@ -1,6 +1,6 @@
 # Icons
 
-Every icon is a [Lucide](https://lucide.dev) path in `ui/icons.js`, drawn by one
+Every icon is a [Lucide](https://lucide.dev) path in `ui/icons.tsx`, drawn by one
 `Icon` on a 24-unit box: `stroke="currentColor"`, `stroke-width` 2, round caps and
 joins, no fill unless `filled`; `stroke` thickens one that must read at a small
 size on a busy ground (the job spinner and ticks, 3). An icon takes its button's or label's text colour,
@@ -12,13 +12,13 @@ The list of icons and their names is kept in
 
 ## Scale
 
-| size | px  | for                                                                     |
-| ---- | --- | ----------------------------------------------------------------------- |
-| `xs` | 10  | a chip's ✕, a tree's fold chevron, an arrow inside a line of text       |
-| `sm` | 12  | a dropdown's or a fold's chevron, the icons in small buttons and rows   |
-| `md` | 14  | toolbar, title-bar and icon buttons, a dialog's, drawer's or viewer's ✕ |
-| `lg` | 16  | a toast's kind, a player's play, a pipeline's kind                      |
-| `xl` | 18  | the default: a job's state, a rail-sized glyph                          |
+| size | px | for                                                                     |
+| ---- | -- | ----------------------------------------------------------------------- |
+| `xs` | 10 | a chip's ✕, a tree's fold chevron, an arrow inside a line of text       |
+| `sm` | 12 | a dropdown's or a fold's chevron, the icons in small buttons and rows   |
+| `md` | 14 | toolbar, title-bar and icon buttons, a dialog's, drawer's or viewer's ✕ |
+| `lg` | 16 | a toast's kind, a player's play, a pipeline's kind                      |
+| `xl` | 18 | the default: a job's state, a rail-sized glyph                          |
 
 Display art alone takes a number: a rail place (20), an empty state (20), a
 pipeline's shape card (28), a missing thumbnail (26–28).
@@ -40,5 +40,5 @@ pipeline's shape card (28), a missing thumbnail (26–28).
   catalog's checklist, compare columns, open a file elsewhere external, rename a pencil,
   open an arrow, close an ✕, remove… a trash can. Tick menus (*show…*) and the keyboard
   menus of tabs and the board (their key at the right) stay without.
-- **New icons are Lucide.** Add the path to `ui/icons.js` and the name to the
+- **New icons are Lucide.** Add the path to `ui/icons.tsx` and the name to the
   catalogue; never inline an `<svg>` (`test_no_hand_rolled.py`).

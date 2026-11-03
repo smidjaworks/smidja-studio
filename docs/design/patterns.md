@@ -184,7 +184,7 @@ on a 2px left edge in the state colour.
 - A long job is shown by the stage that started it (`.job`: title, segment bar,
   stats, stop/pause) and by a line in the title bar's jobs pill elsewhere. State
   colours as in [`foundations/interaction.md`](foundations/interaction.md#status-colours).
-- Nothing to show comes in six kinds, each one look from `ui/empty.js`:
+- Nothing to show comes in six kinds, each one look from `ui/empty.tsx`:
   - a page: `EmptyState`, the place's icon in a dashed 56px square in brand, a title, one line,
     one action, centred;
   - a section: `EmptyState inline`, the section's icon (`--text-tertiary`) left of the title and
