@@ -43,8 +43,9 @@ filmstrip and compose.
   at (else the last clicked). The pane is why a tile's caption is short. Inline pickers have no pane.
 - **Footer** (dialogs): what is chosen, the keys, cancel and the action. A disk file is used once and is
   not remembered, except by generate's source image, which keeps it in the project (`generate.md`).
-- **Files**: `imageFilesOf`, `dragsFiles` and `readImageFile` (`picker.js`) read a drop or a paste for a
-  caller that takes files outside the picker too (generate's source rows).
+- **Files**: `imageFilesOf`, `dragsFiles` and `useFileDrop` (`lib/hooks.ts`) and `readImageFile`
+  (`picker.js`) read a drop or a paste for a caller that takes files outside the picker too
+  (generate's source rows, the sheet's sets, the board and compose).
 
 ## Code map
 - `shared/picker.js`: `PickerBody` (tabs, filters, groups, tiles, pane, enlarge), `PickerDialog` (the modal
@@ -79,4 +80,4 @@ filmstrip and compose.
 
 ## Open
 - Not eyeballed on real data beyond the test fixtures.
-- Keyboard grid movement (`lib/gridcursor.js`) is not wired in; Tab moves between tiles.
+- Keyboard grid movement (`lib/gridcursor.ts`) is not wired in; Tab moves between tiles.

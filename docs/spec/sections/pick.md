@@ -47,7 +47,7 @@ differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watcha
 `/build/likeness` is asset-workbench's.
 
 ## Code map
-- `static/stages/build/pick.js`, `pick_tray.js`, `sizes.js`; `static/lib/gridnav.js`
+- `static/stages/build/pick.js`, `pick_tray.js`, `sizes.js`; `static/lib/gridnav.ts`
 - `libs/sprite-workbench/src/sprite_workbench/pick.py` (drives `frame_picker`), `size.py`
 - `static/stages/build/likeness.js`, `services/likeness_service.py`
 - Tests: `libs/sprite-workbench/tests/test_pick.py`, `tests/e2e/frames/test_pick_tray.py`.

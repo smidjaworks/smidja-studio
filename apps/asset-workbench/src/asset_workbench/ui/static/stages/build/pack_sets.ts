@@ -9,7 +9,7 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import type { RefObject } from "preact";
 import { useBanner } from "../../ui/banner.js";
 import { moved } from "../../lib/collections.js";
-import { useFileDrop } from "../../shared/picker.js";
+import { useFileDrop } from "../../lib/hooks.js";
 import * as api from "./api.js";
 import { keepFile } from "./pack_picture.js";
 import { A_PICTURE } from "./pack_model.js";

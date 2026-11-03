@@ -16,7 +16,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { imageFilesOf, useFileDrop } from "../shared/picker.js";
+import { imageFilesOf, useFileDrop } from "../lib/hooks.js";
 import { SourcePicture as Shown, keptWord } from "../shared/kept_sources.js";
 import { ChipGroup } from "../ui/chip.js";
 import { pad, plural } from "../lib/format.js";

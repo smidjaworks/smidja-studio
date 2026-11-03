@@ -54,7 +54,7 @@ outside. Closing never throws work away; what was typed is kept as it is typed.
 
 ## Keyboard
 
-- Every key an action answers is in the keymap (`lib/keymap.js`): a place
+- Every key an action answers is in the keymap (`lib/keymap.ts`): a place
   declares its scope once, with each action's default keys and label, and
   answers actions, not keys. Settings › keys lists every scope and rebinds a
   key; the kept keys are the shared preference `keymap`, only what differs
@@ -74,7 +74,7 @@ outside. Closing never throws work away; what was typed is kept as it is typed.
   shift+Tab indent it (off a list they stay the browser's), and a tool's own
   keys while in hand (the pencil's sizes, nudging, the anchors' Enter and Delete).
 - A number a place reads to behave (a zoom step, a nudge, the players' seek, the
-  board's double-click) is a knob (`lib/knobs.js`), declared by that place and
+  board's double-click) is a knob (`lib/knobs.ts`), declared by that place and
   changed in settings › behaviour; a value out of range falls back to the
   default. Key hints under the views are a knob too (`shell.hints`).
 - Arrow keys move inside tabs, segmented controls and lists; Enter chooses;

@@ -26,6 +26,7 @@ import { useCommands } from "../../lib/commands.js";
 import { defineKnobs, knob } from "../../lib/knobs.js";
 import { pref, setPref } from "../../lib/prefs.js";
 import { toggleTodo } from "../../lib/markdown.js";
+import { dragsFiles } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import { useProgress } from "../../state/progress.js";
 import { KeyHints } from "../../ui/key_hints.js";
@@ -884,7 +885,7 @@ function BoardEditor({ boardId, list, onList, start, onStarted, onGenerate, hand
         setMenu({ kind: "item", id, at, fromList: true });
       }}
       onMoveInto=${moveInto} onRelation=${(id) => { setSelection(new Set()); setSelEdge(id); }} />`}
-    <div class="bd-holder" ref=${holder} onDragOver=${(e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); }} onDrop=${drop}>
+    <div class="bd-holder" ref=${holder} onDragOver=${(e) => { if (dragsFiles(e)) e.preventDefault(); }} onDrop=${drop}>
       <${BoardCanvas} doc=${doc} view=${view} onView=${setView} selection=${ticking ? making.reads : selection} selEdge=${ticking ? null : selEdge}
         hover=${hover}
         ticking=${ticking}

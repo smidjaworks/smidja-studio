@@ -40,7 +40,7 @@ step and the library place of before are this one place.
   text, so a saved search is what the box holds. The state, kind, search and sort are in the address
   (`?state=&kind=&q=&sort=`); one written from outside while the place is open (a link, Back) is
   followed.
-- **Keys** (the `assets` scope of the keymap, `lib/keymaps.js`, rebound in settings › keys; the
+- **Keys** (the `assets` scope of the keymap, `lib/keymaps.ts`, rebound in settings › keys; the
   hints read it): arrows move, `k` / space keep, `d` drop, `s` star, `x` select, `p` plays a track,
   Del removes, click / shift-click select, Enter details, Esc clears, `-` / `=` tile size.
 - **Review stage** (`stages/assets_review.js`, `ReviewStage`; canvas U2): what waits within the
@@ -58,7 +58,7 @@ step and the library place of before are this one place.
   row per tile part (title, seed, kind, date, size, file size, pipeline, tab, kept and star), then
   *reset to defaults* and *defaults for every place in settings › tiles and viewer…*. A change is this place's
   and remembered (the global pref `show.tiles.assets`); reset hands it back to the settings
-  (`tile_parts`, a check grid in settings › tiles and viewer). `lib/show_parts.js` (`useShown`) reads the
+  (`tile_parts`, a check grid in settings › tiles and viewer). `lib/show_parts.ts` (`useShown`) reads the
   pref, else the settings, else its own copy of the server's defaults (seed, pipeline, kept and star
   here). The pipeline badge still shows only while more than one pipeline made what is listed.
 - **Viewer** (`shared/lightbox.js`, one for every asset; canvas 7B): details (a new *file* section:
@@ -298,7 +298,7 @@ it was used. `GET /lineage.json`.
 `lineage.py`.
 
 ## Code map
-- `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.js` and `shared/show_menu.js` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
+- `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.ts` and `shared/show_menu.js` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
 - `static/shared/`: `assets_search.js` (the search box, filters, saved), `asset_tile.js`, `marks.js` (with `star_button.js`, `tag_editor.js`, `filter_bar.js`, `selection_bar.js`), `tag_vocab.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `make_dialog.js`, `edit_pictures.js`, `edit_render.js`, `rotate_dialog.js`, `views.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`; `static/stages/build/moves.js` and `moves_seam.js` (make moves)
 - `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,

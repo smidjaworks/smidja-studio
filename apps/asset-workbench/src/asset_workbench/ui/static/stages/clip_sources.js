@@ -14,9 +14,8 @@ import { html } from "../lib/html.js";
 import { IconImage, IconPlus, IconX } from "../ui/icons.js";
 import { KINDS, PipelineIcon, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
-import { imageFilesOf, useFileDrop } from "../shared/picker.js";
+import { imageFilesOf, useAnswer, useFileDrop } from "../lib/hooks.js";
 import { SourcePicture, isKeptId, keptPicture, keptWord } from "../shared/kept_sources.js";
-import { useAnswer } from "../lib/hooks.js";
 import { indexById } from "../lib/collections.js";
 import { TextArea } from "../ui/fields.js";
 

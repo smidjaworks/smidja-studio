@@ -1,4 +1,4 @@
-"""Every key the page answers goes through the keymap (lib/keymap.js, keys canvas 2026-10-27):
+"""Every key the page answers goes through the keymap (lib/keymap.ts, keys canvas 2026-10-27):
 a place declares its scope with `defineKeys` and answers actions with `useKeymap` or `handle`,
 so settings can list and rebind them and the hints read them. A hand-written `useKeys` outside
 the few layers that only close or step (dialogs, drawers, the viewer shell, a grid's cursor) is
@@ -13,9 +13,9 @@ from asset_workbench.web.routes.static import STATIC
 
 # The layers that may call useKeys by hand, and why.
 USE_KEYS_ALLOWED = {
-    "app:lib/keys.js",  # itself
-    "app:lib/keymap.js",  # built on it
-    "app:lib/gridcursor.js",  # the arrows and Escape of a grid, then the scope's actions
+    "app:lib/keys.ts",  # itself
+    "app:lib/keymap.ts",  # built on it
+    "app:lib/gridcursor.ts",  # the arrows and Escape of a grid, then the scope's actions
     "app:ui/dialog.js",  # Escape closes
     "app:ui/drawer.js",  # Escape closes
     "app:ui/key_capture.js",  # the capture of a new key

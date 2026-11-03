@@ -87,11 +87,13 @@ tsc only checks (`noEmit`), in two passes over one tree, both run by `tests/ui/t
   import for them.
 - **API answers come from the schema.** `types/api.d.ts` is generated from
   `schemas/workbench-api` (`sh schemas/workbench-api/generate-types.sh`, untracked; the test
-  makes it when it is missing or older than the schema). A route in `api.js` says what it
-  answers with `/** @returns {Promise<Answer<"operationId">>} */`, and a `.ts` module names a
-  schema's shape as `Schema<"Editor">` or a call's as `Answer<"getEditors">` /
-  `Body<"setEditorPath">` (`types/wire.d.ts`). A page reading a field the schema does not
-  have fails the check, so a route change that updates the schema also updates the types.
+  makes it when it is missing or older than the schema). A route in `lib/api.ts` says what it
+  answers in its signature, `(id: string): Promise<Answer<"operationId">>`, and takes its body
+  as `BodyOf<"operationId">`; a `.ts` module names a schema's shape as `Schema<"Editor">` or a
+  call's as `Answer<"getEditors">` / `BodyOf<"setEditorPath">` (`types/wire.d.ts`; not `Body`,
+  which is the DOM's fetch interface and wins over a global alias). A page reading a field the
+  schema does not have fails the check, so a route change that updates the schema also updates
+  the types.
 - **The vendored files** are declared by hand beside them (`vendor/*.d.ts`), which tsc reads
   instead of the minified `.js`. A state or ref started as `null` or `[]` is `any` unless it
   is told: in `.ts`, `useState<Answer<"getEditors"> | null>(null)`,
@@ -101,7 +103,7 @@ tsc only checks (`noEmit`), in two passes over one tree, both run by `tests/ui/t
   `null`, so the `.ts` caller cannot pass anything: give the `.js` function a JSDoc
   `@param` (as `useAction`, `useFolder` and `FolderField` have) or convert it first.
 - **No `any`**, but where props are spread onto an element of any kind, and there with a
-  comment saying so. What the wire carries is `Answer<>`, `Body<>` or `Schema<>`; a value
+  comment saying so. What the wire carries is `Answer<>`, `BodyOf<>` or `Schema<>`; a value
   whose shape is not known yet is `unknown`, narrowed where it is read. `lib/api.ts` types
   every route's answer, so a caller's `.then((answer) => …)` is typed without a cast.
 
@@ -135,7 +137,7 @@ without casts. One module per step, its behaviour unchanged:
 
 1. `git mv x.js x.tsx` (`.ts` when it draws nothing). Drop `"use strict"` (a module is strict)
    and `// @ts-check`; keep the prose comment block. Imports keep their `.js` names, the
-   vendor ones too; `html` and `lib/html.js` go.
+   vendor ones too; `html` and `lib/html.ts` go.
 2. Each JSDoc `@param {{ … }} props` becomes `type NameProps = { … }` above the component,
    and the signature `function Name({ … }: NameProps): JSX.Element` (`import type { JSX }
    from "preact"`). A helper's `@param` / `@returns` become annotations; `@template T`
@@ -165,14 +167,14 @@ stage pages have them (asset-workbench keeps them in folders; see
 | module          | owns                                                                                                |
 | --------------- | --------------------------------------------------------------------------------------------------- |
 | `app.js`        | what is open and which step is current; mounts everything else (the host's)                         |
-| `html.js`       | `htm.bind(h)`, exported as `html` — bound once, shared everywhere                                   |
-| `api.js`        | the wire: every route the server answers, named by surface                                          |
-| `hooks.js`      | shared hooks (`useDebounced`, `useKnobs`; the host's `useTheme`)                                    |
+| `html.ts`       | `htm.bind(h)`, exported as `html` for the `.js` left — bound once, shared everywhere                |
+| `api.ts`        | the wire: every route the server answers, named by surface, each typed by its operation             |
+| `hooks.ts`      | shared hooks (`useDebounced`, `useAnswer`, `useFileDrop`; the host's `useTheme`)                    |
 | `banner.js`     | the one snackbar, via a context provider and `useBanner()`                                          |
 | `progress.js`   | the one progress bar, via a context provider and `useProgress()` (the host's)                       |
 | `chrome.js`     | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's |
 | `slider.js`, …  | the build pages' own pieces, one file each (`slider.js`, `zoom_box.js`, `height_bars.js`, `frame_lightbox.js`) |
-| `format.js`     | small pure formatters (path tail; the host's byte count and date)                                   |
+| `format.ts`     | small pure formatters (path tail; the host's byte count and date)                                   |
 | `icons.js`      | inline Lucide SVGs, each drawn in `currentColor`                                                    |
 | `stages/*.js`   | one module per step; a step that grows past one file becomes a folder                               |
 
@@ -250,9 +252,9 @@ plus `useContext` / `useCallback` where a provider needs them.
   are computed during render from the state that already exists, not held in a
   second `useState` that can drift.
 
-## The wire: everything through `api.js`
+## The wire: everything through `api.ts`
 
-No stage spells a URL. `api.js` is the single transport, in two layers: the
+No stage spells a URL. `lib/api.ts` is the single transport, in two layers: the
 `fetch` helpers underneath, and the routes named by surface on top.
 
 ```js
@@ -300,7 +302,7 @@ through a hook.
 
 ## Shared hooks
 
-`hooks.js` holds the patterns more than one stage needs:
+`lib/hooks.ts` holds the patterns more than one stage needs:
 
 - **`useDebounced(callback, ms)`** — the latest callback fires after the delay,
   so a closure over fresh state is safe to pass on every render.

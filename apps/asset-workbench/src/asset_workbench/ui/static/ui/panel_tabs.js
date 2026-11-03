@@ -24,6 +24,7 @@ import { ContextMenu, MenuButton } from "./menus.js";
 import { Segmented } from "./toggles.js";
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp } from "./icons.js";
 import { indexById } from "../lib/collections.js";
+import { dragOnWindow } from "../lib/pointer.js";
 
 /** @typedef {{ tabs: string[], active: string, folded?: boolean, grow?: number }} Dock */
 /** @typedef {{ docks: Dock[], folded?: boolean }} DockLayout */
@@ -206,20 +207,14 @@ export function PanelTabs({ label, tabs, layout, onLayout, render, foot = null, 
     const h2 = below.offsetHeight;
     const g = (layout.docks[n - 1].grow || 1) + (layout.docks[n].grow || 1);
     const y0 = event.clientY;
-    const move = (/** @type {PointerEvent} */ e) => {
+    dragOnWindow((e) => {
       const top = Math.max(MIN_DOCK, Math.min(h1 + h2 - MIN_DOCK, h1 + e.clientY - y0));
       const grow = (g * top) / (h1 + h2);
       set({
         ...layout,
         docks: layout.docks.map((d, i) => (i === n - 1 ? { ...d, grow } : i === n ? { ...d, grow: g - grow } : d)),
       });
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    });
   };
   /** @param {KeyboardEvent} event @param {number} n */
   const keySplit = (event, n) => {

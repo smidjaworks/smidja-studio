@@ -1,0 +1,653 @@
+// The wire: how the page talks (JSON in, JSON out, a ServerError carrying the
+// server's Error on a no), and every route the server answers, named by the
+// surface it belongs to so no stage spells a path of its own. Each route says what it answers
+// as `Answer<"operationId">` (types/wire.d.ts), so a caller's `.then` is typed.
+
+// A progress id the server reports a long request's steps under (useProgress); none for a quiet one.
+export type ProgressId = string | null | undefined;
+type RequestHeaders = Record<string, string>;
+export type QueryValue = string | number | boolean | null | undefined;
+
+// A no from the server: `message` is its English sentence, `code` what went wrong
+// as a stable word, `params` the values the sentence is built from, `errors` the
+// problems behind it (each bad field of a refused body). docs/spec/errors.md.
+export class ServerError extends Error {
+  status: number;
+  code: string;
+  params: Record<string, unknown>;
+  errors: Schema<"SubError">[];
+
+  constructor(status: number, body: Partial<Schema<"Error">>) {
+    super(body.message || `HTTP ${status}`);
+    this.name = "ServerError";
+    this.status = status;
+    this.code = body.code || "unknown";
+    this.params = body.params || {};
+    this.errors = body.errors || [];
+  }
+}
+
+export async function failure(response: Response): Promise<ServerError> {
+  const data: Partial<Schema<"Error">> = await response.json().catch(() => ({}));
+  return new ServerError(response.status, { ...data, message: data.message || response.statusText });
+}
+
+// What a call answers is the route's to say: its `Promise<Answer<…>>` names the type these return.
+export async function getJson<T>(url: string, headers?: RequestHeaders): Promise<T> {
+  const response = await fetch(url, headers ? { headers } : undefined);
+  if (!response.ok) throw await failure(response);
+  return response.json();
+}
+
+async function post(url: string, payload: unknown, headers: RequestHeaders = {}): Promise<Response> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await failure(response);
+  return response;
+}
+
+export async function postJson<T>(url: string, payload: unknown, headers?: RequestHeaders): Promise<T> {
+  return (await post(url, payload, headers)).json();
+}
+
+async function sendJson<T>(method: "PUT" | "PATCH" | "DELETE", url: string, payload?: unknown): Promise<T> {
+  const response = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: payload === undefined ? undefined : JSON.stringify(payload),
+  });
+  if (!response.ok) throw await failure(response);
+  return response.json();
+}
+
+// A POST whose answer is a file (a zip), not JSON.
+async function postBlob(url: string, payload: unknown): Promise<Blob> {
+  return (await post(url, payload)).blob();
+}
+
+// A GET whose answer is a file the page offers for download, or a picture.
+export async function getBlob(url: string): Promise<Blob> {
+  const response = await fetch(url);
+  if (!response.ok) throw await failure(response);
+  return response.blob();
+}
+
+function watching(progressId: ProgressId): RequestHeaders {
+  return progressId ? { "X-Progress-Id": progressId } : {};
+}
+
+// "?a=1&b=x" from an object, leaving out what is null or undefined; "" when nothing is left.
+export function query(params: Record<string, QueryValue>): string {
+  const pairs = Object.entries(params)
+    .filter(([, value]) => value != null)
+    .map(([name, value]) => [name, String(value)]);
+  return pairs.length ? "?" + new URLSearchParams(pairs) : "";
+}
+
+// ---- the routes ------------------------------------------------------------
+
+// A search's page: how it is sorted, and which slice of the matches comes back.
+type SearchPage = { sort?: string | null; limit?: number; offset?: number };
+type PromptSearchPage = { limit?: number; offset?: number; parent?: string | null; roots?: boolean };
+
+export const state = (): Promise<Answer<"getProjectState">> => getJson("/state.json");
+export const events = (): Promise<Answer<"listEvents">> => getJson("/events.json");
+// The audit trail the log dock shows: pages of it, newest first, and the live tail (server-sent
+// events, one `entry` event per entry written after `afterId`, or from now on without one).
+export const audit = {
+  list: (params: Record<string, QueryValue> = {}): Promise<Answer<"listAudit">> => getJson("/audit.json" + query(params)),
+  tokens: (params: Record<string, QueryValue> = {}): Promise<Answer<"auditTokens">> => getJson("/audit/tokens.json" + query(params)),
+  stream: (afterId?: number | null): EventSource => new EventSource("/audit/stream" + query({ after_id: afterId })),
+};
+export const progress = (id: string): Promise<Answer<"getProgress">> => getJson("/progress/" + encodeURIComponent(id));
+export const cancelJob = (id: string): Promise<Answer<"cancelJob">> => postJson("/progress/" + encodeURIComponent(id) + "/cancel", {});
+// pick is "folder" (dirs only) or "workflow" (dirs + .json presets).
+export const browse = (path: string | null | undefined, pick?: string): Promise<Answer<"browseFolder">> => getJson("/browse" + query({ path, pick }));
+
+let openedProject: string | null = null;
+// Waited on before the server opens another project: what was chosen in this one goes first.
+let beforeChange = (): Promise<unknown> => Promise.resolve();
+export const beforeProjectChange = (wait: () => Promise<unknown>): void => { beforeChange = wait; };
+
+export const projects = {
+  list: (): Promise<Answer<"listProjects">> => getJson("/projects.json"),
+  // What each saved project holds, by id: counts, milestones and how many previews exist.
+  summaries: (): Promise<Answer<"summarizeProjects">> => getJson("/projects/summaries.json"),
+  // What was done on each recent day across the saved projects: counts by kind, and which projects.
+  activity: (days: number): Promise<Answer<"projectActivity">> => getJson(`/projects/activity.json${query({ days })}`),
+  // The prompts a saved project holds, read from its folder (it need not be open).
+  previewUrl: (id: string, index: number, w?: number, v?: number | string): string =>
+    `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
+  open: (id: string): Promise<Answer<"openProject">> => beforeChange()
+    .then(() => postJson<Answer<"openProject">>("/projects/open", { id }))
+    .then((answer) => { openedProject = id; return answer; }),
+  // The project the page last opened, so something applied on leaving a step can tell the
+  // project is still the one it was made in (the server writes to whichever is open).
+  opened: (): string | null => openedProject,
+  // `extra` carries a closed project's label and output folder when it is brought back.
+  add: (path: string, extra: Partial<BodyOf<"addProject">> = {}): Promise<Answer<"addProject">> => postJson("/projects/add", { path, ...extra }),
+  closed: (): Promise<Answer<"listClosedProjects">> => getJson("/projects/closed.json"),
+  remove: (id: string): Promise<Answer<"removeProject">> => postJson("/projects/remove", { id }),
+  openPath: (path: string, extra?: Partial<BodyOf<"addProject">>): Promise<[Answer<"openProject">, string]> =>
+    projects.add(path, extra).then((entry) =>
+      projects.open(entry.id).then((answer): [Answer<"openProject">, string] => [answer, entry.id])
+    ),
+};
+
+// An edit still on its way (the prompts step applies what was changed as it is left); a read
+// waits for it, so the next step never shows the list from before.
+let promptsEdit: Promise<unknown> = Promise.resolve();
+
+// The open game's sources: its folder, and the footage folders it reads frames from.
+export const sources = {
+  list: (): Promise<Answer<"listSources">> => getJson("/sources.json"),
+  add: (path: string, extra: Partial<BodyOf<"addSource">> = {}): Promise<Answer<"addSource">> => postJson("/sources/add", { path, ...extra }),
+  remove: (id: string): Promise<Answer<"removeSource">> => postJson("/sources/remove", { id }),
+};
+
+// Projects become games, once: what each would become, and making it so.
+export const games = {
+  proposal: (): Promise<Answer<"proposeGameMerge">> => getJson("/games/merge.json"),
+  merge: (becomes: BodyOf<"mergeGames">["becomes"], restTo: string | null = null): Promise<Answer<"mergeGames">> =>
+    postJson("/games/merge", { becomes, rest_to: restTo }),
+  // Another game's library and prompts, to copy from into the open one.
+  library: (id: string, q = ""): Promise<Answer<"getGameLibrary">> => getJson(`/games/${encodeURIComponent(id)}/library.json${query({ q: q || undefined })}`),
+  libraryThumb: (id: string, entry: string, w = 200): string => `/games/${encodeURIComponent(id)}/library/thumb/${encodeURIComponent(entry)}?w=${w}`,
+  copyLibrary: (id: string, ids: string[]): Promise<Answer<"copyLibraryEntries">> => postJson("/library/copy", { game: id, ids }),
+  prompts: (id: string, q = ""): Promise<Answer<"getGamePrompts">> => getJson(`/games/${encodeURIComponent(id)}/prompts.json${query({ q: q || undefined })}`),
+  copyPrompts: (id: string, ids: string[]): Promise<Answer<"copyLibraryPrompts">> => postJson("/prompt-library/copy", { game: id, ids }),
+};
+
+export const prompts = {
+  read: (): Promise<Answer<"getPrompts">> => promptsEdit.catch(() => {}).then(() => getJson("/prompts.json")),
+  generate: (body: BodyOf<"writePrompts">, progressId?: ProgressId): Promise<Answer<"writePrompts">> => postJson("/prompts/generate", body, watching(progressId)),
+  // Clip prompts for a picture-to-video pipeline: one per render, each keeping its render as `source`.
+  fromSources: (body: BodyOf<"writeClipPrompts">, progressId?: ProgressId): Promise<Answer<"writeClipPrompts">> => postJson("/prompts/from-sources", body, watching(progressId)),
+  // One clip prompt from what a picture shows (`still`) and what should move (`note`), not added to the batch.
+  motion: (body: BodyOf<"draftMotionPrompt">): Promise<Answer<"draftMotionPrompt">> => postJson("/prompts/motion", body),
+  // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
+  edit: (rows: BodyOf<"editPrompts">["prompts"], image?: BodyOf<"editPrompts">["image"]): Promise<Answer<"editPrompts">> => {
+    const sent = postJson<Answer<"editPrompts">>("/prompts/edit", { prompts: rows, image });
+    promptsEdit = sent;
+    return sent;
+  },
+  save: (): Promise<Answer<"savePrompts">> => postJson("/prompts/save", {}),
+  // The batch as a prompts.json file, for forge-prompts and comfy-batch to read.
+  exportFile: (): Promise<Blob> => getBlob("/prompts/export"),
+  // The improve step of the refine loop: a better prompt from what its renders showed.
+  refine: (body: BodyOf<"improvePrompt">, progressId?: ProgressId): Promise<Answer<"improvePrompt">> => postJson("/prompts/refine", body, watching(progressId)),
+  // One prompt with only the change asked for made; `turns` is the thread so far.
+  chatEdit: (body: BodyOf<"chatEditPrompt">, progressId?: ProgressId): Promise<Answer<"chatEditPrompt">> => postJson("/prompts/chat-edit", body, watching(progressId)),
+  // The copy of that picture kept in the project, by its `references/<name>` path.
+  referenceUrl: (file: string, w?: number): string => `/prompts/reference/${encodeURIComponent(String(file).split("/").pop() ?? "")}/thumb${query({ w })}`,
+};
+
+// The refine loops of the active project, which run on the server (state/refine.js watches them).
+export const refine = {
+  list: (): Promise<Answer<"listRefineLoops">> => getJson("/refine"),
+  run: (body: BodyOf<"runRefine">): Promise<Answer<"runRefine">> => postJson("/refine/run", body),
+  stop: (id: string): Promise<Answer<"stopRefine">> => postJson("/refine/stop", { id }),
+  resume: (id: string): Promise<Answer<"resumeRefine">> => postJson("/refine/resume", { id }),
+  discard: (id: string): Promise<Answer<"discardRefine">> => postJson("/refine/discard", { id }),
+  improveAgain: (body: BodyOf<"improveRefineAgain">): Promise<Answer<"improveRefineAgain">> => postJson("/refine/improve-again", body),
+};
+
+// The open project's render line, run on the server one render at a time. `kind` is which
+// render (queue, retry, more, prompts) and `body` what POST /generate/{kind} takes; `id` is
+// the page's own, which is also the render's progress id.
+const renderPath = (id: string): string => "/renders/" + encodeURIComponent(id);
+export const renders = {
+  line: (): Promise<Answer<"getRenderLine">> => getJson("/renders"),
+  submit: (kind: string, body: BodyOf<"submitRender">["body"], label: string, id: string): Promise<Answer<"submitRender">> => postJson("/renders", { kind, body, label, id }),
+  // One queue render per combination of the axes' values: [{node, widget, label, values}].
+  sweep: (body: BodyOf<"submitSweep">["body"], axes: BodyOf<"submitSweep">["axes"]): Promise<Answer<"submitSweep">> => postJson("/renders/sweep", { body, axes }),
+  remove: (id: string): Promise<Answer<"removeRender">> => sendJson("DELETE", renderPath(id)),
+  pause: (): Promise<Answer<"pauseRenders">> => postJson("/renders/pause", {}),
+  resume: (): Promise<Answer<"resumeRenders">> => postJson("/renders/resume", {}),
+  // The running render and, with `clear`, everything waiting; `now` interrupts ComfyUI.
+  stop: ({ now = true, clear = true }: { now?: boolean; clear?: boolean } = {}): Promise<Answer<"stopRenders">> => postJson("/renders/stop", { now, clear }),
+  stopOne: (id: string, now: boolean): Promise<Answer<"stopRender">> => postJson(renderPath(id) + "/stop", { now }),
+  // Hold, release or stop one prompt of the running render.
+  prompt: (id: string, promptIndex: number, action: string): Promise<Answer<"controlRenderPrompt">> => postJson(`${renderPath(id)}/prompts/${promptIndex}/${action}`, {}),
+};
+
+export const generate = {
+  workflows: (): Promise<Answer<"listWorkflows">> => getJson("/generate/workflows"),
+  compat: (): Promise<Answer<"checkWorkflows">> => getJson("/generate/compat"),
+  importWorkflow: (path: string, scope = "global"): Promise<Answer<"importWorkflow">> => postJson("/generate/import", { path, scope }),
+  removeWorkflow: (ref: string): Promise<Answer<"removeWorkflow">> => sendJson("DELETE", `/generate/workflows${query({ ref })}`),
+  pipeline: (): Promise<Answer<"getPipeline">> => getJson("/generate/pipeline"),
+  setPipeline: (pipeline: string): Promise<Answer<"setPipeline">> => sendJson("PUT", "/generate/pipeline", { pipeline }),
+  // The generate place's tabs, each its own pipeline and prompts; the steps act on the active one.
+  tabs: (): Promise<Answer<"getGenerateTabs">> => getJson("/generate/tabs"),
+  newTab: (start: string, { pipeline = null, prompts = null }: Partial<Omit<BodyOf<"newGenerateTab">, "start">> = {}): Promise<Answer<"newGenerateTab">> => postJson("/generate/tabs", { start, pipeline, prompts }),
+  openTab: (id: string): Promise<Answer<"openGenerateTab">> => sendJson("PUT", "/generate/tabs/active", { id }),
+  closeTab: (id: string): Promise<Answer<"closeGenerateTab">> => sendJson("DELETE", `/generate/tabs/${encodeURIComponent(id)}`),
+  reopenTab: (id: string): Promise<Answer<"reopenGenerateTab">> => postJson(`/generate/tabs/${encodeURIComponent(id)}/reopen`, {}),
+  renameTab: (id: string, name: string): Promise<Answer<"renameGenerateTab">> => sendJson("PUT", `/generate/tabs/${encodeURIComponent(id)}/name`, { name }),
+  copyPrompts: (id: string, prompts: BodyOf<"copyPromptsToTab">["prompts"]): Promise<Answer<"copyPromptsToTab">> => postJson(`/generate/tabs/${encodeURIComponent(id)}/prompts`, { prompts }),
+  setKind: (ref: string, kind: string): Promise<Answer<"setWorkflowKind">> => sendJson("PUT", "/generate/workflows/kind", { ref, kind }),
+  params: (workflow: string): Promise<Answer<"getRenderFields">> => getJson(`/generate/params${query({ workflow })}`),
+  sources: (workflow: string): Promise<Answer<"getSourceFields">> => getJson(`/generate/sources${query({ workflow })}`),
+  // A source picture that is not a render, kept in the project: {upload: {name, data}} or {library_id}.
+  // Answers {id: "ref:<name>", file, label, from}.
+  keepSource: (body: BodyOf<"keepSource">): Promise<Answer<"keepSource">> => postJson("/generate/sources/keep", body),
+  // A kept source held in the gallery too; answers {image}.
+  sourceToGallery: (id: string, label: string): Promise<Answer<"sourceToGallery">> => postJson("/generate/sources/to-gallery", { id, label }),
+  paletteFrom: (imageId: string, colors: number): Promise<Answer<"paletteFromImage">> => postJson("/generate/palette/extract", { image_id: imageId, colors }),
+  // A video pipeline's own knobs (size, length, frame rate, steps), where its graph holds them.
+  knobs: (workflow: string): Promise<Answer<"getMediaKnobs">> => getJson(`/generate/knobs${query({ workflow })}`),
+  images: (): Promise<Answer<"listRenders">> => getJson("/generate/images.json"),
+  // Each picture's border: how much is off its main colour, and whether that is busy.
+  backgrounds: (): Promise<Answer<"checkBackgrounds">> => getJson("/generate/backgrounds.json"),
+  queue: (body: BodyOf<"render">, progressId?: ProgressId): Promise<Answer<"render">> => postJson("/generate/queue", body, watching(progressId)),
+  retry: (body: BodyOf<"retryRenders">, progressId?: ProgressId): Promise<Answer<"retryRenders">> => postJson("/generate/retry", body, watching(progressId)),
+  // More images from one image's prompt, with fresh seeds, rendered as the last render was.
+  more: (body: BodyOf<"renderMoreLikeThis">, progressId?: ProgressId): Promise<Answer<"renderMoreLikeThis">> => postJson("/generate/more", body, watching(progressId)),
+  // Which prompts have renders, which were edited since, and how they were last rendered.
+  coverage: (): Promise<Answer<"getCoverage">> => getJson("/generate/coverage.json"),
+  // Only some prompts, by number, rendered the way the last render was.
+  prompts: (body: BodyOf<"renderPrompts">, progressId?: ProgressId): Promise<Answer<"renderPrompts">> => postJson("/generate/prompts", body, watching(progressId)),
+  // Which of these renders do not look like the same character as the rest.
+  likeness: (body: BodyOf<"checkRenderLikeness">, progressId?: ProgressId): Promise<Answer<"checkRenderLikeness">> => postJson("/generate/likeness", body, watching(progressId)),
+  thumbUrl: (id: string, w?: number): string => `/generate/thumb/${id}${query({ w })}`,
+  imageUrl: (id: string): string => `/generate/image/${id}`,
+  // A track's waveform as `{peaks, seconds}`, `bars` loudnesses.
+  peaks: (id: string, bars: number): Promise<Answer<"getRenderPeaks">> => getJson(`/generate/peaks/${id}${query({ bars })}`),
+  // A clip's frame count, rate and size, and one of its frames (the clip player's strip).
+  clip: (id: string): Promise<Answer<"getRenderClip">> => getJson(`/generate/clip/${id}`),
+  frameUrl: (id: string, at: number, w?: number): string => `/generate/frame/${id}${query({ at, w })}`,
+  mark: (ids: string[], change: Omit<BodyOf<"markRenders">, "ids">): Promise<Answer<"markRenders">> => postJson("/generate/mark", { ids, ...change }),
+  // Out of the gallery and off the disk; library copies stay.
+  remove: (ids: string[]): Promise<Answer<"deleteRenders">> => postJson("/generate/delete", { ids }),
+  exportZip: (ids: string[]): Promise<Blob> => postBlob("/generate/export", { ids }),
+  // The chosen pictures on one PNG; `knobs` is { columns, tile, caption }.
+  exportContact: (ids: string[], knobs: Omit<BodyOf<"exportContactSheet">, "ids">): Promise<Blob> => postBlob("/generate/export-contact", { ids, ...knobs }),
+  exportFolder: (ids: string[], folder: string): Promise<Answer<"exportRendersToFolder">> => postJson("/generate/export-folder", { ids, folder }),
+};
+
+// The open game's renders and kept files in one place, by review state (to_review, kept, dropped).
+export const assets = {
+  // `q` is the search text (state:review kind:still pipeline:flux seed:40..60 walk); every state
+  // unless it names some. `sort` newest, oldest, starred or kept; `limit` pages the answer.
+  search: (q?: string | null, { sort, limit, offset }: SearchPage = {}): Promise<Answer<"listAssets">> => getJson(`/assets.json${query({
+    q: q || null, sort: sort || null, limit, offset: offset || null,
+  })}`),
+  facets: (q?: string | null): Promise<Answer<"assetsCounts">> => getJson(`/assets/facets${query({ q: q || null })}`),
+  // Keep (saved to the library at once), drop, or send back to review.
+  state: (ids: string[], state: BodyOf<"setAssetState">["state"], progressId?: ProgressId): Promise<Answer<"setAssetState">> => postJson("/assets/state", { ids, state }, watching(progressId)),
+  mark: (ids: string[], change: Omit<BodyOf<"markAssets">, "ids">): Promise<Answer<"markAssets">> => postJson("/assets/mark", { ids, ...change }),
+  remove: (ids: string[]): Promise<Answer<"removeAssets">> => postJson("/assets/remove", { ids }),
+};
+
+export const gallery = {
+  // A render's asset has the render's id, so keeping one keeps (saves) it.
+  keep: (id: string, keep: boolean): Promise<Answer<"setAssetState">> => assets.state([id], keep ? "kept" : "to_review"),
+  keepAll: (ids: string[], keep = true): Promise<Answer<"setAssetState">> => assets.state(ids, keep ? "kept" : "to_review"),
+  // The "by look" groups: read the saved ones, group renders afresh, fold one into another.
+  looks: (): Promise<Answer<"getLooks">> => getJson("/gallery/looks"),
+  group: (body: BodyOf<"groupByLook">, progressId?: ProgressId): Promise<Answer<"groupByLook">> => postJson("/gallery/looks", body, watching(progressId)),
+  merge: (group: string, into: string): Promise<Answer<"mergeLooks">> => postJson("/gallery/looks/merge", { group, into }),
+  rename: (group: string, tag: string): Promise<Answer<"renameLook">> => postJson("/gallery/looks/rename", { group, tag }),
+};
+
+export const library = {
+  list: (): Promise<Answer<"listLibrary">> => getJson("/library.json"),
+  // These renders into the library, apart from what is marked to keep: each one's entry, in order.
+  keep: (renderIds: string[]): Promise<Answer<"keepRendersInLibrary">> => postJson("/library/keep", { render_ids: renderIds }),
+  // `q` is the search text (tag:fox kind:sheet missing:yes walk), `sort` newest, oldest, starred or
+  // kept; `limit` pages the answer, `total` is all matches.
+  search: (q?: string | null, { sort, limit, offset }: SearchPage = {}): Promise<Answer<"listLibrary">> => getJson(`/library.json${query({
+    q: q || null, sort: sort || null, limit, offset: offset || null,
+  })}`),
+  // What the place counts: the whole library's kinds, projects, tags and missing files, and the
+  // star and tag counts of what `q` matches.
+  facets: (q?: string | null): Promise<Answer<"libraryCounts">> => getJson(`/library/facets${query({ q: q || null })}`),
+  remove: (id: string): Promise<Answer<"removeLibraryEntry">> => postJson("/library/remove", { id }),
+  mark: (ids: string[], change: Omit<BodyOf<"markLibrary">, "ids">): Promise<Answer<"markLibrary">> => postJson("/library/mark", { ids, ...change }),
+  exportZip: (ids: string[]): Promise<Blob> => postBlob("/library/export", { ids }),
+  exportFolder: (ids: string[], folder: string): Promise<Answer<"exportLibraryToFolder">> => postJson("/library/export-folder", { ids, folder }),
+  thumbUrl: (id: string, w?: number): string => `/library/thumb/${id}${query({ w })}`,
+  imageUrl: (id: string): string => `/library/image/${id}`,
+  peaks: (id: string, bars: number): Promise<Answer<"getLibraryPeaks">> => getJson(`/library/peaks/${id}${query({ bars })}`),
+  // Saved queries over the library's renders, each with how many it matches.
+  collections: (): Promise<Answer<"listLibraryCollections">> => getJson("/library-collections.json"),
+  saveCollection: (name: string, q: string): Promise<Answer<"saveLibraryCollection">> => postJson("/library-collections/save", { name, query: q }),
+  removeCollection: (id: string): Promise<Answer<"removeLibraryCollection">> => postJson("/library-collections/remove", { id }),
+};
+
+// What an item was made from and what was made from it. A render or frame set with no
+// project is the open project's; a library entry has none.
+export const lineage = {
+  history: (kind: string, id: string, project?: string | null): Promise<Answer<"getHistory">> => getJson(`/lineage.json${query({ kind, id, project })}`),
+  fileUrl: (kind: string, id: string, project?: string | null): string => `/lineage/file${query({ kind, id, project })}`,
+};
+
+// The game's saved prompts (not the images in `library`).
+export const promptLibrary = {
+  list: (): Promise<Answer<"listLibraryPrompts">> => getJson("/prompt-library.json"),
+  // `q` is the search text (tag:idle project:"fox girl" walk); `limit` pages the answer, `total` is all matches.
+  // `parent` asks for the variations of one saved prompt, `roots` for the ones that are not variations.
+  search: (q?: string | null, { limit, offset, parent, roots }: PromptSearchPage = {}): Promise<Answer<"listLibraryPrompts">> => getJson(`/prompt-library.json${query({
+    q: q || null, limit, offset: offset || null, parent: parent || null, roots: roots ? "true" : null,
+  })}`),
+  edit: (id: string, prompt: string, label?: string | null): Promise<Answer<"editPromptLibraryEntry">> => postJson("/prompt-library/edit", { id, prompt, label: label ?? null }),
+  // The current text first, then the earlier ones newest first.
+  versions: (id: string): Promise<Answer<"listPromptVersions">> => getJson(`/prompt-library/versions${query({ id })}`),
+  restore: (id: string, versionId: string): Promise<Answer<"restorePromptVersion">> => postJson("/prompt-library/restore", { id, version_id: versionId }),
+  setParent: (id: string, parentId?: string | null): Promise<Answer<"setPromptParent">> => postJson("/prompt-library/parent", { id, parent_id: parentId || null }),
+  facets: (): Promise<Answer<"libraryFacets">> => getJson("/prompt-library/facets"),
+  searches: (): Promise<Answer<"listPromptSearches">> => getJson("/prompt-searches.json"),
+  saveSearch: (name: string, q: string): Promise<Answer<"savePromptSearch">> => postJson("/prompt-searches/save", { name, query: q }),
+  removeSearch: (id: string): Promise<Answer<"removePromptSearch">> => postJson("/prompt-searches/remove", { id }),
+  add: (prompts: BodyOf<"addLibraryPrompts">["prompts"]): Promise<Answer<"addLibraryPrompts">> => postJson("/prompt-library/add", { prompts }),
+  tag: (id: string, change: Omit<BodyOf<"tagLibraryPrompt">, "id">): Promise<Answer<"tagLibraryPrompt">> => postJson("/prompt-library/tag", { id, ...change }),
+  remove: (id: string): Promise<Answer<"removeLibraryPrompt">> => postJson("/prompt-library/remove", { id }),
+  styles: (): Promise<Answer<"listStyles">> => getJson("/prompt-styles.json"),
+  saveStyle: (name: string, line: string): Promise<Answer<"saveStyle">> => postJson("/prompt-styles/save", { name, line }),
+  removeStyle: (id: string): Promise<Answer<"removeStyle">> => postJson("/prompt-styles/remove", { id }),
+};
+
+// Reading a picture with a vision model: the questions, the pipeline, and the run.
+export const describe = {
+  state: (): Promise<Answer<"getDescribeState">> => getJson("/describe.json"),
+  savePreset: (name: string, text: string, id?: string | null): Promise<Answer<"saveDescribePreset">> => postJson("/describe/presets", { name, text, id: id ?? null }),
+  removePreset: (id: string): Promise<Answer<"removeDescribePreset">> => sendJson("DELETE", `/describe/presets${query({ id })}`),
+  run: (body: BodyOf<"describePicture">, progressId?: ProgressId): Promise<Answer<"describePicture">> => postJson("/prompts/describe", body, watching(progressId)),
+};
+
+// The open game's tags (the game place's tags tab): every tag with its counts per store, and
+// renaming, merging and removing one everywhere; each change answers the vocabulary again.
+export const tags = {
+  vocabulary: (): Promise<Answer<"getTags">> => getJson("/tags.json"),
+  make: (tag: string): Promise<Answer<"newTag">> => postJson("/tags/new", { tag }),
+  rename: (tag: string, to: string): Promise<Answer<"renameTag">> => postJson("/tags/rename", { tag, to }),
+  merge: (tags: string[], into: string): Promise<Answer<"mergeTags">> => postJson("/tags/merge", { tags, into }),
+  remove: (tag: string): Promise<Answer<"removeTag">> => postJson("/tags/remove", { tag }),
+  apart: (tags: string[]): Promise<Answer<"keepTagsApart">> => postJson("/tags/apart", { tags }),
+  // Describe looks at one picture ({render_id} or {library_id}) and suggests tags; none is added.
+  suggest: (body: BodyOf<"suggestTags">, progressId?: ProgressId): Promise<Answer<"suggestTags">> => postJson("/tags/suggest", body, watching(progressId)),
+};
+
+// The page's remembered choices: the shared ones and the open project's (see prefs.js).
+export const preferences = {
+  read: (): Promise<Answer<"getPreferences">> => getJson("/preferences.json"),
+  update: (values: Record<string, unknown>, scope: BodyOf<"changePreferences">["scope"] = "both",
+    { keepalive = false }: { keepalive?: boolean } = {}): Promise<Answer<"changePreferences">> =>
+    fetch("/preferences", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values, scope }),
+      keepalive,
+    }).then(async (response) => {
+      if (!response.ok) throw await failure(response);
+      return response.json();
+    }),
+};
+
+// Other programs an image can be opened in (Aseprite, Clip Studio Paint, Photoshop); the
+// server looks for them at startup. An image is named by what the page knows it by.
+export const editors = {
+  read: (): Promise<Answer<"getEditors">> => getJson("/editors.json"),
+  scanOne: (id: string): Promise<Answer<"scanEditor">> => postJson(`/editors/${id}/scan`, {}),
+  setPath: (id: string, path: string | null): Promise<Answer<"setEditorPath">> => postJson(`/editors/${id}/path`, { path }),
+  setShown: (id: string, shown: boolean): Promise<Answer<"setEditorShown">> => postJson(`/editors/${id}/shown`, { shown }),
+  open: (body: BodyOf<"openInEditor">): Promise<Answer<"openInEditor">> => postJson("/editors/open", body),
+};
+
+// Whether this server answers at all (state/server.js).
+export const health = (): Promise<Answer<"checkServer">> => getJson("/health");
+
+// Whether ComfyUI answers; `force` asks it now instead of reusing an answer a few seconds old.
+export const comfy = {
+  health: (force = false): Promise<Answer<"checkComfy">> => getJson(`/comfy/health${force ? "?force=true" : ""}`),
+};
+
+// Which version this is and whether a newer one is out (state/updates.js); `auto` asks the
+// release feed first when the check setting says it is time.
+export const updates = {
+  read: (auto = false): Promise<Answer<"getUpdates">> => getJson(`/updates${auto ? "?auto=true" : ""}`),
+  check: (): Promise<Answer<"checkForUpdates">> => postJson("/updates/check", {}),
+  skip: (version: string): Promise<Answer<"skipUpdate">> => postJson("/updates/skip", { version }),
+  unskip: (): Promise<Answer<"unskipUpdate">> => postJson("/updates/unskip", {}),
+  seenUpdated: (): Promise<Answer<"forgetUpdated">> => postJson("/updates/seen-updated", {}),
+  download: (): Promise<Answer<"downloadUpdate">> => postJson("/updates/download", {}),
+  cancel: (): Promise<Answer<"cancelUpdateDownload">> => postJson("/updates/cancel", {}),
+  install: (): Promise<Answer<"installUpdate">> => postJson("/updates/install", {}),
+};
+
+export const settings = {
+  read: (): Promise<Answer<"getSettings">> => getJson("/settings.json"),
+  update: (patch: BodyOf<"changeSettings">): Promise<Answer<"changeSettings">> => postJson("/settings", patch),
+  test: (body: BodyOf<"testWriter">): Promise<Answer<"testWriter">> => postJson("/settings/test", body),
+  clearKey: (provider: string): Promise<Answer<"clearProviderKey">> => postJson("/settings/clear-key", { provider }),
+};
+
+// The build half: frame sets made from renders, and what sprite-workbench's
+// pages are mounted with (the pages themselves reach /build/pick, /build/edit
+// and so on through their own api.js).
+export const build = {
+  // A frame of the open set as the pick stage serves it, `w` wide; the edit stage's source frame.
+  pickThumbUrl: (index: number, w?: number): string => `/build/pick/thumb/${index}${query({ w })}`,
+  editSourceUrl: (index: number, w?: number, v?: number | string): string => `/build/edit/source/${index}${query({ w, v })}`,
+  state: (progressId?: ProgressId): Promise<Answer<"getBuildState">> => getJson("/build/state.json", watching(progressId)),
+  sets: (): Promise<Answer<"listFrameSets">> => getJson("/build/frames/sets"),
+  open: (name: string): Promise<Answer<"openFrameSet">> => postJson("/build/frames/open", { name }),
+  make: (body: BodyOf<"buildFrameSet">): Promise<Answer<"buildFrameSet">> => postJson("/build/frames/build", body),
+  mirror: (body: BodyOf<"mirrorFrameSet">): Promise<Answer<"mirrorFrameSet">> => postJson("/build/frames/mirror", body),
+  derive: (body: BodyOf<"deriveFrameSet">): Promise<Answer<"deriveFrameSet">> => postJson("/build/frames/derive", body),
+  // The character's height in each frame of the open set, and a normalise's scales (sprite_workbench.size).
+  editSize: (body: BodyOf<"surveySize">): Promise<Answer<"surveySize">> => postJson("/build/edit/size", body),
+  duplicate: (body: BodyOf<"duplicateFrameSet">): Promise<Answer<"duplicateFrameSet">> => postJson("/build/frames/duplicate", body),
+  // What removing a set would delete, and the removal itself.
+  footprint: (name: string): Promise<Answer<"frameSetFootprint">> => getJson(`/build/frames/footprint${query({ name })}`),
+  remove: (name: string): Promise<Answer<"removeFrameSet">> => sendJson("DELETE", `/build/frames/sets/${encodeURIComponent(name)}`),
+  // The kept renders the open set was not built from.
+  newer: (): Promise<Answer<"listNewerRenders">> => getJson("/build/frames/newer"),
+  importFrames: (body: BodyOf<"importFrameSet">, progressId?: ProgressId): Promise<Answer<"importFrameSet">> => postJson("/build/frames/import", body, watching(progressId)),
+  // Which frames of the open set do not look like the same character as the rest.
+  likeness: (body: BodyOf<"checkFrameLikeness">, progressId?: ProgressId): Promise<Answer<"checkFrameLikeness">> => postJson("/build/likeness", body, watching(progressId)),
+  // The open set's scene (compose): its state, and its layers with the sheet animation they ride.
+  composeState: (): Promise<Answer<"getComposeState">> => getJson("/build/compose/state.json"),
+  composeLayers: (layers: ComposeLayers["layers"], base?: ComposeLayers["base"], holds?: ComposeLayers["holds"]): Promise<Answer<"putComposeLayers">> => sendJson("PUT", "/build/compose/layers", { layers, base, holds }),
+};
+
+type ComposeLayers = BodyOf<"putComposeLayers">;
+
+// The catalog: what the game needs and which of it exists. Each kind of thing has a save (an id
+// updates it, none creates it) and a remove, named by their operations.
+type CatalogEntity<Save extends keyof WireOperations, Remove extends keyof WireOperations> = {
+  save: (body: BodyOf<Save>) => Promise<Answer<Save>>;
+  remove: (id: string) => Promise<Answer<Remove>>;
+};
+const entity = <Save extends keyof WireOperations, Remove extends keyof WireOperations>(path: string): CatalogEntity<Save, Remove> => ({
+  save: (body) => postJson(`/catalog/${path}/save`, body),
+  remove: (id) => postJson(`/catalog/${path}/remove`, { id }),
+});
+
+// The frame sets place: any known project's sets, open or not. `project` is its folder.
+export const framesets = {
+  overview: (): Promise<Answer<"getFrameSetsOverview">> => getJson("/framesets/overview.json"),
+  footprint: (project: string | null, name: string): Promise<Answer<"getFrameSetFootprint">> => getJson("/framesets/footprint" + query({ project, name })),
+  remove: (project: string | null, name: string): Promise<Answer<"removeFrameSetIn">> => sendJson("DELETE", "/framesets" + query({ project, name })),
+};
+
+// The ctrl+K palette: projects, catalog names, frame sets, library and prompts that fit `q`.
+export const search = (q: string, { limit }: { limit?: number } = {}): Promise<Answer<"search">> => getJson("/search.json" + query({ q, limit }));
+
+// The levels place: every catalog area as a level, one level to edit, and a new one.
+// A layer's scroll is a background's field, saved with `catalog.backgrounds.save`.
+// The open game's boards: the list (each change answers it again), one board read and written
+// whole by its id, and a picture to put on one: {source, w, h, name}.
+// Vector drawings by their content (lib/vectors.js loads and stores them).
+export const vectors = {
+  read: (ref: string): Promise<Answer<"readVector">> => getJson(`/vectors/${encodeURIComponent(ref)}`),
+  store: (body: BodyOf<"storeVector">): Promise<Answer<"storeVector">> => postJson("/vectors", body),
+};
+
+export const board = {
+  boards: (): Promise<Answer<"listBoards">> => getJson("/board/boards"),
+  create: (body: BodyOf<"newBoard">): Promise<Answer<"newBoard">> => postJson("/board/boards", body),
+  open: (id: string): Promise<Answer<"openBoard">> => sendJson("PUT", "/board/boards/active", { id }),
+  rename: (id: string, name: string): Promise<Answer<"renameBoard">> => sendJson("PATCH", `/board/boards/${encodeURIComponent(id)}`, { name }),
+  remove: (id: string): Promise<Answer<"removeBoard">> => sendJson("DELETE", `/board/boards/${encodeURIComponent(id)}`),
+  bringBack: (id: string): Promise<Answer<"bringBackBoard">> => postJson(`/board/boards/${encodeURIComponent(id)}/bring-back`, {}),
+  read: (id: string): Promise<Answer<"getBoardById">> => getJson(`/board/boards/${encodeURIComponent(id)}.json`),
+  save: (id: string, body: BodyOf<"saveBoardById">): Promise<Answer<"saveBoardById">> => sendJson("PUT", `/board/boards/${encodeURIComponent(id)}.json`, body),
+  picture: (body: BodyOf<"chooseBoardPicture">): Promise<Answer<"chooseBoardPicture">> => postJson("/board/picture", body),
+  pictureUrl: (ref: string): string => "/board/picture/" + encodeURIComponent(ref),
+  // `context`: what the writer reads of the board, as ideaOf writes it ("" for nothing).
+  fromSentence: (sentence: string, context = ""): Promise<Answer<"startBoardFromSentence">> => postJson("/board/from-sentence", context ? { sentence, context } : { sentence }),
+  // A board as one zip: "board" (board.json and its pictures, to bring back) or "markdown".
+  exportZip: (id: string, format = "board"): Promise<Blob> => getBlob(`/board/boards/${encodeURIComponent(id)}/export?format=${format}`),
+  importZip: (name: string, data: string): Promise<Answer<"importBoard">> => postJson("/board/boards/import", { name, data }),
+};
+
+export const levels = {
+  overview: (): Promise<Answer<"getLevelsOverview">> => getJson("/levels/overview.json"),
+  level: (area: string): Promise<Answer<"getLevel">> => getJson("/levels/level.json" + query({ area })),
+  save: (body: BodyOf<"saveLevel">): Promise<Answer<"saveLevel">> => postJson("/levels/save", body),
+  make: (body: BodyOf<"newLevel">): Promise<Answer<"newLevel">> => postJson("/levels/new", body),
+  // Into a Godot game: what a write would do to each file, and the write (`conflicts`: keep or replace
+  // a file changed in Godot). A save with the live link on also writes, and says so as `exported`.
+  exportPlan: (body: BodyOf<"planLevelExport">): Promise<Answer<"planLevelExport">> => postJson("/levels/export/plan", body),
+  // What the level loads in memory, biggest first, against its budget.
+  budget: (area: string): Promise<Answer<"getLevelBudget">> => getJson("/levels/budget.json" + query({ area })),
+  // A layer's picture: whether its edges meet, and mending them into a new library picture.
+  seam: (background: string): Promise<Answer<"getLevelSeam">> => getJson("/levels/seam.json" + query({ background })),
+  mend: (body: BodyOf<"mendLevelSeam">): Promise<Answer<"mendLevelSeam">> => postJson("/levels/mend", body),
+  // One picture through a workflow that answers layers; each comes back as a library picture.
+  splitState: (): Promise<Answer<"getLevelSplitState">> => getJson("/levels/split.json"),
+  split: (body: BodyOf<"splitLevelPicture">, progressId?: ProgressId): Promise<Answer<"splitLevelPicture">> => postJson("/levels/split", body, watching(progressId)),
+  // A picture to place (a prop, a background layer) as a library entry: {entry_id, w, h, name}.
+  picture: (body: BodyOf<"chooseLevelPicture">): Promise<Answer<"chooseLevelPicture">> => postJson("/levels/picture", body),
+  export: (body: BodyOf<"exportLevel">): Promise<Answer<"exportLevel">> => postJson("/levels/export", body),
+};
+
+// The disk place: what every project takes, and the prune plan (rules and their items).
+// `prune` takes `{project, rule, key}` items, as the plan lists them.
+// The story place: the outline, one quest's card, the map; a save, remove and reorder per kind.
+export const story = {
+  overview: (): Promise<Answer<"getStoryOverview">> => getJson("/story/overview.json"),
+  quest: (quest: string): Promise<Answer<"getQuest">> => getJson("/story/quest.json" + query({ quest })),
+  map: (): Promise<Answer<"getStoryMap">> => getJson("/story/map.json"),
+  acts: {
+    save: (body: BodyOf<"saveAct">): Promise<Answer<"saveAct">> => postJson("/story/acts/save", body),
+    remove: (id: string): Promise<Answer<"removeAct">> => postJson("/story/acts/remove", { id }),
+    reorder: (ids: string[]): Promise<Answer<"reorderActs">> => postJson("/story/acts/reorder", { ids }),
+  },
+  quests: {
+    save: (body: BodyOf<"saveQuest">): Promise<Answer<"saveQuest">> => postJson("/story/quests/save", body),
+    remove: (id: string): Promise<Answer<"removeQuest">> => postJson("/story/quests/remove", { id }),
+    // {act_id, ids}
+    reorder: (body: BodyOf<"reorderQuests">): Promise<Answer<"reorderQuests">> => postJson("/story/quests/reorder", body),
+  },
+  steps: {
+    save: (body: BodyOf<"saveQuestStep">): Promise<Answer<"saveQuestStep">> => postJson("/story/steps/save", body),
+    remove: (id: string): Promise<Answer<"removeQuestStep">> => postJson("/story/steps/remove", { id }),
+    // {quest_id, ids}
+    reorder: (body: BodyOf<"reorderQuestSteps">): Promise<Answer<"reorderQuestSteps">> => postJson("/story/steps/reorder", body),
+    // Steps the writer's model wrote from a few sentences; nothing is saved.
+    fromSentence: (body: BodyOf<"stepsFromSentence">): Promise<Answer<"stepsFromSentence">> => postJson("/story/steps/from-sentence", body),
+  },
+  relations: {
+    save: (body: BodyOf<"saveQuestRelation">): Promise<Answer<"saveQuestRelation">> => postJson("/story/relations/save", body),
+    remove: (id: string): Promise<Answer<"removeQuestRelation">> => postJson("/story/relations/remove", { id }),
+  },
+  dialog: (dialog: string): Promise<Answer<"getDialog">> => getJson("/story/dialog.json" + query({ dialog })),
+  dialogs: {
+    save: (body: BodyOf<"saveDialog">): Promise<Answer<"saveDialog">> => postJson("/story/dialogs/save", body),
+    remove: (id: string): Promise<Answer<"removeDialog">> => postJson("/story/dialogs/remove", { id }),
+  },
+  lines: {
+    // {id?, dialog_id?, after?, text?, map_x?, map_y?}: a row of the screenplay, read on the server.
+    save: (body: BodyOf<"saveDialogLine">): Promise<Answer<"saveDialogLine">> => postJson("/story/lines/save", body),
+    remove: (id: string): Promise<Answer<"removeDialogLine">> => postJson("/story/lines/remove", { id }),
+    // {dialog_id, ids}
+    reorder: (body: BodyOf<"reorderDialogLines">): Promise<Answer<"reorderDialogLines">> => postJson("/story/lines/reorder", body),
+  },
+};
+
+export const disk = {
+  overview: (): Promise<Answer<"getDiskOverview">> => getJson("/disk/overview.json"),
+  plan: (project: string | null): Promise<Answer<"getPrunePlan">> => getJson("/disk/prune-plan" + query({ project })),
+  prune: (items: BodyOf<"pruneIntermediates">["items"]): Promise<Answer<"pruneIntermediates">> => postJson("/disk/prune", { items }),
+};
+
+type GapFilter = { scope?: string | null; priority?: string | null; status?: string[] };
+
+export const catalog = {
+  read: (): Promise<Answer<"getCatalog">> => getJson("/catalog.json"),
+  // The matrix: a row per character, a cell per animation type.
+  coverage: (): Promise<Answer<"getCatalogCoverage">> => getJson("/catalog/coverage.json"),
+  // `status` may be several; `scope` is project, character:<id>, area:<id> or assets.
+  gaps: ({ scope, priority, status = [] }: GapFilter = {}): Promise<Answer<"getGaps">> =>
+    getJson("/catalog/gaps.json" + query({ scope, priority }) +
+      status.map((name, i) => `${i || scope || priority ? "&" : "?"}status=${encodeURIComponent(name)}`).join("")),
+  // Every known project's frame sets, for a link: the catalog is shared, so any project's set will do.
+  framesets: (): Promise<Answer<"getCatalogFramesets">> => getJson("/catalog/framesets.json"),
+  // The catalog character the open frame set belongs to and the height it stands at.
+  standing: (): Promise<Answer<"getStandingHeight">> => getJson("/catalog/standing.json"),
+  // A frame set's first frame, for a link that points at the set; `project` is its project's folder.
+  framesetThumbUrl: (project: string | null | undefined, name: string, w?: number, index?: number): string => "/catalog/frameset/thumb" + query({ project, name, w, index }),
+  history: (kind: string, id: string): Promise<Answer<"getCatalogHistory">> => getJson("/catalog/history.json" + query({ kind, id })),
+  // The hand-off as a file: format md|csv, group character|area|none, include gaps|all.
+  exportFile: (params: Record<string, QueryValue>): Promise<Blob> => getBlob("/catalog/export" + query(params)),
+  // Game assets: the sheets an export would write (nothing is written), and the export. The body is
+  // engine, folder, pattern, which, frame_data, manifest, hold_drift, replace and the ticked `only`.
+  gamePlan: (body: BodyOf<"planGameExport">): Promise<Answer<"planGameExport">> => postJson("/catalog/export/game/plan", body),
+  gameExport: (body: BodyOf<"exportGameAssets">): Promise<Answer<"exportGameAssets">> => postJson("/catalog/export/game", body),
+  dump: (): Promise<Answer<"dumpCatalog">> => getJson("/catalog/dump"),
+  restore: (document: BodyOf<"restoreCatalog">, overwrite = false): Promise<Answer<"restoreCatalog">> =>
+    postJson("/catalog/restore", document, overwrite ? { "X-Overwrite": "1" } : undefined),
+  // How the game is seen: { view: "side" | "top_down" | "isometric" | null }.
+  game: (body: BodyOf<"saveGame">): Promise<Answer<"saveGame">> => postJson("/catalog/game", body),
+  animTypes: {
+    ...entity<"saveAnimationType", "removeAnimationType">("anim-types"),
+    reorder: (ids: string[]): Promise<Answer<"reorderAnimationTypes">> => postJson("/catalog/anim-types/reorder", { ids }),
+  },
+  templates: entity<"saveTemplate", "removeTemplate">("templates"),
+  characters: {
+    ...entity<"saveCharacter", "removeCharacter">("characters"),
+    // How tall the character stands in each frame set its animations link to (measured).
+    sizes: (id: string): Promise<Answer<"getCharacterSizes">> => getJson(`/catalog/characters/${encodeURIComponent(id)}/sizes.json`),
+    // Renders (kept in the library on the way) or library entries made into a character.
+    fromImages: (body: BodyOf<"characterFromImages">): Promise<Answer<"characterFromImages">> => postJson("/catalog/characters/from-images", body),
+    // Renders (kept in the library on the way) put after a character's references.
+    addReferences: (body: BodyOf<"addCharacterReferences">): Promise<Answer<"addCharacterReferences">> => postJson("/catalog/characters/add-references", body),
+  },
+  applyTemplate: (body: BodyOf<"applyTemplate">): Promise<Answer<"applyTemplate">> => postJson("/catalog/apply-template", body),
+  setRequirement: (body: BodyOf<"setRequirement">): Promise<Answer<"setRequirement">> => postJson("/catalog/requirements/set", body),
+  animations: {
+    ...entity<"saveCatalogAnimation", "removeCatalogAnimation">("animations"),
+    // A library sheet and one of its animations (or an animation file) as an anim type's, for the
+    // directions named (409 when a slot has another).
+    assign: (body: BodyOf<"assignCatalogAnimation">): Promise<Answer<"assignCatalogAnimation">> => postJson("/catalog/animations/assign", body),
+    // A library sheet's named animations: name, count, ms of one pass, loop.
+    ofSheet: (entryId: string): Promise<Answer<"getCatalogSheetAnimations">> => getJson(`/catalog/sheet-animations?entry_id=${encodeURIComponent(entryId)}`),
+  },
+  scenes: entity<"saveCatalogScene", "removeCatalogScene">("scenes"),
+  areas: entity<"saveArea", "removeArea">("areas"),
+  layerPresets: {
+    ...entity<"saveLayerPreset", "removeLayerPreset">("layer-presets"),
+    apply: (body: BodyOf<"applyLayerPreset">): Promise<Answer<"applyLayerPreset">> => postJson("/catalog/layer-presets/apply", body),
+  },
+  tagRules: {
+    ...entity<"saveTagRule", "removeTagRule">("tag-rules"),
+    apply: (): Promise<Answer<"applyTagRules">> => postJson("/catalog/tag-rules/apply", {}),
+  },
+  backgrounds: {
+    ...entity<"saveBackground", "removeBackground">("backgrounds"),
+    // A picture (kept in the library on the way) made a background, in an area or a new one.
+    fromImages: (body: BodyOf<"backgroundFromImages">): Promise<Answer<"backgroundFromImages">> => postJson("/catalog/backgrounds/from-images", body),
+  },
+  assetTypes: entity<"saveAssetType", "removeAssetType">("asset-types"),
+  assets: {
+    ...entity<"saveAsset", "removeAsset">("assets"),
+    // A picture (kept in the library on the way) made an asset, its source.
+    fromImages: (body: BodyOf<"assetFromImages">): Promise<Answer<"assetFromImages">> => postJson("/catalog/assets/from-images", body),
+  },
+};

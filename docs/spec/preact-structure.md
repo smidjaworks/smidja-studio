@@ -30,7 +30,7 @@ never follows an import) we enforce it with a test.
 static/
   index.html  style.css  app.js     the page, its styles, and the shell that mounts it
   vendor/                           third-party code, untouched (see vendor/README.md)
-  lib/                              no UI: html.js, hooks.js, api.js
+  lib/                              no UI: html.ts, hooks.ts, api.ts, view.ts, pointer.ts
   ui/                               generic, domain-free UI: form controls, icons, banner
   state/                            app-wide state behind a provider and a hook (jobs)
   shared/                           domain-aware pieces used by more than one stage
