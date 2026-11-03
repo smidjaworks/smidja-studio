@@ -6,6 +6,8 @@
 // from the set's thumbnail route by index, so any known project's set can be shown, open or not.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
+import { usePlayer } from "../lib/player.js";
+import { Transport } from "./anim_play.js";
 import { html } from "../lib/html.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 
@@ -16,7 +18,7 @@ defineKeys("viewer", {
 });
 import { bytesText, clamp } from "../lib/format.js";
 import { NumberField } from "../ui/fields.js";
-import { IconArrowRight, IconChecklist, IconPause, IconPlay } from "../ui/icons.js";
+import { IconArrowRight, IconChecklist } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 import { History } from "./history.js";
 import * as api from "../lib/api.js";
@@ -30,10 +32,10 @@ const STRIP = 96;
 // used_by}), keyed by the caller so another set starts afresh. onOpen(set) opens it in pick; onRemove(set) asks to remove it (left out for a folder
 // opened as it is); onStep(delta) moves to the previous or next set shown, when there is one.
 export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const [fps, setFps] = useState("12");
   const count = Math.max(1, set.count || 0);
+  const rate = clamp(Number(fps) || 12, 1, 60);
+  const { at: index, setAt: setIndex, playing, setPlaying, toggle } = usePlayer(count, () => 1000 / rate, { playing: false });
   const url = (at, w) => api.catalog.framesetThumbUrl(set.project_path, set.name, w, at);
 
   // Every frame is fetched once up front, so playing does not wait on each one.
@@ -42,12 +44,6 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
     for (let at = 0; at < count; at++) { const img = new Image(); img.src = url(at, BIG); held.push(img); }
     return () => held.forEach((img) => { img.src = ""; });
   }, [set.project_path, set.name, count]);
-  useEffect(() => {
-    if (!playing) return undefined;
-    const rate = clamp(Number(fps) || 12, 1, 60);
-    const timer = setInterval(() => setIndex((at) => (at + 1) % count), 1000 / rate);
-    return () => clearInterval(timer);
-  }, [playing, fps, count]);
 
   const go = (at) => { setPlaying(false); setIndex(clamp(at, 0, count - 1)); };
   useViewerKeys({
@@ -55,7 +51,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
     step: (by) => go(index + by),
     home: () => go(0),
     end: () => go(count - 1),
-    toggle: () => setPlaying((p) => !p),
+    toggle,
     keys: handle("viewer", {
       prevSet: () => (onStep ? onStep(-1) : false),
       nextSet: () => (onStep ? onStep(1) : false),
@@ -68,9 +64,8 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
         <${StageNav} index=${index} last=${count - 1} onGo=${go} noun="frame" />
       </div>
       <div class="fsv-bar">
-        <button type="button" class="btn tonal small" aria-label=${playing ? "pause" : "play"} title=${playing ? "pause (space)" : "play (space)"}
-          onClick=${() => setPlaying((p) => !p)}>${playing ? html`<${IconPause} size="md" />` : html`<${IconPlay} size="md" />`}</button>
-        <span class="mono hint fsv-at">frame ${index + 1} / ${count}</span>
+        <${Transport} playing=${playing} onToggle=${toggle} onStep=${(by) => go(index + by)} keys>
+          <span class="mono fsv-at">frame ${index + 1} / ${count}</span><//>
         <span class="grow"></span>
         <div class="fsv-fps"><${NumberField} label="fps" value=${fps} min=${1} max=${60} step=${1} onInput=${(e) => setFps(e.currentTarget.value)} /></div>
       </div>

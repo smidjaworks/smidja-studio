@@ -88,6 +88,9 @@ class _Overwriting:
     def remove_animation(self, workbench: Workbench, name: str) -> dict:
         return self._flow.remove_animation(workbench, name)
 
+    def order_animations(self, workbench: Workbench, names: list[str]) -> dict:
+        return self._flow.order_animations(workbench, names)
+
     def export_animation(self, workbench: Workbench, name: str, knobs: dict) -> dict:
         return self._flow.export_animation(workbench, name, knobs, overwrite=True)
 

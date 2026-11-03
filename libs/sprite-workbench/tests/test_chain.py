@@ -130,6 +130,24 @@ def test_animate_plays_the_saved_sheet_and_follows_a_new_one(frames, tmp_path):
     assert workbench.stage_revision("animate") != revision
 
 
+def test_the_sheets_animations_keep_the_order_given_parts_together(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pack.save({"columns": 3}, workbench.sheet_output())
+    workbench.note_saved_sheet()
+    stage = workbench.animate
+    stage.store("idle", {"frames": [0, 1, 2]})
+    stage.store("jump", {"frames": [3, 4, 5, 6], "runs": [{"start": 1, "end": 2, "times": 0}]})
+    stage.store_flip("idle_left", "idle")
+
+    names = [a["name"] for a in stage.order(["idle_left", "jump", "idle"])]
+
+    assert names == ["idle_left", "jump_start", "jump_loop", "jump_end", "idle"]
+    with pytest.raises(ValueError, match="each of the sheet's animations once"):
+        stage.order(["idle", "jump_start", "jump_loop", "jump_end", "idle_left"])
+    with pytest.raises(ValueError):
+        stage.order(["idle", "idle", "jump"])
+
+
 def test_animate_cuts_a_sheet_written_since_again(frames, tmp_path):
     # The sheet's picture is written again without the workbench being told (another writer, or
     # the chain re-aimed): the animations must play the frames on disk, not the ones cut before.

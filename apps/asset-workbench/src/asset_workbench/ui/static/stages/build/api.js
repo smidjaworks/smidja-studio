@@ -158,6 +158,8 @@ export const animate = {
   plan: (body) => postJson(BUILD + "/animate/plan", body),
   save: (body) => postJson(BUILD + "/animate/save", body),
   remove: (body) => postJson(BUILD + "/animate/remove", body),
+  // `names`: every row of the list, in the order to keep them.
+  order: (names) => postJson(BUILD + "/animate/order", { names }),
   export: (body) => postJson(BUILD + "/animate/export", body),
   // `v` is the sheet's revision: it is written over in place when packed again.
   thumbUrl: (index, w, v) => `${BUILD}/animate/thumb/${index}${query({ w, v })}`,

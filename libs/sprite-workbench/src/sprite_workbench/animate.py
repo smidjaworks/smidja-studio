@@ -727,6 +727,21 @@ class SheetStage(AnimateStage):
             animations.append(item)
         return self._stored(animations)
 
+    def order(self, names: list[str]) -> list[dict]:
+        """Keep the sheet's animations in the order ``names`` gives, every one named once (one
+        kept in parts by the animation they are of); the sheet's animations afterwards."""
+        animations = self.animations
+        rows = list(dict.fromkeys(a.get("part_of") or a["name"] for a in animations))
+        if sorted(names) != sorted(rows):
+            raise Invalid(
+                "animate.order_mismatch",
+                "the order must name each of the sheet's animations once: {names}",
+                names=", ".join(rows),
+            )
+        place = {name: at for at, name in enumerate(names)}
+        ordered = sorted(animations, key=lambda a: place[a.get("part_of") or a["name"]])
+        return self._stored(ordered)
+
     def remove(self, name: str) -> list[dict]:
         """Take ``name`` off the sheet, and the flips of it with it."""
         animations = self.animations

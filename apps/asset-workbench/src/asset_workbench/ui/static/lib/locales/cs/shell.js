@@ -254,6 +254,7 @@ export default {
   "compare": "porovnání",
   "viewer": "prohlížeč",
   "players": "přehrávače",
+  "lists": "seznamy",
   "level": "level",
   "level play": "hraní levelu",
   "edit tools": "nástroje úpravy",

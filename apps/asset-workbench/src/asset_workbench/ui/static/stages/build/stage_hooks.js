@@ -1,41 +1,13 @@
 "use strict";
 
 // Hooks the build stages share: the knob pattern every settings-driven stage follows (on
-// lib/hooks' debounce), the undo history pick and animate keep, and the loop every player runs.
+// lib/hooks' debounce) and the undo history pick and animate keep. The loop every player runs
+// is lib/player.js's usePlayer.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { useDebounced } from "../../lib/hooks.js";
 import { useKeymap } from "../../lib/keymap.js";
 import { prefStore } from "../../lib/prefs.js";
-
-// A loop over `count` frames: `at` moves on after `msOf(at)` ms (20 at the
-// least, 100 when it says nothing) while `playing`. `step(by)` pauses and moves
-// one either way, around the ends. Animate, compose, the sheet player and the
-// picks tray all play with it. `next(at)`, when given, says where the loop goes from `at`
-// instead of the next frame (animate's loop until the game says goes back to its start).
-export function usePlayer(count, msOf, { playing: start = true, next = null } = {}) {
-  const [at, setAt] = useState(0);
-  const [playing, setPlaying] = useState(start);
-  // The latest `next`: it closes over the page's plan, which changes without the timer's deps.
-  const nextRef = useRef(next);
-  nextRef.current = next;
-  const ms = count ? Math.max(20, msOf(Math.min(at, count - 1)) || 100) : 0;
-  useEffect(() => {
-    if (!playing || count < 2) return undefined;
-    const timer = setTimeout(() => setAt((i) => {
-      const go = nextRef.current;
-      const to = go ? go(i) : i + 1;
-      // A plan that shrank under the timer starts again from the first frame.
-      return to >= 0 && to < count ? to : 0;
-    }), ms);
-    return () => clearTimeout(timer);
-  }, [playing, at, count, ms]);
-  const step = (by) => {
-    setPlaying(false);
-    setAt((i) => (i + by + count) % count);
-  };
-  return { at, setAt, playing, setPlaying, toggle: () => setPlaying((p) => !p), step };
-}
 
 // `defaults` with what the host remembers under `key` laid over it: only the
 // names the defaults have, and only values of the same type (a number knob

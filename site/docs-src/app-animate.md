@@ -5,10 +5,12 @@ A saved sheet holds named animations (idle, run, attack), each with its own fram
 ## What you can do
 
 - Add, duplicate, rename and remove animations. Unsaved changes are marked with a •. A new animation starts on every frame of the sheet, or, when other sets share the sheet, on this set's own frames.
-- Click frames in the sheet strip to put them in or take them out. **+** and **-** repeat a frame.
-- Play a stretch of frames more than once: shift-click two frames, right-click, and choose **play 3 – 6 more than once**. Set ×2, ×3, ×4 in the row under the strip, or type runs in the **runs** field (`3-6x3, 8x2`).
+- Drag an animation by its grip to put the list in another order (or **alt+↑** / **alt+↓** on the focused one). The order is saved in the sheet.
+- The switch over the sheet strip says what a click does. On **frames**, click frames to put them in or take them out; **+** and **-** repeat a frame. Drag a frame (or press **alt+←** / **alt+→** on it) to play the frames in another order than the sheet's; the line under the strip says the order.
+- Play a stretch of frames more than once: on **runs**, click the first frame and then the last (or, on frames, shift-click them, right-click, and choose **play 3 – 6 more than once**). Set ×2, ×3, ×4 in the row under the strip, or type runs in the **runs** field (`3-6x3, 8x2`). On runs, click a run's outline to pick it again; **take the run off** in its row removes it, and **Esc** lets go.
 - Loop a stretch **until the game says** (a jump's hang): the player loops it until you press **play the end**. Saved, it becomes three animations, `jump_start`, `jump_loop` and `jump_end`, which the list shows as one; the game plays the loop and then the end when it moves on. Type it as `4-6x0`.
 - Timing: fps or per-frame durations, holds (`last=400, 5-8=200`), loop count, reverse, boomerang.
+- Play it with the controls under the picture: a frame back, play or pause (**space**), a frame on, and the frame it is on.
 - Check the loop seam by playing the join between the last frame and the first.
 - Write a gif, apng or webp preview file of an animation.
 - **+ flip of "run"** makes `run_left`: the same frames mirrored, left to right or up to down. It always plays at run's timing and changes when run does. The mirrored frames are added to the sheet, so every engine plays it as a normal animation.

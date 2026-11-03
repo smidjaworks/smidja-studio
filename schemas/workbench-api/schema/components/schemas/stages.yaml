@@ -809,8 +809,9 @@ PackKnobs:
     sets:
       type: array
       description: >
-        Other frame sets on the sheet (a character atlas): their frames follow the open set's,
-        in this order, and each brings the animation named here (its set's name when left out).
+        Other frame sets on the sheet (a character atlas): their frames follow one another in
+        this order, the open set's at `own_at` among them, and each brings the animation named
+        here (its set's name when left out).
         A save gives every set the sheet has no animation for one playing its frames in order.
       maxItems: 32
       items:
@@ -824,6 +825,12 @@ PackKnobs:
     own_animation:
       type: [string, 'null']
       description: With `sets`, what the open set's own animation is called; its name when empty.
+    own_at:
+      type: [integer, 'null']
+      minimum: 0
+      description: >
+        With `sets`, where the open set's frames sit among theirs: 0 (the default) first, the
+        number of `sets` last. Past that is a 400.
     index:
       type: integer
       description: '`/build/pack/snap-preview` only: the frame to show before and after.'
@@ -841,6 +848,9 @@ SheetSet:
       description: The sheet frame its first frame is.
     count:
       type: integer
+    own:
+      type: boolean
+      description: The open set's frames (first on a sheet saved before they could move).
   required: [set, animation, first, count]
 
 PackSets:
@@ -848,13 +858,16 @@ PackSets:
   properties:
     own:
       type: string
-      description: The open set, whose frames come first.
+      description: The open set.
     own_animation:
       type: [string, 'null']
       description: What the saved sheet calls the open set's own animation; null for a sheet of one set.
+    own_at:
+      type: integer
+      description: Where the saved sheet has the open set's frames among the joined sets' (0, first).
     joined:
       type: array
-      description: The other sets the saved sheet carries; empty for a sheet of one set.
+      description: The other sets the saved sheet carries, in its order; empty for a sheet of one set.
       items:
         $ref: '#/SheetSet'
     offered:
@@ -868,7 +881,7 @@ PackSets:
           count:
             type: integer
         required: [name, count]
-  required: [own, own_animation, joined, offered]
+  required: [own, own_animation, own_at, joined, offered]
 
 Sheet:
   type: object
@@ -1190,6 +1203,19 @@ AnimationName:
     name:
       type: string
   required: [name]
+
+AnimationOrder:
+  type: object
+  description: Every animation of the sheet by name, once each, in the order to keep them.
+  properties:
+    names:
+      type: array
+      items:
+        type: string
+      description: >
+        One kept in parts (a run until the game says) is named by the animation the parts are
+        of; a flip by its own name.
+  required: [names]
 
 AnimationsStored:
   type: object

@@ -160,6 +160,7 @@ ErrorCode:
     - animate.until_turns
     - animate.flip_of_itself
     - animate.name_taken
+    - animate.order_mismatch
     - animate.no_such_animation
     - animate.unsaved
     - anchors.not_whole
@@ -191,6 +192,7 @@ ErrorCode:
     - pack.nothing_to_preview
     - pack.sets_malformed
     - pack.sets_too_many
+    - pack.own_at_outside
     - pack.set_twice
     - pack.no_such_set
     - pack.set_empty

@@ -631,6 +631,8 @@ paths:
     $ref: ./paths/build@animate@save.yaml
   /build/animate/remove:
     $ref: ./paths/build@animate@remove.yaml
+  /build/animate/order:
+    $ref: ./paths/build@animate@order.yaml
   /build/animate/export:
     $ref: ./paths/build@animate@export.yaml
   /build/compose/state.json:

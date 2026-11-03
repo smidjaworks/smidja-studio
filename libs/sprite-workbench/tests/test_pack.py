@@ -280,8 +280,8 @@ def test_other_sets_follow_the_open_ones_frames(sprites, tmp_path):
 
     assert len(atlas["frames"]) == 9
     assert atlas["sets"] == [
-        {"set": "sprites", "animation": "sprites", "first": 0, "count": 6},
-        {"set": "fox-run", "animation": "run", "first": 6, "count": 3},
+        {"set": "sprites", "animation": "sprites", "first": 0, "count": 6, "own": True},
+        {"set": "fox-run", "animation": "run", "first": 6, "count": 3, "own": False},
     ]
 
 
@@ -321,10 +321,55 @@ def test_a_saved_sheet_gets_an_animation_per_set_and_remembers_them(sprites, tmp
     from sprite_workbench.pack import sheet_sets
 
     assert sheet_sets(out.with_suffix(".json")) == [
-        {"set": "sprites", "animation": "idle", "first": 0, "count": 6},
-        {"set": "fox-run", "animation": "run", "first": 6, "count": 3},
-        {"set": "fox-hop", "animation": "hop", "first": 9, "count": 2},
+        {"set": "sprites", "animation": "idle", "first": 0, "count": 6, "own": True},
+        {"set": "fox-run", "animation": "run", "first": 6, "count": 3, "own": False},
+        {"set": "fox-hop", "animation": "hop", "first": 9, "count": 2, "own": False},
     ]
+
+
+def test_the_open_sets_frames_may_sit_after_another_sets(sprites, tmp_path):
+    # Sets dragged into another order (sheet canvas, O1): the open set's own frames moved second.
+    run = a_set(tmp_path, "fox-run", 3, 40)
+    hop = a_set(tmp_path, "fox-hop", 2, 50)
+    found = Found(**{"fox-run": run, "fox-hop": hop})
+    out = tmp_path / "sprites.png"
+    both = [{"set": "fox-run", "animation": "run"}, {"set": "fox-hop", "animation": "hop"}]
+    PackStage(sprites).save({"sets": both, "own_animation": "idle"}, out, layers=found)
+
+    result = PackStage(sprites).save(
+        {"sets": both, "own_animation": "idle", "own_at": 1}, out, force=True, layers=found
+    )
+
+    played = {a["name"]: a["frames"] for a in result["animations"]}
+    assert played == {"idle": [3, 4, 5, 6, 7, 8], "run": [0, 1, 2], "hop": [9, 10]}
+    from sprite_workbench.pack import sheet_sets
+
+    assert sheet_sets(out.with_suffix(".json")) == [
+        {"set": "fox-run", "animation": "run", "first": 0, "count": 3, "own": False},
+        {"set": "sprites", "animation": "idle", "first": 3, "count": 6, "own": True},
+        {"set": "fox-hop", "animation": "hop", "first": 9, "count": 2, "own": False},
+    ]
+    with pytest.raises(ValueError, match="own_at must be from 0 to 2"):
+        PackStage(sprites).layout({"sets": both, "own_at": 3}, found)
+
+
+def test_a_sheet_saved_before_the_open_set_could_move_has_it_first(tmp_path):
+    from sprite_workbench.pack import sheet_sets
+
+    atlas = tmp_path / "old.json"
+    atlas.write_text(
+        json.dumps(
+            {
+                "sets": [
+                    {"set": "a", "animation": "a", "first": 0, "count": 2},
+                    {"set": "b", "animation": "b", "first": 2, "count": 1},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert [s["own"] for s in sheet_sets(atlas)] == [True, False]
 
 
 def test_an_animation_moves_with_its_set_when_the_sheet_is_packed_again(sprites, tmp_path):

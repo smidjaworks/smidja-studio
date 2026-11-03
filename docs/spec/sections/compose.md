@@ -51,7 +51,11 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   renders and library through the shared inline picker, `pickers.md`; several pictures numbered in pick order become one layer), *frame sets*
   (first frame shown; a strip picks the window of frames, click starts it, shift-click ends it) and
   *file*; *ride* picks the point. Picture files dropped on the preview, or the drawer, add a layer.
-- **Player**: base and layers drawn where the server says. Tools: *move* (drag the selected layer
+- **Player**: base and layers drawn where the server says. Under it the shared `Transport` (a frame
+  back, play / pause, a frame on, its counter `1 / 8`) is the scene's one play control: the head
+  keeps only *save composed animation*, and space plays and pauses anywhere in the view (sheet
+  canvas P2). Any row of the strip drags with an accent line where it lands (`useReorder`), and
+  alt+↑/↓ moves the focused row a place. Tools: *move* (drag the selected layer
   on the frame in view) and *turn* (rotate clockwise about the grip). Arrows nudge (shift = 5 px),
   Del lets it follow the hand again, ctrl+d copies the previous frame's key; a locked layer
   says so in the hint instead. *Show the point*
@@ -139,7 +143,8 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
 - `static/stages/build/compose.js` (page, keys: the `compose` scope of the keymap, rebound in
   settings › keys: `h` hold, `shift+H` release, arrows nudge the layer (fixed; shift 5 px), Del
   lets it follow the hand, ctrl+D copies the previous frame's placement, F2 renames the layer,
-  ctrl+J duplicates it, `}` brings it to the front, undo and redo; the shift nudge is a knob,
+  ctrl+J duplicates it, `}` brings it to the front, space plays and pauses, undo and redo; the
+  loop is `lib/player.js`'s `usePlayer`, its control `shared/anim_play.js`'s `Transport`; the shift nudge is a knob,
   settings › behaviour; save; the strip's rows and menu), `layers_strip.js` (the shared strip,
   props only; `compose_model.js` has the stack's arithmetic: `BASE`, `stackOf`, `restacked`,
   `moved`, `toFront`, `behindBase`, `nameOf`),
@@ -157,9 +162,13 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   `tests/e2e/catalog/test_catalog_playing.py`.
 
 ## Decisions and open
+- 2026-11-03, sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx), P2: the head's
+  text play / pause went; `Transport` under the preview is the one control, as in animate, the
+  sheet's play view and the frame set viewer.
 - 2026-10-30, canvas C2: an animation of frames another set brought to the sheet (`sets` in the
   atlas) plays them from that set's folder, and holds by that set's anchors when all its frames
-  are one set's.
+  are one set's. Since the sheet canvas (O1) the open set's frames need not come first: the atlas
+  marks them `own`.
 - 2026-10-29, reel canvas https://claude.ai/artifact/4BRtyJ7PBrVyhVkbZQGqRV: the catalog's reel
   opens an animation here as the base (*open in scene*). The base is written to the document
   before landing rather than passed in the address, so a reload keeps it and the page needs no

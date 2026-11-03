@@ -1,7 +1,8 @@
 """The animate stage's endpoints: a saved sheet's frames and its named animations.
 
 Timing is arithmetic the page plays (``plan``); ``save`` stores an animation in the
-sheet's atlas, ``remove`` takes one out, and ``export`` encodes a preview file of one.
+sheet's atlas, ``remove`` takes one out, ``order`` keeps them in another order, and ``export``
+encodes a preview file of one.
 Every route but ``state.json`` needs the sheet saved first (409 until then).
 """
 
@@ -98,6 +99,21 @@ def remove(
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
     return flow.remove_animation(workbench, body.name)
+
+
+class AnimationOrder(BaseModel):
+    """Every animation of the sheet by name, in the order it is to keep them."""
+
+    names: list[str]
+
+
+@router.post("/animate/order")
+def order(
+    body: AnimationOrder,
+    workbench: Workbench = Depends(get_workbench),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    return flow.order_animations(workbench, body.names)
 
 
 @router.post("/animate/export")

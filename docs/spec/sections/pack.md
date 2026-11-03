@@ -33,13 +33,18 @@ ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and
   set's row, then each set that joined it, a row each with its tint, frame count, the name of the
   animation it brings (its set's when empty; the open set's row has one once another set joins)
   and × to take it off. *+ add a set* (`MenuButton`) lists the project's other sets with frames
-  (`GET /pack/sets`, through the host's `Layers`, the same one compose's layers use). Their
-  frames follow the open set's in the order added (knob `sets: [{set, animation}]`, and
-  `own_animation`), and the preview tints each set's frames (`pack-region`, by place: `--id-0`,
+  (`GET /pack/sets`, through the host's `Layers`, the same one compose's layers use). The rows are
+  a `ReorderList`: with two or more, each drags by its grip (alt+↑/↓ on a focused row), the open
+  set's row too, and the sheet packs their frames in the rows' order (knob `sets: [{set,
+  animation}]` in order, `own_at` the open set's place among them, 0 first and the default, and
+  `own_animation`; past the last is `pack.own_at_outside`). A set is added last; one taken off
+  before the open set moves it up. The preview tints each set's frames (`pack-region`, by place: `--id-0`,
   `--id-3`, `--id-2`, …). On save, a set the sheet has no animation for (none by its name; for the
   open set, none playing only its frames) gets one playing its frames in order at 12 fps, looping;
   the line under the exports says which (`saving adds run, hop`). The atlas keeps where each
-  set's frames sit (`sets: [{set, animation, first, count, folder}]`), which brings the rows back
+  set's frames sit, in the sheet's order (`sets: [{set, animation, first, count, folder, own}]`,
+  `own` the open set's; a sheet saved before it could move marks none and has it first,
+  `pack.marked`), which brings the rows back (`/pack/sets` answers `own_at` and the others as `joined`)
   when the page opens, and lets a later save move an animation with its set: a set's n-th frame
   stays its n-th while it has that many, so a retimed run keeps its timing when a set before it
   goes. Joined sets are the sheet's, not the remembered knobs'.
@@ -49,7 +54,8 @@ ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and
   each frame cut at its box and put back at its offset in its source frame, so a wrong order, a box
   off by a pixel or a trimmed frame that jumps shows before saving), *data* (per frame, where
   it sits on the sheet and its pivot, boxes and points; offers to turn frame data on), and
-  *animations* (the saved sheet's animations, see [animate](animate.md)).
+  *animations* (the saved sheet's animations, see [animate](animate.md)). The *play* view's
+  control is the shared `Transport` (its counter `frame 3 / 8`), as under every other picture.
 - With frame data on, the atlas also carries `drift`: frames whose character height is off the
   set's median, which game export uses to hold a sheet back.
 
@@ -75,7 +81,9 @@ join). Bodies are the knobs, as `KnobBody`; layout, preview and save take the ho
 - `static/stages/build/pack.js` (the page and its knobs), `pack_play.js`, `pack_data.js`,
   `animate.js` (`SheetAnimations`, the animations view)
 - `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`, `spans`,
-  `carried_animations`, `set_animations_for`, `sheet_sets`), `anchors.py`
+  `carried_animations`, `set_animations_for`, `sheet_sets`, `marked`, `own_span`), `anchors.py`;
+  `static/ui/reorder.js` (`ReorderList`, the rows' drag), `static/lib/player.js` (`usePlayer`,
+  the play view's loop)
 - `tools/sprite-packer` is the packer, pixel snap, atlas, `animations.py` and engine writers;
   `write_sheet(paths=…)` packs files from several folders
 - Game export (many sheets at once, from the catalog): `static/stages/catalog/game_export.js`,
@@ -86,6 +94,10 @@ join). Bodies are the knobs, as `KnobBody`; layout, preview and save take the ho
   test_pack_pixel_snap,test_pack_play,test_pack_sets}.py`; `tests/export/test_game_export.py`.
 
 ## Decisions and open
+- 2026-11-03, sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx): O1 built, the sets
+  drag into another order by a grip, the open set's included (the board drags a joined set above
+  it); P2's `Transport` is the play view's control. M (a single picture on the sheet) is being
+  redrawn.
 - 2026-11-02, sheet grid + section loops canvas (https://claude.ai/artifact/4pNxDTSCjZM4gXMEUR5n9z): G1 built (the cell sizes the frames
   suggest, the grid always drawn on a grid sheet). G2 (width and height fields, a bottom anchor,
   drawn-pixel boxes) and G3 (drag cell 1's corner) were not picked.

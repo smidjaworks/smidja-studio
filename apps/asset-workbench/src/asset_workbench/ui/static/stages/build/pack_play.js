@@ -7,8 +7,8 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { IconPause, IconPlay, IconStepBack, IconStepForward } from "../../ui/icons.js";
-import { usePlayer } from "./stage_hooks.js";
+import { usePlayer } from "../../lib/player.js";
+import { Transport } from "../../shared/anim_play.js";
 
 // The tallest the played frame is drawn; small frames are drawn a whole number of times larger.
 const STAGE_HEIGHT = 240;
@@ -77,14 +77,10 @@ export function SheetPlayer({ src, layout, fps, pixelated }) {
     </div>
     <div class="sheet-side">
       <div class="controls">
-        <span class="anim-transport">
-          <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" onClick=${() => step(-1)}><${IconStepBack} size="md" /></button>
-          <button type="button" class="icon-btn anim-play" aria-label=${playing ? "pause" : "play"} title=${playing ? "pause" : "play"}
-            onClick=${() => setPlaying((p) => !p)}>${playing ? html`<${IconPause} size="md" />` : html`<${IconPlay} size="md" />`}</button>
-          <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" onClick=${() => step(1)}><${IconStepForward} size="md" /></button>
-        </span>
+        <${Transport} playing=${playing} onToggle=${() => setPlaying((p) => !p)} onStep=${step} disabled=${count < 1}>
+          <span class="sheet-at">frame ${at + 1} / ${count}</span><//>
       </div>
-      <span class="stats"><span class="sheet-at">frame ${at + 1} / ${count}</span> · ${rate} fps</span>
+      <span class="stats">${rate} fps</span>
       ${frame && html`<span class="stats">box ${frame.x},${frame.y} ${frame.w}×${frame.h}</span>`}
       <span class=${"sheet-check " + (verdict.ok ? "ok" : "bad")}>
         ${verdict.ok

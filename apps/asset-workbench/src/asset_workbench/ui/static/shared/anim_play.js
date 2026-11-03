@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { usePref } from "../lib/prefs.js";
+import { t } from "../lib/i18n.js";
 import { Segmented } from "../ui/toggles.js";
 import { IconPause, IconPlay, IconStepBack, IconStepForward } from "../ui/icons.js";
 
@@ -274,14 +275,21 @@ export function Sprite({ url, anim: given, clock = null, index = null, zoom = 1,
 // under `room` px, so every sprite of a view still has one zoom and their sizes compare.
 export const fitZoom = (zoom, tallest, room) => (zoom === "fit" ? Math.max(1, Math.floor(room / Math.max(1, tallest))) : zoom);
 
-// A frame back, play / pause and a frame on. `keys` names the keys in the titles (the player has them).
-export function Transport({ playing, onToggle, onStep, keys = false }) {
-  const say = (what, key) => (keys ? `${what} (${key})` : what);
+// A frame back, play / pause and a frame on: the one play control under every picture (sheet
+// canvas, P2). `keys` names the keys in the titles (the player has them): true for the arrows and
+// space, "space" for space alone. `disabled` greys all three (nothing to play); `children`, the
+// "6 / 11" counter, sits after them.
+export function Transport({ playing, onToggle, onStep, keys = false, disabled = false, children = null }) {
+  const say = (what, key) => (keys === true || keys === key ? t("{what} ({key})", { what, key }) : what);
+  const back = t("a frame back");
+  const on = t("a frame on");
+  const play = playing ? t("pause") : t("play");
   return html`<span class="anim-transport">
-    <button type="button" class="icon-btn" aria-label="a frame back" title=${say("a frame back", "←")} onClick=${() => onStep(-1)}><${IconStepBack} size="md" /></button>
-    <button type="button" class="icon-btn anim-play" aria-label=${playing ? "pause" : "play"} title=${say(playing ? "pause" : "play", "space")}
+    <button type="button" class="icon-btn" aria-label=${back} title=${say(back, "←")} disabled=${disabled} onClick=${() => onStep(-1)}><${IconStepBack} size="md" /></button>
+    <button type="button" class="icon-btn anim-play" aria-label=${play} title=${say(play, "space")} disabled=${disabled}
       onClick=${onToggle}>${playing ? html`<${IconPause} size="md" />` : html`<${IconPlay} size="md" />`}</button>
-    <button type="button" class="icon-btn" aria-label="a frame on" title=${say("a frame on", "→")} onClick=${() => onStep(1)}><${IconStepForward} size="md" /></button>
+    <button type="button" class="icon-btn" aria-label=${on} title=${say(on, "→")} disabled=${disabled} onClick=${() => onStep(1)}><${IconStepForward} size="md" /></button>
+    ${children != null && children !== false && html`<span class="count anim-at">${children}</span>`}
   </span>`;
 }
 

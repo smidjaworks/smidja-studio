@@ -23,6 +23,8 @@ import { FrameData } from "./pack_data.js";
 import { SheetAnimations } from "./animate.js";
 import { folderName } from "../../lib/format.js";
 import { MenuButton } from "../../ui/menus.js";
+import { ReorderList } from "../../ui/reorder.js";
+import { moved } from "../../lib/collections.js";
 import { NumberField, TextField } from "../../ui/fields.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
@@ -59,10 +61,12 @@ const ENGINES = [
 const TINTS = [0, 3, 2, 4, 5, 1];
 const tint = (at) => `--tint: var(--id-${TINTS[at % TINTS.length]}, var(--text-tertiary))`;
 
-// The sets joining the open one as the server takes them: a name left empty is the set's own.
-const joinedBody = (joined, own) => ({
+// The sets joining the open one as the server takes them: a name left empty is the set's own;
+// `ownAt` is where the open set's frames sit among theirs (first unless dragged, canvas O1).
+const joinedBody = (joined, own, ownAt = 0) => ({
   sets: joined.map((row) => ({ set: row.set, ...(row.animation.trim() ? { animation: row.animation.trim() } : {}) })),
   ...(joined.length && own.trim() ? { own_animation: own.trim() } : {}),
+  ...(joined.length && ownAt ? { own_at: Math.min(ownAt, joined.length) } : {}),
 });
 
 // animation, fps and loop were the one exported animation's, before a sheet carried its own;
@@ -135,14 +139,15 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
   // which every set shares; the layout reads them through the ref.
   const [joined, setJoinedState] = useState([]);
   const [ownAnimation, setOwnAnimationState] = useState("");
+  const [ownAt, setOwnAtState] = useState(0);
   const [offered, setOffered] = useState(null);
-  const joining = useRef({ joined: [], own: "" });
+  const joining = useRef({ joined: [], own: "", ownAt: 0 });
   const showBanner = useBanner();
 
   const { knobs, set, notify } = useKnobs(
     DEFAULTS,
     async (next) => {
-      const body = { ...payload(next), ...joinedBody(joining.current.joined, joining.current.own) };
+      const body = { ...payload(next), ...joinedBody(joining.current.joined, joining.current.own, joining.current.ownAt) };
       try {
         setLayout(await api.pack.layout(body));
       } catch (error) {
@@ -196,28 +201,44 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
           joining.current = {
             joined: data.joined.map((row) => ({ set: row.set, animation: row.animation, count: counts.get(row.set) ?? row.count })),
             own: data.own_animation || "",
+            ownAt: data.own_at || 0,
           };
           setJoinedState(joining.current.joined);
           setOwnAnimationState(joining.current.own);
+          setOwnAtState(joining.current.ownAt);
           if (data.joined.length) notify(knobs);
         }
       })
       .catch(() => setOffered([]));
   }, [saves]);
-  const changeJoined = (rows, own = joining.current.own) => {
-    joining.current = { joined: rows, own };
+  // A set taken off before the open one moves it up a place; the open set never sits past the last.
+  const changeJoined = (rows, own = joining.current.own, at = Math.min(joining.current.ownAt, rows.length)) => {
+    joining.current = { joined: rows, own, ownAt: at };
     setJoinedState(rows);
     setOwnAnimationState(own);
+    setOwnAtState(at);
     notify(knobs);
   };
   const addSet = (name) => {
     const found = (offered || []).find((o) => o.name === name);
     if (found) changeJoined([...joined, { set: name, animation: "", count: found.count }]);
   };
+  const takeOff = (name) => {
+    const gone = joined.findIndex((r) => r.set === name);
+    changeJoined(joined.filter((r) => r.set !== name), joining.current.own, gone >= 0 && gone < ownAt ? ownAt - 1 : ownAt);
+  };
+  // The rows in the sheet's order, the open set's among them; dragged, the sheet packs in the new order.
+  const OWN = { own: true };
+  const setRows = [...joined.slice(0, ownAt), OWN, ...joined.slice(ownAt)];
+  const moveSet = (from, to) => {
+    const next = moved(setRows, from, to);
+    const at = next.indexOf(OWN);
+    changeJoined(next.filter((r) => r !== OWN), joining.current.own, at);
+  };
 
   const save = async () => {
     try {
-      const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joined, ownAnimation) });
+      const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joined, ownAnimation, ownAt) });
       const also = (data.exports || []).map((e) => e.file);
       const changed = data.changed || [];
       showBanner(`written to ${data.output} and ${data.atlas}` +
@@ -263,27 +284,27 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
     <div class="cards">
       <div class="card">
         <div class="card-label" id="pack-sets">sets on this sheet</div>
-        <div class="pack-sets" role="list" aria-labelledby="pack-sets">
-          <div class="pack-set" role="listitem" style=${tint(0)}>
-            <span class="pack-set-tint"></span>
-            <span class="pack-set-name" title=${name}>${name}</span>
-            <span class="pack-set-count">${stage.count}</span>
-            ${joined.length > 0 && html`<${TextField} bare label=${`animation ${name} brings`} className="select text pack-set-anim"
-              value=${ownAnimation} placeholder=${name} maxLength=${64}
-              onInput=${(e) => changeJoined(joined, e.currentTarget.value)} />
-              <span class="pack-set-gap" aria-hidden="true"></span>`}
-          </div>
-          ${joined.map((row, at) => html`<div class="pack-set" role="listitem" key=${row.set} style=${tint(at + 1)}>
-            <span class="pack-set-tint"></span>
-            <span class="pack-set-name" title=${row.set}>${row.set}</span>
-            <span class="pack-set-count">${row.count}</span>
-            <${TextField} bare label=${`animation ${row.set} brings`} className="select text pack-set-anim"
-              value=${row.animation} placeholder=${row.set} maxLength=${64}
-              onInput=${(e) => changeJoined(joined.map((r) => (r.set === row.set ? { ...r, animation: e.currentTarget.value } : r)))} />
-            <button type="button" class="icon-btn" aria-label=${`take ${row.set} off the sheet`} title="take it off the sheet"
-              onClick=${() => changeJoined(joined.filter((r) => r.set !== row.set))}><${IconX} size="sm" /></button>
-          </div>`)}
-        </div>
+        <${ReorderList} className="pack-sets" label="sets on this sheet" items=${setRows} keyOf=${(row) => (row === OWN ? "+own" : row.set)}
+          onMove=${moveSet} renderItem=${(row, at) => (row === OWN
+            ? html`<div class="pack-set" style=${tint(at)}>
+                <span class="pack-set-tint"></span>
+                <span class="pack-set-name" title=${name}>${name}</span>
+                <span class="pack-set-count">${stage.count}</span>
+                ${joined.length > 0 && html`<${TextField} bare label=${`animation ${name} brings`} className="select text pack-set-anim"
+                  value=${ownAnimation} placeholder=${name} maxLength=${64}
+                  onInput=${(e) => changeJoined(joined, e.currentTarget.value)} />
+                  <span class="pack-set-gap" aria-hidden="true"></span>`}
+              </div>`
+            : html`<div class="pack-set" style=${tint(at)}>
+                <span class="pack-set-tint"></span>
+                <span class="pack-set-name" title=${row.set}>${row.set}</span>
+                <span class="pack-set-count">${row.count}</span>
+                <${TextField} bare label=${`animation ${row.set} brings`} className="select text pack-set-anim"
+                  value=${row.animation} placeholder=${row.set} maxLength=${64}
+                  onInput=${(e) => changeJoined(joined.map((r) => (r.set === row.set ? { ...r, animation: e.currentTarget.value } : r)))} />
+                <button type="button" class="icon-btn" aria-label=${`take ${row.set} off the sheet`} title="take it off the sheet"
+                  onClick=${() => takeOff(row.set)}><${IconX} size="sm" /></button>
+              </div>`)} />
         <div class="pack-sets-foot">
           <${MenuButton} label="+ add a set" caret disabled=${!available.length}
             title=${offered && !available.length ? "every other set is on the sheet already, or there is none" : "another frame set's frames after these, with an animation of its own: a character's idle, run and attack on one sheet"}

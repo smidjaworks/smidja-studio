@@ -8,6 +8,23 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-03 · One play control, one way to reorder, and the open set moves
+The sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx) found the sheet page playing
+its pictures four ways: icon buttons in the play view, a text *play* in animate's and compose's
+heads, the frame set viewer's own loop. P2 made `Transport` the only one: it sits under the
+picture it plays, greys out (`disabled`) rather than vanishing when there is nothing to play, and
+takes the counter as children so each place keeps its own words (`frame 3 / 8`). Its loop,
+`usePlayer`, moved to `lib/player.js`, so a shared module plays the same way a stage does. The
+picks tray's tile keeps its play over the picture: a tile has no room under it.
+
+O1 made reordering one component, `ReorderList` over `useReorder`, instead of a third hand-wired
+drag: the row drags only from its grip, so a click, a field or a menu on the row keeps working,
+and alt+arrow does the same for the keyboard (scope `lists`, so the keys are rebindable once). A
+drop line, not a moving gap, shows where it lands: rows stay still under the pointer. The board
+drags a joined set above the open set, so the open set's row moves too; the atlas marks it
+(`own`) instead of every reader assuming it comes first, and an older atlas with no mark is read
+as before.
+
 ## 2026-11-02 · The page moves to TypeScript, compiled one file at a time
 The page was `.js` with JSDoc and no build step, so that nothing but a browser was needed to
 change it. At some three hundred modules that stopped paying: nothing inside an `html` template

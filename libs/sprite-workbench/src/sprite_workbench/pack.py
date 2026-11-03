@@ -10,9 +10,10 @@ A sheet packed again keeps the named animations its atlas carried (they are
 made on the animate stage), less any frame the new sheet no longer has.
 
 Other frame sets may join the open set's sheet (``sets``: a character's idle, run and attack on
-one atlas). Their frames follow the open set's, in the order they were added; each brings an
-animation named in its row, and the atlas keeps them under ``sets`` so the page, a later pack
-and compose know where each set's frames sit.
+one atlas). Their frames follow one another in the order given, the open set's at ``own_at``
+among them (first unless moved); each brings an animation named in its row, and the atlas keeps
+them under ``sets`` (the open set's marked ``own``) so the page, a later pack and compose know
+where each set's frames sit.
 """
 
 from __future__ import annotations
@@ -148,10 +149,12 @@ class PackSettings:
     keep_size: bool = False
     # Carry the folder's anchors (pivot, boxes, points) into the atlas, a pivot for every frame.
     frame_data: bool = False
-    # Other frame sets on the sheet, after the open set's frames: (set, its animation's name).
+    # Other frame sets on the sheet, in their order: (set, its animation's name).
     sets: tuple[tuple[str, str], ...] = ()
     # What the open set's own animation is called when other sets join it; None names it after the set.
     own_animation: str | None = None
+    # Where the open set's frames sit among the sets: 0 first, len(sets) last.
+    own_at: int = 0
 
     @property
     def snap_key(self) -> tuple:
@@ -246,9 +249,24 @@ def pack_settings(knobs: dict) -> PackSettings:
         colors=_colors(knobs) if knobs.get("pixel_snap") else None,
         keep_size=bool(knobs.get("keep_size")) and bool(knobs.get("pixel_snap")),
         frame_data=bool(knobs.get("frame_data")),
-        sets=_joined_sets(knobs),
+        sets=(joined := _joined_sets(knobs)),
         own_animation=_own_animation(knobs),
+        own_at=_own_at(knobs, len(joined)),
     )
+
+
+def _own_at(knobs: dict, joined: int) -> int:
+    """Where the open set's frames sit among the joined sets' (0: first)."""
+    if knobs.get("own_at") in (None, ""):
+        return 0
+    at = _whole(knobs["own_at"], "own_at", minimum=0)
+    if at > joined:
+        raise Invalid(
+            "pack.own_at_outside",
+            "own_at must be from 0 to {max}, the number of sets joining the sheet",
+            max=joined,
+        )
+    return at
 
 
 def _own_animation(knobs: dict) -> str | None:
@@ -299,18 +317,10 @@ class PackStage:
     def spans(
         self, settings: PackSettings, layers: Layers | None = None
     ) -> tuple[list[Path], list[dict]]:
-        """Every frame the sheet packs, and where each set's frames sit on it: the open set's
-        first, then each joined set's in the order given (``layers`` says where they are)."""
-        paths = list(self.paths)
-        spans = [
-            {
-                "set": self.folder.name,
-                "animation": settings.own_animation or self.folder.name,
-                "first": 0,
-                "count": len(paths),
-                "folder": str(self.folder),
-            }
-        ]
+        """Every frame the sheet packs, and where each set's frames sit on it: each joined set's
+        in the order given, the open set's at ``own_at`` among them (``layers`` says where the
+        joined ones are)."""
+        rows = []
         for name, animation in settings.sets:
             try:
                 if layers is None:
@@ -323,15 +333,17 @@ class PackStage:
             found = find_images(folder, recursive=self.recursive, sort=self.sort)
             if not found:
                 raise Invalid("pack.set_empty", "{set} has no frames to pack", set=name)
-            spans.append(
-                {
-                    "set": name,
-                    "animation": animation,
-                    "first": len(paths),
-                    "count": len(found),
-                    "folder": str(folder),
-                }
-            )
+            rows.append(({"set": name, "animation": animation, "folder": str(folder)}, found))
+        own = {
+            "set": self.folder.name,
+            "animation": settings.own_animation or self.folder.name,
+            "folder": str(self.folder),
+        }
+        rows.insert(min(settings.own_at, len(rows)), (own, list(self.paths)))
+        paths: list[Path] = []
+        spans = []
+        for span, found in rows:
+            spans.append({**span, "own": span is own, "first": len(paths), "count": len(found)})
             paths += found
         names = [span["animation"] for span in spans]
         twice = next((name for name in names if names.count(name) > 1), None)
@@ -553,17 +565,30 @@ class PackStage:
 
 def _public(span: dict) -> dict:
     """A set's place on the sheet as the page is told it, without where its frames are on disk."""
-    return {key: span[key] for key in ("set", "animation", "first", "count")}
+    return {key: span[key] for key in ("set", "animation", "first", "count", "own")}
+
+
+def marked(spans: list[dict]) -> list[dict]:
+    """``spans`` with the open set's marked ``own``. A sheet saved before the open set could move
+    marks none: its first is the open set's."""
+    if any(span.get("own") for span in spans):
+        return [{**span, "own": bool(span.get("own"))} for span in spans]
+    return [{**span, "own": at == 0} for at, span in enumerate(spans)]
+
+
+def own_span(spans: list[dict]) -> dict:
+    """The open set's place among ``spans``."""
+    return next(span for span in marked(spans) if span["own"])
 
 
 def sheet_sets(atlas_file: Path) -> list[dict]:
-    """Where each set's frames sit on a saved sheet, the open set's first: [] for a sheet of one
-    set (or none)."""
+    """Where each set's frames sit on a saved sheet, in the sheet's order, the open set's marked
+    ``own``: [] for a sheet of one set (or none)."""
     try:
         atlas = json.loads(Path(atlas_file).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [_public(span) for span in atlas.get("sets") or []]
+    return [_public(span) for span in marked(atlas.get("sets") or [])]
 
 
 def set_animations_for(spans: list[dict], kept: list[dict]) -> list[dict]:
@@ -571,13 +596,13 @@ def set_animations_for(spans: list[dict], kept: list[dict]) -> list[dict]:
     files' default speed, looping. A set has one when the sheet has an animation by its name;
     the open set also when a kept animation plays only its frames."""
     names = {a["name"] for a in kept}
-    own = spans[0]
+    own = own_span(spans)
     own_played = any(
         all(own["first"] <= i < own["first"] + own["count"] for i in a["frames"]) for a in kept
     )
     made = []
-    for at, span in enumerate(spans):
-        if span["animation"] in names or (at == 0 and own_played):
+    for span in spans:
+        if span["animation"] in names or (span["set"] == own["set"] and own_played):
             continue
         whole = whole_sheet(span["count"], span["animation"], fps=DEFAULT_FPS)
         made.append({**whole, "frames": [span["first"] + i for i in whole["frames"]]})
@@ -596,7 +621,7 @@ def carried_animations(atlas_file: Path, spans: list[dict]) -> tuple[list[dict],
     except (OSError, ValueError):
         return [], []
     old_spans = atlas.get("sets") or [
-        {"set": spans[0]["set"], "first": 0, "count": packed_count(atlas)}
+        {"set": own_span(spans)["set"], "first": 0, "count": packed_count(atlas)}
     ]
     now = {span["set"]: span for span in spans}
     moved: dict[int, int] = {}
