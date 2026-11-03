@@ -1,0 +1,150 @@
+// Choosing a folder or a file on disk, everywhere one is asked for (UI consistency canvas
+// 2026-10-26, board 2 A): the path to type or paste (Enter goes there), browse… to open the list
+// under it, whose first row goes up one folder. The open dialog and the sources pick a folder,
+// the pipelines a workflow, the frame import a folder of images or a video, the exports a folder
+// to write into; `pick` says which, and the server lists only what fits (/browse). What is done
+// with the choice is the caller's own button, in its dialog's foot.
+
+import type { ComponentChildren, JSX } from "preact";
+import { useRef, useState } from "../vendor/hooks.module.js";
+import * as api from "../lib/api.js";
+import { t } from "../lib/i18n.js";
+import { useBanner } from "../ui/banner.js";
+import { IconArrowUp, IconFolder } from "../ui/icons.js";
+import type { IconProps } from "../ui/icons.js";
+import { TextField } from "../ui/fields.js";
+
+// What /browse lists under a folder, and what it may pick there.
+export type BrowseListing = Answer<"browseFolder">;
+export type BrowseEntry = BrowseListing["entries"][number];
+export type BrowsePick = NonNullable<Parameters<typeof api.browse>[1]>;
+// A path held in the caller's own state.
+export type BoundPath = { value: string; onChange: (path: string) => void };
+
+export type Folder = {
+  path: string;
+  setPath: (text: string) => void;
+  parent: string | null;
+  entries: BrowseEntry[];
+  browse: (target?: string | null) => Promise<void>;
+  started: () => boolean;
+  listed: () => boolean;
+};
+
+// The folder being shown and how to move. Only the newest listing counts: an older one landing
+// late would put the path back, and typing counts as newer, so a listing in flight never wipes
+// what was typed. `browse()` with no path starts where the server says (the project, or home).
+// `bound` ({ value, onChange }) keeps the path in the caller's own state instead (an export's
+// remembered folder), so typing, browsing and going up all land there.
+export function useFolder(pick: BrowsePick, bound: BoundPath | null = null): Folder {
+  const showBanner = useBanner();
+  const [ownPath, setOwnPath] = useState("");
+  const path = bound ? bound.value : ownPath;
+  const setPathState = bound ? bound.onChange : setOwnPath;
+  const [parent, setParent] = useState<string | null>(null);
+  const [entries, setEntries] = useState<BrowseEntry[]>([]);
+  const latestAsk = useRef(0);
+  const hasListed = useRef(false);
+  const browse = (target?: string | null): Promise<void> => {
+    const ask = ++latestAsk.current;
+    return api
+      .browse(target || undefined, pick)
+      .then((listing) => {
+        if (ask !== latestAsk.current) return;
+        hasListed.current = true;
+        setPathState(listing.path || "");
+        setParent(listing.parent ?? null);
+        setEntries(listing.entries);
+      })
+      .catch((error: Error) => { showBanner.error(error); });
+  };
+  const setPath = (text: string) => {
+    latestAsk.current += 1;
+    setPathState(text);
+  };
+  return { path, setPath, parent, entries, browse, started: () => latestAsk.current > 0, listed: () => hasListed.current };
+}
+
+type IconComponent = (props: IconProps) => JSX.Element;
+
+type BrowseListProps = {
+  folder: Folder;
+  className: string;
+  onFile: ((path: string) => void) | null;
+  chosen: string | null;
+  fileIcon: IconComponent | null;
+  badge: ((entry: BrowseEntry) => ComponentChildren) | null;
+  empty: ComponentChildren;
+};
+
+// The list under the path: up one folder, then its folders and the files it may pick.
+function BrowseList({ folder, className, onFile, chosen, fileIcon: FileIcon, badge, empty }: BrowseListProps): JSX.Element {
+  const { parent, entries, browse } = folder;
+  return (
+    <ul class={"browse-list" + (className ? " " + className : "")}>
+      <li class="browse-up"><button type="button" class="browse-row" title={t("up one folder")} disabled={parent == null} onClick={() => browse(parent)}>
+        <IconArrowUp size="md" /> {t("up")}</button></li>
+      {entries.map((entry) => {
+        const isFolder = entry.kind !== "file";
+        return (
+          <li key={entry.path} class={!isFolder && chosen === entry.path ? "on" : ""}>
+            <button type="button" class="browse-row" onClick={() => (isFolder ? browse(entry.path) : onFile && onFile(entry.path))}>
+              {isFolder ? <IconFolder size="md" /> : FileIcon && <FileIcon size="md" />} {entry.name}
+              {badge && badge(entry)}
+            </button>
+          </li>
+        );
+      })}
+      {entries.length === 0 && folder.listed() && <li class="browse-none hint">{empty}</li>}
+    </ul>
+  );
+}
+
+type FolderFieldProps = {
+  folder: Folder;
+  label?: string | null;
+  name?: string | null;
+  hint?: ComponentChildren;
+  open?: boolean;
+  onFile?: ((path: string) => void) | null;
+  chosen?: string | null;
+  fileIcon?: IconComponent | null;
+  badge?: ((entry: BrowseEntry) => ComponentChildren) | null;
+  empty?: ComponentChildren;
+  className?: string;
+};
+
+// `folder` is useFolder's. `label` names the field, `hint` says what the folder is for, `className`
+// goes on the list; `name` names the path's input where the caller draws the caption (a settings
+// row). The list starts shut (`open` starts it open, where choosing is the dialog's whole job) and
+// is read the first time it opens. A folder row goes in; a file row calls `onFile(path)`, and the
+// one `chosen` is marked. `fileIcon` draws beside a file, `badge(entry)` after its name, `empty` is
+// said when there is nothing to list.
+export function FolderField({
+  folder, label = null, name = null, hint = null, open: startOpen = false, onFile = null, chosen = null,
+  fileIcon = null, badge = null, empty = t("no subfolders here"), className = "",
+}: FolderFieldProps): JSX.Element {
+  const { path, setPath, browse } = folder;
+  const [isOpen, setOpen] = useState(startOpen);
+  const handleToggle = () => {
+    if (!isOpen && !folder.listed()) browse(path || undefined);
+    setOpen(!isOpen);
+  };
+  const goTo = (target: string) => { browse(target); setOpen(true); };
+
+  const bar = (
+    <div class="browse-bar">
+      <TextField bare label={label || name || t("path")} title={t("type or paste a path, then press Enter")}
+        value={path} placeholder={t("paste a path, or browse")}
+        onInput={(event) => setPath(event.currentTarget.value)} onEnter={(event) => goTo((event.currentTarget as HTMLInputElement).value)} />
+      <button type="button" class="btn tonal" aria-expanded={isOpen} onClick={handleToggle}>{t("browse…")}</button>
+    </div>
+  );
+  return (
+    <div class="folder-field">
+      {label ? <label class="field"><span>{label}</span>{bar}</label> : bar}
+      {isOpen && <BrowseList folder={folder} className={className} onFile={onFile} chosen={chosen} fileIcon={fileIcon} badge={badge} empty={empty} />}
+      {hint && <span class="hint">{hint}</span>}
+    </div>
+  );
+}

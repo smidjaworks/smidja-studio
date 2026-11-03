@@ -2,19 +2,19 @@
 
 ## Purpose
 Every place a person picks a picture the workbench already holds (a render, a library file, a frame
-set, or a file from disk) is one component, `PickerBody` (`shared/picker.js`). Before it there were six
+set, or a file from disk) is one component, `PickerBody` (`shared/picker.tsx`). Before it there were six
 hand-built pickers with four tile markups, three thumbnail sizes and three kinds of search.
 
 ## Where a picture is chosen
 | place                                          | file                                                       | what it does                                                 | picks   | from                                                                  |
 | ---------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ------- | --------------------------------------------------------------------- |
-| describe an image, refine's "picture to match" | `shared/picturepicker.js` (`PicturePicker`)                | choose, then use; keeps the six used last                    | one     | renders, library, disk                                                |
+| describe an image, refine's "picture to match" | `shared/picturepicker.tsx` (`PicturePicker`)               | choose, then use; keeps the six used last                    | one     | renders, library, disk                                                |
 | generate: source image, prompt's start picture | `shared/imagepicker.js` (`ImagePicker`)                    | a click picks and closes                                     | one     | renders, library, disk (palette: renders)                             |
 | prompts: clip sources                          | `shared/sourcespicker.js` (`SourcesPicker`)                | clicks numbered in order, shift-click a range; clips refused | several | renders, library, disk                                                |
 | compose: gallery tab of the source drawer      | `stages/build/compose_gallery.js` (`ComposeGallery`)       | numbered in pick order; inline                               | several | renders, library                                                      |
 | catalog: portrait, references, item sources    | `stages/catalog/link_field.js` (`LinkDialog`)              | choose, then "use"; returns a pointer, not an image          | one     | library, frame sets                                                   |
 | catalog: a character's references              | `stages/catalog/references_dialog.js` (`ReferencesDialog`) | side list of places, a picked column; shift-click a range    | several | its board, its references, renders, library, frame sets, boards, disk |
-| catalog: assign a sheet to a slot              | `shared/assign_dialog.js` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | library (sheets)                                                      |
+| catalog: assign a sheet to a slot              | `shared/assign_dialog.tsx` (`PickerBody inline`)           | picks a library sheet, then its animation; inline            | one     | library (sheets)                                                      |
 | board: a picture for the board                 | `panels/board/picture_dialog.js` (`PicturePicker`)         | choose, then use                                             | one     | renders, library, disk                                                |
 | levels: a picture for the level                | `panels/level_picture.js` (`PicturePicker`)                | choose, then use                                             | one     | renders, library, disk                                                |
 | levels: the picture to split                   | `panels/level_split.js` (`PicturePicker`)                  | choose, then use                                             | one     | renders, library, disk                                                |
@@ -44,13 +44,15 @@ filmstrip and compose.
 - **Footer** (dialogs): what is chosen, the keys, cancel and the action. A disk file is used once and is
   not remembered, except by generate's source image, which keeps it in the project (`generate.md`).
 - **Files**: `imageFilesOf`, `dragsFiles` and `useFileDrop` (`lib/hooks.ts`) and `readImageFile`
-  (`picker.js`) read a drop or a paste for a caller that takes files outside the picker too
+  (`picker.tsx`) read a drop or a paste for a caller that takes files outside the picker too
   (generate's source rows, the sheet's sets, the board and compose).
 
 ## Code map
-- `shared/picker.js`: `PickerBody` (tabs, filters, groups, tiles, pane, enlarge), `PickerDialog` (the modal
+- `shared/picker.tsx`: `PickerBody` (tabs, filters, groups, tiles, pane, enlarge), `PickerDialog` (the modal
   around it), `usePictures` (loads renders, library, frame sets, or takes a list the caller already holds
-  as `given`), `nameOf`.
+  as `given`), `nameOf`; `picker_parts.tsx` its tabs or side list, bars, grid and tiles; `picker_disk.tsx` a file
+  from disk (`readImageFile`, re-exported by `picker.tsx`); `picker_model.ts` what a place holds, its groups and a
+  tile's words.
 - `shared/imagetile.js`: the `pick` shape. `shared/pickdetail.js`: `PickDetail`, `usePointed`.
 - An item is its record plus `from` (render, library, frameset) and `key` (`sources.js` `keyOf`): a render's
   id and a library entry's id can be the same string. `thumbRef(item)` makes the `Thumb` item.

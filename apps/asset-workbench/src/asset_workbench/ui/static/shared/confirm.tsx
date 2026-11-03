@@ -1,0 +1,52 @@
+// "Are you sure": one question before something that cannot be undone. Enter
+// answers yes (the yes button has the focus), Esc or the scrim answers no.
+
+import type { ComponentChildren, JSX } from "preact";
+import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { useAction } from "../ui/action.js";
+
+// The yes button of a question, focused as it shows (and again whenever `refocus` changes), and
+// the dialog's `onKey`: Enter presses the focused button inside `.{boxClass}`, else `answer()`.
+// The dialog is modal, so nothing under the question (a grid, the viewer) hears a key while it
+// is open. The listener reads the newest `answer`, so a caller passing fresh arrows is fine.
+export function useEnterAnswers(boxClass: string, answer: () => void, refocus: unknown = null) {
+  const yesRef = useRef<HTMLButtonElement | null>(null);
+  const latestAnswer = useRef(answer);
+  latestAnswer.current = answer;
+  useLayoutEffect(() => { if (yesRef.current) yesRef.current.focus(); }, [refocus]);
+  const handleKey = (event: KeyboardEvent, key: string): boolean => {
+    if (key !== "enter") return false;
+    event.preventDefault();
+    const focused = document.activeElement as HTMLElement | null;
+    if (focused && focused.closest("." + boxClass) && focused.tagName === "BUTTON") focused.click();
+    else latestAnswer.current();
+    return true;
+  };
+  return { yesRef, handleKey };
+}
+
+type ConfirmDialogProps = {
+  title: string;
+  body?: ComponentChildren;
+  action: ComponentChildren;
+  onConfirm: () => unknown;
+  onClose: () => void;
+};
+
+// `onConfirm` may return a promise; the dialog closes once it settles to anything but false.
+export function ConfirmDialog({ title, body, action, onConfirm, onClose }: ConfirmDialogProps): JSX.Element {
+  const { busy, run } = useAction();
+  const handleYes = () => run(onConfirm, { onDone: (answer) => answer !== false && onClose() });
+  const { yesRef, handleKey } = useEnterAnswers("confirm-dialog", handleYes);
+  return (
+    <Dialog role="alertdialog" className="confirm-dialog" scrimClass="confirm" label={title} locked={busy} onClose={onClose} onKey={handleKey}>
+      <DialogHeader title={title} onClose={onClose} />
+      {body && <div class="dialog-body"><span class="hint">{body}</span></div>}
+      <div class="dialog-footer">
+        <button class="btn text" onClick={onClose}>cancel</button>
+        <button class="btn filled danger" ref={yesRef} disabled={busy} onClick={handleYes}>{action}</button>
+      </div>
+    </Dialog>
+  );
+}

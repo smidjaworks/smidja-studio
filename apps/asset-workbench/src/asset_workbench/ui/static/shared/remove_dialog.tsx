@@ -1,0 +1,76 @@
+// The one way anything is removed (canvas 2026-10-24, 1A): "remove <name>?", what goes with it as
+// a table when anything else goes, what stays, "It cannot be undone.", and a filled red
+// "remove <kind>" that has the focus, so Enter removes and Esc keeps. Every kind asks it the
+// same way, from its ⋯ menu's "remove…", a drawer's red "remove…", Del on a focused card or a
+// selection bar.
+//
+//   what      the name ("deer-walk", "the stored key") or, for many, "3 frame sets"
+//   kind      the noun on the button: "remove set", "remove level"; `action` replaces the whole label
+//   goes      `[label, count]` rows that go along; null while they are still counted (the button
+//             waits), left out when only the thing itself goes
+//   lead      the line over the table ("Goes with it (4 KB):")
+//   stays     what is not touched, in a sentence or two
+//   undone    the last line; a thing that can be brought back says how (a board)
+//   onConfirm may return a promise; the dialog closes once it settles to anything but false
+
+import type { ComponentChildren, JSX } from "preact";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { useAction } from "../ui/action.js";
+import { t } from "../lib/i18n.js";
+import { useEnterAnswers } from "./confirm.js";
+
+// A row of what goes along: its label and how many.
+export type GoesRow = [ComponentChildren, number | string];
+
+type RemoveDialogProps = {
+  what?: ComponentChildren;
+  kind?: ComponentChildren;
+  action?: ComponentChildren;
+  title?: string;
+  goes?: ReadonlyArray<GoesRow> | null;
+  lead?: ComponentChildren;
+  stays?: ComponentChildren;
+  undone?: ComponentChildren;
+  onConfirm: () => unknown;
+  onClose: () => void;
+};
+
+// The table of what goes with it; "counting…" while `goes` is null.
+function GoesTable({ goes }: { goes: ReadonlyArray<GoesRow> | null }): JSX.Element {
+  return (
+    <table class="remove-counts" aria-label={t("what goes with it")}>
+      <tbody>
+        {goes === null
+          ? <tr><td class="hint">{t("counting…")}</td><td></td></tr>
+          : goes.map(([label, count]) => <tr key={String(label)}><td>{label}</td><td class="num">{count}</td></tr>)}
+      </tbody>
+    </table>
+  );
+}
+
+export function RemoveDialog({
+  what, kind, action, title, goes, lead = t("Goes with it:"), stays, undone = t("It cannot be undone."), onConfirm, onClose,
+}: RemoveDialogProps): JSX.Element {
+  const { busy, run } = useAction();
+  const isCounting = goes === null;
+  const handleYes = () => { if (!isCounting) run(onConfirm, { onDone: (answer) => answer !== false && onClose() }); };
+  const { yesRef, handleKey } = useEnterAnswers("remove-dialog", handleYes, isCounting);
+  const heading = title || t("remove {what}?", { what });
+  return (
+    <Dialog role="alertdialog" className="confirm-dialog remove-dialog" scrimClass="confirm" label={heading}
+      locked={busy} onClose={onClose} onKey={handleKey}>
+      <DialogHeader title={heading} onClose={onClose} />
+      <div class="dialog-body remove-body">
+        {goes !== undefined && <><p>{lead}</p><GoesTable goes={goes} /></>}
+        {stays && <p class="hint">{stays}</p>}
+        <p class="hint">{undone}</p>
+      </div>
+      <div class="dialog-footer">
+        <span class="hint grow remove-keys"><kbd>enter</kbd> {t("remove")} · <kbd>esc</kbd> {t("keep")}</span>
+        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
+        <button type="button" class="btn filled danger" ref={yesRef} disabled={busy || isCounting} onClick={handleYes}>
+          {busy ? t("removing…") : action || t("remove {kind}", { kind })}</button>
+      </div>
+    </Dialog>
+  );
+}

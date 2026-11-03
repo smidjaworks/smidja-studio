@@ -1,0 +1,107 @@
+// "Export": where a chosen set of images goes. A zip to download, a copy into a
+// folder on this computer, a contact sheet (when the caller can make one), or on to
+// the build half. It
+// chooses and reports; the caller does the work and says what happened.
+
+import type { JSX } from "preact";
+import { OptionCards } from "../ui/options.js";
+import { useState } from "../vendor/hooks.module.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { Segmented } from "../ui/toggles.js";
+import { NumberField } from "../ui/fields.js";
+import { usePref } from "../lib/prefs.js";
+import { useAction } from "../ui/action.js";
+import { plural } from "../lib/format.js";
+import { FolderField, useFolder } from "./folder_browser.js";
+
+type WayId = "zip" | "folder" | "contact" | "build";
+
+const WAYS: { id: WayId; title: string; body: string }[] = [
+  { id: "zip", title: "Download a zip", body: "The images and a manifest.json with prompt, seed, star and tags." },
+  { id: "folder", title: "Copy to a folder", body: "The same files and manifest, written to a folder on this computer." },
+  { id: "contact", title: "Contact sheet (PNG)", body: "One image with them in a grid, each with its prompt and seed under it." },
+  { id: "build", title: "Send to the build half", body: "Makes a frame set and opens pick, like “build sprites”." },
+];
+
+const CAPTIONS: Segment[] = [["prompt", "prompt + seed"], ["seed", "seed only"], ["none", "nothing"]];
+
+// The contact sheet's knobs as typed (the fields hand back text), and as the caller gets them.
+type ContactKnobs = { columns: number | string; tile: number | string; caption: string };
+export type ContactSheet = { columns: number; tile: number; caption: string };
+
+const isContactKnobs = (value: unknown): boolean =>
+  !!value && typeof value === "object" && "columns" in value && "tile" in value && "caption" in value;
+const contactFits = (knobs: ContactKnobs): boolean => Number(knobs.columns) >= 1 && Number(knobs.columns) <= 12
+  && Number(knobs.tile) >= 64 && Number(knobs.tile) <= 1024;
+
+type ContactFieldsProps = { knobs: ContactKnobs; onChange: (knobs: ContactKnobs) => void };
+
+// The contact sheet's settings: how many across, how big a tile, what goes underneath.
+function ContactFields({ knobs, onChange }: ContactFieldsProps): JSX.Element {
+  return (
+    <div class="exp-contact">
+      <NumberField label="columns" min="1" max="12" value={knobs.columns}
+        onInput={(event) => onChange({ ...knobs, columns: event.currentTarget.value })} />
+      <NumberField label="tile" unit="px" min="64" max="1024" step="32" value={knobs.tile}
+        onInput={(event) => onChange({ ...knobs, tile: event.currentTarget.value })} />
+      <div class="exp-caption"><span class="hint">under each</span>
+        <Segmented label="under each" value={knobs.caption} options={CAPTIONS}
+          onChange={(caption: string) => onChange({ ...knobs, caption })} /></div>
+      <span class="hint">Drawn by the contact-sheet tool. Clips and tracks are left out; the manifest
+        (prompt, seed, star, tags of each) rides inside the PNG.</span>
+    </div>
+  );
+}
+
+// What to do with a file changed in a game's folder since the workbench wrote it, for a Segmented:
+// `whose` names the copy kept ("Godot's", "the game's"). The level and the game export ask the same.
+export const conflictChoices = (whose: string): Segment[] => [["keep", `keep ${whose}`], ["replace", "replace"]];
+
+const YES: Record<WayId, string> = {
+  zip: "download zip", folder: "copy to folder", contact: "download contact sheet", build: "build sprites →",
+};
+
+type ExportDialogProps = {
+  count: number;
+  onClose: () => void;
+  onZip: () => unknown;
+  onFolder: (folder: string) => unknown;
+  onBuild?: (() => unknown) | null;
+  onContact?: ((sheet: ContactSheet) => unknown) | null;
+};
+
+export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onContact }: ExportDialogProps): JSX.Element {
+  const [chosenWay, setWay] = usePref("export.way", "zip", { valid: (way: unknown) => WAYS.some(({ id }) => id === way) });
+  const [folder, setFolder] = useState("");
+  const where = useFolder("folder", { value: folder, onChange: setFolder });
+  const { busy, run } = useAction();
+  const [contact, setContact] = usePref<ContactKnobs>("export.contact", { columns: 4, tile: 256, caption: "prompt" }, { valid: isContactKnobs });
+  const ways = WAYS.filter((way) => (way.id !== "build" || onBuild) && (way.id !== "contact" || onContact));
+  // A way remembered from where it was offered may not be offered here.
+  const way: WayId = ways.some((offered) => offered.id === chosenWay) ? (chosenWay as WayId) : "zip";
+
+  // Each way closes the dialog itself on success (or the caller does, for build);
+  // on failure it stays open with the banner, so the folder typed is not lost.
+  const handleExport = () =>
+    run(() => (way === "zip" ? onZip() : way === "folder" ? onFolder(folder)
+      : way === "contact" ? onContact!({ ...contact, columns: Number(contact.columns), tile: Number(contact.tile) })
+      : onBuild!()), { onDone: (answer) => answer !== false && onClose() });
+
+  return (
+    <Dialog size="medium" label={`export ${count} images`} locked={busy} onClose={onClose}>
+      <DialogHeader title={`export ${plural(count, "image")}`} disabled={busy} onClose={onClose} />
+      <div class="dialog-body exp-body">
+        <OptionCards label="how to export" options={ways} value={way} onChange={setWay} />
+        {way === "folder" && <FolderField folder={where} label="folder"
+          hint="A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing." />}
+        {way === "contact" && <ContactFields knobs={contact} onChange={setContact} />}
+      </div>
+      <div class="dialog-footer">
+        <button class="btn text" onClick={onClose}>cancel</button>
+        <button class="btn filled" disabled={busy || (way === "folder" && !folder.trim()) || (way === "contact" && !contactFits(contact))}
+          onClick={handleExport}>
+          {YES[way]}</button>
+      </div>
+    </Dialog>
+  );
+}

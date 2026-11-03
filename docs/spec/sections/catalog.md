@@ -140,7 +140,7 @@ The cell drawer also has a *sheet* and an *animation* link (`kinds` narrows the 
 kind); with directions that differ it says so, and a link is sent only once changed, so saving
 several directions keeps each one's own.
 
-**Change view** (`shared/rotate_dialog.js`, *rotate* in the code, as in the [assets](assets.md)): a character whose portrait
+**Change view** (`shared/rotate_dialog.tsx`, *rotate* in the code, as in the [assets](assets.md)): a character whose portrait
 is a library picture has a *make ▾* menu beside the portrait's *change* (moves canvas 2026-11-02,
 M5): *other views…* is change view, *moves…* (its line names the moves the character owes) is make
 moves (see [assets](assets.md)) for the character: the owed anim types ticked, the clips tagged with
@@ -190,7 +190,7 @@ directions, and *open the slot*, *assign another file…*, *open in scene →* (
 for a slot that is only an animation file), *open its animations* (animate). It is built on
 `shared/viewer_shell.tsx`, as the lightbox and the frame set viewer are.
 
-**Assign to the catalog** (`shared/assign_dialog.js`, `AssignDialog`): a library sheet, and one of
+**Assign to the catalog** (`shared/assign_dialog.tsx`, `AssignDialog`): a library sheet, and one of
 its animations, becomes a character's (or an asset's) anim type, for the directions chosen. Opened
 from a library tile's menu, from the sheet page's *this set ▾* (the newest sheet saved from the
 set), and from the sheets view. What the opener does not know is chosen there: the sheet (an inline
@@ -212,7 +212,7 @@ is held back (unticked, and says why) when its frames' height drifts from the ch
 is gone; any row can be ticked anyway. With a folder chosen, a sheet whose file was changed in the
 game since it was exported says *changed in game*, one whose file the workbench never wrote *not
 written here*; the dialog then counts them and asks *keep the game's* (the default) or *replace*,
-as the level's export to Godot does (`conflictChoices` in `shared/exportdialog.js`). The foot counts
+as the level's export to Godot does (`conflictChoices` in `shared/exportdialog.tsx`). The foot counts
 the ticked files: new, to update, changed. A sheet whose bytes are the same is not written again.
 Nothing outside the game folder is written (an id is `a-z 0-9 _ -` parts). Plan and write both
 run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`, `exports/game.py`). A slot that names
@@ -246,14 +246,14 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
 ## Code map
 - `static/stages/catalog/*`, `static/shared/catalog_status.js` (statuses, rings, pips, roles, layer types)
 - `static/stages/catalog/fields.js`: what every form is made of (captioned field, status, priority,
-  notes, tags, the red-text *remove…* (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.js`
+  notes, tags, the red-text *remove…* (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.tsx` (with `assign_model.ts`)
   `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
 - `catalog/` (`db/`, `repository/`, `coverage.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
   `library_query.py`, `models.py`, `migrations/`)
 - `services/{catalog_service,catalog_database,catalog_links,catalog_assign,character_sizes,
   character_use}.py`; `exports/{game,handoff}.py` (the game export and the hand-off)
 - `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.js`
-  (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.js` and
+  (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`) and
   `views.js` (change view, and the eight sides' words), `static/stages/build/moves.js` (make moves)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,
   player, open in scene and the sides in `test_catalog_playing.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too), `test_moves.py` (make moves, from a portrait too); the game export's are
@@ -268,7 +268,7 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   was not built: the floor is the only reel. The reel's words go through `t()` (`cs/catalog_play.js`);
   the rest of the catalog still reads in English.
 - Add to the catalog (2026-10-28, canvas C4): one dialog makes a character, an asset of a type or
-  a background from pictures, wherever *make character…* was offered (`shared/make_dialog.js`, see
+  a background from pictures, wherever *make character…* was offered (`shared/make_dialog.tsx`, see
   [assets](assets.md)). An asset or a background links one picture, its `source`, so
   `assets/from-images` and `backgrounds/from-images` keep only the one chosen (`portrait`) in the
   library; a background takes `area_id` or `area_name` (a new area). The kinds come from the
