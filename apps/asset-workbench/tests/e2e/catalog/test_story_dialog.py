@@ -51,6 +51,9 @@ def test_a_dialog_is_written_in_the_script_and_read_as_a_flow(workbench, page):
     box = page.get_by_role("textbox", name="a new line")
     box.fill("ends · gives miller's favour")
     box.press("Enter")
+    # A row is drawn from the dialog as read again after its save, so the fifth one means the
+    # last save has landed.
+    expect(page.locator(".script-row:not(.new)")).to_have_count(5)
     view = get_json(workbench.base, f"/story/dialog.json?dialog={_dialog_id(workbench)}")
     assert [ln["kind"] for ln in view["lines"]] == ["say", "say", "choice", "label", "end"]
     assert view["lines"][0]["speaker_id"] is not None and view["lines"][1]["speaker_id"] is None
