@@ -1,25 +1,38 @@
 {
-  // Type-checks the page's modules as they are: no .ts files, no output, no build
-  // step. A module is checked once it starts with // @ts-check; its types are JSDoc.
+  // The page's types, two checks over one tree (tests/ui/test_types.py runs both):
+  //   tsconfig.json     the .ts and .tsx modules, strict. esbuild compiles them one file at a
+  //                     time (src/asset_workbench/ui/pagebuild.py), so each must stand alone
+  //                     (isolatedModules); tsc only checks (noEmit).
+  //   tsconfig.js.json  the .js modules still on JSDoc, as before: a module is checked once it
+  //                     starts with // @ts-check, without the rest of strict.
+  // A .js module a .ts one imports is read for its types here (allowJs), but its own errors
+  // are the other check's: the test counts this one's in .ts and .tsx files only.
   // types/api.d.ts is generated from schemas/workbench-api (generate-types.sh).
-  // static/vendor/*.d.ts declare the vendored files, which tsc reads instead of
-  // the minified .js beside them.
+  // static/vendor/*.d.ts declare the vendored files, which tsc reads instead of the minified
+  // .js beside them; vendor/jsx.d.ts is preact's own JSX namespace, for TSX.
   "compilerOptions": {
     "target": "ES2022",
     "module": "ES2022",
     "moduleResolution": "bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "allowJs": true,
     "checkJs": false,
     "noEmit": true,
-    "strict": false,
-    "strictNullChecks": true,
+    "strict": true,
+    "isolatedModules": true,
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "preact": ["src/asset_workbench/ui/static/vendor/preact.module.d.ts"]
+      "preact": ["src/asset_workbench/ui/static/vendor/preact.module.d.ts"],
+      "preact/jsx-runtime": ["src/asset_workbench/ui/static/vendor/jsx-runtime.module.d.ts"]
     }
   },
-  "include": ["src/asset_workbench/ui/static/**/*.js", "src/asset_workbench/ui/static/vendor/*.d.ts", "types/**/*.d.ts"],
+  "include": [
+    "src/asset_workbench/ui/static/**/*.ts",
+    "src/asset_workbench/ui/static/**/*.tsx",
+    "types/**/*.d.ts"
+  ],
   "exclude": ["src/asset_workbench/ui/static/vendor/*.js"]
 }

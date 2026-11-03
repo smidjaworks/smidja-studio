@@ -20,6 +20,10 @@ import { TextField } from "../ui/fields.js";
 // what was typed. `browse()` with no path starts where the server says (the project, or home).
 // `bound` ({ value, onChange }) keeps the path in the caller's own state instead (an export's
 // remembered folder), so typing, browsing and going up all land there.
+/**
+ * @param {string} pick
+ * @param {{ value: string, onChange: (path: string) => void } | null} [bound]
+ */
 export function useFolder(pick, bound = null) {
   const showBanner = useBanner();
   const [own, setOwn] = useState("");
@@ -56,6 +60,21 @@ export function useFolder(pick, bound = null) {
 // first time it opens. A folder row goes in; a file row calls `onFile(path)`, and the one
 // `chosen` is marked. `fileIcon` draws beside a file, `badge(entry)` after its name, `empty` is
 // said when there is nothing to list.
+/**
+ * @param {{
+ *   folder: ReturnType<typeof useFolder>,
+ *   label?: string | null,
+ *   name?: string | null,
+ *   hint?: Children,
+ *   open?: boolean,
+ *   onFile?: ((path: string) => void) | null,
+ *   chosen?: string | null,
+ *   fileIcon?: any,
+ *   badge?: ((entry: any) => Children) | null,
+ *   empty?: Children,
+ *   className?: string,
+ * }} props
+ */
 export function FolderField({
   folder, label = null, name = null, hint = null, open: startOpen = false, onFile = null, chosen = null,
   fileIcon: FileIcon = null, badge = null, empty = t("no subfolders here"), className = "",

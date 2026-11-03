@@ -8,6 +8,21 @@ tasks:
     cmds:
       - uv run asset-workbench {{.CLI_ARGS}}
 
+  page:
+    desc: Compile the page's .ts/.tsx modules into ui/compiled/ (the server also does on start)
+    cmds:
+      - uv run asset-workbench-page {{.CLI_ARGS}}
+
+  page:watch:
+    desc: Compile the page's .ts/.tsx modules again on every save (beside `task workbench:dev`)
+    cmds:
+      - uv run asset-workbench-page --watch
+
+  types:
+    desc: Type-check the page in Docker (tests/ui/test_types.py), .ts/.tsx strictly, @ts-check .js by JSDoc
+    cmds:
+      - python ../../scripts/docker_tests.py apps/asset-workbench tests/ui/test_types.py {{.CLI_ARGS}}
+
   desktop:
     desc: Open the workbench in its desktop window
     cmds:

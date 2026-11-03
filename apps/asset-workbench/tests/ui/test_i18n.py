@@ -8,6 +8,7 @@ import json
 import re
 
 from asset_workbench.settings_registry import described
+from asset_workbench.ui.pagebuild import page_modules
 from asset_workbench.web.errors import CODES
 from asset_workbench.web.routes.static import STATIC
 
@@ -68,8 +69,8 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
     the calls whose sentence is not a literal."""
     asked: dict[str, set[str]] = {}
     problems = []
-    for path in sorted(STATIC.rglob("*.js")):
-        if "vendor" in path.parts or "locales" in path.parts:
+    for path in page_modules():
+        if "locales" in path.parts:
             continue
         text = path.read_text(encoding="utf-8")
         if not _IMPORTS_T.search(text):

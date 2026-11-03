@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from asset_workbench.ui.pagebuild import page_modules
 from asset_workbench.web.routes.static import STATIC
 
 CATALOGUE = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-catalog.md"
@@ -60,7 +61,7 @@ PATTERNS = {
     "a tick box of its own (Check, Switch)": (
         r'type="checkbox"',
         {
-            "app:ui/toggles.js",
+            "app:ui/toggles.tsx",
             "app:lib/markdown.js",  # a to-do's tick inside rendered markdown: lib/ sits under ui/ in the layers
         },
     ),
@@ -176,10 +177,9 @@ PATTERNS = {
 
 def sources():
     for tag, root in (("app", STATIC),):
-        for path in sorted(root.rglob("*.js")):
+        for path in page_modules(root):
             rel = path.relative_to(root).as_posix()
-            if not rel.startswith("vendor/"):
-                yield f"{tag}:{rel}", path.read_text(encoding="utf-8")
+            yield f"{tag}:{rel}", path.read_text(encoding="utf-8")
 
 
 def test_no_control_is_hand_rolled_where_a_shared_one_exists():
@@ -213,8 +213,8 @@ def test_every_shared_component_is_in_the_catalogue():
     missing = sorted(
         f"{path.relative_to(STATIC).as_posix()}: {name}"
         for folder in ("ui", "shared")
-        for path in (STATIC / folder).glob("*.js")
-        if path.name != "icons.js"
+        for path in page_modules()
+        if path.parent == STATIC / folder and path.name != "icons.js"
         for name in EXPORTS.findall(path.read_text(encoding="utf-8"))
         if name not in named
     )

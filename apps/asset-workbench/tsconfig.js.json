@@ -1,0 +1,16 @@
+{
+  // The .js modules still on JSDoc (see tsconfig.json): a module is checked once it starts
+  // with // @ts-check, with strictNullChecks but not the rest of strict. A .ts module they
+  // import is read for its types; its errors are tsconfig.json's to report.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": false,
+    "strictNullChecks": true
+  },
+  "include": [
+    "src/asset_workbench/ui/static/**/*.js",
+    "src/asset_workbench/ui/static/vendor/*.d.ts",
+    "types/**/*.d.ts"
+  ],
+  "exclude": ["src/asset_workbench/ui/static/vendor/*.js"]
+}

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from asset_workbench.ui.pagebuild import page_modules
 from asset_workbench.web.routes.static import STATIC
 
 # The layers that may call useKeys by hand, and why.
@@ -43,8 +44,8 @@ HINTS_WITH_SCOPE = [
 
 def _files():
     for root, tag in ((STATIC, "app"),):
-        for path in root.rglob("*.js"):
-            if "vendor" in path.parts or "locales" in path.parts:
+        for path in page_modules(root):
+            if "locales" in path.parts:
                 continue
             yield f"{tag}:{path.relative_to(root).as_posix()}", path.read_text(encoding="utf-8")
 

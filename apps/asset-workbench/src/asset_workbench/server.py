@@ -35,6 +35,7 @@ from .services.saves import SaveFlow
 from .services.settings_service import SettingsService
 from .services.thumbs_cache import ThumbCache
 from .studio import Studio
+from .ui.pagebuild import ensure_built
 from .web.app import create_app
 
 # The page the browser opens on. The make half's four steps: a UI-only one (pipeline)
@@ -66,6 +67,9 @@ def studio_server(
     ``key_store`` an in-memory stand-in for the OS keyring, and ``editor_service`` one that
     finds and starts fake editors.
     """
+    # The page's .ts/.tsx modules, compiled when they changed; stops here when they need it and
+    # esbuild cannot be had (PageNotBuilt), rather than serve a page that cannot load.
+    ensure_built()
     resolved_settings_path = settings_path or settings.default_path()
     key_store = key_store or KeyringStore()
     # Carry an old plaintext key off disk and into the keyring before anything

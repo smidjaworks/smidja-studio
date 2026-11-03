@@ -21,7 +21,8 @@ actually use for Preact and React apps share three ideas:
   ([Bulletproof React's layout](https://dev.to/meijin/bulletproof-react-is-a-hidden-treasure-of-react-best-practices-3m19)).
 - **Imports run one way.** Shared code, then features, then the app; never back up
   and never sideways between features. Teams enforce this with a lint rule
-  (`import/no-restricted-paths`); with no build step we enforce it with a test.
+  (`import/no-restricted-paths`); with no bundler (esbuild compiles one file at a time and
+never follows an import) we enforce it with a test.
 
 ## The layout
 
@@ -85,7 +86,7 @@ first one has, it moves down to `shared/`.
 - **One concern per module, and a comment block saying why** (as in
   `preact-conventions.md`). Components, their hooks and their small helpers may share
   a file while it stays under about 300 lines. The general controls are one family to
-  a file (`ui/toggles.js`, `ui/select.js`, `ui/menus.js`, `ui/fields.js`, …), never one
+  a file (`ui/toggles.tsx`, `ui/select.js`, `ui/menus.js`, `ui/fields.js`, …), never one
   `components.js` of everything.
 - **CSS stays in one `style.css`** for now, grouped by the same names as the folders
   (a `/* ---- shared/lightbox ---- */` banner per section), because the design tokens

@@ -1,7 +1,7 @@
 """The page's modules import one way: vendor -> lib -> ui -> state -> shared -> stages
 and panels -> app.js (docs/spec/preact-structure.md). A module that imports upward, or a
-stage that imports a panel, is how a tidy layout turns back into a tangle, and with
-no build step nothing else would notice."""
+stage that imports a panel, is how a tidy layout turns back into a tangle, and nothing
+else would notice: esbuild compiles one module at a time and never follows an import."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import posixpath
 import re
 from pathlib import PurePosixPath
 
+from asset_workbench.ui.pagebuild import module_source, page_modules
 from asset_workbench.web.routes.static import STATIC
 
 RANK = {
@@ -27,16 +28,14 @@ IMPORT = re.compile(r'(?:from\s+|import\s*\(\s*)["\'](\.{1,2}/[^"\']+)["\']')
 def layer(path: str) -> str | None:
     parts = PurePosixPath(path).parts
     if len(parts) == 1:
-        return "app.js" if path == "app.js" else None
+        return "app.js" if path in ("app.js", "app.ts", "app.tsx") else None
     return parts[0] if parts[0] in RANK else None
 
 
 def modules() -> dict[str, list[str]]:
     found = {}
-    for file in STATIC.rglob("*.js"):
+    for file in page_modules():
         name = file.relative_to(STATIC).as_posix()
-        if name.startswith("vendor/"):
-            continue
         text = file.read_text(encoding="utf-8")
         found[name] = [
             posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
@@ -75,6 +74,6 @@ def test_every_relative_import_points_at_a_file_that_exists():
         f"{name} imports {target}"
         for name, targets in modules().items()
         for target in targets
-        if not (STATIC / target).is_file()
+        if module_source(STATIC, target) is None
     ]
     assert missing == []

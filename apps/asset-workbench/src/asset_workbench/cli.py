@@ -9,6 +9,7 @@ from pathlib import Path
 from . import settings
 from .server import START_STAGES, serve_studio
 from .studio import Studio
+from .ui.pagebuild import PageNotBuilt
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -97,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
             start_stage=args.stage,
             on_save=_report,
         )
-    except (OSError, ValueError, TypeError, AttributeError) as exc:
+    except (OSError, ValueError, TypeError, AttributeError, PageNotBuilt) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     return 0

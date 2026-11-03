@@ -24,10 +24,16 @@ ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     UV_PYTHON_INSTALL_DIR=/opt/uv-python \
     AW_TEST_PRIORITY=normal
 
-# node for the page's type check (tests/ui/test_types.py: npx tsc), git for what reads history.
+# node for the page's compile and type check, git for what reads history.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends nodejs npm git \
     && rm -rf /var/lib/apt/lists/*
+
+# The page's compiler and type checker, at the versions asset-workbench pins
+# (src/asset_workbench/ui/pagebuild.py ESBUILD_VERSION, tests/ui/test_types.py
+# TYPESCRIPT_VERSION; raise them together): on the PATH, so a run does not fetch them.
+RUN npm install -g esbuild@0.24.2 typescript@5.6.3 \
+    && esbuild --version && tsc --version
 
 # The e2e tests drive a browser they find on the PATH (tests/conftest.py, find_browser):
 # Playwright's own Chromium, under the name they look for.

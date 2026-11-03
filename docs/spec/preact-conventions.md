@@ -11,63 +11,124 @@ page is wired, where state lives, and how it talks to the server. Which shared
 component to use for a control, and the contract a reusable one keeps, is
 [`ui-components.md`](ui-components.md).
 
-## The stack, and the no-build rule
+## The stack: vendored Preact, TypeScript compiled one file at a time
 
-Preact with htm, vendored, run as native ES modules. There is **no build step,
-no node, and nothing fetched at run time** — the page serves itself to a browser
-on the local machine and loads only its own files.
+Preact, vendored, run as native ES modules, with **nothing fetched at run time** — the page
+serves itself to a browser on the local machine and loads only its own files. The modules are
+moving from `.js` with htm templates to `.ts` / `.tsx` (decided 2026-11-02; `docs/design/decisions.md`),
+one at a time, so the tree is mixed and both kinds work side by side.
 
-| file                      | what                   | version |
-| ------------------------- | ---------------------- | ------- |
-| `vendor/preact.module.js` | the component runtime  | 10.23.2 |
-| `vendor/hooks.module.js`  | `useState` and friends | 10.23.2 |
-| `vendor/htm.module.js`    | the `html` templates   | 3.1.1   |
+| file                           | what                                    | version |
+| ------------------------------ | --------------------------------------- | ------- |
+| `vendor/preact.module.js`      | the component runtime                   | 10.23.2 |
+| `vendor/hooks.module.js`       | `useState` and friends                  | 10.23.2 |
+| `vendor/jsx-runtime.module.js` | what compiled TSX calls (`jsx`, `jsxs`) | 10.23.2 |
+| `vendor/htm.module.js`         | the `html` templates of the `.js` left  | 3.1.1   |
 
-The three vendored files are the only dependencies. `hooks.module.js` imports
-the bare specifier `preact`, and `index.html`'s import map is the only wiring
-that resolves it. To update a library, download the file over the one in
-`vendor/` and keep `vendor/README.md`'s version table in step — nothing else
-touches them.
+The vendored files are the only run-time dependencies. `hooks.module.js` and
+`jsx-runtime.module.js` import the bare specifier `preact`, and the compiled TSX imports
+`preact/jsx-runtime`; `index.html`'s import map resolves both. To update a library, download
+the file over the one in `vendor/` and keep `vendor/README.md`'s version table in step.
+
+**The compile.** esbuild (pinned, `ESBUILD_VERSION` in `ui/pagebuild.py`) turns each `.ts`
+and `.tsx` under `static/` into one `.js` under `src/asset_workbench/ui/compiled/` (untracked)
+at the same relative path: no bundle, no import followed, so every module keeps importing the
+others by the `.js` URL it always did (`import { Switch } from "../ui/toggles.js"` reaches
+`toggles.tsx`'s output), and an untouched `.js` keeps working beside a converted one. The
+static route serves a source `.js` first and the compiled one where there is none; a module is
+one kind or the other (`tests/ui/test_pagebuild.py`). `compiled/manifest.json` keeps each
+source's SHA-256: the server compiles on start when one changed (through node's `npx`, or an
+`esbuild` of that version on the PATH) and stops with the command to run when it cannot.
+
+| command                       | what                                                           |
+| ----------------------------- | -------------------------------------------------------------- |
+| `task workbench:page`         | compile what changed (`uv run asset-workbench-page`)           |
+| `task workbench:page:watch`   | compile again on every save, beside `task workbench:dev`       |
+| `task workbench:types`        | the type check, in Docker (`tests/ui/test_types.py`)           |
+
+node is for compiling and checking, never for serving: the installer compiles before it packs
+and the install carries the compiled `.js`, so it never needs node. The Docker test image has
+esbuild and tsc on its PATH; `tests/conftest.py` compiles once before a run.
 
 `index.html` is deliberately tiny: it sets `data-theme` on `<html>` before the
 stylesheet paints (so there is no flash of the wrong theme), declares the import
 map, and loads `app.js` as a module. A `<noscript>` says the page needs
 JavaScript.
 
-## Types: JSDoc, checked by tsc, nothing built
+## Types: TypeScript, strict; the `.js` left on JSDoc
 
-The modules stay `.js`. `tsc` only reads them (`apps/asset-workbench/tsconfig.json`,
-`noEmit`); node is a tool for checking, never for serving, and the installer ships
-none. `tests/ui/test_types.py` runs the check (skipped without `npx`).
+tsc only checks (`noEmit`), in two passes over one tree, both run by `tests/ui/test_types.py`
+(skipped without `npx`), each counting only its own kind's errors:
 
-- **Opt in per module.** A module is checked once its first line is `// @ts-check`;
-  the rest are read for their types but not checked. `lib/api.js`, `lib/html.js`,
-  `lib/hooks.js`, `lib/format.js`, the controls of `ui/` (`toggles.js`, `select.js`, `menus.js`, `fields.js` and
-  the rest), `ui/dialog.js`, `ui/banner.js` and
-  `ui/nav_rail.js` are. A new
-  module in `lib/` or `ui/` starts with it.
-- **Types are JSDoc.** A component's props are one `@param {{ ... }} props` after its
-  prose comment; a hook or helper gets `@param` / `@returns`. Short global names
-  (`Children`, `AnyRef`, `StateSetter<T>`, the controls' `Choice`, `InputHandler`, `Segment`,
-  `MenuItem`) live in `types/page.d.ts`, so no comment
-  carries an import path (sprite-workbench's copies must read the same).
+- **`.ts` / `.tsx`: strict** (`apps/asset-workbench/tsconfig.json`, `isolatedModules`, since
+  esbuild compiles each file alone). A component's props are a `type NameProps` above it, and
+  the component says what it returns:
+
+  ```tsx
+  import type { JSX } from "preact";
+
+  type AddDialogProps = { onClose: () => void; onAdded: (id: string) => void };
+
+  export function AddDialog({ onClose, onAdded }: AddDialogProps): JSX.Element {
+    return <div class="dialog">…</div>;
+  }
+  ```
+
+  That is Preact's `FunctionComponent<Props>` (React's `React.FC<Props>`) said in the
+  signature: one props object, destructured, typed by name. One that may draw nothing
+  returns `JSX.Element | null`. TSX checks the props where a component is used,
+  `<Switch chekced={on} />` fails, and an element's attributes against Preact's own JSX types
+  (`vendor/jsx.d.ts`); the class attribute stays `class`, as in `style.css`'s names.
+- **`.js`: JSDoc, as before** (`tsconfig.js.json`, strict off but `strictNullChecks`). A
+  module is checked once its first line is `// @ts-check`; a component's props are one
+  `@param {{ ... }} props`. Nothing inside an `html` template is checked.
+- **Short global names** (`Children`, `AnyRef`, `StateSetter<T>`, the controls' `Choice`,
+  `InputHandler`, `Segment`, `MenuItem`) live in `types/page.d.ts`, so neither kind needs an
+  import for them.
 - **API answers come from the schema.** `types/api.d.ts` is generated from
-  `schemas/workbench-api` (`sh schemas/workbench-api/generate-types.sh`, untracked;
-  the test makes it when it is missing or older than the schema). A route in `api.js`
-  says what it answers with `/** @returns {Promise<Answer<"operationId">>} */`
-  (`types/wire.d.ts` also has `Body<op>` and `Schema<name>`), and a page reading a
-  field the schema does not have fails the check. So a route change that updates the
-  schema in the same commit also updates the types.
-- **The vendored files** are declared by hand beside them (`vendor/*.d.ts`), which tsc
-  reads instead of the minified `.js`. A state or ref started as `null` or `[]` is
-  `any`; a cast narrows it: `useRef(/** @type {HTMLInputElement | null} */ (null))`.
-- **What is not checked:** inside an `html` template. `<${Switch} chekced=${on} />`
-  passes; the props are checked in the component's own body, not where it is used.
+  `schemas/workbench-api` (`sh schemas/workbench-api/generate-types.sh`, untracked; the test
+  makes it when it is missing or older than the schema). A route in `api.js` says what it
+  answers with `/** @returns {Promise<Answer<"operationId">>} */`, and a `.ts` module names a
+  schema's shape as `Schema<"Editor">` or a call's as `Answer<"getEditors">` /
+  `Body<"setEditorPath">` (`types/wire.d.ts`). A page reading a field the schema does not
+  have fails the check, so a route change that updates the schema also updates the types.
+- **The vendored files** are declared by hand beside them (`vendor/*.d.ts`), which tsc reads
+  instead of the minified `.js`. A state or ref started as `null` or `[]` is `any` unless it
+  is told: in `.ts`, `useState<Answer<"getEditors"> | null>(null)`,
+  `useRef<HTMLInputElement | null>(null)`; in `.js`, a cast.
+- **A `.js` module a `.ts` one imports** is read for its types without being checked: what
+  its JSDoc says, else what tsc infers. A prop defaulted to `null` there is inferred as only
+  `null`, so the `.ts` caller cannot pass anything: give the `.js` function a JSDoc
+  `@param` (as `useAction`, `useFolder` and `FolderField` have) or convert it first.
+
+## Converting a module
+
+Leaves first: a module whose imports are already typed (`.ts`, or `.js` with JSDoc) converts
+without casts. One module per step, its behaviour unchanged:
+
+1. `git mv x.js x.tsx` (`.ts` when it draws nothing). Drop `"use strict"` (a module is strict)
+   and `// @ts-check`; keep the prose comment block. Imports keep their `.js` names, the
+   vendor ones too; `html` and `lib/html.js` go.
+2. Each JSDoc `@param {{ … }} props` becomes `type NameProps = { … }` above the component,
+   and the signature `function Name({ … }: NameProps): JSX.Element` (`import type { JSX }
+   from "preact"`). A helper's `@param` / `@returns` become annotations; `@template T`
+   becomes `<T>`.
+3. Each `` html`…` `` becomes JSX: `<${Thing} a=${x} />` → `<Thing a={x} />`, `<//>` →
+   `</Thing>`, `${cond && html`<p/>`}` → `{cond && <p />}`, several roots → `<>…</>`. A
+   `/** @type {T} */ (x)` cast becomes `x as T`; an event's target is
+   `e.currentTarget as HTMLInputElement`.
+4. A function or component over about 80 lines is split into small named, typed parts in
+   the same module (a row, a menu's items, a `Where` line), with no behaviour change.
+5. Rename the path where the docs and tests name it (`component-catalog.md`,
+   `components.md`, a section's spec, `tests/ui/test_no_hand_rolled.py`'s allow lists);
+   a test that reads `html` templates by pattern does not see TSX yet, so look by eye.
+6. `task workbench:types`, then the module's e2e tests in Docker.
 
 ## Modules: one concern each
 
-Each `.js` file is one concern, opens with `"use strict"`, and carries a prose
-comment block saying what the module is for and why — not what each line does.
+Each module is one concern (a `.js` one opens with `"use strict"`; `.ts` and `.tsx` are strict
+already), and carries a prose comment block saying what the module is for and why — not what
+each line does.
 The shared modules and their jobs, as asset-workbench and sprite-workbench's
 stage pages have them (asset-workbench keeps them in folders; see
 [`preact-structure.md`](preact-structure.md)):
@@ -95,10 +156,13 @@ Import order in every module: the vendor runtime/hooks first, then `html.js`,
 then `api.js` / `format.js`, then local modules. Keep it consistent so a diff
 never churns the import block.
 
-## Markup: the `html` tagged template
+## Markup: TSX, and the `html` tagged template in the `.js` left
 
-Every component writes its markup with the `html` tagged template from
-`html.js` — never JSX (there is no compiler) and never `h(...)` by hand.
+A `.tsx` component writes its markup as JSX, which esbuild compiles to Preact's automatic
+runtime (`import { jsx } from "preact/jsx-runtime"`, written by the compile, never by hand).
+A `.js` one writes it with the `html` tagged template from `html.js`. Neither calls
+`h(...)` by hand. The rules below are the `html` ones; in TSX the same thing is
+`<Component prop={value} />`, `{cond && <p />}` and `class={"cell" + (on ? " selected" : "")}`.
 
 ```js
 import { html } from "./html.js";

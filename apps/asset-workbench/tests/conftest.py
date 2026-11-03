@@ -35,6 +35,7 @@ from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
 from asset_workbench.services.editors import EditorService
 from asset_workbench.studio import Studio
+from asset_workbench.ui.pagebuild import ensure_built
 from comfy_batch.client import ComfyError
 
 # Where the app and the sample files live, so a test's folder depth never matters.
@@ -57,9 +58,14 @@ def pytest_collection_modifyitems(items):
 
 
 def pytest_configure(config):
-    """Run below normal priority (each xdist worker too, and the Chrome it starts), so a test
+    """Compile the page's .ts/.tsx modules once, before any worker starts a server (each would
+    otherwise find them stale and compile at once; ui/pagebuild.py).
+
+    Run below normal priority (each xdist worker too, and the Chrome it starts), so a test
     run takes the cores the desktop and other work leave rather than the desktop's.
     AW_TEST_PRIORITY=normal keeps the usual priority."""
+    if not hasattr(config, "workerinput"):
+        ensure_built()
     if os.environ.get("AW_TEST_PRIORITY", "").lower() == "normal":
         return
     if os.name == "nt":

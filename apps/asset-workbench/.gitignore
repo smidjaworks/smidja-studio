@@ -15,3 +15,7 @@ out/
 
 # The build steps' pages are a stage folder, not an output folder (build/ above).
 !src/asset_workbench/ui/static/stages/build/
+
+# The page's .ts/.tsx modules compiled (ui/pagebuild.py), and a compile's scratch folder.
+src/asset_workbench/ui/compiled/
+src/asset_workbench/ui/.compiled-*/

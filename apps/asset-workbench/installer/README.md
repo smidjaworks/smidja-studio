@@ -35,8 +35,9 @@ library, catalog, audit trail) and the game folders stay.
 ## Build
 
 Needs [gitleaks](https://github.com/gitleaks/gitleaks) (see `CONTRIBUTING.md`, Secrets), [uv](https://docs.astral.sh/uv/), [zig](https://ziglang.org/) (compiles the launcher and its
-resources; no MSVC) and, for the setup exe, [Inno Setup 6](https://jrsoftware.org/isinfo.php)
-(`winget install JRSoftware.InnoSetup`).
+resources; no MSVC), node (npx fetches the pinned esbuild that compiles the page's `.ts`/`.tsx`;
+the install itself carries the compiled `.js` and never needs node) and, for the setup exe,
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
 cd apps/asset-workbench/installer
@@ -50,7 +51,9 @@ It runs, into `build\` (gitignored):
    scan as `task secrets`) and stops on any secret or personal information.
 1. Downloads the Python pinned in `runtime.lock` (once, into `build\cache\`), checks its SHA256
    and that `python.exe` is validly signed, and writes the `._pth`.
-2. `uv export --frozen --no-dev --no-editable` from `uv.lock`, then `uv pip install --no-sources
+2. Compiles the page's TypeScript (`asset-workbench-page --force`, `ui/pagebuild.py`) into
+   `src/asset_workbench/ui/compiled/`, which the wheel carries as an artifact. Then
+   `uv export --frozen --no-dev --no-editable` from `uv.lock`, then `uv pip install --no-sources
    --target runtime\Lib\site-packages`. `--no-sources` matters: without it the projects' own
    `editable = true` path sources install as links back into this checkout, which work only on the
    machine that built them. The build stops if any editable link is left.
@@ -58,9 +61,10 @@ It runs, into `build\` (gitignored):
 4. Draws `icon.ico` from the logo, writes `version.h` from `pyproject.toml`, and builds the
    launcher with `zig rc` and `zig cc`.
 5. Smoke test, from outside the checkout with a throwaway home: imports every local package,
-   checks keyring's backend is `keyring.backends.Windows`, then serves with a game open and asks for
-   the page, `/settings.json`, sprite-workbench's stylesheet and `/catalog.json` (the bundled
-   migrations), and stops it with `POST /quit`.
+   checks keyring's backend is `keyring.backends.Windows` and that the compiled page matches its
+   sources, then serves with a game open and asks for the page, `/settings.json`,
+   sprite-workbench's stylesheet, `/catalog.json` (the bundled migrations) and `/ui/toggles.js` (a
+   compiled module), and stops it with `POST /quit`.
 6. Signs the launcher, compiles `asset-workbench.iss`, signs the setup exe.
 
 The stage is about 220 MB, most of it PyAV's FFmpeg (63 MB), numpy and openai.

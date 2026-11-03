@@ -8,6 +8,18 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-02 · The page moves to TypeScript, compiled one file at a time
+The page was `.js` with JSDoc and no build step, so that nothing but a browser was needed to
+change it. At some three hundred modules that stopped paying: nothing inside an `html` template
+was checked (a misspelt prop passed), JSDoc props were long and drifted from the code, and every
+module opted in to checking by hand. The user overturned the rule: new and touched modules are
+`.ts` / `.tsx`, props a `type NameProps` and `function Name(props: NameProps): JSX.Element`,
+markup TSX, all strict. It costs node at development time only, not for the install: esbuild
+compiles each file alone into `ui/compiled/` (no bundle, so imports keep their `.js` URLs and the
+untouched `.js` keep working through the migration), the server compiles on start when a source
+changed, and the installer compiles before it packs. Per file rather than a bundle so the module
+graph, the import map sprite-workbench's pages lean on and the layer test stay as they are.
+
 ## 2026-11-01 · The board's list is the layers strip, in reading order
 The board had no way to find a thing but panning. The board sidebar canvas
 (https://claude.ai/artifact/1AsAPmgESDQhoEN41u75Yk) drew edit's strip (A), a Figma-dense outline

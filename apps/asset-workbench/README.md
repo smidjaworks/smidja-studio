@@ -14,8 +14,8 @@ command-line tools do, driven by eye.
 It also turns those renders, a video or a folder of frames into a sprite sheet
 and an animation: its build half runs `sprite-workbench`'s pick, edit, pack and
 animate pages, which were an app of their own until this one took over. It is a
-FastAPI app bound to `127.0.0.1` with a vendored Preact/htm front end and no
-build step, and it is the one app here that consumes sibling tools as
+FastAPI app bound to `127.0.0.1` with a vendored Preact front end (htm templates,
+moving to TSX that esbuild compiles one file at a time), and it is the one app here that consumes sibling tools as
 libraries (`sprite-workbench`, the library of its build stages, is the other
 project that does).
 
@@ -1017,7 +1017,11 @@ the tests run the whole stack with no backend.
 
 ## The page's source
 
-`src/asset_workbench/ui/static/` is Preact with htm and no build step. Its modules sit in
+`src/asset_workbench/ui/static/` is Preact, its modules `.js` with htm templates or, as
+they are converted, `.ts`/`.tsx`. esbuild compiles each `.ts`/`.tsx` alone into
+`ui/compiled/` (untracked; `ui/pagebuild.py`), which the server serves at the `.js` path the
+imports name; the server compiles on start when a source changed (it needs node then), and
+`task workbench:page:watch` compiles on every save. Its modules sit in
 layers that import one way, `lib/` (html, hooks, the server client), `ui/` (generic widgets,
 icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job panel and
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
