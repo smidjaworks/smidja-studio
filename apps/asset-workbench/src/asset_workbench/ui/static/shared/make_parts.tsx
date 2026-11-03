@@ -15,7 +15,7 @@ import type { MatchCheck } from "./handoff_match.js";
 import { DescribePipelineSelect } from "./describe_pick.js";
 import { ImageTile } from "./imagetile.js";
 import { libraryRef, renderRef } from "./thumb.js";
-import { Thumb } from "./pending_types.js";
+import { Thumb } from "./thumb.js";
 import type { KindGroup, MakePicture } from "./make_model.js";
 import type { MakeState } from "./make_dialog.js";
 

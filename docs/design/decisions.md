@@ -41,7 +41,7 @@ graph, the import map sprite-workbench's pages lean on and the layer test stay a
 The board had no way to find a thing but panning. The board sidebar canvas
 (https://claude.ai/artifact/1AsAPmgESDQhoEN41u75Yk) drew edit's strip (A), a Figma-dense outline
 (B), a tabbed side panel (C) and a floating list (D); A was picked, with B's find field. So the
-strip left the build stages for `shared/layers_strip.js` and its look `build.css` for `style.css`,
+strip left the build stages for `shared/layers_strip.tsx` and its look `build.css` for `style.css`,
 and learned two things a board needs: a row standing under another (`.depth-1`) and a row that
 folds (`.layer-fold`, a blank on the rest so names line up). Its rows are in reading order (F2),
 not drawing order: on an ideas board what is in front rarely matters, and a list that matches

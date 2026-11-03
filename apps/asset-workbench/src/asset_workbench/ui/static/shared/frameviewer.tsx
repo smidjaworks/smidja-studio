@@ -29,10 +29,6 @@ const STRIP = 96;
 // A frame sets place entry: a sized set, with the project it is in.
 export type FrameSet = Schema<"SizedFrameSet"> & { project: string; project_path: string };
 
-// history.js is not typed yet: what this viewer passes it.
-type HistoryProps = { kind: string; id: string; project?: string | null; empty?: string };
-const SetHistory = History as (props: HistoryProps) => JSX.Element;
-
 type FrameUrl = (at: number, width: number) => string;
 
 // Every frame is fetched once up front, so playing does not wait on each one.
@@ -86,12 +82,12 @@ function FrameSetStage({ set, count, index, playing, fps, frameUrl, hasSetSteps,
 function FrameSetDetails({ set }: { set: FrameSet }): JSX.Element {
   return (
     <>
-      <Facts className="fsv-facts" label={undefined} items={[
+      <Facts className="fsv-facts" items={[
         ["frames", set.count, { mono: true }],
         set.bytes != null && ["on disk", bytesText(set.bytes), { mono: true }],
         ["project", set.project + (set.external ? " · a folder opened as it is" : ""), { wide: true }],
       ]} />
-      {!set.external && <SetHistory kind="frameset" id={set.name} project={set.project_path}
+      {!set.external && <History kind="frameset" id={set.name} project={set.project_path}
         empty="Not made from another set, and nothing has been made from it yet." />}
       <section class="lbx-block"><div class="lbx-label">used by</div>
         {set.used_by.length === 0

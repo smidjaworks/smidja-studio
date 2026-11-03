@@ -10,7 +10,7 @@ programs, the look, the log) stays in the title bar's settings.
   `lib/nav.json` with `"group": "foot"`), route `#/game`, the tab in `?tab=` (`disk` is the default; the old `#/disk` lands
   here). `panels/game.js`: a `PageHead` and `Tabs`.
 - **disk**: the [disk](disk.md) table and prune.
-- **pipelines** (`shared/pipelines_table.js`, canvas 2026-10-24 4A): one table, a row per preset:
+- **pipelines** (`shared/pipelines_table.tsx`, canvas 2026-10-24 4A): one table, a row per preset:
   name, kind, *whose* (`this game`: its `pipelines/` folder; `everywhere`: the workflow folder in
   settings › comfyui; `starter`: bundled, read-only), whether this ComfyUI can run it, what it is
   *used for* (generate, when chosen; describe, for a text one). A row offers *copy into this game* /
@@ -27,10 +27,10 @@ programs, the look, the log) stays in the title bar's settings.
   - **On import** the answer carries the same check for the new file (`check`), and the toast
     says what this ComfyUI lacks (a warning; the file is imported either way), or that it was not
     checked because ComfyUI did not answer.
-- **footage sources**: the folders the game reads (`shared/games.js` `SourcesPanel`; *remove…* on a
+- **footage sources**: the folders the game reads (`shared/games.tsx` `SourcesPanel`; *remove…* on a
   footage folder asks with the `RemoveDialog`, the sets it stops listing as its table; the set bar's
   *+ add footage…* opens the same as a dialog).
-- **tags** (`shared/tags_tab.js`, `TagsTab`; tags canvas 2026-10-31, board 10,
+- **tags** (`shared/tags_tab.tsx`, `TagsTab`; tags canvas 2026-10-31, board 10,
   https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS): the game's one vocabulary of tags, drawn as the pipelines tab. Every tag
   the catalog's items, the assets, the saved prompts and the renders carry is a row: the tag, *also
   written as* (its old spellings), then how many carry it in each store (catalog, assets, prompts,
@@ -68,16 +68,16 @@ Nothing of its own but the view, which is the catalog's: the tab is the address'
 brings the assets' rows up to the renders first, `AssetsService.sync`) and `POST
 /tags/{new,rename,merge,remove,apart}`, each answering the vocabulary again with what changed per
 store (`done.changed`); the tab hands that answer to every tag box on the page
-(`shared/tag_vocab.js`). A render is an asset too (every render has an assets row), so a tag's
+(`shared/tag_vocab.ts`). A render is an asset too (every render has an assets row), so a tag's
 *total* counts the larger of the two, not both; *used once* is a total of one. The tables are the
 catalog's revision 0022 ([catalog](../catalog.md#the-games-tags-revision-0022)).
 
 ## Code map
 - `static/panels/game.js`, `static/panels/game_about.js`, `static/panels/disk.js`,
-  `static/shared/pipelines_table.js`, `static/shared/game_view.js` (which counts and layout a
+  `static/shared/pipelines_table.tsx` (with `pipelines_model.ts`), `static/shared/game_view.ts` (which counts and layout a
   view means), `catalog/db/game.py`,
-  `static/shared/games.js`, `static/stages/pipeline_dialog.js`, `static/shared/tags_tab.js`,
-  `static/shared/tag_vocab.js`, `services/tags.py`, `web/routes/tags.py`,
+  `static/shared/games.tsx`, `static/stages/pipeline_dialog.js`, `static/shared/tags_tab.tsx` (with `tags_tab_model.ts`),
+  `static/shared/tag_vocab.ts`, `services/tags.py`, `web/routes/tags.py`,
   `catalog/repository/tags.py`, `catalog/tag_words.py`
 - Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`,
   `tests/gallery/test_tags.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in

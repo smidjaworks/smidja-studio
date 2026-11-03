@@ -148,7 +148,7 @@ function AnimPanel({ anim, status, head, facts, trySpeed, onTrySpeed }: AnimPane
     <>
       {status}
       {head}
-      <Facts className="anim-facts" label={undefined} items={factsOf(anim, facts)} />
+      <Facts className="anim-facts" items={factsOf(anim, facts)} />
       <section class="lbx-block"><div class="lbx-label">try a speed</div>
         <Segmented label="try a speed" value={trySpeed} onChange={onTrySpeed} options={TRY} />
         <div class="hint">fps, for every frame alike; only here: the file keeps its own until it is saved again in animate</div>

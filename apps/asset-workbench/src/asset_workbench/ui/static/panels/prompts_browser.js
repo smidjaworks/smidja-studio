@@ -2,7 +2,7 @@
 
 // The saved prompts on the prompts place: a list on the left, the picked prompt on the right with its
 // text, tags, versions and variations. The drawer on the prompts step keeps its own panes
-// (shared/prompt_panes.js); this one has no batch to put a prompt into, so it is for reading,
+// (shared/prompt_panes.tsx); this one has no batch to put a prompt into, so it is for reading,
 // keeping tidy and writing variations from.
 
 import { useState } from "../vendor/hooks.module.js";
@@ -104,7 +104,7 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
       <div>
         <div class="cap">versions</div>
         ${versions.length <= 1 && html`<div class="hint">One text so far. Editing keeps the old one here.</div>`}
-        ${versions.length > 1 && html`<${VersionList} v=${v} line=${true} />
+        ${versions.length > 1 && html`<${VersionList} versionPick=${v} line=${true} />
         ${v.chosen && !v.chosen.current && html`<${PromptDiff} before=${v.chosen.prompt} after=${v.now.prompt} className="pdiff" />
         <div class="plib-meta"><button type="button" class="btn tonal small" onClick=${v.restore}>restore this version</button></div>`}`}
       </div>

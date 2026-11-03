@@ -5,7 +5,7 @@
 import { t } from "../lib/i18n.js";
 import { SNAP_COLOURS } from "./edit_render.js";
 import { SIDES, viewOf, viewText } from "./views.js";
-import type { Workflow } from "./pending_types.js";
+import type { Workflow } from "./pipelines_model.js";
 
 export const SEEDS = [1, 2, 4, 8];
 // A side written by hand, after the eight.

@@ -51,10 +51,6 @@ const EVERY = new Set<string>(ROWS.viewer.map(([id]) => id));
 // The item a history is of.
 type HistoryTarget = { kind: string; id: string; project?: string | null };
 
-// media.js and history.js are not typed yet: what the lightbox passes them.
-type ClipHandlers = { onBuild?: LightboxProps["onBuildClip"]; onSaved?: LightboxProps["onFrameSaved"]; onError: (error: Error) => void };
-const ItemMedia = Media as unknown as (props: { item: LightboxItem; src: string; className: string; song: boolean; clip: ClipHandlers }) => JSX.Element;
-const ItemHistory = History as unknown as (props: HistoryTarget & { key: string; part?: string }) => JSX.Element;
 
 type LightboxProps = {
   items: LightboxItem[];
@@ -151,8 +147,9 @@ function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxPro
   const showBanner = useBanner();
   return (
     <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
-      <ItemMedia item={item} src={item.fullSrc || item.src} className="lbx-img" song={true}
-        clip={{ onBuild: onBuildClip, onSaved: onFrameSaved, onError: (error) => showBanner.error(error) }} />
+      <Media item={item} src={item.fullSrc || item.src} className="lbx-img" song={true}
+        clip={{ onBuild: onBuildClip && ((_clip, range) => onBuildClip(item, range)), onSaved: onFrameSaved,
+          onError: (error) => showBanner.error(error) }} />
       <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
       <div class="lbx-hint">{stageHint(item, props)}</div>
     </div>
@@ -168,7 +165,7 @@ function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxPro
 // heading replaces the "image" in the title ("portrait for Fox Girl · 1 of 8").
 // historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
 // editorOf(item) names the image for opening in another program ({kind, id}, or null); without it there is no such button.
-// alsoOf(item) adds the workbench's own actions to its ⋯ menu (shared/item_menu.js), before remove….
+// alsoOf(item) adds the workbench's own actions to its ⋯ menu (shared/item_menu.tsx), before remove….
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
 // onBuildClip(item, {start, end}) and onFrameSaved(image) give a clip's player its build sprites
 // and save this frame buttons (shared/clip_player.tsx).
@@ -193,8 +190,8 @@ export function Lightbox(props: LightboxProps): JSX.Element | null {
       tabs={tabs.length > 1 && <Tabs label="image details" tabs={tabs} value={shownTab} onChange={focus.setTab} />}>
       {shownTab === "details" && <DetailsTab item={item} shown={shown} tagInput={focus.tagInput} knownTags={knownTags}
         suggestOf={suggestOf} isKept={!!kept} onKeep={onKeep} onMark={onMark} />}
-      {shownTab === "history" && historyOf && <ItemHistory key={item.id} {...historyOf(item)} />}
-      {shownTab === "made_from" && historyOf && <ItemHistory key={item.id + ":back"} {...historyOf(item)} part="back" />}
+      {shownTab === "history" && historyOf && <History key={item.id} {...historyOf(item)} />}
+      {shownTab === "made_from" && historyOf && <History key={item.id + ":back"} {...historyOf(item)} part="back" />}
       {shownTab === "more" && onMore && <MoreCard item={item} onMore={onMore} buttonRef={focus.moreButton} />}
     </ViewerShell>
   );

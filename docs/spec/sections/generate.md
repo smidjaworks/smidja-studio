@@ -44,7 +44,7 @@ per setup, shown on every generate step.
   ref `scope:name`; the game saves it (`pipeline.json`). Importing, copying between this game and
   everywhere, setting a kind by hand and removing are the [game place](game.md)'s pipelines tab;
   the dialog's *manage pipelines…* goes there (canvas 2026-10-24, 4A).
-- Every pipeline wears its **kind**: image, video, audio or text (`shared/pipeline_kind.js`); the
+- Every pipeline wears its **kind**: image, video, audio or text (`shared/pipeline_kind.tsx`); the
   pipeline step's card says which node decided it. A card under the
   chosen one says what becomes of what it makes: every kind comes back into the project and the
   gallery, but only pictures become frames. A music graph's card says it takes a caption +
@@ -77,7 +77,7 @@ per setup, shown on every generate step.
   prompt (max 64), and the workflow's optional parameters (`/generate/params`, read once their
   fold is first opened and kept while it is folded again; only those changed from the workflow's
   saved value are sent, as `overrides` per node and widget). Each parameter kind
-  (int, float, bool, enum, text, a plain line) is one record in `shared/param_kinds.js`: its
+  (int, float, bool, enum, text, a plain line) is one record in `shared/param_kinds.tsx`: its
   field, how what was typed is sent, and whether a sweep can vary it. For a **video**
   pipeline, the clip's own knobs read from the graph (`/generate/knobs`): size (aspect and
   megapixels), length, steps; fps is shown, not set. Sizes shaped for video are offered.
@@ -156,7 +156,7 @@ per setup, shown on every generate step.
   in the way when it cannot be pressed is a warn pill. When that thing is on the page (a picture
   slot, the palette) the pill is a button with ↑: it scrolls to the slot and focuses its first
   empty row or its choose button, or opens the palette fold.
-- **Job panel** (`shared/jobpanel.js`): every image from queued, through sampler steps, to its
+- **Job panel** (`shared/jobpanel.tsx`): every image from queued, through sampler steps, to its
   thumbnail or error, with a star; retry the failed, render *more* of a picture, stop now or after
   this image, pause / resume the line, and pause, resume or stop one prompt.
 
@@ -195,7 +195,8 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 - `static/stages/generate_tabs.js`, `pipeline.js`, `pipeline_dialog.js`, `generate.js`, `generate_bar.js`,
   `generate_knobs.js`, `generate_track.js`, `generate_sources.js`, `generate_sweep.js`, `generate_character.js`,
   `generate_palette.js`
-- `static/shared/jobpanel.js`, `imagetile.js`, `pipeline_kind.js`, `param_kinds.js`, `static/state/progress.js`,
+- `static/shared/jobpanel.tsx` (with `job_render.tsx`, `job_result.tsx`, `job_parts.tsx`; what they say is
+  `job_model.ts`'s), `row_render.tsx` (with `row_render_model.ts`), `imagetile.tsx` (with `pick_tile.tsx`), `pipeline_kind.tsx`, `param_kinds.tsx`, `static/state/progress.js`,
   `static/ui/fold_section.tsx` (`FoldSection`, `useFolds`)
 - `tabs.py`, `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
   `web/render_jobs.py`; `tools/comfy-batch` runs the graph.

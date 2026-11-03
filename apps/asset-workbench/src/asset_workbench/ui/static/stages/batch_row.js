@@ -88,7 +88,7 @@ export function BatchRow({
       <td class="rowacts">
         <${RowRender} rr=${rr} at=${i} compact />
         ${!song && html`<button type="button" class="icon-btn" title="refine this prompt: render it, see what came out, improve it"
-          aria-label="refine this prompt" disabled=${writing || !rr.ready || rr.states[i].slot == null}
+          aria-label="refine this prompt" disabled=${writing || !rr.isReady || rr.states[i].slot == null}
           onClick=${() => openRefine(i)}><${IconRefine} size="sm" /></button>`}
         <button type="button" class="icon-btn" title="rewrite this prompt" aria-label="rewrite this prompt" disabled=${writing}
           onClick=${() => toggle(i, "regen")}><${IconRefresh} size="sm" /></button>

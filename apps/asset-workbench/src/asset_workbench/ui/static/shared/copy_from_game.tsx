@@ -16,7 +16,7 @@ import { plural } from "../lib/format.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { IconBookmark, IconFolder, IconLibrary } from "../ui/icons.js";
 import { ImageTile } from "./imagetile.js";
-import { Thumb } from "./pending_types.js";
+import { Thumb } from "./thumb.js";
 import { toggled } from "../lib/collections.js";
 
 type CopyKind = "library" | "prompts";

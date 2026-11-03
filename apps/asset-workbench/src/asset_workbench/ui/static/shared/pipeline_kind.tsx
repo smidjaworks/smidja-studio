@@ -1,0 +1,99 @@
+// What kind of thing a ComfyUI pipeline makes -- image, video, audio or text -- in the
+// words, icon and colour every screen uses for it. The server reads the kind off the
+// workflow's output nodes (`type`, with `because` naming the node that decided it) or
+// takes the one set by hand; this module only says it. A render says what it is the
+// same way (`media`: image, video or audio), so its badge and its viewer come from here.
+
+import type { ComponentType, JSX } from "preact";
+import { IconAudio, IconFilm, IconImage, IconText } from "../ui/icons.js";
+import type { IconProps, IconSize } from "../ui/icons.js";
+
+export type PipelineKind = "image" | "video" | "audio" | "text";
+
+type KindWords = { icon: ComponentType<IconProps>; makes: string; fromPicture: string; unit: string };
+
+export const KINDS: Record<PipelineKind, KindWords> = {
+  image: { icon: IconImage, makes: "a picture per prompt", fromPicture: "a picture from a source image", unit: "picture" },
+  video: { icon: IconFilm, makes: "a clip per prompt", fromPicture: "a clip from a source image", unit: "clip" },
+  audio: { icon: IconAudio, makes: "a track per prompt", fromPicture: "a track from a source image", unit: "track" },
+  text: { icon: IconText, makes: "reads a picture, answers in words", fromPicture: "reads a picture, answers in words", unit: "answer" },
+};
+
+// The word for one and for many of what a kind makes, for counts and buttons.
+export const UNITS: Record<PipelineKind, [string, string]> = {
+  image: ["image", "images"], video: ["clip", "clips"], audio: ["track", "tracks"], text: ["answer", "answers"],
+};
+export const unitOf = (type: string | null | undefined, count: number): string => UNITS[kindOf(type)][count === 1 ? 0 : 1];
+
+// Whatever says what it is: a render's `media`, or a library entry's `kind`.
+export type MediaCarrier = { media?: string | null; kind?: string | null };
+
+// What a render or a library entry is: its own `media`, or a library entry's kind.
+const MEDIA_OF_KIND: Record<string, string> = { clip: "video", track: "audio" };
+export const mediaOf = (item: MediaCarrier | null | undefined): string =>
+  (item && (item.media || MEDIA_OF_KIND[item.kind ?? ""])) || "image";
+export const isPicture = (item: MediaCarrier | null | undefined): boolean => mediaOf(item) === "image";
+
+// A clip's or a track's mark on its thumbnail; a picture needs none.
+export function MediaBadge({ item }: { item: MediaCarrier | null | undefined }): JSX.Element | null {
+  const media = mediaOf(item);
+  if (media === "image") return null;
+  return <span class={"media-badge k-" + media} title={media === "video" ? "a video clip" : "an audio track"}>
+    <PipelineIcon type={media} size="sm" /></span>;
+}
+
+// An unknown kind (an older server, a typo in a hand-set one) is drawn as an image, the common case.
+export const kindOf = (type: string | null | undefined): PipelineKind =>
+  (type && KINDS[type as PipelineKind] ? type as PipelineKind : "image");
+
+// The target model a kind of pipeline is written for, until the person picks another.
+export const TARGET_FOR_KIND: Record<string, string> = { image: "qwen", video: "h3", audio: "music" };
+
+// What these lines read of a pipeline: its kind, what it needs, why the server said so.
+export type PipelineFacts = {
+  type?: string | null;
+  needs?: ReadonlyArray<unknown> | null;
+  set_by_hand?: boolean | null;
+  guessed?: string | null;
+  because?: string | null;
+};
+
+// One line for what a preset makes: the source picture it starts from is part of it.
+export const makesLine = (pipeline: PipelineFacts): string => {
+  const kind = KINDS[kindOf(pipeline.type)];
+  return pipeline.needs && pipeline.needs.length ? kind.fromPicture : kind.makes;
+};
+
+// Why the server called it what it did, as a sentence fragment after "because it".
+export function becauseLine(pipeline: PipelineFacts): string {
+  if (pipeline.set_by_hand) return `was set by hand; the graph looks like ${pipeline.guessed}`;
+  if (!pipeline.because) return "has no node that saves video or audio";
+  return kindOf(pipeline.type) === "text" ? `reads with ${pipeline.because} and saves no file` : `saves with ${pipeline.because}`;
+}
+
+type PipelineIconProps = { type: string | null | undefined; size?: IconSize };
+
+export function PipelineIcon({ type, size = "lg" }: PipelineIconProps): JSX.Element {
+  const Icon = KINDS[kindOf(type)].icon;
+  return <Icon size={size} />;
+}
+
+type KindTagProps = { type: string | null | undefined; title?: string };
+
+// The kind as a small coloured tag; the colour comes from style.css's --kind-* tokens.
+export function KindTag({ type, title }: KindTagProps): JSX.Element {
+  const kind = kindOf(type);
+  return <span class={"kind-tag k-" + kind} title={title}><PipelineIcon type={kind} size="xs" />{kind}</span>;
+}
+
+const KEPT: Record<string, string> = { project: "this project", global: "global", starter: "bundled starter" };
+
+// A describe pipeline as its option reads it.
+export type DescribePipeline = { ref: string; name: string; type?: string | null; scope: string };
+
+// An option for a list of describe pipelines (the describe dialog, the refine panel, the
+// likeness check): its second line says what it does and where it is kept.
+export const describeOption = (pipeline: DescribePipeline) => ({
+  value: pipeline.ref, label: pipeline.name,
+  detail: `${kindOf(pipeline.type)} · ${KINDS[kindOf(pipeline.type)].makes} · ${KEPT[pipeline.scope] || pipeline.scope}`,
+});

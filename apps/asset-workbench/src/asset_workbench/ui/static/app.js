@@ -669,7 +669,7 @@ function App() {
       .catch((e) => showBanner.error(e));
   }
 
-  // A step of an item's history was opened (shared/history.js): go where the item is and
+  // A step of an item's history was opened (shared/history.tsx): go where the item is and
   // open it there: a render, or a kept picture, in the assets (a render's asset has its id).
   function openHistoryNode(node) {
     const show = (params, there) => {

@@ -7,7 +7,7 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
-import type { Workflow } from "./pending_types.js";
+import type { Workflow } from "./pipelines_model.js";
 
 // Every workflow, null until read and empty when reading them failed (the banner says why).
 export function useWorkflows(): Workflow[] | null {

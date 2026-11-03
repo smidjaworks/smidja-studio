@@ -10,6 +10,7 @@ import { IconCheck, IconCopy } from "../ui/icons.js";
 import { Facts, type Fact } from "../ui/facts.js";
 import { mediaOf } from "./pipeline_kind.js";
 import { TagEditor } from "./tag_editor.js";
+import type { SuggestTarget } from "./tag_editor.js";
 import { tagsOf } from "./filter_bar.js";
 
 // What a render was made with; the size of a library sheet or animation is on the entry instead.
@@ -42,19 +43,7 @@ export type LightboxItem = {
 // A change of an item's marks: its star, tags added or removed.
 export type MarkChange = { starred?: boolean; add_tags?: string[]; remove_tags?: string[] };
 // A picture describe looks at for tag suggestions.
-export type SuggestTarget = { render_id?: string; library_id?: string };
-
-// tag_editor.js is not typed yet: what the lightbox passes it.
-type TagEditorProps = {
-  tags: string[];
-  suggestions: string[];
-  inputRef: RefObject<HTMLInputElement | null>;
-  suggest: SuggestTarget | null;
-  onAdd: (tag: string) => void;
-  onAddAll: (tags: string[]) => void;
-  onRemove: (tag: string) => void;
-};
-const Tags = TagEditor as unknown as (props: TagEditorProps & { key?: string }) => JSX.Element;
+export type { SuggestTarget };
 
 // [key in params, label shown]; a value the render did not record reads "not recorded". The
 // size and the file's size are the file section's.
@@ -153,7 +142,7 @@ export type DetailsTabProps = {
 function MarksRow({ item, shown, tagInput, knownTags, suggestOf, isKept = false, onKeep, onMark }: DetailsTabProps & { onMark: NonNullable<DetailsTabProps["onMark"]> }): JSX.Element {
   return (
     <div class="lbx-marks">
-      {shown.has("tags") && <Tags key={item.id} tags={tagsOf(item)} suggestions={knownTags} inputRef={tagInput}
+      {shown.has("tags") && <TagEditor key={item.id} tags={tagsOf(item)} suggestions={knownTags} inputRef={tagInput}
         suggest={suggestOf && mediaOf(item) === "image" ? suggestOf(item) : null}
         onAdd={(tag) => onMark(item, { add_tags: [tag] })}
         onAddAll={(list) => onMark(item, { add_tags: list })}

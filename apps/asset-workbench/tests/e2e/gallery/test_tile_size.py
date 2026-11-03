@@ -71,7 +71,7 @@ def test_library_tiles_fit_their_column_and_offer_remove_once(workbench, page):
 
     assert _overflowing(tiles) == 0
     # The caption says the parts the assets show (show…; by default the seed), not the project
-    # every tile shares; a part ticked there is said after it, dim (shared/asset_tile.js).
+    # every tile shares; a part ticked there is said after it, dim (shared/asset_tile.tsx).
     expect(tiles.first.locator(".cap .name")).to_have_text(re.compile(r"^seed \d+$"))
     expect(tiles.first.locator(".cap .tile-date")).to_have_count(0)
     tiles.first.locator(".item-menu button").click()

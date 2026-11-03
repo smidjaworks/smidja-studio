@@ -140,7 +140,7 @@ export function PickerBody(props: PickerBodyProps): JSX.Element {
   const held = usePictures(places, given);
   const pictures: Record<string, PickerItem[] | null> = { ...held, ...Object.fromEntries(Object.entries(custom).map(([id, own]) => [id, own.items])) };
   const view = usePickerView({ places, pictures, first, place });
-  const pointed = usePointed(Object.values(pictures).flat().filter(Boolean));
+  const pointed = usePointed(Object.values(pictures).flat().filter((item): item is PickerItem => !!item));
   const kept = (items: PickerItem[]) => items.filter((item) => !keep || keep(item));
   const all = kept(view.tab === "disk" ? [] : pictures[view.tab] || []);
   const narrowed = view.tab === "renders" ? applyScope(all, view.scope, NO_KEPT) : all;

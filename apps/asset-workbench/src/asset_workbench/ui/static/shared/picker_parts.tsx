@@ -10,8 +10,9 @@ import { NO_SCOPE, ScopeBar, isScoped, pipelinesOf, runsOf } from "./gallery_sco
 import { ImageTile } from "./imagetile.js";
 import { PickDetail } from "./pickdetail.js";
 import { thumbRef } from "./thumb.js";
-import { Thumb } from "./pending_types.js";
+import { Thumb } from "./thumb.js";
 import { TileSize } from "./tilesize.js";
+import type { TileSizeName } from "./tilesize.js";
 import { ShowMenu } from "./show_menu.js";
 import { FilterBar as UntypedFilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
@@ -23,7 +24,7 @@ const NO_KEPT = new Set<string>();
 export type Filter = typeof NO_FILTER;
 export type Scope = typeof NO_SCOPE;
 
-// filter_bar.js is not typed yet: the bar as the picker passes it props (no `totals`: it counts
+// filter_bar.tsx is not typed yet: the bar as the picker passes it props (no `totals`: it counts
 // the items it is given).
 type FilterBarProps = { items: PickerItem[]; filter: Filter; onChange: (filter: Filter) => void; shown: number; searchable: boolean };
 const FilterBar = UntypedFilterBar as unknown as (props: FilterBarProps) => JSX.Element;
@@ -45,8 +46,8 @@ export type PickerView = {
   setFilter: (filter: Filter) => void;
   scope: Scope;
   setScope: (scope: Scope) => void;
-  size: string;
-  setSize: (size: string) => void;
+  size: TileSizeName;
+  setSize: (size: TileSizeName) => void;
   parts: Set<string>;
   all: PickerItem[];
   narrowed: PickerItem[];

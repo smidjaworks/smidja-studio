@@ -2,7 +2,7 @@
 "use strict";
 
 // "Edit with a pipeline…" on renders in Czech (shared/edit_pictures.js), and the instructions
-// every edit starts from (shared/edit_render.js). The pipeline's words are rotate's.
+// every edit starts from (shared/edit_render.tsx). The pipeline's words are rotate's.
 // One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */

@@ -1,0 +1,41 @@
+// Which describe pipeline a likeness check or a grouping runs with: the ones set up, the
+// saved choice to start from, and a picker shown only when there is a choice to make.
+// The build hand-off sheet's check and the gallery's "by look" use it.
+
+import type { JSX } from "preact";
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import { Select } from "../ui/select.js";
+import { describeOption } from "./pipeline_kind.js";
+import * as api from "../lib/api.js";
+
+type DescribeWorkflow = Answer<"getDescribeState">["workflows"][number];
+
+export type DescribePipelines = {
+  pipelines: DescribeWorkflow[] | null;
+  workflow: string;
+  setWorkflow: (workflow: string) => void;
+  none: boolean;
+};
+
+// `pipelines` is null until known; an empty list means none is set up.
+export function useDescribePipelines(): DescribePipelines {
+  const [pipelines, setPipelines] = useState<DescribeWorkflow[] | null>(null);
+  const [workflow, setWorkflow] = useState("");
+  useEffect(() => {
+    api.describe.state()
+      .then((state) => { setPipelines(state.workflows); setWorkflow(state.workflow || ""); })
+      .catch(() => setPipelines([]));
+  }, []);
+  return { pipelines, workflow, setWorkflow, none: pipelines !== null && pipelines.length === 0 };
+}
+
+type DescribePipelineSelectProps = { pick: DescribePipelines; disabled?: boolean };
+
+export function DescribePipelineSelect({ pick, disabled }: DescribePipelineSelectProps): JSX.Element | null {
+  if (!pick.pipelines || pick.pipelines.length < 2) return null;
+  return <Select label="describe pipeline" value={pick.workflow} disabled={disabled}
+    options={pick.pipelines.map(describeOption)} onChange={(event) => pick.setWorkflow(event.currentTarget.value)} />;
+}
+
+// The pipeline's name, for "checked with …".
+export const pipelineName = (ref: string | null | undefined): string => String(ref || "").split(":").pop() ?? "";
