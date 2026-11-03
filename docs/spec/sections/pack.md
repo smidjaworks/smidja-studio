@@ -110,7 +110,7 @@ Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `L
 - `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`, `spans`,
   `keep_picture`, `picture_file`, `ordered`, `carried_animations` with `_moves`,
   `set_animations_for`, `sheet_sets`, `marked`, `own_span`), `chain.py` (`_pictures`), `anchors.py`;
-  `static/ui/reorder.js` (`ReorderList`, the rows' drag), `static/lib/player.js` (`usePlayer`,
+  `static/ui/reorder.tsx` (`ReorderList`, the rows' drag), `static/lib/player.ts` (`usePlayer`,
   the play view's loop)
 - `tools/sprite-packer` is the packer, pixel snap, atlas, `animations.py` and engine writers;
   `write_sheet(paths=…)` packs files from several folders

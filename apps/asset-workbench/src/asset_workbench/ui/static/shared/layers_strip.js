@@ -45,7 +45,7 @@ export function LayersStrip({
 }) {
   const [naming, setNaming] = useState(null); // the id whose name is being typed
   const [draft, setDraft] = useState("");
-  // Rows drag to a new place (ui/reorder.js): never onto a fixed row, by the mouse or alt+arrow.
+  // Rows drag to a new place (ui/reorder.tsx): never onto a fixed row, by the mouse or alt+arrow.
   const reorder = useReorder((from, to) => { if (onMove && !rows[to]?.fixed) onMove(from, to); },
     { count: rows.length, disabled: !onMove });
   const head = title || t("layers");

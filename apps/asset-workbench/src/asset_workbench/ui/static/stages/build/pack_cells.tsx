@@ -1,7 +1,7 @@
 // The frame pictures put in another order on the sheet itself (sheet canvas 2026-11-03, F2a): a
 // cell of the sheet preview drags, and lands *before* the cell it is dropped on, so it works in
 // every layout (a grid places it there; a packed sheet packs again in the new order). The drag is
-// useReorder's (ui/reorder.js, `before`): the cell held is lifted (`.pack-cell.held`), the accent
+// useReorder's (ui/reorder.tsx, `before`): the cell held is lifted (`.pack-cell.held`), the accent
 // line is drawn at the near edge of the one it lands before, and what follows the pointer is the
 // frame itself (`.pack-cell-ghost`). A frame moves among its own set's frames only: the sets keep
 // their places, which the sets list orders. The order is the page's to send (`frame_order`, a

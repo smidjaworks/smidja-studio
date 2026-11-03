@@ -171,7 +171,7 @@ PATTERNS = {
         r'class="anim-transport|aria-label="a frame (back|on)"|class="btn tonal"[^>]*>\s*\$\{playing \? "pause"',
         {"app:shared/anim_play.js"},
     ),
-    "a player's loop of its own (usePlayer, lib/player.js)": (
+    "a player's loop of its own (usePlayer, lib/player.ts)": (
         r"setInterval\(\(\) => set\w+\(\(\w+\) => \(\w+ \+ 1\)",
         set(),
     ),
@@ -179,7 +179,7 @@ PATTERNS = {
     "rows dragged into order by hand (useReorder, ReorderList)": (
         r"onDragStart=",
         {
-            "app:ui/reorder.js",  # useReorder itself
+            "app:ui/reorder.tsx",  # useReorder itself
             "app:lib/hooks.js",  # useReorderDrag, the drag of lists in several groups
             "app:panels/level_list.js",  # its groups through useReorderDrag (component-catalog §7)
             "app:panels/story_outline.js",  # its acts and quests through useReorderDrag (§7)
