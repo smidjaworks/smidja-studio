@@ -39,5 +39,13 @@ SearchHit:
     text:
       type: string
       description: A saved prompt's text.
+    feature:
+      type: string
+      description: >
+        The feature the hit belongs to (settings › features), when it is one that can be
+        turned off: `catalog` on a character or an asset. The palette leaves a hit out while
+        its feature is not enabled; a hit without one is always shown.
+      examples:
+        - catalog
   required: [kind, id, label, detail]
   additionalProperties: false

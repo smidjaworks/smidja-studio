@@ -2,7 +2,7 @@
 
 // The settings dialog (canvas "Settings redesign" 2026-10-26: 1B″, 2B, 3B, 4B, 5B). A side list of
 // sections, the services the workbench calls (ComfyUI, the LLM) over its own (library, programs,
-// appearance, log), with a search over them all at its top. A section is a page: a head saying
+// appearance, features, log), with a search over them all at its top. A section is a page: a head saying
 // what it is for, then its settings in rows (SettingRow). A search reads every setting's name,
 // hint and section in the page's language and gathers the matches from every section, live
 // controls and all.
@@ -29,7 +29,7 @@ import { CheckGrid } from "../ui/check_grid.js";
 import { resetAllShown } from "../lib/show_parts.js";
 import { THEMES, useTheme } from "../lib/hooks.js";
 import {
-  IconComfy, IconDownload, IconExternal, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconSearch, IconSliders, IconSparkles, IconTerminal, IconUndo,
+  IconComfy, IconDownload, IconExternal, IconFlag, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconSearch, IconSliders, IconSparkles, IconTerminal, IconUndo,
 } from "../ui/icons.js";
 import { KeyCapture } from "../ui/key_capture.js";
 import { ConfirmDialog } from "../shared/confirm.js";
@@ -39,6 +39,7 @@ import { useComfyHealth } from "../state/comfy.js";
 import { offered, UPDATE_SEEN_PREF, useUpdates } from "../state/updates.js";
 import { setPref } from "../lib/prefs.js";
 import { UpdatesSection } from "./updates.js";
+import { FeatureRow, FeaturesSection, useFeatureSearchRows } from "./features_section.js";
 import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { DetectAll, ProgramsSection } from "./editors.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
@@ -55,6 +56,7 @@ const SECTIONS = [
   { id: "gallery", name: w("tiles and viewer"), icon: IconGrid, about: w("what tiles and the viewer show in each place; a place's show… menu changes it there") },
   { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
   { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
+  { id: "features", name: w("features"), icon: IconFlag, about: w("what the workbench shows; turn a part off to hide it everywhere") },
   { id: "keys", name: w("keys"), icon: IconKeyboard, about: w("what each key does, in every place; click a key to change it") },
   { id: "behaviour", name: w("behaviour"), icon: IconSliders, about: w("how the places behave: sizes, steps and delays, for every game") },
   { id: "log", name: w("log"), icon: IconTerminal, about: w("a dock along the page's foot: what the workbench does, live") },
@@ -365,8 +367,11 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
   const knobSearchRows = knobScopes.flatMap((s) => Object.entries(s.knobs)
     .map(([id, k]) => ({ id: `knob:${s.id}.${id}`, section: "behaviour", label: k.label, hint: k.hint || s.name, knobScope: s, knob: id, def: k })));
 
+  // ---- features: every place, each with its switch (panels/features_section.tsx) ----
+  const featureSearchRows = useFeatureSearchRows();
+
   // ---- the page on the right ----
-  const found = query.trim() ? [...ROWS, ...keySearchRows, ...knobSearchRows].filter((r) => matches(r, query)) : null;
+  const found = query.trim() ? [...ROWS, ...featureSearchRows, ...keySearchRows, ...knobSearchRows].filter((r) => matches(r, query)) : null;
   const hits = (id) => (found ? found.filter((r) => r.section === id).length : 0);
   const page = PAGES.find((s) => s.id === tab) || PAGES[0];
   const rowsOf = (id) => ROWS.filter((r) => r.section === id && !(id === "llm" && r.id === "llm_provider")
@@ -386,6 +391,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
         title=${t("each place's show… choice is forgotten, so it shows what is ticked here")}
         onClick=${() => { resetAllShown(); showBanner.done(t("every place shows these defaults again")); }}>${t("reset every place to these")}</button>`)}
       <${SettingGroup} label=${tw(page.name)}>${rowsOf(id).map((r) => row(r.id))}<//>`;
+    if (id === "features") return html`${head(page)}<${FeaturesSection} />`;
     if (id === "keys") return html`${head(page, html`<button type="button" class="btn small text" onClick=${() => setResetting("keys")}>${t("reset all…")}</button>`)}
       <p class="set-quiet">${t("Escape, Enter, the arrows and a held key stay as they are")}</p>
       ${scopes.map((s) => html`<${SettingGroup} key=${s.id} label=${tw(s.name)} title=${tw(s.name)}>${keyRows(s)}<//>`)}`;
@@ -409,6 +415,7 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
     ${found.length > 0 && html`<${SettingGroup} label=${t("search results")}>
       ${found.map((r) => (r.scope ? keyRow(r.scope, r.action, r.binding, `${sectionName("keys")} › ${tw(r.scope.name)}`)
         : r.knobScope ? knobRow(r.knobScope, r.knob, r.def, `${sectionName("behaviour")} › ${tw(r.knobScope.name)}`)
+        : r.section === "features" ? html`<${FeatureRow} key=${r.id} feature=${r.feature} crumb=${sectionName("features")} />`
         : row(r.id, sectionName(r.section))))}
     <//>`}`;
 

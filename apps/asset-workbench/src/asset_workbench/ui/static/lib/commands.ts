@@ -5,9 +5,11 @@
 // ("on fox-run", "settings"). `key` names the keymap action that does the same ("board.fit"),
 // so the palette shows its key as bound now. Nothing is kept once the part is gone. A command
 // that opens a feature names it (`feature: "catalog"`); while that feature is off the palette is
-// not offered it (lib/flags.ts), so no part has to ask.
+// not offered it (lib/flags.ts), so no part has to ask. The server's search hits are read here
+// too (`searchHits`), filtered the same way.
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
+import * as api from "./api.js";
 import { enabledOnly } from "./flags.js";
 
 export type Command = {
@@ -45,6 +47,13 @@ export function commandsNow(): OfferedCommand[] {
     }
   }
   return enabledOnly(offered);
+}
+
+// What the server's search finds for `needle` (/search.json), without the hits of a feature that
+// is off: a catalog character's hit names the catalog, as a command does, so the palette is not
+// offered it while the catalog is turned off.
+export function searchHits(needle: string): Promise<Schema<"SearchHit">[]> {
+  return api.search(needle).then((answer) => enabledOnly(answer.hits));
 }
 
 // How well `text` fits `needle`, lower is better, or null when it does not: the whole of it,

@@ -311,6 +311,12 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .switch input:checked + .track .thumb { left: 15px; background: #fff; }
 .switch input:focus-visible + .track { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 .switch-label { font-size: 12px; color: var(--text-secondary); }
+/* A switch that cannot be turned: its track dimmed, its words quiet; a locked one (a feature
+   always on) has a lock before its words. */
+.switch.disabled { cursor: default; }
+.switch.disabled .track { opacity: .45; }
+.switch.disabled .switch-label { color: var(--text-tertiary); }
+.switch.locked .switch-label { display: inline-flex; align-items: center; gap: 4px; }
 .check-row { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 
 /* Knobs: label plus control, inline. */
@@ -1171,6 +1177,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-row-control { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 .set-row-control > .dd, .set-row-control > input { flex: 1; min-width: 0; }
 .set-row.wide .set-row-control { flex-direction: column; align-items: stretch; }
+/* A row's name may lead with the icon of what it is (a place, in settings › features) and end
+   with a badge ("experimental"); `set-added` is the quiet version it came in, before the control. */
+.set-row-name .set-row-icon { vertical-align: -5px; margin-right: 8px; color: var(--text-secondary); }
+.set-row-name .badge { margin-left: 8px; }
+.set-added { font: 11px var(--font-mono); color: var(--text-tertiary); white-space: nowrap; margin-right: 8px; }
 .set-row-error { grid-column: 1 / -1; margin: 6px 0 0; color: var(--accent-danger); font-size: 12px; }
 /* A field with its connection's state at its end (the ComfyUI host, board 2B). */
 .set-input-end { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding-right: 10px;

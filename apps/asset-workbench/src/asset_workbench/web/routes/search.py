@@ -4,6 +4,11 @@ Each place keeps its own search (the library's and the prompt library's query la
 catalog's names, the frame sets of every project); this asks them all at once and answers with
 a short list per kind, best match first. Each hit says what it is and how to open it; the page
 decides where that leads. Read only, so nothing here is audited.
+
+A hit that belongs to a feature that can be turned off (settings › features) names it, as the
+page's own lists do: the catalog's characters and assets carry ``feature: "catalog"``. The
+server does not leave them out; the page's palette reads the hits through ``lib/commands.ts``,
+which drops those of a feature that is off, as it does the commands.
 """
 
 from __future__ import annotations
@@ -18,6 +23,9 @@ from ...services.registry import Registry
 from ..deps import get_catalog, get_gallery, get_prompt_library, get_registry
 
 router = APIRouter()
+
+# The feature the catalog's hits belong to (feature_registry.py's id for the catalog place).
+CATALOG = "catalog"
 
 # How many of each kind come back: the palette shows a few of each, not a page of one.
 PER_KIND = 5
@@ -81,6 +89,7 @@ def _catalog(catalog: CatalogService, needle: str, limit: int) -> list[dict]:
                         "id": c["id"],
                         "label": c.get("name") or c["id"],
                         "detail": " · ".join(filter(None, ["character", c.get("role")])),
+                        "feature": CATALOG,
                     },
                 )
             )
@@ -95,6 +104,7 @@ def _catalog(catalog: CatalogService, needle: str, limit: int) -> list[dict]:
                         "id": a["id"],
                         "label": a.get("name") or a["id"],
                         "detail": "asset",
+                        "feature": CATALOG,
                     },
                 )
             )
@@ -166,7 +176,8 @@ def search(
     entries and saved prompts that fit ``q``, up to ``limit`` of each kind, in that order.
 
     Names are matched as typed; the library and the prompts are asked in their own query
-    language, so ``tag:idle`` works there as it does in their places.
+    language, so ``tag:idle`` works there as it does in their places. A catalog hit names its
+    feature (``feature: "catalog"``), so the page can leave it out while the catalog is off.
     """
     needle = q.strip()
     if not needle:

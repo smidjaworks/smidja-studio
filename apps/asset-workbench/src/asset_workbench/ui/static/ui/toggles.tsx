@@ -2,22 +2,30 @@
 // Segmented (two to four views of the same thing).
 
 import type { JSX } from "preact";
+import { IconLock } from "./icons.js";
 
-// `ariaLabel` names a switch that has no caption of its own (one in a table row).
+// `ariaLabel` names a switch that has no caption of its own (one in a table row). `disabled`
+// cannot be turned (its track dimmed); `locked` is disabled for good, with a lock before its
+// label ("always on": a feature that cannot be turned off, settings › features).
 type SwitchProps = {
   label?: Children;
   title?: string;
   checked: boolean;
-  onChange: (event: Event) => void;
+  onChange?: (event: Event) => void;
   ariaLabel?: string;
+  disabled?: boolean;
+  locked?: boolean;
 };
 
-export function Switch({ label, title, checked, onChange, ariaLabel }: SwitchProps): JSX.Element {
+export function Switch({
+  label, title, checked, onChange, ariaLabel, disabled = false, locked = false,
+}: SwitchProps): JSX.Element {
+  const isDisabled = disabled || locked;
   return (
-    <label class="switch" title={title}>
-      <input type="checkbox" checked={checked} aria-label={ariaLabel} onChange={onChange} />
+    <label class={"switch" + (isDisabled ? " disabled" : "") + (locked ? " locked" : "")} title={title}>
+      <input type="checkbox" checked={checked} disabled={isDisabled} aria-label={ariaLabel} onChange={onChange} />
       <span class="track"><span class="thumb"></span></span>
-      <span class="switch-label">{label}</span>
+      <span class="switch-label">{locked && <IconLock size="xs" />}{label}</span>
     </label>
   );
 }

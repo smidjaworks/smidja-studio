@@ -94,7 +94,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
   *show…* menu ends on a line that opens this page (the `open-settings` event, which `app.js` hears).
 - **Settings dialog** (`panels/settings.js`): a side list of sections under two heads, *services*
-  (ComfyUI, LLM, library, gallery, programs) and *workbench* (appearance, keys, behaviour, log, updates), drawn by `Tabs vertical`
+  (ComfyUI, LLM, library, gallery, programs) and *workbench* (appearance, features, keys, behaviour, log, updates), drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. Each setting is one `SettingRow`
   (`ui/setting_row.tsx`: name, a short hint, the control at the right, "saved ✓" and the server's
   reason) listed in `ROWS`, which also feeds the **search** above the list: it matches names and
@@ -113,7 +113,13 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   program…* through `FolderField` with `/browse?pick=program`, *use the one found*); *detect the
   missing* in the head. Appearance: the everyday theme as swatch cards (plum dusk, the default,
   or light) and a *dark mode* switch beside them; the language (English or čeština; picking one
-  reloads the page in it, see `docs/spec/i18n.md`). Keys (keys canvas 2026-10-27, K1): every
+  reloads the page in it, see `docs/spec/i18n.md`). Features (`panels/features_section.tsx`,
+  features canvas 2026-11-03, F1): one group, *places*, every place of the rail in its order, each
+  row the rail's icon and name (levels and story with the warn badge *experimental*), the rail's
+  title as its hint, *added in 1.0.0* (`.set-added`) and a `Switch`; catalog, levels and story
+  switch, every other place's switch is `locked` (on, greyed, a lock and *always on*). Turning one
+  posts it (`useFlags().change`, `POST /features`) and reloads the page; a refusal is said under
+  the row. The search finds a place by its name and title, under *features ›*. Keys (keys canvas 2026-10-27, K1): every
   place's keys, a `SettingGroup` per place in the rail's order (`lib/keymaps.ts` `SCOPES`), each
   action one row: its name, when it applies, its keys as `KeyCapture` buttons (click, press the
   new keys; Escape cancels, Backspace clears), ↺ back to the default once changed; a fixed key
@@ -166,7 +172,9 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **ctrl+K** (`panels/command.js`, feature ideas canvas 2026-10-23, 13A): a box near the top that goes
   anywhere and does anything, from any place, a field included (cmd+K too; a dialog open over the
   page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog
-  characters and assets, every project's frame sets, the library, saved prompts, a few of each)
+  characters and assets, every project's frame sets, the library, saved prompts, a few of each;
+  a catalog hit carries `feature: "catalog"` and `searchHits` in `lib/commands.ts` leaves it out
+  while the catalog is off)
   and of what the page offers now (`lib/commands.ts`: a part of the page calls `useCommands(group,
   list)` while it is drawn; the shell offers the places, catalog tabs, the open project's steps,
   activity, dark mode, the log and each settings tab, a build step its set bar's *this set ▾* and
@@ -221,8 +229,9 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `state/flags.tsx`); until it answers, or if it does not, every feature is on. A change reloads
   the page, as a language change does. Components never know about flags: an entry of a registry
   is tagged `feature: "<id>"` in data (nav.json's items, the palette's commands in `lib/commands.ts`,
-  `lib/keymaps.ts`'s key scopes), and `withFeatures`/`enabledOnly` (`lib/flags.ts`) are applied
-  once, in the registry's accessor (`navItems()`, `commandsNow()`, `loadKeymap()`), so the rail,
+  `lib/keymaps.ts`'s key scopes, the server's search hits), and `withFeatures`/`enabledOnly`
+  (`lib/flags.ts`) are applied once, in the registry's accessor (`navItems()`, `commandsNow()`,
+  `searchHits()`, `loadKeymap()`), so the rail,
   the router, the palette and settings › keys and › behaviour get lists in which an off feature
   does not exist. `tests/ui/test_flags_boundary.py` holds who may import the flags. The server
   filters its own lists the same way (`FeatureState.filter`: the settings page's rows, by a
@@ -273,7 +282,8 @@ palette's `/search.json`).
 - `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.js` the
   palette, `places.js` the rail, `stepper.js` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
 - `static/lib/flags.ts` (`withFeatures`, what is off), `static/state/flags.tsx` (`loadFlags`,
-  `FlagsProvider`, `useFlags` for settings › features); `feature_registry.py`,
+  `FlagsProvider`, `useFlags` for settings › features), `static/panels/features_section.tsx` (the
+  section, its rows and its search rows); `feature_registry.py`,
   `services/feature_service.py`, `libs/workbench-flags`
 - `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
@@ -293,8 +303,13 @@ palette's `/search.json`).
   where a registry is read, never asked in JSX. The library is `workbench-flags`, so its name does
   not clash with the `features/<area>/` folders; the page's word stays "features". Built: the
   library, the server (registry, service, routes, codes, schema) and the page's plumbing. Open:
-  the settings › features section, waiting for the design canvas's pick; levels do not `require`
-  the catalog (the catalog's data stays when its place is off).
+  levels do not `require` the catalog (the catalog's data stays when its place is off).
+- 2026-11-03, features canvas (F1 over F2, F3): settings › features lists every place, the fixed
+  ones too with a locked switch (`Switch locked`), so the section also says which cannot be turned
+  off; every row says *added in*. The palette's search hits are tagged on the server (a catalog
+  hit names `feature: "catalog"`) and filtered on the page, in `lib/commands.ts`'s `searchHits`,
+  beside the commands: the server's routes stay flag-free, and what the page shows off is decided
+  in one place, by the same `withFeatures` the rail and the commands go through.
 - 2026-11-03: a field typed into and not yet kept is one that differs from the settings the form
   was last filled from, not from the settings just arrived. Compared with the new ones, a save
   that answered after the dialog had closed and opened again (the save on close, under load) made
