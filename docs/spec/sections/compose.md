@@ -150,7 +150,7 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
 - `libs/sprite-workbench/src/sprite_workbench/compose.py` (maths and `ComposeStage`),
   `anchors.py`, `animate.py`
 - Layer sets come from the host's frame sets (`get_layers` in sprite-workbench's `web/deps.py`);
-  other sets' sheets from its `sheet(name)` (asset-workbench's `services/layers.py`).
+  other sets' sheets from its `sheet(name)` (asset-workbench's `features/frames/layers.py`).
 - Tests: `libs/sprite-workbench/tests/{test_compose,test_compose_routes}.py`;
   `tests/e2e/frames/test_compose_sheet.py`, `test_compose_blend_shadow.py`,
   `test_compose_layers_strip.py` (the stack, rename, lock, menu, solo); opened from the catalog with a base,

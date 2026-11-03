@@ -186,7 +186,7 @@ def get_bench(request: Request):
 
 def get_layers(request: Request):
     """The frame sets a layer may be attached from: the project's others, as their stages left them."""
-    from ..services.layers import StudioLayers
+    from ..features.frames.layers import StudioLayers
 
     return StudioLayers(get_studio(request))
 

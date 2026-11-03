@@ -17,14 +17,14 @@ from pathlib import Path
 from sprite_workbench import SaveFlow, Workbench
 from workbench_events import BuildEvent
 
-from .. import frameset, gallery, lineage
-from ..catalog.db import CatalogUnreadable
-from ..catalog.repository import CatalogRepository
-from .catalog_database import CatalogDatabase
-from .catalog_links import same_path
-from .gallery_service import GalleryService
-from .registry import Registry
-from .settings_service import SettingsService
+from ... import frameset, gallery, lineage
+from ...catalog.db import CatalogUnreadable
+from ...catalog.repository import CatalogRepository
+from ...services.catalog_database import CatalogDatabase
+from ...services.catalog_links import same_path
+from ...services.gallery_service import GalleryService
+from ...services.registry import Registry
+from ...services.settings_service import SettingsService
 
 # The build steps a sheet's history names between it and its frame set.
 STEP_WORDS = {"pick": "picked", "edit": "cut out"}

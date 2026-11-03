@@ -1,14 +1,16 @@
 """Which part of the package may import which: the areas and the base under them.
 
 Every module under src/asset_workbench/ is either base (what every area stands on) or in
-exactly one area (the test areas: core, catalog, frames, gallery, make, refine). Base never
+exactly one area (the test areas: core, catalog, frames, gallery, make, refine). An area that
+has moved is its folder, features/<area>/ (its services, and its routes under routes/); one
+not moved yet is still a list of paths in AREAS, until its move empties it. Base never
 imports an area; an area imports another only along an ALLOWED edge; a route never imports
 another route; nobody imports another module's _private name. Read with `ast`, so imports
 inside functions count too.
 
     uv run python tests/core/test_boundaries.py     # print the measured area graph
 
-AREAS follows SOURCE_AREAS in scripts/affected-tests.py (that one maps a file to the tests it
+AREAS and FEATURES follow SOURCE_AREAS in scripts/affected-tests.py (that one maps a file to the tests it
 can break, which may be several areas; this one names the one area that owns it).
 """
 
@@ -23,7 +25,14 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
 PACKAGE = "asset_workbench"
 
-# Paths relative to src/asset_workbench/, without .py; fnmatch patterns.
+# Every area, moved to its folder or not.
+AREA_NAMES = ("core", "catalog", "frames", "gallery", "make", "refine")
+
+# An area moved to features/<area>/ owns everything under it; features/__init__ is base.
+FEATURES = "features"
+
+# The areas not moved yet: paths relative to src/asset_workbench/, without .py; fnmatch
+# patterns. Moving one deletes its list (see the recipe in tests/README.md).
 AREAS = {
     "core": [
         "summary",
@@ -69,13 +78,6 @@ AREAS = {
         "web/routes/catalog",
         "web/routes/levels",
         "web/routes/story",
-    ],
-    "frames": [
-        "services/build_flow",
-        "services/layers",
-        "web/routes/build",
-        "web/routes/build_ui",
-        "web/routes/framesets",
     ],
     "gallery": [
         "services/assets",
@@ -130,6 +132,7 @@ BASE = [
     "exports/board/*",
     "exports/bundle",
     "exports/handoff",
+    "features/__init__",
     "ui/*",
     "activity_days",
     "board",
@@ -203,8 +206,31 @@ ALLOWED = {
 }
 
 
+def _moved() -> list[str]:
+    """The areas that have their folder under features/."""
+    return sorted(p.name for p in (SRC / FEATURES).iterdir() if (p / "__init__.py").is_file())
+
+
+def _folder_area(path: str) -> str | None:
+    """features/frames/routes/build -> "frames"; None outside an area's folder."""
+    parts = path.split("/")
+    return parts[1] if parts[0] == FEATURES and len(parts) > 2 else None
+
+
+def _is_route(path: str) -> bool:
+    """web/routes/x, or features/<area>/routes/x; a routes/__init__ is not a route."""
+    parts = path.split("/")
+    if parts[-1] == "__init__":
+        return False
+    return parts[:2] == ["web", "routes"] or (
+        parts[0] == FEATURES and len(parts) > 3 and parts[2] == "routes"
+    )
+
+
 def _owner(path: str) -> list[str]:
     found = [area for area, patterns in AREAS.items() if any(fnmatch(path, p) for p in patterns)]
+    if _folder_area(path):
+        found.append(_folder_area(path))
     if any(fnmatch(path, p) for p in BASE):
         found.append("base")
     return found
@@ -282,6 +308,16 @@ def _side(path: str) -> str:
     return "root" if path in ROOTS else _area(path)
 
 
+def test_an_area_is_its_folder_or_its_list():
+    moved = _moved()
+    assert set(moved) <= set(AREA_NAMES), f"features/ holds a folder that is no area: {moved}"
+    both = set(moved) & set(AREAS)
+    assert not both, f"a moved area keeps no list in AREAS: {both}"
+    assert set(moved) | set(AREAS) == set(AREA_NAMES), (
+        f"every area is a folder or a list: {set(AREA_NAMES) - set(moved) - set(AREAS)}"
+    )
+
+
 def test_every_module_has_one_owner():
     modules = _modules()
     wrong = {}
@@ -343,9 +379,7 @@ def test_no_route_imports_another_route():
     wrong = [
         f"{key}.py:{line} imports {target}"
         for key, line, target, _ in _edges()
-        if key.startswith("web/routes/")
-        and target.startswith("web/routes/")
-        and target != "web/routes/__init__"
+        if _is_route(key) and _is_route(target)
     ]
     assert not wrong, (
         "a route never imports another route; move what they share to a service or web/wire.py:\n"

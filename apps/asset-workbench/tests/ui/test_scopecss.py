@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from asset_workbench.web.routes.build_ui import BUILD_CSS
+from asset_workbench.features.frames.routes.build_ui import BUILD_CSS
 from asset_workbench.web.scopecss import _SPARE, scope
 
 SAMPLE = """

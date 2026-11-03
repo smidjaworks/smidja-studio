@@ -15,10 +15,11 @@ from workbench_audit import AuditHandler, AuditMiddleware, install, uninstall
 from workbench_core import JsonFile, install_middleware
 
 from ..audit import AuditLog
+from ..features.frames.build_flow import BuildFlow
+from ..features.frames.routes import build, build_ui, framesets
 from ..preferences import Preferences
 from ..services.assets import AssetsService
 from ..services.backgrounds import BackgroundCheck
-from ..services.build_flow import BuildFlow
 from ..services.catalog_database import CatalogDatabase
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
@@ -40,15 +41,12 @@ from .routes import (
     audit,
     board,
     browse,
-    build,
-    build_ui,
     catalog,
     comfy,
     describe,
     disk,
     editors,
     events,
-    framesets,
     gallery,
     games,
     generate,

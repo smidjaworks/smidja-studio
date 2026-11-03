@@ -122,7 +122,7 @@ A slot also names the files it is made of: `sheet_ref` and `anim_ref`, library e
 sheet, an animation). They are pointers like a link: no foreign key (the library is not in a
 dump), and a removed entry shows as a broken link (`sheet_ok`, `anim_ok` on a read). Blank takes
 one away. A pack or animate save of a frame set fills the empty one of every slot whose source is
-that set, in that project (`BuildFlow._fill_catalog`); a link set by hand stays, and the status is
+that set, in that project (`BuildFlow._fill_catalog`, `features/frames/build_flow.py`); a link set by hand stays, and the status is
 not moved. The sheet and animation stages read these links first: set, the stage is done when the
 entry is there; unset, it is guessed from the library's provenance as before.
 
