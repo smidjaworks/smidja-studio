@@ -1,0 +1,119 @@
+// The sheet page: pack-sprites' knobs in a settings card, the sheet drawn
+// in a preview card beside it. The layout is recomputed as the knobs turn;
+// Save runs the real writer, so the sheet and atlas land exactly as the
+// command would have written them -- and, when an engine is ticked, the
+// file that engine loads directly beside them (pack-sprites --export).
+// The saved sheet's named animations are made in the same card ("animations"):
+// they live in its atlas, and the engine files carry every one of them.
+// Other frame sets may join the sheet after the open set's frames (a character's idle, run
+// and attack on one atlas, canvas C2), each bringing an animation named in its row; so may one
+// picture (sheet canvas 2026-11-03, M3: pack_picture.tsx). The frames themselves drag into another
+// order on the sheet preview (F2a: pack_cells.tsx).
+//
+// This module is the page's entry and holds what is open: the view, the saves, the sets joining
+// (pack_sets.ts). What it sends and draws without state is pack_model.ts's; the reads are
+// pack_state.ts's; the cards are pack_sets_card.tsx, pack_settings.tsx and pack_preview.tsx.
+
+import type { JSX } from "preact";
+import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useBanner } from "../../ui/banner.js";
+import { folderName } from "../../lib/format.js";
+import * as api from "./api.js";
+import { StageHead } from "./chrome.js";
+import { usePackCells } from "./pack_cells.js";
+import { usePackLayout, useSavedAnimations } from "./pack_state.js";
+import { useSheetSets } from "./pack_sets.js";
+import { SetsCard } from "./pack_sets_card.js";
+import { AnimationsLine, AtlasSettings, ExportSettings, SnapSettings } from "./pack_settings.js";
+import { PreviewCard } from "./pack_preview.js";
+import { cellSizes, gridCells, joinedBody, payload, rowName } from "./pack_model.js";
+import type { Joining } from "./pack_model.js";
+
+// The clip lane runs the sheet with the same knobs.
+export { DEFAULTS, payload } from "./pack_model.js";
+
+type PackStageProps = {
+  stage: { input: string; count: number };
+  onSaved?: () => void;
+  startView?: string;
+};
+
+export function PackStage({ stage, onSaved, startView = "sheet" }: PackStageProps): JSX.Element {
+  // The preview card shows the sheet, plays it through its atlas, lists its frame data,
+  // or makes the saved sheet's animations.
+  const [view, setView] = useState(startView);
+  // Counts the saves, so the animations read the sheet anew after each one.
+  const [saves, setSaves] = useState(0);
+  const joining = useRef<Joining>({ joined: [], own: "", ownAt: 0, order: {} });
+  const sheetImg = useRef<HTMLImageElement | null>(null);
+  const showBanner = useBanner();
+  const { knobs, set, notify, layout, preview, snapPair } = usePackLayout(joining);
+  const sets = useSheetSets(joining, () => notify(knobs), saves);
+  const saved = useSavedAnimations(saves, view === "animations");
+
+  const save = async () => {
+    try {
+      const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joining.current!) });
+      const also = (data.exports || []).map((e: { file: string }) => e.file);
+      const changed: string[] = data.changed || [];
+      showBanner(`written to ${data.output} and ${data.atlas}` +
+        (also.length ? `, with ${also.join(", ")}` : "") +
+        (changed.length ? `; frames these animations played are gone, check them: ${changed.join(", ")}` : ""),
+        { kind: changed.length ? "error" : "done" });
+      setSaves((n) => n + 1);
+      if (onSaved) onSaved();
+    } catch (error) {
+      showBanner.error(error as Error);
+    }
+  };
+
+  const exporting = knobs.exports.length;
+  const name = folderName(stage.input) || "sheet";
+  const snapped = layout && layout.pixel_snap;
+  const sheet = layout && layout.sheet;
+  // A snapped sheet is small; it is drawn a whole number of times larger, so its pixels show.
+  const zoom = snapped && snapped.size > 1 && sheet
+    ? Math.max(1, Math.floor(Math.min(600 / sheet.width, 240 / sheet.height))) : 1;
+  const cells = gridCells(sheet, knobs);
+  const count = layout ? layout.source.count : stage.count;
+  const joined = sets.joined;
+  const animations = saved.animations;
+  // Each joined set's frames on the preview, tinted as its row, while other sets are on the sheet.
+  const spans = layout && layout.sets;
+  const regions = sheet && joined.length > 0 && spans
+    ? layout.frames.map((frame, i) => ({ frame, at: spans.findIndex((span) => i >= span.first && i < span.first + span.count) }))
+    : [];
+  // What a save gives an animation: every set the sheet has none for (by its name).
+  const toMake = joined.length > 0 && animations !== null
+    ? [sets.own.trim() || name, ...joined.map((row) => row.animation.trim() || rowName(row))].filter((a) => !animations.includes(a))
+    : [];
+  // The frames dragged on the sheet into another order (F2a), in the sheet view.
+  const cellDrag = usePackCells({
+    layout, cells, imgRef: sheetImg, disabled: view !== "sheet" || !preview,
+    onOrder: (setName, files) => sets.changeOrder({ ...joining.current!.order, [setName as string]: files }),
+  });
+
+  return (
+    <div class="stage">
+      <StageHead title="sheet" count={`${count} sprites`} folder={stage.input} />
+      <div class="cards">
+        <div class="card">
+          <SetsCard sets={sets} name={name} own={stage.count} count={count} exporting={exporting > 0} />
+          <AtlasSettings knobs={knobs} set={set} sizes={cellSizes(layout && layout.frames)} />
+          <SnapSettings knobs={knobs} set={set} snapped={snapped} />
+          <ExportSettings knobs={knobs} set={set} />
+          <AnimationsLine animations={animations} toMake={toMake} name={name}
+            onEdit={view !== "animations" ? () => setView("animations") : null} />
+          <button class="btn filled" disabled={!layout} onClick={save}>
+            {exporting ? `save sheet + ${exporting} export${exporting > 1 ? "s" : ""}` : "save sheet"}
+          </button>
+        </div>
+        <PreviewCard view={view} onView={setView} layout={layout} preview={preview} snapPair={snapPair}
+          revision={saved.revision} onAnimationsSaved={() => { saved.read(); if (onSaved) onSaved(); }}
+          frameData={knobs.frame_data} onFrameData={() => set("frame_data", true)} name={name}
+          picture={{ sheet, imgRef: sheetImg, zoom, pixelated: !!(snapped && snapped.size > 1), cells, regions, overlay: cellDrag.overlay }}
+          cellDrag={cellDrag} onFileOrder={() => sets.changeOrder({})} />
+      </div>
+    </div>
+  );
+}

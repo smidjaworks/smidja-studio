@@ -81,6 +81,11 @@ export function readImageFile(file) {
 }
 
 // Where files may be dropped: `over` while a drag of files is above it.
+/**
+ * @param {(files: File[]) => void} onFiles
+ * @param {boolean} [disabled]
+ * @returns {[boolean, { onDragOver: (e: DragEvent) => void, onDragLeave: (e: DragEvent) => void, onDrop: (e: DragEvent) => void }]}
+ */
 export function useFileDrop(onFiles, disabled) {
   const [over, setOver] = useState(false);
   const handlers = {

@@ -129,7 +129,7 @@ export function usePref(key, fallback, { valid, scope } = {}) {
   return [value, set];
 }
 
-// The store the build pages remember their knobs through (stages/build/stage_hooks.js).
+// The store the build pages remember their knobs through (stages/build/stage_hooks.ts).
 export const prefStore = {
   get: (key, { global } = {}) => (global ? globalPref(key, undefined) : pref(key, undefined)),
   set: (key, value, { global } = {}) => setPref(key, value, global ? { scope: "global" } : undefined),

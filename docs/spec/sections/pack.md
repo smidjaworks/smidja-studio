@@ -104,9 +104,15 @@ join; `own_order` and each joined row's `order` bring a frame order back), `pack
 Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `Layers`.
 
 ## Code map
-- `static/stages/build/pack.js` (the page and its knobs), `pack_play.js`, `pack_data.js`,
+- `static/stages/build/pack.tsx` (`PackStage`, the page: what is open, the save), `pack_model.ts`
+  (`DEFAULTS`, `payload`, `joinedBody`, `cellSizes`, `gridCells`: no state), `pack_state.ts`
+  (`usePackLayout`, the knobs and what they lay out; `useSavedAnimations`), `pack_sets.ts`
+  (`useSheetSets`, the sets joining), `pack_sets_card.tsx` (`SetsCard`), `pack_settings.tsx`
+  (`AtlasSettings`, `SnapSettings`, `ExportSettings`, `AnimationsLine`), `pack_preview.tsx`
+  (`PreviewCard`: sheet, play, data, animations), `pack_play.tsx` (`SheetPlayer`), `pack_data.js`,
   `pack_picture.tsx` (`SheetPictureDialog`, `keepFile`), `pack_cells.tsx` (`usePackCells`, the
-  cells moved), `animate.js` (`SheetAnimations`, the animations view)
+  cells moved), `animate.tsx` (`SheetAnimations`, the animations view); `stage_hooks.ts`
+  (`useKnobs`)
 - `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`, `spans`,
   `keep_picture`, `picture_file`, `ordered`, `carried_animations` with `_moves`,
   `set_animations_for`, `sheet_sets`, `marked`, `own_span`), `chain.py` (`_pictures`), `anchors.py`;

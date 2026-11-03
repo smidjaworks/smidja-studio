@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
-import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "./stage_hooks.js";
+import { remember, remembered, useKnobs } from "./stage_hooks.js";
+import { useHistory, useUndoKeys } from "../../lib/history.js";
 import "./stage_keys.js";
 import { actionOf, chordOf } from "../../lib/keymap.js";
 

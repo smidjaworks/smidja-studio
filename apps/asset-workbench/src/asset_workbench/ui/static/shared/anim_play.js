@@ -279,6 +279,9 @@ export const fitZoom = (zoom, tallest, room) => (zoom === "fit" ? Math.max(1, Ma
 // canvas, P2). `keys` names the keys in the titles (the player has them): true for the arrows and
 // space, "space" for space alone. `disabled` greys all three (nothing to play); `children`, the
 // "6 / 11" counter, sits after them.
+/**
+ * @param {{ playing: boolean, onToggle: () => void, onStep: (by: number) => void, keys?: boolean | string, disabled?: boolean, children?: Children }} props
+ */
 export function Transport({ playing, onToggle, onStep, keys = false, disabled = false, children = null }) {
   const say = (what, key) => (keys === true || keys === key ? t("{what} ({key})", { what, key }) : what);
   const back = t("a frame back");

@@ -11,8 +11,9 @@ from asset_workbench.ui.pagebuild import page_modules
 from asset_workbench.web.routes.static import STATIC
 
 CATALOGUE = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-catalog.md"
-# the rest of a tag after its name: anything but its closing >, a ${…} (with one level of braces) whole
-_TAG = r"(?:[^>$]|\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*"
+# the rest of a tag after its name: anything but its closing >, a ${…} (html) or {…} (TSX, where an
+# arrow's => sits inside the braces) whole, with one level of braces inside
+_TAG = r"(?:[^>${}]|\$?\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*"
 
 # what is hand-rolled -> (the pattern, the files allowed to hold it: "app:" + path)
 PATTERNS = {
@@ -151,7 +152,7 @@ PATTERNS = {
         set(),
     ),
     "a remove asked with ConfirmDialog (RemoveDialog)": (
-        r'<\$\{ConfirmDialog\}\s+title=\$?\{?[`"]remove',
+        r'<(\$\{ConfirmDialog\}|ConfirmDialog\b)\s+title=\$?\{?[`"]remove',
         set(),
     ),
     "a format helper of its own (lib/format.js)": (
@@ -187,7 +188,7 @@ PATTERNS = {
         },
     ),
     "a remove asked with ConfirmDialog, its action named (RemoveDialog)": (
-        r'<\$\{ConfirmDialog\}[^>]*action=\$\{[^}]*"remove',
+        r'<(\$\{ConfirmDialog\}|ConfirmDialog\b)[^>]*action=(\$?\{[^}]*"remove|"remove)',
         {
             "app:stages/build/build.js",  # animate's "remove … from the sheet?": left for the UI pass
         },

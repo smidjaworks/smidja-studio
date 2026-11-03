@@ -137,8 +137,18 @@ parts by the animation its parts are of, else `animate.order_mismatch`; `SheetSt
 `animate/export` (`{name, knobs}`).
 
 ## Code map
-- `static/stages/build/animate.js` (`SheetAnimations`, the editor; also exports `DEFAULTS` and
-  `payload`, which compose reuses), `animate_seq.tsx` (`PlayedSequence`, what plays)
+- `static/stages/build/animate.tsx` (`SheetAnimations`, the view's entry; also exports `DEFAULTS`
+  and `payload`, which compose reuses), `animate_model.ts` (what an animation is and the steps to
+  and from what the server reads: `payload`, `opened`, `grouped`, `runsAt`, `parseRuns`,
+  `stripOrder`; no state), `animate_list.tsx` (`AnimationList`), `animate_editor.tsx`
+  (`AnimationEditor`) drawn from `animate_parts.tsx` (`AnimHead`, `TimingKnobs`, `AnimPlayer`,
+  `StripMode`, `StripOrderHint`), `animate_draft.ts` (`useDraft`: the editor's state and undo;
+  `useFrameEdits`), `animate_runs.ts` (`useRuns`), `animate_run_menu.tsx` (`useRunMenu`, the
+  strip's right-click), `animate_run_row.tsx` (`RunRow`), `animate_strip.tsx` (`SheetStrip`),
+  `animate_seam.tsx` (`SeamCard`), `animate_play.ts` (`useLoopPlayer`, the loop until the game
+  says), `animate_actions.ts` (save, preview file, remove), `animate_file.tsx` (`PreviewFile`),
+  `animate_flip.tsx` (`FlipEditor`), `animate_seq.tsx` (`PlayedSequence`, what plays);
+  `static/lib/history.ts` (the undo history and its keys)
 - `libs/sprite-workbench/src/sprite_workbench/animate.py` (`AnimateStage`, `SheetStage`,
   `clean_name`, `animation_args`), `chain.py` (`NoSheet`, `note_saved_sheet`)
 - `tools/sprite-packer` (`animations.py`, engines), `tools/animation-builder` (`sheet.py`:

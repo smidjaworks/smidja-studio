@@ -1,0 +1,53 @@
+// What animate's player plays: the plan's order at its effective durations, on lib/player.ts's
+// loop. A loop until the game says (a run kept in three parts) goes round until "play the end",
+// as the game will when it moves on; the pass it is on is said beside the Transport.
+
+import { useRef } from "../../vendor/hooks.module.js";
+import { usePlayer } from "../../lib/player.js";
+import type { Plan, Run } from "./animate_model.js";
+
+export function useLoopPlayer(plan: Plan | null) {
+  const order = plan ? plan.order : [];
+  const durations = plan ? plan.effective : [];
+  const parts = plan && plan.parts;
+  const ending = useRef(false);
+  const pass = useRef(1);
+  const next = (i: number) => {
+    if (parts && !ending.current && i === parts.start + parts.loop - 1) {
+      pass.current += 1;
+      return parts.start;
+    }
+    if (i + 1 >= order.length) {
+      ending.current = false;
+      pass.current = 1;
+      return 0;
+    }
+    return i + 1;
+  };
+  const player = usePlayer(order.length, (p) => durations[p], { next });
+  const position = player.at;
+  return {
+    order, parts, player, position,
+    // The sheet frame showing now, -1 with nothing to play.
+    now: order.length ? order[Math.min(position, order.length - 1)] : -1,
+    // A new plan plays from its start.
+    restart: () => {
+      ending.current = false;
+      pass.current = 1;
+      player.setAt(0);
+    },
+    // "play the end": leave the loop at the end of this pass.
+    end: () => { ending.current = true; },
+    // Where the playing frame is in its run: the loop's pass, or a run's pass of its times.
+    hint: (runs: Run[]): string => {
+      if (!plan || !order.length) return "";
+      const p = Math.min(position, order.length - 1);
+      if (parts && p >= parts.start && p < parts.start + parts.loop) {
+        return `in the loop · pass ${pass.current}${ending.current ? " · the end next" : ""}`;
+      }
+      const where = plan.passes && plan.passes[p];
+      const run = where && runs[where[0]];
+      return run && where ? `frame ${order[p] + 1} · pass ${where[1]} of ${run.times}` : "";
+    },
+  };
+}

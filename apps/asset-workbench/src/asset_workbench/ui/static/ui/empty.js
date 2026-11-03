@@ -27,6 +27,9 @@ const join = (...names) => names.filter(Boolean).join(" ");
 // children the line under it: how it gets here
 // action   a button (or any node) under the line; it goes to what is missing when `needs`
 // needs    it cannot start until something else exists; the icon defaults to a warning
+/**
+ * @param {{ icon?: any, title?: Children, action?: Children, inline?: boolean, needs?: boolean, className?: string, children?: Children }} props
+ */
 export function EmptyState({ icon, title, action, inline = false, needs = false, className = "", children }) {
   const Icon = icon || (needs ? IconWarn : null);
   const glyph = (size) => Icon && (typeof Icon === "string" ? Icon : html`<${Icon} size=${size} />`);
