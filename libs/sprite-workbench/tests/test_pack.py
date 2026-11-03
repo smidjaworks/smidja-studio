@@ -422,3 +422,130 @@ def test_a_set_that_is_not_there_or_named_twice_is_refused(sprites, tmp_path):
             {"own_animation": "run", "sets": [{"set": "fox-run", "animation": "run"}]},
             Found(**{"fox-run": run}),
         )
+
+
+# ---- one picture on the sheet (sheet canvas 2026-11-03, M3) -----------------------------------
+
+
+def a_picture(colour=(240, 120, 30, 255), size=(24, 20)) -> bytes:
+    buffer = BytesIO()
+    Image.new("RGBA", size, colour).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def test_a_picture_is_kept_by_its_file_name_and_joins_the_sheet_as_one_cell(sprites, tmp_path):
+    stage = PackStage(sprites, pictures=tmp_path / "pictures")
+    kept = stage.keep_picture("Fire ball!.png", a_picture())
+    assert kept == {"picture": "Fire ball", "width": 24, "height": 20}
+    # The same pixels answer the name they have; other pixels take the next free one.
+    assert stage.keep_picture("Fire ball!.png", a_picture())["picture"] == "Fire ball"
+    other = stage.keep_picture("Fire ball.png", a_picture((0, 0, 0, 255)))
+    assert other["picture"] == "Fire ball-2"
+
+    out = tmp_path / "sheets" / "sprites.png"
+    result = stage.save({"sets": [{"picture": "Fire ball"}]}, out)
+
+    atlas = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+    assert len(atlas["frames"]) == 7
+    assert atlas["sets"][1] == {
+        "set": "picture:Fire ball",
+        "picture": "Fire ball",
+        "animation": "Fire ball",
+        "folder": str(tmp_path / "pictures"),
+        "own": False,
+        "first": 6,
+        "count": 1,
+    }
+    played = {a["name"]: a["frames"] for a in result["animations"]}
+    assert played["Fire ball"] == [6]
+    from sprite_workbench.pack import sheet_sets
+
+    assert sheet_sets(out.with_suffix(".json"))[1]["picture"] == "Fire ball"
+
+
+def test_a_picture_that_is_not_kept_or_not_a_picture_is_refused(sprites, tmp_path):
+    stage = PackStage(sprites, pictures=tmp_path / "pictures")
+    with pytest.raises(KeyError):
+        stage.layout({"sets": [{"picture": "gone"}]})
+    with pytest.raises(KeyError):
+        stage.layout({"sets": [{"picture": "../sprites/solid_00", "animation": "x"}]})
+    with pytest.raises(ValueError, match="not a picture"):
+        stage.keep_picture("x.png", b"not a png")
+    with pytest.raises(ValueError, match="cannot keep pictures"):
+        PackStage(sprites).keep_picture("x.png", a_picture())
+
+
+# ---- the frames' order on the sheet (sheet canvas 2026-11-03, F2a) -----------------------------
+
+
+def test_frames_sit_on_the_sheet_in_the_order_given_and_the_files_stay(sprites):
+    stage = PackStage(sprites)
+    order = ["solid_02.png", "padded_00.png"]
+
+    atlas = stage.layout({"frame_order": {"sprites": order}})
+
+    files = [f["file"] for f in atlas["frames"]]
+    assert files == [
+        "solid_02.png",
+        "padded_00.png",
+        "padded_01.png",
+        "solid_00.png",
+        "solid_01.png",
+        "solid_03.png",
+    ]
+    assert atlas["sets"][0]["order"] == files
+    assert sorted(p.name for p in sprites.iterdir()) == sorted(files)
+    with pytest.raises(ValueError, match="frame_order"):
+        stage.layout({"frame_order": {"sprites": "solid_02.png"}})
+
+
+def test_a_new_order_moves_every_saved_animation_with_its_pictures(sprites, tmp_path):
+    out = tmp_path / "sheets" / "sprites.png"
+    PackStage(sprites).save({}, out)
+    atlas_file = out.with_suffix(".json")
+    files = [f["file"] for f in json.loads(atlas_file.read_text(encoding="utf-8"))["frames"]]
+    set_animations(
+        atlas_file,
+        [
+            {
+                "name": "walk",
+                "frames": [4, 5, 5],
+                "durations": [100, 100, 100],
+                "loop": 0,
+                "knobs": {"frames": [4, 5], "runs": [{"start": 1, "end": 1, "times": 2}]},
+            },
+            {"name": "all", "frames": [0, 1, 2], "durations": [90, 90, 90], "loop": 0},
+        ],
+    )
+
+    # The last frame put first: every other frame moves a place on.
+    order = [files[5], *files[:5]]
+    result = PackStage(sprites).save({"frame_order": {"sprites": order}}, out, force=True)
+
+    atlas = json.loads(atlas_file.read_text(encoding="utf-8"))
+    assert [f["file"] for f in atlas["frames"]] == order
+    by_name = {a["name"]: a for a in result["animations"]}
+    assert by_name["walk"]["frames"] == [5, 0, 0]
+    assert by_name["walk"]["knobs"]["frames"] == [5, 0]
+    assert by_name["walk"]["knobs"]["runs"] == [{"start": 1, "end": 1, "times": 2}]
+    assert by_name["all"]["frames"] == [1, 2, 3]
+    assert result["animations_changed"] == []
+    assert atlas["sets"] == [
+        {
+            "set": "sprites",
+            "animation": "sprites",
+            "folder": str(sprites),
+            "own": True,
+            "first": 0,
+            "count": 6,
+            "order": order,
+        }
+    ]
+    played = [[atlas["frames"][i]["file"] for i in a["frames"]] for a in atlas["animations"]]
+    assert played[0] == [files[4], files[5], files[5]]
+
+    # Back to the files' order: the animations follow again, and the order leaves the atlas.
+    result = PackStage(sprites).save({}, out, force=True)
+    by_name = {a["name"]: a for a in result["animations"]}
+    assert by_name["walk"]["frames"] == [4, 5, 5]
+    assert "sets" not in json.loads(atlas_file.read_text(encoding="utf-8"))

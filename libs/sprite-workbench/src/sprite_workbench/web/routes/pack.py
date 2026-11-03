@@ -1,9 +1,9 @@
-"""The pack stage's endpoints: layout arithmetic, a drawn preview, a save, and the other frame
-sets that may join the sheet."""
+"""The pack stage's endpoints: layout arithmetic, a drawn preview, a save, the other frame
+sets that may join the sheet, and the single pictures kept to go on it."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from sprite_packer import find_images
 
@@ -12,7 +12,7 @@ from ...compose import Layers
 from ...pack import sheet_sets
 from ...services.saves import SaveFlow
 from ..deps import get_layers, get_save_flow, get_workbench
-from ..wire import KnobBody
+from ..wire import FRAME_CACHE, KnobBody
 
 router = APIRouter()
 
@@ -58,13 +58,42 @@ def sets(
             offered.append({"name": name, "count": count})
     on_sheet = sheet_sets(workbench.sheet_output().with_suffix(".json"))
     own_at = next((at for at, span in enumerate(on_sheet) if span["own"]), 0)
+    own = on_sheet[own_at] if on_sheet else {}
     return {
         "own": workbench.pack.folder.name,
-        "own_animation": on_sheet[own_at]["animation"] if on_sheet else None,
+        # A sheet of one set keeps a span only for the order its frames were put in.
+        "own_animation": own.get("animation") if len(on_sheet) > 1 else None,
         "own_at": own_at,
+        "own_order": own.get("order") or [],
         "joined": [span for span in on_sheet if not span["own"]],
         "offered": offered,
     }
+
+
+@router.post(
+    "/pack/pictures/{name}",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"image/*": {"schema": {"type": "string", "format": "binary"}}},
+        }
+    },
+)
+async def keep_picture(
+    name: str, request: Request, workbench: Workbench = Depends(get_workbench)
+) -> dict:
+    """One picture (the request body) kept to go on the sheet, named after ``name`` (a file
+    name); the name it is kept as, which a ``sets`` row gives as ``picture``."""
+    return workbench.pack.keep_picture(name, await request.body())
+
+
+@router.get("/pack/pictures/{name}")
+def picture(name: str, workbench: Workbench = Depends(get_workbench)) -> Response:
+    """A kept picture, as the sets list shows it."""
+    file = workbench.pack.picture_file(name)
+    return Response(
+        file.read_bytes(), media_type="image/png", headers={"Cache-Control": FRAME_CACHE}
+    )
 
 
 @router.post("/pack/save")

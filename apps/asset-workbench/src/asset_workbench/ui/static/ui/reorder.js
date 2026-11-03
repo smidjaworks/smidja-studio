@@ -39,43 +39,65 @@ defineKeys("lists", {
  * item drags only from the element `item(at).grip` is spread on (a row with fields in it); else
  * the whole item drags. `count` is how many there are (alt+arrow stops at the last); `disabled`
  * leaves every item where it is.
+ *
+ * `before` drops an item *before* the one it lands on, wherever that one sits (the sheet's cells,
+ * in a grid or packed by size, sheet canvas F2a): the line is always on its near side, and
+ * `item(count)` is a place after the last that takes a drop but does not drag. `canDrop(from,
+ * at)` turns a place away (no line, no drop); `onLift(event, at)` hears a drag start, to give it
+ * a picture of its own. `onMove` hears where the item ends up either way, as `moved()` takes it.
  * @param {(from: number, to: number) => void} onMove
- * @param {{ count: number, axis?: "x" | "y", grip?: boolean, disabled?: boolean }} options
+ * @param {{
+ *   count: number, axis?: "x" | "y", grip?: boolean, disabled?: boolean, before?: boolean,
+ *   canDrop?: ((from: number, at: number) => boolean) | null,
+ *   onLift?: ((event: DragEvent, at: number) => void) | null,
+ * }} options
  */
-export function useReorder(onMove, { count, axis = "y", grip = false, disabled = false }) {
+export function useReorder(onMove, { count, axis = "y", grip = false, disabled = false, before = false, canDrop = null, onLift = null }) {
   const [held, setHeld] = useState(/** @type {number | null} */ (null));
   const [over, setOver] = useState(/** @type {number | null} */ (null));
   // With a grip: the item a press on its grip made draggable, until the drag ends.
   const [armed, setArmed] = useState(/** @type {number | null} */ (null));
   const end = () => { setHeld(null); setOver(null); setArmed(null); };
+  // Where an item dropped on `at` ends up, and whether it may go there at all.
+  const landing = (/** @type {number} */ from, /** @type {number} */ at) => (before && at > from ? at - 1 : at);
+  const lands = (/** @type {number} */ from, /** @type {number} */ at) =>
+    from !== at && landing(from, at) !== from && (!canDrop || canDrop(from, at));
+  // A place earlier or later by the keys, as a drop there would be.
+  const step = (/** @type {number} */ at, /** @type {number} */ to) => {
+    if (to < 0 || to >= count || (canDrop && !canDrop(at, before && to > at ? to + 1 : to))) return false;
+    onMove(at, to);
+    return true;
+  };
   const keys = (/** @type {number} */ at) => handle("lists", {
-    earlier: () => at > 0 && (onMove(at, at - 1), true),
-    later: () => at + 1 < count && (onMove(at, at + 1), true),
+    earlier: () => step(at, at - 1),
+    later: () => step(at, at + 1),
   });
   /** @param {number} at @returns {ReorderItem} */
   const item = (at) => {
     if (disabled) return { className: "", props: {}, grip: {} };
-    const side = over === at && held !== null && held !== at ? (held < at ? "after" : "before") : null;
+    const side = over === at && held !== null && lands(held, at) ? (before || held > at ? "before" : "after") : null;
     const className = " reorder-item" + (held === at ? " held" : "") + (side ? ` drop-${side} on-${axis}` : "");
+    const moves = at < count;
     return {
       className,
       props: {
-        draggable: grip ? (armed === at ? "true" : "false") : "true",
+        draggable: !moves ? "false" : grip ? (armed === at ? "true" : "false") : "true",
         onDragStart: (/** @type {DragEvent} */ e) => {
-          if (grip && armed !== at) { e.preventDefault(); return; }
+          if (!moves || (grip && armed !== at)) { e.preventDefault(); return; }
           if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(at)); }
+          if (onLift) onLift(e, at);
           setHeld(at);
           setOver(at);
         },
         onDragOver: (/** @type {DragEvent} */ e) => {
-          if (held === null) return;
+          if (held === null || (held !== at && !lands(held, at))) return;
           e.preventDefault();
           if (over !== at) setOver(at);
         },
         onDrop: (/** @type {DragEvent} */ e) => {
           if (held === null) return;
           e.preventDefault();
-          if (held !== at) onMove(held, at);
+          if (lands(held, at)) onMove(held, landing(held, at));
           end();
         },
         onDragEnd: end,

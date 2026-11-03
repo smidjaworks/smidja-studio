@@ -126,6 +126,18 @@ export const pack = {
   save: (body) => postJson(BUILD + "/pack/save", body),
   // The sets the saved sheet carries besides the open one, and those that may join it.
   sets: () => getJson(BUILD + "/pack/sets"),
+  // One picture (a Blob) kept to go on the sheet, named after `name` (a file name); answers
+  // {picture, width, height}, `picture` being what a `sets` row names.
+  keepPicture: async (name, blob) => {
+    const response = await fetch(`${BUILD}/pack/pictures/${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { "Content-Type": blob.type || "application/octet-stream", ...extraHeaders() },
+      body: blob,
+    });
+    if (!response.ok) throw await failure(response);
+    return response.json();
+  },
+  pictureUrl: (name) => `${BUILD}/pack/pictures/${encodeURIComponent(name)}`,
 };
 
 // Compose: layers attached to the open set. `put` is the layers document as the page holds it.

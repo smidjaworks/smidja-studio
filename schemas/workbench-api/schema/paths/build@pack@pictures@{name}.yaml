@@ -1,0 +1,69 @@
+post:
+  tags:
+  - Pack
+  summary: Keep a picture to go on the sheet
+  description: >-
+    Keeps the picture in the request body as a PNG beside the open set's outputs
+    (`<output root>/pack/<set>-pictures/`), named after `name` (a file name: its stem, in the
+    letters an animation's name may use). A picture already kept under that name with other
+    pixels takes the next free one (`fireball-2`); the same pixels answer the name they have. A
+    `sets` row of the pack knobs then names it as `picture`.
+  operationId: keepPackPicture
+  parameters:
+  - name: name
+    in: path
+    required: true
+    description: The picture's file name, `fireball.png`.
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      image/*:
+        schema:
+          type: string
+          format: binary
+  responses:
+    '200':
+      description: The name the picture is kept as, and its size.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              picture:
+                type: string
+              width:
+                type: integer
+              height:
+                type: integer
+            required: [picture, width, height]
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict
+get:
+  tags:
+  - Pack
+  summary: A picture kept to go on the sheet
+  description: The kept picture, as the sets list shows it.
+  operationId: getPackPicture
+  parameters:
+  - name: name
+    in: path
+    required: true
+    description: The name it is kept as (`picture` in the answer above).
+    schema:
+      type: string
+  responses:
+    '200':
+      description: The picture.
+      content:
+        image/png:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

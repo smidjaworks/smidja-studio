@@ -104,7 +104,13 @@ class Workbench:
         self.edit = EditStage(
             after_pick, output=edit_output, recursive=recursive, sort=sort, force=force
         )
-        self.pack = PackStage(after_edit, recursive=recursive, sort=sort, force=force)
+        self.pack = PackStage(
+            after_edit,
+            recursive=recursive,
+            sort=sort,
+            force=force,
+            pictures=self._pictures(after_edit),
+        )
         self._animate: SheetStage | None = None
         self._sheet_lock = threading.Lock()
         self.note_saved_sheet()
@@ -112,7 +118,17 @@ class Workbench:
     def _aim_endings(self, folder: Path) -> None:
         """Re-aim the pack stage at ``folder``. The sheet stays what it is until it is
         packed again."""
-        self.pack = PackStage(folder, recursive=self.recursive, sort=self.sort, force=self.force)
+        self.pack = PackStage(
+            folder,
+            recursive=self.recursive,
+            sort=self.sort,
+            force=self.force,
+            pictures=self._pictures(folder),
+        )
+
+    def _pictures(self, folder: Path) -> Path:
+        """Where the single pictures put on ``folder``'s sheet are kept (beside compose's)."""
+        return self.output_root / "pack" / f"{Path(folder).name}-pictures"
 
     def note_saved_sheet(self) -> None:
         """Re-read the saved sheet the animate stage plays, or have none."""

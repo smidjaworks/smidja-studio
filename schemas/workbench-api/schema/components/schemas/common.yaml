@@ -193,6 +193,12 @@ ErrorCode:
     - pack.sets_malformed
     - pack.sets_too_many
     - pack.own_at_outside
+    - pack.order_malformed
+    - pack.no_picture_store
+    - pack.picture_too_large
+    - pack.picture_unusable
+    - pack.picture_too_wide
+    - pack.no_such_picture
     - pack.set_twice
     - pack.no_such_set
     - pack.set_empty

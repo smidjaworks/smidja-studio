@@ -12,6 +12,8 @@
 // A run (sheet grid + section loops canvas, L3) plays a stretch of frames several times over;
 // one run may play until the game says, and the save then keeps the animation in three parts
 // (name_start, name_loop, name_end), which the list shows as one row.
+// Under the player, "what plays" (sheet canvas S7, animate_seq.js) draws the plan as a timeline
+// or as the pictures grouped by pass.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
@@ -26,6 +28,7 @@ import { useKeymap } from "../../lib/keymap.js";
 import { moved } from "../../lib/collections.js";
 import { Transport } from "../../shared/anim_play.js";
 import { ReorderList, useReorder } from "../../ui/reorder.js";
+import { PlayedSequence } from "./animate_seq.js";
 import "./stage_keys.js";
 import { folderName, plural } from "../../lib/format.js";
 import { NumberField, TextField } from "../../ui/fields.js";
@@ -736,6 +739,10 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
           </div>
         </div>`
       : html`<${EmptySlot} className="stage-slot" icon=${IconFilm}>set the knobs to see the animation<//>`}
+    ${plan && order.length > 0 && html`<${PlayedSequence} plan=${plan} runs=${runs} selected=${selected} picking=${picking}
+      base=${base} mode=${mode} position=${position} v=${v}
+      onSeek=${(p) => { setPlaying(false); setPosition(p); }}
+      onChooseRun=${(from) => { setPicking(null); setSelected(from); }} />`}
     <div class="strip-mode">
       <${Segmented} label="what a click on the strip does" value=${mode} onChange=${setMode}
         options=${[["frames", "frames"], ["runs", "runs"]]} />
