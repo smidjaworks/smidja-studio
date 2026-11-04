@@ -16,6 +16,7 @@ from sqlmodel import Session
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
 
+from .... import model_prompts
 from ....services.comfy_service import ComfyService
 from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.gallery_service import GalleryService
@@ -177,12 +178,14 @@ def _sorted(raw: str, vocabulary: list[str], aliases: dict[str, str], llm: LlmSe
     try:
         completer = llm.completer()
     except Refusal:
-        return tag_suggest.sort_answer(raw, vocabulary, aliases)
+        return tag_suggest.sort_answer(raw, vocabulary, aliases, prompts=model_prompts.render)
     try:
         with llm.explaining():
-            return tag_suggest.sort_answer(raw, vocabulary, aliases, completer)
+            return tag_suggest.sort_answer(
+                raw, vocabulary, aliases, completer, prompts=model_prompts.render
+            )
     except LlmError:
-        return tag_suggest.sort_answer(raw, vocabulary, aliases)
+        return tag_suggest.sort_answer(raw, vocabulary, aliases, prompts=model_prompts.render)
 
 
 @router.post("/tags/suggest")
@@ -214,7 +217,7 @@ def suggest_tags(
             graph,
             file.read_bytes(),
             f"asset-workbench-tags{file.suffix.lower() or '.png'}",
-            tag_suggest.question(vocabulary),
+            tag_suggest.question(vocabulary, prompts=model_prompts.render),
             shape="free",
             detail="short",
             temperature=0.2,

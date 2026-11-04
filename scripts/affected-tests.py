@@ -52,8 +52,9 @@ WORKERS = os.environ.get("AW_TEST_WORKERS", "2")
 # each file (for the import rules) is AREAS in tests/core/test_boundaries.py.
 SOURCE_AREAS = [
     # What the server sends the models: the board writer (core), chat, motion, songs and the
-    # palette (make), the story writer (catalog); the golden test and the files' own are core.
-    (r"model_prompts/", {"core", "make", "catalog"}),
+    # palette (make), the story writer (catalog), likeness, looks and tags (gallery, and build's
+    # likeness check in frames), the improve step and describe (refine); the golden test is core.
+    (r"model_prompts/", {"core", "make", "catalog", "gallery", "refine", "frames"}),
     # What is written out of the workbench, and what it reads from the catalog to do so.
     (
         r"exports/|catalog/export\.py|services/(exporter|game_export|level_export)\.py"
@@ -164,8 +165,8 @@ LIB_DEPENDENTS = {
     "workbench-export": (set(), {"export"}),
     # The rail, the router and the palette are drawn from what is enabled; settings answer it.
     "workbench-flags": (set(), {"core", "ui"}),
-    # The model prompts load through it; the board, chat, motion, song and story writers read them.
-    "workbench-prompts": (set(), {"core", "make", "catalog"}),
+    # The model prompts load through it; every writer and describe question reads them.
+    "workbench-prompts": (set(), {"core", "make", "catalog", "gallery", "refine", "frames"}),
 }
 
 # Which part of asset-workbench may import which: any Python change under src/ can break

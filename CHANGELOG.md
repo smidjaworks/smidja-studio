@@ -20,7 +20,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   settings › programs are the first converted; the rest stay `.js` until touched.
 - **What the server sends a model is kept as files** (asset-workbench, *model prompts*): the
   board writer, chat edit, the story writer, the clip-from-a-picture writer, the song modes, the
-  palette's words and prompt-forge's method, axes and model rules are `.md` files under
+  palette's words, the refine loop's improve step, the likeness check, looks, the tag
+  suggestions, describe's built-in questions (still editable as presets) and prompt-forge's
+  method, axes and model rules are `.md` files under
   `src/asset_workbench/model_prompts/`, each with its variables declared and checked when the
   server starts. Nothing a model reads has changed (a golden test pins every message byte for
   byte). New library `libs/workbench-prompts` (1.0.0, standard library only): the registry, the

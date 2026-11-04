@@ -1,8 +1,8 @@
 +++
-id = "chat.rules"
+id = "writer.rules"
 kind = "message"
 target = "writer"
-title = "chat edit: the user's rules"
+title = "the user's rules, as the writer is given them"
 
 [vars.rules]
 type = "str"

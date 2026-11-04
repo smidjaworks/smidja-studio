@@ -107,7 +107,9 @@ class _Describe:
 
 def _likeness_question() -> str:
     describe = _Describe()
-    likeness_service.describe_each(describe, None, {}, [(None, lambda: (b"", ".png"))], _Job())
+    likeness_service.describe_each(
+        describe, None, {}, [(None, lambda: (b"", ".png"))], _Job(), prompts=render
+    )
     return describe.asked[0]
 
 
@@ -115,7 +117,11 @@ def _moved_cases() -> dict[str, object]:
     """The refine loop's, the gallery's and describe's (migrated after those areas moved)."""
     return {
         "refine.plain": refine_service.build_messages(
-            target=" a green cloak ", prompt=" a deer, teal cloak ", seen=SEEN, keep=[]
+            target=" a green cloak ",
+            prompt=" a deer, teal cloak ",
+            seen=SEEN,
+            keep=[],
+            prompts=render,
         ),
         "refine.all": refine_service.build_messages(
             target="a green cloak",
@@ -124,14 +130,17 @@ def _moved_cases() -> dict[str, object]:
             keep=["a deer", "pixel art"],
             rules=" under 40 words ",
             reference=PICTURE,
+            prompts=render,
         ),
-        "likeness.compare": likeness_service.build_messages([PICTURE, [], PICTURE]),
-        "likeness.groups": likeness_service.build_group_messages([PICTURE, []]),
-        "likeness.add": likeness_service.build_add_messages(KNOWN, [PICTURE, []]),
+        "likeness.compare": likeness_service.build_messages([PICTURE, [], PICTURE], prompts=render),
+        "likeness.groups": likeness_service.build_group_messages([PICTURE, []], prompts=render),
+        "likeness.add": likeness_service.build_add_messages(KNOWN, [PICTURE, []], prompts=render),
         "likeness.question": _likeness_question(),
-        "tags.question": tag_suggest.question(["fox-girl", "castle"]),
-        "tags.question_bare": tag_suggest.question([]),
-        "tags.map": tag_suggest.map_messages(["kimono", "sword"], ["robe", "blade"]),
+        "tags.question": tag_suggest.question(["fox-girl", "castle"], prompts=render),
+        "tags.question_bare": tag_suggest.question([], prompts=render),
+        "tags.map": tag_suggest.map_messages(
+            ["kimono", "sword"], ["robe", "blade"], prompts=render
+        ),
         "describe.presets": [dict(p) for p in describe_service.BUILTIN_PRESETS],
         "describe.labelled": describe_service.build_instruction("list the palette", "labelled"),
     }

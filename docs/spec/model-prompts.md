@@ -36,22 +36,30 @@ You help someone plan a video game's story. ... At most $max_steps steps; ...
   literal it replaced, byte for byte.
 - At load the body's variables must be the declared ones and every sample must render; a broken
   file fails the import of `model_prompts`, so the server does not start with one.
-- No conditionals. An optional section is a prompt of its own (`motion.note`, `chat.rules`), and
+- No conditionals. An optional section is a prompt of its own (`motion.note`, `writer.rules`), and
   the builder decides whether to add it and how to join the parts.
 
 ## Ids, kinds, targets
 
 - An id is dotted by what it belongs to: `board.writer.system`, `chat.turn`,
-  `story.writer.characters`, `motion.still`, `song.rules`, `palette.clause`, `forge.method`.
-  The group folder is the first part (`writer/` holds what several writers share).
-- `kind` says what the piece is: `system`, `message` (part of a user message), `contract` (a
-  reply's shape the code parses), `fragment` (words added to an image prompt), `rules`, `word`,
-  and for prompt-forge's pieces `method`, `axes`, `model rules`.
-- `target` says what reads it: `writer` (the writer's text model) or `image` (an image model).
+  `story.writer.characters`, `motion.still`, `song.rules`, `palette.clause`, `forge.method`,
+  `refine.improve.system`, `likeness.question`, `tags.map.system`, `describe.preset.all`.
+  The group folder is the first part (`writer/` holds what several writers share:
+  `writer.answer_json`, and `writer.rules`, the user's rules as chat edit and the improve step
+  both give them).
+- `kind` says what the piece is: `system`, `message` (part of a user message), `question` (what
+  a vision model is asked), `contract` (a reply's shape the code parses), `fragment` (words
+  added to an image prompt), `rules`, `word`, and for prompt-forge's pieces `method`, `axes`,
+  `model rules`.
+- `target` says what reads it: `writer` (the writer's text model), `vision` (the describe
+  pipeline's model) or `image` (an image model).
 - A **contract** is `editable = false`, and only a contract is (`test_model_prompts.py`). The
-  three JSON replies share one lead-in, `writer.answer_json` (`Answer with one JSON object and
+  JSON replies share one lead-in, `writer.answer_json` (`Answer with one JSON object and
   nothing else: $shape`), and each has its shape (`board.writer.reply`, `chat.reply`,
-  `story.writer.reply`); `json_reply(render, shape_id)` puts them together.
+  `story.writer.reply`, `refine.improve.reply`, `likeness.{compare,groups,add}.reply`,
+  `tags.map.reply`); `json_reply(render, shape_id)` puts them together, and the builder joins it
+  to its system prompt. The other contracts are `tags.format` (tags split on commas) and
+  `describe.labelled` (the answer split into `label: text` lines).
 
 ## Variants
 
@@ -93,18 +101,17 @@ may leave out a variable that is not required, never use one not declared.
 - `tests/core/test_model_prompts.py`: every file loads and renders, each id is used by the code
   (no orphans), contracts are locked, `forge.*` equals prompt-forge's resources.
 - `tests/core/test_no_inline_prompts.py`: no `.py` of the app holds a system prompt constant, a
-  system message with a literal, a JSON contract, "You are a" or a vision question constant. The
-  modules not moved yet are in `NOT_YET`, by name and with why; it only shrinks.
+  system message with a literal, a JSON contract, "You are a" or a vision question constant.
+  `NOT_YET` names a module not moved yet, with why; it is empty, and only shrinks.
 - The e2e tests that pin exact strings (`test_song_prompts.py`, the board writer's) still pass.
 
 ## Still to move
 
-- The refine loop and the gallery's services, while those areas move into `features/`:
-  `refine_service` (the improve step's system prompt and its WANTED / PROMPT USED / KEEP / RULES
-  headers), `refine_runner` (`FALLBACK_QUESTION`), `likeness_service` (three system prompts and the
-  likeness question), `tag_suggest` (the map prompt and the tag questions), `describe_service`
-  (the built-in presets, already editable through `describe_presets.json`; fold them in or leave
-  them is open).
+- The server is done. Describe's built-in presets take their default texts from
+  `describe.preset.<id>` and stay editable through `describe_presets.json` (the refine loop's old
+  fallback question was the `all` preset again, and is that preset now). The small block heads of
+  the data lists a builder writes (`image 1:`, `frame 2:`, `picture 3:`, `look 1:`, `(nothing)`)
+  are still in the code.
 - The page's fragments (views, cameras, edit presets, motions, keeps, rotate, nudges, the board's
   describe question), after the TypeScript waves: a `lib/model_prompts.ts` that reads them from
   the server.

@@ -20,13 +20,9 @@ PATTERNS = {
     "a vision question constant": r"\b\w*QUESTION\s*=\s*\(",
 }
 
-# modules (by name, wherever they sit: the areas are moving into features/) not migrated yet
-NOT_YET = {
-    "likeness_service": "gallery area, moving to features/ now; its prompts follow the move",
-    "tag_suggest": "gallery area, moving to features/ now; its prompts follow the move",
-    "refine_service": "the refine loop's improve step, moving with the refine area",
-    "refine_runner": "refine area, moving to features/ now; its fallback question follows",
-}
+# modules (by name, wherever they sit) not migrated yet, each with why: none left on the server.
+# The page's fragments (ui/static) are not Python and come later (docs/spec/model-prompts.md).
+NOT_YET: dict[str, str] = {}
 
 
 def _modules() -> dict[str, list[Path]]:

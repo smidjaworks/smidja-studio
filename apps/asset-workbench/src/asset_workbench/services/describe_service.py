@@ -20,6 +20,8 @@ from comfy_batch import describe_workflow_ok, load_workflow
 from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
 
+from ..model_prompts import render
+
 if TYPE_CHECKING:
     from ..studio import Studio
     from .comfy_service import ComfyService
@@ -32,58 +34,18 @@ MAX_NAME = 60
 DETAIL_TOKENS = {"short": 160, "normal": 512, "long": 1024}
 SHAPES = ("labelled", "free")
 
-# Appended to a question in "labelled lines" mode, so the answer can be split.
-LABELLED_SUFFIX = (
-    # Written as a description of the label, not as the literal form `label: text`: a vision
-    # model on a real ComfyUI copied that form and answered "label: red", "label: black".
-    "Answer with one line per item, each starting with a short lowercase label that names "
-    "the item, then a colon, then the text (for example `size: small`). "
-    "Add nothing before or after the lines."
-)
+# Appended to a question in "labelled lines" mode, so the answer can be split (the model prompt
+# ``describe.labelled``, locked: the split depends on it).
+LABELLED_SUFFIX = render("describe.labelled")
 
+# The built-in presets: their names are the page's, their questions the model prompts
+# ``describe.preset.<id>``. A person's edit of one is kept in ``describe_presets.json``.
 BUILTIN_PRESETS = (
-    {
-        "id": "all",
-        "name": "All details",
-        "text": (
-            "Describe this image so that someone could recreate it with an image generator. "
-            "Cover, as separate lines where they apply: subject, features, pose, style, "
-            "palette and lighting."
-        ),
-    },
-    {
-        "id": "style",
-        "name": "Style only",
-        "text": (
-            "Look only at how this image is drawn, not at who or what is in it. List the art "
-            "style, the line work, the shading, the palette and the lighting, each on its own "
-            "line, so the look can be reused on a different subject."
-        ),
-    },
-    {
-        "id": "subject",
-        "name": "Subject only",
-        "text": (
-            "Describe only the subject: who or what it is, their features, clothing and pose. "
-            "Say nothing about the art style, the colours of the rendering or the lighting."
-        ),
-    },
-    {
-        "id": "colours",
-        "name": "Colours",
-        "text": (
-            "List the main colours of this image as plain colour names or hex codes, "
-            "and say which part each one is used for. Give the palette as one line."
-        ),
-    },
-    {
-        "id": "outfit",
-        "name": "Outfit & gear",
-        "text": (
-            "List everything the character wears or carries, one item per line, with its "
-            "colour and material where visible."
-        ),
-    },
+    {"id": "all", "name": "All details", "text": render("describe.preset.all")},
+    {"id": "style", "name": "Style only", "text": render("describe.preset.style")},
+    {"id": "subject", "name": "Subject only", "text": render("describe.preset.subject")},
+    {"id": "colours", "name": "Colours", "text": render("describe.preset.colours")},
+    {"id": "outfit", "name": "Outfit & gear", "text": render("describe.preset.outfit")},
 )
 
 # Labels that say how a thing is drawn belong with the rules every prompt follows;

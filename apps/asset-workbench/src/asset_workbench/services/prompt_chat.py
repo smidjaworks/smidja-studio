@@ -29,7 +29,7 @@ def build_messages(
             prompts("chat.turn", at=at, ask=turn["ask"].strip(), prompt=turn["prompt"].strip())
         )
     if rules.strip():
-        parts.append(prompts("chat.rules", rules=rules.strip()))
+        parts.append(prompts("writer.rules", rules=rules.strip()))
     parts.append(prompts("chat.ask", ask=ask.strip()))
     # The generator's kind is a variant per target model: an image unless the target has its own.
     system = prompts("chat.system", target=target or "the model", kind=prompts("chat.kind", target))

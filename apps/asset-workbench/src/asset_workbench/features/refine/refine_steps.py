@@ -10,13 +10,12 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-from ...services.describe_service import chosen_pipeline
+from ...services.describe_service import BUILTIN_PRESETS, chosen_pipeline
 from ...web.deps import bind_renders
 from ...web.routes.describe import DescribeBody, describe_picture
 from ...web.routes.generate import render_and_wait
 from ...web.routes.prompts import improve_prompt
 from ...web.wire import Upload
-from .refine_runner import FALLBACK_QUESTION
 
 
 def _named(picture: dict) -> dict:
@@ -51,7 +50,8 @@ class RefineSteps:
             )
         presets = self.state.describe.presets()
         preset = next((preset for preset in presets if preset["id"] == "all"), None)
-        return preset["text"] if preset else FALLBACK_QUESTION
+        # The built-in, if the presets cannot be read: always listed, so never really needed.
+        return (preset or BUILTIN_PRESETS[0])["text"]
 
     def render(
         self, job_id: str, *, studio, label: str, slot: int, count: int, text: str, seed: int | None

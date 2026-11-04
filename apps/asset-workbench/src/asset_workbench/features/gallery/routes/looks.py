@@ -23,6 +23,7 @@ from pydantic import BaseModel
 from sprite_workbench.web.errors import Invalid
 from workbench_events import Grouped, Likeness
 
+from .... import model_prompts
 from ....services.comfy_service import ComfyService
 from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.llm_service import LlmService
@@ -87,7 +88,14 @@ def _describe(studio, ids, why, comfy, settings, describe, workflow, job):
         for render in renders
     ]
     described = describe_each(
-        describe, comfy.client(), graph, pictures, job, "image", studio.descriptions
+        describe,
+        comfy.client(),
+        graph,
+        pictures,
+        job,
+        "image",
+        studio.descriptions,
+        prompts=model_prompts.render,
     )
     return described, chosen
 
@@ -157,7 +165,7 @@ def renders_likeness(
             return {"cancelled": True}
         job.phase("comparing the images")
         with llm.explaining():
-            verdict = compare(completer, described)
+            verdict = compare(completer, described, prompts=model_prompts.render)
     odd = [{"id": ids[o["frame"]], "reason": o["reason"]} for o in verdict["odd"]]
     studio.events.record(
         Likeness(scope="renders", checked=len(ids), odd=len(odd), workflow=chosen["ref"])
@@ -201,7 +209,7 @@ def group_by_look(
             return {"cancelled": True}
         job.phase("grouping the images")
         with llm.explaining():
-            grouped = group_looks(completer, described)
+            grouped = group_looks(completer, described, prompts=model_prompts.render)
     before = (looks.read(studio.folder, _held(studio)) or {"groups": []})["groups"]
     after = _new_looks(ids, grouped)
     changed, untagged = _apply(studio, before, after)
@@ -286,7 +294,7 @@ def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) ->
         known = _known_looks(studio, groups, offered, chosen["ref"])
         job.phase("filing the images")
         with llm.explaining():
-            filing = add_to_looks(completer, known, described)
+            filing = add_to_looks(completer, known, described, prompts=model_prompts.render)
     after = _filed_looks(current, offered, ids, filing)
     changed, untagged = _apply(studio, groups, after)
     saved = looks.save(studio.folder, current["workflow"], after, current["made"])

@@ -22,6 +22,7 @@ from asset_workbench.features.gallery.likeness_service import (
     build_group_messages,
     group_looks,
 )
+from asset_workbench.model_prompts import render as model_prompt
 
 PICTURE = [
     {"label": "hair", "text": "orange, with an ornament"},
@@ -39,25 +40,29 @@ def _groups(*groups):
 def test_groups_come_back_counted_from_zero_largest_first():
     answers = Answers(_groups(([4], "eyes closed"), ([1, 2, 3], "red dress, ornament")))
 
-    assert group_looks(answers, [PICTURE] * 4) == [
+    assert group_looks(answers, [PICTURE] * 4, prompts=model_prompt) == [
         {"pictures": [0, 1, 2], "summary": "red dress, ornament"},
         {"pictures": [3], "summary": "eyes closed"},
     ]
     assert "picture 4:\nhair: orange, with an ornament" in answers.messages[1]["content"]
-    assert "Poses, expressions" in build_group_messages([PICTURE])[0]["content"]
+    assert (
+        "Poses, expressions" in build_group_messages([PICTURE], prompts=model_prompt)[0]["content"]
+    )
 
 
 def test_a_picture_in_two_groups_stays_in_the_first_and_a_made_up_number_is_dropped():
     answers = Answers(_groups(([1, 2, 9], "a"), (["2", 3, True], "b")))
 
-    assert group_looks(answers, [PICTURE] * 3) == [
+    assert group_looks(answers, [PICTURE] * 3, prompts=model_prompt) == [
         {"pictures": [0, 1], "summary": "a"},
         {"pictures": [2], "summary": "b"},
     ]
 
 
 def test_pictures_left_out_of_every_group_are_put_together_last():
-    groups = group_looks(Answers(_groups(([1, 2], "red dress"))), [PICTURE] * 4)
+    groups = group_looks(
+        Answers(_groups(([1, 2], "red dress"))), [PICTURE] * 4, prompts=model_prompt
+    )
 
     assert groups[-1] == {"pictures": [2, 3], "summary": UNPLACED}
 
@@ -67,12 +72,12 @@ def test_pictures_left_out_of_every_group_are_put_together_last():
 )
 def test_a_reply_without_usable_groups_is_refused(reply):
     with pytest.raises(ValueError):
-        group_looks(Answers(reply), [PICTURE] * 3)
+        group_looks(Answers(reply), [PICTURE] * 3, prompts=model_prompt)
 
 
 def test_too_few_pictures_are_refused():
     with pytest.raises(ValueError, match="between 3 and 32"):
-        group_looks(Answers(_groups(([1], "a"))), [PICTURE] * 2)
+        group_looks(Answers(_groups(([1], "a"))), [PICTURE] * 2, prompts=model_prompt)
 
 
 # ---- over HTTP ---------------------------------------------------------------
@@ -271,19 +276,19 @@ def _adds(*groups):
 def test_new_pictures_are_filed_under_a_look_or_into_a_new_one_counted_from_zero():
     answers = Answers(_adds((2, [1], ""), (None, [3, 2], "blue cape"), (1, [4], "")))
 
-    assert add_to_looks(answers, KNOWN, [PICTURE] * 4) == {
+    assert add_to_looks(answers, KNOWN, [PICTURE] * 4, prompts=model_prompt) == {
         "into": {0: [3], 1: [0]},
         "new": [{"pictures": [1, 2], "summary": "blue cape"}],
         "left": [],
     }
-    text = build_add_messages(KNOWN, [PICTURE])[1]["content"]
+    text = build_add_messages(KNOWN, [PICTURE], prompts=model_prompt)[1]["content"]
     assert "look 1: red dress\nhair: orange" in text and "look 2: eyes closed" in text
 
 
 def test_a_made_up_look_or_picture_is_dropped_and_what_is_not_placed_is_left():
     answers = Answers(_adds((9, [1], ""), (1, [2, 2, 9], ""), (None, [2], "dup")))
 
-    assert add_to_looks(answers, KNOWN, [PICTURE] * 3) == {
+    assert add_to_looks(answers, KNOWN, [PICTURE] * 3, prompts=model_prompt) == {
         "into": {0: [1]},
         "new": [],
         "left": [0, 2],
@@ -293,14 +298,14 @@ def test_a_made_up_look_or_picture_is_dropped_and_what_is_not_placed_is_left():
 @pytest.mark.parametrize("reply", ["not json", json.dumps({"groups": "x"}), _adds((1, [9], ""))])
 def test_a_reply_that_files_nothing_is_refused(reply):
     with pytest.raises(ValueError, match="writer's model"):
-        add_to_looks(Answers(reply), KNOWN, [PICTURE])
+        add_to_looks(Answers(reply), KNOWN, [PICTURE], prompts=model_prompt)
 
 
 def test_there_must_be_looks_and_a_picture_to_add():
     with pytest.raises(ValueError, match="no looks"):
-        add_to_looks(Answers(_adds((1, [1], ""))), [], [PICTURE])
+        add_to_looks(Answers(_adds((1, [1], ""))), [], [PICTURE], prompts=model_prompt)
     with pytest.raises(ValueError, match="between 1 and 32"):
-        add_to_looks(Answers(_adds((1, [1], ""))), KNOWN, [])
+        add_to_looks(Answers(_adds((1, [1], ""))), KNOWN, [], prompts=model_prompt)
 
 
 def test_added_keeps_the_old_groups_in_place_and_tags_new_ones_with_a_free_tag():

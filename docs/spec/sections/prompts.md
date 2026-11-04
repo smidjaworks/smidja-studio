@@ -158,8 +158,9 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   `routes/refine.py`
 - What the writer is told (`docs/spec/model-prompts.md`): `model_prompts/forge/` (prompt-forge's
   method, axes and model rules, passed as its `parts=`), `song/` (`song.rules`, a variant per song
-  mode), `chat/` (chat edit), `motion/` (a clip from a picture). The refine loop's improve step
-  and describe's questions are still in their modules.
+  mode), `chat/` (chat edit), `motion/` (a clip from a picture), `refine/` (the improve step),
+  `describe/` (the built-in presets' default questions, still editable through
+  `describe_presets.json`, and the labelled-lines contract).
 - Prompt-writing skills: `minimax-h3-prompt`, `minimax-music3-prompt`, `qwen-image-prompt`,
   `sprite-prompt-variations`. prompt-forge's `music` target (`resources/music.md`) is the last's contract.
 - Tests: `tests/e2e/make/test_prompts_table.py`, `tests/e2e/make/test_prompt_matrix.py`, `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
