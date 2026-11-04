@@ -1,5 +1,3 @@
-"use strict";
-
 // The build stages' keys and knobs, declared in one light module (keymap.js, knobs.js) so that
 // settings lists them before a stage was ever opened: the app loads this at start, while a
 // stage's own module loads the first time it is shown (stages/build/build.js). Each stage

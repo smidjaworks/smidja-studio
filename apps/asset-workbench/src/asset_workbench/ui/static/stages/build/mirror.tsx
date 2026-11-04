@@ -1,0 +1,74 @@
+// "Mirrored copy…" in the set bar: the open frame set flipped into a set of its own, so a
+// walk facing right gets its left-facing twin without rendering it again. The copy opens,
+// with picks, cutouts and sheets of its own (POST /build/frames/mirror).
+
+import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { Segmented, Switch } from "../../ui/toggles.js";
+import { TextField } from "../../ui/fields.js";
+import * as api from "../../lib/api.js";
+import { usePref } from "../../lib/prefs.js";
+import { useAction } from "../../ui/action.js";
+
+type Flip = BodyOf<"mirrorFrameSet">["flip"];
+
+// Each flip: its id, its label, and the suffix the suggested name takes.
+const FLIPS: [Flip, string, string][] = [
+  ["horizontal", "left ↔ right", "-left"],
+  ["vertical", "upside down", "-flipped"],
+];
+
+const suffixOf = (flip: Flip): string => FLIPS.find(([id]) => id === flip)![2]; // every Flip is in FLIPS
+
+type MirrorSheetProps = {
+  set: string;
+  taken: Set<string>;
+  onClose: () => void;
+  onDone: (result: Answer<"mirrorFrameSet">) => void;
+};
+
+// The copy's flip and name: a name typed by hand stays; the suggested one follows the flip.
+function useMirrorName(set: string) {
+  const [flip, setFlip] = usePref<Flip>("mirror.flip", "horizontal", { valid: (f) => FLIPS.some(([id]) => id === f) });
+  const [name, setName] = useState(() => set + suffixOf(flip));
+  const [isEdited, setEdited] = useState(false);
+  const choose = (id: Flip) => {
+    setFlip(id);
+    if (!isEdited) setName(`${set}${suffixOf(id)}`);
+  };
+  const type = (typed: string) => { setName(typed); setEdited(true); };
+  return { flip, name, choose, type };
+}
+
+// `set` is the open set's name, `taken` the names already used, `onDone(result)` the opened copy.
+export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): JSX.Element {
+  const { flip, name, choose, type } = useMirrorName(set);
+  const [replace, setReplace] = useState(false);
+  const { busy, run } = useAction();
+  const isClash = taken.has(name.trim());
+  const make = () => run(() => api.build.mirror({ name: name.trim(), flip, mode: isClash && replace ? "replace" : "new" }), { onDone });
+
+  return (
+    <Dialog label="mirrored copy" locked={busy} onClose={onClose}>
+      <DialogHeader title={`a mirrored copy of ${set}`} onClose={onClose} />
+      <div class="dialog-body mirror-body">
+        <Segmented label="flip" value={flip} onChange={(id: Flip) => choose(id)}
+          options={FLIPS.map(([id, label]) => [id, label])} />
+        <TextField label="new frame set" title="the mirrored copy's name" value={name}
+          onInput={(e) => type(e.currentTarget.value)} />
+        {isClash && <Switch label={`replace the set called ${name.trim()}`}
+          title="the old set stays until the new one is complete"
+          checked={replace} onChange={(e) => setReplace((e.currentTarget as HTMLInputElement).checked)} />}
+        <p class="hint">Every frame is flipped and keeps its render, seed, prompt and marks. The copy
+          opens with picks, cutouts and sheets of its own; {set} is left as it is.</p>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn text" onClick={onClose}>cancel</button>
+        <button type="button" class="btn filled" disabled={busy || !name.trim() || (isClash && !replace)}
+          title={isClash && !replace ? "that name is taken; pick another or replace it" : ""}
+          onClick={make}>{busy ? "mirroring…" : `make ${name.trim() || "it"}`}</button>
+      </div>
+    </Dialog>
+  );
+}

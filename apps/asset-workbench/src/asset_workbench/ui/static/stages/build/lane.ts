@@ -1,5 +1,3 @@
-"use strict";
-
 // The knobs a step runs with when a host runs the steps for the person (the clip lane, canvas
 // C7): what each step's page last remembered, as its routes take them. Picking takes the
 // grouping knobs, removing the background the key's, packing the sheet's.

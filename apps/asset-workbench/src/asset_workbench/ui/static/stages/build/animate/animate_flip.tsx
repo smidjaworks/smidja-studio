@@ -36,7 +36,7 @@ export function FlipEditor({ sheet, item, of, names, onStored, onRemoved }: Flip
     try {
       const data = await api.animate.save({ name: name.trim(), previous: item ? item.name : null, flip_of: source.name, flip });
       showBanner(`"${data.name}" saved on ${folderName(data.sheet)}, mirrored from "${source.name}"`);
-      onStored(data.animations, data.name);
+      onStored(data.animations, data.name!); // a save always answers the name (the schema's AnimationsStored is remove's too)
     } catch (error) {
       showBanner.error(error as Error);
     }
