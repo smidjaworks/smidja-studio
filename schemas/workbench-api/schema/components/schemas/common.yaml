@@ -239,6 +239,9 @@ ErrorCode:
     - export.failed
     - write.failed
     - board.missing
+    - sync.bad_op
+    - sync.batch_too_large
+    - sync.bad_version
     - board.limit_reached
     - board.no_name
     - board.name_taken

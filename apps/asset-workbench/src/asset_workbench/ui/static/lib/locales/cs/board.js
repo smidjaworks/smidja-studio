@@ -349,4 +349,12 @@ export default {
   "show on the board": "ukázat na nástěnce",
   "send to back": "dát dozadu",
   "take out of {name}": "vyjmout ze skupiny {name}",
+  // ---- changes made elsewhere (board_sync.ts) ------------------------------------
+  "{n} things changed elsewhere": { one: "{n} věc se změnila jinde", few: "{n} věci se změnily jinde", other: "{n} věcí se změnilo jinde" },
+  "offline · kept, retrying": "offline · uchováno, zkouším znovu",
+  "could not reach the server to save the board; the changes are kept and sent once it answers": "nástěnku se nepodařilo uložit, server neodpovídá; změny jsou uchované a odešlou se, jakmile odpoví",
+  "retry now": "zkusit hned",
+  "reload the board": "načíst nástěnku znovu",
+  "{name} was removed in another window; showing {other}": "nástěnka {name} byla odstraněna v jiném okně; ukazuji {other}",
+  "bring it back": "vrátit ji",
 };

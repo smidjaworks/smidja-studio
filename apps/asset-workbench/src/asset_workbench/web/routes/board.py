@@ -1,7 +1,9 @@
 """The board place: the open game's boards, each read and written whole, and the pictures put on them.
 
 A board is ``board.py``'s: items (pictures, markdown notes, colour swatches, groups) and the
-relations drawn between them. A game has one or more (``Boards``): listed, made, renamed, removed
+relations drawn between them. Only the server writes it: the page sends changes (``PATCH``,
+workbench_sync operations), applied to the board as it is then, and every page showing it hears of
+the change on ``/sync/stream`` (docs/spec/sync.md). A game has one or more (``Boards``): listed, made, renamed, removed
 and brought back here; ``board.json`` is the active one, ``boards/{id}.json`` any one. A picture
 put on a board is a library entry pointed at, or a file of the
 board's own: a dropped or pasted file, or a render copied so the gallery can let go of it.
@@ -16,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query
@@ -26,8 +29,11 @@ from pydantic import BaseModel, Field
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import zip_files
+from workbench_sync import Batch, OpError
 
 from ... import model_prompts
+from ...board import Board
+from ...docsync import BUS
 from ...exports.board import board_files, file_name, read_board_zip
 from ...services.board_writer import MAX_CONTEXT, MAX_SENTENCE, start_from_sentence
 from ...services.gallery_service import GalleryService
@@ -47,6 +53,15 @@ class BoardBody(BaseModel):
 
     items: list[dict] = Field(default_factory=list, max_length=2000)
     edges: list[dict] = Field(default_factory=list, max_length=4000)
+
+
+class BoardChangeBody(BaseModel):
+    """Changes to one board (``workbench_sync`` operations), from ``client``'s batch ``seq``."""
+
+    v: int = 1
+    client: str = Field("", max_length=64)
+    seq: int = Field(0, ge=0)
+    ops: list = Field(default_factory=list)
 
 
 class BoardUpload(BaseModel):
@@ -105,13 +120,6 @@ def activate_board(body: ActiveBoardBody, studio: Studio = Depends(get_studio)) 
     return studio.boards.activate(body.id)
 
 
-@router.patch("/boards/{board_id}")
-def rename_board(
-    board_id: str, body: RenameBoardBody, studio: Studio = Depends(get_studio)
-) -> dict:
-    return studio.boards.rename(board_id, body.name)
-
-
 @router.delete("/boards/{board_id}")
 def remove_board(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
     """The board leaves the list; its file stays, so it can be brought back."""
@@ -167,25 +175,86 @@ def import_board(body: BoardZipBody, studio: Studio = Depends(get_studio)) -> di
     return studio.boards.create(name or Path(body.name).stem[:60], doc=doc)
 
 
+def _scope(studio: Studio) -> str:
+    """The open game as a short token, which the page keeps unsent changes under."""
+    return hashlib.sha256(str(studio.folder.resolve()).encode("utf-8")).hexdigest()[:12]
+
+
+def _answer(studio: Studio, doc: dict, rev: int, **more) -> dict:
+    return {**doc, "rev": rev, "epoch": BUS.epoch, "scope": _scope(studio), **more}
+
+
+def _read(board: Board, studio: Studio) -> dict:
+    doc, rev = board.snapshot()
+    return _answer(studio, doc, rev)
+
+
+def _write(board: Board, studio: Studio, body: BoardBody) -> dict:
+    written = board.replace(body.model_dump())
+    return _answer(studio, written.doc, written.rev)
+
+
+def _refused(refused: OpError) -> Invalid:
+    """workbench_sync's refusal in the app's shape, each code said here (errors.py's CODES)."""
+    params = refused.params
+    if refused.code == "sync.batch_too_large":
+        return Invalid("sync.batch_too_large", "at most {max} changes at once", max=params["max"])
+    if refused.code == "sync.bad_version":
+        return Invalid(
+            "sync.bad_version", "changes of version {v} are not understood", v=params["v"]
+        )
+    return Invalid(
+        "sync.bad_op", "change {index} is not one: {why}", index=params["index"], why=params["why"]
+    )
+
+
 @router.get("/boards/{board_id}.json")
 def read_board(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
-    return studio.boards.board(board_id).read()
+    return _read(studio.boards.board(board_id), studio)
+
+
+@router.patch("/boards/{board_id}.json")
+def change_board(
+    board_id: str, body: BoardChangeBody, studio: Studio = Depends(get_studio)
+) -> dict:
+    """The changes applied to the board as it is now; everyone showing it is told."""
+    board = studio.boards.board(board_id)
+    try:
+        written = board.change(Batch(body.ops, body.client, body.seq, body.v))
+    except OpError as refused:
+        raise _refused(refused) from None
+    return _answer(
+        studio,
+        written.doc,
+        written.rev,
+        ignored=len(written.ignored),
+        repeated=written.repeated,
+    )
 
 
 @router.put("/boards/{board_id}.json")
 def write_board(board_id: str, body: BoardBody, studio: Studio = Depends(get_studio)) -> dict:
-    return studio.boards.board(board_id).write(body.model_dump())
+    """The board replaced whole: an older page, a script. The page sends changes (PATCH)."""
+    return _write(studio.boards.board(board_id), studio, body)
+
+
+# After the .json routes: a board id never has a dot, but this path would take `2.json` too.
+@router.patch("/boards/{board_id}")
+def rename_board(
+    board_id: str, body: RenameBoardBody, studio: Studio = Depends(get_studio)
+) -> dict:
+    return studio.boards.rename(board_id, body.name)
 
 
 @router.get("/board.json")
 def read(studio: Studio = Depends(get_studio)) -> dict:
     """The active board."""
-    return studio.boards.active().read()
+    return _read(studio.boards.active(), studio)
 
 
 @router.put("/board.json")
 def write(body: BoardBody, studio: Studio = Depends(get_studio)) -> dict:
-    return studio.boards.active().write(body.model_dump())
+    return _write(studio.boards.active(), studio, body)
 
 
 def _size(path: Path) -> tuple[int, int]:

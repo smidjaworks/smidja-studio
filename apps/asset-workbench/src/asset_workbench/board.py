@@ -2,8 +2,10 @@
 
 A game has one or more boards (multiple boards canvas 2026-10-26, B + D-F), listed in
 ``boards.json`` (:class:`Boards`). A board is the items placed on it (pictures, markdown notes,
-colour swatches, drawings, groups) and the relations drawn between them. The page reads and writes one
-whole, as the levels place does a level; nothing queries inside it.
+colour swatches, drawings, groups) and the relations drawn between them. Only the server writes a
+board's file (``docsync``): the page, another window or a script sends changes to it as operations,
+which are applied to the board as it is then, so no writer loses another's work; every page showing
+it is told.
 
 A picture is a library entry, pointed at and never copied, or a file of the board's own under
 ``.asset-workbench/board/`` (a dropped or pasted file, a render, which the gallery may let go of).
@@ -11,8 +13,7 @@ A board file no item names any more is left on disk until the disk place prunes 
 the page can bring the item back.
 
 A drawing's strokes are a vector file of their own (``vectors.py``, ``.asset-workbench/vectors/``),
-the drawing on the board only its ``vector`` ref, so a board rewritten whole after each change
-carries no strokes. Strokes sent inline (an older page, a board zip, a board.json from before) are
+the drawing on the board only its ``vector`` ref, so a change to a board carries no strokes. Strokes sent inline (an older page, a board zip, a board.json from before) are
 stored as a vector when the board is written, and when it is read. A drawing whose vector is gone
 is left out.
 
@@ -40,8 +41,10 @@ from PIL import Image, UnidentifiedImageError
 
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
+from workbench_sync import Batch, DocStore, Shape, Written
 
 from . import clock
+from .docsync import STORE, tell
 from .projectdir import project_file, state_dir
 from .vectors import REF, Vectors, clean_strokes, numbers_in
 
@@ -268,17 +271,25 @@ def clean(data) -> dict:
 
 
 class Board:
-    """One board: its file. Its pictures and its drawings' vectors are the game's, kept by
+    """One board: its file, written only through the store (``docsync``), changed by operations
+    or replaced whole. Its pictures and its drawings' vectors are the game's, kept by
     :class:`Boards`."""
 
-    def __init__(self, file: JsonFile, vectors: Vectors) -> None:
+    def __init__(self, key: str, file: JsonFile, vectors: Vectors, store: DocStore = STORE) -> None:
+        self.key = key
         self.file = file
         self.vectors = vectors
+        self.store = store
+        self.shape = Shape(("items", "edges"), self._cleaned)
+
+    def snapshot(self) -> tuple[dict, int]:
+        """The board, each drawing by its ``vector`` ref, and its rev."""
+        return self.store.read(self.key, self.file.path, self.shape)
 
     def read(self, inline: bool = False) -> dict:
         """The board, each drawing by its ``vector`` ref; ``inline`` puts its strokes back instead
         (for an export, which stands on its own)."""
-        doc = self._stored(clean(self.file.read()))
+        doc, _ = self.snapshot()
         if inline:
             for item in doc["items"]:
                 if item["kind"] == "ink":
@@ -286,9 +297,16 @@ class Board:
         return doc
 
     def write(self, data: dict) -> dict:
-        kept = self._stored(clean(data))
-        self.file.write(kept)
-        return kept
+        """The board replaced whole (an import, a copy, an older page), as kept."""
+        return self.replace(data).doc
+
+    def replace(self, data: dict) -> Written:
+        """The board replaced whole, with its rev."""
+        return self.store.replace(self.key, self.file.path, self.shape, data)
+
+    def change(self, batch: Batch) -> Written:
+        """``batch``'s operations applied to the board as it is now, cleaned and kept."""
+        return self.store.apply(self.key, self.file.path, self.shape, batch)
 
     def kept(self) -> dict:
         """The board as its file holds it, nothing stored or looked up."""
@@ -297,6 +315,9 @@ class Board:
     def things(self) -> int:
         """How many things are on it; a group counts, a relation does not."""
         return len(self.kept()["items"])
+
+    def _cleaned(self, doc: dict) -> dict:
+        return self._stored(clean(doc))
 
     def _stored(self, doc: dict) -> dict:
         """Each drawing's strokes stored as a vector, by its ref; a drawing whose vector is gone,
@@ -507,7 +528,7 @@ class Boards:
             return self._save(state)
 
     def _board(self, board_id: str) -> Board:
-        return Board(self._file(board_id), self.vectors)
+        return Board(f"board/{board_id}", self._file(board_id), self.vectors)
 
     def _file(self, board_id: str) -> JsonFile:
         if board_id == MAIN:
@@ -516,6 +537,9 @@ class Boards:
 
     def _save(self, state: dict) -> dict:
         self.index.write(state)
+        # Another window shows the same list: its tabs follow, and a board it shows that was
+        # removed here is left for the active one.
+        tell("list", list="boards")
         return self.payload()
 
     # ---- the pictures the boards share ----------------------------------------

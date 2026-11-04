@@ -16,6 +16,35 @@ get:
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
       $ref: ../components/responses/errors.yaml#/NoProject
+patch:
+  tags:
+  - Board
+  summary: Change one board
+  description: >
+    The changes are applied to the board as it is now, so a change from another window or a script
+    is kept beside the page's. Every page showing the board is told on `/sync/stream`.
+  operationId: changeBoardById
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardChangeBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardChanged
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
 put:
   tags:
   - Board

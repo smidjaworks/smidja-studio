@@ -115,6 +115,7 @@ known-first-party = [
     "workbench_events",
     "workbench_export",
     "workbench_prompts",
+    "workbench_sync",
     "workbench_api",
     "animation_builder",
     "background_remover",

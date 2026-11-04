@@ -502,7 +502,8 @@ export const board = {
   remove: (id: string): Promise<Answer<"removeBoard">> => sendJson("DELETE", `/board/boards/${encodeURIComponent(id)}`),
   bringBack: (id: string): Promise<Answer<"bringBackBoard">> => postJson(`/board/boards/${encodeURIComponent(id)}/bring-back`, {}),
   read: (id: string): Promise<Answer<"getBoardById">> => getJson(`/board/boards/${encodeURIComponent(id)}.json`),
-  save: (id: string, body: BodyOf<"saveBoardById">): Promise<Answer<"saveBoardById">> => sendJson("PUT", `/board/boards/${encodeURIComponent(id)}.json`, body),
+  // Changes as operations (lib/sync/), applied to the board as it is when they arrive.
+  change: (id: string, body: BodyOf<"changeBoardById">): Promise<Answer<"changeBoardById">> => sendJson("PATCH", `/board/boards/${encodeURIComponent(id)}.json`, body),
   picture: (body: BodyOf<"chooseBoardPicture">): Promise<Answer<"chooseBoardPicture">> => postJson("/board/picture", body),
   pictureUrl: (ref: string): string => "/board/picture/" + encodeURIComponent(ref),
   // `context`: what the writer reads of the board, as ideaOf writes it ("" for nothing).

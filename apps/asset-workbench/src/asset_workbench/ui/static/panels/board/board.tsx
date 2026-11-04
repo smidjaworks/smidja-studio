@@ -40,6 +40,7 @@ import { useBoardState } from "./board_state.js";
 import type { BoardEditorProps, BoardState, PlaceProps } from "./board_state.js";
 import { oneSelected, putAt, useBoardActions } from "./board_actions.js";
 import { useBoardKeys } from "./board_keys.js";
+import { useFollowedList } from "./board_sync.js";
 import { BoardDialogs, BoardEmpty, BoardHead, BoardHints, addOnDoubleClick, allowDrop, dropOn, savingText } from "./board_parts.js";
 import type { PartProps } from "./board_parts.js";
 
@@ -62,8 +63,9 @@ export function BoardPlace(props: PlaceProps): JSX.Element {
     (opening ? api.board.open(opening.boardId) : api.board.boards()).then(setList).catch((e) => setFailed(errorText(e)));
   }, []);
   // A change to the list: its answer, once it comes; `then` is what a new board starts with.
-  const onList: OnList = (answer, then = null) => answer.then((next) => { setStart(then); setList(next); return next; })
+  const onOwnList: OnList = (answer, then = null) => answer.then((next) => { setStart(then); setList(next); return next; })
     .catch((e) => { showBanner.error(e); return false as const; });
+  const onList = useFollowedList({ list, setList, onList: onOwnList });
   if (failed) return <div class="bd-place"><p class="hint">{t("the boards could not be read: {why}", { why: failed })}</p></div>;
   if (!list) return <Loading>{t("reading the boards…")}</Loading>;
   return <BoardEditor key={list.active} {...props} boardId={list.active} list={list} onList={onList}
@@ -132,7 +134,7 @@ function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
   };
   return (
     <BoardCanvas doc={doc} view={views.view} onView={views.setView} selection={shownSelection(board)} selEdge={isTicking ? null : sel.selEdge}
-      hover={lists.hover} ticking={isTicking} onSelect={handleSelect}
+      hover={lists.hover} changed={docs.changed} ticking={isTicking} onSelect={handleSelect}
       editing={sel.editing} onEdit={edits.startEdit} mdFor={actions.mdFor}
       onNoteText={(id, text) => docs.patchItem(id, { text: text.slice(0, 20000) }, { history: false })}
       onBegin={docs.remember}

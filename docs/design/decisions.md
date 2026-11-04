@@ -691,6 +691,20 @@ in the corner. The head's badge is a button that explains itself rather than a s
 visit. The mark is read off the item (`experimental`, `added_in`, joined on by `navItems()`),
 so no component asks a flag.
 
+## A change from elsewhere is info, ringed, one step (2026-11-04)
+
+Board sync canvas (https://claude.ai/artifact/3Pv6EEjVKsXXTS4uk6U8D5), picked 1B + 2B + 3A + 4A.
+A change another window, a script or an agent made to the board shown lands in place with the
+shared Toaster's **info** toast (*3 things changed elsewhere* · undo), not done: green says the
+person did it, and they did not. The things it touched wear the hover's `--accent-info` ring for
+two seconds (`.bd-item.changed`), so the eye finds them without a new colour. A burst (changes
+within two seconds, nothing done here between) is one keyed toast whose count rises and one undo
+step, so an agent filling the board is taken off at once. While the server does not answer the
+head says *offline · kept, retrying* in warn (held, not failed) and, after three seconds, one
+keyed warn toast offers *retry now*; a refused change is the error toast with *reload the
+board*. A board removed in another window gives way to the active one with a warn toast that
+brings it back.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

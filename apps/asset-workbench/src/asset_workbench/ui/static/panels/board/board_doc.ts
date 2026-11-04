@@ -1,83 +1,69 @@
-// The board place's document and what is selected on it (board.tsx). A board is read once and kept
-// whole as it changes (`PUT /board/boards/{id}.json`, a moment after the last change, and when the
-// place is left with a change not yet sent); undo and redo go back through the changes made since
-// it was opened.
+// The board place's document and what is selected on it (board.tsx). The board is the server's
+// (board_sync.ts sends the page's changes as operations and lands changes made elsewhere); undo
+// and redo go back through the changes since it was opened, a change from elsewhere one step.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { knob } from "../../lib/knobs.js";
-import { useBanner } from "../../ui/banner.js";
-import { errorText } from "../../lib/i18n.js";
-import { readBoard, saveBoard } from "./ink_model.js";
 import type { BoardDoc, ChangeOptions, EdgePatch, ItemPatch } from "./model.js";
 import { patched, patchedEdge } from "./board_model.js";
+import { useBoardSync } from "./board_sync.js";
 
 const HISTORY = 100;
 
-export type Saving = "saved" | "saving" | "failed";
+export type { Saving } from "./board_sync.js";
 
-// Kept a moment after the last change, and when the place is left with a change not yet sent.
-function useAutosave(boardId: string, doc: BoardDoc | null, setSaving: (saving: Saving) => void) {
-  const showBanner = useBanner();
-  const pendingRef = useRef<BoardDoc | null>(null);
-  const isLoadedRef = useRef(false);
-  useEffect(() => {
-    if (!doc) return undefined;
-    if (!isLoadedRef.current) { isLoadedRef.current = true; return undefined; }
-    setSaving("saving");
-    const body = doc;
-    pendingRef.current = body;
-    const timer = setTimeout(() => {
-      pendingRef.current = null;
-      saveBoard(boardId, body).then(() => setSaving("saved")).catch((e) => { setSaving("failed"); showBanner.error(e); });
-    }, knob<number>("board", "save_after"));
-    return () => clearTimeout(timer);
-  }, [doc]);
-  useEffect(() => () => { if (pendingRef.current) saveBoard(boardId, pendingRef.current).catch(() => {}); }, []);
-  return pendingRef;
+// The steps back and forward, each the board as it was.
+function useHistory(docRef: { current: BoardDoc | null }, setDoc: (doc: BoardDoc) => void, onStep: () => void) {
+  const pastRef = useRef<BoardDoc[]>([]);
+  const futureRef = useRef<BoardDoc[]>([]);
+  const remember = () => {
+    if (!docRef.current) return;
+    pastRef.current.push(docRef.current);
+    if (pastRef.current.length > HISTORY) pastRef.current.shift();
+    futureRef.current = [];
+  };
+  const step = (from: { current: BoardDoc[] }, to: { current: BoardDoc[] }) => {
+    const back = from.current.pop();
+    if (!back || !docRef.current) return;
+    to.current.push(docRef.current);
+    setDoc(back);
+    onStep();
+  };
+  return {
+    remember, topOfPast: () => pastRef.current[pastRef.current.length - 1],
+    undo: () => step(pastRef, futureRef), redo: () => step(futureRef, pastRef),
+  };
 }
 
 // The board read, kept, and changed: `change(fn)` is one step of undo unless `history: false`.
 // `onStep` hears an undo or a redo (what was being written stops).
 export function useBoardDoc(boardId: string, onStep: () => void) {
-  const [doc, setDoc] = useState<BoardDoc | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [saving, setSaving] = useState<Saving>("saved");
+  const [doc, setDocState] = useState<BoardDoc | null>(null);
   const docRef = useRef<BoardDoc | null>(null);
   docRef.current = doc;
-  const pastRef = useRef<BoardDoc[]>([]);
-  const futureRef = useRef<BoardDoc[]>([]);
   const isAliveRef = useRef(true);
-  useEffect(() => {
-    readBoard(boardId).then((read) => { setDoc(read); }).catch((e) => setFailed(errorText(e)));
-    return () => { isAliveRef.current = false; };
-  }, []);
-  const pendingRef = useAutosave(boardId, doc, setSaving);
+  const setDoc = (next: BoardDoc | ((was: BoardDoc | null) => BoardDoc | null)) => setDocState(next);
+  const history = useHistory(docRef, setDoc, onStep);
+  const sync = useBoardSync(boardId, { docRef, setDoc, ...history }, doc);
   // The board now; the place's handlers only run once it is read.
   const current = (): BoardDoc => docRef.current as BoardDoc;
-  const remember = () => {
-    pastRef.current.push(current());
-    if (pastRef.current.length > HISTORY) pastRef.current.shift();
-    futureRef.current = [];
-  };
-  const change = (next: (doc: BoardDoc) => BoardDoc, { history = true }: ChangeOptions = {}) => {
-    if (history) remember();
-    setDoc((was) => (was ? next(was) : was));
-  };
-  const step = (from: { current: BoardDoc[] }, to: { current: BoardDoc[] }) => {
-    const back = from.current.pop();
-    if (!back) return;
-    to.current.push(current());
-    setDoc(back);
-    onStep();
+  const change = (next: (doc: BoardDoc) => BoardDoc, { history: isStep = true }: ChangeOptions = {}) => {
+    if (isStep) history.remember();
+    setDocState((was) => (was ? next(was) : was));
   };
   const patchItem = (id: string, patch: ItemPatch, opts?: ChangeOptions) =>
     change((was) => ({ ...was, items: was.items.map((it) => (it.id === id ? patched(it, patch) : it)) }), opts);
   const patchEdge = (id: string, patch: EdgePatch, opts?: ChangeOptions) =>
     change((was) => ({ ...was, edges: was.edges.map((e) => (e.id === id ? patchedEdge(e, patch) : e)) }), opts);
+  useAlive(isAliveRef);
   return {
-    doc, setDoc, current, failed, saving, pendingRef, isAliveRef, remember, change, patchItem, patchEdge,
-    undo: () => step(pastRef, futureRef), redo: () => step(futureRef, pastRef),
+    doc, setDoc, current, failed: sync.failed, saving: sync.saving, changed: sync.changed, flush: sync.flush,
+    isAliveRef, remember: history.remember, change, patchItem, patchEdge, undo: history.undo, redo: history.redo,
   };
+}
+
+// Whether the place still shows this board (a send's undo puts things back here only then).
+function useAlive(isAliveRef: { current: boolean }) {
+  useEffect(() => () => { isAliveRef.current = false; }, []);
 }
 
 export type DocState = ReturnType<typeof useBoardDoc>;

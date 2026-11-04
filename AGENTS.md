@@ -34,6 +34,8 @@ libs/
   export-godot/           the engine adapters, one lib each: Godot (SpriteFrames,
   export-unity/           level .tscn, TileSet), Unity (.png.meta), Aseprite JSON;
   export-aseprite/        they read the model and answer text (stdlib only)
+  workbench-sync/         documents only the server writes: operations and their
+                          merge, a store per path, a change bus (stdlib only)
 docs/                     design/ (design system), spec/ (conventions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use;
                           workflows/, real ComfyUI exports the tests load
@@ -52,7 +54,7 @@ site/                     the public project page: static HTML + CSS, no build
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
   sprite-workbench, workbench-core, workbench-events, workbench-audit,
-  workbench-export, workbench-flags, workbench-prompts, export-model, export-godot and export-unity, all through
+  workbench-export, workbench-flags, workbench-prompts, workbench-sync, export-model, export-godot and export-unity, all through
   uv path sources. It repeats sprite-workbench's and sprite-packer's own path sources (the
   export adapters too), since uv reads those from the root project only.
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`
@@ -81,6 +83,9 @@ site/                     the public project page: static HTML + CSS, no build
   accessor answers it filtered (`lib/flags.ts` `withFeatures`, or
   `FeatureState.filter`). `tests/ui/test_flags_boundary.py` holds who may
   import the flags. See `docs/spec/sections/shell.md`.
+- A document more than one writer changes (the board first) is written only by the
+  server, through `workbench_sync` (`docsync.py`): the page sends operations and hears
+  changes on `/sync/stream`, never puts the whole document back. See `docs/spec/sync.md`.
 - *Model prompts* (what the server sends a model in its own words: system prompts,
   message parts, JSON reply contracts, the words added to an image prompt) live in
   `src/asset_workbench/model_prompts/<group>/<id>.md` as files, never inline; a

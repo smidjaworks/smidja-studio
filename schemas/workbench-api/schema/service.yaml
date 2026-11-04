@@ -481,6 +481,8 @@ paths:
     $ref: ./paths/audit@tokens.json.yaml
   /audit/stream:
     $ref: ./paths/audit@stream.yaml
+  /sync/stream:
+    $ref: ./paths/sync@stream.yaml
   /build/state.json:
     $ref: ./paths/build@state.json.yaml
   /build/frames/sets:

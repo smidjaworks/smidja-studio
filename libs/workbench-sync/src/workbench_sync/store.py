@@ -1,0 +1,192 @@
+"""Documents the server alone writes, each a JSON file, changed by operations.
+
+A document's file holds the document and its ``rev``, raised by one each time it changes. Every
+write of one path holds that path's lock, whichever object asked, so two requests changing the
+same document never lose each other's change.
+
+A batch carries who sent it (``client``) and its ``seq``: a batch sent again (its answer was
+lost) is answered again, not applied twice.
+
+The store remembers what it last wrote of each file. A file found otherwise was edited by hand
+while the server ran: it is taken as it is, its ``rev`` raised, and listeners told, so a page
+holding the document rereads it rather than writing over it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import threading
+import time
+from collections import OrderedDict
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .bus import ChangeBus
+from .ops import VERSION, Shape, apply, validate
+
+REMEMBERED = 64
+REV = "rev"
+
+
+@dataclass(frozen=True)
+class Batch:
+    """Changes from one writer: ``ops`` in order; ``client`` and ``seq`` name it for a retry."""
+
+    ops: list
+    client: str = ""
+    seq: int = 0
+    v: int = VERSION
+
+
+@dataclass(frozen=True)
+class Written:
+    """A document after a write: as cleaned and kept, its rev, and the operations ignored."""
+
+    doc: dict
+    rev: int
+    ignored: list = field(default_factory=list)
+    repeated: bool = False
+
+
+def write_text(path: Path, text: str) -> None:
+    """Written whole or not at all: a file beside it, then renamed over it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _set_aside(path: Path) -> None:
+    try:
+        path.rename(path.with_name(f"{path.name}.corrupt-{int(time.time())}"))
+    except OSError:
+        pass
+
+
+class DocStore:
+    """Every document the server writes, by path. ``bus`` hears each change as
+    ``{kind: "doc", doc: key, rev, client, batch}``; ``write`` writes a file whole."""
+
+    def __init__(
+        self,
+        bus: ChangeBus | None = None,
+        *,
+        write: Callable[[Path, str], None] = write_text,
+        remembered: int = REMEMBERED,
+    ) -> None:
+        self.bus = bus
+        self._write_file = write
+        self._remembered = remembered
+        self._guard = threading.Lock()
+        self._locks: dict[str, threading.RLock] = {}
+        self._digests: dict[str, str] = {}
+        self._answered: dict[str, OrderedDict[tuple[str, int], Written]] = {}
+
+    # ---- reading ----------------------------------------------------------------
+
+    def read(self, key: str, path: Path, shape: Shape) -> tuple[dict, int]:
+        """The document, cleaned, and its rev (0 for one never written)."""
+        with self.lock(path):
+            return self._load(key, Path(path), shape)
+
+    def lock(self, path: Path) -> threading.RLock:
+        """The lock every write of ``path`` holds."""
+        name = self._name(path)
+        with self._guard:
+            return self._locks.setdefault(name, threading.RLock())
+
+    # ---- changing ---------------------------------------------------------------
+
+    def apply(self, key: str, path: Path, shape: Shape, batch: Batch) -> Written:
+        """``batch`` applied to the document as it is now, cleaned, kept and told."""
+        ops = validate(batch.ops, shape, batch.v)
+        path = Path(path)
+        tag = (batch.client, batch.seq) if batch.client else None
+        with self.lock(path):
+            answered = self._answered.setdefault(self._name(path), OrderedDict())
+            if tag is not None and tag in answered:
+                doc, rev = self._load(key, path, shape)
+                return Written(doc, rev, answered[tag].ignored, repeated=True)
+            doc, rev = self._load(key, path, shape)
+            changed, ignored = apply(doc, ops, shape)
+            written = self._keep(key, path, shape, doc, rev, changed, batch.client, batch.seq)
+            written = Written(written.doc, written.rev, ignored)
+            if tag is not None:
+                answered[tag] = written
+                while len(answered) > self._remembered:
+                    answered.popitem(last=False)
+            return written
+
+    def replace(self, key: str, path: Path, shape: Shape, doc: dict, client: str = "") -> Written:
+        """The document replaced whole (an import, an older writer)."""
+        path = Path(path)
+        with self.lock(path):
+            before, rev = self._load(key, path, shape)
+            return self._keep(key, path, shape, before, rev, doc, client, 0)
+
+    # ---- inside -----------------------------------------------------------------
+
+    def _keep(self, key, path, shape, before, rev, after, client, seq) -> Written:
+        cleaned = shape.clean(after)
+        if cleaned == before and path.is_file():
+            return Written(before, rev)
+        rev += 1
+        self._save(path, cleaned, rev)
+        self._tell(key, rev, client, seq)
+        return Written(cleaned, rev)
+
+    def _load(self, key: str, path: Path, shape: Shape) -> tuple[dict, int]:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return shape.clean(shape.empty()), 0
+        data = self._parsed(path, text)
+        if data is None:
+            return shape.clean(shape.empty()), 0
+        rev = data.pop(REV, 0)
+        rev = rev if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 0 else 0
+        doc = shape.clean(data)
+        name = self._name(path)
+        known = self._digests.get(name)
+        self._digests[name] = _digest(text)
+        if known is not None and known != self._digests[name]:
+            rev += 1
+            self._save(path, doc, rev)
+            self._tell(key, rev, "", 0)
+        return doc, rev
+
+    @staticmethod
+    def _parsed(path: Path, text: str) -> dict | None:
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            _set_aside(path)
+            return None
+        return data
+
+    def _save(self, path: Path, doc: dict, rev: int) -> None:
+        text = json.dumps({**doc, REV: rev}, indent=2, ensure_ascii=False)
+        self._write_file(path, text)
+        self._digests[self._name(path)] = _digest(text)
+
+    def _tell(self, key: str, rev: int, client: str, seq: int) -> None:
+        if self.bus is not None:
+            self.bus.publish(
+                {"kind": "doc", "doc": key, "rev": rev, "client": client, "batch": seq}
+            )
+
+    @staticmethod
+    def _name(path: Path) -> str:
+        return os.path.normcase(os.path.abspath(path))

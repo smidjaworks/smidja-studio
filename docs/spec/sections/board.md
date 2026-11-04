@@ -258,7 +258,16 @@ it into characters, prompts and palettes).
   `board-pictures` rule (way-back) offers it ([disk](disk.md)). A board picture made into a
   character is copied into the project's `references/` first and kept in the library from there,
   so the board's pruning never takes a library picture away.
-- The page saves the whole board 500 ms after a change (and on leaving); undo is the page's own (100
+- Only the server writes a board's file (`docs/spec/sync.md`). The page sends what it changed as
+  operations (`PATCH /board/boards/{id}.json`: `set`, `put`, `drop`, `order`), a moment after the
+  last change (the `save_after` knob) and on leaving; the file holds `rev`, which rises with each
+  change. Another window, a script or an agent changes a board the same way, and the page hears it
+  on `/sync/stream`: it lands as one undo step, its things ringed a moment (`.bd-item.changed`),
+  with a keyed info toast *N things changed elsewhere* · *undo*, whose count rises while a burst
+  goes on (2 s). While the server does not answer, the head says *offline · kept, retrying*
+  (`.bd-saved.offline`), a warn toast offers *retry now* after 3 s, and the change is kept in
+  localStorage for a reload. A board removed in another window gives way to the active one with a
+  warn toast *bring it back*; a tab added or renamed there shows here. Undo is the page's own (100
   steps, not kept across reloads). The view (offset and zoom) is a preference per board, `board.view` for the first and
   `board.view.<id>` for another.
 
@@ -296,7 +305,10 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
 `POST /board/boards` (`{name?, copy_of?}`), `PUT /board/boards/active`, `PATCH` / `DELETE
 /board/boards/{id}`, `POST /board/boards/{id}/bring-back`, `POST /board/boards/import` (`{name, data}`, a board file or zip as base64)
 (each answers the list), `GET /board/boards/{id}/export?format=smidjaboard|board|markdown` (a zip), `GET` / `PUT
-/board/boards/{id}.json` (one board, what the page reads and writes), `GET` / `PUT /board/board.json`
+/board/boards/{id}.json` (one board with its `rev`, `epoch`, `scope`; `PUT` replaces it whole, for
+imports), `PATCH /board/boards/{id}.json` (`{v, client, seq, ops}` → the board kept, `rev`,
+`ignored`, `repeated`; `sync.*` codes), `GET /sync/stream` (`web/routes/sync.py`, server-sent
+events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 (the active board), `POST /board/picture` (`{source, w, h, name, file}` for one of `render_id`,
 `library_id`, `upload`), `GET /board/picture/{name}`, `POST /vectors` (`{vw, vh, strokes}` → `{ref}`),
 `GET /vectors/{ref}` (`web/routes/vectors.py`, cached for good), `POST /board/from-sentence` (`{sentence, context?}` →
@@ -307,7 +319,8 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
 `components/schemas/board.yaml`).
 
 ## Code map
-- `board.py` (clean, `Board`, the `@kind` cleaners), `vectors.py` (`Vectors`: put, get, unused;
+- `board.py` (clean, `Board` over `docsync.STORE` with its `Shape`, the `@kind` cleaners),
+  `docsync.py` (the process's `DocStore` and `ChangeBus`; `libs/workbench-sync`), `vectors.py` (`Vectors`: put, get, unused;
   the stroke cleaner), `exports/board/` (`formats.py`: the
   `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `services/prune.py` (`board-pictures`, `board-vectors`),
   `services/board_writer.py` (start from a sentence; what the writer is told is the model prompts
@@ -316,7 +329,9 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   `board.tsx`): `board.tsx` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id, which wires the hooks below to the parts), `board_parts.tsx` (the
   head, the empty board, the key hints, the menus and dialogs), `board_state.ts` (`useBoardState`,
-  everything the editor holds), `board_doc.ts` (load, save, undo; the selection), `board_view.ts`
+  everything the editor holds), `board_doc.ts` (the document and its undo; the selection), `board_sync.ts`
+  (`useBoardSync` over `lib/sync/`'s `SyncedDoc`: the outside change's ring and toast, the offline
+  toast; `useFollowedList`, the list as other windows change it), `board_view.ts`
   (the view, fit, zoom), `board_edits.ts` (add, upload, group, relate, remove, move into),
   `board_pen.ts` (the pen held), `board_making.ts` (make…, the sentence writer), `board_others.ts`
   (the other boards: tabs' doings, move / copy and its undo, export, bring back),
@@ -324,7 +339,7 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   the list's rows do), `board_keys.ts` (the knobs, the `board` and `board.pen` keys, the palette's
   commands, paste), `board_model.ts` (pure changes to a board: regroup, patch, front / back, the
   hand-off line), `selection_bar.tsx` (`SelectionBar`, the bar over the selection; `Relations`, the
-  corner list), `ink.tsx` (`Ink`, `PenBar`) with `ink_model.ts` (`readBoard` / `saveBoard`,
+  corner list), `ink.tsx` (`Ink`, `PenBar`) with `ink_model.ts` (`readBoard`, `changeBoard`, `boardWire`, `BOARD_SHAPE`,
   `putStroke`, `erase`, `thin`), `picture_dialog.tsx` (`BoardPictureDialog`), `page.tsx`
   (`PageCard`, `PageEditor`) with `page_text.ts` (the markdown edits), `page_tone.tsx` (the toned
   layer) and `page_tools.tsx` (the markdown row), `swatch.tsx` (`SwatchSheet`) with
@@ -338,7 +353,8 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   hand-over, describe), `prompts_dialog.tsx` (`PromptsDialog`), `sentence_dialog.tsx`
   (`SentenceDialog`), `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/export/test_board_export.py`,
-  `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py` (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
+  `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py`,
+  `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
 
 ## Kinds
@@ -465,3 +481,12 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   `style.css`; it learned rows under a row and folds. The dock was as wide as half the board
   (an absolute box's available width) and wrapped beside the list; it is `width: max-content`
   now, kept clear of the corners by its max-width.
+- 2026-11-04, board sync canvas (https://claude.ai/artifact/3Pv6EEjVKsXXTS4uk6U8D5): the board
+  lived in the page's memory and was put back whole after each change, so any other writer was
+  overwritten. The user chose that only the server writes the file, that changes merge per thing
+  (built per field) and that an outside change is a toast with undo, one undo step. Picked: 1B
+  (toast + a fading ring) over a toast alone or a count in the head; 2B (*offline · kept,
+  retrying* in the head, a warn toast after 3 s); 3A (a removed board gives way to the active one,
+  a warn toast brings it back); 4A (a burst is one toast with a rising count and one undo); the
+  toast is info. Built generic (`libs/workbench-sync`, `lib/sync/`, `docs/spec/sync.md`) so
+  dialogs, scenes and levels can follow; an MCP server for the board is parked.

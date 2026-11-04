@@ -182,6 +182,8 @@ LIB_DEPENDENTS = {
     "workbench-flags": (set(), {"core", "ui"}),
     # The model prompts load through it; every writer and describe question reads them.
     "workbench-prompts": (set(), {"core", "make", "catalog", "gallery", "refine", "frames"}),
+    # The board's store and the page's sync stream; the page's ops copy is checked against it.
+    "workbench-sync": (set(), {"core", "ui"}),
 }
 
 # Which part of asset-workbench may import which: any Python change under src/ can break

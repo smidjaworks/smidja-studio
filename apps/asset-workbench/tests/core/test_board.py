@@ -43,8 +43,13 @@ def _upload(base, name="fox.png", data=None):
     )
 
 
+def _doc(answer: dict) -> dict:
+    """A board's things and relations, without what is said about it (rev, epoch, scope)."""
+    return {"items": answer["items"], "edges": answer["edges"]}
+
+
 def test_an_empty_game_has_an_empty_board(workbench):
-    assert get_json(workbench.base, "/board/board.json") == {"items": [], "edges": []}
+    assert _doc(get_json(workbench.base, "/board/board.json")) == {"items": [], "edges": []}
 
 
 def test_the_board_is_written_whole_and_read_back(workbench):
@@ -96,7 +101,8 @@ def test_the_board_is_written_whole_and_read_back(workbench):
     on_disk = json.loads(
         (workbench.project / ".asset-workbench" / "board.json").read_text(encoding="utf-8")
     )
-    assert on_disk == kept
+    assert _doc(on_disk) == _doc(kept)
+    assert on_disk["rev"] == kept["rev"] == 1
 
 
 def test_what_cannot_be_kept_is_left_out():
@@ -282,7 +288,7 @@ def test_a_game_has_boards_and_the_first_is_board_json(workbench):
         "the world",
     ]
     # board.json follows the active board; the first board's file is where it always was.
-    assert get_json(workbench.base, "/board/board.json") == {"items": [], "edges": []}
+    assert _doc(get_json(workbench.base, "/board/board.json")) == {"items": [], "edges": []}
     put_json(
         workbench.base,
         "/board/boards/2.json",
@@ -472,3 +478,152 @@ def test_a_character_made_on_the_board_remembers_the_board_and_its_things(workbe
         ("9", None, []),
         ("1", "ideas", []),
     ]
+
+
+# ---- the server alone writes a board: changes as operations (docs/spec/sync.md) ----
+
+
+def _note(item_id, **fields):
+    return {"id": item_id, "kind": "note", "x": 0, "y": 0, "w": 200, "h": 120, "text": "", **fields}
+
+
+def _change(base, ops, client="tab-a", seq=1, board="1"):
+    return post_json(
+        base,
+        f"/board/boards/{board}.json",
+        {"v": 1, "client": client, "seq": seq, "ops": ops},
+        method="PATCH",
+    )
+
+
+def _put(item):
+    return {"op": "put", "coll": "items", "id": item["id"], "entity": item}
+
+
+def test_a_change_lands_on_the_board_as_it_is_and_raises_its_rev(workbench):
+    put_json(workbench.base, "/board/board.json", {"items": [_note("a"), _note("b")]})
+    before = get_json(workbench.base, "/board/boards/1.json")
+    status, done = _change(
+        workbench.base,
+        [{"op": "set", "coll": "items", "id": "a", "fields": {"x": 40}}, _put(_note("c"))],
+    )
+    assert status == 200, done
+    assert done["rev"] == before["rev"] + 1
+    assert [it["id"] for it in done["items"]] == ["a", "b", "c"]
+    assert done["items"][0]["x"] == 40
+    assert (done["ignored"], done["repeated"]) == (0, False)
+    assert done["epoch"] and done["scope"] == before["scope"]
+
+
+def test_two_writers_changing_different_things_keep_both(workbench):
+    put_json(workbench.base, "/board/board.json", {"items": [_note("a"), _note("b")]})
+    _change(
+        workbench.base, [{"op": "set", "coll": "items", "id": "a", "fields": {"x": 5}}], "tab-a"
+    )
+    _change(
+        workbench.base,
+        [{"op": "set", "coll": "items", "id": "a", "fields": {"text": "fox"}}],
+        "tab-b",
+    )
+    (a, _) = get_json(workbench.base, "/board/board.json")["items"]
+    assert (a["x"], a["text"]) == (5, "fox")
+
+
+def test_a_batch_sent_again_is_not_applied_twice(workbench):
+    put_json(workbench.base, "/board/board.json", {"items": [_note("a")]})
+    first = _change(workbench.base, [_put(_note("b"))], seq=4)[1]
+    _change(workbench.base, [{"op": "drop", "coll": "items", "id": "b"}], "tab-b")
+    again = _change(workbench.base, [_put(_note("b"))], seq=4)[1]
+    assert again["repeated"] is True
+    assert [it["id"] for it in again["items"]] == ["a"]
+    assert again["rev"] == first["rev"] + 1
+
+
+def test_a_change_to_something_removed_is_ignored_and_a_removed_item_takes_its_relations(workbench):
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [_note("a"), _note("b")], "edges": [{"id": "e", "from": "a", "to": "b"}]},
+    )
+    _, done = _change(
+        workbench.base,
+        [
+            {"op": "drop", "coll": "items", "id": "b"},
+            {"op": "set", "coll": "items", "id": "b", "fields": {"x": 1}},
+        ],
+    )
+    assert done["ignored"] == 1
+    assert done["edges"] == []
+
+
+def test_what_cannot_be_kept_is_cleaned_as_a_whole_board_is(workbench):
+    _, done = _change(workbench.base, [_put({"id": "s", "kind": "swatch", "colours": ["#ABCDEF"]})])
+    assert done["items"][0]["colours"] == ["#abcdef"]
+
+
+def test_a_change_that_is_no_operation_is_refused_with_a_code(workbench):
+    status, refused = _change(workbench.base, [{"op": "explode"}])
+    assert status == 400
+    assert refused["code"] == "sync.bad_op"
+    status, refused = post_json(
+        workbench.base, "/board/boards/1.json", {"v": 2, "ops": []}, method="PATCH"
+    )
+    assert (status, refused["code"]) == (400, "sync.bad_version")
+
+
+def test_a_change_to_a_board_the_game_never_had_is_missing(workbench):
+    status, refused = _change(workbench.base, [], board="99")
+    assert status == 404
+    assert refused["code"] == "board.missing"
+
+
+def test_every_change_and_list_change_is_told_on_the_bus(workbench):
+    from asset_workbench.docsync import BUS
+
+    last = BUS.last
+    _change(workbench.base, [_put(_note("a"))], client="tab-z", seq=9)
+    post_json(workbench.base, "/board/boards", {"name": "the world"})
+    told = BUS.since(last)
+    doc = next(e for e in told if e["kind"] == "doc" and e["client"] == "tab-z")
+    assert (doc["doc"], doc["batch"]) == ("board/1", 9)
+    assert any(e["kind"] == "list" for e in told)
+
+
+def test_the_stream_says_hello_then_what_changed(workbench):
+    from asset_workbench.docsync import BUS
+
+    request = urllib.request.Request(workbench.base + "/sync/stream")
+    with urllib.request.urlopen(request, timeout=10) as stream:
+        lines = []
+        while not any(line.startswith("event: hello") for line in lines):
+            lines.append(stream.readline().decode().strip())
+        _change(workbench.base, [_put(_note("a"))], client="tab-s", seq=1)
+        while not any('"client": "tab-s"' in line for line in lines):
+            lines.append(stream.readline().decode().strip())
+    event = next(i for i, line in enumerate(lines) if '"client": "tab-s"' in line)
+    assert lines[event - 1] == "event: doc"
+    assert lines[event - 2].startswith(f"id: {BUS.epoch}:")
+
+
+def test_a_stream_resumed_from_another_run_is_told_to_reset(workbench):
+    request = urllib.request.Request(
+        workbench.base + "/sync/stream", headers={"Last-Event-ID": "elsewhere:3"}
+    )
+    with urllib.request.urlopen(request, timeout=10) as stream:
+        lines = [stream.readline().decode().strip() for _ in range(4)]
+    assert "event: reset" in lines
+
+
+def test_a_board_file_edited_by_hand_is_taken_and_told(workbench):
+    from asset_workbench.docsync import BUS
+
+    put_json(workbench.base, "/board/board.json", {"items": [_note("a")]})
+    path = workbench.project / ".asset-workbench" / "board.json"
+    on_disk = json.loads(path.read_text(encoding="utf-8"))
+    on_disk["items"].append(_note("hand"))
+    last = BUS.last
+    path.write_text(json.dumps(on_disk), encoding="utf-8")
+    board = get_json(workbench.base, "/board/board.json")
+    assert [it["id"] for it in board["items"]] == ["a", "hand"]
+    assert board["rev"] == on_disk["rev"] + 1
+    assert any(e["kind"] == "doc" and e["rev"] == board["rev"] for e in BUS.since(last))

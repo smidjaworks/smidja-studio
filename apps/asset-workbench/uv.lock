@@ -92,6 +92,7 @@ dependencies = [
     { name = "workbench-export" },
     { name = "workbench-flags" },
     { name = "workbench-prompts" },
+    { name = "workbench-sync" },
 ]
 
 [package.dev-dependencies]
@@ -125,6 +126,7 @@ requires-dist = [
     { name = "workbench-export", editable = "../../libs/workbench-export" },
     { name = "workbench-flags", editable = "../../libs/workbench-flags" },
     { name = "workbench-prompts", editable = "../../libs/workbench-prompts" },
+    { name = "workbench-sync", editable = "../../libs/workbench-sync" },
 ]
 
 [package.metadata.requires-dev]
@@ -2158,6 +2160,16 @@ dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 name = "workbench-prompts"
 version = "1.0.0"
 source = { editable = "../../libs/workbench-prompts" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "workbench-sync"
+version = "1.0.0"
+source = { editable = "../../libs/workbench-sync" }
 
 [package.metadata]
 

@@ -3,10 +3,25 @@ Board:
   description: >
     The open game's board: its ideas before anything is made. Items are pictures, markdown notes,
     colour swatches, drawings and groups, placed in board pixels; edges are the relations drawn between them.
-    Read and written whole. On a write, what cannot be kept is left out: an unknown kind, an item id
+    Only the server writes it: a writer sends changes (`PATCH`, `BoardChangeBody`), applied to the
+    board as it is then. On a write, what cannot be kept is left out: an unknown kind, an item id
     seen twice, a `group` that names no group, a relation to an item not on the board or a second
     relation between the same two items in the same direction.
   properties:
+    rev:
+      type: integer
+      minimum: 0
+      description: >
+        How many times the board has changed; one more with every change kept. Answered on a read
+        and a write, never taken from a body.
+    epoch:
+      type: string
+      description: The server's run (`/sync/stream`'s epoch) the rev was answered in.
+    scope:
+      type: string
+      description: >
+        The open game, as a short token: what a page keeps for this board (changes not yet sent)
+        is kept under it, so another game's board of the same id never takes it.
     items:
       type: array
       maxItems: 2000
@@ -166,6 +181,52 @@ BoardBody:
       type: array
       maxItems: 4000
       items: {type: object}
+
+BoardChangeBody:
+  type: object
+  description: >
+    Changes to one board, applied in order to the board as it is when they arrive (docs/spec/sync.md).
+    `set` merges `fields` into the thing `id` of `coll` (and takes `unset` away); `put` adds or
+    replaces a whole thing, placed after `after` (null: first) when given; `drop` takes one away (its
+    relations go with an item); `order` puts the ids named first. A `set` on a thing no longer there
+    is ignored. Sent again with the same `client` and `seq` (its answer was lost), it is answered
+    again and not applied twice.
+  properties:
+    v: {type: integer, const: 1, default: 1}
+    client: {type: string, maxLength: 64, default: '', description: The writer (a page load).}
+    seq: {type: integer, minimum: 0, default: 0, description: The writer's count of its batches.}
+    ops:
+      type: array
+      items:
+        $ref: '#/BoardOp'
+  required: [ops]
+
+BoardOp:
+  type: object
+  properties:
+    op: {type: string, enum: [set, put, drop, order]}
+    coll: {type: string, enum: [items, edges]}
+    id: {type: string}
+    fields: {type: object}
+    unset:
+      type: array
+      items: {type: string}
+    entity: {type: object}
+    after: {type: [string, 'null']}
+    ids:
+      type: array
+      items: {type: string}
+  required: [op]
+
+BoardChanged:
+  description: The board as kept after the changes, with its rev.
+  allOf:
+  - $ref: '#/Board'
+  - type: object
+    properties:
+      ignored: {type: integer, minimum: 0, description: How many changes named a thing no longer there.}
+      repeated: {type: boolean, description: The batch was sent before; nothing was applied again.}
+    required: [ignored, repeated]
 
 BoardPictureBody:
   type: object
