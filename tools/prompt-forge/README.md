@@ -134,6 +134,12 @@ real generation and too patient for a quick reachability check.
 `generate_variations` takes `rules=` too, the same free text as `--rules`, and
 `existing=`, a list of prompts the new ones must differ from (`--avoid-existing`).
 
+A caller that keeps its own words for the embedded pieces passes `parts=` to
+`generate_variations`, `build_messages` or `system_prompt`: `{name: text}`, the names in
+`prompt_forge.system.PARTS` (`method`, `variation-axes`, `qwen`, `h3`, `music`, the files under
+`resources/` without `.md`). A piece it leaves out is read from `resources/`; a name that is not
+one is refused. asset-workbench passes its model prompts (`forge.*`) this way.
+
 To watch a run, pass `on_partial`, `on_phase` or `should_stop` to `generate_variations`.
 `Client.stream(messages)` yields the reply as it arrives, so `on_partial(done, writing)`
 hears each prompt the moment it completes, and `should_stop` is asked after every chunk.
