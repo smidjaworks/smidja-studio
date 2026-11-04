@@ -67,14 +67,19 @@ function useRunsState(start: Run[], base: number[], commit: Commit, refuse: (mes
 }
 
 // What the strip, the runs field and the run's row do to the runs.
-function runEdits(r: Core) {
-  const { runs, picking, selected, base, at } = r;
+function runEdits(core: Core) {
+  return { ...pickEdits(core), ...changeEdits(core) };
+}
+
+// Picking frames on the strip: shift-click spans them, clicks make a run, Escape lets go.
+function pickEdits(core: Core) {
+  const { picking, selected, base, at } = core;
   return {
     shiftPick: (src: number) => {
       if (!base.includes(src)) return;
-      r.setSelected(null);
-      r.setPicking((p) => {
-        const anchor = p ? p.anchor : src;
+      core.setSelected(null);
+      core.setPicking((now) => {
+        const anchor = now ? now.anchor : src;
         const [from, to] = at(anchor) <= at(src) ? [anchor, src] : [src, anchor];
         return { anchor, from, to };
       });
@@ -84,43 +89,50 @@ function runEdits(r: Core) {
     pick: (src: number) => {
       if (!base.includes(src)) return;
       if (!picking) {
-        r.setSelected(null);
-        r.setPicking({ anchor: src, from: src, to: src });
+        core.setSelected(null);
+        core.setPicking({ anchor: src, from: src, to: src });
         return;
       }
-      if (src === picking.anchor) { r.setPicking(null); return; }
+      if (src === picking.anchor) { core.setPicking(null); return; }
       const [from, to] = at(picking.anchor) <= at(src) ? [picking.anchor, src] : [src, picking.anchor];
-      if (r.clashes(from, to)) { r.refuse(`frames ${runLabel(from, to)} share some with another run`); return; }
-      r.make(from, to, 2);
+      if (core.clashes(from, to)) { core.refuse(`frames ${runLabel(from, to)} share some with another run`); return; }
+      core.make(from, to, 2);
     },
     // Escape lets go of the frames picked, then of the run chosen.
     letGo: (): boolean => {
-      if (picking) { r.setPicking(null); return true; }
-      if (selected !== null) { r.setSelected(null); return true; }
+      if (picking) { core.setPicking(null); return true; }
+      if (selected !== null) { core.setSelected(null); return true; }
       return false;
     },
+  };
+}
+
+// Changing the runs: an end dragged, the field typed and let go of, a run's times, a run taken off.
+function changeEdits(core: Core) {
+  const { runs, base, at } = core;
+  return {
     dragEnd: (index: number, end: "from" | "to", src: number) => {
       const run = runs[index];
       if (!run || run[end] === src) return;
       const moved = { ...run, [end]: src };
       const [from, to] = at(moved.from) <= at(moved.to) ? [moved.from, moved.to] : [moved.to, moved.from];
-      if (r.clashes(from, to, run.from)) return;
-      r.change(runs.map((o) => (o === run ? { ...o, from, to } : o)), { group: "drag-run" });
-      r.setSelected(from);
+      if (core.clashes(from, to, run.from)) return;
+      core.change(runs.map((other) => (other === run ? { ...other, from, to } : other)), { group: "drag-run" });
+      core.setSelected(from);
     },
     type: (text: string) => {
-      r.setDraft(text);
+      core.setDraft(text);
       const parsed = parseRuns(text, base);
-      if (parsed && runsText(parsed) !== runsText(runs)) r.change(parsed, { group: "runs", keepDraft: true });
+      if (parsed && runsText(parsed) !== runsText(runs)) core.change(parsed, { group: "runs", keepDraft: true });
     },
     // The field let go of: a draft that does not read as runs is said, then dropped.
     blur: () => {
-      if (r.draft !== null && !parseRuns(r.draft, base)) {
-        r.refuse("runs are typed as frames and times, as the strip numbers them: 3-6x3, 8x2, or 4-6x0 to loop until the game says");
+      if (core.draft !== null && !parseRuns(core.draft, base)) {
+        core.refuse("runs are typed as frames and times, as the strip numbers them: 3-6x3, 8x2, or 4-6x0 to loop until the game says");
       }
-      r.setDraft(null);
+      core.setDraft(null);
     },
-    setTimes: (times: number) => r.change(runs.map((o) => (o === r.chosen ? { ...o, times } : o)), { group: "run-times" }),
-    takeOff: (run: Run) => { r.change(runs.filter((o) => o !== run)); r.setSelected(null); },
+    setTimes: (times: number) => core.change(runs.map((other) => (other === core.chosen ? { ...other, times } : other)), { group: "run-times" }),
+    takeOff: (run: Run) => { core.change(runs.filter((other) => other !== run)); core.setSelected(null); },
   };
 }

@@ -36,66 +36,104 @@ function planSummary(plan: Plan | null, loop: number | string): string {
   return `${plan.played} played · ${plan.total_ms} ms · ${loops}`;
 }
 
-// `item` is the saved animation (null for a new one); `start` what to open with (a draft left
-// unsaved, or a copy).
-export function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemoved }: AnimationEditorProps): JSX.Element {
-  const v = sheet.revision;
-  const d = useDraft(sheet, item, start, onDraft);
-  const { knobs, plan, play, runs: r, base } = d;
-  const { player, order } = play;
-  const frames = useFrameEdits(d);
-  const actions = useEditorActions(d, { onStored, onRemoved });
-  const turned = knobs.reverse || knobs.boomerang;
-  const runMenu = useRunMenu({ r, turned, pause: () => player.setPlaying(false), takeOut: frames.takeOut });
-  // What a click on the strip means (sheet canvas, R2): frames in or out, or picking runs.
-  const [mode, setModeState] = useState("frames");
-  const setMode = (to: string) => { setModeState(to); r.setPicking(null); };
-  // Escape lets go of the frames picked, then of the run chosen; space plays and pauses.
-  useKeymap("animate", {
-    letGo: r.letGo,
-    play: (event: KeyboardEvent) => (order.length > 1 ? (event.preventDefault(), player.setPlaying((p) => !p), true) : false),
-  });
-
+// The loop's seam when it jumps and has not been waved through, and its key among those that were.
+function seamOf(plan: Plan | null, fine: Set<string>) {
   const seam = plan && plan.seam && plan.seam.jumps ? plan.seam : null;
   const seamKey = seam ? `${seam.from}-${seam.to}-${seam.difference}` : null;
-  const showSeam = seam && seamKey !== null && !d.fine.has(seamKey) ? seam : null;
-  const trimmed = d.name.trim();
-  const taken = !!trimmed && trimmed !== (item && item.name) && names.includes(trimmed);
+  return { seamKey, shownSeam: seam && seamKey !== null && !fine.has(seamKey) ? seam : null };
+}
+
+// The editor's state: the draft, the strip's edits and mode, the run menu, the actions, the keys.
+function useAnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemoved }: AnimationEditorProps) {
+  const draft = useDraft(sheet, item, start, onDraft);
+  const { knobs, plan, play, runs } = draft;
+  const { player, order } = play;
+  const frames = useFrameEdits(draft);
+  const actions = useEditorActions(draft, { onStored, onRemoved });
+  const isTurned = knobs.reverse || knobs.boomerang;
+  const runMenu = useRunMenu({ r: runs, turned: isTurned, pause: () => player.setPlaying(false), takeOut: frames.takeOut });
+  // What a click on the strip means (sheet canvas, R2): frames in or out, or picking runs.
+  const [mode, setModeState] = useState("frames");
+  const setMode = (to: string) => { setModeState(to); runs.setPicking(null); };
+  // Escape lets go of the frames picked, then of the run chosen; space plays and pauses.
+  useKeymap("animate", {
+    letGo: runs.letGo,
+    play: (event: KeyboardEvent) => (order.length > 1 ? (event.preventDefault(), player.setPlaying((p) => !p), true) : false),
+  });
+  const trimmed = draft.name.trim();
+  const isTaken = !!trimmed && trimmed !== (item && item.name) && names.includes(trimmed);
   const reorder = mode === "frames" && frames.unique ? frames.reorder : null;
+  return {
+    sheet, item, draft, frames, actions, runMenu, mode, setMode, isTurned, trimmed, isTaken, reorder,
+    revision: sheet.revision, ...seamOf(plan, draft.fine),
+  };
+}
+
+type Editor = ReturnType<typeof useAnimationEditor>;
+
+// `item` is the saved animation (null for a new one); `start` what to open with (a draft left
+// unsaved, or a copy).
+export function AnimationEditor(props: AnimationEditorProps): JSX.Element {
+  const editor = useAnimationEditor(props);
+  const { draft, actions, mode, trimmed, isTaken, revision } = editor;
+  const { knobs, plan, play, runs, base } = draft;
+  const { player, order } = play;
   return (
     <div class="anim-edit">
-      <AnimHead name={d.name} onName={(name) => { d.setName(name); d.changed(); }} summary={planSummary(plan, knobs.loop)}
-        dirty={d.dirty} taken={taken} canSave={!!plan && !!trimmed && !taken} onSave={actions.store} />
-      <TimingKnobs knobs={knobs} set={d.set} runs={r.draft ?? runsText(r.runs)} onRuns={r.type} onRunsBlur={r.blur} looping={!!r.loopRun} />
+      <AnimHead name={draft.name} onName={(name) => { draft.setName(name); draft.changed(); }} summary={planSummary(plan, knobs.loop)}
+        dirty={draft.dirty} taken={isTaken} canSave={!!plan && !!trimmed && !isTaken} onSave={actions.store} />
+      <TimingKnobs knobs={knobs} set={draft.set} runs={runs.draft ?? runsText(runs.runs)} onRuns={runs.type} onRunsBlur={runs.blur} looping={!!runs.loopRun} />
       <AnimPlayer plan={plan} count={order.length} position={play.position} now={play.now} resample={knobs.resample}
-        playing={player.playing} onToggle={() => player.setPlaying((p) => !p)} onStep={player.step} hint={play.hint(r.runs)} v={v} />
-      {plan && order.length > 0 && <PlayedSequence plan={plan} runs={r.runs} selected={r.selected} picking={r.picking}
-        base={base} mode={mode} position={play.position} v={v}
+        playing={player.playing} onToggle={() => player.setPlaying((p) => !p)} onStep={player.step} hint={play.hint(runs.runs)} v={revision} />
+      {plan && order.length > 0 && <PlayedSequence plan={plan} runs={runs.runs} selected={runs.selected} picking={runs.picking}
+        base={base} mode={mode} position={play.position} v={revision}
         onSeek={(p) => { player.setPlaying(false); player.setAt(p); }}
-        onChooseRun={r.choose} />}
-      <StripMode mode={mode} onMode={setMode} picking={r.picking} />
-      <SheetStrip v={v} count={sheet.count} base={base} repeats={d.repeats} mode={mode} now={play.now}
-        onToggle={(src) => { r.setPicking(null); frames.toggle(src); }} onPick={r.pick} onCount={frames.setCount}
-        seam={showSeam} seamAfter={play.parts && r.loopRun ? r.loopRun.to : null}
-        runs={r.runs} picking={r.picking} selected={r.selected}
-        onShiftPick={r.shiftPick} onMenu={runMenu.open} onSelectRun={(from) => r.choose(from === r.selected ? null : from)}
-        onDragEnd={r.dragEnd} reorder={reorder} />
+        onChooseRun={runs.choose} />}
+      <EditorStrip editor={editor} />
+      <EditorFoot editor={editor} />
+    </div>
+  );
+}
+
+// The sheet strip and its mode, the order hint, the run chosen, and the run menu.
+function EditorStrip({ editor }: { editor: Editor }): JSX.Element {
+  const { sheet, draft, frames, runMenu, mode, setMode, isTurned, trimmed, reorder, shownSeam, revision } = editor;
+  const { play, runs, base } = draft;
+  return (
+    <>
+      <StripMode mode={mode} onMode={setMode} picking={runs.picking} />
+      <SheetStrip v={revision} count={sheet.count} base={base} repeats={draft.repeats} mode={mode} now={play.now}
+        onToggle={(src) => { runs.setPicking(null); frames.toggle(src); }} onPick={runs.pick} onCount={frames.setCount}
+        seam={shownSeam} seamAfter={play.parts && runs.loopRun ? runs.loopRun.to : null}
+        runs={runs.runs} picking={runs.picking} selected={runs.selected}
+        onShiftPick={runs.shiftPick} onMenu={runMenu.open} onSelectRun={(from) => runs.choose(from === runs.selected ? null : from)}
+        onDragEnd={runs.dragEnd} reorder={reorder} />
       {reorder && <StripOrderHint base={base} reorder={reorder} />}
-      {r.chosen && <RunRow r={r} chosen={r.chosen} turned={turned} playing={player.playing} stem={trimmed || "name"} onEnd={play.end} />}
+      {runs.chosen && <RunRow r={runs} chosen={runs.chosen} turned={isTurned} playing={play.player.playing} stem={trimmed || "name"} onEnd={play.end} />}
       {runMenu.menu}
-      {showSeam
-        ? <SeamCard v={v} seam={showSeam} inLoop={!!play.parts}
-            onShow={() => { player.setPlaying(false); player.setAt(order.length - 1); }}
-            onBoomerang={() => d.set("boomerang", true)}
-            onFine={() => { d.history.record(d.before()); d.setFine((now) => new Set([...now, seamKey!])); }} />
+    </>
+  );
+}
+
+// The seam card, the plan's notes, the preview file, and removing a saved animation.
+function EditorFoot({ editor }: { editor: Editor }): JSX.Element {
+  const { item, draft, actions, shownSeam, seamKey, revision } = editor;
+  const { knobs, plan, play } = draft;
+  return (
+    <>
+      {shownSeam
+        ? <SeamCard v={revision} seam={shownSeam} inLoop={!!play.parts}
+            onShow={() => { play.player.setPlaying(false); play.player.setAt(play.order.length - 1); }}
+            onBoomerang={() => draft.set("boomerang", true)}
+            onFine={() => { draft.history.record(draft.before()); draft.setFine((now) => new Set([...now, seamKey!])); }} /* a shown seam has a key */ />
         : null}
       {plan && plan.notes.length
         ? <div class="notes">{plan.notes.map((note) => <p class="note">{note}</p>)}</div>
         : null}
-      <PreviewFile knobs={knobs} set={d.set} item={item} dirty={d.dirty} onWrite={actions.writeFile} />
+      <PreviewFile knobs={knobs} set={draft.set} item={item} dirty={draft.dirty} onWrite={actions.writeFile} />
       {item && <div class="anim-foot">
         <button class="btn text danger" onClick={actions.remove}>remove "{item.name}" from the sheet…</button>
       </div>}
-    </div>
+    </>
   );
 }

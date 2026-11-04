@@ -126,15 +126,17 @@ function runLabels(parts: Stretch[]): { run: number; from: number; to: number }[
   return labels;
 }
 
-// Segments as wide as their time, the runs' labels over them, the playhead and the peek.
-function Timeline({ order, durations, starts, total, parts, runs, now, chosen, pickedFrames, hit, onSeek, v }: TimelineProps): JSX.Element {
+type Peek = { p: number; x: number };
+
+// Scrubbing the bar: a press seeks and holds, a move seeks while held and peeks while not, the
+// arrows step one played position.
+function useScrub({ order, starts, total, now, hit, onSeek }: TimelineProps) {
   const bar = useRef<HTMLDivElement | null>(null);
-  const [scrubbing, setScrubbing] = useState(false);
-  const [peek, setPeek] = useState<{ p: number; x: number } | null>(null);
-  const pct = (ms: number) => `${(ms / Math.max(1, total)) * 100}%`;
+  const [isScrubbing, setScrubbing] = useState(false);
+  const [peek, setPeek] = useState<Peek | null>(null);
   // The played position under the pointer, and where it is across the bar.
-  const at = (event: PointerEvent) => {
-    const box = bar.current!.getBoundingClientRect();
+  const at = (event: PointerEvent): Peek => {
+    const box = bar.current!.getBoundingClientRect(); // the pointer is on the bar
     const x = Math.min(Math.max(event.clientX - box.left, 0), box.width - 0.01);
     const ms = (x / Math.max(1, box.width)) * total;
     let p = 0;
@@ -149,27 +151,41 @@ function Timeline({ order, durations, starts, total, parts, runs, now, chosen, p
   };
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); // the bar's own handler
     setScrubbing(true);
     setPeek(null);
     hit(at(e).p);
   };
   const onPointerMove = (e: PointerEvent) => {
     const where = at(e);
-    if (scrubbing) { if (where.p !== now) onSeek(where.p); return; }
+    if (isScrubbing) { if (where.p !== now) onSeek(where.p); return; }
     setPeek(where);
   };
-  const segment = (part: Stretch, k: number) => {
-    const p = part.from + k;
-    const run = part.run !== null ? runs[part.run] : null;
-    const cut = k === 0 && (part.pass ?? 0) > 1;
-    const picked = pickedFrames && !run && pickedFrames.has(order[p]);
-    return (
-      <span key={p} class={"seq-seg" + (run ? " run" : "") + (chosen(run) ? " on" : "") + (cut ? " cut" : "")
-          + (picked ? " picking" : "") + (p === now ? " now" : "")}
-        style={`flex: ${durations[p]} 1 0`} title={`${p + 1}: frame ${order[p] + 1} · ${durations[p]} ms`}>{order[p] + 1}</span>
-    );
-  };
+  return { bar, peek, setPeek, setScrubbing, onKeyDown, onPointerDown, onPointerMove };
+}
+
+type SegmentProps = { part: Stretch; k: number; props: TimelineProps };
+
+// One played position, as wide as its time: in a run or not, the run chosen, a pass's cut, picked, now.
+function Segment({ part, k, props }: SegmentProps): JSX.Element {
+  const { order, durations, runs, now, chosen, pickedFrames } = props;
+  const p = part.from + k;
+  const run = part.run !== null ? runs[part.run] : null;
+  const isCut = k === 0 && (part.pass ?? 0) > 1;
+  const isPicked = pickedFrames && !run && pickedFrames.has(order[p]);
+  return (
+    <span class={"seq-seg" + (run ? " run" : "") + (chosen(run) ? " on" : "") + (isCut ? " cut" : "")
+        + (isPicked ? " picking" : "") + (p === now ? " now" : "")}
+      style={`flex: ${durations[p]} 1 0`} title={`${p + 1}: frame ${order[p] + 1} · ${durations[p]} ms`}>{order[p] + 1}</span>
+  );
+}
+
+// Segments as wide as their time, the runs' labels over them, the playhead and the peek.
+function Timeline(props: TimelineProps): JSX.Element {
+  const { order, durations, starts, total, parts, runs, now, chosen, v } = props;
+  const scrub = useScrub(props);
+  const { peek } = scrub;
+  const pct = (ms: number) => `${(ms / Math.max(1, total)) * 100}%`;
   return (
     <div class="seq-time">
       <div class="seq-labels" aria-hidden="true">
@@ -179,11 +195,11 @@ function Timeline({ order, durations, starts, total, parts, runs, now, chosen, p
             {runs[l.run] ? runLabel(runs[l.run]) : ""}</span>
         ))}
       </div>
-      <div class="seq-bar" ref={bar} role="slider" tabindex={0} aria-label="where it plays" aria-valuemin={1}
+      <div class="seq-bar" ref={scrub.bar} role="slider" tabindex={0} aria-label="where it plays" aria-valuemin={1}
         aria-valuemax={order.length} aria-valuenow={now + 1} aria-valuetext={`${now + 1} of ${order.length}, frame ${order[now] + 1}`}
-        onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-        onPointerUp={() => setScrubbing(false)} onPointerLeave={() => setPeek(null)}>
-        {parts.flatMap((part) => Array.from({ length: part.to - part.from + 1 }, (_, k) => segment(part, k)))}
+        onKeyDown={scrub.onKeyDown} onPointerDown={scrub.onPointerDown} onPointerMove={scrub.onPointerMove}
+        onPointerUp={() => scrub.setScrubbing(false)} onPointerLeave={() => scrub.setPeek(null)}>
+        {parts.flatMap((part) => Array.from({ length: part.to - part.from + 1 }, (_, k) => <Segment key={part.from + k} part={part} k={k} props={props} />))}
         <span class="seq-head-px" style={`left: ${pct(starts[now])}`} aria-hidden="true"></span>
         {peek && (
           <span class="seq-peek" style={`left: ${peek.x}px`} aria-hidden="true">
