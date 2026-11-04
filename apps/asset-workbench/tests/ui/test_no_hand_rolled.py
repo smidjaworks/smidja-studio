@@ -29,7 +29,7 @@ PATTERNS = {
     "a range input (Slider)": (
         r'type="range"',
         {
-            "app:stages/build/slider.js",  # Slider itself
+            "app:stages/build/slider.tsx",  # Slider itself
             "app:stages/gallery_compare.tsx",  # the compare split, not a value
         },
     ),
@@ -41,7 +41,7 @@ PATTERNS = {
         r"<svg\b",
         {
             "app:ui/icons.tsx",
-            "app:stages/build/height_bars.js",  # HeightBars, a chart
+            "app:stages/build/height_bars.tsx",  # HeightBars, a chart
             "app:shared/track_player.tsx",  # a track's waveform, a chart
             "app:stages/build/edit/anchor_layer.tsx",  # the anchor marks drawn over the frame
             "app:stages/build/edit/select_ants.tsx",  # the selection's marching ants over the frame
@@ -116,7 +116,7 @@ PATTERNS = {
         {
             "app:ui/empty.tsx",
             "app:shared/pickdetail.tsx",  # the pane's own `empty` state around an EmptySlot
-            "app:stages/build/pick_tray.js",  # the loop's box before any pick sits inside a button: a span, not a div
+            "app:stages/build/pick_tray.tsx",  # the loop's box before any pick sits inside a button: a span, not a div
         },
     ),
     "an empty sentence as a hint line (EmptyState inline)": (

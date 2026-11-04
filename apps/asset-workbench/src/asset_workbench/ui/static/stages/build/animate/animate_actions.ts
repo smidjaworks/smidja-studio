@@ -29,7 +29,7 @@ export function useEditorActions(d: AnimDraft, { onStored, onRemoved }: Handlers
         d.setDirty(false);
         d.live.current!.dirty = false;
         showBanner(`"${data.name}" saved on ${folderName(data.sheet)}`);
-        onStored(data.animations, data.name);
+        onStored(data.animations, data.name!); // a save always answers the name (the schema's AnimationsStored is remove's too)
       } catch (error) {
         showBanner.error(error as Error);
       }

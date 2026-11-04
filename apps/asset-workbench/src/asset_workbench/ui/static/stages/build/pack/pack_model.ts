@@ -63,7 +63,12 @@ export const rowName = (row: JoinedRow): string => row.picture || row.set;
 
 // The layout the server answers for the knobs (as much of it as the page reads).
 type Source = { w: number; h: number; offset_x: number; offset_y: number };
-export type LayoutFrame = { index: number; file: string; x: number; y: number; w: number; h: number; source: Source };
+// With frame data on, a frame's name and anchors, and the frames whose height stands off the set's.
+export type LayoutFrame = {
+  index: number; file: string; x: number; y: number; w: number; h: number; source: Source;
+  name?: string; data?: Schema<"FrameAnchors">;
+};
+export type LayoutDrift = { median: number; flag: number; off: { index: number; name: string; height: number; median: number }[] };
 export type LayoutSheet = {
   width: number; height: number; layout: string; columns: number; rows: number; cell: { width: number; height: number };
 };
@@ -75,6 +80,7 @@ export type Layout = {
   occupancy: number;
   source: { count: number };
   pixel_snap?: PixelSnap | null;
+  drift?: LayoutDrift;
 };
 
 // The cell sizes the frames suggest (sheet grid + section loops canvas, G1): their own canvas
