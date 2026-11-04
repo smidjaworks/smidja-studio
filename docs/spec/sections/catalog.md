@@ -259,7 +259,7 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   character_use}.py`; `exports/{game,handoff}.py` (the game export and the hand-off)
 - `static/stages/catalog/directions.ts` and `directions_dialog.tsx` (with `directions_runs.tsx`; make the missing directions), `static/shared/edit_render.tsx`
   (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`) and
-  `views.ts` (change view, and the eight sides' words), `static/stages/build/moves.js` (make moves)
+  `views.ts` (change view, and the eight sides' words), `static/stages/build/moves.tsx` (make moves)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,
   player, open in scene and the sides in `test_catalog_playing.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too), `test_moves.py` (make moves, from a portrait too); the game export's are
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.

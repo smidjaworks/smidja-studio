@@ -164,19 +164,19 @@ The shared modules and their jobs, as asset-workbench and sprite-workbench's
 stage pages have them (asset-workbench keeps them in folders; see
 [`preact-structure.md`](preact-structure.md)):
 
-| module          | owns                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| `app.tsx`       | mounts everything else; its `app/` holds what is open and which step is current (the host's)        |
-| `html.ts`       | `htm.bind(h)`, exported as `html` for the `.js` left — bound once, shared everywhere                |
-| `api.ts`        | the wire: every route the server answers, named by surface, each typed by its operation             |
-| `hooks.ts`      | shared hooks (`useDebounced`, `useAnswer`, `useFileDrop`; the host's `useTheme`)                    |
-| `banner.js`     | the one snackbar, via a context provider and `useBanner()`                                          |
-| `progress.tsx`  | the one progress bar, via a context provider and `useProgress()` (the host's)                       |
-| `chrome.js`     | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's |
-| `slider.js`, …  | the build pages' own pieces, one file each (`slider.js`, `zoom_box.js`, `height_bars.js`, `frame_lightbox.js`) |
-| `format.ts`     | small pure formatters (path tail; the host's byte count and date)                                   |
-| `icons.js`      | inline Lucide SVGs, each drawn in `currentColor`                                                    |
-| `stages/*.js`   | one module per step; a step that grows past one file becomes a folder                               |
+| module          | owns                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `app.tsx`       | mounts everything else; its `app/` holds what is open and which step is current (the host's)                       |
+| `html.ts`       | `htm.bind(h)`, exported as `html` for the `.js` left — bound once, shared everywhere                               |
+| `api.ts`        | the wire: every route the server answers, named by surface, each typed by its operation                            |
+| `hooks.ts`      | shared hooks (`useDebounced`, `useAnswer`, `useFileDrop`; the host's `useTheme`)                                   |
+| `banner.js`     | the one snackbar, via a context provider and `useBanner()`                                                         |
+| `progress.tsx`  | the one progress bar, via a context provider and `useProgress()` (the host's)                                      |
+| `chrome.tsx`    | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's                |
+| `slider.tsx`, … | the build pages' own pieces, one file each (`slider.tsx`, `zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx`) |
+| `format.ts`     | small pure formatters (path tail; the host's byte count and date)                                                  |
+| `icons.js`      | inline Lucide SVGs, each drawn in `currentColor`                                                                   |
+| `stages/*.js`   | one module per step; a step that grows past one file becomes a folder                                              |
 
 Once a front-end has more than a dozen modules it stops being flat: see
 [`preact-structure.md`](preact-structure.md) for the folders (`lib/`, `ui/`, `state/`,
@@ -221,10 +221,10 @@ A component is a function named in `PascalCase` that takes **one props object,
 destructured in the signature**, and returns one `html` tree. Content is passed
 as the `children` prop.
 
-- **Presentational by default.** `chrome.js` and `slider.js` hold no state;
+- **Presentational by default.** `chrome.tsx` and `slider.tsx` hold no state;
   they take values and callbacks and render. The shell (`app/`) owns what is open and
   which step is current, and passes it down.
-- **Stages own their own local state.** A stage component (`stages/pick.js`,
+- **Stages own their own local state.** A stage component (`stages/build/pick.tsx`,
   etc.) holds its selection, its knobs and its view state with hooks, fetches on
   mount, and calls an `onSaved` / `onContinue` callback up to the shell when the
   chain needs to re-aim.

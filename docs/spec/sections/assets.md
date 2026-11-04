@@ -104,10 +104,10 @@ step and the library place of before are this one place.
     full screen. Speed, loop, mute and zoom are remembered.
   - *build sprites from a – b…* opens the frame import with the range's start and end seconds
     filled in. Its *then · on to a sheet: pick, remove background, pack* (pref `import.lane`) runs
-    the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.js`): four steps in
+    the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.tsx`): four steps in
     a list (extract, pick the frames that stand out, remove background, pack the sheet), each with
     its status and what it did, run with the knobs each build page last remembered
-    (`stages/build/lane.js`: pick's grouping, edit's background key, the sheet's knobs). It
+    (`stages/build/lane.ts`: pick's grouping, edit's background key, the sheet's knobs). It
     stops at the first that needs a person: fewer than two picks, a refusal, or heights that
     stray past the flag (10 %) from their median; the button then opens that step (*open pick →*,
     *open edit →*, *open the sheet →*). Closed while it runs, it stops after the step under way; *save this frame to assets* keeps the frame shown as a new picture (through
@@ -143,7 +143,7 @@ step and the library place of before are this one place.
   - *Build sprites* (`shared/handoff.tsx`): copies chosen renders into a frame set (name, order
     given / prompt / seed, new / add / replace) and opens the build half on it. *Check they match*
     asks the describe pipeline whether they show one character and lets an odd one be left out. A
-    clip is decoded into frames instead (`framesource.js`).
+    clip is decoded into frames instead (`framesource.tsx`).
   - *Add to the catalog…* (`shared/make_dialog.tsx`, catalog canvas 2026-10-28, C4; also a look
     group's button): settings' shell, the kinds in a side list on the left (a search, then
     *character*, *asset* with each asset type, *background* with each layer type), the kind's form
@@ -197,7 +197,7 @@ step and the library place of before are this one place.
     into its own frame set by hand. The views never make one frame set: each side is animated on its
     own. Closed while the views or clips render, it opens again where it was (by render, not across
     a reload).
-  - *Make moves…* (`stages/build/moves.js`, with `moves_seam.js`; moves canvas 2026-11-02, M1, M3,
+  - *Make moves…* (`stages/build/moves.tsx`, with `moves_seam.ts`; moves canvas 2026-11-02, M1, M3,
     M4): one picture, a clip per move. The moves are the catalog's anim types, each a row: a tick
     (the first five, or from the catalog the ones the character owes), *loops* or *once*, a length
     (2, 4 or 6 s, only when the pipeline has a duration or frames-and-fps knob; sent as the edit
@@ -213,7 +213,7 @@ step and the library place of before are this one place.
     from its first (measured on 32 px copies of the two frames in the page, `.seam.warn` past 10 %),
     and past that *find the loop in it* ends the move where a later frame comes closest to the
     first (*use the whole clip* undoes it). *keep N in assets* keeps the picks; *keep and build the
-    sheet…* runs each picked clip through the clip lane's steps (`lane.js` knobs: extract at most 48
+    sheet…* runs each picked clip through the clip lane's steps (`lane.ts` knobs: extract at most 48
     frames of its range as a new frame set `<name>-<move>`, pick, remove the background, check the
     heights) and packs the moves that went through onto one sheet, the first set's, the others
     joined (`own_animation` and `sets`). A move that needs a person stops (*needs you*, with *open
@@ -300,7 +300,7 @@ it was used. `GET /lineage.json`.
 ## Code map
 - `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.tsx`, `gallery_looks.tsx`, `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
-  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
+  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`) and `moves_seam.ts` (make moves)
 - `features/gallery/`: `assets.py` (`AssetsService`), `looks.py`, `likeness_service.py`,
   `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`; what
   likeness, looks and the tag suggestions ask the models is the model prompts

@@ -15,7 +15,7 @@ where each came from. The host makes sets (from renders, a folder, a video), der
 and mounts the step pages on whichever is open.
 
 ## What the person sees
-- **Set bar** above every build step (`stages/build/build.js`, `SetBar`):
+- **Set bar** above every build step (`stages/build/build_setbar.tsx`, `SetBar`):
   - a select of the project's sets (`name · N frames`); `a folder of frames, not built from
     renders` for an external folder; `↩ from <set>` to open the set this one was made from;
   - a chip `+N kept renders not in the set` that previews them and adds them in one click
@@ -30,14 +30,14 @@ and mounts the step pages on whichever is open.
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
     shows `made from <set>` under its name in the select.
 - With no set yet, a start page with the same three doors (folder, video, renders).
-- Sheets: `framesource.js` (import: folder or video, with a range and a frame cap, new / add /
-  replace), `mirror.js` (flip left-right or upside down, into a set of its own),
-  `frame_edit.js` (edit with a pipeline…, below),
+- Sheets: `framesource.tsx` (import: folder or video, with a range and a frame cap, new / add /
+  replace), `mirror.tsx` (flip left-right or upside down, into a set of its own),
+  `frame_edit.tsx` (edit with a pipeline…, below),
   `shared/removeset.tsx` (says what goes, from the footprint routes, before a red delete; the
-  frame sets place uses it too), `normalise.js` (see
-  [edit](edit.md)), `likeness.js` (see [pick](pick.md)).
+  frame sets place uses it too), `normalise.tsx` (see
+  [edit](edit.md)), `likeness.tsx` (see [pick](pick.md)).
 
-- **Edit with a pipeline…** (`frame_edit.js`, `FrameEditSheet`; *edit with Qwen…* until canvas G2):
+- **Edit with a pipeline…** (`frame_edit.tsx`, `FrameEditSheet`; *edit with Qwen…* until canvas G2):
   frames of the open set through an edit pipeline, with an instruction (a text area). The sheet shows the frame that goes in and a strip to choose
   another; a pipeline select of the image pipelines that take a picture (the last one used is kept,
   pref `frame_edit.workflow`); the workflow's Load Image slots, each `← the frame`; the
@@ -77,15 +77,15 @@ and mounts the step pages on whichever is open.
 - Deleting a set removes its `picked/`, `cutouts/`, `sheets/<name>.*` and `anims/<name>.*`;
   sets made from it keep their own frames.
 - Every made set is recorded in the lineage store, so item history can walk back through it.
-- A step's page is imported the first time it opens (`build.js`, `PAGES`); a session that only
+- A step's page is imported the first time it opens (`build_host.tsx`, `PAGES`); a session that only
   makes images never pays for it.
 - The build pages' stylesheet (`static/build.css`, served as `/build-ui/style.css` by
   `features/frames/routes/build_ui.py`) is scoped to `.build-scope` (`web/scopecss.py`). Its
   `:root` tokens are wrapped in `:where()`, so this app's tokens win; and no scoped rule reaches
   inside this app's own pieces on the page: dialogs (`.dialog-scrim`), viewers (`.lbx-scrim`) and
   the toolbar, menu, gallery and empty state the host hands a stage, each in a `.host-ui` box
-  (`display: contents`). A piece of this app given to a stage goes through `island()` in `build.js`.
-- The pages ask the host through hooks their `api.js` exports and `build.js` sets: `onExists` (a
+  (`display: contents`). A piece of this app given to a stage goes through `island()` in `build_host.tsx`.
+- The pages ask the host through hooks their `api.ts` exports and `build.tsx` sets: `onExists` (a
   refused overwrite: replace it?) and `onConfirm` (`askFirst`: a step that cannot be undone,
   answered with a `ConfirmDialog`), plus `setExtraHeaders` for the "replace without asking"
   switch.
@@ -108,12 +108,15 @@ duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`. The 
 sprite-workbench's own routers mounted whole under the prefix. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map
-- `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `frame_edit.js`,
-  `normalise.js`, `likeness.js`; the pages `pick.js`, `edit/`, `pack/`, `animate/` (each
-  `pack.tsx` / `animate.tsx` with its `pack_*` / `animate_*` parts), `compose*.js`, with `api.js` their routes' client,
-  `slider.js`, `zoom_box.js`, `height_bars.js`, `frame_lightbox.js`, `stage_hooks.ts` (`useKnobs`;
+- `static/stages/build/` (`build.tsx` host, with `build_setbar.tsx` (the set bar), `build_host.tsx`
+  (what the pages are handed), `build_actions.ts` and `build_sheets.tsx`; `framesource.tsx`,
+  `clip_lane.tsx` with `lane.ts`, `mirror.tsx`, `frame_edit.tsx`, `normalise.tsx`, `likeness.tsx`,
+  `moves.tsx` with its `moves_*` parts; the pages `pick.tsx` (with `pick_parts.tsx`,
+  `pick_model.ts`), `edit/`, `pack/`, `animate/` (each
+  `pack.tsx` / `animate.tsx` with its `pack_*` / `animate_*` parts), `compose.tsx` with its `compose_*` parts, with `api.ts` their routes' client,
+  `slider.tsx`, `zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx`, `stage_hooks.ts` (`useKnobs`;
   the undo history is `static/lib/history.ts`),
-  `stage_keys.js`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `services/set_admin.py` (footprint and removal)
+  `stage_keys.ts`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads)
 - Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`
