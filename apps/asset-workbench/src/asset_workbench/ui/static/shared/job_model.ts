@@ -1,4 +1,4 @@
-// What a job panel says about a render, worked out from the job state state/progress.js polls:
+// What a job panel says about a render, worked out from the job state state/progress.tsx polls:
 // the counts, the title, each prompt's chip, the time left, a waiting render's words. Pure, so
 // the panels (job_render.tsx, job_result.tsx, jobpanel.tsx) only draw it.
 
@@ -23,7 +23,7 @@ export type RenderItem = {
   media?: string | null;
 };
 
-// A job the provider follows (state/progress.js): a render's items and the line's state of it.
+// A job the provider follows (state/progress.tsx): a render's items and the line's state of it.
 export type Job = {
   id: string;
   label: string;
@@ -137,7 +137,7 @@ export type WaitingJob = {
   id: string;
   label: string;
   cancelling?: boolean;
-  entry?: { kind: string; label?: string; asked_at?: string; body?: WaitingBody | null } | null;
+  entry?: { kind: string; label?: string; asked_at?: string | null; body?: WaitingBody | null } | null;
 };
 type WaitingBody = { images_per_prompt?: number; items?: unknown[]; count?: number; indices?: number[] };
 

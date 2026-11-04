@@ -1,5 +1,5 @@
 """The page's modules import one way: vendor -> lib -> ui -> state -> shared -> stages
-and panels -> app.js (docs/spec/preact-structure.md). A module that imports upward, or a
+and panels -> app.tsx and its parts under app/ (docs/spec/preact-structure.md). A module that imports upward, or a
 stage that imports a panel, is how a tidy layout turns back into a tangle, and nothing
 else would notice: esbuild compiles one module at a time and never follows an import."""
 
@@ -21,6 +21,7 @@ RANK = {
     "stages": 5,
     "panels": 5,
     "app.js": 6,
+    "app": 6,
 }
 IMPORT = re.compile(r'(?:from\s+|import\s*\(\s*)["\'](\.{1,2}/[^"\']+)["\']')
 

@@ -175,7 +175,7 @@ default), snap the views to the set's colours, and tag the clips. The steps:
 
 The renders go on the line of the project the linked set is in: when another project (or none) is
 open, the dialog first offers *open <project>*, which makes it the open one and leaves the catalog
-shown (`app.js`, `useProjectAt`). Closed between steps, the dialog opens again where it was (kept by
+shown (`app/navigation.ts`, `openProjectAt`). Closed between steps, the dialog opens again where it was (kept by
 owner and anim type, `shared/edit_render.tsx` keeps each render by a key); a reload forgets the
 steps, while the renders stay in assets.
 

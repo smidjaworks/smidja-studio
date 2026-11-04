@@ -2,7 +2,7 @@
 // image, rather than one number. PromptsJob shows the model's reply filling in;
 // RenderJob (job_render.tsx) shows every image of a render, RenderResult (job_result.tsx)
 // what it left behind, and WaitingRenders the renders behind it. All read the job
-// state state/progress.js polls; what they say is job_model.ts's.
+// state state/progress.tsx polls; what they say is job_model.ts's.
 
 import type { JSX } from "preact";
 import { clock } from "../state/progress.js";

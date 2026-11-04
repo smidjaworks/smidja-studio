@@ -1,0 +1,50 @@
+// How many renders wait for review in the open game (the assets' badge and generate's hand-off),
+// and the toast a render that ends well puts up, with a link into the review stage.
+
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import * as api from "../lib/api.js";
+import { tn } from "../lib/i18n.js";
+import { useJobs } from "../state/progress.js";
+import type { TrackedJob } from "../state/progress.js";
+import type { ShellCore } from "./core.js";
+
+type VisitAssets = (params: Record<string, string>) => void;
+type Counts = Answer<"assetsCounts">;
+
+// Asked with a state:… search, the answer always counts the states.
+const statesOf = (answer: Counts) => answer.states as NonNullable<Counts["states"]>;
+
+// A render that ends well says so with a link into the review stage (assets canvas U2): the
+// newest run that waits, filtered to it. One toast, replaced by the next run's.
+function useRenderEndedToast(core: ShellCore, visitAssets: VisitAssets): void {
+  const { jobs } = useJobs();
+  const rendering = useRef(new Set<string>());
+  useEffect(() => {
+    const now = new Set(jobs.filter((job) => job.render && job.running).map((job) => job.id));
+    // An ended job is forgotten, or kept with its problem when its stage is not on screen.
+    const ended = [...rendering.current].filter((id) => !now.has(id) && !jobs.some((job) => job.id === id && job.problem));
+    rendering.current = now;
+    if (!ended.length || !core.projects.studio) return;
+    api.assets.facets("state:review").then((answer) => {
+      const [run, , count] = (answer.runs || [])[0] || [];
+      if (!run || !count) return;
+      core.showBanner.done(tn(statesOf(answer).to_review, "rendered; {n} waits for review", "rendered; {n} wait for review"), {
+        key: "review",
+        action: { label: tn(count, "review {n} →", "review {n} →"), onClick: () => visitAssets({ state: "to_review", q: "run:" + run, review: "1" }) },
+      });
+    }).catch(() => {});
+  }, [jobs]);
+}
+
+export function useReview(core: ShellCore, liveJob: TrackedJob | null, visitAssets: VisitAssets) {
+  const { studio, version } = core.projects;
+  const [toReview, setToReview] = useState(0);
+  // Bumped when the assets change something, so the count is read again.
+  const [assetsTick, setAssetsTick] = useState(0);
+  useEffect(() => {
+    if (!studio) { setToReview(0); return; }
+    api.assets.facets("state:review").then((answer) => setToReview(statesOf(answer).to_review)).catch(() => {});
+  }, [studio && studio.folder, version, assetsTick, liveJob && liveJob.id, liveJob && liveJob.running]);
+  useRenderEndedToast(core, visitAssets);
+  return { toReview, bumpAssets: () => setAssetsTick((count) => count + 1) };
+}

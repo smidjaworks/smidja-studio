@@ -1,5 +1,5 @@
 // Which features the page shows (settings › features), read from the server once as the page
-// starts. app.js waits for `loadFlags()` before it reads the address, so a link to a place that is
+// starts. app.tsx waits for `loadFlags()` before it reads the address, so a link to a place that is
 // turned off already finds no route to it (lib/flags.ts holds what is off; the registries' own
 // accessors leave it out). Should the server not answer, every feature stays on.
 //

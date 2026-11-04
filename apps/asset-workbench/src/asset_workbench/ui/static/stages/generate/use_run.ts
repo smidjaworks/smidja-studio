@@ -11,7 +11,7 @@ import type { Prompt } from "../generate_sources.js";
 import type { Render } from "./generate_model.js";
 
 // An entry of the project's render line, as the provider reads it.
-export type LineEntry = { id: string; tab?: string; state: string; items?: Array<{ status: string }> };
+export type LineEntry = Schema<"RenderEntry">;
 type LastRun = Schema<"LastRun">;
 type Unfinished = NonNullable<LastRun["unfinished"]>;
 
@@ -19,8 +19,7 @@ type Unfinished = NonNullable<LastRun["unfinished"]>;
 // "also in the line" bar instead (one this page just asked for is not in the line yet).
 export function useRenderLine(tab: string) {
   const { job: anyJob, queued: allQueued, cancel, renders, line } = useJob("generate");
-  const lineState = line as { entries?: LineEntry[] } | null; // the provider's line is untyped JS (state/progress.js)
-  const entries: LineEntry[] = (lineState && lineState.entries) || [];
+  const entries: LineEntry[] = (line && line.entries) || [];
   const isElsewhere = (id: string) => { const entry = entries.find((each) => each.id === id); return !!entry && (entry.tab || "1") !== tab; };
   const job = anyJob && !isElsewhere(anyJob.id) ? anyJob : null;
   const queued = allQueued.filter((each: { id: string }) => !isElsewhere(each.id));

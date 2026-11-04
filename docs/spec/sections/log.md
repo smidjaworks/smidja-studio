@@ -117,7 +117,7 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
 - `audit/` (`store.py`, `schema.py`, `migrations/`), `web/routes/audit.py`, `web/app.py` (install,
   middleware, handler, close), `server.py`
 - `static/panels/log/log.tsx` (`LogDock`, `useLogErrors`; its top edge dragged through `lib/pointer.ts`
-  `dragOnWindow`), `static/app.js` (button, dock),
+  `dragOnWindow`), `static/app/title_bar.tsx` (button), `static/app/app_shell.tsx` (dock),
   `static/panels/settings/settings.tsx` (the *log* tab), `static/lib/api.ts` (`audit`), `style.css`
   (`.log-*`)
 - Tests:

@@ -1,5 +1,3 @@
-"use strict";
-
 // Whether ComfyUI answers, asked of the server (GET /comfy/health) every few seconds for the
 // whole page, so the title bar and every step that renders say the same thing. Asked more often
 // while it is down, so it turns green soon after ComfyUI starts; not asked while the tab is
@@ -8,7 +6,7 @@
 
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { html } from "../lib/html.js";
+import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { errorText } from "../lib/i18n.js";
 import { useRecheckOnVisible } from "../lib/hooks.js";
@@ -16,18 +14,21 @@ import { useRecheckOnVisible } from "../lib/hooks.js";
 const UP_MS = 15000;
 const DOWN_MS = 5000;
 
-const ComfyContext = createContext(null);
+// What the last answer said; `error` is its sentence, in the person's language.
+type Health = { ok: boolean | null; host: string; error: string; version?: string | null; ms?: number };
+export type ComfyHealth = Health & { checking: boolean; recheck: () => void };
 
-export function ComfyHealthProvider({ children }) {
-  const [health, setHealth] = useState({ ok: null, host: "", error: "", version: null });
-  const [checking, setChecking] = useState(false);
-  const [asked, setAsked] = useState(0); // counts answers, so a failed ask still sets the next one
-  const timer = useRef(null);
-  const asking = useRef(false);
+const ComfyContext = createContext<ComfyHealth | null>(null);
 
+// The ask itself: one at a time, and `asked` counts answers, so a failed ask still sets the next one.
+function useComfyCheck() {
+  const [health, setHealth] = useState<Health>({ ok: null, host: "", error: "", version: null });
+  const [isChecking, setChecking] = useState(false);
+  const [asked, setAsked] = useState(0);
+  const isAsking = useRef(false);
   const check = useCallback(async (force = false) => {
-    if (asking.current) return;
-    asking.current = true;
+    if (isAsking.current) return;
+    isAsking.current = true;
     setChecking(true);
     try {
       // error is the Error object; what the page shows is its sentence, in the person's language.
@@ -36,11 +37,19 @@ export function ComfyHealthProvider({ children }) {
     } catch {
       // The workbench's own server not answering is not ComfyUI's state; keep what was known.
     } finally {
-      asking.current = false;
+      isAsking.current = false;
       setChecking(false);
-      setAsked((n) => n + 1);
+      setAsked((count) => count + 1);
     }
   }, []);
+  return { health, isChecking, asked, check };
+}
+
+type ComfyHealthProviderProps = { children: Children };
+
+export function ComfyHealthProvider({ children }: ComfyHealthProviderProps): JSX.Element {
+  const { health, isChecking, asked, check } = useComfyCheck();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     if (document.hidden) return undefined;
@@ -51,12 +60,12 @@ export function ComfyHealthProvider({ children }) {
   useRecheckOnVisible(check);
 
   const recheck = useCallback(() => check(true), [check]);
-  return html`<${ComfyContext.Provider} value=${{ ...health, checking, recheck }}>${children}<//>`;
+  return <ComfyContext.Provider value={{ ...health, checking: isChecking, recheck }}>{children}</ComfyContext.Provider>;
 }
 
-const UNKNOWN = { ok: null, host: "", error: "", version: null, checking: false, recheck() {} };
+const UNKNOWN: ComfyHealth = { ok: null, host: "", error: "", version: null, checking: false, recheck() {} };
 
 // `{ ok, host, version, error, checking, recheck }`; `recheck()` asks ComfyUI now.
-export function useComfyHealth() {
+export function useComfyHealth(): ComfyHealth {
   return useContext(ComfyContext) || UNKNOWN;
 }

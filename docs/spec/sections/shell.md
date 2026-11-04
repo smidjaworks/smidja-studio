@@ -2,11 +2,13 @@
 
 ## Purpose
 The frame around every step: which project is open, which step, which place, and the surfaces
-that belong to no step (activity, settings, the landing page). `app.js` owns what is open and the
-address; each stage fetches and owns its own data. The steps are one list of records in `app.js`
+that belong to no step (activity, settings, the landing page). The shell (`app.tsx`, which mounts
+`app/app_shell.tsx`'s `App`, with its state in `app/shell.ts`'s `useShell`) owns what is open and the
+address; each stage fetches and owns its own data. The steps are one list of records in `app/steps.ts`
 (`STEPS`: id, half, and for a build step the activity `event` that marks it done); what each place
-and each make step draws is a table there (`placeViews`, `makeViews`), the build steps all one
-`BuildStage`. A new step or place is an entry, not another branch.
+draws is a table in `app/place_views.tsx` (`PLACE_VIEWS`), each make step its own stage in
+`app/step_views.tsx`, the build steps all one `BuildStage`. A new step or place is an entry, not
+another branch.
 
 ## What the person sees
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;
@@ -29,8 +31,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `heading`, on a run's first item, the run's name drawn above it as a group head, a rule above
   every heading but the first (a hidden item hands its heading to the next one shown); `half`,
   make or build, for the project's two places; `aliases`, old hashes that still open it), drawn by the
-  shared `NavRail` (`ui/nav_rail.tsx`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app.js`
-  read the same list. A new place is an item there and a view in `app.js`'s `placeViews`; a new run
+  shared `NavRail` (`ui/nav_rail.tsx`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app/steps.ts`
+  read the same list. A new place is an item there and a view in `app/place_views.tsx`'s `PLACE_VIEWS`; a new run
   is a `heading` on its first item (and its Czech in `cs/shell.js`).
   Every item is a feature (`"feature": "<id>"`, its own id; `feature_registry.py` lists the same
   places with the same labels, `tests/ui/test_nav.py`). The *catalog*, *levels* and *story* can
@@ -103,7 +105,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **Settings › gallery** (assets canvas 6A): `tile_parts` and `viewer_sections`, each a *check
   grid* (a registry row kind: `rows` down, `columns` across, a `Check` per cell, `ui/check_grid.tsx`)
   of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
-  *show…* menu ends on a line that opens this page (the `open-settings` event, which `app.js` hears).
+  *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_dialog.ts` hears).
 - **Settings dialog** (`panels/settings/settings.tsx`): a side list of sections under two heads, *services*
   (ComfyUI, LLM, library, gallery, programs) and *workbench* (appearance, features, keys, behaviour, log, updates), drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. Each setting is one `SettingRow`
@@ -149,7 +151,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   edit's zoom step, brush size step and shift nudge, compose's shift nudge, the players' seek.
   Kept as the global preference `knobs` (only what differs, `{"board.dblclick": "page"}`); a
   value outside a knob's range falls back to the default. Log: whether the title bar shows the log
-  button. Updates (`panels/updates.tsx`, `state/updates.js`, `services/updates.py`): this version and
+  button. Updates (`panels/updates.tsx`, `state/updates.tsx`, `services/updates.py`): this version and
   how it was installed (setup, checkout, package), *check for a new version* (once a day, each time
   it starts, never) and *check now*; a newer release shows its notes, *skip this version* (*show
   it again*), and for the setup install *download*, its progress, *close and install*; a checkout
@@ -175,7 +177,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **The look** (`useTheme` in `lib/hooks.ts`): the everyday theme from settings, and dark mode, the
   title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
   mode off, so the pick shows. `<html data-theme>` is the one painted: `dusk`, `light` or `dark`.
-- **Running jobs** (`JobsPill` in `state/progress.js`): a pill in the title bar's row, before
+- **Running jobs** (`JobsPill` in `state/jobs_pill.tsx`): a pill in the title bar's row, before
   *activity*, while a job runs on a step you are not looking at, or ended with a problem: a ring
   with its progress, what it is and `done / total` (or *waiting*, *paused*, *needs a look* in red),
   `+N` for more. A click opens the jobs' strips under it; outside or Escape closes them. It is an
@@ -210,7 +212,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   with a `key` is changed in place by the next show of that key (the server's *not answering*
   becomes *answers again*, refine's notice the next loop's). The stack is an `aria-live` region
   that is always there; an error is also an `alert`.
-- **Server not answering** (`state/server.js`): the page asks `GET /health` every 5 s (3 s while
+- **Server not answering** (`state/server.tsx`): the page asks `GET /health` every 5 s (3 s while
   it is down, never while the tab is hidden). Two missed asks in a row (4 s each at most) open an
   error toast, *the workbench server is not answering*, with *check again*; it stays until the
   server answers, then gives way to *answers again*. A × keeps it shut until the next time.
@@ -226,18 +228,18 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it,
   and so does `#/projects[/<id>]/workflow/<step id>`: it is respelled in place, keeping its query.
   The App writes the path only over an address it wrote or took in itself (`routeSeen` in
-  `app.js`), and once a `hashchange` names another place, only for that place (`adopting`): a
+  `app/route_sync.ts`), and once a `hashchange` names another place, only for that place (`adopting`): a
   write for the page as it was (a catalog tab read late, after the address had moved) once put
   `#/catalog/<tab>` back over `#/assets?state=kept`, losing the query.
   The router's tables (the plain places, the aliases, each place's path, the halves' views) are
   read from `navItems()` on every call, so they hold only the places turned on: an address to a
   place that is off names nothing, and the page falls back as for any unknown address (no
-  redirect, no toast). `setPlace` in `app.js` opens only a place the router knows (`isPlace`).
+  redirect, no toast). `setPlace` in `app/place.ts` opens only a place the router knows (`isPlace`).
 - **Feature flags** (settings › features). `feature_registry.py` lists every feature once (today one
   `Feature` per place, `kind` "place", added in 1.0.0), with `libs/workbench-flags`; their
   switches are `settings.json`'s `features`, only what differs from a default, changed only through
   `POST /features` (`services/feature_service.py`; the settings form refuses the key). The page reads
-  `GET /features.json` once, before it reads the address (`await loadFlags()` in `app.js`,
+  `GET /features.json` once, before it reads the address (`await loadFlags()` in `app.tsx`,
   `state/flags.tsx`); until it answers, or if it does not, every feature is on. A change reloads
   the page, as a language change does. Components never know about flags: an entry of a registry
   is tagged `feature: "<id>"` in data (nav.json's items, the palette's commands in `lib/commands.ts`,
@@ -294,7 +296,12 @@ prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `
 palette's `/search.json`).
 
 ## Code map
-- `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.tsx` the
+- `static/app.tsx` (the entry: flags, the shell's keys, providers), `static/app/` (the shell: `app_shell.tsx`
+  the layout, `shell.ts` its state built from `activity`, `settings_dialog`, `update_notices`, `projects`,
+  `place`, `stage`, `stage_follow`, `route_sync`, `navigation`, `generate_tabs`, `review` and `commands`;
+  `steps.ts`, `start.ts`, `stepper_model.ts`, `activity_seen.ts` pure; `title_bar`, `project_tabs`,
+  `dialogs`, `held_note`, `project_stepper`, `place_views` and `step_views` draw),
+  `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.tsx` the
   palette, `places.ts` the rail, `stepper.tsx` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
 - `static/ui/experimental_mark.tsx` (the experimental mark, three sizes), `static/lib/settings_link.ts`
   (`openSettings(tab)`, the event the shell opens settings on)
@@ -302,7 +309,8 @@ palette's `/search.json`).
   `FlagsProvider`, `useFlags` for settings › features), `static/panels/features_section.tsx` (the
   section, its rows and its search rows); `feature_registry.py`,
   `services/feature_service.py`, `libs/workbench-flags`
-- `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
+- `static/state/progress.tsx` (job tracking; its parts `progress_{model,store,line,track,controls,context}.ts`
+  and `jobs_pill.tsx`), `static/state/{comfy,server,updates,refine}.tsx` (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates}.py`
@@ -436,6 +444,6 @@ palette's `/search.json`).
   with 75, since a child of the server dies with the launcher's job; the real upgrade from one
   setup to the next has only been run up to the launcher starting the setup.
 - 2026-10-29, drawer consistency: the rail's overlay was a hand-made layer, scrim and leaving timer
-  in `app.js`; it is the shared `Drawer`, which gained `open` (it shows and hides itself and slides
+  in `app.js` (now `app/app_shell.tsx`); it is the shared `Drawer`, which gained `open` (it shows and hides itself and slides
   away however it is closed), `scrimCloses`, `escape` and `autoFocus`. The slide keyframes moved
   next to the drawer's CSS.

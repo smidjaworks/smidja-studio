@@ -28,7 +28,8 @@ never follows an import) we enforce it with a test.
 
 ```
 static/
-  index.html  style.css  app.js     the page, its styles, and the shell that mounts it
+  index.html  style.css  app.tsx    the page, its styles, and the entry that mounts the shell
+  app/                              the shell: the App, its state as hooks, its title bar and views
   vendor/                           third-party code, untouched (see vendor/README.md)
   lib/                              no UI: html.ts, hooks.ts, api.ts, view.ts, pointer.ts
   ui/                               generic, domain-free UI: form controls, icons, banner
@@ -42,7 +43,7 @@ static/
 **Dependency direction** (a layer may import only from layers above it in this list):
 
 ```
-vendor → lib → ui → state → shared → stages, panels → app.js
+vendor → lib → ui → state → shared → stages, panels → app.tsx, app/
 ```
 
 | layer     | holds                                                               | may import        |
@@ -53,7 +54,7 @@ vendor → lib → ui → state → shared → stages, panels → app.js
 | `shared/` | domain widgets two or more stages need (lightbox, marks, job panel) | the layers above  |
 | `stages/` | a step's page and its private parts                                 | the layers above  |
 | `panels/` | the activity rail, settings, and the places that are not steps      | the layers above  |
-| `app.js`  | what is open, which step is current                                 | everything        |
+| `app/`    | what is open, which step is current (`app.tsx` mounts it)           | everything        |
 
 `stages/` and `panels/` never import each other. If a second stage needs something a
 first one has, it moves down to `shared/`.

@@ -1,0 +1,49 @@
+// Which place of the rail is shown, and the shell's asks: the open dialog, the open game's
+// sources dialog, the ctrl+K palette and the visit count a place is drawn afresh by.
+
+import { useState } from "../vendor/hooks.module.js";
+import { isPlace } from "../lib/route.js";
+import { useKeymap } from "../lib/keymap.js";
+import type { Start } from "./start.js";
+
+// The rail's places. "projects" stands for generate and compose, the open project's steps:
+// which of the two is lit follows the step shown. The assets, the prompts and the catalog
+// are shared by every project and open with one or without.
+export function usePlace(start: Start) {
+  const [place, setPlaceNow] = useState(start.route?.place ?? "projects");
+  // Only a place the router knows opens: one turned off (settings › features) is not there.
+  const setPlace = (next: string) => { if (isPlace(next)) setPlaceNow(next); };
+  return {
+    place, setPlace,
+    isCatalogOpen: place === "catalog",
+    isInProjects: place === "projects",
+    setLibraryOpen: (isOn: boolean) => setPlace(isOn ? "assets" : "projects"),
+  };
+}
+
+export type Place = ReturnType<typeof usePlace>;
+
+export function useShellAsks() {
+  // The open dialog, when it is up: "idea" or "frames", the door it was opened by.
+  const [openAsk, setOpenAsk] = useState<string | null>(null);
+  // The open game's sources dialog ({ adding } opens it on the folder browser), when it is up.
+  const [sourcesAsk, setSourcesAsk] = useState<{ adding: boolean } | null>(null);
+  // The ctrl+K palette, open or not; `visit` is up each time it opens a place on something, so
+  // that place is drawn again and reads what it was asked to show from the address.
+  const [isPaletteOpen, setPaletteOpen] = useState(false);
+  const [visit, setVisit] = useState(0);
+  // ctrl+K (cmd+K) opens the palette from anywhere, a field included; a dialog open over the page
+  // hears its keys first, so it stays the dialog's.
+  useKeymap("shell", {
+    palette: (event) => {
+      event.preventDefault();
+      setPaletteOpen((isOpen) => !isOpen);
+    },
+  }, { typing: true });
+  return {
+    openAsk, setOpenAsk, sourcesAsk, setSourcesAsk, isPaletteOpen, setPaletteOpen, visit,
+    revisit: () => setVisit((count) => count + 1),
+  };
+}
+
+export type ShellAsks = ReturnType<typeof useShellAsks>;

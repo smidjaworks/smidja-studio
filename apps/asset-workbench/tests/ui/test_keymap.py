@@ -23,7 +23,7 @@ USE_KEYS_ALLOWED = {
     "app:shared/remove_dialog.tsx",  # the same
     "app:shared/viewer_shell.tsx",  # the viewer's fixed keys, then the viewer's own through handle()
     "app:shared/lightbox.tsx",  # the "gone" notice closes on Escape
-    "app:state/progress.js",  # the jobs pill's popover closes on Escape
+    "app:state/jobs_pill.tsx",  # the jobs pill's popover closes on Escape
     "app:stages/generate_palette.tsx",  # the palette popover closes on Escape
     "app:stages/build/build.js",  # the newer-renders popover closes on Escape
     "app:stages/build/frame_lightbox.js",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones

@@ -1026,7 +1026,7 @@ layers that import one way, `lib/` (html, hooks, the server client), `ui/` (gene
 icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job panel and
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
 holds the build pages' shell, `stages/catalog/` the catalog's tabs) and `panels/` (activity, settings, the log, ctrl+K, and the
-places that are not steps: board, frame sets, library, prompts, levels, game), under `app.js`.
+places that are not steps: board, frame sets, library, prompts, levels, game), under `app.tsx` and its `app/`.
 [`spec/preact-structure.md`](../../docs/spec/preact-structure.md) explains the layout and where a
 new file goes; `tests/ui/test_ui_layers.py` fails on an import that points the wrong way.
 [`spec/ui-components.md`](../../docs/spec/ui-components.md) says which shared component a control

@@ -52,7 +52,7 @@ esbuild and tsc on its PATH; `tests/conftest.py` compiles once before a run.
 
 `index.html` is deliberately tiny: it sets `data-theme` on `<html>` before the
 stylesheet paints (so there is no flash of the wrong theme), declares the import
-map, and loads `app.js` as a module. A `<noscript>` says the page needs
+map, and loads `app.js` (`app.tsx`, compiled) as a module. A `<noscript>` says the page needs
 JavaScript.
 
 ## Types: TypeScript, strict; the `.js` left on JSDoc
@@ -166,12 +166,12 @@ stage pages have them (asset-workbench keeps them in folders; see
 
 | module          | owns                                                                                                |
 | --------------- | --------------------------------------------------------------------------------------------------- |
-| `app.js`        | what is open and which step is current; mounts everything else (the host's)                         |
+| `app.tsx`       | mounts everything else; its `app/` holds what is open and which step is current (the host's)        |
 | `html.ts`       | `htm.bind(h)`, exported as `html` for the `.js` left — bound once, shared everywhere                |
 | `api.ts`        | the wire: every route the server answers, named by surface, each typed by its operation             |
 | `hooks.ts`      | shared hooks (`useDebounced`, `useAnswer`, `useFileDrop`; the host's `useTheme`)                    |
 | `banner.js`     | the one snackbar, via a context provider and `useBanner()`                                          |
-| `progress.js`   | the one progress bar, via a context provider and `useProgress()` (the host's)                       |
+| `progress.tsx`  | the one progress bar, via a context provider and `useProgress()` (the host's)                       |
 | `chrome.js`     | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's |
 | `slider.js`, …  | the build pages' own pieces, one file each (`slider.js`, `zoom_box.js`, `height_bars.js`, `frame_lightbox.js`) |
 | `format.ts`     | small pure formatters (path tail; the host's byte count and date)                                   |
@@ -222,15 +222,15 @@ destructured in the signature**, and returns one `html` tree. Content is passed
 as the `children` prop.
 
 - **Presentational by default.** `chrome.js` and `slider.js` hold no state;
-  they take values and callbacks and render. `app.js` owns what is open and
+  they take values and callbacks and render. The shell (`app/`) owns what is open and
   which step is current, and passes it down.
 - **Stages own their own local state.** A stage component (`stages/pick.js`,
   etc.) holds its selection, its knobs and its view state with hooks, fetches on
-  mount, and calls an `onSaved` / `onContinue` callback up to `app.js` when the
+  mount, and calls an `onSaved` / `onContinue` callback up to the shell when the
   chain needs to re-aim.
 - **Callbacks are `onX` props**, matching the DOM's own `onClick` / `onInput` /
   `onChange`. Read values off `event.currentTarget`.
-- **Remount to reset.** `app.js` gives a stage a `key` of `stage + ":" + input`,
+- **Remount to reset.** The shell gives a stage a `key` of `stage + ":" + input`,
   so moving to a different stage or folder remounts it clean rather than leaking
   the last one's state.
 
@@ -284,8 +284,8 @@ export const pick = {
 ## Singletons via context: banner and progress
 
 Two things there is exactly one of — the snackbar and the progress bar — are
-held by a provider mounted once at the root in `app.js`
-(`<${BannerProvider}><${ServerHealthProvider}><${ComfyHealthProvider}><${ProgressProvider}><${RefineProvider}><${App}/>`), and reached anywhere
+held by a provider mounted once at the root in `app.tsx`
+(`<FlagsProvider><BannerProvider><ServerHealthProvider><ComfyHealthProvider><UpdatesProvider><ProgressProvider><RefineProvider><App/>`), and reached anywhere
 through a hook.
 
 - **`useBanner()`** returns the toaster, `showBanner`: say the kind,

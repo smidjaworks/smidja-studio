@@ -2,7 +2,7 @@
 
 An entry of a registry is tagged `feature: "<id>"` in data, and the flags are applied once,
 where a registry is read: lib/flags.ts (`withFeatures`, `enabledOnly`) is imported only by the
-registries' accessors and state/flags.tsx, and state/flags.tsx only by app.js, which waits for
+registries' accessors and state/flags.tsx, and state/flags.tsx only by app.tsx, which waits for
 the answer and mounts the provider, and by settings › features, which edits the switches. A
 component that wants to hide something tags its registry entry instead of asking a flag.
 """
@@ -31,7 +31,7 @@ MAY_IMPORT_LIB_FLAGS = {
 # Who may reach the provider, and for what.
 STATE_FLAGS = "state/flags.js"
 MAY_IMPORT_STATE_FLAGS = {
-    "app.js": {"FlagsProvider", "loadFlags"},  # waits for the answer and mounts the provider
+    "app.tsx": {"FlagsProvider", "loadFlags"},  # waits for the answer and mounts the provider
     "panels/features_section.tsx": {"useFlags"},  # settings › features, which edits them
 }
 
