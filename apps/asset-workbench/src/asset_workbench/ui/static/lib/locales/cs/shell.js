@@ -176,6 +176,8 @@ export default {
   "always on": "vždy zapnuto",
   "experimental": "experimentální",
   "it works, but may still change or go": "funguje, ale ještě se může změnit nebo zmizet",
+  "{name} is experimental": "{name} je experimentální",
+  "settings › features →": "nastavení › funkce →",
   "the flow runs through it, so it stays on": "postup práce tudy vede, proto zůstává zapnuto",
   "a change reloads the page": "změna znovu načte stránku",
   "the features could not be read": "funkce se nepodařilo načíst",

@@ -851,7 +851,7 @@ function App() {
   // What the palette can do from anywhere: the places, the open project's steps, the app's own
   // switches and every settings tab.
   useCommands("places", navItems().map((p) => ({
-    id: p.id, label: tw(p.label), detail: tw(p.title), run: () => goPlace(p.id),
+    id: p.id, label: tw(p.label), detail: tw(p.title), experimental: p.experimental, run: () => goPlace(p.id),
   })).concat(TABS.map(([id, name]) => ({
     id: "catalog:" + id, feature: "catalog", label: t("catalog › {tab}", { tab: tw(name).toLowerCase() }), detail: t("catalog"),
     run: () => { catalog.setTab(id); setPlace("catalog"); },

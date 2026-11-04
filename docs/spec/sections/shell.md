@@ -37,7 +37,15 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   be turned off (settings › features; levels and story are experimental); every other place is
   locked on. A place turned off is not in the rail (`navItems()` in `lib/route.ts` answers only
   the places on, and the next place of a run carries the heading of a first place that is off),
-  nor anywhere else: see *Feature flags* below.
+  nor anywhere else: see *Feature flags* below. An experimental place (levels, story) says so
+  wherever it is met, through one part, `ExperimentalMark` (`ui/experimental_mark.tsx`; experimental
+  tag canvas 2026-11-04, 1A + 2C + 3A on 4A): in the rail a warn circle with a flask in the
+  place's top-right corner (`.place-mark`; with a count too, the count keeps the corner and the
+  flask takes the left one) and its tooltip ending "· experimental"; in the place, a `button.badge`
+  *experimental* with the flask after its `PageHead` title, whose `ContextMenu` says *levels is
+  experimental*, *it works, but may still change or go*, *added in 1.0.0*, and leads to
+  *settings › features →*; in the palette, a mini badge at the end of its row; in settings ›
+  features (and that section's search hits), the full badge with the flask.
   Board, generate and compose are marked as one flow (`"group": "flow"` in nav.json: a small ▾
   under board and generate). Opening a game lands where it left off; a game
   opened *by idea* with nothing made yet (no prompts, renders or frame sets) lands on the board.
@@ -181,7 +189,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   and of what the page offers now (`lib/commands.ts`: a part of the page calls `useCommands(group,
   list)` while it is drawn; the shell offers the places, catalog tabs, the open project's steps,
   activity, dark mode, the log and each settings tab, a build step its set bar's *this set ▾* and
-  *+ import…* items under "on <set>"). ↑↓ move, ↵ opens, Tab lists what can be done on the
+  *+ import…* items under "on <set>"; a place's command carries its `experimental`, and the row
+  ends in the mini badge). ↑↓ move, ↵ opens, Tab lists what can be done on the
   highlighted hit (a set or a project: open in pick, edit, sheet or compose), a leading `>` lists
   only what can be done. A library entry or a prompt opens its place narrowed by what was typed,
   with that one open (the address is written before the place is drawn again). What was opened
@@ -236,7 +245,10 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   (`lib/flags.ts`) are applied once, in the registry's accessor (`navItems()`, `commandsNow()`,
   `searchHits()`, `loadKeymap()`), so the rail,
   the router, the palette and settings › keys and › behaviour get lists in which an off feature
-  does not exist. `tests/ui/test_flags_boundary.py` holds who may import the flags. The server
+  does not exist. The same accessors hand the feature's marks back joined on (`withMarks`:
+  `experimental`, `added_in`, from the same answer), so `navItems()` (and `placeItem(id)`, what a
+  place's `PageHead` is given as `place`) answers each place with them, and the rail, the palette's
+  place commands and the head read them off the item as they read its label. `tests/ui/test_flags_boundary.py` holds who may import the flags. The server
   filters its own lists the same way (`FeatureState.filter`: the settings page's rows, by a
   `Setting`'s `feature`); its routes do not check flags.
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `waiting.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
@@ -284,7 +296,9 @@ palette's `/search.json`).
 ## Code map
 - `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.js` the
   palette, `places.js` the rail, `stepper.js` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
-- `static/lib/flags.ts` (`withFeatures`, what is off), `static/state/flags.tsx` (`loadFlags`,
+- `static/ui/experimental_mark.tsx` (the experimental mark, three sizes), `static/lib/settings_link.ts`
+  (`openSettings(tab)`, the event the shell opens settings on)
+- `static/lib/flags.ts` (`withFeatures`, what is off; `withMarks`, experimental and added in), `static/state/flags.tsx` (`loadFlags`,
   `FlagsProvider`, `useFlags` for settings › features), `static/panels/features_section.tsx` (the
   section, its rows and its search rows); `feature_registry.py`,
   `services/feature_service.py`, `libs/workbench-flags`
@@ -295,9 +309,17 @@ palette's `/search.json`).
 - `desktop.py` (the installed app's tray entry), `installer/` (the bundled Python, launcher and
   setup exe; see its README)
 - Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons),
-  `tests/core/test_features.py`, `tests/e2e/core/test_features.py`, `tests/ui/test_flags_boundary.py`.
+  `tests/core/test_features.py`, `tests/e2e/core/test_features.py`, `tests/ui/test_flags_boundary.py`,
+  `tests/e2e/core/test_experimental_mark.py`.
 
 ## Decisions and open
+- 2026-11-04, experimental tag canvas (1A + 2C + 3A, built on 4A): the rail's flask in the corner,
+  the head's badge that explains itself in a menu (no strip that nags every visit), the palette's
+  trailing mini badge, all one `ExperimentalMark` in warn (settings already used `badge warn`;
+  `docs/design/decisions.md`). nav.json is unchanged: the marks come from the server's feature
+  list, joined on where the places are handed out, so no component asks a flag. The palette has
+  no per-feature settings row; a feature's settings hit is settings' own search, which draws the
+  same `FeatureRow` with the full badge.
 - 2026-11-03, feature flags (plan `workbench-features-plan-2026-11-03`, user's answers): only the
   catalog, levels and story can be turned off, levels and story experimental, all on by default;
   every row says "added in". A place turned off is not reachable at all: the router's tables are

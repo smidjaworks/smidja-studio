@@ -14,6 +14,7 @@ import type { JSX } from "preact";
 import { useFlags } from "../state/flags.js";
 import { NAV_ITEMS } from "../lib/nav.js";
 import { iconOf } from "../ui/nav_rail.js";
+import { ExperimentalMark } from "../ui/experimental_mark.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { Switch } from "../ui/toggles.js";
 import { errorText, t, tw } from "../lib/i18n.js";
@@ -68,7 +69,7 @@ function FeatureName({ feature }: FeatureNameProps): JSX.Element {
     <>
       {Icon && <Icon size={20} className="set-row-icon" />}
       {tw(nameOf(feature))}
-      {feature.experimental && <span class="badge warn" title={t("it works, but may still change or go")}>{t("experimental")}</span>}
+      <ExperimentalMark item={feature} />
     </>
   );
 }

@@ -95,6 +95,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **An experimental place says so wherever it is met** (experimental tag canvas, 1A + 2C + 3A
+  on 4A): the levels and the story carry a warn flask in their rail corner (the tooltip ends
+  *· experimental*), a badge *experimental* after their page title that opens a menu saying
+  what it means, the version it came in and *settings › features →*, and a mini badge on their
+  ctrl+K row. One shared part, `ExperimentalMark`, draws all of them and settings › features'
+  badge, now with the flask; the marks come from the features the server lists, so a place
+  turned off takes them with it.
 - **Places can be turned off** (settings › features, canvas F1): the section lists every place of
   the rail with the version it came in; the catalog, the levels and the story (the last two
   marked *experimental*) have a switch, the others a locked one, *always on*. A switch turned

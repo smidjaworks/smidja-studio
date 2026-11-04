@@ -199,6 +199,11 @@ PATTERNS = {
             "app:stages/build/build.js",  # animate's "remove … from the sheet?": left for the UI pass
         },
     ),
+    # experimental tag canvas 2026-11-04, 4A: one mark in three sizes
+    "an experimental badge or corner mark of its own (ExperimentalMark)": (
+        _CLASS + r'place-mark|t\("experimental"\)\}?\s*</',
+        {"app:ui/experimental_mark.tsx"},
+    ),
     # duplication scan 2026-11-03, clusters 11, 14 and 15
     "a wheel zoom of its own (useWheelZoom, lib/view.ts)": (
         r'addEventListener\("wheel"',

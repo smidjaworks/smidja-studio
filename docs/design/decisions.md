@@ -671,6 +671,18 @@ on*) rather than missing, so every row has the same parts. Every row also says t
 came in (`.set-added`, quiet mono), even while all say 1.0.0, so a later feature's row needs no
 new part. *experimental* reuses the warn badge, not a new one.
 
+## Experimental is warn, in one mark (2026-11-04)
+
+An experimental place says so wherever it is met (experimental tag canvas, 1A + 2C + 3A on 4A):
+the rail's corner, its page head, its palette row, its settings row, all one part,
+`ExperimentalMark`, in three sizes. It stays in warn rather than a neutral tone (4B): settings
+already said it with `badge warn`, so nothing shipped changes, and "experimental" means held
+back, near warn's paused and held, not a fault. The rail's flask is a warn circle, never blue
+and never a number, so it is not read as the compose count; a place with both keeps the count
+in the corner. The head's badge is a button that explains itself rather than a strip on every
+visit. The mark is read off the item (`experimental`, `added_in`, joined on by `navItems()`),
+so no component asks a flag.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
