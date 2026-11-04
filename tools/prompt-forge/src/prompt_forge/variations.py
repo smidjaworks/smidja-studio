@@ -9,7 +9,7 @@ dry run reads and assembles everything and simply never calls the model.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -45,6 +45,7 @@ def generate_variations(
     on_partial: Callable[[list[Variation], dict | None], None] | None = None,
     on_phase: Callable[[str], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
+    parts: Mapping[str, str] | None = None,
 ) -> dict:
     """Generate a batch of variation prompts and return the manifest.
 
@@ -61,6 +62,8 @@ def generate_variations(
     ``on_partial(done, writing)`` hears each time the reply grows, with the
     variations finished so far and the fields of the one being written;
     ``should_stop`` is asked after every chunk, and a True keeps what has arrived.
+
+    ``parts`` is the caller's words for the system prompt's embedded pieces (``system_prompt``).
     """
     axes = tuple(axes)
     rules = (rules or "").strip() or None
@@ -72,6 +75,7 @@ def generate_variations(
         axes=axes,
         rules=rules,
         existing=tuple(existing),
+        parts=parts,
     )
     source = {"anchor": anchor, "idea": idea}
     settings = {

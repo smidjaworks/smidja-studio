@@ -80,3 +80,24 @@ def test_the_music_system_prompt_brings_its_own_method_and_asks_for_caption_and_
     assert "MiniMax Music 3" in text and "Axes for music" in text
     assert "Variation axes" not in text  # the sprite axes stay out of a song batch
     assert '"caption"' in text and '"lyrics"' in text and "exactly 4 items" in text
+
+
+def test_parts_replace_the_embedded_pieces_they_name_and_leave_the_rest():
+    own = system_prompt("qwen", count=3)
+    given = system_prompt("qwen", count=3, parts={"method": "MY METHOD", "qwen": "MY QWEN"})
+
+    assert "MY METHOD" in given and "MY QWEN" in given
+    assert "Sentences, not tags" not in given  # the Qwen rules came from the caller
+    assert "Variation axes" in given  # the axes were not given, so prompt-forge's own
+    assert system_prompt("qwen", count=3, parts={}) == own
+
+
+def test_parts_reach_the_system_message_and_a_song_reads_its_own_part():
+    messages = build_messages(anchor="a calm song", target_model="music", parts={"music": "SONG"})
+
+    assert "SONG" in messages[0]["content"] and "Axes for music" not in messages[0]["content"]
+
+
+def test_a_part_that_is_not_one_is_refused():
+    with pytest.raises(ValueError, match="parts names one of"):
+        system_prompt("qwen", parts={"methods": "typo"})
