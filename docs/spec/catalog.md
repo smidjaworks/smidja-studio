@@ -587,30 +587,45 @@ control is 36px with its label above; directions read in compass order (clockwis
 
 `stages/catalog/` (the modules do not import `panels/`; the layer test enforces it):
 
-| Module           | Holds                                                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `state.js`       | `useCatalog`: the data and the tab, held in the app because the row shows the tabs; every change reads it all again |
-| `row.js`         | `CatalogTabs`, what the catalog's row holds                                                                         |
-| `catalog.js`     | the page under the row: the tab on show and the drawer being edited                                                 |
-| `coverage.js`    | the matrix, with role, must-only and hide-complete filters                                                          |
-| `cell_drawer.js` | one cell: pick directions, set status, priority, frames, source, notes                                              |
-| `characters.js`  | the list and the form, requirements as chips, make a variant                                                        |
-| `backgrounds.js` | areas by layers, apply a preset, every background in a table                                                        |
-| `assets.js`      | the type tree and the asset table                                                                                   |
-| `item_drawer.js` | a background's or an asset's editor                                                                                 |
-| `gaps.js`        | the gap list, and the export dialog with its preview                                                                |
-| `setup.js`       | animation types, templates, layer presets, backup and restore                                                       |
-| `link_field.js`  | the linked-file field (a portrait tile or one line) and the picker, frame sets grouped by project                   |
-| `portrait.js`    | the library read once and shared, so a star shows everywhere at once                                                |
-| `fields.js`      | what every form is made of: captioned field, status, priority, notes, tags, the asked remove, form actions          |
-| `directions.js`  | make the directions a slot lacks, mirrored or edited from one it has                                                |
-| `reel.js`        | a character's reel: every animation playing on one clock, anim types across and directions down                     |
-| `sheets.js`      | a character's sheets: a card per anim type, a line per direction, the sheet and animation it points at              |
-| `slot_player.js` | the player on a slot: its file, status, sources and the ways on                                                     |
-| `lineup.js`      | the line-up: one animation, every character side by side, at true scale                                             |
-| `scenes.js`      | a character's scenes: slots animated together, with sound cues                                                      |
-| `tag_rules.js`   | the auto-tag rules and *run on the library*                                                                         |
-| `game_export.js` | export game assets: where and how, and exactly what would be written                                                |
+| Module                   | Holds                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `state.ts`               | `useCatalog`: the data and the tab, held in the app because the row shows the tabs; every change reads it all again |
+| `row.tsx`                | `CatalogTabs`, what the catalog's row holds                                                                         |
+| `catalog.tsx`            | the page under the row: the tab on show and the drawer being edited                                                 |
+| `coverage.tsx`           | the matrix, with role, must-only and hide-complete filters                                                          |
+| `cell_drawer.tsx`        | one cell: pick directions, set status, priority, frames, source, notes                                              |
+| `cell_drawer_parts.tsx`  | the cell's compass, quick picks, numbers, files, make offer and stages                                              |
+| `characters.tsx`         | the list and the form, requirements as chips, make a variant                                                        |
+| `character_model.ts`     | the character form's draft, the body a save sends, the list's order, what it owes                                   |
+| `character_details.tsx`  | the details view: portrait and its *make* menu, identity, size, variant, tags                                       |
+| `character_requires.tsx` | the sprite size and what the character requires                                                                     |
+| `character_links.tsx`    | its references and the boards it came from                                                                          |
+| `backgrounds.tsx`        | areas by layers, apply a preset, every background in a table                                                        |
+| `assets.tsx`             | the type tree and the asset table                                                                                   |
+| `item_drawer.tsx`        | a background's or an asset's editor                                                                                 |
+| `gaps.tsx`               | the gap list; the export dialog is in gaps_export.tsx                                                               |
+| `gaps_export.tsx`        | the hand-off dialog: what it holds, how it is grouped, its preview                                                  |
+| `setup.tsx`              | animation types, templates, layer presets, backup and restore                                                       |
+| `link_field.tsx`         | the linked-file field (a portrait tile or one line) and the picker, frame sets grouped by project                   |
+| `portrait.ts`            | the library read once and shared, so a star shows everywhere at once                                                |
+| `fields.tsx`             | what every form is made of: captioned field, status, priority, notes, tags, the asked remove, form actions          |
+| `directions.ts`          | make the directions a slot lacks, mirrored or edited from one it has: the plan, the runs and the writer             |
+| `directions_dialog.tsx`  | the dialog that draws it: its ask, views and clips steps                                                            |
+| `directions_runs.tsx`    | one direction's run in it: the view's seeds to pick, where the clip lands                                           |
+| `reel.tsx`               | a character's reel: every animation playing on one clock, anim types across and directions down                     |
+| `reel_model.ts`          | the reel's strips, zoom, column widths and what stands off                                                          |
+| `sides.tsx`              | a character's sides: one animation, every direction laid out as the game is seen                                    |
+| `sides_model.ts`         | what each side shows, where it stands on the grid, its readout                                                      |
+| `sheets.tsx`             | a character's sheets: a card per anim type, a line per direction, the sheet and animation it points at              |
+| `slot_player.tsx`        | the player on a slot: its file, status, sources and the ways on                                                     |
+| `lineup.tsx`             | the line-up: one animation, every character side by side, at true scale                                             |
+| `lineup_check.tsx`       | the line-up's height check: the floor and the table beside it                                                       |
+| `lineup_every.tsx`       | the line-up's every animation: a floor per anim type, a column per character                                        |
+| `lineup_head.tsx`        | the head either line-up view shows                                                                                  |
+| `lineup_model.ts`        | the line-up's rules: which slot shows, the middle pace, what is off, the order                                      |
+| `scenes.tsx`             | a character's scenes: slots animated together, with sound cues                                                      |
+| `tag_rules.tsx`          | the auto-tag rules and *run on the library*                                                                         |
+| `game_export.tsx`        | export game assets: where and how, and exactly what would be written                                                |
 
 `shared/catalog_status.tsx` holds the statuses, `StatusTag` and `DirectionSquares`. Controls are
 the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`, `.fseg`,

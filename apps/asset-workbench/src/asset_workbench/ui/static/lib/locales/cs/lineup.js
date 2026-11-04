@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 
-// The catalog's line-up in Czech (stages/catalog/lineup.js): the height check and every animation.
+// The catalog's line-up in Czech (stages/catalog/lineup.tsx): the height check and every animation.
 // One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */

@@ -1,0 +1,65 @@
+// The rows fitting a search in a sort order, a page at a time (as the library's were).
+
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import * as api from "../../lib/api.js";
+import type { Toaster } from "../../ui/banner.js";
+import { PAGE, SEARCH_DELAY } from "./assets_model.js";
+import type { Entry } from "./assets_model.js";
+
+type Page = { key: string | null; entries: Entry[] | null; total: number };
+type EntriesChange = Entry[] | null | ((now: Entry[]) => Entry[] | null);
+
+export type Pages = {
+  entries: Entry[] | null;
+  total: number;
+  hasMore: boolean;
+  more: () => void;
+  setEntries: (change: EntriesChange) => void;
+  reload: () => void;
+};
+
+// The first page, asked again (after a pause while typing) as the search or the sort change, and
+// as long as the page that was read when only the list moved.
+function useFirstPage(q: string | null, sort: string, showBanner: Toaster, tick: number) {
+  const key = `${sort}\n${q}`;
+  const [page, setPage] = useState<Page>({ key: null, entries: null, total: 0 });
+  useEffect(() => {
+    if (q === null) return undefined;
+    let isCurrent = true;
+    const isSame = page.key === key;
+    const run = () =>
+      api.assets.search(q, { sort, limit: isSame ? Math.max(PAGE, (page.entries || []).length) : PAGE })
+        .then((d) => isCurrent && setPage({ key, entries: d.entries, total: d.total }))
+        .catch((e) => { if (isCurrent) { setPage({ key, entries: [], total: 0 }); showBanner.error(e); } });
+    const timer = setTimeout(run, isSame || page.key === null ? 0 : SEARCH_DELAY);
+    return () => { isCurrent = false; clearTimeout(timer); };
+  }, [key, tick]);
+  return { key, page, setPage };
+}
+
+export function usePages(q: string | null, sort: string, showBanner: Toaster): Pages {
+  const [tick, setTick] = useState(0);
+  const { key, page, setPage } = useFirstPage(q, sort, showBanner, tick);
+  const isAsking = useRef(false);
+  const more = () => {
+    if (isAsking.current || page.key !== key || !page.entries || page.entries.length >= page.total) return;
+    isAsking.current = true;
+    api.assets.search(q, { sort, limit: PAGE, offset: page.entries.length })
+      .then((d) => setPage((now) => {
+        if (now.key !== key) return now;
+        const held = new Set((now.entries || []).map((e) => e.id));
+        return { ...now, entries: [...(now.entries || []), ...d.entries.filter((e) => !held.has(e.id))], total: d.total };
+      }))
+      .catch((e) => showBanner.error(e))
+      .finally(() => { isAsking.current = false; });
+  };
+  const setEntries = (change: EntriesChange) =>
+    setPage((now) => ({ ...now, entries: typeof change === "function" ? change(now.entries || []) : change }));
+  return {
+    entries: page.key === null || page.key !== key && page.entries === null ? null : page.entries,
+    total: page.total,
+    hasMore: !!page.entries && page.entries.length < page.total,
+    more, setEntries,
+    reload: () => setTick((n) => n + 1),
+  };
+}

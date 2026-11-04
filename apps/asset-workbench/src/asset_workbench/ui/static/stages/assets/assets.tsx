@@ -1,0 +1,169 @@
+// The assets place (assets canvas 2026-10-31, U1): what the game made and what it keeps, in one
+// place. The renders wait *to review*; *keep* saves one to the library at once; *drop* puts one
+// aside (restorable, or removed for good). It is the gallery and the library of before: every
+// project of the game, every kind (stills, clips, tracks, sheets, animations), narrowed by a
+// search the server reads (catalog/library_query.py, shared/assets_search.tsx) and listed a page
+// at a time. To review is grouped by run, newest first; by prompt, by look and by sweep lay the
+// same tiles out as the gallery did.
+//
+// Its parts: assets_model.ts (the words and rules), use_address.ts and use_pages.ts (what is
+// asked for and read), use_assets_list.ts (the list, its marks and layout), use_viewer.ts,
+// use_states.ts (keep, drop, remove), use_handoffs.tsx (on to compose, the catalog and the rest),
+// use_grid.ts (the cursor and its keys), and the drawing: assets_facets.tsx, assets_groups.tsx,
+// assets_dialogs.tsx, assets_viewer.tsx.
+
+import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import { dropHashParam, useHashParam } from "../../lib/route.js";
+import * as api from "../../lib/api.js";
+import { t } from "../../lib/i18n.js";
+import { IconGrid } from "../../ui/icons.js";
+import { KeyHints } from "../../ui/key_hints.js";
+import { EmptyState, Loading, NoMatch } from "../../ui/empty.js";
+import { gridActions } from "../../lib/gridcursor.js";
+import { defineKeys } from "../../lib/keymap.js";
+import { TILE_SIZE_ACTIONS, tileClass } from "../../shared/tilesize.js";
+import { CopyFromGame } from "../../shared/copy_from_game.js";
+import { NO_FILTER } from "../../shared/filter_bar.js";
+import { MarksBulk } from "../../shared/marks.js";
+import { isPicture } from "../../shared/pipeline_kind.js";
+import { ReviewStage } from "../assets_review.js";
+import { GESTURES, PAGE, asNext } from "./assets_model.js";
+import { useAssetsList } from "./use_assets_list.js";
+import type { AssetsList } from "./use_assets_list.js";
+import { useViewer } from "./use_viewer.js";
+import type { Viewer } from "./use_viewer.js";
+import { useStates } from "./use_states.js";
+import type { States } from "./use_states.js";
+import { useHandoffs } from "./use_handoffs.js";
+import type { AssetsWays, Handoffs } from "./use_handoffs.js";
+import { useAssetsGrid } from "./use_grid.js";
+import { AssetsFacets, AssetsHead } from "./assets_facets.js";
+import { LaidTiles, tileOf } from "./assets_groups.js";
+import type { TileContext } from "./assets_groups.js";
+import { AssetsDialogs } from "./assets_dialogs.js";
+import { AssetsViewer } from "./assets_viewer.js";
+
+export { STATES } from "./assets_model.js";
+
+// The assets' keys (lib/keymap.js): the grid cursor's around its own.
+defineKeys("assets", gridActions({
+  keep: { keys: ["k", "space"], label: "keep" },
+  drop: { keys: ["d"], label: "drop" },
+  star: { keys: ["s"], label: "star" },
+  select: { keys: ["x"], label: "select" },
+  play: { keys: ["p"], label: "play a track" },
+  remove: { keys: ["delete", "backspace"], label: "remove" },
+  details: { keys: ["enter"], label: "details", fixed: true },
+  ...TILE_SIZE_ACTIONS,
+}));
+
+type AssetsViewProps = AssetsWays & {
+  game?: string | null;
+  folder?: string | null;
+  tabNames?: Record<string, string>;
+  workflows?: TileContext["workflows"];
+  onChanged?: (() => void) | null;
+};
+
+type Parts = { list: AssetsList; viewer: Viewer; states: States; handoffs: Handoffs; ways: AssetsWays };
+
+// `folder` is the open project's (its renders are the ones build, compare and edit take);
+// `tabNames` names the generate tabs by id; `onChanged` hears that the counts moved (the rail's
+// badge); `onBuilt`, `onCatalog` and `onToPrompts` carry a pick on to compose, the catalog and
+// the prompts step (the viewer's history opens the frame set an output was built from).
+export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts }: AssetsViewProps): JSX.Element {
+  const ways: AssetsWays = { onBuilt, onCatalog, onToPrompts };
+  const list = useAssetsList(folder, onChanged);
+  const viewer = useViewer(list);
+  const states = useStates(list, viewer);
+  const handoffs = useHandoffs(list, states, ways);
+  const grid = useAssetsGrid(list, viewer, states, handoffs);
+  const [isCopying, setCopying] = useState(false);
+  const parts: Parts = { list, viewer, states, handoffs, ways };
+  const tile = tileOf({ list, states, handoffs, grid, tabNames, workflows, onOpen: viewer.setOpen });
+  return (
+    <div class="stage assets">
+      <AssetsHead game={game} list={list} onCopy={() => setCopying(true)} onKeepShown={() => states.keepAll(list.marked.shown)} />
+      <Review list={list} states={states} srcOf={viewer.srcOf} />
+      {isCopying && <CopyFromGame kind="library" onCopied={() => { list.changed(); list.pages.reload(); }}
+        onClose={() => setCopying(false)} />}
+      <div class="stage-body">
+        <AssetsBody parts={parts} grid={grid} tile={tile} tabNames={tabNames} />
+      </div>
+      <AssetsDialogs list={list} states={states} handoffs={handoffs} ways={ways} />
+      {viewer.open !== null && viewer.items.length > 0 && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} />}
+    </div>
+  );
+}
+
+type ReviewProps = { list: AssetsList; states: States; srcOf: Viewer["srcOf"] };
+
+// The review stage (U2) is in the address (?review=1), so a toast's link opens it and Back
+// leaves it; the assets are read again on the way out.
+function Review({ list, states, srcOf }: ReviewProps): JSX.Element | null {
+  const isReviewing = useHashParam("review") === "1";
+  if (!isReviewing) return null;
+  const closeReview = () => {
+    dropHashParam("review");
+    list.changed();
+    list.pages.reload();
+  };
+  return <ReviewStage query={[list.narrowing, "state:review"].filter(Boolean).join(" ")} sort={list.address.sort}
+    srcOf={srcOf} onState={(item, next) => states.setStateOf([item], asNext(next), { quiet: true })}
+    onStar={(item) => api.assets.mark([item.id], { starred: !item.starred }).catch(list.fail)}
+    onClose={closeReview} onError={list.fail} />;
+}
+
+type AssetsBodyProps = { parts: Parts; grid: ReturnType<typeof useAssetsGrid>; tile: ReturnType<typeof tileOf>; tabNames: Record<string, string> };
+
+// Reading, nothing made yet, or the filters and what fits them.
+function AssetsBody({ parts, grid, tile, tabNames }: AssetsBodyProps): JSX.Element {
+  const { list } = parts;
+  const { counts, address, narrowing, pages, marked } = list;
+  const totalAll = counts.states.to_review + counts.states.kept + counts.states.dropped;
+  if (list.facets === null || address.state === null) return <Loading>{t("reading the assets…")}</Loading>;
+  if (totalAll === 0 && narrowing === "") {
+    return <EmptyState icon={IconGrid} title={t("nothing made yet")}>{t("Render in generate; what it makes waits here for review, and what you keep is saved.")}</EmptyState>;
+  }
+  const bulkBar = <AssetsBulk parts={parts} />;
+  const clearAll = () => { address.setQuery(""); address.setKind("all"); marked.setFilter(NO_FILTER); };
+  return (
+    <>
+      <AssetsFacets list={list} tabNames={tabNames} />
+      {pages.entries === null
+        ? <Loading>{t("reading the assets…")}</Loading>
+        : marked.shown.length === 0
+        ? <>{bulkBar}<NoMatch onClear={clearAll}>{address.state === "to_review"
+            ? t("Nothing waits for review here.") : t("Nothing here fits.")}</NoMatch></>
+        : <><div ref={grid.gridRef} class={tileClass(list.tiles)}>
+            <LaidTiles list={list} states={parts.states} handoffs={parts.handoffs} tile={tile} tabNames={tabNames}
+              canBuild={!!parts.ways.onBuilt} canCatalog={!!parts.ways.onCatalog} />
+            {pages.hasMore && <div class="lib-more" ref={grid.sentinelRef}>
+              <span class="hint">{t("showing {n} of {total}", { n: list.all.length, total: pages.total })}</span>
+              <button class="btn tonal" onClick={pages.more}>{t("show {n} more", { n: Math.min(PAGE, pages.total - list.all.length) })}</button>
+            </div>}
+          </div>
+          <KeyHints scope="assets" keys={GESTURES} dock={bulkBar} /></>}
+    </>
+  );
+}
+
+type AssetsBulkProps = { parts: Parts };
+
+// The selection's bar: keep, compare, export, the catalog, change view, moves, edit, build, remove.
+function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
+  const { list, states, handoffs, ways } = parts;
+  const { marked, showBanner } = list;
+  return <MarksBulk marked={marked}
+    allKept={marked.bulk.items.length > 0 && marked.bulk.items.every((i) => i.state === "kept")}
+    onKeep={(chosen) => { states.setStateOf(chosen, chosen.every((i) => i.state === "kept") ? "to_review" : "kept"); }}
+    onCompare={handoffs.toCompare}
+    onExport={handoffs.setExporting}
+    onCatalog={ways.onCatalog ? handoffs.toCatalog : undefined}
+    onRotate={(item) => (isPicture(item) ? handoffs.setRotating(item) : showBanner(t("change view takes a picture")))}
+    onMoves={(item) => (isPicture(item) ? handoffs.setMoving(item) : showBanner(t("make moves takes a picture")))}
+    onEdit={handoffs.toEdit}
+    onBuild={ways.onBuilt ? handoffs.toBuild : undefined}
+    onDelete={states.setRemoving} />;
+}

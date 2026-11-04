@@ -1,0 +1,59 @@
+// The catalog's page: whichever tab is on show, and the drawer being edited. The data and the tab are
+// held by `useCatalog` (state.ts) in the app, because the row above the page shows the tabs and their
+// counts; this is only the body under that row.
+
+import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import { AssetsTab } from "./assets.js";
+import { BackgroundsTab } from "./backgrounds.js";
+import { CellDrawer } from "./cell_drawer.js";
+import { CharactersTab } from "./characters.js";
+import { CoverageTab } from "./coverage.js";
+import { GapsTab } from "./gaps.js";
+import { ItemDrawer } from "./item_drawer.js";
+import { LineupTab } from "./lineup.js";
+import { SetupTab } from "./setup.js";
+import { Loading } from "../../ui/empty.js";
+import type { CatalogContext, CatalogDrawer, CatalogState, OpenBoard, OpenSet, UseProject } from "./state.js";
+
+// Set where an asset or a background was just made, so the catalog opens on its drawer.
+let wanted: CatalogDrawer | null = null;
+export const showItem = (drawer: CatalogDrawer): void => { wanted = drawer; };
+
+type CatalogViewProps = { catalog: CatalogState; onOpenSet?: OpenSet; onUseProject?: UseProject; onOpenBoard?: OpenBoard };
+
+export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard }: CatalogViewProps): JSX.Element {
+  const [drawer, setDrawer] = useState<CatalogDrawer | null>(() => { const first = wanted; wanted = null; return first; });
+  const { data, matrix, tab, setTab, act, reload } = catalog;
+  if (data === null || matrix === null) return <Loading>reading the catalog…</Loading>;
+
+  const go = (name: string) => { setTab(name); setDrawer(null); };
+  const ctx: CatalogContext = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject, onOpenBoard };
+  const close = () => setDrawer(null);
+
+  return (
+    <div class="cat-view">
+      <div class="cat-body">
+        {tab === "coverage" && <CoverageTab {...ctx} onGo={go} />}
+        {tab === "characters" && <CharactersTab {...ctx} />}
+        {tab === "lineup" && <LineupTab {...ctx} />}
+        {tab === "backgrounds" && <BackgroundsTab {...ctx} />}
+        {tab === "assets" && <AssetsTab {...ctx} />}
+        {tab === "gaps" && <GapsTab {...ctx} />}
+        {tab === "setup" && <SetupTab {...ctx} />}
+      </div>
+      {drawer && drawerView(drawer, ctx, close)}
+    </div>
+  );
+}
+
+type CellOpen = Extract<CatalogDrawer, { ownerId: string }>;
+const isCell = (drawer: CatalogDrawer): drawer is CellOpen => drawer.kind === "cell" || drawer.kind === "assetAnim";
+
+// The drawer open over the page: a cell's (a character's or an asset's animation), or an item's.
+function drawerView(drawer: CatalogDrawer, ctx: CatalogContext, close: () => void): JSX.Element {
+  if (isCell(drawer)) {
+    return <CellDrawer key={drawer.kind + drawer.ownerId + drawer.typeId} {...ctx} drawer={drawer} onClose={close} />;
+  }
+  return <ItemDrawer key={drawer.kind + (drawer.id || "new")} {...ctx} drawer={drawer} onClose={close} />;
+}

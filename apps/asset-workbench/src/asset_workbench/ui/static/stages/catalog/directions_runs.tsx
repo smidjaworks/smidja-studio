@@ -1,0 +1,41 @@
+// One direction's run in the missing-directions dialog (directions_dialog.tsx): the seeds of its
+// view, one to pick, and where its clip lands.
+
+import type { JSX } from "preact";
+import { EditTiles, useEditRun } from "../../shared/edit_render.js";
+import { directionLabel } from "../../shared/catalog_status.js";
+import type { DirectionRow } from "./directions.js";
+
+type ViewPickProps = { direction: string; runKey: string; row: DirectionRow; onPick: (pick: string) => void };
+
+export function ViewPick({ direction: d, runKey, row, onPick }: ViewPickProps): JSX.Element {
+  const run = useEditRun(runKey);
+  return (
+    <section class="dirs-pick" aria-label={`${directionLabel(d)} view`}>
+      <h4>{directionLabel(d)} · <span class="hint">{row.instruction}</span></h4>
+      {run ? (
+        <>
+          <EditTiles run={run} chosen={row.pick} onChoose={onPick} />
+          <span class="hint">{run.failed ? `did not run: ${run.failed}` : run.done ? (row.pick ? "picked" : "click the view to use") : `${run.ids.length} of ${run.total}`}</span>
+        </>
+      ) : <p class="hint">this view was asked before a reload; its renders are in assets</p>}
+    </section>
+  );
+}
+
+type ClipLandingProps = { direction: string; runKey: string };
+
+export function ClipLanding({ direction: d, runKey }: ClipLandingProps): JSX.Element {
+  const run = useEditRun(runKey);
+  return (
+    <section class="dirs-pick" aria-label={`${directionLabel(d)} clip`}>
+      <h4>{directionLabel(d)} · <span class="hint">clip</span></h4>
+      {run && (
+        <>
+          <EditTiles run={run} />
+          <span class="hint">{run.failed ? `did not run: ${run.failed}` : run.done ? "in assets" : "rendering…"}</span>
+        </>
+      )}
+    </section>
+  );
+}

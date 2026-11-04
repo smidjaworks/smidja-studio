@@ -1,0 +1,115 @@
+// The assets place's words and rules apart from its drawing (assets.tsx and its parts): the
+// states, kinds, layouts and sorts it offers, the search term a state adds, how the shown rows
+// are laid out and in what order, and what a picture hands the view and moves dialogs.
+
+import { w } from "../../lib/i18n.js";
+import * as api from "../../lib/api.js";
+import { assetWhat } from "../../shared/asset_tile.js";
+import { groupByPrompt } from "../../shared/gallery_scope.js";
+import type { PromptGroup } from "../../shared/gallery_scope_model.js";
+import { hasSweeps, sweepGroups } from "../gallery_sweeps.js";
+import type { SweepLayout } from "../gallery_sweeps.js";
+import { lookGroups } from "../gallery_looks.js";
+import type { RotateSource } from "../../shared/rotate_model.js";
+
+// An asset as the place lists it: a library row, a render's with its run, tab and state.
+export type Entry = Schema<"LibraryEntry">;
+export type Facets = Answer<"assetsCounts">;
+export type StateId = "to_review" | "kept" | "dropped" | "all";
+export type NextState = BodyOf<"setAssetState">["state"];
+export type Layout = "grid" | "run" | "prompt" | "look" | "sweep";
+
+export const PAGE = 120;
+export const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
+
+export const GESTURES: [string, string][] = [["click", "select"], ["shift-click", "select a range"]];
+
+export const STATES: [StateId, string][] = [
+  ["to_review", w("to review")],
+  ["kept", w("kept")],
+  ["dropped", w("dropped")],
+  ["all", w("all")],
+];
+export const STATE_TERM: Record<StateId, string> = { to_review: "state:review", kept: "state:kept", dropped: "state:dropped", all: "state:all" };
+export const KINDS = [
+  { id: "all", label: w("all") },
+  { id: "still", label: w("stills") },
+  { id: "clip", label: w("clips"), ifAny: true },
+  { id: "track", label: w("tracks"), ifAny: true },
+  { id: "sheet", label: w("sheets"), ifAny: true },
+  { id: "animation", label: w("animations"), ifAny: true },
+];
+export const LAYOUTS: [Layout, string][] = [["grid", w("grid")], ["run", w("by run")], ["prompt", w("by prompt")], ["look", w("by look")], ["sweep", w("by sweep")]];
+export const SORTS: [string, string][] = [["newest", w("newest first")], ["oldest", w("oldest first")], ["starred", w("starred first")]];
+
+// The review stage's decision as a state: it says kept, dropped or to_review.
+export const asNext = (next: string): NextState => next as NextState; // one of the review stage's three
+
+export const isState = (value: unknown): value is StateId => STATES.some(([id]) => id === value);
+export const isSort = (value: unknown): value is string => SORTS.some(([id]) => id === value);
+export const isLayout = (value: unknown): boolean => LAYOUTS.some(([id]) => id === value);
+
+// The counts while the server has not answered, and the parts an older answer may leave out.
+export type FullFacets = Facets & { states: NonNullable<Facets["states"]>; pipelines: NonNullable<Facets["pipelines"]> };
+export const NO_FACETS: FullFacets = {
+  total: 0, kinds: {}, projects: [], tabs: [], runs: [], pipelines: [], tags: [], missing: 0,
+  states: { to_review: 0, kept: 0, dropped: 0 }, matched: { count: 0, starred: 0, tags: [] },
+};
+export const fullFacets = (facets: Facets | null): FullFacets =>
+  ({ ...NO_FACETS, ...facets, states: facets?.states ?? NO_FACETS.states, pipelines: facets?.pipelines ?? NO_FACETS.pipelines });
+
+export const norm = (path: string | null | undefined): string => String(path || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+
+export type RunGroup = { id: string; tab: string | null; items: Entry[] };
+
+// The tiles under the run that made them, newest run first; what no run made comes last.
+export function groupByRun(items: Entry[]): RunGroup[] {
+  const groups = new Map<string, RunGroup>();
+  for (const item of items) {
+    const key = item.run || "";
+    const group = groups.get(key) || { id: key, tab: item.tab || null, items: [] };
+    groups.set(key, group);
+    group.items.push(item);
+  }
+  return [...groups.values()].sort((a, b) => (!a.id ? 1 : !b.id ? -1 : b.id.localeCompare(a.id)));
+}
+
+// What is shown, laid out by run, by prompt, by look or by sweep (or as a grid), and the order
+// the tiles are met in down the page, which the cursor and the viewer walk.
+export type Laid = {
+  runs: RunGroup[] | null;
+  prompts: PromptGroup<Entry>[] | null;
+  sweeps: SweepLayout | null;
+  lookLayout: ReturnType<typeof lookGroups<Entry>> | null;
+  ordered: Entry[];
+};
+
+export function laidOut(shown: Entry[], layout: string, looks: Parameters<typeof lookGroups>[0], unfolded: ReadonlySet<number | null>): Laid {
+  const runs = layout === "run" ? groupByRun(shown) : null;
+  // "By prompt" lays the renders out under the prompt row that made them (a render's
+  // prompt_index); takes from before the prompt was edited stay folded until asked for.
+  const prompts = layout === "prompt" ? groupByPrompt(shown) : null;
+  // The sweeps read a library row as the render it was kept from (the same marks and params).
+  const sweeps = layout === "sweep" && hasSweeps(asRenders(shown)) ? sweepGroups(asRenders(shown)) : null;
+  const laidLooks = layout === "look" ? lookGroups(looks, shown) : null;
+  const ordered = runs ? runs.flatMap((g) => g.items)
+    : prompts ? prompts.flatMap((g) => (unfolded.has(g.index) ? [...g.items, ...g.earlier] : g.items))
+    : sweeps ? [...sweeps.groups.flatMap((g) => g.items), ...sweeps.ungrouped] as unknown as Entry[] // the rows handed in, grouped
+    : laidLooks ? [...laidLooks.groups.flatMap((g) => g.items), ...laidLooks.ungrouped]
+    : shown;
+  return { runs, prompts, sweeps, lookLayout: laidLooks, ordered };
+}
+
+// A library row where the sweeps take a render: they read only its id and its sweep's marks.
+export const asRenders = (entries: Entry[]): Schema<"Render">[] => entries as unknown as Schema<"Render">[];
+
+// What the view and moves dialogs start from: a render held here (not kept yet) as the render, else
+// the library entry.
+export function pictureSource(item: Entry, isHere: boolean): RotateSource {
+  if (isHere && item.state !== "kept" && item.render_id) {
+    return { key: item.render_id, name: item.label || assetWhat(item), render: item.render_id, seed: item.seed ?? null,
+      thumb: api.library.thumbUrl(item.id, 320), step: item.label ? assetWhat(item) : "" };
+  }
+  return { key: "library:" + item.id, name: item.label || assetWhat(item, { seed: false }), library: item.id,
+    seed: item.seed ?? null, thumb: api.library.thumbUrl(item.id, 320), step: "" };
+}

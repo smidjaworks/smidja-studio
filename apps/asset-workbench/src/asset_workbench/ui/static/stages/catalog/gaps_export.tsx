@@ -1,0 +1,74 @@
+// The catalog's hand-off for an artist (opened from the gaps and the coverage): what it holds, how it
+// is grouped, which part of the catalog, and a preview of the file before it is downloaded.
+
+import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { useBanner } from "../../ui/banner.js";
+import { Segmented } from "../../ui/toggles.js";
+import { SelectBox } from "../../ui/select.js";
+import { copyText, saveBlob } from "../../lib/download.js";
+import * as api from "../../lib/api.js";
+import { useAnswer } from "../../lib/hooks.js";
+import { Field } from "./fields.js";
+import { Loading } from "../../ui/empty.js";
+import type { CatalogData } from "./state.js";
+
+// The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
+export function scopeOptions(data: CatalogData): Choice[] {
+  return [
+    { value: "project", label: "whole catalog" },
+    ...data.characters.map((c) => ({ value: `character:${c.id}`, label: c.name, detail: "character" })),
+    ...data.areas.map((a) => ({ value: `area:${a.id}`, label: a.name, detail: "area" })),
+    ...(data.assets.length ? [{ value: "assets", label: "assets" }] : []),
+  ];
+}
+
+type ChoiceFieldProps = { label: string; value: string; options: Segment[]; onChange: (value: string) => void };
+
+function ChoiceField({ label, value, options, onChange }: ChoiceFieldProps): JSX.Element {
+  return (
+    <Field label={label}>
+      <Segmented wide label={label} value={value} options={options} onChange={onChange} /></Field>
+  );
+}
+
+type ExportCatalogProps = { data: CatalogData; scope?: string; onClose: () => void };
+
+// The hand-off for an artist, with a preview of the file before it is downloaded.
+export function ExportCatalog({ data, scope: start = "project", onClose }: ExportCatalogProps): JSX.Element {
+  const showBanner = useBanner();
+  const [format, setFormat] = useState("md");
+  const [group, setGroup] = useState("character");
+  const [include, setInclude] = useState("gaps");
+  const [scope, setScope] = useState(start);
+  const params = { format, group, include, scope };
+  const [preview] = useAnswer(() => api.catalog.exportFile(params).then((blob) => blob.text()),
+    [format, group, include, scope], { empty: "", onError: (e) => showBanner.error(e) });
+  const download = () =>
+    api.catalog.exportFile(params).then((blob) => { saveBlob(blob, `hand-off.${format}`); onClose(); })
+      .catch((e) => showBanner.error(e));
+  const copy = async () =>
+    ((await copyText(preview || "")) ? showBanner.done("copied") : showBanner.error("could not copy"));
+  return (
+    <Dialog wide label="export hand-off" onClose={onClose}>
+      <DialogHeader title="hand-off for the artist" onClose={onClose} />
+      <div class="dialog-body cat-export">
+        <div class="cat-grid2">
+          <ChoiceField label="format" value={format} options={[["md", "Markdown"], ["csv", "CSV"]]} onChange={setFormat} />
+          <ChoiceField label="group by" value={group} options={[["character", "character"], ["area", "area"], ["none", "none"]]} onChange={setGroup} />
+          <ChoiceField label="include" value={include} options={[["gaps", "gaps only"], ["all", "everything"]]} onChange={setInclude} />
+          <Field label="scope">
+            <SelectBox label="export scope" value={scope} options={scopeOptions(data)} onChange={(e) => setScope(e.currentTarget.value)} /></Field>
+        </div>
+        <Field label="preview">
+          {preview === null ? <Loading slot className="cat-preview">reading the preview…</Loading>
+            : <pre class="cat-preview" aria-label="preview">{preview}</pre>}</Field>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn tonal" disabled={!preview} onClick={copy}>copy</button>
+        <button type="button" class="btn filled" onClick={download}>download .{format}</button>
+      </div>
+    </Dialog>
+  );
+}

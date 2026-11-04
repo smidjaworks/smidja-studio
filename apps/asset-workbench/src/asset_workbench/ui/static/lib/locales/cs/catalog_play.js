@@ -1,8 +1,8 @@
 // @ts-check
 "use strict";
 
-// Playing the catalog's animations in Czech: a character's reel (stages/catalog/reel.js) and the
-// ways on from the player of a slot (stages/catalog/slot_player.js).
+// Playing the catalog's animations in Czech: a character's reel (stages/catalog/reel.tsx) and the
+// ways on from the player of a slot (stages/catalog/slot_player.tsx).
 // One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */

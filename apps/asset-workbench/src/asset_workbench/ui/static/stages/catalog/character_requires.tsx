@@ -1,0 +1,99 @@
+// Two parts of a character's details: how tall it stands (SpriteSize) and what it requires (its
+// template's animations, plus the ones added and minus the ones removed here).
+
+import type { JSX } from "preact";
+import { SelectBox } from "../../ui/select.js";
+import { NumberField } from "../../ui/fields.js";
+import { IconX } from "../../ui/icons.js";
+import { Chip } from "../../ui/chip.js";
+import * as api from "../../lib/api.js";
+import { plural } from "../../lib/format.js";
+import { useAnswer } from "../../lib/hooks.js";
+import { NO_TEMPLATE } from "./character_model.js";
+import type { CharacterDraft } from "./character_model.js";
+import type { Act, AnimType, CatalogData, Character } from "./state.js";
+
+// How far a linked set may stand from the height before the chip turns amber: edit's default flag.
+const DRIFT = 0.1;
+
+type SpriteSizeProps = {
+  draft: CharacterDraft;
+  set: (change: Partial<CharacterDraft>) => void;
+  character: Character | undefined;
+  inherited: number | null;
+};
+
+// "sprite size": the height the character stands at in the game's pixels, and what its linked
+// frame sets measure. The sets are read from the animations that link them, so the chip is a
+// finding, not a field; "use median" sets the height from it. A variant that leaves the field
+// blank stands as tall as its original (shown as the placeholder).
+export function SpriteSize({ draft, set, character, inherited }: SpriteSizeProps): JSX.Element {
+  const id = draft.id;
+  const [sizes] = useAnswer(() => (id ? api.catalog.characters.sizes(id) : null), [id, character && character.updated], { empty: null });
+  const stands = Number(draft.standing_height) || inherited || 0;
+  const sets = sizes ? sizes.sets : [];
+  const isDrifting = stands > 0 && sets.some((s) => Math.abs(s.median - stands) > stands * DRIFT);
+  const spread = sizes && sets.length ? (sizes.min === sizes.max ? `${sizes.min} px` : `${sizes.min}–${sizes.max} px`) : "";
+  const title = sets.map((s) => `${s.name}: ${s.median} px (${s.frames} frames)`).join("\n");
+  return (
+    <div class="cat-sprite-size">
+      <NumberField label="standing height" unit="px tall" min="1" max="4096" value={draft.standing_height}
+        placeholder={inherited ? String(inherited) : ""}
+        title="how tall the character stands in the game's own pixels; pick, edit and normalise bring frames to it"
+        onInput={(e) => set({ standing_height: e.currentTarget.value })} />
+      {id && <span class={"badge" + (isDrifting ? " warn" : sets.length ? " ok" : "")} title={title || "no linked frame set has been measured yet"}>
+        {sets.length ? `${plural(sets.length, "set")} · ${spread}` : "no linked sets measured"}</span>}
+      {id && <button type="button" class="btn tonal small" disabled={!sets.length}
+        title="set the standing height to the median of the linked sets"
+        onClick={() => { if (sizes) set({ standing_height: String(sizes.median) }); }}>use median</button>}
+      {!draft.standing_height && inherited ? <span class="hint">stands as tall as its original: {inherited} px</span> : null}
+    </div>
+  );
+}
+
+// The template choice: no template, or one of the catalog's with how many animations it holds.
+export const templateOptions = (data: CatalogData): Choice[] =>
+  [{ value: NO_TEMPLATE, label: "no template" }, ...data.templates.map((one) => ({ value: one.id, label: one.name, detail: `${one.anim_type_ids.length} animations` }))];
+
+type RequirementChipProps = { kind: "" | "added" | "removed"; label: string; onClick: () => void; children: Children };
+
+// A requirement: × takes it away (or the added one off); a removed one is brought back.
+function RequirementChip({ kind, label, onClick, children }: RequirementChipProps): JSX.Element {
+  return (
+    <Chip className={"cat-req " + kind} title={label} label={label} onClick={onClick}>
+      {children}{kind === "" || kind === "added" ? <> <IconX size="xs" /></> : ""}</Chip>
+  );
+}
+
+type RequirementsProps = { data: CatalogData; character: Character; act: Act };
+
+export function Requirements({ data, character, act }: RequirementsProps): JSX.Element {
+  const types = new Map(data.anim_types.map((a) => [a.id, a]));
+  const template = data.templates.find((one) => one.id === character.template_id);
+  const base = new Set(template ? template.anim_type_ids : []);
+  const extras = character.extras || {};
+  const set = (typeId: string, mode: BodyOf<"setRequirement">["mode"]) =>
+    act(api.catalog.setRequirement({ character_id: character.id, anim_type_id: typeId, mode }));
+  const typesOf = (ids: Iterable<string>) => [...ids].map((id) => types.get(id)).filter((a): a is AnimType => !!a);
+  const added = Object.keys(extras).filter((id) => extras[id] === "add" && !base.has(id));
+  const addable = data.anim_types.filter((a) => !(base.has(a.id) && extras[a.id] !== "remove") && extras[a.id] !== "add");
+  return (
+    <div class="cat-section">
+      <div class="cat-row"><h3>requires</h3>
+        <SelectBox label="template" value={character.template_id || NO_TEMPLATE} placeholder="no template" options={templateOptions(data)}
+          onChange={(e) => act(api.catalog.applyTemplate({ character_id: character.id, template_id: e.currentTarget.value || null, clear_overrides: false }))} />
+        <span class="hint">{template ? "a template is live: changing it in Setup changes every character that uses it" : "pick a template, or add animations one by one"}</span>
+      </div>
+      <div class="cat-chips">
+        {typesOf(base).map((a) => extras[a.id] === "remove"
+          ? <RequirementChip key={a.id + "removed"} kind="removed" label={`bring back ${a.name}`} onClick={() => set(a.id, "default")}>{a.name + " (removed)"}</RequirementChip>
+          : <RequirementChip key={a.id} kind="" label={`stop requiring ${a.name}`} onClick={() => set(a.id, "remove")}>{a.name}</RequirementChip>)}
+        {typesOf(added).map((a) =>
+          <RequirementChip key={a.id + "added"} kind="added" label={`remove the added ${a.name}`} onClick={() => set(a.id, "default")}>{a.name + " (added)"}</RequirementChip>)}
+        {addable.length > 0 && <SelectBox label="add an animation" placeholder="add an animation…" value=""
+          options={addable.map((a) => ({ value: a.id, label: a.name }))} onChange={(e) => set(e.currentTarget.value, "add")} />}
+      </div>
+      <p class="hint">A removed requirement keeps any work already done: that row stays in the matrix, marked extra.</p>
+    </div>
+  );
+}

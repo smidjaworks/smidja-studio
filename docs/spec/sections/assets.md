@@ -9,7 +9,7 @@ was: every picture, clip, track, sheet and animation kept in the open game. From
 leaves for the build half (*build sprites →*) or the catalog (*add to the catalog…*). The gallery
 step and the library place of before are this one place.
 
-## The place (`stages/assets.js`)
+## The place (`stages/assets/assets.tsx`)
 - **Rail**: `assets` first in the *kept* run (`lib/nav.json`, grid icon, `aliases: ["#/library"]`), with
   a badge of what waits for review in the open game. Game-wide: every project's renders, `project:`
   narrows to one.
@@ -298,7 +298,7 @@ it was used. `GET /lineage.json`.
 `backgrounds.json`, `prompts`).
 
 ## Code map
-- `static/stages/assets.js` (the place), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.tsx`, `gallery_looks.tsx`, `gallery_sweeps.tsx`
+- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.tsx`, `gallery_looks.tsx`, `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
 - `features/gallery/`: `assets.py` (`AssetsService`), `looks.py`, `likeness_service.py`,

@@ -1,0 +1,169 @@
+// A character's scenes: several sprites animated together, with sound cues along the way (a sword
+// swing with its swoosh). A scene is a row of the catalog like a slot, with a status of its own;
+// its layers are the slots it is made of, its cues the sounds and when they start. The composed
+// file is the truth: compose writes the cues, and the drawer shows them.
+
+import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import { SelectBox } from "../../ui/select.js";
+import { TextField } from "../../ui/fields.js";
+import { IconAudio, IconPlus, IconTrash } from "../../ui/icons.js";
+import { EmptySlot, EmptyState } from "../../ui/empty.js";
+import { Drawer } from "../../ui/drawer.js";
+import { Avatar, StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
+import { LinkField } from "./link_field.js";
+import type { FieldLink } from "./link_field.js";
+import { useLibrary } from "./portrait.js";
+import type { LibraryById } from "./portrait.js";
+import * as api from "../../lib/api.js";
+import { plural } from "../../lib/format.js";
+import { ConfirmButton, Field, NotesField, PriorityField, StatusField } from "./fields.js";
+import type { Act, CatalogData, Character } from "./state.js";
+
+type Scene = Schema<"Scene">;
+type SceneCue = Schema<"SceneCue">;
+type SceneLayer = { animation_id: string | null; label: string };
+type SceneForm = { name: string; status: string; priority: string; source: FieldLink | null; notes: string; layers: SceneLayer[] };
+
+const ms = (count: number): string => `${count} ms`;
+const gain = (db: number): string => (db ? `${db > 0 ? "+" : "−"}${Math.abs(db)} dB` : "0 dB");
+
+// Every slot of the catalog as a layer could name it: "Fox Girl · attack · right".
+function slotOptions(data: CatalogData): Array<{ value: string; label: string }> {
+  const types = new Map(data.anim_types.map((a) => [a.id, a.name]));
+  const owners = new Map([...data.characters, ...data.assets].map((owner) => [owner.id, owner.name]));
+  return data.animations.map((a) => ({
+    value: a.id,
+    label: [owners.get(a.character_id || a.asset_id || ""), types.get(a.anim_type_id), directionLabel(a.direction)].filter(Boolean).join(" · "),
+  }));
+}
+
+type SceneDrawerProps = { data: CatalogData; scene: Scene; character: Character; act: Act; onClose: () => void };
+
+function SceneDrawer({ data, scene, character, act, onClose }: SceneDrawerProps): JSX.Element {
+  const [form, setForm] = useState<SceneForm>({
+    name: scene.name, status: scene.status, priority: scene.priority, source: scene.source,
+    notes: scene.notes, layers: scene.layers.map(({ animation_id, label }) => ({ animation_id, label })),
+  });
+  const set = (change: Partial<SceneForm>) => setForm((now) => ({ ...now, ...change }));
+  const save = () => act(api.catalog.scenes.save({
+    id: scene.id, name: form.name, status: form.status as Scene["status"], priority: form.priority as Scene["priority"], // the form's choices are the schema's
+    source: form.source || null, notes: form.notes, layers: form.layers,
+  }), `${scene.name} saved`).then((saved) => saved && onClose());
+  const remove = () => act(api.catalog.scenes.remove(scene.id), `removed ${scene.name}`).then((removed) => removed && onClose());
+  const facts = [scene.length_ms && ms(scene.length_ms), `${plural(scene.layers.length, "layer")}`,
+    `${plural(scene.cues.length, "sound")}`].filter(Boolean).join(" · ");
+  return (
+    <Drawer label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`scene · ${facts}`}
+      lead={<Avatar name={character.name} />} onClose={onClose}
+      foot={<><ConfirmButton what="this scene" onConfirm={remove}
+          used={scene.layers.length + scene.cues.length > 0 ? `it holds ${facts}` : ""} />
+        <button type="button" class="btn filled" disabled={!form.name.trim()} onClick={save}>save</button></>}>
+      <TextField label="name" value={form.name} onInput={(e) => set({ name: e.currentTarget.value })} />
+      <div class="cat-grid2">
+        <StatusField value={form.status} onChange={(status) => set({ status })} />
+        <PriorityField wide value={form.priority} onChange={(priority) => set({ priority })} />
+      </div>
+      <LinkField label="composed file" kinds={["animation"]} title="choose the composed file" value={form.source}
+        onChange={(source) => set({ source })} />
+      <LayersField data={data} layers={form.layers} onChange={(layers) => set({ layers })} />
+      <Field label="sound cues" hint="written by compose's save; the file is the truth">
+        {scene.cues.length === 0
+          ? <EmptyState inline icon={IconAudio} title="no sounds yet">Add them on compose's sound row and save it into this scene.</EmptyState>
+          : <CueTable cues={scene.cues} />}
+      </Field>
+      <NotesField rows={2} value={form.notes} onChange={(notes) => set({ notes })} />
+    </Drawer>
+  );
+}
+
+type LayersFieldProps = { data: CatalogData; layers: SceneLayer[]; onChange: (layers: SceneLayer[]) => void };
+
+// The scene's layers, bottom to top: a slot each, or only a name; removed or added until save.
+function LayersField({ data, layers, onChange }: LayersFieldProps): JSX.Element {
+  const [label, setLabel] = useState("");
+  const options = slotOptions(data);
+  const named = new Map(options.map((option) => [option.value, option.label]));
+  return (
+    <Field label="layers" hint="bottom to top">
+      <div class="cat-scene-list">
+        {layers.map((layer, i) => (
+          <div key={i} class="cat-scene-layer">
+            <span class="grow">{layer.animation_id ? named.get(layer.animation_id) || "a slot" : layer.label}</span>
+            {!layer.animation_id && <span class="badge">no slot</span>}
+            <button type="button" class="icon-btn" aria-label="remove this layer" title="remove this layer (kept until save)"
+              onClick={() => onChange(layers.filter((_, j) => j !== i))}><IconTrash size="sm" /></button>
+          </div>
+        ))}
+        <div class="cat-row">
+          <SelectBox label="add a slot as a layer" placeholder="add a slot…" value="" searchable={options.length > 8} options={options}
+            onChange={(e) => onChange([...layers, { animation_id: e.currentTarget.value, label: "" }])} />
+          <TextField label="" placeholder="or a name, for a sprite with no slot" value={label} onInput={(e) => setLabel(e.currentTarget.value)} />
+          <button type="button" class="btn tonal small" disabled={!label.trim()}
+            onClick={() => { onChange([...layers, { animation_id: null, label: label.trim() }]); setLabel(""); }}>add</button>
+        </div>
+      </div>
+    </Field>
+  );
+}
+
+type CueTableProps = { cues: SceneCue[] };
+
+function CueTable({ cues }: CueTableProps): JSX.Element {
+  return (
+    <div class="cat-cues" role="table" aria-label="sound cues">
+      <div class="cat-cue head" role="row"><span role="columnheader">at</span><span role="columnheader">frame</span>
+        <span role="columnheader">track</span><span role="columnheader">gain</span></div>
+      {cues.map((cue) => (
+        <div key={cue.id} class="cat-cue" role="row">
+          <span role="cell" class="mono">{ms(cue.at_ms)}</span><span role="cell" class="mono">{cue.frame == null ? "" : "#" + cue.frame}</span>
+          <span role="cell">♪ {cue.label || cue.track_ref}</span><span role="cell" class="mono">{gain(cue.gain_db)}</span></div>
+      ))}
+    </div>
+  );
+}
+
+type SceneCardProps = { scene: Scene; byId: LibraryById; onOpen: () => void };
+
+function SceneCard({ scene, byId, onOpen }: SceneCardProps): JSX.Element {
+  const meta = statusMeta(scene.status);
+  const file = scene.source && scene.source.kind === "library" && scene.source.ok !== false ? byId.get(scene.source.ref) : null;
+  const length = scene.length_ms;
+  return (
+    <button type="button" class={"cat-scene-card " + meta.cls} onClick={onOpen}>
+      {file ? <span class="cat-sheet-pic checker"><img class="px" src={api.library.imageUrl(file.id)} alt={scene.name} /></span>
+        : <EmptySlot className="cat-sheet-pic">no picture</EmptySlot>}
+      <span class="grow cat-scene-facts">
+        <span class="cat-row"><b class="grow">{scene.name}</b><StatusTag status={scene.status} /></span>
+        <span class="cat-chips">{scene.layers.map((layer, i) => <span key={i} class="badge">{layer.label || "slot"}</span>)}
+          {scene.cues.map((cue) => <span key={cue.id} class="badge info">♪ {cue.label || cue.track_ref}</span>)}</span>
+        {length && <span class="cat-scene-ruler" aria-hidden="true">{scene.cues.map((cue) => <i key={cue.id}
+          style={{ left: `${Math.min(100, (cue.at_ms / length) * 100)}%` }}></i>)}</span>}
+      </span>
+    </button>
+  );
+}
+
+type ScenesViewProps = { data: CatalogData; character: Character; act: Act };
+
+export function ScenesView({ data, character, act }: ScenesViewProps): JSX.Element {
+  const { byId } = useLibrary();
+  const scenes = data.scenes.filter((s) => s.character_id === character.id);
+  const [open, setOpen] = useState<string | null>(null); // a scene's id
+  const [name, setName] = useState("");
+  const add = () => act(api.catalog.scenes.save({ character_id: character.id, name: name.trim() }), `added ${name.trim()}`)
+    .then((made) => { if (made) { setName(""); setOpen(made.id); } });
+  const shown = scenes.find((s) => s.id === open);
+  return (
+    <div class="cat-section cat-scenes">
+      <p class="hint">Several sprites animated together, with sounds along the way. A scene counts on its own, beside the slots.</p>
+      {scenes.map((scene) => <SceneCard key={scene.id} scene={scene} byId={byId} onOpen={() => setOpen(scene.id)} />)}
+      <div class="cat-row cat-scene-add">
+        <TextField label="" placeholder="a new scene's name, like sword swing" value={name} onInput={(e) => setName(e.currentTarget.value)} />
+        <button type="button" class="btn tonal" disabled={!name.trim()} onClick={add}><IconPlus size="md" /> scene</button>
+        <span class="hint">or save one from compose: it offers to add itself here</span>
+      </div>
+      {shown && <SceneDrawer key={shown.id + shown.updated} data={data} scene={shown} character={character} act={act} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}

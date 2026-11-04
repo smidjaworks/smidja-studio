@@ -1,0 +1,165 @@
+// The editor for one background or one asset, in the same drawer the matrix cells use. Both have a
+// status, a priority, a size, a linked file, tags and notes; an asset may also carry animations,
+// which are edited as cells of their own. Nothing is written until save.
+
+import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import { Switch } from "../../ui/toggles.js";
+import { SelectBox } from "../../ui/select.js";
+import { NumberField, TextField } from "../../ui/fields.js";
+import { LAYER_TYPES, StatusTag } from "../../shared/catalog_status.js";
+import { LinkField } from "./link_field.js";
+import type { FieldLink } from "./link_field.js";
+import * as api from "../../lib/api.js";
+import { Drawer } from "../../ui/drawer.js";
+import { ConfirmButton, Field, NotesField, PriorityField, StatusField, TagsField, usedBy } from "./fields.js";
+import { text, wholeField } from "./state.js";
+import type { CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
+import { indexById } from "../../lib/collections.js";
+
+type Status = Schema<"Status">;
+type Priority = Schema<"Priority">;
+type Background = Schema<"Background">;
+type Asset = Schema<"Asset">;
+// What a background and an asset both carry, as their forms hold it.
+type Provenance = { source: FieldLink | null; artist: string; license: string; notes: string; tags: string[] };
+type BackgroundDraft = Provenance & {
+  area_id: string; name: string; type: Background["type"]; depth: string; w: string; h: string; tileable: boolean;
+  variant: string; status: string; priority: string;
+};
+type AssetDraft = Provenance & { name: string; type_id: string; status: string; priority: string; w: string; h: string };
+type DrawerOf<Kind> = Extract<CatalogDrawer, { kind: Kind }>;
+type ItemDrawerProps = Pick<CatalogContext, "data" | "act" | "open"> & { drawer: DrawerOf<"background" | "asset">; onClose: () => void };
+
+// "Sprite > Prop > Furniture" for an asset type, from the tree.
+export function typePath(types: ReadonlyArray<Schema<"AssetType">>, id: string | null): string {
+  const byId = indexById(types);
+  const names: string[] = [];
+  for (let at = id === null ? undefined : byId.get(id); at; at = at.parent_id === null ? undefined : byId.get(at.parent_id)) names.unshift(at.name);
+  return names.join(" › ");
+}
+
+function backgroundDraft(data: CatalogData, drawer: DrawerOf<"background">, found: Background | undefined): BackgroundDraft {
+  return found ? { ...found, w: text(found.w), h: text(found.h), depth: text(found.depth) }
+    : { area_id: drawer.areaId || data.areas[0]?.id || "", name: drawer.name || "", type: "parallax", depth: "0", w: "", h: "", tileable: false,
+        variant: "", status: "missing", priority: "must", source: null, artist: "", license: "", notes: "", tags: [] };
+}
+
+function BackgroundDrawer({ data, drawer, act, onClose }: ItemDrawerProps & { drawer: DrawerOf<"background"> }): JSX.Element {
+  const found = data.backgrounds.find((b) => b.id === drawer.id);
+  const [draft, setDraft] = useState(() => backgroundDraft(data, drawer, found));
+  const set = (change: Partial<BackgroundDraft>) => setDraft((now) => ({ ...now, ...change }));
+  const save = () =>
+    act(api.catalog.backgrounds.save({
+      ...(found ? { id: found.id } : {}), area_id: draft.area_id, name: draft.name, type: draft.type, depth: Number(draft.depth) || 0,
+      w: wholeField(draft.w), h: wholeField(draft.h), tileable: draft.tileable, variant: draft.variant,
+      status: draft.status as Status, priority: draft.priority as Priority, // the form's choices are the schema's
+      source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
+    }), `saved ${draft.name}`).then((saved) => saved && onClose());
+  const remove = () => act(api.catalog.backgrounds.remove((found as Background).id), `removed ${(found as Background).name}`).then((removed) => removed && onClose()); // only a saved background offers remove
+  const area = data.areas.find((a) => a.id === draft.area_id);
+  return (
+    <Drawer title={found ? `${area?.name || "?"} · ${found.name}` : "new background"} hint={found ? "background" : "one layer or scene an area needs"} onClose={onClose}
+      foot={<>{found && <ConfirmButton what="this background" onConfirm={remove} used={found.source ? "its file is linked" : ""} />}
+        <button type="button" class="btn filled" disabled={!draft.name.trim() || !draft.area_id} onClick={save}>save</button></>}>
+      <Field label="area">
+        <SelectBox label="area" value={draft.area_id} options={data.areas.map((a) => ({ value: a.id, label: a.name }))} onChange={(e) => set({ area_id: e.currentTarget.value })} /></Field>
+      <TextField label="name" value={draft.name} placeholder="far hills" onInput={(e) => set({ name: e.currentTarget.value })} />
+      <div class="cat-grid2">
+        <Field label="type">
+          <SelectBox label="type" value={draft.type} options={LAYER_TYPES} onChange={(e) => set({ type: e.currentTarget.value as Background["type"] })} /></Field>
+        <NumberField label="layer depth" title="parallax order: lower is further back" value={draft.depth} min={0} onInput={(e) => set({ depth: e.currentTarget.value })} />
+        <NumberField label="width" value={draft.w} min={1} unit="px" stepper={false} onInput={(e) => set({ w: e.currentTarget.value })} />
+        <NumberField label="height" value={draft.h} min={1} unit="px" stepper={false} onInput={(e) => set({ h: e.currentTarget.value })} />
+        <TextField label="variant" placeholder="night, rain" value={draft.variant} onInput={(e) => set({ variant: e.currentTarget.value })} />
+        <Switch label="tileable" checked={draft.tileable} onChange={() => set({ tileable: !draft.tileable })} />
+        <StatusField value={draft.status} onChange={(status) => set({ status })} />
+        <PriorityField value={draft.priority} onChange={(priority) => set({ priority })} />
+      </div>
+      <ProvenanceFields draft={draft} set={set} />
+    </Drawer>
+  );
+}
+
+type ProvenanceFieldsProps = { draft: Provenance; set: (change: Partial<Provenance>) => void };
+
+// Where a thing came from and what it is for, the same on a background and an asset: its source
+// link, artist and license, its tags and notes.
+function ProvenanceFields({ draft, set }: ProvenanceFieldsProps): JSX.Element {
+  return (
+    <>
+      <LinkField label="source" value={draft.source} onChange={(source) => set({ source })} />
+      <div class="cat-grid2">
+        <TextField label="artist" value={draft.artist} onInput={(e) => set({ artist: e.currentTarget.value })} />
+        <TextField label="license" value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
+      </div>
+      <TagsField tags={draft.tags} onChange={(tags) => set({ tags })} />
+      <NotesField value={draft.notes} onChange={(notes) => set({ notes })} />
+    </>
+  );
+}
+
+function assetDraft(drawer: DrawerOf<"asset">, found: Asset | undefined): AssetDraft {
+  return found ? { ...found, type_id: found.type_id ?? "", w: text(found.w), h: text(found.h) }
+    : { name: "", type_id: drawer.typeId || "", status: "", priority: "must", w: "", h: "", source: null, artist: "", license: "", notes: "", tags: [] };
+}
+
+function AssetDrawer({ data, drawer, act, open, onClose }: ItemDrawerProps & { drawer: DrawerOf<"asset"> }): JSX.Element {
+  const found = data.assets.find((a) => a.id === drawer.id);
+  const [draft, setDraft] = useState(() => assetDraft(drawer, found));
+  const set = (change: Partial<AssetDraft>) => setDraft((now) => ({ ...now, ...change }));
+  const save = () =>
+    act(api.catalog.assets.save({
+      ...(found ? { id: found.id } : {}), name: draft.name, type_id: draft.type_id || null, ...(draft.status ? { status: draft.status as Status } : {}),
+      priority: draft.priority as Priority, w: wholeField(draft.w), h: wholeField(draft.h), // the form's choices are the schema's
+      source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
+    }), `saved ${draft.name}`).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } });
+  const remove = () => act(api.catalog.assets.remove((found as Asset).id), `removed ${(found as Asset).name}`).then((removed) => removed && onClose()); // only a saved asset offers remove
+  const mine = found ? data.animations.filter((a) => a.asset_id === found.id) : [];
+  return (
+    <Drawer title={found ? found.name : "new asset"} hint={found ? typePath(data.asset_types, found.type_id) || "asset" : "a prop, item, pickup, effect or UI element"} onClose={onClose}
+      foot={<>{found && <ConfirmButton what="this asset" onConfirm={remove} used={[found.source && "its file is linked",
+        usedBy([[mine.length, "animation"]])].filter(Boolean).join("; ")} />}
+        <button type="button" class="btn filled" disabled={!draft.name.trim()} onClick={save}>{found ? "save" : "add"}</button></>}>
+      <TextField label="name" value={draft.name} placeholder="Lantern" onInput={(e) => set({ name: e.currentTarget.value })} />
+      <div class="cat-grid2">
+        <Field label="type">
+          <SelectBox label="asset type" value={draft.type_id || ""} placeholder="no type"
+            options={[{ value: "", label: "no type" }, ...data.asset_types.map((type) => ({ value: type.id, label: typePath(data.asset_types, type.id) }))]}
+            onChange={(e) => set({ type_id: e.currentTarget.value })} /></Field>
+        <StatusField none="the type's default" value={draft.status} onChange={(status) => set({ status })} />
+        <NumberField label="width" value={draft.w} min={1} unit="px" stepper={false} onInput={(e) => set({ w: e.currentTarget.value })} />
+        <NumberField label="height" value={draft.h} min={1} unit="px" stepper={false} onInput={(e) => set({ h: e.currentTarget.value })} />
+        <PriorityField value={draft.priority} onChange={(priority) => set({ priority })} />
+      </div>
+      <ProvenanceFields draft={draft} set={set} />
+      {found && <AssetAnimations data={data} asset={found} open={open} />}
+    </Drawer>
+  );
+}
+
+type AssetAnimationsProps = { data: CatalogData; asset: Asset; open: (drawer: CatalogDrawer) => void };
+
+// The animations an asset carries, each opening as a cell of its own, and one more to add.
+function AssetAnimations({ data, asset, open }: AssetAnimationsProps): JSX.Element {
+  const types = data.anim_types;
+  const mine = data.animations.filter((a) => a.asset_id === asset.id);
+  return (
+    <Field label="animation" hint="a chest opening, a torch flickering">
+      <div class="cat-chips">
+        {mine.map((a) => (
+          <button type="button" key={a.id} class="cat-animchip"
+            onClick={() => open({ kind: "assetAnim", ownerId: asset.id, typeId: a.anim_type_id })}>
+            {types.find((type) => type.id === a.anim_type_id)?.name || "?"} <StatusTag status={a.status} /></button>
+        ))}
+        <SelectBox label="add an animation" placeholder="add an animation…" value=""
+          options={types.filter((type) => !mine.some((a) => a.anim_type_id === type.id)).map((type) => ({ value: type.id, label: type.name }))}
+          onChange={(e) => open({ kind: "assetAnim", ownerId: asset.id, typeId: e.currentTarget.value })} />
+      </div></Field>
+  );
+}
+
+export function ItemDrawer(props: ItemDrawerProps): JSX.Element {
+  const { drawer } = props;
+  return drawer.kind === "background" ? <BackgroundDrawer {...props} drawer={drawer} /> : <AssetDrawer {...props} drawer={drawer} />;
+}

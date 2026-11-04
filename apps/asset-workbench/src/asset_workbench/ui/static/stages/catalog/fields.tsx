@@ -1,0 +1,157 @@
+// The pieces every catalog form is made of: a captioned field, and the status, priority, notes and
+// tags that characters, cells, scenes, backgrounds and assets all carry; and the delete that asks once.
+
+import type { ComponentChildren, JSX } from "preact";
+import { useRef, useState } from "../../vendor/hooks.module.js";
+import { Segmented } from "../../ui/toggles.js";
+import { SelectBox } from "../../ui/select.js";
+import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
+import { IconChecklist, IconPlus } from "../../ui/icons.js";
+import { EmptyState } from "../../ui/empty.js";
+import { plural } from "../../lib/format.js";
+import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { TextArea } from "../../ui/fields.js";
+import { TagEditor } from "../../shared/tag_editor.js";
+
+type FieldProps = { label?: ComponentChildren; hint?: string; as?: "div" | "label"; children?: ComponentChildren };
+
+// A control under its caption, `hint` beside the caption. `as="label"` when it holds one input.
+export function Field({ label, hint = "", as = "div", children }: FieldProps): JSX.Element {
+  const head = label != null && <span class="knob-label">{label}{hint && <> <span class="hint">{hint}</span></>}</span>;
+  return as === "label"
+    ? <label class="knob cat-field">{head}{children}</label>
+    : <div class="knob cat-field">{head}{children}</div>;
+}
+
+type StatusFieldProps = { value: string; onChange: (status: string) => void; none?: string | null };
+
+// `none` adds a first option for no status of its own (an asset falls back to its type's).
+export function StatusField({ value, onChange, none = null }: StatusFieldProps): JSX.Element {
+  return (
+    <Field label="status">
+      <SelectBox label="status" value={value} placeholder={none || undefined}
+        options={none ? [{ value: "", label: none }, ...STATUS_OPTIONS] : STATUS_OPTIONS}
+        onChange={(e) => onChange(e.currentTarget.value)} /></Field>
+  );
+}
+
+type PriorityFieldProps = { value: string; onChange: (priority: string) => void; wide?: boolean };
+
+export function PriorityField({ value, onChange, wide = false }: PriorityFieldProps): JSX.Element {
+  return (
+    <Field label="priority">
+      <Segmented wide={wide} label="priority" value={value} onChange={onChange} options={PRIORITIES.map((p) => [p.id, p.label])} /></Field>
+  );
+}
+
+type NotesFieldProps = { value: string; onChange: (notes: string) => void; label?: string; rows?: number };
+
+export function NotesField({ value, onChange, label = "notes", rows = 3 }: NotesFieldProps): JSX.Element {
+  return (
+    <Field as="label" label={label}>
+      <TextArea bare className="cat-notes" rows={rows} label={label} value={value} onInput={(e) => onChange(e.currentTarget.value)} /></Field>
+  );
+}
+
+type TagsFieldProps = { tags: string[]; onChange: (tags: string[]) => void; clean?: (tag: string) => string };
+
+// `clean(tag)` is applied to a tag added (characters keep theirs lower case).
+export function TagsField({ tags, onChange, clean = (tag) => tag }: TagsFieldProps): JSX.Element {
+  const box = useRef<HTMLInputElement | null>(null);
+  return (
+    <Field>
+      <TagEditor tags={tags} inputRef={box}
+        onAdd={(tag) => onChange([...new Set([...tags, clean(tag)])])}
+        onAddAll={(list) => onChange([...new Set([...tags, ...list.map(clean)])])} onRemove={(tag) => onChange(tags.filter((kept) => kept !== tag))} /></Field>
+  );
+}
+
+type ConfirmButtonProps = { what?: string; used?: string; also?: string; onConfirm: () => unknown };
+
+const sentence = (words: string): string => (words ? words[0].toUpperCase() + words.slice(1) + "." : "");
+
+// remove… for a catalog item (canvas 2026-10-23, 4A): red text at the start of a drawer's foot or
+// after a form's save and cancel, asking with the shared RemoveDialog (canvas 2026-10-24, 1A).
+// `what` names it in the question ("this character") and without its "this" is the button's
+// ("remove character"); `used` says what uses it and `also` what goes with it.
+export function ConfirmButton({ what = "this", used = "", also = "", onConfirm }: ConfirmButtonProps): JSX.Element {
+  const [isAsking, setAsking] = useState(false);
+  const stays = [sentence(used), sentence(also)].filter(Boolean).join(" ");
+  return (
+    <>
+      <button type="button" class="btn text remove" onClick={() => setAsking(true)}>remove…</button>
+      {isAsking && <RemoveDialog what={what} kind={what.replace(/^(this|the) /, "")} stays={stays || undefined}
+        onConfirm={onConfirm} onClose={() => setAsking(false)} />}
+    </>
+  );
+}
+
+// What uses a catalog item, as the confirm says it ("3 animations use it"), or "" when nothing
+// does: `counts` is [[n, noun], ...].
+export function usedBy(counts: ReadonlyArray<readonly [number, string]>): string {
+  const some = counts.filter(([count]) => count > 0);
+  if (some.length === 0) return "";
+  const isOne = some.length === 1 && some[0][0] === 1;
+  return `${some.map(([count, noun]) => plural(count, noun)).join(" and ")} ${isOne ? "uses" : "use"} it`;
+}
+
+type FormActionsProps = { canSave?: boolean; saveLabel?: string; onSave: () => unknown; onCancel: () => void; children?: ComponentChildren };
+
+// Save and cancel under an inline form; `children` (its delete) after them.
+export function FormActions({ canSave = true, saveLabel = "save", onSave, onCancel, children }: FormActionsProps): JSX.Element {
+  return (
+    <div class="cat-row">
+      <button type="button" class="btn filled" disabled={!canSave} onClick={onSave}>{saveLabel}</button>
+      <button type="button" class="btn text" onClick={onCancel}>cancel</button>
+      {children}
+    </div>
+  );
+}
+
+// What a setup list's form is given: the item (empty for a new one), and done.
+export type ListFormProps<Item, Extra> = { item: Partial<Item>; onDone: () => void } & Extra;
+
+type EditableListProps<Item extends { id: string }, Extra> = {
+  title: ComponentChildren;
+  hint: ComponentChildren;
+  add: string;
+  items: ReadonlyArray<Item>;
+  empty?: ComponentChildren;
+  Form: (props: ListFormProps<Item, Extra>) => JSX.Element;
+  formProps: Extra;
+  line: (item: Item, index: number) => ComponentChildren;
+  tools?: ((item: Item, index: number) => ComponentChildren) | null;
+  actions?: ComponentChildren;
+  children?: ComponentChildren;
+};
+
+// A setup list: a titled section whose rows open in place as `Form` (given `item`, `onDone` and
+// `formProps`), with "+ add" opening an empty one on top. `line(item, i)` is a row's text, `tools(item, i)`
+// what sits before its edit button; `actions` go before the add button, `children` under the head.
+export function EditableList<Item extends { id: string }, Extra>({
+  title, hint, add, items, empty = null, Form, formProps, line, tools = null, actions = null, children,
+}: EditableListProps<Item, Extra>): JSX.Element {
+  const [editing, setEditing] = useState<string | null>(null);
+  const done = () => setEditing(null);
+  return (
+    <section class="cat-section panel">
+      <div class="cat-row"><h2>{title}</h2><span class="hint">{hint}</span><span class="grow"></span>{actions}
+        <button type="button" class="btn tonal" onClick={() => setEditing("new")}><IconPlus size="md" /> {add}</button></div>
+      {children}
+      {editing === "new" && <Form item={{}} onDone={done} {...formProps} />}
+      <div class="cat-rows">
+        {items.map((item, i) => editing === item.id
+          ? <Form key={item.id} item={item} onDone={done} {...formProps} />
+          : (
+            <div class="cat-line" key={item.id}>
+              <span>{line(item, i)}</span>
+              <span class="grow"></span>
+              {tools && tools(item, i)}
+              <button type="button" class="btn text small" onClick={() => setEditing(item.id)}>edit</button>
+            </div>
+          ))}
+        {items.length === 0 && editing !== "new" && empty && <EmptyState inline icon={IconChecklist} title={`no ${add}s yet`}>{empty}</EmptyState>}
+      </div>
+    </section>
+  );
+}
