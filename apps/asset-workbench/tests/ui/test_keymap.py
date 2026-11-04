@@ -34,7 +34,7 @@ USE_KEYS_ALLOWED = {
 HINTS_WITH_SCOPE = [
     "app:stages/assets.js",
     "app:panels/frame_sets.js",
-    "app:panels/board/board.js",
+    "app:panels/board/board_parts.tsx",
     "app:panels/level_editor.js",
     "app:stages/gallery_compare.js",
     "app:stages/assets_review.js",
@@ -65,7 +65,7 @@ def test_every_key_handler_outside_the_allowed_layers_goes_through_the_keymap():
 def test_the_hints_of_a_place_read_its_scope():
     texts = dict(_files())
     for name in HINTS_WITH_SCOPE:
-        uses = re.findall(r"<\$\{KeyHints\}[^>]*>", texts[name])
+        uses = re.findall(r"<(?:\$\{KeyHints\}|KeyHints\b)[^>]*>", texts[name])
         assert uses, f"{name} draws no KeyHints"
         assert all("scope=" in use for use in uses), f"{name} has a KeyHints without a scope"
 

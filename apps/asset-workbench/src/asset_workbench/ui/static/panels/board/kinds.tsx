@@ -1,0 +1,261 @@
+// What each kind of thing on a board is: one entry per kind, holding all that the place (board.tsx),
+// the canvas (canvas.tsx) and make… (make.tsx) need to know of it, so that nothing else
+// asks what kind a thing is. A new kind is an entry here and a `@kind` cleaner in board.py.
+//
+// An entry has:
+//   label       what the bar calls it
+//   container   holds the things whose centre is in its frame, drawn behind them, taken by its
+//               title; making from it takes what it holds (a group)
+//   named       has a name: a double-click or "name it…" puts the bar's name field on it, and a
+//               note's [[name]] can point at it; `namePlaceholder` is that field's
+//   writes      has markdown text: a double-click or Enter writes it (a page: opens it); [[name]]
+//               can point at it
+//   opens       is changed in a sheet of its own: a double-click, Enter or "colours…" opens it (a
+//               swatch's colours, swatch.tsx)
+//   draws       is drawn with the pen: a double-click, Enter or "draw into" picks the pen up to
+//               draw into it (a drawing, ink.tsx)
+//   keepsShape  a resize keeps its shape unless shift is held
+//   reads       what make… reads of it: "pictures" (its `source`), "notes" (its `text`) or
+//               "colours" (its `colours`)
+//   create(at, fields)  a new one: `at` the board point it goes at (a picture's centre; for a
+//                       container, the frame of what it is to hold)
+//   nameOf(item)        what it is called in a list, a relation or a [[link]]
+//   Body                what is drawn in its frame: {item, zoom, editing, mdOpts, onText, onDone}
+//   bar(item, ctx)      the bar's controls while it alone is selected
+//   menu(item)          the entries of its own in its right-click menu; act(id, item, ctx) does one
+//   adds                its entries in the board's dock, the empty board and the board's menu:
+//                       {id, label, here, icon, key?, desc, put(point, ctx)}
+//   icon(item)          its icon in the board's list (list.tsx), drawn in its thumbnail's place
+//   line(item)          what the list says under its name (a note's words, a drawing's strokes)
+//   thumb(item)         its thumbnail in the list, when it is more than its icon (a picture, a swatch)
+//
+// `ctx` is the place's: patch(patch, opts), edit(), draw() (the pen, into it), remove(), coloursFrom(), count(id) (what a container holds),
+// nameField (the bar's), add(item, {write?}), pick(point) (the picture dialog, for there),
+// pictures (the board's), colours(picture) (a picture's colours), boardColours (the swatches').
+// The bodies, bars and thumbnails drawn are kind_parts.tsx's.
+
+import type { ComponentChildren, ComponentType, JSX } from "preact";
+import { countsOf, titleOf } from "../../lib/markdown.js";
+import type { MarkdownOptions } from "../../lib/markdown.js";
+import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconRectDashed } from "../../ui/icons.js";
+import type { IconProps } from "../../ui/icons.js";
+import { t, tn, w } from "../../lib/i18n.js";
+import { newId } from "./model.js";
+import type {
+  BoardItem, ChangeOptions, Frame, GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, PictureSource, Point, SwatchItem,
+} from "./model.js";
+import { Ink } from "./ink.js";
+import { FIRST_COLOUR, swatchWidth } from "./swatch_model.js";
+import {
+  GroupBar, InkBar, NoteBar, NoteBody, PictureBar, PictureBody, PictureThumb, SwatchBar, SwatchBody, SwatchThumb, asPage, sizeOf,
+} from "./kind_parts.js";
+
+export type Reads = "pictures" | "notes" | "colours";
+
+// What a thing's bar and menu are handed by the place (selection_bar.tsx, board.tsx).
+export type KindContext = {
+  patch: (patch: ItemPatch, opts?: ChangeOptions) => void;
+  edit: () => void;
+  draw: () => void;
+  remove: () => void;
+  coloursFrom: () => void;
+  count: (id: string) => number;
+  nameField: ComponentChildren;
+  pictures: PictureItem[];
+  colours: (picture: PictureItem) => Promise<string[]>;
+  boardColours: string[];
+};
+export type MenuContext = Pick<KindContext, "patch" | "coloursFrom" | "draw">;
+// What an add is handed: `add` puts a thing on the board (`write`: written at once), `pick` opens
+// the picture dialog for a point, `draw` picks the pen up.
+export type AddContext = { add: (item: BoardItem, opts?: { write?: boolean }) => void; pick: (point: Point) => void; draw: () => void };
+
+export type BodyProps<I> = {
+  item: I;
+  zoom: number;
+  editing: boolean;
+  mdOpts: MarkdownOptions | null;
+  onText: (text: string) => void;
+  onDone: () => void;
+};
+
+export type KindAdd = {
+  id: string;
+  label: string;
+  here: string;
+  icon: ComponentType<IconProps>;
+  key?: string;
+  desc: string;
+  put: (point: Point, ctx: AddContext) => void;
+};
+
+// A kind's entry, for items of the kind `I`. Its functions are written as methods so an entry for
+// one kind serves where any kind's is asked for (kindFor), each called with its own kind's items.
+export type Kind<I extends BoardItem = BoardItem> = {
+  label: string;
+  container?: boolean;
+  named?: boolean;
+  namePlaceholder?: string;
+  writes?: boolean;
+  opens?: boolean;
+  draws?: boolean;
+  keepsShape?: boolean;
+  reads?: Reads;
+  nameOf(item: I): string;
+  icon(item: I): ComponentType<IconProps>;
+  line(item: I): string;
+  thumb?(item: I): JSX.Element;
+  Body?(props: BodyProps<I>): JSX.Element;
+  bar?(item: I, ctx: KindContext): JSX.Element;
+  menu?(item: I): MenuItem[];
+  act?(id: string, item: I, ctx: MenuContext): boolean;
+  adds?: KindAdd[];
+  // Each kind's own maker, with its own fields; KINDS keeps its type (`KINDS.note.create`).
+  create?(...args: never[]): I;
+};
+
+type NoteFields = { page?: boolean; text?: string; w?: number; h?: number };
+type PictureFields = { source: PictureSource; name?: string; file?: string; w: number; h: number };
+
+const createNote = (at: Point, { page = false, text = "", w, h }: NoteFields = {}): NoteItem => ({
+  id: newId(), kind: "note", x: Math.round(at.x), y: Math.round(at.y),
+  w: w ?? sizeOf(page)[0], h: h ?? sizeOf(page)[1], text, ...(page ? { page: true } : {}),
+});
+// `at` is its centre; `w` and `h` its frame, already fitted.
+// `file` is the name it came with (fox girl.PNG), kept for the board file whatever it is renamed.
+const createPicture = (at: Point, { source, name = "", file, w, h }: PictureFields): PictureItem => ({
+  id: newId(), kind: "picture", x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2),
+  w, h, source, name, ...(file ? { file } : {}),
+});
+const createSwatch = (at: Point, { colours = [] }: { colours?: string[] } = {}): SwatchItem => ({
+  id: newId(), kind: "swatch", x: Math.round(at.x), y: Math.round(at.y), w: swatchWidth(colours.length), h: 46, colours,
+});
+// `at` is the frame of what it holds; the title sits above it.
+const createGroup = (at: Frame): GroupItem => ({ id: newId(), kind: "group", x: at.x - 24, y: at.y - 44, w: at.w + 48, h: at.h + 68, name: "" });
+
+// A note's line in the list: a page's to-dos, else its words.
+function noteLine(item: NoteItem): string {
+  const counts = countsOf(item.text || "");
+  if (item.page && counts.todos > 0) return `${t("page")} · ${t("{done} / {all} to-dos", { done: counts.done, all: counts.todos })}`;
+  return `${item.page ? t("page") : t("note")} · ${tn(counts.words, "{n} word", "{n} words")}`;
+}
+
+// Each kind's entry, checked against Kind for its own items (`satisfies` keeps each one's `create`).
+export const KINDS = {
+  note: {
+    label: w("note"),
+    writes: true,
+    reads: "notes",
+    create: createNote,
+    nameOf: (it) => titleOf(it.text) || (it.page ? t("untitled page") : t("note")),
+    icon: (it) => (it.page ? IconPage : IconNote),
+    line: noteLine,
+    Body: NoteBody,
+    bar: (it, ctx) => <NoteBar item={it} ctx={ctx} />,
+    menu: (it) => [{ id: "page", label: it.page ? t("make it a note") : t("make it a page") }],
+    act: (id, it, ctx) => {
+      if (id !== "page") return false;
+      ctx.patch(asPage(it, !it.page));
+      return true;
+    },
+    adds: [
+      { id: "note", label: w("note"), here: w("note here"), icon: IconNote, key: "dbl-click", desc: w("markdown; double-click the board"),
+        put: (p, ctx) => ctx.add(createNote(p), { write: true }) },
+      { id: "page", label: w("page"), here: w("page here"), icon: IconPage, desc: w("a long note: the design doc"),
+        put: (p, ctx) => ctx.add(createNote(p, { page: true }), { write: true }) },
+    ],
+  },
+  picture: {
+    label: w("picture"),
+    named: true,
+    keepsShape: true,
+    reads: "pictures",
+    create: createPicture,
+    nameOf: (it) => it.name || t("picture"),
+    icon: () => IconImage,
+    line: () => t("picture"),
+    thumb: (it) => <PictureThumb item={it} />,
+    Body: PictureBody,
+    bar: (it, ctx) => <PictureBar item={it} ctx={ctx} />,
+    menu: () => [{ id: "colours", label: t("its colours, as a swatch") }],
+    act: (id, _it, ctx) => {
+      if (id !== "colours") return false;
+      ctx.coloursFrom();
+      return true;
+    },
+    adds: [
+      { id: "pictures", label: w("pictures…"), here: w("pictures here…"), icon: IconImage, desc: w("renders, assets or a file; or drop or paste them"),
+        put: (p, ctx) => ctx.pick(p) },
+    ],
+  },
+  swatch: {
+    label: w("colours"),
+    reads: "colours",
+    create: createSwatch,
+    nameOf: (it) => tn(it.colours?.length || 0, "{n} colour", "{n} colours"),
+    icon: () => IconPalette,
+    // Its colours' names, else its first hexes.
+    line: (it) => (it.names || []).filter(Boolean).join(", ") || (it.colours || []).slice(0, 3).join(" "),
+    thumb: (it) => <SwatchThumb item={it} />,
+    Body: SwatchBody,
+    opens: true,
+    bar: (it, ctx) => <SwatchBar item={it} ctx={ctx} />,
+    adds: [
+      { id: "swatch", label: w("colours"), here: w("colours here"), icon: IconPalette, desc: w("a swatch of colours"),
+        put: (p, ctx) => ctx.add(createSwatch(p, { colours: [FIRST_COLOUR] })) },
+    ],
+  },
+  ink: {
+    label: w("drawing"),
+    draws: true,
+    keepsShape: true,
+    nameOf: () => t("drawing"),
+    icon: () => IconPencil,
+    line: (it) => `${t("drawing")} · ${tn(it.strokes?.length || 0, "{n} stroke", "{n} strokes")}`,
+    Body: ({ item }) => <Ink item={item} />,
+    bar: (it, ctx) => <InkBar item={it} ctx={ctx} />,
+    menu: () => [{ id: "draw", label: t("draw into") }],
+    act: (id, _it, ctx) => {
+      if (id !== "draw") return false;
+      ctx.draw();
+      return true;
+    },
+    adds: [
+      { id: "draw", label: w("draw"), here: w("draw here"), icon: IconPencil, desc: w("a pen, a marker or a highlighter, with the mouse or a touchpad"),
+        put: (_p, ctx) => ctx.draw() },
+    ],
+  },
+  group: {
+    label: w("group"),
+    container: true,
+    named: true,
+    namePlaceholder: w("name the group"),
+    create: createGroup,
+    nameOf: (it) => it.name || t("group"),
+    icon: () => IconRectDashed,
+    line: () => t("group"),
+    bar: (it, ctx) => <GroupBar item={it} ctx={ctx} />,
+  },
+} satisfies { note: Kind<NoteItem>; picture: Kind<PictureItem>; swatch: Kind<SwatchItem>; ink: Kind<InkItem>; group: Kind<GroupItem> };
+
+// A thing's entry; a kind the page does not know (a newer server's) is drawn as a bare frame.
+const UNKNOWN: Kind = { label: w("thing"), nameOf: (it) => it.kind, icon: () => IconRectDashed, line: (it) => it.kind };
+const BY_NAME: Record<string, Kind | undefined> = KINDS;
+export const kindFor = (item: BoardItem | null | undefined): Kind => (item && BY_NAME[item.kind]) || UNKNOWN;
+
+export const isContainer = (item: BoardItem | null | undefined): boolean => !!kindFor(item).container;
+
+// What an item is called in a list or a relation.
+export const nameOf = (item: BoardItem | null | undefined): string => (item ? kindFor(item).nameOf(item) : "?");
+
+// What make… reads of each, by what it is: "pictures", "notes" or "colours".
+export function reading(items: ReadonlyArray<BoardItem>, what: "pictures"): PictureItem[];
+export function reading(items: ReadonlyArray<BoardItem>, what: "notes"): NoteItem[];
+export function reading(items: ReadonlyArray<BoardItem>, what: "colours"): SwatchItem[];
+export function reading(items: ReadonlyArray<BoardItem>, what: Reads): BoardItem[];
+export function reading(items: ReadonlyArray<BoardItem>, what: Reads): BoardItem[] {
+  return items.filter((it) => kindFor(it).reads === what);
+}
+
+// Every kind's add entries, in the order of KINDS.
+export const ADDS: KindAdd[] = Object.values(BY_NAME).flatMap((kind) => kind?.adds || []);

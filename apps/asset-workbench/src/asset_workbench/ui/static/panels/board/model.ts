@@ -1,0 +1,159 @@
+// The board's document and what can be worked out from it, with no drawing: which group an item
+// falls in, the frames of a selection, where a relation's line meets two frames, and the colours
+// of a picture. The board place (board.tsx) holds the document; the
+// canvas (canvas.tsx) draws it.
+//
+// A document is {items, edges}, as the server keeps it (board.py). Items are drawn in their order,
+// containers (groups) always behind the rest. What each kind of item is lives in kinds.tsx.
+
+import * as api from "../../lib/api.js";
+import { isContainer } from "./kinds.js";
+import { t } from "../../lib/i18n.js";
+
+export type Point = { x: number; y: number };
+export type Frame = Point & { w: number; h: number };
+
+// What a thing was made into (make.tsx); `name` is what the page says of it, not kept.
+export type MadeLink = Schema<"BoardMade"> & { name?: string };
+export type Stroke = Schema<"BoardStroke">;
+export type Pen = Stroke["pen"];
+export type PictureSource = Schema<"BoardSource">;
+
+type ItemBase = Frame & { id: string; group?: string; made?: MadeLink[] };
+export type NoteItem = ItemBase & { kind: "note"; text: string; page?: true };
+export type PictureItem = ItemBase & { kind: "picture"; source: PictureSource; name: string; file?: string };
+export type SwatchItem = ItemBase & { kind: "swatch"; colours: string[]; names?: string[] };
+export type InkItem = ItemBase & { kind: "ink"; vw: number; vh: number; strokes: Stroke[] };
+export type GroupItem = ItemBase & { kind: "group"; name: string };
+export type BoardItem = NoteItem | PictureItem | SwatchItem | InkItem | GroupItem;
+export type KindName = BoardItem["kind"];
+export type BoardEdge = Schema<"BoardEdge">;
+export type BoardDoc = { items: BoardItem[]; edges: BoardEdge[] };
+
+// A change to one item: any of the fields of its own kind (a field set to undefined goes).
+type Fields<I> = Partial<Omit<I, "kind" | "id">>;
+export type ItemPatch = Fields<NoteItem> & Fields<PictureItem> & Fields<SwatchItem> & Fields<InkItem> & Fields<GroupItem>;
+// `loose: false` makes it firm again (patchedEdge drops it).
+export type EdgePatch = Partial<Omit<BoardEdge, "id" | "loose">> & { loose?: boolean };
+// `history: false`: the change is not a step of undo of its own (a keystroke, a picker's drag).
+export type ChangeOptions = { history?: boolean };
+
+export const newId = (): string => Math.random().toString(36).slice(2, 10);
+
+// A page is a note that reads as a document.
+export const isPage = (item: BoardItem | null | undefined): item is NoteItem => item?.kind === "note" && !!item.page;
+// A thing's own name (a picture's, a group's), "" for a kind with none.
+export const ownName = (item: BoardItem): string => ("name" in item ? item.name : "");
+// A note's words, "" for the rest.
+export const textOf = (item: BoardItem): string => (item.kind === "note" ? item.text : "");
+
+// Where a picture is shown from: a library entry's image (its thumbnail `thumb` wide), or the board's own file.
+export function pictureUrl(item: PictureItem, thumb = 0): string {
+  const { kind, ref } = item.source;
+  if (kind === "library") return thumb ? api.library.thumbUrl(ref, thumb) : `/library/image/${encodeURIComponent(ref)}`;
+  return api.board.pictureUrl(ref);
+}
+
+export const RELATIONS = ["wields", "wears", "lives in", "enemy of", "friend of", "variant of", "favourite weapon", "made from"];
+
+export const centre = (frame: Frame): Point => ({ x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 });
+
+export const inside = (point: Point, frame: Frame): boolean =>
+  point.x >= frame.x && point.x <= frame.x + frame.w && point.y >= frame.y && point.y <= frame.y + frame.h;
+
+export const overlaps = (a: Frame, b: Frame): boolean => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+// The smallest container (a group) whose frame holds the item's centre, or null.
+export function groupAt(items: ReadonlyArray<BoardItem>, item: BoardItem): BoardItem | null {
+  const middle = centre(item);
+  const holding = items.filter((group) => isContainer(group) && group.id !== item.id && inside(middle, group));
+  holding.sort((a, b) => a.w * a.h - b.w * b.h);
+  return holding[0] || null;
+}
+
+// The items of a group, by their `group` field.
+export const membersOf = (items: ReadonlyArray<BoardItem>, groupId: string): BoardItem[] => items.filter((it) => it.group === groupId);
+
+// The frame round a list of items, or null for none.
+export function bounds(items: ReadonlyArray<Frame>): Frame | null {
+  if (!items.length) return null;
+  const x = Math.min(...items.map((i) => i.x));
+  const y = Math.min(...items.map((i) => i.y));
+  return { x, y, w: Math.max(...items.map((i) => i.x + i.w)) - x, h: Math.max(...items.map((i) => i.y + i.h)) - y };
+}
+
+// Where the line from a frame's centre towards `to` leaves the frame.
+function edgePoint(frame: Frame, to: Point): Point {
+  const middle = centre(frame);
+  const dx = to.x - middle.x;
+  const dy = to.y - middle.y;
+  if (!dx && !dy) return middle;
+  const sx = dx ? (frame.w / 2) / Math.abs(dx) : Infinity;
+  const sy = dy ? (frame.h / 2) / Math.abs(dy) : Infinity;
+  const scale = Math.min(sx, sy);
+  return { x: middle.x + dx * scale, y: middle.y + dy * scale };
+}
+
+export type EdgeLine = { x1: number; y1: number; x2: number; y2: number; mx: number; my: number };
+
+// A relation's line: from the edge of one frame to the edge of the other, and its middle.
+export function edgeLine(a: Frame, b: Frame): EdgeLine {
+  const p = edgePoint(a, centre(b));
+  const q = edgePoint(b, centre(a));
+  return { x1: p.x, y1: p.y, x2: q.x, y2: q.y, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 };
+}
+
+// A frame `w` × `h` no bigger than `max` on its long side.
+export function fitted(w: number, h: number, max = 240): { w: number; h: number } {
+  const scale = Math.min(1, max / Math.max(w, h, 1));
+  return { w: Math.max(16, Math.round(w * scale)), h: Math.max(16, Math.round(h * scale)) };
+}
+
+const hex2 = (n: number): string => n.toString(16).padStart(2, "0");
+
+type Rgb = [number, number, number];
+type Bin = { n: number; r: number; g: number; b: number };
+
+// The pixels of a picture by a coarse colour (transparent ones left out), most common first, each
+// as its bin's average.
+function rankedColours(img: HTMLImageElement): Rgb[] {
+  const side = 64;
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, side / Math.max(img.width, img.height));
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  const ctx = canvas.getContext("2d") as CanvasRenderingContext2D; // a 2d context is always there for a fresh canvas
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const bins = new Map<number, Bin>();
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    const key = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);
+    const bin = bins.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+    bin.n++; bin.r += data[i]; bin.g += data[i + 1]; bin.b += data[i + 2];
+    bins.set(key, bin);
+  }
+  return [...bins.values()].sort((a, b) => b.n - a.n)
+    .map((bin): Rgb => [Math.round(bin.r / bin.n), Math.round(bin.g / bin.n), Math.round(bin.b / bin.n)]);
+}
+
+// The first `count` of `ranked`, near repeats skipped, as hexes.
+function distinct(ranked: Rgb[], count: number): string[] {
+  const picked: Rgb[] = [];
+  for (const colour of ranked) {
+    if (picked.every((p) => Math.abs(p[0] - colour[0]) + Math.abs(p[1] - colour[1]) + Math.abs(p[2] - colour[2]) > 60)) picked.push(colour);
+    if (picked.length >= count) break;
+  }
+  return picked.map(([r, g, b]) => `#${hex2(r)}${hex2(g)}${hex2(b)}`);
+}
+
+// The `count` colours a picture is mostly made of, by a coarse count of its pixels (transparent
+// ones left out), most common first, near repeats skipped.
+export function coloursOf(url: string, count = 5): Promise<string[]> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(distinct(rankedColours(img), count));
+    img.onerror = () => reject(new Error(t("the picture could not be read")));
+    img.src = url;
+  });
+}

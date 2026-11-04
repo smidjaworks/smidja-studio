@@ -4234,7 +4234,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-dock-zoom .mono { min-width: 40px; text-align: center; font-size: 12px; color: var(--text-body); }
 .bd-body { position: relative; flex: 1; min-height: 0; display: flex; margin: 0 -24px; }
 .bd-holder { position: relative; flex: 1; min-width: 0; min-height: 0; border-top: 1px solid var(--border-subtle); overflow: hidden; }
-/* The list of what is on the board (panels/board/list.js, board sidebar canvas 2026-11-01, A): the
+/* The list of what is on the board (panels/board/list.tsx, board sidebar canvas 2026-11-01, A): the
    shared layers strip at the board's left, its rows the board's things; the selected thing's
    relations are its foot (the corner panel is not drawn then). While the pen is held the rows wait.
    With the list beside it the dock may take the corner the relations panel kept clear, so it keeps
@@ -4374,7 +4374,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-sw-row .select.text.bd-sw-hex, .bd-sw-row .select.text.bd-sw-name { height: 30px; padding: 4px 8px; }
 .bd-sw-row .select.text.bd-sw-hex { width: 84px; flex: none; font-family: var(--font-mono); }
 .bd-sw-row .select.text.bd-sw-name { width: auto; flex: 1; min-width: 0; }
-/* The board's colours at a page's caret, after a # (panels/board/page.js). */
+/* The board's colours at a page's caret, after a # (panels/board/page.tsx). */
 .dd-list.bd-hash-list { position: absolute; z-index: 3; min-width: 180px; max-height: 260px; }
 .bd-hash-list .dd-main { gap: 8px; }
 .bd-hash-chip { width: 14px; height: 14px; flex: none; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }

@@ -14,7 +14,7 @@ it into characters, prompts and palettes).
   An existing game opens where it left off; only a game opened *by idea* with nothing made yet lands
   on the board (`app.js`, the open dialog's `onOpened`).
 - **Board tabs** under the project tabs, generate's strip (`ui/tab_strip.tsx` `TabStrip`;
-  `panels/board/boards.js` `BoardTabs`): a tab per board with how many things it holds, the one
+  `panels/board/boards.tsx` `BoardTabs`): a tab per board with how many things it holds, the one
   shown underlined in `--accent-info`. A double-click on a tab, or *rename…* on its right-click
   menu, renames it (a name dialog; refused for a name another board has); the right-click menu also
   has *duplicate*, *export as a board file* / *export as a board zip* / *export as markdown* (a
@@ -27,8 +27,8 @@ it into characters, prompts and palettes).
   back as a new board), and *bring back <name>* for each removed board.
 - A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
   right (`aside`).
-- **The dock** at the canvas' foot (`panels/board/dock.js`, `BoardDock`), centred between the
-  relations panel and the minimap: each kind's adds (`adds` in `board/kinds.js`, each with its icon:
+- **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
+  relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
   note, page, pictures…, colours, draw), put in the middle of the view; *from a sentence…*; then the zoom:
   zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and *fit*. The empty board's
   buttons are the same adds (`AddButtons`) and *start from a sentence…*, the one filled button.
@@ -37,7 +37,7 @@ it into characters, prompts and palettes).
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:
   it goes). It lands to the right of what the board holds, under new ids. A toast says
   "moved 2 things to the world" with *undo* (takes them off there and, moved, puts them back).
-- **The canvas** (`panels/board/canvas.js`), a dotted plane drawn at the view's zoom (10%–400%):
+- **The canvas** (`panels/board/canvas.tsx`), a dotted plane drawn at the view's zoom (10%–400%):
   - the wheel zooms at the pointer; space held or the middle button pans;
   - a press on the plane draws a box that selects; shift adds; a drag moves the selection and what
     selected groups hold; a group is dragged by its title;
@@ -47,7 +47,7 @@ it into characters, prompts and palettes).
   - **notes** drawn as markdown (`lib/markdown.tsx`: headings, lists, to-dos that tick in place,
     quotes, code, a rule, bold, italic, struck, links, `#hex` shown with its colour, and `[[name]]`
     that selects and shows the thing of that name, dim when nothing has it). A note is a sticky,
-    written in place: double-click or Enter writes, Escape stops. A **page** (`panels/board/page.js`)
+    written in place: double-click or Enter writes, Escape stops. A **page** (`panels/board/page.tsx`)
     is a document card: a head (page icon, its title, that is its first heading, else *untitled
     page*; its words), the rendered text fading out at the foot, a foot of counts (*1 / 3 to-dos*,
     *2 links*, *double-click to open*); empty, an `EmptySlot` says *nothing written yet*; below 45%
@@ -93,7 +93,7 @@ it into characters, prompts and palettes).
     picker opened), *the colours of* each picture on the board (up to eight; what it has not got
     already) and *shades of colour n* (a darker and a lighter either side of the chosen row). 16
     colours at most. The sheet is one undo step, as a page is; Escape closes a picker, then it, and a press on the board closes it;
-  - **drawings** (`ink`, `panels/board/ink.js`): *draw* in the dock (or P, the board menu's
+  - **drawings** (`ink`, `panels/board/ink.tsx`): *draw* in the dock (or P, the board menu's
     *draw here*, the palette's *draw*) picks the pen up: the dock becomes the pen's bar (`PenBar`,
     centred by its margins, not a transform, so its `ColorBox` list is placed from the page): a
     `Segmented` of pen / marker / highlighter / eraser (icons, P M H E), a `ColorBox` (the swatches'
@@ -131,7 +131,7 @@ it into characters, prompts and palettes).
   *note*, reverse and remove; several things have group / relate / remove; a group or picture its name
   (`TextField`); a picture also *its colours* (a swatch of its main colours); a note a `Segmented`
   note/page and *write* (a page: *open*); a swatch its count, *colours…* and + (the sheet's add menu).
-- **The list** (`panels/board/list.js`, `BoardList`; board sidebar canvas 2026-11-01): the shared
+- **The list** (`panels/board/list.tsx`, `BoardList`; board sidebar canvas 2026-11-01): the shared
   `LayersStrip` (`shared/layers_strip.tsx`, edit's and compose's) at the board's left, 248px, headed
   *on the board*, shown even on an empty board (*nothing on the board yet*) so nothing jumps when
   the first thing lands. Its rows are in reading order, as the markdown export reads: the groups
@@ -180,7 +180,7 @@ it into characters, prompts and palettes).
   again*), the swatches' colours with their names and the firm relations touching them, written by `ideaOf` and
   sent as `context` (12000 characters at most). The writer is told to build on it and never repeat a note, and a
   colour the context names is dropped from its palette on the server.
-- **Make…** (canvas M, `panels/board/make.js`): a thing's or a selection's menu opens with what can
+- **Make…** (canvas M, `panels/board/board_making.ts`, `make.tsx`, `prompts_dialog.tsx`): a thing's or a selection's menu opens with what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
   things selected (a selected group counts as its things); what is made is kept on the group, or on
   each thing selected, as `made`, drawn as green chips (→ character Ember, → 6 prompts · tab 2,
@@ -201,7 +201,7 @@ it into characters, prompts and palettes).
     the active tab's palette, switched on; its other choices (in the words, as a picture, snapped)
     stay as they were.
   - *describe the pictures*: what the describe pipeline sees in each picture, as a note under it.
-- **Keys**: the `board` scope of the keymap (`lib/keymap.ts`, declared at the top of `board.js`;
+- **Keys**: the `board` scope of the keymap (`lib/keymap.ts`, declared in `board_keys.ts`;
   rebound in settings › keys), defaults: ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group,
   ctrl+shift+G ungroup, ctrl+A, Delete, F fit, L relate the two selected, N a note; fixed: Escape,
   Enter (write a note, open a page), space held (pan, the canvas's own layer). The hints under the
@@ -218,8 +218,8 @@ it into characters, prompts and palettes).
   were several, so an old game opens on it unchanged; any other is `boards/<id>.json`. Ids are never
   handed out twice. A board is opened afresh when switched to: its own undo and its own view (the
   first board's pref `board.view`, another's `board.view.<id>`).
-- **Knobs** (settings › behaviour, `lib/knobs.ts`, the `board` scope declared at the top of
-  `board.js`): what a double-click on the plane adds (a note, a page or nothing), a new note's
+- **Knobs** (settings › behaviour, `lib/knobs.ts`, the `board` scope declared in
+  `board_keys.ts`): what a double-click on the plane adds (a note, a page or nothing), a new note's
   and a new page's size, and the pause before the board is written; the zoom buttons' step is
   the `canvas` scope's.
 - Each board (`board.Board`): `items`
@@ -238,7 +238,7 @@ it into characters, prompts and palettes).
   step's, a copy's or a removed board's ref still loads. The cleaner drops a stroke with an
   unknown pen, a bad colour, an odd count or more than 4000 numbers, keeps `pressure` only with one
   value per point and keeps 500 strokes; a vector with no stroke or past 400 000 numbers is
-  refused (`vector.invalid`). The page (`lib/vectors.ts`; `readBoard` / `saveBoard` in `ink.js`)
+  refused (`vector.invalid`). The page (`lib/vectors.ts`; `readBoard` / `saveBoard` in `ink_model.ts`)
   loads every drawing's vector before it shows a board (a board whose vector will not load is not
   shown, so never saved without it) and, saving, stores only strokes it has not stored, so a board
   rewritten after each change carries refs, not points. Strokes sent inline (an older page, a board
@@ -311,21 +311,37 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   the stroke cleaner), `exports/board/` (`formats.py`: the
   `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `services/prune.py` (`board-pictures`, `board-vectors`),
   `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
-- `static/panels/board/` (the rest of the page imports only `board.js`): `board.js` (`BoardPlace`
-  holds the list and shows the active board in a `BoardEditor` keyed by its id: load, save, undo,
-  keys, menus, hand-off, move / copy), `selection_bar.tsx` (`SelectionBar`, the bar over the
-  selection; `Relations`, the corner list), `ink.js` (`Ink`, `PenBar`, `putStroke`, `erase`, `thin`), `picture_dialog.js` (`BoardPictureDialog`), `page.js` (`PageCard`, `PageEditor`), `swatch.js` (`SwatchSheet`,
-  the add menu, `boardColours`), `dock.js` (`BoardDock`, `AddButtons`), `list.js` (`BoardList`, the list of what the board holds), `boards.js` (`BoardTabs`, `NameDialog`, `SendDialog`, `carried`,
-  `parcel`), `canvas.js` (`BoardCanvas`, `Minimap`), `kinds.js` (`KINDS`:
-  what each kind is, see *Kinds*), `model.js` (geometry, relation suggestions, colours
-  of a picture), `make.js` (scope, the prompts, character and sentence dialogs, the
-  palette hand-over), `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
+- `static/panels/board/` (TypeScript; the rest of the page imports only `board.js`, compiled from
+  `board.tsx`): `board.tsx` (`BoardPlace` holds the list and shows the active board in a
+  `BoardEditor` keyed by its id, which wires the hooks below to the parts), `board_parts.tsx` (the
+  head, the empty board, the key hints, the menus and dialogs), `board_state.ts` (`useBoardState`,
+  everything the editor holds), `board_doc.ts` (load, save, undo; the selection), `board_view.ts`
+  (the view, fit, zoom), `board_edits.ts` (add, upload, group, relate, remove, move into),
+  `board_pen.ts` (the pen held), `board_making.ts` (make…, the sentence writer), `board_others.ts`
+  (the other boards: tabs' doings, move / copy and its undo, export, bring back),
+  `board_menus.ts` (the right-click menus' entries), `board_actions.ts` (what the bar, the menus and
+  the list's rows do), `board_keys.ts` (the knobs, the `board` and `board.pen` keys, the palette's
+  commands, paste), `board_model.ts` (pure changes to a board: regroup, patch, front / back, the
+  hand-off line), `selection_bar.tsx` (`SelectionBar`, the bar over the selection; `Relations`, the
+  corner list), `ink.tsx` (`Ink`, `PenBar`) with `ink_model.ts` (`readBoard` / `saveBoard`,
+  `putStroke`, `erase`, `thin`), `picture_dialog.tsx` (`BoardPictureDialog`), `page.tsx`
+  (`PageCard`, `PageEditor`) with `page_text.ts` (the markdown edits), `page_tone.tsx` (the toned
+  layer) and `page_tools.tsx` (the markdown row), `swatch.tsx` (`SwatchSheet`) with
+  `swatch_model.ts` (the add menu, `boardColours`), `dock.tsx` (`BoardDock`, `AddButtons`),
+  `list.tsx` (`BoardList`, the list of what the board holds), `boards.tsx` (`BoardTabs`,
+  `SendDialog`, `carried`, `parcel`), `canvas.tsx` (`BoardCanvas`) with `canvas_pointer.ts` (presses,
+  drags, lets-go), `canvas_edges.tsx` (the relations drawn) and `minimap.tsx` (`Minimap`),
+  `kinds.tsx` (`KINDS`: what each kind is, see *Kinds*) with `kind_parts.tsx` (each kind's body,
+  bar and thumb), `model.ts` (the board's types, geometry, relation suggestions, colours of a
+  picture), `making.ts` (scope, what the writer reads), `make.tsx` (`CatalogDialog`, the palette
+  hand-over, describe), `prompts_dialog.tsx` (`PromptsDialog`), `sentence_dialog.tsx`
+  (`SentenceDialog`), `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py` (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
 
 ## Kinds
-An item's kind is one entry in `KINDS` (`panels/board/kinds.js`) and one `@kind` cleaner in
+An item's kind is one entry in `KINDS` (`panels/board/kinds.tsx`) and one `@kind` cleaner in
 `board.py`. Outside these two, nothing asks what kind a thing is. The entry holds what the place
 needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
 `writes`; `opens`, changed in a sheet of its own, a swatch; `draws`, drawn into with the pen, a drawing; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in

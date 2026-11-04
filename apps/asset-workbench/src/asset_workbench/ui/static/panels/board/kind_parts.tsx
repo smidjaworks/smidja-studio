@@ -1,0 +1,148 @@
+// What KINDS (kinds.tsx) draws for each kind: the body in a thing's frame (a sticky written in
+// place, a page's card, a swatch's colours, a picture), the bar over it while it alone is selected,
+// and its thumbnail in the list. A drawing's body is ink.tsx's `Ink`.
+
+import type { JSX } from "preact";
+import { Markdown } from "../../lib/markdown.js";
+import { keyOf } from "../../lib/keymap.js";
+import { knob } from "../../lib/knobs.js";
+import { Segmented } from "../../ui/toggles.js";
+import { MenuButton } from "../../ui/menus.js";
+import { ColorBox } from "../../ui/color_box.js";
+import { TextArea } from "../../ui/fields.js";
+import { IconPlus } from "../../ui/icons.js";
+import { t, tn } from "../../lib/i18n.js";
+import { pictureUrl } from "./model.js";
+import type { GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, SwatchItem } from "./model.js";
+import { PageCard } from "./page.js";
+import { SIZES } from "./ink_model.js";
+import { widthOptions } from "./ink.js";
+import { MAX_COLOURS, addItems, addTo } from "./swatch_model.js";
+import type { BodyProps, KindContext } from "./kinds.js";
+
+// A new note's or page's size, [w, h], from settings › behaviour.
+export const sizeOf = (isPageSize: boolean): [number, number] =>
+  knob("board", isPageSize ? "page_size" : "note_size", isPageSize ? [520, 420] : [220, 140]);
+// A note made a page grows to a page's size; made a note again it keeps its size.
+export const asPage = (item: NoteItem, isOn: boolean): ItemPatch => {
+  const [w, h] = sizeOf(true);
+  return { page: isOn || undefined, ...(isOn && item.w < w * 0.8 ? { w, h } : {}) };
+};
+
+// Wheel and press inside a note stay the note's: the board neither zooms nor drags.
+const keep = (e: Event) => e.stopPropagation();
+
+// A sticky is written in place; a page is a card here and is written in its drawer (page.tsx).
+export function NoteBody({ item, editing, zoom, onText, onDone, mdOpts }: BodyProps<NoteItem>): JSX.Element {
+  if (item.page) return <PageCard item={item} zoom={zoom} mdOpts={mdOpts} />;
+  if (!editing) return <div class="bd-note-read" onWheel={keep}><Markdown text={item.text} opts={mdOpts ?? undefined} /></div>;
+  return <TextArea bare autoFocus className="bd-note-text" value={item.text} spellcheck={false}
+    label={t("the note, in markdown")} onInput={(e) => onText(e.currentTarget.value)}
+    onPointerDown={keep} onWheel={keep}
+    onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur={onDone} />;
+}
+
+export function SwatchBody({ item }: BodyProps<SwatchItem>): JSX.Element {
+  return (
+    <div class="bd-swatch">
+      {item.colours.length === 0 && <span class="hint">{t("no colours yet")}</span>}
+      {item.colours.map((colour, i) => <span key={i} class="bd-colour" style={`background:${colour}`}
+        title={item.names?.[i] ? `${item.names[i]} ${colour}` : colour}></span>)}
+    </div>
+  );
+}
+
+export function PictureBody({ item, zoom }: BodyProps<PictureItem>): JSX.Element {
+  return (
+    <>
+      <img src={pictureUrl(item, item.w * zoom > 300 ? 0 : 400)} alt={item.name || "picture"} draggable={false} />
+      {item.name && <span class="bd-caption">{item.name}</span>}
+    </>
+  );
+}
+
+// ---- the bars ----
+
+type BarProps<I> = { item: I; ctx: KindContext };
+
+export function NoteBar({ item, ctx }: BarProps<NoteItem>): JSX.Element {
+  return (
+    <>
+      <Segmented label={t("note or page")} value={item.page ? "page" : "note"} options={[["note", t("note")], ["page", t("page")]]}
+        onChange={(value: string) => ctx.patch(asPage(item, value === "page"))} />
+      <button type="button" class="btn tonal small" onClick={ctx.edit}>{item.page ? t("open") : t("write")} <kbd>{keyOf("board", "write")}</kbd></button>
+    </>
+  );
+}
+
+export function PictureBar({ ctx }: BarProps<PictureItem>): JSX.Element {
+  return (
+    <>
+      <span class="hint">{t("picture")}</span>{ctx.nameField}
+      <button type="button" class="btn tonal small" onClick={ctx.coloursFrom}>{t("its colours")}</button>
+    </>
+  );
+}
+
+export function SwatchBar({ item, ctx }: BarProps<SwatchItem>): JSX.Element {
+  const handleAdd = (id: string) => addTo(id, item, { pictures: ctx.pictures, coloursOf: ctx.colours, patch: ctx.patch })
+    .then((at) => { if (at >= 0) ctx.edit(); });
+  return (
+    <>
+      <span class="hint">{tn(item.colours.length, "{n} colour", "{n} colours")}</span>
+      <button type="button" class="btn tonal small" onClick={ctx.edit}>{t("colours…")} <kbd>{keyOf("board", "write")}</kbd></button>
+      <MenuButton label={t("add a colour")} title={t("add a colour")} icon={<IconPlus size="md" />}
+        disabled={item.colours.length >= MAX_COLOURS} items={addItems(item, ctx.pictures)} onPick={handleAdd} />
+    </>
+  );
+}
+
+// A drawing's colour and width are changed for all its strokes at once; the changes one picker
+// drag makes are one step of undo.
+let recolouring: { id: string | null; at: number } = { id: null, at: 0 };
+const quietly = (id: string) => {
+  const now = Date.now();
+  const isQuiet = recolouring.id === id && now - recolouring.at < 1500;
+  recolouring = { id, at: now };
+  return { history: !isQuiet };
+};
+// The width all the drawing's strokes share (0-2), or null when they differ.
+const widthOf = (item: InkItem): number | null => {
+  const first = item.strokes[0];
+  const at = SIZES[first.pen].indexOf(first.size);
+  return at >= 0 && item.strokes.every((stroke) => stroke.size === SIZES[stroke.pen][at]) ? at : null;
+};
+
+export function InkBar({ item, ctx }: BarProps<InkItem>): JSX.Element {
+  const colour = item.strokes.find((stroke) => stroke.pen !== "highlighter")?.colour || item.strokes[0].colour;
+  const handleColour = (e: { currentTarget: { value: string } }) => {
+    const next = e.currentTarget.value.toLowerCase();
+    ctx.patch({ strokes: item.strokes.map((stroke) => ({ ...stroke, colour: next })) }, quietly(item.id));
+  };
+  return (
+    <>
+      <span class="hint">{t("drawing")} · {tn(item.strokes.length, "{n} stroke", "{n} strokes")}</span>
+      <button type="button" class="btn tonal small" onClick={ctx.draw}>{t("draw into")} <kbd>{keyOf("board", "write")}</kbd></button>
+      <ColorBox label={t("the colour of all its strokes")} value={colour}
+        palette={() => ctx.boardColours} paletteLabel={t("on this board")} onInput={handleColour} />
+      <Segmented label={t("width")} value={widthOf(item)} options={widthOptions()}
+        onChange={(at: number) => ctx.patch({ strokes: item.strokes.map((stroke) => ({ ...stroke, size: SIZES[stroke.pen][at] })) })} />
+      <button type="button" class="btn text small danger" onClick={ctx.remove}>{t("remove")}</button>
+    </>
+  );
+}
+
+export function GroupBar({ item, ctx }: BarProps<GroupItem>): JSX.Element {
+  return <><span class="hint">{t("group")} · {tn(ctx.count(item.id), "{n} thing", "{n} things")}</span>{ctx.nameField}</>;
+}
+
+// ---- the list's thumbnails ----
+
+export function PictureThumb({ item }: { item: PictureItem }): JSX.Element {
+  return <img class="layer-thumb fill" src={pictureUrl(item, 200)} alt="" draggable={false} />;
+}
+
+// Its colours side by side, as on the board: colours that are data.
+export function SwatchThumb({ item }: { item: SwatchItem }): JSX.Element {
+  return <span class="layer-thumb bd-list-swatch">{(item.colours || []).slice(0, 6).map((colour) => <i style={`background:${colour}`}></i>)}</span>;
+}
