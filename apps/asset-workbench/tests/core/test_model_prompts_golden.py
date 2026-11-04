@@ -19,13 +19,16 @@ from pathlib import Path
 
 import pytest
 
+from asset_workbench.features.gallery import likeness_service, tag_suggest
 from asset_workbench.model_prompts import render
 from asset_workbench.prompts_stage import PromptsStage
 from asset_workbench.services import (
     board_writer,
+    describe_service,
     motion_service,
     palette_use,
     prompt_chat,
+    refine_service,
     story_writer,
 )
 
@@ -70,6 +73,68 @@ STORY_CONTEXT = {
     "areas": ["mill", "bridge"],
     "flags": ["imps cleared"],
 }
+
+
+SEEN = [
+    [{"label": "cloak", "text": "teal"}, {"label": "pose", "text": "standing"}],
+    [],
+]
+PICTURE = [{"label": "hair", "text": "red"}, {"label": "outfit", "text": "black kimono"}]
+KNOWN = [{"summary": "the fox girl", "sample": PICTURE}, {"summary": "", "sample": None}]
+
+
+class _Job:
+    def should_stop(self) -> bool:
+        return False
+
+    def counts(self, done: int, total: int) -> None:
+        pass
+
+    def phase(self, text: str) -> None:
+        pass
+
+
+class _Describe:
+    """Records the question the likeness check asks each picture."""
+
+    def __init__(self) -> None:
+        self.asked: list[str] = []
+
+    def describe(self, client, graph, data, filename, question, **knobs):
+        self.asked.append(question)
+        return {"items": []}
+
+
+def _likeness_question() -> str:
+    describe = _Describe()
+    likeness_service.describe_each(describe, None, {}, [(None, lambda: (b"", ".png"))], _Job())
+    return describe.asked[0]
+
+
+def _moved_cases() -> dict[str, object]:
+    """The refine loop's, the gallery's and describe's (migrated after those areas moved)."""
+    return {
+        "refine.plain": refine_service.build_messages(
+            target=" a green cloak ", prompt=" a deer, teal cloak ", seen=SEEN, keep=[]
+        ),
+        "refine.all": refine_service.build_messages(
+            target="a green cloak",
+            prompt="a deer, teal cloak",
+            seen=SEEN,
+            keep=["a deer", "pixel art"],
+            rules=" under 40 words ",
+            reference=PICTURE,
+        ),
+        "likeness.compare": likeness_service.build_messages([PICTURE, [], PICTURE]),
+        "likeness.groups": likeness_service.build_group_messages([PICTURE, []]),
+        "likeness.add": likeness_service.build_add_messages(KNOWN, [PICTURE, []]),
+        "likeness.question": _likeness_question(),
+        "tags.question": tag_suggest.question(["fox-girl", "castle"]),
+        "tags.question_bare": tag_suggest.question([]),
+        "tags.map": tag_suggest.map_messages(["kimono", "sword"], ["robe", "blade"]),
+        "describe.presets": [dict(p) for p in describe_service.BUILTIN_PRESETS],
+        "describe.labelled": describe_service.build_instruction("list the palette", "labelled"),
+    }
 
 
 def _cases(tmp_path: Path) -> dict[str, object]:
@@ -138,7 +203,7 @@ def _cases(tmp_path: Path) -> dict[str, object]:
 
 
 def test_every_builder_sends_what_it_sent_before(tmp_path):
-    cases = _cases(tmp_path)
+    cases = {**_cases(tmp_path), **_moved_cases()}
     if os.environ.get("AW_GOLDEN_WRITE"):
         text = json.dumps(cases, indent=2, ensure_ascii=False) + "\n"
         GOLDEN.write_text(text, encoding="utf-8", newline="\n")
