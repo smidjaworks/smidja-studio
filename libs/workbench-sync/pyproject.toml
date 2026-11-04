@@ -1,0 +1,26 @@
+[project]
+name = "workbench-sync"
+version = "1.0.0"
+description = "Documents the server alone writes: changes as operations, a revision per document, and a bus that tells who listens"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+# Standard library only: the host says what a document holds and where it lives.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true

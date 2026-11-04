@@ -1,0 +1,26 @@
+get:
+  tags:
+  - Server
+  summary: What changed, live
+  description: >-
+    Server-sent events for the whole page (docs/spec/sync.md). First `hello` (`{epoch, seq}`), or
+    `reset` when the `Last-Event-ID` sent back cannot be gone on from (the server restarted, or too
+    much was missed): the page then rereads what it shows. Then, as they happen, `doc` (`{doc, rev,
+    client, batch}`: a document changed, `doc` like `board/2`) and `list` (`{list: "boards"}`: the
+    game's list of boards changed). Each event's id is `<epoch>:<seq>`. A comment line comes after
+    15 seconds of quiet. The stream ends when the page goes away or the server stops.
+  operationId: streamChanges
+  parameters:
+  - name: Last-Event-ID
+    in: header
+    required: false
+    description: The id of the last event the page had; the browser sends it when it reconnects.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: An open event stream.
+      content:
+        text/event-stream:
+          schema:
+            type: string

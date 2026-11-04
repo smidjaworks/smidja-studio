@@ -50,6 +50,8 @@ export type CanvasMenu = { kind: "board" | "item" | "edge"; id: string | null; p
 export type BoardCanvasProps = Omit<PointerOptions, "isPanning"> & {
   selEdge: string | null;
   hover?: string | null;
+  // What a change made elsewhere just touched: ringed a moment (board_sync.ts).
+  changed?: ReadonlySet<string>;
   onEdit: (id: string | null) => void;
   onNoteText: (id: string, text: string) => void;
   mdFor: (item: BoardItem) => MarkdownOptions;
@@ -160,7 +162,7 @@ function Things({ props, pointer, menu }: PartsProps): JSX.Element {
         const kind = kindFor(it);
         const Body = kind.Body;
         const classes = "bd-item bd-" + it.kind + (it.kind === "note" && it.page ? " page" : "") + (selection.has(it.id) ? " on" : "")
-          + (hover === it.id ? " hover" : "") + (editing === it.id ? " editing" : "");
+          + (hover === it.id ? " hover" : "") + (editing === it.id ? " editing" : "") + (props.changed?.has(it.id) ? " changed" : "");
         return (
           <div key={it.id} data-id={it.id} class={classes} style={frameStyle(it)} onPointerDown={pointer.pressItem(it)} onContextMenu={menu("item", it.id)}>
             {Body && <Body item={it} zoom={view.zoom} editing={editing === it.id} mdOpts={kind.writes ? mdFor(it) : null}

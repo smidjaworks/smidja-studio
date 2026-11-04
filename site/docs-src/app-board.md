@@ -61,6 +61,21 @@ From a group or a selection:
 
 What was made shows as a green chip on the board that opens it.
 
+## Changed elsewhere
+
+The board is kept by the workbench, not by the page, so it can be open in two windows (or changed
+by a script) without one overwriting the other. Each window sends only what it changed, and two
+changes to different things, or to different parts of one thing, are both kept.
+
+- A change made elsewhere shows up in place: what it touched is ringed for a moment and a toast
+  says how many things changed, with **undo**. Changes arriving one after another count up in the
+  same toast, and one undo takes them all off.
+- If the workbench does not answer, the head says *offline · kept, retrying* and keeps trying;
+  after a few seconds a toast offers **retry now**. A change not sent yet survives a reload of the
+  page.
+- If another window removes the board you are looking at, the active board is shown, with a
+  toast that can **bring it back**.
+
 ## Keys
 
 **Ctrl+Z** / **Ctrl+Shift+Z** undo and redo, **Ctrl+G** groups, **F** fits the board, **L** links the two selected things, **N** adds a note, **P** picks up the pen, **F2** renames, **Alt+1** shows or folds the list, **Delete** removes.

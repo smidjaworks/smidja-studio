@@ -30,9 +30,13 @@ import type { BoardState } from "./board_state.js";
 
 export type PartProps = { board: BoardState; actions: BoardActions; doc: BoardDoc };
 
-// What the board's save says: saved, saving…, not saved.
-export const savingText = (board: BoardState): string =>
-  board.docs.saving === "saving" ? t("saving…") : board.docs.saving === "failed" ? t("not saved") : t("saved");
+// What the board's save says: saved, saving…, offline (the changes kept, sent again), not saved.
+export function savingText(board: BoardState): string {
+  const { saving } = board.docs;
+  if (saving === "saving") return t("saving…");
+  if (saving === "offline") return t("offline · kept, retrying");
+  return saving === "failed" ? t("not saved") : t("saved");
+}
 
 export function BoardHead({ board, doc }: PartProps): JSX.Element {
   const { others, docs, props } = board;
@@ -44,7 +48,7 @@ export function BoardHead({ board, doc }: PartProps): JSX.Element {
         onChange={(e) => { others.importBoard(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
       <PageHead title={t("board")} count={doc.items.length ? `${tn(doc.items.length - groups, "{n} thing", "{n} things")} · ${tn(groups, "{n} group", "{n} groups")}` : t("empty")}
         hint={doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}
-        aside={<span class={"hint bd-saved" + (docs.saving === "failed" ? " failed" : "")}>{savingText(board)}</span>} />
+        aside={<span class={"hint bd-saved" + (docs.saving === "failed" || docs.saving === "offline" ? " " + docs.saving : "")}>{savingText(board)}</span>} />
     </>
   );
 }

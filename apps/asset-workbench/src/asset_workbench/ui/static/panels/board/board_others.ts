@@ -9,7 +9,8 @@ import { saveBlob } from "../../lib/download.js";
 import { useBanner } from "../../ui/banner.js";
 import { readImageFile } from "../../shared/picker.js";
 import { t, tn } from "../../lib/i18n.js";
-import { readBoard, saveBoard } from "./ink_model.js";
+import { changeBoard, readBoard } from "./ink_model.js";
+import type { Op } from "../../lib/sync/ops.js";
 import type { BoardDoc } from "./model.js";
 import { carried, parcel } from "./boards.js";
 import type { BoardList, SendTarget } from "./boards.js";
@@ -42,6 +43,14 @@ function putBack(doc: BoardDoc, gone: BoardDoc["items"], left: BoardDoc["edges"]
 
 type Sent = { to: string; here: BoardDoc; taking: Set<string>; fresh: Set<string>; copy: boolean };
 
+// Things and relations put on a board, after what it holds.
+const putsOf = (doc: BoardDoc): Op[] => [
+  ...doc.items.map((it): Op => ({ op: "put", coll: "items", id: it.id, entity: it })),
+  ...doc.edges.map((e): Op => ({ op: "put", coll: "edges", id: e.id, entity: e })),
+];
+// Things taken off a board; their relations go with them.
+const dropsOf = (ids: Iterable<string>): Op[] => [...ids].map((id) => ({ op: "drop", coll: "items", id }));
+
 // The send's undo: what arrived there taken off, and, moved, put back here (or into this board's
 // file when the place has been left).
 function useUndoSend({ boardId, onList, docs }: OthersOptions) {
@@ -49,13 +58,12 @@ function useUndoSend({ boardId, onList, docs }: OthersOptions) {
   return ({ to, here, taking, fresh, copy }: Sent) => () => {
     const gone = here.items.filter((it) => taking.has(it.id));
     const left = here.edges.filter((e) => taking.has(e.from) || taking.has(e.to));
-    readBoard(to)
-      .then((there) => saveBoard(to, { items: there.items.filter((it) => !fresh.has(it.id)),
-        edges: there.edges.filter((e) => !fresh.has(e.from) && !fresh.has(e.to)) }))
+    changeBoard(to, dropsOf(fresh), { items: [], edges: [] })
       .then((): Promise<unknown> | null => {
         if (copy) return null;
         if (docs.isAliveRef.current) { docs.change((doc) => putBack(doc, gone, left)); return null; }
-        return readBoard(boardId).then((doc) => saveBoard(boardId, { items: [...doc.items, ...gone], edges: [...doc.edges, ...left] }));
+        const back = { items: gone, edges: left };
+        return changeBoard(boardId, putsOf(back), back);
       })
       .then(() => api.board.boards()).then((again) => onList(Promise.resolve(again)))
       .catch((e) => showBanner.error(e));
@@ -79,7 +87,7 @@ function useSend(options: OthersOptions) {
     return madeId.then((id) => { to = id; return readBoard(id); })
       .then((there) => {
         added = parcel(here, taking, there);
-        return saveBoard(to, { items: [...there.items, ...added.items], edges: [...there.edges, ...added.edges] });
+        return changeBoard(to, putsOf(added), added);
       })
       .then(() => api.board.boards())
       .then((next) => {
@@ -102,8 +110,7 @@ function useBoardFiles({ boardId, list, onList, docs }: OthersOptions) {
   const zipInputRef = useRef<HTMLInputElement | null>(null);
   const exportBoard = (id: string, format: string) => {
     const row = list.boards.find((b) => b.id === id);
-    const pending = docs.pendingRef.current;
-    const kept = id === boardId && pending ? saveBoard(boardId, pending) : Promise.resolve();
+    const kept = id === boardId ? docs.flush() : Promise.resolve();
     kept.then(() => api.board.exportZip(id, format))
       .then((blob) => {
         const file = `${(row?.name || "board").replace(/[^\w.-]+/g, "_")}${FILE_OF[format]}`;

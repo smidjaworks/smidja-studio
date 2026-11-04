@@ -45,7 +45,7 @@
 <li><a href="app-log.html">Log</a></li>
 </ul>
 <p class="side-head">Make</p><ul class="side-list">
-<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#the-list-beside-the-board">The list beside the board</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#start-from-a-sentence">Start from a sentence</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#the-list-beside-the-board">The list beside the board</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#start-from-a-sentence">Start from a sentence</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#changed-elsewhere">Changed elsewhere</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
 <li><a href="app-prompts.html">Prompts</a></li>
 <li><a href="app-generate.html">Generate</a></li>
 <li><a href="app-assets.html">Assets</a></li>
@@ -132,6 +132,13 @@
 <li><strong>describe the pictures</strong>: a note under each picture saying what is in it.</li>
 </ul>
 <p>What was made shows as a green chip on the board that opens it.</p>
+<h2 id="changed-elsewhere">Changed elsewhere</h2>
+<p>The board is kept by the workbench, not by the page, so it can be open in two windows (or changed by a script) without one overwriting the other. Each window sends only what it changed, and two changes to different things, or to different parts of one thing, are both kept.</p>
+<ul>
+<li>A change made elsewhere shows up in place: what it touched is ringed for a moment and a toast says how many things changed, with <strong>undo</strong>. Changes arriving one after another count up in the same toast, and one undo takes them all off.</li>
+<li>If the workbench does not answer, the head says <em>offline · kept, retrying</em> and keeps trying; after a few seconds a toast offers <strong>retry now</strong>. A change not sent yet survives a reload of the page.</li>
+<li>If another window removes the board you are looking at, the active board is shown, with a toast that can <strong>bring it back</strong>.</li>
+</ul>
 <h2 id="keys">Keys</h2>
 <p><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong> undo and redo, <strong>Ctrl+G</strong> groups, <strong>F</strong> fits the board, <strong>L</strong> links the two selected things, <strong>N</strong> adds a note, <strong>P</strong> picks up the pen, <strong>F2</strong> renames, <strong>Alt+1</strong> shows or folds the list, <strong>Delete</strong> removes.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-board.md"><code>site/docs-src/app-board.md</code></a>.</p>

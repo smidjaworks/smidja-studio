@@ -1,0 +1,105 @@
+{
+  "about": "Cases both copies of the rules answer alike: workbench_sync.ops (tests/test_ops.py) and the page's lib/sync/ops.ts (asset-workbench tests/e2e/core/test_board_sync.py). Each: before, ops, after, and how many were ignored.",
+  "collections": ["items", "edges"],
+  "cases": [
+    {
+      "name": "a set merges fields and unsets others",
+      "before": {"items": [{"id": "a", "x": 1, "y": 2, "group": "g"}], "edges": []},
+      "ops": [{"op": "set", "coll": "items", "id": "a", "fields": {"x": 5, "text": "hi"}, "unset": ["group"]}],
+      "after": {"items": [{"id": "a", "x": 5, "y": 2, "text": "hi"}], "edges": []},
+      "ignored": 0
+    },
+    {
+      "name": "two writers' sets on different fields both land",
+      "before": {"items": [{"id": "a", "x": 1, "name": "fox"}], "edges": []},
+      "ops": [
+        {"op": "set", "coll": "items", "id": "a", "fields": {"x": 40}, "unset": []},
+        {"op": "set", "coll": "items", "id": "a", "fields": {"name": "vixen"}, "unset": []}
+      ],
+      "after": {"items": [{"id": "a", "x": 40, "name": "vixen"}], "edges": []},
+      "ignored": 0
+    },
+    {
+      "name": "the same field: the last writer wins",
+      "before": {"items": [{"id": "a", "x": 1}], "edges": []},
+      "ops": [
+        {"op": "set", "coll": "items", "id": "a", "fields": {"x": 2}, "unset": []},
+        {"op": "set", "coll": "items", "id": "a", "fields": {"x": 3}, "unset": []}
+      ],
+      "after": {"items": [{"id": "a", "x": 3}], "edges": []},
+      "ignored": 0
+    },
+    {
+      "name": "a set on something removed is ignored",
+      "before": {"items": [{"id": "a"}], "edges": []},
+      "ops": [
+        {"op": "drop", "coll": "items", "id": "a"},
+        {"op": "set", "coll": "items", "id": "a", "fields": {"x": 9}, "unset": []}
+      ],
+      "after": {"items": [], "edges": []},
+      "ignored": 1
+    },
+    {
+      "name": "a put brings a removed thing back, after the one named",
+      "before": {"items": [{"id": "a"}, {"id": "c"}], "edges": []},
+      "ops": [{"op": "put", "coll": "items", "id": "b", "entity": {"id": "b", "x": 1}, "after": "a"}],
+      "after": {"items": [{"id": "a"}, {"id": "b", "x": 1}, {"id": "c"}], "edges": []},
+      "ignored": 0
+    },
+    {
+      "name": "a put after nothing goes first; after a gone id goes last",
+      "before": {"items": [{"id": "a"}], "edges": []},
+      "ops": [
+        {"op": "put", "coll": "items", "id": "z", "entity": {"id": "z"}, "after": null},
+        {"op": "put", "coll": "items", "id": "q", "entity": {"id": "q"}, "after": "gone"}
+      ],
+      "after": {"items": [{"id": "z"}, {"id": "a"}, {"id": "q"}], "edges": []},
+      "ignored": 0
+    },
+    {
+      "name": "a put without after replaces in place",
+      "before": {"items": [{"id": "a", "x": 1}, {"id": "b"}], "edges": []},
+      "ops": [{"op": "put", "coll": "items", "id": "a", "entity": {"id": "a", "y": 2}}],
+      "after": {"items": [{"id": "a", "y": 2}, {"id": "b"}], "edges": []},
+      "ignored": 0
+    },
+    {
+      "name": "a drop of something not there does nothing",
+      "before": {"items": [{"id": "a"}], "edges": [{"id": "e", "from": "a", "to": "a"}]},
+      "ops": [{"op": "drop", "coll": "edges", "id": "nope"}],
+      "after": {"items": [{"id": "a"}], "edges": [{"id": "e", "from": "a", "to": "a"}]},
+      "ignored": 0
+    },
+    {
+      "name": "an order keeps what it names first and what it does not after",
+      "before": {"items": [{"id": "a"}, {"id": "b"}, {"id": "c"}, {"id": "new"}], "edges": []},
+      "ops": [{"op": "order", "coll": "items", "ids": ["c", "a", "gone", "b"]}],
+      "after": {"items": [{"id": "c"}, {"id": "a"}, {"id": "b"}, {"id": "new"}], "edges": []},
+      "ignored": 0
+    },
+    {
+      "name": "the document's own fields",
+      "before": {"title": "old", "items": [], "edges": []},
+      "ops": [{"op": "set", "fields": {"title": "new", "mood": "dusk"}, "unset": []}],
+      "after": {"title": "new", "mood": "dusk", "items": [], "edges": []},
+      "ignored": 0
+    }
+  ],
+  "diffs": [
+    {
+      "name": "moved, renamed, added, removed and reordered",
+      "before": {"items": [{"id": "a", "x": 1}, {"id": "b", "name": "fox"}, {"id": "c"}], "edges": [{"id": "e", "from": "a", "to": "b"}]},
+      "after": {"items": [{"id": "c"}, {"id": "a", "x": 2}, {"id": "d", "text": "new"}], "edges": []}
+    },
+    {
+      "name": "nothing changed",
+      "before": {"items": [{"id": "a", "made": [{"kind": "palette"}]}], "edges": []},
+      "after": {"items": [{"id": "a", "made": [{"kind": "palette"}]}], "edges": []}
+    },
+    {
+      "name": "a nested field changed is set whole",
+      "before": {"items": [{"id": "a", "colours": ["#000000"], "names": ["ink"]}], "edges": []},
+      "after": {"items": [{"id": "a", "colours": ["#000000", "#ffffff"]}], "edges": []}
+    }
+  ]
+}

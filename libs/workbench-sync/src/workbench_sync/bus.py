@@ -1,0 +1,77 @@
+"""Who changed what, told to whoever listens: the server's change bus.
+
+Every event gets the next ``seq`` and the bus's ``epoch`` (new each time the process starts), so
+a listener that comes back says where it left off. The bus keeps its last events; one that asks
+from before them, or from another epoch, missed something and is answered None: it rereads
+what it holds.
+
+Writers publish from any thread; a listener waits on its own event loop.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import secrets
+import threading
+from collections import deque
+
+KEEP = 1000
+
+
+class ChangeBus:
+    def __init__(self, keep: int = KEEP) -> None:
+        self.epoch = secrets.token_hex(8)
+        self._events: deque[dict] = deque(maxlen=keep)
+        self._seq = 0
+        self._lock = threading.Lock()
+        self._waiters: set[tuple[asyncio.AbstractEventLoop, asyncio.Event]] = set()
+
+    @property
+    def last(self) -> int:
+        """The seq of the last event published (0 before any)."""
+        return self._seq
+
+    def publish(self, event: dict) -> dict:
+        """``event`` with its ``seq`` and ``epoch``, kept and handed to every listener."""
+        with self._lock:
+            self._seq += 1
+            told = {**event, "seq": self._seq, "epoch": self.epoch}
+            self._events.append(told)
+            waiters = list(self._waiters)
+        for loop, ready in waiters:
+            try:
+                loop.call_soon_threadsafe(ready.set)
+            except RuntimeError:  # its loop is closed: the listener is gone
+                pass
+        return told
+
+    def since(self, seq: int) -> list[dict] | None:
+        """The events after ``seq``; None when some of them are no longer kept (or ``seq`` is
+        from a bus that is not this one)."""
+        with self._lock:
+            if seq > self._seq or seq < 0:
+                return None
+            oldest = self._events[0]["seq"] if self._events else self._seq + 1
+            if seq < oldest - 1:
+                return None
+            return [event for event in self._events if event["seq"] > seq]
+
+    async def wait(self, seq: int, timeout: float) -> list[dict] | None:
+        """The events after ``seq``, waiting up to ``timeout`` seconds for one ([] if none
+        came); None as :meth:`since` says."""
+        ready = asyncio.Event()
+        waiter = (asyncio.get_running_loop(), ready)
+        with self._lock:
+            self._waiters.add(waiter)
+        try:
+            found = self.since(seq)
+            if found is None or found:
+                return found
+            try:
+                await asyncio.wait_for(ready.wait(), timeout)
+            except TimeoutError:
+                return []
+            return self.since(seq)
+        finally:
+            with self._lock:
+                self._waiters.discard(waiter)

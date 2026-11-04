@@ -4,11 +4,15 @@
 // rubbed out by the eraser. The board's ink as a whole stops at INK_MAX.
 //
 // On the server a drawing's strokes are a vector file of their own (lib/vectors.ts), the board
-// holding its ref as `vector`; here they are the item's `strokes`. readBoard and saveBoard turn
-// one into the other, so the rest of the place only ever sees strokes. What is drawn is ink.tsx's.
+// holding its ref as `vector`; here they are the item's `strokes`. readBoard and the board's wire
+// (boardWire, changeBoard: changes sent as operations, lib/sync/) turn one into the other, so the
+// rest of the place only ever sees strokes. What is drawn is ink.tsx's.
 
 import * as api from "../../lib/api.js";
 import { loadVector, storeVector } from "../../lib/vectors.js";
+import type { Entity, Op, Shape } from "../../lib/sync/ops.js";
+import { CLIENT, nextSeq } from "../../lib/sync/stream.js";
+import type { Kept, Wire } from "../../lib/sync/synced_doc.js";
 import { newId } from "./model.js";
 import type { BoardDoc, BoardItem, InkItem, Pen, Point, Stroke } from "./model.js";
 
@@ -35,14 +39,44 @@ const withStrokes = (doc: WireBoard): Promise<BoardDoc> => Promise.all(doc.items
   // board.py's cleaner keeps only items whole for their kind, so each is a BoardItem.
   .then((items) => ({ ...doc, items: items as BoardItem[] }));
 
-// A board as it is sent: each drawing's strokes stored (only when new) and named by their ref.
-const withRefs = (doc: BoardDoc) => Promise.all(doc.items.map((it) => (it.kind === "ink" && it.strokes
+// A drawing's strokes stored (only when new) and named by their ref, as the server keeps it.
+const withRef = (it: BoardItem): Promise<BoardItem | WireItem> => (it.kind === "ink" && it.strokes
   ? storeVector({ vw: it.vw, vh: it.vh, strokes: it.strokes }).then((ref) => { const { strokes: _strokes, ...rest } = it; return { ...rest, vector: ref }; })
-  : it))).then((items) => ({ ...doc, items }));
+  : Promise.resolve(it));
 
-export const readBoard = (id: string): Promise<BoardDoc> => api.board.read(id).then(withStrokes);
-export const saveBoard = (id: string, doc: BoardDoc): Promise<Answer<"saveBoardById">> => withRefs(doc).then((sent) =>
-  api.board.save(id, sent as unknown as BodyOf<"saveBoardById">)); // the schema leaves a board's items and edges open
+// A board's collections, as lib/sync/ops.ts changes them.
+export const BOARD_SHAPE: Shape = { collections: ["items", "edges"] };
+
+// An operation as it is sent: a drawing put whole, or its strokes changed, goes by its ref.
+function wireOp(op: Op, local: BoardDoc): Promise<Op> {
+  if (op.op === "put" && op.coll === "items") return withRef(op.entity as unknown as BoardItem).then((entity) => ({ ...op, entity: entity as unknown as Entity }));
+  if (op.op !== "set" || op.coll !== "items" || !("strokes" in op.fields)) return Promise.resolve(op);
+  const item = local.items.find((it) => it.id === op.id);
+  if (!item || item.kind !== "ink") return Promise.resolve(op);
+  const { strokes: _strokes, ...fields } = op.fields;
+  return storeVector({ vw: item.vw, vh: item.vh, strokes: item.strokes }).then((ref) => ({ ...op, fields: { ...fields, vector: ref } }));
+}
+
+const wireOps = (ops: ReadonlyArray<Op>, local: BoardDoc): Promise<Op[]> => Promise.all(ops.map((op) => wireOp(op, local)));
+
+// The server's answer as the page keeps it: strokes loaded, and only the board's own collections.
+const keptOf = (answer: WireBoard): Promise<Kept<BoardDoc>> => withStrokes(answer)
+  .then((doc) => ({ doc: { items: doc.items, edges: doc.edges }, rev: answer.rev ?? 0, scope: answer.scope ?? "" }));
+
+export const readBoard = (id: string): Promise<BoardDoc> => api.board.read(id).then(keptOf).then((kept) => kept.doc);
+
+// How the board shown is read and changed (lib/sync/synced_doc.ts).
+export const boardWire = (id: string): Wire<BoardDoc> => ({
+  read: () => api.board.read(id).then(keptOf),
+  send: (batch, local) => wireOps(batch.ops, local)
+    .then((ops) => api.board.change(id, { ...batch, ops } as BodyOf<"changeBoardById">))
+    .then(keptOf),
+});
+
+// Changes to a board not shown (things moved or copied there, or put back), as their own batch.
+export const changeBoard = (id: string, ops: ReadonlyArray<Op>, local: BoardDoc): Promise<BoardDoc> => wireOps(ops, local)
+  .then((sent) => api.board.change(id, { v: 1, client: CLIENT, seq: nextSeq(), ops: sent } as BodyOf<"changeBoardById">))
+  .then(keptOf).then((kept) => kept.doc);
 
 // ---- strokes into drawings ----
 
