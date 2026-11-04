@@ -118,7 +118,7 @@ written for from pictures; a video pipeline without one takes words written for 
   prompts land. A write belongs to the tab it was started in (`tab` on the job, `useJob(stage,
   {tab})`): another tab's prompts step neither shows it nor waits on it. A row's *render ×N* waits
   only on its own render; the other rows can be sent while it runs, and the line queues them.
-- **Refine loops run on the server** (`services/refine_runner.py`, steps in `web/refine_steps.py`):
+- **Refine loops run on the server** (`features/refine/refine_runner.py`, steps in `features/refine/refine_steps.py`):
   they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
   to resume (without rendering again) or discard. State is `refine.json`. The page polls
   `GET /refine` (`state/refine.js`) and every step's job shows in the activity strip.
@@ -134,8 +134,9 @@ written for from pictures; a video pipeline without one takes words written for 
 `web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, motion (one clip prompt, not
 added to the batch), edit, export, save),
 `prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
-remove, collections), `refine.py`, `describe.py`, `games.py` (another game's prompts, and
-`POST /prompt-library/copy`, copy from another game).
+remove, collections), `describe.py`, `games.py` (another game's prompts, and
+`POST /prompt-library/copy`, copy from another game). `features/refine/routes/refine.py`: the
+refine loops (`/refine`, run, stop, resume, discard, improve-again).
 
 ## Code map
 - `static/stages/prompts.js`, `batch_row.js` (`BatchRow`, one prompt of the batch), `prompt_copy.js`
@@ -143,8 +144,11 @@ remove, collections), `refine.py`, `describe.py`, `games.py` (another game's pro
   `prompt_library.js`, `prompt_song.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat,prompt_row,prompt_parts,prompt_item_dialogs}.tsx`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
 - `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
-  refine_runner,describe_service,llm_service,prompt_chat}.py`, `catalog/db/prompts.py`,
+  describe_service,llm_service,prompt_chat}.py`, `catalog/db/prompts.py`,
   `catalog/repository/prompts.py`
+- `features/refine/`: `refine_runner.py` (`RefineLoops`, the loops on the server),
+  `refine_steps.py` (`RefineSteps`, the render, describe and improve a round calls),
+  `routes/refine.py`
 - Prompt-writing skills: `minimax-h3-prompt`, `minimax-music3-prompt`, `qwen-image-prompt`,
   `sprite-prompt-variations`. prompt-forge's `music` target (`resources/music.md`) is the last's contract.
 - Tests: `tests/e2e/make/test_prompts_table.py`, `tests/e2e/make/test_prompt_matrix.py`, `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,

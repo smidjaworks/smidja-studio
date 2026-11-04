@@ -116,11 +116,6 @@ AREAS = {
         "web/routes/renders",
         "web/routes/tabs",
     ],
-    "refine": [
-        "services/refine_runner",
-        "web/refine_steps",
-        "web/routes/refine",
-    ],
 }
 
 # What every area stands on: the project's models, the stores, the clients, the web plumbing.
