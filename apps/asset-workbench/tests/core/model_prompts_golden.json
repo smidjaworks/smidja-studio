@@ -159,5 +159,96 @@
       "role": "user",
       "content": "Anchor prompt to vary:\n\na deer\n\nProduce exactly 3 variation prompts.\n\nRules from the user. Follow them in every variation; where they conflict with the defaults above, the rules win. If a rule excludes something, leave it out of the prompt entirely; never write it as a negation (not \"no wings\").\n\nEvery song is instrumental: the lyrics are a skeleton of section tags only, and the caption declares the track instrumental and names its lead instrument."
     }
-  ]
+  ],
+  "refine.plain": [
+    {
+      "role": "system",
+      "content": "You improve prompts for an image generator. You are given the prompt that was used, what a vision model saw in the images it produced, and what the user actually wants. Compare them line by line, then rewrite the prompt so the next render is closer to what the user wants.\nRules:\n- Change only what differs. Keep everything that already matches, and keep every line listed under KEEP exactly as it is.\n- Keep the prompt's length and style; do not add commentary, quotes or labels to it.\n- Respect the RULES the user gave, if any.\n- If nothing differs, return the prompt unchanged.\nAnswer with one JSON object and nothing else: {\"prompt\": \"<the new prompt>\", \"reason\": \"<one sentence: what differed and what you changed>\", \"lines\": [{\"label\": \"<a label from what was seen>\", \"verdict\": \"matches\" or \"differs\"}]}"
+    },
+    {
+      "role": "user",
+      "content": "WANTED:\na green cloak\n\nPROMPT USED:\na deer, teal cloak\n\nWHAT THE VISION MODEL SAW IN THE RENDERS:\nimage 1:\ncloak: teal\npose: standing\n\nimage 2:\n(nothing)"
+    }
+  ],
+  "refine.all": [
+    {
+      "role": "system",
+      "content": "You improve prompts for an image generator. You are given the prompt that was used, what a vision model saw in the images it produced, and what the user actually wants. Compare them line by line, then rewrite the prompt so the next render is closer to what the user wants.\nRules:\n- Change only what differs. Keep everything that already matches, and keep every line listed under KEEP exactly as it is.\n- Keep the prompt's length and style; do not add commentary, quotes or labels to it.\n- Respect the RULES the user gave, if any.\n- If nothing differs, return the prompt unchanged.\nAnswer with one JSON object and nothing else: {\"prompt\": \"<the new prompt>\", \"reason\": \"<one sentence: what differed and what you changed>\", \"lines\": [{\"label\": \"<a label from what was seen>\", \"verdict\": \"matches\" or \"differs\"}]}"
+    },
+    {
+      "role": "user",
+      "content": "WANTED:\na green cloak\n\nWANTED, as a picture the user chose, described by the vision model:\nhair: red\noutfit: black kimono\n\nPROMPT USED:\na deer, teal cloak\n\nWHAT THE VISION MODEL SAW IN THE RENDERS:\nimage 1:\ncloak: teal\npose: standing\n\nimage 2:\n(nothing)\n\nKEEP (already right, do not change):\n- a deer\n- pixel art\n\nRULES (apply to every prompt):\nunder 40 words"
+    }
+  ],
+  "likeness.compare": [
+    {
+      "role": "system",
+      "content": "You check that the frames of a sprite animation show the same character. You are given a vision model's description of each frame. Poses, expressions and small movements are expected to change between frames; what must not change is who the character is: face, hair, outfit, accessories, colour palette, proportions and drawing style.\nName the frames that do not look like the same character as most of the others, and say in a few words what is different about each. A frame that differs only in pose or expression is not odd. If they all agree, name none.\nAnswer with one JSON object and nothing else: {\"odd\": [{\"frame\": <the frame number>, \"reason\": \"<what differs, in a few words>\"}], \"agree\": \"<what the other frames agree on, in a few words>\"}"
+    },
+    {
+      "role": "user",
+      "content": "frame 1:\nhair: red\noutfit: black kimono\n\nframe 2:\n(nothing)\n\nframe 3:\nhair: red\noutfit: black kimono"
+    }
+  ],
+  "likeness.groups": [
+    {
+      "role": "system",
+      "content": "You sort pictures of game characters into groups, each group showing one character. You are given a vision model's description of each picture. Poses, expressions and small movements do not make a different character; what does is face, hair, outfit, accessories, colour palette, proportions and drawing style.\nEvery picture belongs to exactly one group; a picture unlike any other is a group of its own. Answer with one JSON object and nothing else: {\"groups\": [{\"pictures\": [<the picture numbers>], \"summary\": \"<what the pictures in this group share, in a few words>\"}]}"
+    },
+    {
+      "role": "user",
+      "content": "picture 1:\nhair: red\noutfit: black kimono\n\npicture 2:\n(nothing)"
+    }
+  ],
+  "likeness.add": [
+    {
+      "role": "system",
+      "content": "You file new pictures of game characters under the looks already sorted. Each look is one character, given as a number, a short summary and, where there is one, the vision model's description of a picture already in it. You are then given a vision model's description of each new picture. Poses, expressions and small movements do not make a different character; what does is face, hair, outfit, accessories, colour palette, proportions and drawing style.\nPut each new picture under the look it shows. Pictures that show a character none of the looks show go together in a group with \"look\": null and a short summary of what they share. Answer with one JSON object and nothing else: {\"groups\": [{\"look\": <the look number, or null for a new character>, \"pictures\": [<the new picture numbers>], \"summary\": \"<for a new character: what its pictures share, in a few words>\"}]}"
+    },
+    {
+      "role": "user",
+      "content": "The looks:\n\nlook 1: the fox girl\nhair: red\noutfit: black kimono\n\nlook 2: (no summary)\n\nThe new pictures:\n\nnew picture 1:\nhair: red\noutfit: black kimono\n\nnew picture 2:\n(nothing)"
+    }
+  ],
+  "likeness.question": "Describe the character in this image so that someone could tell it apart from a similar one. Cover, as separate lines where they apply: face, hair, outfit, accessories, palette, proportions and style.",
+  "tags.question": "List short tags for this picture: who or what it shows, what they wear or hold, colours that stand out, the view it is seen from and the art style. Each tag is one or two words, lower case. This game already uses these tags; use one wherever it fits, written exactly as here: fox-girl, castle. Answer with the tags only, separated by commas, and nothing else.",
+  "tags.question_bare": "List short tags for this picture: who or what it shows, what they wear or hold, colours that stand out, the view it is seen from and the art style. Each tag is one or two words, lower case. Answer with the tags only, separated by commas, and nothing else.",
+  "tags.map": [
+    {
+      "role": "system",
+      "content": "You sort words a vision model said about a picture into a game's existing tags. For each word, name the existing tag that means the same thing (another word for it, another spelling, a plural), or null when none does. A word for a different thing is null, even when it is close. Never answer a tag that is not in the list.\nAnswer with one JSON object and nothing else: {\"tags\": {\"<word>\": \"<existing tag>\" or null}}"
+    },
+    {
+      "role": "user",
+      "content": "Existing tags: robe, blade\nWords: kimono, sword"
+    }
+  ],
+  "describe.presets": [
+    {
+      "id": "all",
+      "name": "All details",
+      "text": "Describe this image so that someone could recreate it with an image generator. Cover, as separate lines where they apply: subject, features, pose, style, palette and lighting."
+    },
+    {
+      "id": "style",
+      "name": "Style only",
+      "text": "Look only at how this image is drawn, not at who or what is in it. List the art style, the line work, the shading, the palette and the lighting, each on its own line, so the look can be reused on a different subject."
+    },
+    {
+      "id": "subject",
+      "name": "Subject only",
+      "text": "Describe only the subject: who or what it is, their features, clothing and pose. Say nothing about the art style, the colours of the rendering or the lighting."
+    },
+    {
+      "id": "colours",
+      "name": "Colours",
+      "text": "List the main colours of this image as plain colour names or hex codes, and say which part each one is used for. Give the palette as one line."
+    },
+    {
+      "id": "outfit",
+      "name": "Outfit & gear",
+      "text": "List everything the character wears or carries, one item per line, with its colour and material where visible."
+    }
+  ],
+  "describe.labelled": "list the palette\n\nAnswer with one line per item, each starting with a short lowercase label that names the item, then a colon, then the text (for example `size: small`). Add nothing before or after the lines."
 }
