@@ -88,7 +88,7 @@ def _made_at(file: Path) -> str:
 def render_row(
     image: dict, *, entry_id: str, project_label: str, project_path: Path, state: str
 ) -> dict:
-    """The assets row of a held render (``services/assets.py``): the render as images.json holds
+    """The assets row of a held render (``features/gallery/assets.py``): the render as images.json holds
     it, and what the assets search reads (its kind, tab, run, sizes, folder, when it was made).
 
     The row mirrors the render until it is kept; keeping makes it the library entry

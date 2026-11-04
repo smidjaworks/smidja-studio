@@ -43,7 +43,7 @@ programs, the look, the log) stays in the title bar's settings.
     *N look alike* (the others in its title), *merge N into <tag>* (`btn tonal small`) and *not
     the same*, which records the pairs (`tag_pairs`) so they are not offered again.
   - **rename…** (`NameDialog`) and **merge into…** (a `Dialog` with a searchable `SelectBox`)
-    rewrite the tag everywhere at once (`services/tags.py`): the catalog's `tags`, the assets'
+    rewrite the tag everywhere at once (`features/gallery/tags.py`): the catalog's `tags`, the assets'
     `library_tags`, the saved prompts' `prompt_tags`, the auto-tag rules, the tags made by hand,
     the renders' `images.json` and a look group's tag in `looks.json`; an item that has both keeps
     one. The old spelling is kept (`tag_aliases`): typed again anywhere (the tag box, a bulk tag,
@@ -77,7 +77,7 @@ catalog's revision 0022 ([catalog](../catalog.md#the-games-tags-revision-0022)).
   `static/shared/pipelines_table.tsx` (with `pipelines_model.ts`), `static/shared/game_view.ts` (which counts and layout a
   view means), `catalog/db/game.py`,
   `static/shared/games.tsx`, `static/stages/pipeline_dialog.js`, `static/shared/tags_tab.tsx` (with `tags_tab_model.ts`),
-  `static/shared/tag_vocab.ts`, `services/tags.py`, `web/routes/tags.py`,
+  `static/shared/tag_vocab.ts`, `features/gallery/tags.py`, `features/gallery/routes/tags.py`,
   `catalog/repository/tags.py`, `catalog/tag_words.py`
 - Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`,
   `tests/gallery/test_tags.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in

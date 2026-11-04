@@ -2,7 +2,7 @@
 
 A tag lives on catalog items (``tags``), assets (``library_tags``), saved prompts
 (``prompt_tags``) and auto-tag rules (``tag_rules``); the renders' tags are in the game's
-``images.json`` and are the service's (``services/tags.py``). This repository counts the tags
+``images.json`` and are the service's (``features/gallery/tags.py``). This repository counts the tags
 per store, keeps the old spellings (``tag_aliases``), the tags made by hand (``game_tags``) and
 the look-alikes that are not the same (``tag_pairs``), and rewrites a tag in every store at once.
 

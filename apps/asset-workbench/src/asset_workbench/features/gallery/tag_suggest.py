@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import re
 
-from ..catalog.tag_words import as_tag, sort_words
-from .llm_reply import reply_object
+from ...catalog.tag_words import as_tag, sort_words
+from ...services.llm_reply import reply_object
 
 # The game's tags named in the question, most used first; past this the question gets long.
 MAX_LISTED = 150

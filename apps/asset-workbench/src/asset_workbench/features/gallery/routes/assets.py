@@ -1,5 +1,5 @@
 """The assets: the open game's renders and kept files in one place, by review state
-(``services/assets.py``). A row's picture, thumbnail and peaks are the library's routes, which
+(``features/gallery/assets.py``). A row's picture, thumbnail and peaks are the library's routes, which
 answer any row by its id."""
 
 from __future__ import annotations
@@ -9,11 +9,11 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
-from ...services.assets import AssetsService
-from ...services.progress import ProgressBoard
-from ...studio import Studio
-from ..deps import get_progress_board, get_studio, progress_id
-from ..wire import IdsBody, MarkBody
+from ....services.progress import ProgressBoard
+from ....studio import Studio
+from ....web.deps import get_progress_board, get_studio, progress_id
+from ....web.wire import IdsBody, MarkBody
+from ..assets import AssetsService
 
 router = APIRouter()
 
@@ -68,11 +68,8 @@ def set_state(
 ) -> dict:
     """Keep (saved to the library at once), drop or send back to review; watchable
     (``X-Progress-Id``), one picture a step while keeping."""
-    job = board.job(watch, "keeping in the library")
-    try:
+    with board.job(watch, "keeping in the library") as job:
         return service.set_state(studio, body.ids, body.state, report=job.counts)
-    finally:
-        job.done()
 
 
 @router.post("/assets/mark")

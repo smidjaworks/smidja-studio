@@ -158,7 +158,7 @@ class LibraryRepository:
 
     def render_rows(self) -> list[tuple[str, str | None, str | None, str, str]]:
         """``(id, render_id, project_path, state, file)`` of every row, in any state: what
-        ``services/assets`` matches a game's renders against (by render and folder, or by file)."""
+        ``features/gallery/assets`` matches a game's renders against (by render and folder, or by file)."""
         stmt = select(
             LibraryEntry.id,
             LibraryEntry.render_id,

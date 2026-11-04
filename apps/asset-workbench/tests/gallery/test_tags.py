@@ -8,9 +8,9 @@ import pytest
 from conftest import Answers, FakeComfyClient, capture_comfy, get_json, post_json, render
 
 from asset_workbench.catalog.tag_words import as_tag, look_alike_groups, look_key, sort_words
+from asset_workbench.features.gallery import tag_suggest
 from asset_workbench.marks import apply_marks, clean_tags
 from asset_workbench.projectdir import project_file
-from asset_workbench.services import tag_suggest
 
 # ---- the words: look-alikes and sorting, no model -------------------------------------------
 

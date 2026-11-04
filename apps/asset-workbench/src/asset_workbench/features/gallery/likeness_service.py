@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-from .llm_reply import reply_object
-from .refine_service import MAX_LINE_TEXT, MAX_LINES
+from ...services.llm_reply import reply_object
+from ...services.refine_service import MAX_LINE_TEXT, MAX_LINES
 
 MIN_FRAMES = 3
 MAX_FRAMES = 32
@@ -83,23 +83,28 @@ def describe_each(
             described.append(cache[key])
             continue
         job.phase(f"describing {noun} {done + 1} of {total}")
-        data, suffix = load()
-        result = describe.describe(
-            client,
-            graph,
-            data,
-            f"asset-workbench-likeness{suffix or '.png'}",
-            LIKENESS_QUESTION,
-            shape="labelled",
-            detail="normal",
-            temperature=0.2,
-        )
-        items = [{"label": i["label"], "text": i["text"]} for i in result["items"]]
+        items = _describe_one(describe, client, graph, load)
         if cache is not None and key is not None:
             cache[key] = items
         described.append(items)
     job.counts(total, total)
     return described
+
+
+def _describe_one(describe, client, graph: dict, load) -> list[dict]:
+    """One picture's description lines, as the likeness question asks for them."""
+    data, suffix = load()
+    result = describe.describe(
+        client,
+        graph,
+        data,
+        f"asset-workbench-likeness{suffix or '.png'}",
+        LIKENESS_QUESTION,
+        shape="labelled",
+        detail="normal",
+        temperature=0.2,
+    )
+    return [{"label": item["label"], "text": item["text"]} for item in result["items"]]
 
 
 def _check_described(frames: list[list[dict]], minimum: int = MIN_FRAMES) -> None:
@@ -145,11 +150,45 @@ def _number(value, count: int) -> int | None:
     return value - 1
 
 
+def _lines(items: list[dict]) -> str:
+    """A description as the writer reads it: ``label: text``, one a line."""
+    return "\n".join(f"{item['label']}: {item['text']}" for item in items)
+
+
+def _summary(entry: dict, key: str = "summary") -> str:
+    """What the model said in a few words, on one line and cut to length."""
+    return " ".join(str(entry.get(key) or "").split())[:MAX_REASON]
+
+
+def _groups_reply(completer, messages: list[dict[str, str]]) -> list:
+    """The ``groups`` list the model answered with; refused when it answered otherwise."""
+    loaded = reply_object(completer.complete(messages))
+    if not loaded or not isinstance(loaded.get("groups"), list):
+        raise Invalid(
+            "writer.bad_format",
+            "the writer's model did not answer in the requested format; try again",
+        )
+    return loaded["groups"]
+
+
+def _claim(values: list, count: int, placed: set[int]) -> list[int]:
+    """The picture numbers in ``values`` not placed yet, counted from 0; each is now placed.
+    A number the model made up is dropped."""
+    members = []
+    for value in values:
+        at = _number(value, count)
+        if at is not None and at not in placed:
+            placed.add(at)
+            members.append(at)
+    return members
+
+
+def _largest_first(groups: list[dict]) -> None:
+    groups.sort(key=lambda group: (-len(group["pictures"]), group["pictures"][0]))
+
+
 def build_messages(frames: list[list[dict]]) -> list[dict[str, str]]:
-    blocks = []
-    for at, items in enumerate(frames, start=1):
-        lines = "\n".join(f"{i['label']}: {i['text']}" for i in items) or "(nothing)"
-        blocks.append(f"frame {at}:\n{lines}")
+    blocks = [f"frame {at}:\n{_lines(items) or '(nothing)'}" for at, items in enumerate(frames, 1)]
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n\n".join(blocks)}]
 
 
@@ -174,8 +213,7 @@ def compare(completer, frames: list[list[dict]]) -> dict:
         at = _number(entry.get("frame"), len(frames))
         if at is None or any(o["frame"] == at for o in odd):
             continue
-        reason = " ".join(str(entry.get("reason") or "").split())[:MAX_REASON]
-        odd.append({"frame": at, "reason": reason})
+        odd.append({"frame": at, "reason": _summary(entry, "reason")})
     # Most of the frames must be the "rest" the odd ones are measured against.
     if len(odd) * 2 > len(frames):
         raise Invalid(
@@ -183,15 +221,13 @@ def compare(completer, frames: list[list[dict]]) -> dict:
             "the model found most frames odd, so there is no common look to compare with; "
             "check fewer, more alike frames",
         )
-    agree = " ".join(str(loaded.get("agree") or "").split())[:MAX_REASON]
-    return {"odd": sorted(odd, key=lambda o: o["frame"]), "agree": agree}
+    return {"odd": sorted(odd, key=lambda o: o["frame"]), "agree": _summary(loaded, "agree")}
 
 
 def build_group_messages(pictures: list[list[dict]]) -> list[dict[str, str]]:
-    blocks = []
-    for at, items in enumerate(pictures, start=1):
-        lines = "\n".join(f"{i['label']}: {i['text']}" for i in items) or "(nothing)"
-        blocks.append(f"picture {at}:\n{lines}")
+    blocks = [
+        f"picture {at}:\n{_lines(items) or '(nothing)'}" for at, items in enumerate(pictures, 1)
+    ]
     return [
         {"role": "system", "content": GROUPS_SYSTEM},
         {"role": "user", "content": "\n\n".join(blocks)},
@@ -207,31 +243,19 @@ def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
     the model", so nothing silently disappears from the view.
     """
     _check_described(pictures)
-    loaded = reply_object(completer.complete(build_group_messages(pictures)))
-    if not loaded or not isinstance(loaded.get("groups"), list):
-        raise Invalid(
-            "writer.bad_format",
-            "the writer's model did not answer in the requested format; try again",
-        )
     placed: set[int] = set()
     groups: list[dict] = []
-    for entry in loaded["groups"]:
+    for entry in _groups_reply(completer, build_group_messages(pictures)):
         if not isinstance(entry, dict) or not isinstance(entry.get("pictures"), list):
             continue
-        members = []
-        for value in entry["pictures"]:
-            at = _number(value, len(pictures))
-            if at is not None and at not in placed:
-                placed.add(at)
-                members.append(at)
+        members = _claim(entry["pictures"], len(pictures), placed)
         if members:
-            summary = " ".join(str(entry.get("summary") or "").split())[:MAX_REASON]
-            groups.append({"pictures": sorted(members), "summary": summary})
+            groups.append({"pictures": sorted(members), "summary": _summary(entry)})
     if not groups:
         raise Invalid(
             "looks.writer_grouped_none", "the writer's model put no picture in any group; try again"
         )
-    groups.sort(key=lambda g: (-len(g["pictures"]), g["pictures"][0]))
+    _largest_first(groups)
     left = [at for at in range(len(pictures)) if at not in placed]
     if left:
         groups.append({"pictures": left, "summary": UNPLACED})
@@ -255,14 +279,13 @@ ADD_SYSTEM = (
 def build_add_messages(known: list[dict], pictures: list[list[dict]]) -> list[dict[str, str]]:
     looks = []
     for at, look in enumerate(known, start=1):
-        lines = "\n".join(f"{i['label']}: {i['text']}" for i in look.get("sample") or [])
+        lines = _lines(look.get("sample") or [])
         looks.append(
             f"look {at}: {look['summary'] or '(no summary)'}" + (f"\n{lines}" if lines else "")
         )
-    blocks = []
-    for at, items in enumerate(pictures, start=1):
-        lines = "\n".join(f"{i['label']}: {i['text']}" for i in items) or "(nothing)"
-        blocks.append(f"new picture {at}:\n{lines}")
+    blocks = [
+        f"new picture {at}:\n{_lines(items) or '(nothing)'}" for at, items in enumerate(pictures, 1)
+    ]
     text = "The looks:\n\n" + "\n\n".join(looks) + "\n\nThe new pictures:\n\n" + "\n\n".join(blocks)
     return [{"role": "system", "content": ADD_SYSTEM}, {"role": "user", "content": text}]
 
@@ -279,43 +302,41 @@ def add_to_looks(completer, known: list[dict], pictures: list[list[dict]]) -> di
     _check_described(pictures, minimum=1)
     if not known:
         raise Invalid("looks.none_yet", "there are no looks to add to; group the renders first")
-    loaded = reply_object(completer.complete(build_add_messages(known, pictures)))
-    if not loaded or not isinstance(loaded.get("groups"), list):
-        raise Invalid(
-            "writer.bad_format",
-            "the writer's model did not answer in the requested format; try again",
-        )
     placed: set[int] = set()
     into: dict[int, list[int]] = {}
     new: list[dict] = []
-    for entry in loaded["groups"]:
-        if not isinstance(entry, dict) or not isinstance(entry.get("pictures"), list):
+    for entry in _groups_reply(completer, build_add_messages(known, pictures)):
+        filed = _filed_entry(entry, len(known), len(pictures), placed)
+        if filed is None:
             continue
-        look = None
-        if entry.get("look") is not None:
-            look = _number(entry["look"], len(known))
-            if look is None:
-                continue  # a look that does not exist: its pictures are left, not guessed at
-        members = []
-        for value in entry["pictures"]:
-            at = _number(value, len(pictures))
-            if at is not None and at not in placed:
-                placed.add(at)
-                members.append(at)
-        if not members:
-            continue
+        look, members = filed
         if look is not None:
             into.setdefault(look, []).extend(members)
         else:
-            summary = " ".join(str(entry.get("summary") or "").split())[:MAX_REASON]
-            new.append({"pictures": sorted(members), "summary": summary})
+            new.append({"pictures": sorted(members), "summary": _summary(entry)})
     if not placed:
         raise Invalid(
             "looks.writer_placed_none", "the writer's model put no picture in any look; try again"
         )
-    new.sort(key=lambda g: (-len(g["pictures"]), g["pictures"][0]))
+    _largest_first(new)
     return {
         "into": {look: sorted(members) for look, members in sorted(into.items())},
         "new": new,
         "left": [at for at in range(len(pictures)) if at not in placed],
     }
+
+
+def _filed_entry(
+    entry, look_count: int, picture_count: int, placed: set[int]
+) -> tuple[int | None, list[int]] | None:
+    """One group the model filed: its look (None for a new character) and its pictures not
+    placed before; None when it names no such look or places no picture."""
+    if not isinstance(entry, dict) or not isinstance(entry.get("pictures"), list):
+        return None
+    look = None
+    if entry.get("look") is not None:
+        look = _number(entry["look"], look_count)
+        if look is None:
+            return None  # a look that does not exist: its pictures are left, not guessed at
+    members = _claim(entry["pictures"], picture_count, placed)
+    return (look, members) if members else None

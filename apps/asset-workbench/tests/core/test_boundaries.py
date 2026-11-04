@@ -80,20 +80,6 @@ AREAS = {
         "web/routes/levels",
         "web/routes/story",
     ],
-    "gallery": [
-        "services/assets",
-        "services/lineage_service",
-        "services/looks",
-        "services/likeness_service",
-        # The game's tags: the tags tab's vocabulary, rename, merge, and describe's suggestions.
-        "services/tags",
-        "services/tag_suggest",
-        "web/routes/tags",
-        "web/routes/assets",
-        "web/routes/gallery",
-        "web/routes/lineage",
-        "web/routes/looks",
-    ],
     "make": [
         "generate_stage",
         "prompts_stage",
