@@ -64,6 +64,7 @@ AREAS = {
     ],
     "catalog": [
         # The catalog's own exports: its finished sheets to a game, a level to Godot.
+        "exports/engines",
         "exports/game",
         "exports/level",
         "services/catalog_service",
