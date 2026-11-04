@@ -1,0 +1,111 @@
+// The catalog's data and its tab, held above both the row that shows the tabs and the page that shows
+// the tab, so the two cannot disagree. Every change goes to the server and the whole catalog is read
+// again, so the matrix, the gap list and the counts on the tabs always show the same numbers.
+
+import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useBanner } from "../../ui/banner.js";
+import * as api from "../../lib/api.js";
+import { pref, setPref } from "../../lib/prefs.js";
+
+// What the catalog holds (GET /catalog.json) and its matrix (GET /catalog/coverage.json).
+export type CatalogData = Answer<"getCatalog">;
+export type CoverageMatrix = Answer<"getCatalogCoverage">;
+export type Character = Schema<"Character">;
+export type AnimType = Schema<"AnimType">;
+export type CatalogAnimation = Schema<"Animation">;
+export type CatalogLink = Schema<"Link">;
+
+// Run a change, then read everything again; a refusal is shown and resolves to undefined.
+export type Act = <T>(promise: Promise<T>, message?: string | null) => Promise<T | undefined>;
+
+// Where a frame set is opened from the catalog: its project, its name and, for the scene step,
+// the sheet animation the scene rides.
+export type Lineage = { project_path: string | null; set: string; base?: string | null };
+export type OpenSet = (lineage: Lineage, step?: string) => void;
+export type UseProject = (path: string | null) => Promise<unknown>;
+export type OpenBoard = (boardId: string, itemIds: string[]) => void;
+
+// The drawer open over the page: a cell of the matrix (a character's or an asset's animation),
+// or one background or asset (`id` null for a new one).
+export type CatalogDrawer =
+  | { kind: "cell" | "assetAnim"; ownerId: string; typeId: string }
+  | { kind: "background"; id: string | null; areaId?: string; name?: string }
+  | { kind: "asset"; id: string | null; typeId?: string };
+
+// What every tab and drawer is given.
+export type CatalogContext = {
+  data: CatalogData;
+  matrix: CoverageMatrix;
+  act: Act;
+  open: (drawer: CatalogDrawer) => void;
+  reload: () => Promise<void>;
+  onOpenSet?: OpenSet;
+  onUseProject?: UseProject;
+  onOpenBoard?: OpenBoard;
+};
+
+// A number for a form field ("" for none), and back (null for an empty field).
+export const text = (value: number | string | null | undefined): string => (value == null ? "" : String(value));
+export const whole = (value: number | string | null | undefined): number | null =>
+  (String(value ?? "").trim() === "" ? null : Number(value));
+
+// A size or a count for a body: null clears it. The server takes null (catalog/models.py), where the
+// schema says only number.
+export const wholeField = (value: number | string | null | undefined): number => whole(value) as number;
+
+// A shared preference: the tab shown is the same in every game.
+const TAB_PREF = "catalog.tab";
+
+export const TABS: ReadonlyArray<readonly [id: string, name: string]> = [
+  ["coverage", "Coverage"],
+  ["characters", "Characters"],
+  ["lineup", "Line-up"],
+  ["backgrounds", "Backgrounds"],
+  ["assets", "Assets"],
+  ["gaps", "Gaps"],
+  ["setup", "Setup"],
+];
+
+const stored = (): string => pref(TAB_PREF, "coverage", (value) => TABS.some(([id]) => id === value));
+
+export type CatalogState = {
+  data: CatalogData | null;
+  matrix: CoverageMatrix | null;
+  tab: string;
+  setTab: (name: string) => void;
+  reload: () => Promise<void>;
+  act: Act;
+};
+
+// `enabled` is whether the catalog is the place on show; nothing is fetched while it is not. Each game
+// has its own catalog, so opening another game reads it again.
+export function useCatalog(enabled: boolean): CatalogState {
+  const showBanner = useBanner();
+  const [data, setData] = useState<CatalogData | null>(null);
+  const [matrix, setMatrix] = useState<CoverageMatrix | null>(null);
+  const [tab, setTabState] = useState(stored);
+
+  const reload = (): Promise<void> =>
+    Promise.all([api.catalog.read(), api.catalog.coverage()])
+      .then(([read, covered]) => { setData(read); setMatrix(covered); })
+      .catch((error) => { showBanner.error(error); });
+
+  useEffect(() => {
+    if (!enabled) return;
+    setData(null);
+    setMatrix(null);
+    reload();
+  }, [enabled]);
+
+  const act: Act = (promise, message) =>
+    promise
+      .then((result) => { if (message) showBanner(message); return reload().then(() => result); })
+      .catch((error) => { showBanner.error(error); return undefined; });
+
+  const setTab = (name: string) => {
+    setTabState(name);
+    setPref(TAB_PREF, name, { scope: "global" });
+  };
+
+  return { data, matrix, tab, setTab, reload, act };
+}

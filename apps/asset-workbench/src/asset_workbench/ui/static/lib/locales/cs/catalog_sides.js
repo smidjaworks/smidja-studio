@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 
-// A character's sides in Czech (stages/catalog/sides.js) and how the game is seen
+// A character's sides in Czech (stages/catalog/sides.tsx) and how the game is seen
 // (panels/game_about.js). One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */

@@ -37,7 +37,7 @@ import { PromptsStage } from "./stages/prompts/prompts.js";
 import { GenerateStage } from "./stages/generate/generate.js";
 import { GenerateTabs, tabNames } from "./stages/generate_tabs.js";
 import { PipelineDialog } from "./stages/pipeline_dialog.js";
-import { AssetsView } from "./stages/assets.js";
+import { AssetsView } from "./stages/assets/assets.js";
 import { OPEN_ITEM_EVENT } from "./shared/history.js";
 import { PlacesRail } from "./panels/places.js";
 import { Stepper } from "./panels/stepper.js";

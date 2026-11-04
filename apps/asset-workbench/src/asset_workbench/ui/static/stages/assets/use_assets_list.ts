@@ -1,0 +1,88 @@
+// What the assets place lists: the search the address holds, the counts, the rows a page at a time,
+// their marks, how they are laid out, and which of them are this project's renders.
+
+import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useAnswer } from "../../lib/hooks.js";
+import { useBanner } from "../../ui/banner.js";
+import type { ToastWhat } from "../../ui/banner.js";
+import * as api from "../../lib/api.js";
+import { usePref } from "../../lib/prefs.js";
+import { useShown } from "../../lib/show_parts.js";
+import { useTileSize } from "../../shared/tilesize.js";
+import { NO_FILTER } from "../../shared/filter_bar.js";
+import { merged, useMarked } from "../../shared/marks.js";
+import type { MarkChange } from "../../shared/marks.js";
+import { useLooks } from "../gallery_looks.js";
+import { toggled } from "../../lib/collections.js";
+import { SEARCH_DELAY, STATE_TERM, fullFacets, isLayout, laidOut, norm } from "./assets_model.js";
+import type { Entry, Layout } from "./assets_model.js";
+import { useAddress, useOpeningState } from "./use_address.js";
+import type { Address } from "./use_address.js";
+import { usePages } from "./use_pages.js";
+
+// The counts (for every state, and within the state shown), the saved searches, and the rows.
+function useAssetsQuery(address: Address, revision: number, fail: (error: unknown) => void) {
+  const showBanner = useBanner();
+  const { state, kind, query, sort } = address;
+  // What every pick narrows by apart from the state (its counts are the segments'), then the state.
+  const narrowing = [query.trim(), kind !== "all" && `kind:${kind}`].filter(Boolean).join(" ");
+  const [facets] = useAnswer(() => api.assets.facets(narrowing), [narrowing, revision], { delay: SEARCH_DELAY, onError: fail });
+  useOpeningState(address, facets && fullFacets(facets));
+  const searched = state === null ? null : [narrowing, STATE_TERM[state]].filter(Boolean).join(" ");
+  const pages = usePages(searched, sort, showBanner);
+  const [held] = useAnswer(() => api.library.collections(), [revision], { onError: fail });
+  // The kinds, pipelines and the search's offers count within the state shown (the segments
+  // count within everything else).
+  const inState = state === null ? null : [query.trim(), STATE_TERM[state]].filter(Boolean).join(" ");
+  const [stateFacets] = useAnswer(() => (inState === null ? Promise.resolve(null) : api.assets.facets(inState)),
+    [inState, revision], { delay: SEARCH_DELAY, onError: fail });
+  return {
+    narrowing, facets, counts: fullFacets(facets), inCounts: fullFacets(stateFacets || facets),
+    pages, collections: held ? held.collections : [],
+  };
+}
+
+// Each of this project's renders' border check (services/backgrounds.py), by render id: a busy
+// one keys badly in edit, so its tile says so. Asked again as the renders change.
+function useBackgrounds(all: Entry[], isHere: (item: Entry) => boolean) {
+  const [backgrounds, setBackgrounds] = useState<Answer<"checkBackgrounds">["backgrounds"]>({});
+  const renderKey = all.filter(isHere).map((item) => item.render_id).join(",");
+  useEffect(() => {
+    if (!renderKey) return;
+    api.generate.backgrounds().then((d) => setBackgrounds(d.backgrounds)).catch(() => {});
+  }, [renderKey]);
+  return (item: Entry) => (isHere(item) && item.render_id ? backgrounds[item.render_id] : null);
+}
+
+// The layouts: by run, by prompt, by look and by sweep lay out what is loaded.
+function useLaid(shown: Entry[], layout: Layout, setEntries: (change: (now: Entry[]) => Entry[]) => void) {
+  const looks = useLooks((moved) => setEntries((now) => merged(now, moved)));
+  const [unfolded, setUnfolded] = useState<Set<number | null>>(() => new Set());
+  const toggleEarlier = (index: number | null) => setUnfolded((set) => toggled(set, index));
+  return { looks, unfolded, toggleEarlier, ...laidOut(shown, layout, looks.looks, unfolded) };
+}
+
+// `folder` is the open project's (its renders are the ones build, compare and edit take); `onChanged`
+// hears that the counts moved (the rail's badge).
+export function useAssetsList(folder: string | null | undefined, onChanged?: (() => void) | null) {
+  const showBanner = useBanner();
+  const fail = (e: unknown) => showBanner.error(e as ToastWhat); // what is thrown here: an Error, or a sentence
+  const address = useAddress();
+  const [layout, setLayout] = usePref<Layout>("assets.layout", "run", { valid: isLayout });
+  const [tiles, setTiles] = useTileSize("assets", "global");
+  // What a tile says here (show…, or settings › gallery's defaults).
+  const parts = useShown("tiles", "assets").on;
+  const [revision, setRevision] = useState(0);
+  const changed = () => { setRevision((n) => n + 1); if (onChanged) onChanged(); };
+  const query = useAssetsQuery(address, revision, fail);
+  const { pages } = query;
+  const all = pages.entries || [];
+  const mark = (ids: string[], change: MarkChange) => api.assets.mark(ids, change).then((r) => { changed(); return r; });
+  const marked = useMarked(all, pages.setEntries, mark, showBanner, useState(NO_FILTER));
+  const isHere = (item: Entry) => !!item.render_id && !!folder && norm(item.project_path) === norm(folder);
+  const busyOf = useBackgrounds(all, isHere);
+  const laid = useLaid(marked.shown, layout, pages.setEntries);
+  return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, changed, ...query, all, marked, isHere, busyOf, laid };
+}
+
+export type AssetsList = ReturnType<typeof useAssetsList>;

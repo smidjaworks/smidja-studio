@@ -10,21 +10,21 @@ keeps its own: `catalog.sqlite3` in the game's `.asset-workbench/` (since 2026-1
 a place in the rail. With no game open it reads and writes the home's file.
 
 ## What the person sees
-A row of tabs with counts where a project's steps would be (`row.js`; `CatalogTabs`), and a `to do`
+A row of tabs with counts where a project's steps would be (`row.tsx`; `CatalogTabs`), and a `to do`
 chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in the address
-(`#/catalog/<tab>`). Tabs, in order (`state.js`, `TABS`):
-- **Coverage** (`coverage.js`): the matrix, characters down the side and animations across the
+(`#/catalog/<tab>`). Tabs, in order (`state.ts`, `TABS`):
+- **Coverage** (`coverage.tsx`): the matrix, characters down the side and animations across the
   top. Every row is the same height and every cell the same size with its direction squares always
   drawn, so a one-direction boss lines up with an eight-direction player. A cell is the lowest status
   among that animation's directions; a row ends in a ring of how much is approved; a linked cell shows
   five stage pips (frames, picked, cutouts, sheet, animation). A click opens the cell drawer.
-- **Characters** (`characters.js`): a list and a form for the one chosen: name, description, role,
+- **Characters** (`characters.tsx`): a list and a form for the one chosen: name, description, role,
   directions (1, 2, 4, 8; the ones that fit how the game is seen, see [game](game.md): 1 or 2 for
   a side view, 1, 4 or 8 from above, and always the character's own), template, variant of,
   standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
   A reference is written at once too, so its trash button asks first (the picture itself stays).
-  *Add references…* (canvas B2, `references_dialog.js`, `ReferencesDialog`) is the shared picker
+  *Add references…* (canvas B2, `references_dialog.tsx`, `ReferencesDialog`) is the shared picker
   in three columns: where to look on the left (for the character: its board's pictures and the
   references it has; then renders, library, frame sets, every board's pictures and a file from
   disk, which is kept as a board picture), the pictures in the middle (click picks, shift-click a
@@ -41,16 +41,16 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   `things`).
   Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
   A saved character's head has a *details / sheets n/total / scenes n / ▶ reel* switch (not remembered):
-  - **sheets** (`sheets.js`): a card per anim type it requires or has rows for, a line per
+  - **sheets** (`sheets.tsx`): a card per anim type it requires or has rows for, a line per
     direction with the file it plays (*play*) or its sheet (*sheet*), what it points at
     (`fox-run.png › idle`: the sheet and which of its animations; a slot from before names shows
     its file names) and status. A named animation the sheet no longer carries says so. A line
     with no file offers *assign animation…*; *+ assign to any anim type* adds an extra one.
-  - **scenes** (`scenes.js`): a card per scene (its file, layers, sound chips, cues on a ruler), an
+  - **scenes** (`scenes.tsx`): a card per scene (its file, layers, sound chips, cues on a ruler), an
     add-by-name row, and a drawer: name, status, priority, the composed file (an animation),
     layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (compose
     writes them, step 3), notes.
-  - **reel** (`reel.js`, canvas C *all on one floor*): a floor strip per direction it has, in
+  - **reel** (`reel.tsx`, canvas C *all on one floor*): a floor strip per direction it has, in
     compass order, the direction named at its left. On a strip every anim type it requires or has
     a slot for stands side by side on one floor at one zoom (a file's pixel a game pixel), each by
     its lowest opaque pixel as in the line-up, the name under it and `N px · fps`, in the warn
@@ -69,7 +69,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     step with the slot's sheet animation as the base (`openFrameSet` with `base`, which `PUT
     /build/compose/layers` before the step shows); a slot that is only an animation file has
     no sheet animation for a scene, so it is disabled and says so.
-  - **sides** (`sides.js`, canvas 2026-10-29 sides A + P2): one animation (picked above when it
+  - **sides** (`sides.tsx`, canvas 2026-10-29 sides A + P2): one animation (picked above when it
     has several; a looping one first) from every direction the character faces, each placed
     where it faces, on one clock with the shared `PlayBar`. The layout follows how the game is
     seen (`game.view`, `shared/game_view.ts` `layoutOf`): two directions or fewer stand on one
@@ -85,7 +85,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     level draws), and `shared/anim_decode.ts` cuts the frames from the sheet (`sheetAnimUrl`), so the
     reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
     `anim_ref` only, and a sheet assigned by hand showed under *sheets* but never in the reel.
-- **Line-up** (`lineup.js`): does every character stand as tall as it should and move at the same
+- **Line-up** (`lineup.tsx`): does every character stand as tall as it should and move at the same
   pace. The tool row: *one animation / every animation*, the anim type (one animation only), facing
   (a character with only the other side is mirrored, one with neither shows the one it has), order
   (*by height*, tallest first, those with nothing measured last; *by name*; *by role* in the
@@ -114,28 +114,28 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     dashed `EmptySlot` saying *required* or *not in template*. A row's head says *k of n* made (n:
     the cast characters it is required of or made for; danger at none). The anim type picker hides.
   A click on a sprite opens the player; on an empty cell of *every animation*, the slot's drawer.
-- **Backgrounds** (`backgrounds.js`): areas down the side, layers across the top, each cell the
+- **Backgrounds** (`backgrounds.tsx`): areas down the side, layers across the top, each cell the
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
   are rows of their own and a cell shows the lowest.
-- **Assets** (`assets.js`): everything that is not a character or a background. Asset types are an
+- **Assets** (`assets.tsx`): everything that is not a character or a background. Asset types are an
   editable tree (Sprite > Prop > Furniture), each with the status a new asset of that type starts as.
-- **Gaps** (`gaps.js`): every slot, background and asset not approved, grouped by who it is for,
+- **Gaps** (`gaps.tsx`): every slot, background and asset not approved, grouped by who it is for,
   blockers first; each group has a ring, directions in compass order, slots of one animation with one
   status folded into one line (`left, right`, `all 8`); a line with linked slots says `next: cutout`.
   The same list is the **hand-off for an artist**: Markdown or CSV (`GET /catalog/export?format=,
   group=, include=, scope=`).
-- **Setup** (`setup.js`): the lists the rest is built from (animation types, requirement
-  templates, layer presets), auto-tag rules (`tag_rules.js`), and a backup of the whole catalog
+- **Setup** (`setup.tsx`): the lists the rest is built from (animation types, requirement
+  templates, layer presets), auto-tag rules (`tag_rules.tsx`), and a backup of the whole catalog
   (dump / restore).
 
-Drawers (each a `ui/drawer.tsx` `Drawer`): `cell_drawer.js` edits one animation of one owner for the directions picked on a compass
+Drawers (each a `ui/drawer.tsx` `Drawer`): `cell_drawer.tsx` edits one animation of one owner for the directions picked on a compass
 (what is typed applies to the picked directions; nothing is written until save), with a stage strip,
 *open in pick / edit / pack / animate*, and once every stage is reached *mark approved*.
-`item_drawer.js` does the same for a background or an asset. `link_field.js` attaches a file the
+`item_drawer.tsx` does the same for a background or an asset. `link_field.tsx` attaches a file the
 workbench already holds, by pointer only: a library entry or a frame set of a known project; choosing
 is the shared picker (`pickers.md`) with library and frame sets, starred first, and nothing is linked until *use*; a target that is gone
-shows as broken, never dropped. `portrait.js` reads the library once so a star shows everywhere.
+shows as broken, never dropped. `portrait.ts` reads the library once so a star shows everywhere.
 The cell drawer also has a *sheet* and an *animation* link (`kinds` narrows the picker to that library
 kind); with directions that differ it says so, and a link is sent only once changed, so saving
 several directions keeps each one's own.
@@ -152,7 +152,7 @@ picks are *add N to <name>'s references*: `POST /catalog/characters/add-referenc
 render in the library (one already kept is reused) and puts it after the references the character
 has, leaving one it has where it is.
 
-**Make the missing directions** (`directions.js`, `DirectionsDialog`): when a character's cell has
+**Make the missing directions** (`directions.ts`, `DirectionsDialog`): when a character's cell has
 a direction linked to a frame set and others with none (and not approved), its drawer offers
 *make N more ▸*. The dialog lists every direction: the ones it has, then each missing one made by
 **mirror** (its opposite flipped, `frames/mirror` with `source`; only when the opposite has a set),
@@ -184,7 +184,7 @@ into frames with their own durations and measures the opaque box; a view's sprit
 clock (`usePlayback`, `PlayBar`: play, step, speed, zoom with *fit*, what is behind, remembered).
 Where the browser cannot decode, a sprite is the file in an `<img>`, on its own clock. A click on a
 reel or line-up sprite opens the **player** (`shared/anim_player.tsx`, wrapped for a slot by
-`slot_player.js`): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of
+`slot_player.tsx`): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of
 the frames with their ms that scrolls to keep the one shown in view, *try a speed* (preview only), the character's other animations and
 directions, and *open the slot*, *assign another file…*, *open in scene →* (as the reel's, disabled
 for a slot that is only an animation file), *open its animations* (animate). It is built on
@@ -202,7 +202,7 @@ in by a library tile is still assigned as the slot's animation file. A direction
 at another file, or another animation of the sheet, is named, and the button becomes *replace and
 assign*. *make another on this sheet →* (drawn on E2) is not built.
 
-## Game export (`game_export.js`)
+## Game export (`game_export.tsx`)
 Packs the catalog's approved animations into the game's folder. Left column: engine (Godot, Unity or plain),
 game folder, an id pattern (`{character}/{animation}_{direction}`), *which sheets* (approved,
 + review, all), frame
@@ -245,14 +245,19 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
 
 ## Code map
 - `static/stages/catalog/*`, `static/shared/catalog_status.tsx` (statuses, rings, pips, roles, layer types)
-- `static/stages/catalog/fields.js`: what every form is made of (captioned field, status, priority,
+- A tab past 250 lines is a file and its parts beside it: `characters.tsx` (`character_model.ts`,
+  `character_details.tsx`, `character_requires.tsx`, `character_links.tsx`), `lineup.tsx`
+  (`lineup_model.ts`, `lineup_check.tsx`, `lineup_every.tsx`, `lineup_head.tsx`), `reel.tsx` and
+  `sides.tsx` (`reel_model.ts`, `sides_model.ts`, the layout each draws); a drawer or tab past it the same:
+  `cell_drawer.tsx` (`cell_drawer_parts.tsx`), `gaps.tsx` (`gaps_export.tsx`, the hand-off dialog)
+- `static/stages/catalog/fields.tsx`: what every form is made of (captioned field, status, priority,
   notes, tags, the red-text *remove…* (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.tsx` (with `assign_model.ts`)
   `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
 - `catalog/` (`db/`, `repository/`, `coverage.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
   `library_query.py`, `models.py`, `migrations/`)
 - `services/{catalog_service,catalog_database,catalog_links,catalog_assign,character_sizes,
   character_use}.py`; `exports/{game,handoff}.py` (the game export and the hand-off)
-- `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.tsx`
+- `static/stages/catalog/directions.ts` and `directions_dialog.tsx` (with `directions_runs.tsx`; make the missing directions), `static/shared/edit_render.tsx`
   (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`) and
   `views.ts` (change view, and the eight sides' words), `static/stages/build/moves.js` (make moves)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,

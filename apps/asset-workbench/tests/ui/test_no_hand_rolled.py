@@ -90,7 +90,7 @@ PATTERNS = {
     "a catalog field (fields.js Field)": (
         r'class="knob cat-field"',
         {
-            "app:stages/catalog/fields.js",
+            "app:stages/catalog/fields.tsx",
             "app:shared/assign_dialog.tsx",  # shared/ sits below stages/catalog/ in the layers
         },
     ),

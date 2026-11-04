@@ -68,7 +68,7 @@ first one has, it moves down to `shared/`.
 4. Otherwise it belongs to the one stage or panel that uses it. Keep it beside that
    stage; when a stage passes about 300 lines or three parts, make it a folder
    (`stages/build/` plus its parts) and let one entry file be the only one the
-   rest of the app imports (`build/build.js`, `catalog/catalog.js`,
+   rest of the app imports (`build/build.js`, `catalog/catalog.tsx`,
    `panels/board/board.tsx`, `stages/prompts/prompts.tsx`, `stages/generate/generate.tsx`).
    Generate's older parts and the levels' predate the rule and sit flat as
    `stages/generate_*.tsx` and `panels/level_*.js`.

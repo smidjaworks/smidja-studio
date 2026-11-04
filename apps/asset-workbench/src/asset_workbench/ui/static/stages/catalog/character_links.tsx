@@ -1,0 +1,106 @@
+// Two parts of a character's details: the pictures it is drawn from (References) and the boards it
+// came from (FromBoard). Both lists are written at once.
+
+import type { JSX } from "preact";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { SelectBox } from "../../ui/select.js";
+import { IconBoard, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
+import { Chip } from "../../ui/chip.js";
+import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { Thumb } from "../../shared/thumb.js";
+import * as api from "../../lib/api.js";
+import { plural } from "../../lib/format.js";
+import { ReferencesDialog } from "./references_dialog.js";
+import { linkThumb, useLibrary } from "./portrait.js";
+import type { Act, CatalogLink, Character, OpenBoard } from "./state.js";
+
+type CharacterBoard = Schema<"CharacterBoard">;
+type BoardSummary = Answer<"listBoards">["boards"][number];
+
+const sameLink = (a: CatalogLink, b: CatalogLink): boolean => a.kind === b.kind && a.ref === b.ref && (a.project || null) === (b.project || null);
+
+type ReferencesProps = { character: Character; act: Act };
+
+// The pictures a character is drawn from. Made from the gallery's images; one can be removed (it
+// asks, since the list is written at once), or more added, several at once (ReferencesDialog). The
+// ringed one is the portrait.
+export function References({ character, act }: ReferencesProps): JSX.Element {
+  const { byId } = useLibrary();
+  const [removing, setRemoving] = useState<CatalogLink | null>(null);
+  const [isAdding, setAdding] = useState(false);
+  const refs = character.references || [];
+  const write = (next: CatalogLink[], message: string) =>
+    act(api.catalog.characters.save({ id: character.id, references: next.map(({ kind, ref, project }) => ({ kind, ref, project })) }), message);
+  const classOf = (link: CatalogLink) =>
+    "cat-ref" + (character.portrait && sameLink(link, character.portrait) ? " portrait" : "") + (link.ok === false ? " broken" : "");
+  return (
+    <div class="cat-section">
+      <div class="cat-row"><h3>references</h3>
+        <span class="hint">{refs.length === 0 ? "none yet" : "the pictures it is drawn from, in order"}</span></div>
+      <div class="cat-refs">
+        {refs.map((link) => <span key={link.kind + link.ref + (link.project || "")} class={classOf(link)}>
+          {linkThumb(link, byId, 160)
+            ? <Thumb className="pic" src={linkThumb(link, byId, 160)} lazy={false} /> : <span class="hint">missing</span>}
+          <button type="button" class="icon-btn" aria-label="remove this reference…" title="remove this reference…"
+            onClick={() => setRemoving(link)}><IconTrash size="sm" /></button>
+        </span>)}
+      </div>
+      <div class="cat-row"><button type="button" class="btn tonal small" onClick={() => setAdding(true)}><IconPlus size="sm" /> add references…</button></div>
+      {isAdding && <ReferencesDialog character={character} act={act} onClose={() => setAdding(false)} />}
+      {removing && <RemoveDialog what="this reference" kind="reference"
+        stays="The picture stays where it is; only its link to this character goes."
+        onConfirm={() => write(refs.filter((other) => other !== removing), "removed a reference")} onClose={() => setRemoving(null)} />}
+    </div>
+  );
+}
+
+type FromBoardProps = { character: Character; act: Act; onOpenBoard?: OpenBoard };
+
+// The boards a character came from (catalog canvas 2026-10-28, A1): each board's name, the things on
+// it the character was made of (a group, pictures, notes) as chips, *open on the board* (the board
+// with those things selected), and a × to unlink it. A character made on the board is linked to it
+// at once; *link a board…* links one of the game's boards by hand, whole.
+export function FromBoard({ character, act, onOpenBoard }: FromBoardProps): JSX.Element {
+  const [boards, setBoards] = useState<BoardSummary[] | null>(null);
+  useEffect(() => { api.board.boards().then((list) => setBoards(list.boards)).catch(() => setBoards([])); }, []);
+  const links = character.boards || [];
+  const write = (next: Array<{ project: string | null; board_id: string; item_ids: string[] }>, message: string) =>
+    act(api.catalog.characters.save({ id: character.id, boards: next.map(({ project, board_id, item_ids }) => ({ project, board_id, item_ids })) }), message);
+  const linkable = (boards || []).filter((b) => !links.some((l) => l.here && l.board_id === b.id));
+  return (
+    <div class="cat-section cat-boards">
+      <div class="cat-row"><h3>from the board</h3>
+        <span class="hint">{links.length === 0 ? "not linked to a board" : "the board it was made on, and its things there"}</span></div>
+      {links.map((link) => <BoardLink key={link.project + link.board_id} link={link} onOpenBoard={onOpenBoard}
+        onUnlink={() => write(links.filter((other) => other !== link), "unlinked the board")} />)}
+      {linkable.length > 0 && <SelectBox label="link a board" placeholder="link a board…" value=""
+        options={linkable.map((b) => ({ value: b.id, label: b.name, detail: plural(b.things, "thing") }))}
+        onChange={(e) => write([...links, { project: null, board_id: e.currentTarget.value, item_ids: [] }], "linked the board")} />}
+    </div>
+  );
+}
+
+type BoardLinkProps = { link: CharacterBoard; onOpenBoard?: OpenBoard; onUnlink: () => void };
+
+// One board the character came from: its name, its things as chips, and the ways on.
+function BoardLink({ link, onOpenBoard, onUnlink }: BoardLinkProps): JSX.Element {
+  const isThere = link.here && link.name != null;
+  const things = link.things || [];
+  return (
+    <div class={"cat-board" + (isThere ? "" : " gone")}>
+      <IconBoard size="md" />
+      <b>{isThere ? link.name : link.here ? "a board no longer there" : "a board of another game"}</b>
+      {link.removed && <span class="hint">removed</span>}
+      <span class="cat-chips">
+        {link.item_ids.length === 0 ? <span class="hint">the whole board</span>
+          : things.map((thing) => <Chip key={thing.id} className="cat-board-thing" title={thing.kind}>{thing.label}</Chip>)}
+        {isThere && things.length < link.item_ids.length && <span class="hint">{plural(link.item_ids.length - things.length, "thing")} gone</span>}
+      </span>
+      <span class="grow"></span>
+      {isThere && !link.removed && onOpenBoard && <button type="button" class="btn text small"
+        onClick={() => onOpenBoard(link.board_id, link.item_ids)}>open on the board →</button>}
+      <button type="button" class="icon-btn" aria-label="unlink this board" title="unlink this board"
+        onClick={onUnlink}><IconX size="sm" /></button>
+    </div>
+  );
+}

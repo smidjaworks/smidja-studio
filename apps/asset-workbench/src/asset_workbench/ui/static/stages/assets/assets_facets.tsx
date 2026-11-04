@@ -1,0 +1,98 @@
+// The assets' head and filter bar: the counts and the review, then the state, kind and pipeline,
+// the search with its saved searches, the sort, what a tile shows, its size and the layout.
+
+import type { JSX } from "preact";
+import { t, tn, tw } from "../../lib/i18n.js";
+import * as api from "../../lib/api.js";
+import { setHashParams } from "../../lib/route.js";
+import { SelectBox } from "../../ui/select.js";
+import { Segmented } from "../../ui/toggles.js";
+import { ChipGroup } from "../../ui/chip.js";
+import { PageHead } from "../../ui/page_head.js";
+import { TileSize } from "../../shared/tilesize.js";
+import { ShowMenu } from "../../shared/show_menu.js";
+import { AssetsSearch, countText, valuesOf, withValues } from "../../shared/assets_search.js";
+import type { SavedSearch } from "../../shared/assets_search.js";
+import { hasSweeps } from "../gallery_sweeps.js";
+import { KINDS, LAYOUTS, SORTS, STATES, asRenders } from "./assets_model.js";
+import type { Layout } from "./assets_model.js";
+import type { AssetsList } from "./use_assets_list.js";
+
+type AssetsHeadProps = { game: string | null | undefined; list: AssetsList; onCopy: () => void; onKeepShown: () => void };
+
+// The title, what waits and what is kept, copy from another game, keep shown, and review.
+export function AssetsHead({ game, list, onCopy, onKeepShown }: AssetsHeadProps): JSX.Element {
+  const waiting = list.counts.states.to_review;
+  const notKept = list.marked.shown.filter((i) => i.state !== "kept");
+  return (
+    <PageHead title={t("assets")} hint={t("what {game} made and keeps", { game: game || t("this game") })}
+      count={tn(waiting, "{n} to review", "{n} to review") + " · " + tn(list.counts.states.kept, "{n} kept", "{n} kept")}>
+      <button type="button" class="btn tonal small" onClick={onCopy}>{t("copy from another game…")}</button>
+      <button type="button" class="btn tonal small" disabled={notKept.length === 0}
+        onClick={onKeepShown}>{t("keep shown ({n})", { n: notKept.length })}</button>
+      <button type="button" class="btn filled small review-open" disabled={waiting === 0}
+        title={t("one at a time: k keeps, x drops, → skips")}
+        onClick={() => setHashParams({ review: "1" }, { push: true })}>{tn(waiting, "review {n} →", "review {n} →")}</button>
+    </PageHead>
+  );
+}
+
+type FacetsProps = { list: AssetsList; tabNames: Record<string, string> };
+
+// The first row: the review state with its counts, the kind, and the pipeline when there are several.
+function FacetsPicks({ list }: FacetsProps): JSX.Element {
+  const { address, counts, inCounts, marked } = list;
+  const { state, kind, query } = address;
+  const totalAll = counts.states.to_review + counts.states.kept + counts.states.dropped;
+  const kindCount = (id: string) => (id === "all" ? Object.values(inCounts.kinds).reduce((a, b) => a + b, 0) : inCounts.kinds[id] || 0);
+  return (
+    <div class="fbar-row">
+      <Segmented label={t("review state")} value={state} onChange={(chosen) => { address.setState(chosen); marked.bulk.onClear(); }}
+        options={STATES.map(([id, label]) => ({ value: id, label: <>{tw(label)} <span class="mono">{
+          id === "all" ? totalAll : counts.states[id]}</span></> }))} />
+      <span class="fbar-sep"></span>
+      <ChipGroup className="lib-kinds" label={t("kind")} value={kind} onChange={address.setKind}
+        options={KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id)
+          .map((k) => ({ value: k.id, label: tw(k.label), count: kindCount(k.id) }))} />
+      {inCounts.pipelines.length > 1 && <><span class="fbar-sep"></span>
+        <SelectBox variant="chip" multiple searchable label={t("pipeline")} placeholder={t("any pipeline")} value={valuesOf(query, "pipeline")}
+          options={inCounts.pipelines.map(([name, n]) => ({ value: name, label: name, detail: countText(n) }))}
+          // A multiple box answers an array of values, which InputHandler's event does not say.
+          onChange={(e) => address.setQuery(withValues(query, "pipeline", e.currentTarget.value as unknown as string[]))} /></>}
+    </div>
+  );
+}
+
+// The second row: the search, the sort, what a tile shows, its size and the layout.
+function FacetsSearch({ list, tabNames }: FacetsProps): JSX.Element {
+  const { address, inCounts, showBanner, fail, changed, layout } = list;
+  const { query, sort } = address;
+  const saveCollection = (name: string) => api.library.saveCollection(name, query.trim())
+    .then((r) => { showBanner(t("saved the search “{name}”", { name: r.collection.name })); changed(); return true; })
+    .catch((e) => { fail(e); return false; });
+  const dropCollection = (saved: SavedSearch) => api.library.removeCollection(saved.id).then(changed).catch(fail);
+  const layouts = LAYOUTS.filter(([id]) => id !== "sweep" || hasSweeps(asRenders(list.marked.shown)) || layout === "sweep");
+  return (
+    <div class="fbar-row">
+      <AssetsSearch value={query} onChange={address.setQuery} facets={inCounts} tabNames={tabNames}
+        collections={list.collections} onSave={saveCollection} onRemove={dropCollection} />
+      <div class="lib-pick"><span>{t("sort")}</span>
+        <SelectBox label={t("sort")} value={sort} onChange={(e) => address.setSort(e.currentTarget.value)}
+          options={SORTS.map(([id, label]) => [id, tw(label)])} /></div>
+      <ShowMenu place="assets" />
+      <TileSize value={list.tiles} onChange={list.setTiles} />
+      <Segmented label={t("layout")} value={layout} onChange={(chosen: Layout) => list.setLayout(chosen)}
+        options={layouts.map(([id, label]): Segment => [id, tw(label)])} />
+    </div>
+  );
+}
+
+// The filters: what is picked, and how it is searched and laid out.
+export function AssetsFacets({ list, tabNames }: FacetsProps): JSX.Element {
+  return (
+    <div class="fbar assets-facets" role="group" aria-label={t("assets filters")}>
+      <FacetsPicks list={list} tabNames={tabNames} />
+      <FacetsSearch list={list} tabNames={tabNames} />
+    </div>
+  );
+}
