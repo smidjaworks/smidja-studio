@@ -17,7 +17,7 @@ type Ask = (refusal: ServerError) => Promise<boolean>;
 type Confirm = (question: Question) => boolean | Promise<boolean>;
 
 // Headers the host wants on every write (the "replace without asking" switch sets
-// X-Overwrite through setExtraHeaders; see stages/build/build.js).
+// X-Overwrite through setExtraHeaders; see stages/build/build_host.tsx).
 let extraHeaders = (): Headers => ({});
 export function setExtraHeaders(headers: Headers | null): void {
   extraHeaders = () => headers || {};

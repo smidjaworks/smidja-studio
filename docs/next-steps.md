@@ -58,7 +58,7 @@ from the app; a tool never learns about the app.
 ## 1 · Edit
 
 1. **"replace?" on save (S).** Edit's and pick's save refuse with code `save.not_empty`
-   (`edit.py`, `pick.py`), but `ui/static/stages/build/api.js` asks "replace?" only when the
+   (`edit.py`, `pick.py`), but `ui/static/stages/build/api.ts` asks "replace?" only when the
    message matches `/already exists/`. Check the code instead, for every saver; an e2e test that
    a not-empty save asks.
 2. **Onion skin in edit (S, board 5C).** The animation player has one; edit does not. Client only:

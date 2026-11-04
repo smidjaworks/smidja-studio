@@ -1,6 +1,6 @@
 // The build stages' keys and knobs, declared in one light module (keymap.js, knobs.js) so that
 // settings lists them before a stage was ever opened: the app loads this at start, while a
-// stage's own module loads the first time it is shown (stages/build/build.js). Each stage
+// stage's own module loads the first time it is shown (stages/build/build_host.tsx). Each stage
 // imports it too, so a stage served on its own still has its keys.
 //
 // Edit's tools' shortcuts are the `edit.tools` scope, in the rail's order; a tool's own keys

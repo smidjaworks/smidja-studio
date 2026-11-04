@@ -52,7 +52,7 @@ have to know, and *remove* (undone) or *move to board…* already put a thing ou
 ## 2026-11-01 · One layers strip for edit and compose; a row may carry a lock
 Compose's layer list was a column of cards with a checkbox while edit had a strip with eyes,
 names typed over and rows that drag. Canvas 5B (https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS)
-draws compose in edit's markup, so the strip became one `LayersStrip` (`stages/build/layers_strip.js`)
+draws compose in edit's markup, so the strip became one `LayersStrip` (`stages/build/layers_strip.tsx`)
 that takes rows, not a stage's model: edit gives it its paint layers and the source as a `fixed`
 row, compose its layers and the base as a row that moves like the others. The lock is a new
 state of a row, not a separate control: a `.layers-icon.lock` before the eye, dim while open

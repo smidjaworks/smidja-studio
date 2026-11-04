@@ -266,7 +266,7 @@ It is used everywhere, so a change ripples further than it looks.
 
 The build steps' pages (pick, edit, pack, animate, compose, under `stages/build/`) came from
 sprite-workbench and import the shared controls like every other place; the pieces only those pages
-use are one file each (`slider.js`, `zoom_box.js`, `height_bars.js`, `frame_lightbox.js`).
+use are one file each (`slider.tsx`, `zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx`).
 A prop a build page grows for its host (`marks`, `only`, `Toolbar` on pick) follows the same rule as
 an optional prop here: the page looks the same when it is not passed.
 

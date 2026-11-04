@@ -118,7 +118,7 @@ survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` i
   out (`between`: `hold`, `linear`, `ease`; `missing`: `hold`, `interpolate`, `hide`).
 
 ## State
-- Every edit function in `compose_model.js` returns a new document, never touching the old one,
+- Every edit function in `compose_model.ts` returns a new document, never touching the old one,
   so undo holds the previous (`useHistory`). Each change is `PUT /compose/layers`, which checks it
   (`compose.clean`) and answers the state plus a plan.
 - Composed frames are drawn into a cache folder (`<output>/compose/<set>-drawn/`) only when the
@@ -140,17 +140,17 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
 `compose/plan`, `compose/save`.
 
 ## Code map
-- `static/stages/build/compose.js` (page, keys: the `compose` scope of the keymap, rebound in
+- `static/stages/build/compose.tsx` (page, keys: the `compose` scope of the keymap, rebound in
   settings › keys: `h` hold, `shift+H` release, arrows nudge the layer (fixed; shift 5 px), Del
   lets it follow the hand, ctrl+D copies the previous frame's placement, F2 renames the layer,
   ctrl+J duplicates it, `}` brings it to the front, space plays and pauses, undo and redo; the
   loop is `lib/player.ts`'s `usePlayer`, its control `shared/anim_play.tsx`'s `Transport`; the shift nudge is a knob,
   settings › behaviour; save; the strip's rows and menu), `layers_strip.tsx` (the shared strip,
-  props only; `compose_model.js` has the stack's arithmetic: `BASE`, `stackOf`, `restacked`,
+  props only; `compose_model.ts` has the stack's arithmetic: `BASE`, `stackOf`, `restacked`,
   `moved`, `toFront`, `behindBase`, `nameOf`),
-  `compose_model.js`, `compose_inspector.js`,
-  `compose_player.js`, `compose_timeline.js`, `compose_sources.js` (drawer), `compose_strip.js`;
-  `edit/pills.js`. The drawer's gallery tab is the host's `stages/build/compose_gallery.js`, passed
+  `compose_model.ts`, `compose_state.ts` (the page's hooks), `compose_rows.tsx` (the strip's rows and menu), `compose_inspector.tsx`,
+  `compose_player.tsx`, `compose_timeline.tsx`, `compose_sources.tsx` (drawer), `compose_strip.tsx`;
+  `edit/pills.tsx`. The drawer's gallery tab is the host's `stages/build/compose_gallery.tsx`, passed
   to the page as `Gallery`.
 - `libs/sprite-workbench/src/sprite_workbench/compose.py` (maths and `ComposeStage`),
   `anchors.py`, `animate.py`

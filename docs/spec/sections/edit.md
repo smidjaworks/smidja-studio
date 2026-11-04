@@ -37,7 +37,7 @@ PNG per frame, which pack and animate read next.
   and every frame grows to the largest width and height, centred, in the same step. *crop* keeps
   every size. Several frames turned at once are one undo step on all of them.
 - **Layers strip** (left of the picture, next to the rail; `layers_strip.tsx`, canvas 2026-10-25,
-  B2; the strip itself is the shared `LayersStrip`, `shared/layers_strip.tsx` (its rows `shared/layers_row.tsx`; with the build stages' opacity, `stages/build/layers_strip.js`),
+  B2; the strip itself is the shared `LayersStrip`, `shared/layers_strip.tsx` (its rows `shared/layers_row.tsx`; with the build stages' opacity, `stages/build/layers_strip.tsx`),
   which compose's layers use too, and edit's file gives it edit's rows): one row per layer of the set's layout, top drawn on top, the source locked at the bottom.
   Each row has a thumbnail of the layer on this frame, its name (double-click or F2 renames), its
   kind, its opacity when under 100 % and "on N" (frames held that have pixels on it), and an eye
@@ -311,7 +311,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   shared rows `panel_parts.tsx`), `filmstrip.tsx`, `sizestrip.tsx`, `resized.tsx`, `compare.tsx`,
   `overlays.tsx` (freehand popover, size guides, transform box), `anchor_layer.tsx` (the marks over
   the frame), `select_ants.tsx` (the ants), `pills.tsx` (a captioned `Segmented`), `layers_strip.tsx`
-  (edit's rows for the shared `../layers_strip.js`), `transform_dialog.tsx` (`TurnDialog`); the
+  (edit's rows for the shared `../layers_strip.tsx`), `transform_dialog.tsx` (`TurnDialog`); the
   menus' items `menus.tsx` (frame, tile), `mark_menu.tsx`, `layer_menu.tsx`. Also `store.ts` (frame
   store, loading, kept-work bookkeeping), `settings.ts` (`SETTINGS`, the knobs), `live.ts` (the
   `live` ref's shape), `routes.ts` (`api.edit`, typed), `pixels.ts` (raw RGBA, rects, colours),
@@ -335,7 +335,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors
 - `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`
-- `static/stages/build/normalise.js`
+- `static/stages/build/normalise.tsx`
 - Tests: `libs/sprite-workbench/tests/{test_edit,test_edit_work,test_resize,test_size,test_anchors}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,

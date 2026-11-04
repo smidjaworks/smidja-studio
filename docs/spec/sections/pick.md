@@ -14,7 +14,7 @@ animate read next.
 - Keys (the `pick` scope of the keymap, rebound in settings › keys; arrows, space, Enter and
   Escape fixed): arrows move, space or click picks, shift-click takes a range, `l` or double-click
   enlarges, ctrl+z undoes.
-- **Picks tray** along the foot (`pick_tray.js`): picks in frame order (the play order), played
+- **Picks tray** along the foot (`pick_tray.tsx`): picks in frame order (the play order), played
   as a loop at 8 fps, past a cap the rest are counted. Click a pick to find it in the grid, x
   unpicks. The save button is here.
 - **Size advisory**: how tall the character is in each frame, measured after the grid is up
@@ -47,9 +47,9 @@ differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watcha
 `/build/likeness` is asset-workbench's.
 
 ## Code map
-- `static/stages/build/pick.js`, `pick_tray.js`, `sizes.js`; `static/lib/gridnav.ts`
+- `static/stages/build/pick.tsx` (with `pick_parts.tsx`, `pick_model.ts`), `pick_tray.tsx`, `sizes.ts`; `static/lib/gridnav.ts`
 - `libs/sprite-workbench/src/sprite_workbench/pick.py` (drives `frame_picker`), `size.py`
-- `static/stages/build/likeness.js`, `features/gallery/likeness_service.py`
+- `static/stages/build/likeness.tsx`, `features/gallery/likeness_service.py`
 - Tests: `libs/sprite-workbench/tests/test_pick.py`, `tests/e2e/frames/test_pick_tray.py`.
 
 ## Decisions and open

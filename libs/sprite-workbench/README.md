@@ -113,8 +113,8 @@ uv run asset-workbench
   open like any other folder.
 - `web/` is the stages' routes on FastAPI, one module per stage, and
   `create_app`, which mounts them in an app of their own.
-- Their pages are asset-workbench's, under `ui/static/stages/build/` there (`pick.js`,
-  `edit/index.tsx`, `pack/pack.tsx` with `animate/animate.tsx`, `compose.js`), beside the host that mounts them.
+- Their pages are asset-workbench's, under `ui/static/stages/build/` there (`pick.tsx`,
+  `edit/index.tsx`, `pack/pack.tsx` with `animate/animate.tsx`, `compose.tsx`), beside the host that mounts them.
 
 ## Output
 

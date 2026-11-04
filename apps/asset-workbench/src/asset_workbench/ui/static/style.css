@@ -151,7 +151,7 @@ a { color: var(--accent-info); }
 main { flex: 1; min-height: 0; display: flex; position: relative; }
 .work-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .project, .stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-/* A piece of this app inside the build stages: no box of its own, and the stages' scoped styles skip it (stages/build/build.js). */
+/* A piece of this app inside the build stages: no box of its own, and the stages' scoped styles skip it (stages/build/build_host.tsx). */
 .host-ui { display: contents; }
 
 /* Landing: the hero, then saved projects as cards with a dashed "new" card last. */
@@ -2861,7 +2861,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .import-job { margin: 0 14px 12px; padding: 10px 12px; border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px;
   background: var(--accent-info-bg); border: 1px solid var(--border-subtle); }
 .import-job-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
-/* The clip lane (stages/build/clip_lane.js, canvas C7): the steps a clip runs through to a sheet. */
+/* The clip lane (stages/build/clip_lane.tsx, canvas C7): the steps a clip runs through to a sheet. */
 .lane { display: flex; flex-direction: column; }
 .lane-head { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 4px; }
 .lane-steps { list-style: none; margin: 0; padding: 4px 16px 12px; display: flex; flex-direction: column; }
@@ -2957,7 +2957,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .render-state { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
 .render-state.edited, .render-state.never { color: var(--accent-warn); }
 .row-takes { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-/* Kept renders the open frame set does not have (stages/build/build.js). */
+/* Kept renders the open frame set does not have (stages/build/build_setbar.tsx). */
 .newer { position: relative; }
 .newer-chip { font: inherit; font-size: 12px; padding: 5px 10px; border-radius: var(--radius-sm); cursor: pointer;
   color: var(--accent-brand); background: var(--bg-input); border: 1px solid var(--accent-brand); }
@@ -2993,7 +2993,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rf-mini span { width: 30px; height: 4px; border-radius: 2px; background: var(--border-subtle); }
 .rf-mini span.done { background: var(--accent-ok); }
 .rf-mini span.now { background: var(--accent-brand); }
-/* The likeness check on pick (stages/build/likeness.js), drawn inside the pick page. */
+/* The likeness check on pick (stages/build/likeness.tsx), drawn inside the pick page. */
 /* Drawn in pick's knob row; with the odd frames' cards open it takes a line of its own at the end. */
 .likeness { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .likeness:has(.likeness-cards) { flex-basis: 100%; order: 10; padding-top: 4px; }
@@ -3039,11 +3039,11 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cmp-range input { flex: 1; }
 .key-hints.cmp-keys { position: static; margin: 0; }
 
-/* The mirrored-copy sheet (stages/build/mirror.js). */
+/* The mirrored-copy sheet (stages/build/mirror.tsx). */
 .mirror-body { display: flex; flex-direction: column; gap: 14px; min-width: 380px; }
 .mirror-body .fseg { align-self: flex-start; }
 
-/* Edit with Qwen (stages/build/frame_edit.js): the frame that goes in beside the form, then the results. */
+/* Edit with Qwen (stages/build/frame_edit.tsx): the frame that goes in beside the form, then the results. */
 .fedit-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; }
 .fedit-in, .fedit-form, .fedit-slots, .fedit-make { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .fedit-form { gap: 12px; }

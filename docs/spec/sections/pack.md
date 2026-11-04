@@ -109,7 +109,7 @@ Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `L
   (`usePackLayout`, the knobs and what they lay out; `useSavedAnimations`), `pack_sets.ts`
   (`useSheetSets`, the sets joining), `pack_sets_card.tsx` (`SetsCard`), `pack_settings.tsx`
   (`AtlasSettings`, `SnapSettings`, `ExportSettings`, `AnimationsLine`), `pack_preview.tsx`
-  (`PreviewCard`: sheet, play, data, animations), `pack_play.tsx` (`SheetPlayer`), `pack_data.js`,
+  (`PreviewCard`: sheet, play, data, animations), `pack_play.tsx` (`SheetPlayer`), `pack_data.tsx`,
   `pack_picture.tsx` (`SheetPictureDialog`, `keepFile`), `pack_cells.tsx` (`usePackCells`, the
   cells moved)), `stages/build/animate/animate.tsx` (`SheetAnimations`, the animations view); `stage_hooks.ts`
   (`useKnobs`)
