@@ -53,24 +53,21 @@ function useSheet(version: string | null) {
   return { sheet, setSheet, chosen, setChosen };
 }
 
-// The sheet's animations: the list, and the one chosen in the editor. `version` is the sheet's
-// revision as the host last read it: it changes when the sheet's picture is written again, so
-// its frames and animations are read anew.
-export function SheetAnimations({ version, onSaved, onPack }: SheetAnimationsProps): JSX.Element {
-  const { sheet, setSheet, chosen, setChosen } = useSheet(version);
+// What the view holds beside the sheet: the flip being made, the drafts by animation, and a count
+// that makes the editor anew when an animation is opened.
+function useSheetView(version: string | null) {
+  const sheet = useSheet(version);
   const [flipping, setFlipping] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [fresh, setFresh] = useState(0);
-  const showBanner = useBanner();
+  return { ...sheet, flipping, setFlipping, drafts, setDrafts, fresh, setFresh, showBanner: useBanner() };
+}
 
-  if (!sheet) return <Loading slot className="stage-slot">reading the sheet…</Loading>;
-  if (!sheet.sheet) {
-    return <EmptyState needs title="animations are made on a sheet"
-      action={onPack && <button type="button" class="btn filled" onClick={onPack}>back to the sheet</button>}>This set has
-      no saved sheet yet. Save the sheet first; every animation then plays the sheet's own frames, trimmed and snapped the way
-      the game gets them.</EmptyState>;
-  }
+type SheetView = ReturnType<typeof useSheetView>;
 
+// What the list and the editors do to the sheet: open, store, remove, copy, reorder.
+function sheetActions(view: SheetView, sheet: SheetState, onSaved?: () => void) {
+  const { setSheet, chosen, setChosen, setDrafts, setFresh } = view;
   const rows = grouped(sheet.animations);
   const names = [...new Set([...rows.map((a) => a.name), ...sheet.animations.map((a) => a.name)])];
   const item = rows.find((a) => a.name === chosen) || null;
@@ -82,17 +79,6 @@ export function SheetAnimations({ version, onSaved, onPack }: SheetAnimationsPro
     for (const key of keys) delete next[key];
     return next;
   });
-  const stored = (animations: SheetAnimation[], name: string) => {
-    withAnimations(animations);
-    forget(draftKey, name);
-    setChosen(name);
-    if (onSaved) onSaved();
-  };
-  const removed = (animations: SheetAnimation[]) => {
-    withAnimations(animations);
-    forget(draftKey);
-    open(animations.length ? grouped(animations)[0].name : "+new");
-  };
   const copy = () => {
     if (!item) return;
     const from = opened(item, sheet.count, sheet.sets);
@@ -101,32 +87,66 @@ export function SheetAnimations({ version, onSaved, onPack }: SheetAnimationsPro
     setDrafts((now) => ({ ...now, "+new": { ...from, name: `${item.name}-${n}`, dirty: true } }));
     open("+new");
   };
-  // A flip keeps no draft: it has nothing to lose but its name and which way it mirrors.
-  const storedFlip = (animations: SheetAnimation[], name: string) => {
-    withAnimations(animations);
-    setChosen(name);
-    if (onSaved) onSaved();
-  };
-  // The list dragged into another order: the atlas keeps it, the engine files follow.
-  const reorderRows = async (from: number, to: number) => {
-    const order = moved(rows.map((a) => a.name), from, to);
-    const place = new Map(order.map((n, i) => [n, i]));
-    const before = sheet.animations;
-    withAnimations([...before].sort((a, b) => place.get(a.part_of || a.name)! - place.get(b.part_of || b.name)!));
-    try {
-      const data = await api.animate.order(order);
-      setSheet((now) => now && { ...now, animations: data.animations });
+  return {
+    rows, names, item, open, draftKey, copy,
+    stored: (animations: SheetAnimation[], name: string) => {
+      withAnimations(animations);
+      forget(draftKey, name);
+      setChosen(name);
       if (onSaved) onSaved();
-    } catch (error) {
-      setSheet((now) => now && { ...now, animations: before });
-      showBanner.error(error as Error);
-    }
+    },
+    removed: (animations: SheetAnimation[]) => {
+      withAnimations(animations);
+      forget(draftKey);
+      open(animations.length ? grouped(animations)[0].name : "+new");
+    },
+    // A flip keeps no draft: it has nothing to lose but its name and which way it mirrors.
+    storedFlip: (animations: SheetAnimation[], name: string) => {
+      withAnimations(animations);
+      setChosen(name);
+      if (onSaved) onSaved();
+    },
+    reorderRows: (from: number, to: number) => reorderRows(view, sheet, rows.map((a) => a.name), [from, to], onSaved),
   };
+}
 
+// The list dragged into another order: the atlas keeps it, the engine files follow. The list
+// shows the new order at once, and goes back if the server says no.
+async function reorderRows(view: SheetView, sheet: SheetState, listed: string[], [from, to]: [number, number], onSaved?: () => void) {
+  const { setSheet, showBanner } = view;
+  const order = moved(listed, from, to);
+  const place = new Map(order.map((n, i) => [n, i]));
+  const before = sheet.animations;
+  // every animation of the sheet is in the list, by its own name or the one it is part of
+  setSheet({ ...sheet, animations: [...before].sort((a, b) => place.get(a.part_of || a.name)! - place.get(b.part_of || b.name)!) });
+  try {
+    const data = await api.animate.order(order);
+    setSheet((now) => now && { ...now, animations: data.animations });
+    if (onSaved) onSaved();
+  } catch (error) {
+    setSheet((now) => now && { ...now, animations: before });
+    showBanner.error(error as Error);
+  }
+}
+
+// The sheet's animations: the list, and the one chosen in the editor. `version` is the sheet's
+// revision as the host last read it: it changes when the sheet's picture is written again, so
+// its frames and animations are read anew.
+export function SheetAnimations({ version, onSaved, onPack }: SheetAnimationsProps): JSX.Element {
+  const view = useSheetView(version);
+  const { sheet, chosen, flipping, setFlipping, drafts, setDrafts, fresh } = view;
+  if (!sheet) return <Loading slot className="stage-slot">reading the sheet…</Loading>;
+  if (!sheet.sheet) {
+    return <EmptyState needs title="animations are made on a sheet"
+      action={onPack && <button type="button" class="btn filled" onClick={onPack}>back to the sheet</button>}>This set has
+      no saved sheet yet. Save the sheet first; every animation then plays the sheet's own frames, trimmed and snapped the way
+      the game gets them.</EmptyState>;
+  }
+  const { rows, names, item, open, draftKey, copy, stored, removed, storedFlip, reorderRows: onMove } = sheetActions(view, sheet, onSaved);
   return (
     <div class="anim-split">
       <AnimationList sheet={sheet} rows={rows} item={item} chosen={chosen} flipping={flipping} drafts={drafts}
-        onOpen={open} onMove={reorderRows} onCopy={copy} onFlip={() => { if (item) { setFlipping(item.name); open("+flip"); } }} />
+        onOpen={open} onMove={onMove} onCopy={copy} onFlip={() => { if (item) { setFlipping(item.name); open("+flip"); } }} />
       {chosen === "+flip" || (item && item.flip_of)
         ? <FlipEditor key={`${version}:${chosen}:${fresh}`} sheet={sheet} item={chosen === "+flip" ? null : item}
             of={flipping} names={names} onStored={storedFlip} onRemoved={removed} />

@@ -26,7 +26,8 @@ type FlipEditorProps = {
   onRemoved: (animations: SheetAnimation[]) => void;
 };
 
-export function FlipEditor({ sheet, item, of, names, onStored, onRemoved }: FlipEditorProps): JSX.Element {
+// The flip's name and way, its source, and saving or removing it.
+function useFlipEdit({ sheet, item, of, names, onStored, onRemoved }: FlipEditorProps) {
   const showBanner = useBanner();
   const source = sheet.animations.find((a) => a.name === (item ? item.flip_of : of));
   const [name, setName] = useState(item ? item.name : flipName(of || "", names));
@@ -52,12 +53,17 @@ export function FlipEditor({ sheet, item, of, names, onStored, onRemoved }: Flip
       showBanner.error(error as Error);
     }
   };
+  return { source, name, setName, flip, setFlip, store, remove };
+}
 
+export function FlipEditor(props: FlipEditorProps): JSX.Element {
+  const { sheet, item, names } = props;
+  const { source, name, setName, flip, setFlip, store, remove } = useFlipEdit(props);
   if (!source) return <EmptySlot className="stage-slot" icon={IconFilm}>the animation it mirrors is gone</EmptySlot>;
   const trimmed = name.trim();
-  const taken = !!trimmed && trimmed !== (item && item.name) && names.includes(trimmed);
-  const same = !!item && trimmed === item.name && flip === item.flip;
-  const ms = source.durations.reduce((t, d) => t + d, 0);
+  const isTaken = !!trimmed && trimmed !== (item && item.name) && names.includes(trimmed);
+  const isSame = !!item && trimmed === item.name && flip === item.flip;
+  const ms = source.durations.reduce((total, duration) => total + duration, 0);
   return (
     <div class="anim-edit">
       <div class="anim-head">
@@ -65,8 +71,8 @@ export function FlipEditor({ sheet, item, of, names, onStored, onRemoved }: Flip
           value={name} onInput={(e: { currentTarget: { value: string } }) => setName(e.currentTarget.value)} />
         <span class="anim-sum">{source.frames.length} played · {ms} ms · flip of "{source.name}"</span>
         <span class="anim-acts">
-          <button class="btn filled" disabled={!trimmed || taken || same} onClick={store}
-            title={taken ? "another animation on this sheet has that name" : "keep it in the sheet's atlas; its mirrored frames go on the sheet"}>
+          <button class="btn filled" disabled={!trimmed || isTaken || isSame} onClick={store}
+            title={isTaken ? "another animation on this sheet has that name" : "keep it in the sheet's atlas; its mirrored frames go on the sheet"}>
             save to sheet</button>
         </span>
       </div>

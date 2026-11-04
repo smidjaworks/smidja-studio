@@ -25,27 +25,54 @@ type SavedSets = {
   joined: (JoinedRow & { order?: string[] })[]; offered: Offered[];
 };
 
-export function useSheetSets(joining: RefObject<Joining>, relayout: () => void, saves: number) {
-  const showBanner = useBanner();
-  const [joined, setJoined] = useState<JoinedRow[]>([]);
-  const [own, setOwn] = useState("");
-  const [ownAt, setOwnAt] = useState(0);
+type SetsState = {
+  joined: JoinedRow[]; setJoined: (rows: JoinedRow[]) => void; setOwn: (name: string) => void; setOwnAt: (at: number) => void;
+};
+
+// The sets the saved sheet carries, read once (and the sets that may join, after every save).
+function useSavedSets(joining: RefObject<Joining>, relayout: () => void, saves: number, state: SetsState) {
   const [offered, setOffered] = useState<Offered[] | null>(null); // the sets that may join, null until read
-  const [pickingPicture, setPickingPicture] = useState(false);
-  const now = () => joining.current!;
   useEffect(() => {
     api.pack.sets()
       .then((data: SavedSets) => {
         setOffered(data.offered);
         if (saves !== 0) return;
         const differs = takeSaved(joining, data);
-        setJoined(now().joined);
-        setOwn(now().own);
-        setOwnAt(now().ownAt);
+        const now = joining.current!; // takeSaved just set it
+        state.setJoined(now.joined);
+        state.setOwn(now.own);
+        state.setOwnAt(now.ownAt);
         if (differs) relayout();
       })
       .catch(() => setOffered([]));
   }, [saves]);
+  return offered;
+}
+
+// Pictures dropped on the sets card: each kept by the server, then added as a row; the first
+// that fails stops the rest.
+function usePictureDrop(addPicture: (kept: Kept) => void) {
+  const showBanner = useBanner();
+  return useFileDrop(async (files: File[]) => {
+    for (const file of files) {
+      try {
+        addPicture(await keepFile(file));
+      } catch (error) {
+        showBanner.error(error as Error);
+        return;
+      }
+    }
+  });
+}
+
+export function useSheetSets(joining: RefObject<Joining>, relayout: () => void, saves: number) {
+  const showBanner = useBanner();
+  const [joined, setJoined] = useState<JoinedRow[]>([]);
+  const [own, setOwn] = useState("");
+  const [ownAt, setOwnAt] = useState(0);
+  const [pickingPicture, setPickingPicture] = useState(false);
+  const offered = useSavedSets(joining, relayout, saves, { joined, setJoined, setOwn, setOwnAt });
+  const now = () => joining.current!; // set on the page's first render
   // A set taken off before the open one moves it up a place; the open set never sits past the last.
   const change = (rows: JoinedRow[], name = now().own, at = Math.min(now().ownAt, rows.length)) => {
     joining.current = { ...now(), joined: rows, own: name, ownAt: at };
@@ -63,21 +90,24 @@ export function useSheetSets(joining: RefObject<Joining>, relayout: () => void, 
     }
     change([...rows, { set: `picture:${kept.picture}`, picture: kept.picture, animation: "", count: 1 }]);
   };
-  const [dropOver, drop] = useFileDrop(async (files: File[]) => {
-    for (const file of files) {
-      try {
-        addPicture(await keepFile(file));
-      } catch (error) {
-        showBanner.error(error as Error);
-        return;
-      }
-    }
-  });
+  const [dropOver, drop] = usePictureDrop(addPicture);
   // The rows in the sheet's order, the open set's among them; dragged, the sheet packs in the new order.
   const rows: SetRow[] = [...joined.slice(0, ownAt), OWN, ...joined.slice(ownAt)];
   return {
     joined, own, ownAt, offered, rows, change, addPicture, dropOver, drop, pickingPicture, setPickingPicture,
     available: (offered || []).filter((o) => !joined.some((row) => row.set === o.name)),
+    ...rowActions({ joining, relayout, now, change, offered, rows, setPickingPicture }),
+  };
+}
+
+type RowAsk = {
+  joining: RefObject<Joining>; relayout: () => void; now: () => Joining; offered: Offered[] | null; rows: SetRow[];
+  change: (rows: JoinedRow[], name?: string, at?: number) => void; setPickingPicture: (on: boolean) => void;
+};
+
+// What the sets card does to the rows: a set's frames reordered, a set added, taken off, moved.
+function rowActions({ joining, relayout, now, change, offered, rows, setPickingPicture }: RowAsk) {
+  return {
     // A set's frames in the order dragged on the sheet (F2a); none given puts every set back in its
     // files' order. The layout it brings back redraws the page.
     changeOrder: (order: Record<string, string[]>) => {

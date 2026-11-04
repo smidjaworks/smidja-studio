@@ -24,20 +24,18 @@ export type AnimDraft = ReturnType<typeof useDraft>;
 // Counts the editors made, so each new draft keeps an undo history of its own.
 let drafted = 0;
 
-// `item` is the saved animation (null for a new one); `start` what to open with (a draft left
-// unsaved, or a copy).
-export function useDraft(sheet: SheetState, item: AnimRow | null, start: Draft | null, onDraft: (draft: Draft) => void) {
+type Current = () => { repeats: Repeats; runs: Run[] };
+
+// The knobs and the plan the server answers for them, played in a loop; a change asks again with
+// the repeats and runs as they are now, unless it hands its own.
+function useDraftPlan(sheet: SheetState, first: Draft, current: Current) {
   const showBanner = useBanner();
-  const [first] = useState(() => start || opened(item, sheet.count, sheet.sets));
-  const [name, setName] = useState(first.name ?? (item ? item.name : ""));
-  const [repeats, setRepeats] = useState<Repeats>(first.repeats);
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [fine, setFine] = useState<Set<string>>(() => new Set());
-  const [dirty, setDirty] = useState(!!start && !!start.dirty);
   const play = useLoopPlayer(plan);
-  const { knobs, set: setKnob, setKnobs, notify } = useKnobs(
+  const knobs = useKnobs(
+    // the remembered file knobs lay over the draft's: an AnimKnobs either way
     { ...first.knobs, ...remembered(FILE_KEY, FILE) } as AnimKnobs,
-    async (next: AnimKnobs, reps: Repeats = repeats, rs: Run[] = runs.runs) => {
+    async (next: AnimKnobs, reps: Repeats = current().repeats, rs: Run[] = current().runs) => {
       try {
         const base = baseOf(next, sheet.count);
         setPlan(await api.animate.plan(payload(next, byPosition(reps, base), runsAt(rs, base))));
@@ -49,14 +47,58 @@ export function useDraft(sheet: SheetState, item: AnimRow | null, start: Draft |
     },
     { initial: true },
   );
-  const base = baseOf(knobs, sheet.count);
+  return { plan, play, ...knobs };
+}
 
+type Live = { current: Snapshot | null };
+
+// What is not saved goes back to the list when the editor closes.
+function useDraftOnClose(live: Live, onDraft: (draft: Draft) => void) {
+  useEffect(() => () => {
+    const now = live.current!; // set on every render
+    if (now.dirty) onDraft({ name: now.name, knobs: now.knobs, repeats: now.repeats, runs: now.runs, dirty: true });
+  }, []);
+}
+
+type Restorable = {
+  setKnobs: (knobs: AnimKnobs) => void; setRepeats: (repeats: Repeats) => void; runs: { restore: (runs: Run[]) => void };
+  setFine: (fine: Set<string>) => void; setDirty: (dirty: boolean) => void; notify: (knobs: AnimKnobs, repeats: Repeats, runs: Run[]) => void;
+};
+
+// Undo and redo through the snapshots: each puts the knobs, repeats, runs, seams and dirt back.
+function useDraftUndo(history: ReturnType<typeof useHistory<Snapshot>>, before: () => Snapshot, to: Restorable) {
+  const restore = (state: Snapshot) => {
+    to.setKnobs(state.knobs);
+    to.setRepeats(state.repeats);
+    to.runs.restore(state.runs);
+    to.setFine(state.fine);
+    to.setDirty(state.dirty);
+    to.notify(state.knobs, state.repeats, state.runs);
+  };
+  useUndoKeys(
+    () => { const state = history.undo(before()); if (state) restore(state); },
+    () => { const state = history.redo(before()); if (state) restore(state); },
+    "animate",
+  );
+}
+
+// `item` is the saved animation (null for a new one); `start` what to open with (a draft left
+// unsaved, or a copy).
+export function useDraft(sheet: SheetState, item: AnimRow | null, start: Draft | null, onDraft: (draft: Draft) => void) {
+  const showBanner = useBanner();
+  const [first] = useState(() => start || opened(item, sheet.count, sheet.sets));
+  const [name, setName] = useState(first.name ?? (item ? item.name : ""));
+  const [repeats, setRepeats] = useState<Repeats>(first.repeats);
+  const [fine, setFine] = useState<Set<string>>(() => new Set());
+  const [dirty, setDirty] = useState(!!start && !!start.dirty);
+  const { plan, play, knobs, set: setKnob, setKnobs, notify } = useDraftPlan(sheet, first, () => ({ repeats, runs: runs.runs }));
+  const base = baseOf(knobs, sheet.count);
   // Undo steps through the knobs, the frames, the repeats and the seams waved through: this
   // editor's own, never another new draft's.
   const live = useRef<Snapshot | null>(null);
   const [mount] = useState(() => (drafted += 1));
   const history = useHistory<Snapshot>(`${sheet.revision}:${item ? item.name : `new ${mount}`}`);
-  const before = (): Snapshot => ({ ...live.current! });
+  const before = (): Snapshot => ({ ...live.current! }); // set on every render
   const changed = () => setDirty(true);
   const runs = useRuns(first.runs || [], base, (sorted, group) => {
     history.record(before(), group);
@@ -64,31 +106,15 @@ export function useDraft(sheet: SheetState, item: AnimRow | null, start: Draft |
     notify(knobs, repeats, sorted);
   }, (message) => showBanner.error(message));
   live.current = { knobs, repeats, runs: runs.runs, fine, name, dirty };
-  useEffect(() => () => {
-    const now = live.current!;
-    if (now.dirty) onDraft({ name: now.name, knobs: now.knobs, repeats: now.repeats, runs: now.runs, dirty: true });
-  }, []);
-
+  useDraftOnClose(live, onDraft);
   const set = <N extends keyof AnimKnobs>(key: N, value: AnimKnobs[N]) => {
-    if (live.current!.knobs[key] === value) return;
+    if (live.current!.knobs[key] === value) return; // set on every render
     history.record(before(), key);
     if (key in FILE) remember(FILE_KEY, { ...pickFile(knobs), [key]: value });
     else changed();
     setKnob(key, value);
   };
-  const restore = (state: Snapshot) => {
-    setKnobs(state.knobs);
-    setRepeats(state.repeats);
-    runs.restore(state.runs);
-    setFine(state.fine);
-    setDirty(state.dirty);
-    notify(state.knobs, state.repeats, state.runs);
-  };
-  useUndoKeys(
-    () => { const state = history.undo(before()); if (state) restore(state); },
-    () => { const state = history.redo(before()); if (state) restore(state); },
-    "animate",
-  );
+  useDraftUndo(history, before, { setKnobs, setRepeats, runs, setFine, setDirty, notify });
   return {
     sheet, item, name, setName, repeats, setRepeats, plan, fine, setFine, dirty, setDirty, live,
     play, knobs, set, setKnobs, notify, base, runs, history, before, changed,

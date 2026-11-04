@@ -76,16 +76,24 @@ export function usePackCells({ layout, cells, imgRef, onOrder, disabled = false 
     onLift: (event: DragEvent, at: number) => lift(event, imgRef.current, sheet, frames[at]),
   });
   if (!sheet || count < 2 || disabled) return { overlay: null, line: null, ordered: false };
+  const overlay = <CellsOverlay sheet={sheet} cells={cells} frames={frames} reorder={reorder} />;
+  return { overlay, line: orderLine(reorder.held, reorder.over, count), ordered: spans.some((s) => s.order) };
+}
 
-  // A grid's cells in order, the frame in each, and the first empty one as the place after the
-  // last; a packed sheet's frames where they were packed.
-  const grid = sheet.layout === "grid" && cells.length > 0;
-  const targets = grid
+type Reorder = ReturnType<typeof useReorder>;
+type CellsOverlayProps = { sheet: Sheet; cells: Cell[]; frames: Frame[]; reorder: Reorder };
+
+// A grid's cells in order, the frame in each, and the first empty one as the place after the
+// last; a packed sheet's frames where they were packed.
+function CellsOverlay({ sheet, cells, frames, reorder }: CellsOverlayProps): JSX.Element {
+  const count = frames.length;
+  const isGrid = sheet.layout === "grid" && cells.length > 0;
+  const targets = isGrid
     ? cells.slice(0, count + (cells.length > count ? 1 : 0)).map((c, i) => ({ at: i, box: c as Box, n: c.n }))
     : frames.map((f, i) => ({ at: i, box: f as Box, n: i + 1 }));
-  const numbered = grid && (sheet.columns ?? 0) <= 16;
-  const overlay = (
-    <div class={"pack-grid movable" + (grid ? "" : " boxes")} role="list" aria-label="the sheet's frames, in their order">
+  const isNumbered = isGrid && (sheet.columns ?? 0) <= 16;
+  return (
+    <div class={"pack-grid movable" + (isGrid ? "" : " boxes")} role="list" aria-label="the sheet's frames, in their order">
       {targets.map(({ at, box, n }) => {
         const it = reorder.item(at);
         const frame = at < count ? frames[at] : null;
@@ -94,22 +102,21 @@ export function usePackCells({ layout, cells, imgRef, onOrder, disabled = false 
             tabindex={frame ? 0 : undefined} style={boxStyle(box, sheet)} {...it.props}
             title={frame ? `frame ${at + 1} · ${frame.file}: drag it before another, or alt+arrow` : "drop here to put a frame last"}
             aria-label={frame ? `frame ${at + 1}, ${frame.file}` : "after the last frame"}>
-            {numbered && <span class="pack-cell-n">{n}</span>}
+            {isNumbered && <span class="pack-cell-n">{n}</span>}
           </span>
         );
       })}
     </div>
   );
+}
 
-  const held = reorder.held;
-  const over = reorder.over;
-  const ordered = spans.some((s) => s.order);
+// The line above the preview: where the frame held would land, or how to move one.
+function orderLine(held: number | null, over: number | null, count: number): JSX.Element {
   const where = held === null || over === null || over === held ? null
     : over >= count ? "last"
     : over === held + 1 ? null
     : `between ${over} and ${over + 1}`.replace("between 0 and 1", "first");
-  const line = held !== null
+  return held !== null
     ? <span><b class="mono">frame {held + 1}</b>{where ? ` → ${where}` : ""} · drop to move it on the sheet; the files keep their names, saved animations follow their frames</span>
     : <span>drag a frame on the sheet to put it before another · the files keep their names, saved animations follow their frames</span>;
-  return { overlay, line, ordered };
 }
