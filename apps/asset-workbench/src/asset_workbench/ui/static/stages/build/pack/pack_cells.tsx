@@ -9,8 +9,8 @@
 // with its pictures (pack.py, carried_animations).
 
 import type { JSX, RefObject } from "preact";
-import { moved } from "../../lib/collections.js";
-import { useReorder } from "../../ui/reorder.js";
+import { moved } from "../../../lib/collections.js";
+import { useReorder } from "../../../ui/reorder.js";
 
 type Box = { x: number; y: number; w: number; h: number };
 type Frame = Box & { file: string };

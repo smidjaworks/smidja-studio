@@ -3,9 +3,9 @@
 // run off", and what the save makes of it (the engines get it written out, or three parts).
 
 import type { JSX } from "preact";
-import { IconRepeat } from "../../ui/icons.js";
-import { Segmented } from "../../ui/toggles.js";
-import { plural } from "../../lib/format.js";
+import { IconRepeat } from "../../../ui/icons.js";
+import { Segmented } from "../../../ui/toggles.js";
+import { plural } from "../../../lib/format.js";
 import { runLabel } from "./animate_model.js";
 import type { Run } from "./animate_model.js";
 import type { Runs } from "./animate_runs.js";

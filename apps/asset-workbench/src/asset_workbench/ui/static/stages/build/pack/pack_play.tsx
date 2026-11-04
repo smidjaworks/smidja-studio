@@ -4,9 +4,9 @@
 // box off by a pixel or a trimmed frame that jumps shows here before anything is saved.
 
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { Transport } from "../../shared/anim_play.js";
-import { usePlayer } from "../../lib/player.js";
+import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { Transport } from "../../../shared/anim_play.js";
+import { usePlayer } from "../../../lib/player.js";
 import { boxStyle } from "./pack_model.js";
 import type { Layout, LayoutFrame } from "./pack_model.js";
 

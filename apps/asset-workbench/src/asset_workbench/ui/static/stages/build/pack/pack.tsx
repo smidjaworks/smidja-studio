@@ -15,11 +15,11 @@
 // pack_state.ts's; the cards are pack_sets_card.tsx, pack_settings.tsx and pack_preview.tsx.
 
 import type { JSX } from "preact";
-import { useRef, useState } from "../../vendor/hooks.module.js";
-import { useBanner } from "../../ui/banner.js";
-import { folderName } from "../../lib/format.js";
-import * as api from "./api.js";
-import { StageHead } from "./chrome.js";
+import { useRef, useState } from "../../../vendor/hooks.module.js";
+import { useBanner } from "../../../ui/banner.js";
+import { folderName } from "../../../lib/format.js";
+import * as api from "../api.js";
+import { StageHead } from "../chrome.js";
 import { usePackCells } from "./pack_cells.js";
 import { usePackLayout, useSavedAnimations } from "./pack_state.js";
 import { useSheetSets } from "./pack_sets.js";

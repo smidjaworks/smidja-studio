@@ -3,7 +3,7 @@
 // flip being made, and what the chosen one offers (duplicate it, or a flip of it).
 
 import type { JSX } from "preact";
-import { ReorderList } from "../../ui/reorder.js";
+import { ReorderList } from "../../../ui/reorder.js";
 import { rowSummary } from "./animate_model.js";
 import type { AnimRow, Draft, SheetState } from "./animate_model.js";
 

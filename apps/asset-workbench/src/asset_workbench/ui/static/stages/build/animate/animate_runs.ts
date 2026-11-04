@@ -4,7 +4,7 @@
 // which the editor hands in: it records the undo step, marks the draft unsaved and asks for the
 // plan again.
 
-import { useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../../vendor/hooks.module.js";
 import { inOrder, parseRuns, runLabel, runsText } from "./animate_model.js";
 import type { Picking, Run } from "./animate_model.js";
 

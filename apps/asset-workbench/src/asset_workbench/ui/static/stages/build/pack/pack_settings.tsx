@@ -4,10 +4,10 @@
 // animations the saved sheet carries and what a save adds.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { NumberField, TextField } from "../../ui/fields.js";
-import { Switch } from "../../ui/toggles.js";
-import { Select } from "../../ui/select.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import { NumberField, TextField } from "../../../ui/fields.js";
+import { Switch } from "../../../ui/toggles.js";
+import { Select } from "../../../ui/select.js";
 import { ENGINES, MINE } from "./pack_model.js";
 import type { CellSize, PackKnobs, PixelSnap, SetKnob } from "./pack_model.js";
 

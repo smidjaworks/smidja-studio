@@ -23,7 +23,7 @@ import { StageHead } from "./chrome.js";
 import { ContextMenu, findItem } from "../../ui/menus.js";
 import { LayersStrip } from "./layers_strip.js";
 import { Pills } from "./edit/pills.js";
-import { DEFAULTS, payload } from "./animate.js";
+import { DEFAULTS, payload } from "./animate/animate.js";
 import { ComposePlayer } from "./compose_player.js";
 import { Timeline } from "./compose_timeline.js";
 import { Inspector } from "./compose_inspector.js";

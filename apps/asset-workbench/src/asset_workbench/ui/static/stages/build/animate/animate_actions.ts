@@ -2,9 +2,9 @@
 // where the engine exports read it), "write gif file" (a preview file of a saved one) and
 // "remove from the sheet" (asked first).
 
-import { useBanner } from "../../ui/banner.js";
-import { folderName } from "../../lib/format.js";
-import * as api from "./api.js";
+import { useBanner } from "../../../ui/banner.js";
+import { folderName } from "../../../lib/format.js";
+import * as api from "../api.js";
 import { TIMING, byPosition, payload, pickFile, runsAt } from "./animate_model.js";
 import type { SheetAnimation } from "./animate_model.js";
 import type { AnimDraft } from "./animate_draft.js";

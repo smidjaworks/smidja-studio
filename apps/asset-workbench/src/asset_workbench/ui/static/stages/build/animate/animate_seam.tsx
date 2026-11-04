@@ -3,7 +3,7 @@
 // that jumps: there and back is not offered then (that loop plays forwards).
 
 import type { JSX } from "preact";
-import * as api from "./api.js";
+import * as api from "../api.js";
 import type { Seam } from "./animate_model.js";
 
 type SeamCardProps = {

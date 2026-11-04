@@ -5,12 +5,12 @@
 // layout reads them through `joining`, and `relayout` asks for it again after each change. The
 // sets the saved sheet carries come back with it, so a sheet saved again keeps what it holds.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useState } from "../../../vendor/hooks.module.js";
 import type { RefObject } from "preact";
-import { useBanner } from "../../ui/banner.js";
-import { moved } from "../../lib/collections.js";
-import { useFileDrop } from "../../lib/hooks.js";
-import * as api from "./api.js";
+import { useBanner } from "../../../ui/banner.js";
+import { moved } from "../../../lib/collections.js";
+import { useFileDrop } from "../../../lib/hooks.js";
+import * as api from "../api.js";
 import { keepFile } from "./pack_picture.js";
 import { A_PICTURE } from "./pack_model.js";
 import type { Joining, JoinedRow } from "./pack_model.js";

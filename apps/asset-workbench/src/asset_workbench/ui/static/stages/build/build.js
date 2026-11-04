@@ -51,7 +51,7 @@ const HostGallery = island(ComposeGallery);
 const PAGES = {
   pick: ["./pick.js", "PickStage"],
   edit: ["./edit/index.js", "EditStage"],
-  pack: ["./pack.js", "PackStage"],
+  pack: ["./pack/pack.js", "PackStage"],
   compose: ["./compose.js", "ComposeStage"],
 };
 

@@ -4,13 +4,13 @@
 // (animate_editor.tsx) holds the state.
 
 import type { JSX } from "preact";
-import { IconFilm } from "../../ui/icons.js";
-import { EmptySlot } from "../../ui/empty.js";
-import { NumberField, TextField } from "../../ui/fields.js";
-import { Segmented, Switch } from "../../ui/toggles.js";
-import { Transport } from "../../shared/anim_play.js";
-import { moved } from "../../lib/collections.js";
-import * as api from "./api.js";
+import { IconFilm } from "../../../ui/icons.js";
+import { EmptySlot } from "../../../ui/empty.js";
+import { NumberField, TextField } from "../../../ui/fields.js";
+import { Segmented, Switch } from "../../../ui/toggles.js";
+import { Transport } from "../../../shared/anim_play.js";
+import { moved } from "../../../lib/collections.js";
+import * as api from "../api.js";
 import { playerStyle } from "./animate_model.js";
 import type { AnimKnobs, Picking, Plan } from "./animate_model.js";
 import type { StripReorder } from "./animate_strip.js";

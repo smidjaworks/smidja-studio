@@ -3,9 +3,9 @@
 // between visits; the timing comes from the atlas.
 
 import type { JSX } from "preact";
-import { NumberField, TextField } from "../../ui/fields.js";
-import { Switch } from "../../ui/toggles.js";
-import { Select } from "../../ui/select.js";
+import { NumberField, TextField } from "../../../ui/fields.js";
+import { Switch } from "../../../ui/toggles.js";
+import { Select } from "../../../ui/select.js";
 import type { AnimKnobs, AnimRow } from "./animate_model.js";
 
 type SetKnob = <N extends keyof AnimKnobs>(name: N, value: AnimKnobs[N]) => void;

@@ -6,7 +6,7 @@
 
 import { remembered } from "./stage_hooks.js";
 import { EMPTY_KNOBS } from "./pick.js";
-import { DEFAULTS as PACK_DEFAULTS, payload } from "./pack.js";
+import { DEFAULTS as PACK_DEFAULTS, payload } from "./pack/pack.js";
 import { bgKnobs, recallSettings } from "./edit/store.js";
 
 export function laneKnobs() {

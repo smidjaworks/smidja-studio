@@ -2,11 +2,11 @@
 // frame before and after pixel snap while it is on), asked again as the knobs turn; and the
 // saved sheet's animations, read again after each save and each time the animations view opens.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useState } from "../../../vendor/hooks.module.js";
 import type { RefObject } from "preact";
-import { useBanner } from "../../ui/banner.js";
-import * as api from "./api.js";
-import { useKnobs } from "./stage_hooks.js";
+import { useBanner } from "../../../ui/banner.js";
+import * as api from "../api.js";
+import { useKnobs } from "../stage_hooks.js";
 import { DEFAULTS, joinedBody, payload } from "./pack_model.js";
 import type { Joining, Layout, PackKnobs } from "./pack_model.js";
 

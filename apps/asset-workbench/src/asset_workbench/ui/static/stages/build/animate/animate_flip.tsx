@@ -3,17 +3,17 @@
 // puts on the sheet will (see animate.py).
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { IconFilm } from "../../ui/icons.js";
-import { EmptySlot } from "../../ui/empty.js";
-import { useBanner } from "../../ui/banner.js";
-import { TextField } from "../../ui/fields.js";
-import { Segmented } from "../../ui/toggles.js";
-import { Transport } from "../../shared/anim_play.js";
-import { useKeymap } from "../../lib/keymap.js";
-import { folderName } from "../../lib/format.js";
-import * as api from "./api.js";
-import { usePlayer } from "../../lib/player.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import { IconFilm } from "../../../ui/icons.js";
+import { EmptySlot } from "../../../ui/empty.js";
+import { useBanner } from "../../../ui/banner.js";
+import { TextField } from "../../../ui/fields.js";
+import { Segmented } from "../../../ui/toggles.js";
+import { Transport } from "../../../shared/anim_play.js";
+import { useKeymap } from "../../../lib/keymap.js";
+import { folderName } from "../../../lib/format.js";
+import * as api from "../api.js";
+import { usePlayer } from "../../../lib/player.js";
 import { FLIPS, flipName } from "./animate_model.js";
 import type { AnimRow, SheetAnimation, SheetState } from "./animate_model.js";
 
