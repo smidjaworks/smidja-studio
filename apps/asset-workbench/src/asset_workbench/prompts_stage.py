@@ -14,6 +14,7 @@ from prompt_forge import generate_variations
 from sprite_workbench.web.errors import Invalid, error_body
 from workbench_core.jsonstore import write_atomic
 
+from .model_prompts import Render, forge_parts
 from .projectdir import state_file
 from .services.comfy_service import SEED_LIMIT
 
@@ -60,14 +61,6 @@ MAX_TEXT = 4000
 MAX_ID = 80
 # A five-minute song's lyrics with room to spare.
 MAX_LYRICS = 8000
-
-# What the music writer is told for each of the page's song modes; an idea needs no word.
-SONG_RULES = {
-    "lyrics": "The anchor is the person's own lyrics. Keep every word of them verbatim in every "
-    "song; only repair or insert section tags. Vary the caption around them.",
-    "instrumental": "Every song is instrumental: the lyrics are a skeleton of section tags only, "
-    "and the caption declares the track instrumental and names its lead instrument.",
-}
 
 
 def _text(value) -> str | None:
@@ -255,11 +248,15 @@ class PromptsStage:
         model: str,
         base_url: str,
         temperature: float,
+        prompts: Render,
         on_partial=None,
         on_phase=None,
         should_stop=None,
     ) -> dict:
         """Ask the model for a batch and hold it.
+
+        ``prompts`` renders the model prompts: the ``forge.*`` pieces of prompt-forge's system
+        prompt, and ``song.rules`` (a variant per song mode).
 
         The callbacks pass straight to prompt-forge. A run that was stopped or cut
         off keeps the prompts that arrived and says so under ``incomplete``.
@@ -271,14 +268,12 @@ class PromptsStage:
         not remembered as one of the batch's rules. ``parent`` is the library prompt the
         anchor came from: every prompt written now is marked as a variation of it
         (``from_library``), so saving them to the library files them under it. ``song`` is
-        the music writer's mode (see ``SONG_RULES``), kept with the batch's settings.
+        the music writer's mode (an idea needs no word), kept with the batch's settings.
         """
         kept = None if existing is None else [self._clean(i, p) for i, p in enumerate(existing)]
+        song_rules = prompts("song.rules", song or None)
         asked = (
-            "\n".join(
-                part for part in (rules, SONG_RULES.get(song or ""), (nudge or "").strip()) if part
-            )
-            or None
+            "\n".join(part for part in (rules, song_rules, (nudge or "").strip()) if part) or None
         )
         manifest = generate_variations(
             anchor=anchor,
@@ -295,6 +290,7 @@ class PromptsStage:
             on_partial=on_partial,
             on_phase=on_phase,
             should_stop=should_stop,
+            parts=forge_parts(prompts),
         )
         written = (
             [{**p, "from_library": parent} for p in manifest["prompts"]]

@@ -4,13 +4,15 @@
 Pure, like ``board_writer``: a completer in, a dict out, checked with a fake completer. The model
 is told the catalog's characters and areas by name so it can name them back; the route turns a
 name it used into the catalog's id, and leaves one it made up as a name the page can show. A reply
-that is not the JSON asked for is refused, never guessed at.
+that is not the JSON asked for is refused, never guessed at. What the writer is told is the
+``story.writer.*`` model prompts (``model_prompts/story/``).
 """
 
 from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
+from ..model_prompts import Render, json_reply
 from .llm_reply import reply_object
 
 MAX_SENTENCE = 2000
@@ -18,38 +20,27 @@ MAX_STEPS = 12
 MAX_GOAL = 300
 MAX_NAMES = 60
 MAX_FLAG = 60
-
-SYSTEM = (
-    "You help someone plan a video game's story. They describe one quest in a few sentences. "
-    "Break it into steps, the beats a player goes through in order. Each step has a goal of one "
-    "short sentence, where it happens, who is in it, the flags it needs before it can start and the "
-    "flags it gives when done. A flag is a short name for something the story remembers "
-    '("miller\'s key", "imps cleared"); use the same name wherever it is meant.\n'
-    "Rules:\n"
-    f"- At most {MAX_STEPS} steps; usually three to six. Stay with what the text says.\n"
-    "- Name places and characters exactly as the catalog lists them when they fit; a new one "
-    "only when the text clearly needs it.\n"
-    "- A step that is only travel or waiting is not a step.\n"
-    "Answer with one JSON object and nothing else: "
-    '{"steps": [{"goal": "<one sentence>", "where": "<a place or empty>", '
-    '"who": ["<character>", ...], "needs": ["<flag>", ...], "gives": ["<flag>", ...]}]}'
+# What of the context the writer is told by name, and the model prompt that says each.
+NAMED = (
+    ("characters", "story.writer.characters"),
+    ("areas", "story.writer.areas"),
+    ("flags", "story.writer.flags"),
 )
 
 
-def build_messages(sentence: str, context: dict) -> list[dict[str, str]]:
+def build_messages(sentence: str, context: dict, *, prompts: Render) -> list[dict[str, str]]:
     lines = [sentence]
     if context.get("quest"):
-        lines.append(f"\nThe quest is called: {context['quest']}.")
+        lines += ["", prompts("story.writer.quest", quest=context["quest"])]
     if context.get("steps"):
-        lines.append("It already has these steps, in order; write the ones that come after:")
+        lines.append(prompts("story.writer.steps"))
         lines.extend(f"- {goal}" for goal in context["steps"])
-    if context.get("characters"):
-        lines.append("Characters in the catalog: " + ", ".join(context["characters"]) + ".")
-    if context.get("areas"):
-        lines.append("Places in the catalog: " + ", ".join(context["areas"]) + ".")
-    if context.get("flags"):
-        lines.append("Flags the story already uses: " + ", ".join(context["flags"]) + ".")
-    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n".join(lines)}]
+    for key, prompt_id in NAMED:
+        if context.get(key):
+            lines.append(prompts(prompt_id, **{key: list(context[key])}))
+    system = prompts("story.writer.system", max_steps=MAX_STEPS)
+    system += "\n" + json_reply(prompts, "story.writer.reply")
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n".join(lines)}]
 
 
 def _names(value, most: int) -> list[str]:
@@ -61,11 +52,14 @@ def _names(value, most: int) -> list[str]:
     return out
 
 
-def steps_from_sentence(completer, sentence: str, context: dict | None = None) -> dict:
+def steps_from_sentence(
+    completer, sentence: str, context: dict | None = None, *, prompts: Render
+) -> dict:
     """``{steps: [{goal, where, who, needs, gives}]}`` for a quest described in ``sentence``.
 
     ``context`` names what the writer may refer to: ``quest`` (its name), ``steps`` (the goals it
-    has), ``characters`` and ``areas`` (the catalog's names), ``flags`` (the story's).
+    has), ``characters`` and ``areas`` (the catalog's names), ``flags`` (the story's). ``prompts``
+    renders the model prompts (``story.writer.*``).
     """
     sentence = " ".join(sentence.split())
     if not sentence:
@@ -76,7 +70,9 @@ def steps_from_sentence(completer, sentence: str, context: dict | None = None) -
             "the text is longer than {max} characters",
             max=MAX_SENTENCE,
         )
-    loaded = reply_object(completer.complete(build_messages(sentence, context or {})))
+    loaded = reply_object(
+        completer.complete(build_messages(sentence, context or {}, prompts=prompts))
+    )
     if loaded is None:
         raise Invalid(
             "story.writer.no_answer",

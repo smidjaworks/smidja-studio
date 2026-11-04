@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 from sprite_workbench.web.errors import Gone, Invalid, Missing, error_of
 from workbench_events import Prompts
 
+from ... import model_prompts
 from ...services import prompt_chat
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService, describe_pipeline
@@ -135,6 +136,7 @@ def generate(
                 on_partial=on_partial,
                 on_phase=job.phase,
                 should_stop=job.should_stop,
+                prompts=model_prompts.render,
             )
     finally:
         job.done()
@@ -217,6 +219,7 @@ def chat_edit(
                 turns=[t.model_dump() for t in body.turns],
                 target=body.target_model or llm.defaults()["target_model"],
                 rules=body.rules,
+                prompts=model_prompts.render,
             )
     finally:
         job.done()
@@ -385,7 +388,11 @@ def from_sources(
             show(at, label=f"picture {at + 1}", prompt=still)
             with llm.explaining():
                 made = write_motion(
-                    completer, still_prompt=still, note=body.note, rules=body.rules or ""
+                    completer,
+                    still_prompt=still,
+                    note=body.note,
+                    rules=body.rules or "",
+                    prompts=model_prompts.render,
                 )
             # Named after the prompt that made the picture, when it is still in the batch; an
             # edited base does not change which picture it is.
@@ -427,7 +434,11 @@ def motion(body: MotionBody, llm: LlmService = Depends(get_llm)) -> dict:
     it to the batch (catalog › make the missing directions drafts each direction's clip)."""
     with llm.explaining():
         return write_motion(
-            llm.completer(), still_prompt=body.still, note=body.note, rules=body.rules or ""
+            llm.completer(),
+            still_prompt=body.still,
+            note=body.note,
+            rules=body.rules or "",
+            prompts=model_prompts.render,
         )
 
 

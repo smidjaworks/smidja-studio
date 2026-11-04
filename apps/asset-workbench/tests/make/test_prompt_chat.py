@@ -5,6 +5,7 @@ import json
 import pytest
 from conftest import Answers, post_json
 
+from asset_workbench.model_prompts import render
 from asset_workbench.services.prompt_chat import edit
 
 PROMPT = "chibi fox girl, black kimono, small golden crown, nine fluffy tails, white background"
@@ -21,7 +22,9 @@ def test_an_answer_in_the_requested_format_gives_the_edited_prompt_and_the_note(
         )
     )
 
-    result = edit(answers, prompt=PROMPT, ask="antlers instead of the crown", target="qwen")
+    result = edit(
+        answers, prompt=PROMPT, ask="antlers instead of the crown", target="qwen", prompts=render
+    )
 
     assert result["prompt"].endswith("small deer antlers, nine fluffy tails, white background")
     assert (
@@ -36,7 +39,13 @@ def test_the_writer_is_told_the_prompt_the_thread_so_far_and_the_change_asked_no
     turns = [{"ask": "antlers instead of the crown", "prompt": "fox girl, antlers"}]
 
     edit(
-        answers, prompt=PROMPT, ask="three tails", turns=turns, target="h3", rules="under 40 words"
+        answers,
+        prompt=PROMPT,
+        ask="three tails",
+        turns=turns,
+        target="h3",
+        rules="under 40 words",
+        prompts=render,
     )
 
     system, user = answers.messages
@@ -59,14 +68,18 @@ def test_unchanged_compares_with_the_latest_prompt_of_the_thread():
     turns = [{"ask": "antlers", "prompt": "fox girl, antlers"}]
 
     result = edit(
-        Answers(_json("  Fox girl,   antlers ")), prompt=PROMPT, ask="already antlers?", turns=turns
+        Answers(_json("  Fox girl,   antlers ")),
+        prompt=PROMPT,
+        ask="already antlers?",
+        turns=turns,
+        prompts=render,
     )
 
     assert result["unchanged"] is True
 
 
 def test_a_reply_that_ignores_the_format_becomes_the_prompt_with_a_note():
-    result = edit(Answers("fox girl with antlers"), prompt=PROMPT, ask="antlers")
+    result = edit(Answers("fox girl with antlers"), prompt=PROMPT, ask="antlers", prompts=render)
 
     assert (
         result["prompt"] == "fox girl with antlers" and "requested format" in result["format_note"]
@@ -85,7 +98,7 @@ def test_a_reply_that_ignores_the_format_becomes_the_prompt_with_a_note():
 )
 def test_the_service_refuses_what_it_cannot_send(fields, message):
     with pytest.raises(ValueError, match=message):
-        edit(Answers(_json("x")), **{"prompt": PROMPT, "ask": "antlers", **fields})
+        edit(Answers(_json("x")), **{"prompt": PROMPT, "ask": "antlers", **fields}, prompts=render)
 
 
 def test_the_route_returns_the_edit_and_falls_back_to_the_default_target(workbench):

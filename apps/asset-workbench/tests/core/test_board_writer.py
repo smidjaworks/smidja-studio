@@ -7,6 +7,7 @@ import json
 import pytest
 from conftest import Answers, post_json
 
+from asset_workbench.model_prompts import render
 from asset_workbench.services.board_writer import MAX_NOTES, start_from_sentence
 
 
@@ -29,7 +30,7 @@ def test_the_sentence_becomes_notes_and_a_palette():
         + "\n```"
     )
 
-    started = start_from_sentence(answers, "  a cozy   platformer about a fox ")
+    started = start_from_sentence(answers, "  a cozy   platformer about a fox ", prompts=render)
 
     assert started == {
         "notes": [
@@ -43,7 +44,10 @@ def test_the_sentence_becomes_notes_and_a_palette():
 
 def test_at_most_a_few_notes_are_kept():
     many = [{"title": str(i), "text": "x"} for i in range(MAX_NOTES + 4)]
-    assert len(start_from_sentence(Answers(_reply(many)), "a game")["notes"]) == MAX_NOTES
+    assert (
+        len(start_from_sentence(Answers(_reply(many)), "a game", prompts=render)["notes"])
+        == MAX_NOTES
+    )
 
 
 @pytest.mark.parametrize(
@@ -51,13 +55,13 @@ def test_at_most_a_few_notes_are_kept():
 )
 def test_a_reply_with_no_notes_is_refused(reply):
     with pytest.raises(ValueError, match="writer"):
-        start_from_sentence(Answers(reply), "a game")
+        start_from_sentence(Answers(reply), "a game", prompts=render)
 
 
 def test_an_empty_sentence_is_refused_before_the_writer_is_asked():
     answers = Answers(_reply([{"title": "t", "text": "x"}]))
     with pytest.raises(ValueError, match="sentence"):
-        start_from_sentence(answers, "   ")
+        start_from_sentence(answers, "   ", prompts=render)
     assert answers.messages is None
 
 
@@ -85,6 +89,7 @@ def test_what_the_board_holds_is_read_and_its_colours_not_offered_again():
         answers,
         "a fox with a lantern",
         "Notes:\nshy, brave when it counts\n\nPalette: lantern #f0bb5a",
+        prompts=render,
     )
 
     assert started["colours"] == ["#7a9cf5"]

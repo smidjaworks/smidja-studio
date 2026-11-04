@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
+from ... import model_prompts
 from ...catalog.models import (
     ActBody,
     ActOrderBody,
@@ -174,7 +175,9 @@ def steps_from_writing(
     }
     completer = llm.completer()
     with llm.explaining():
-        written = steps_from_sentence(completer, body.sentence, context)
+        written = steps_from_sentence(
+            completer, body.sentence, context, prompts=model_prompts.render
+        )
     return {"steps": resolved(written["steps"], snapshot["areas"], snapshot["characters"])}
 
 

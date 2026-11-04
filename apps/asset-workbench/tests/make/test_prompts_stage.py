@@ -3,6 +3,7 @@ import json
 import pytest
 from conftest import FakeCompleter
 
+from asset_workbench.model_prompts import render
 from asset_workbench.prompts_stage import PromptsStage
 
 
@@ -27,6 +28,7 @@ def _generate(stage, completer, **extra):
         base_url="http://x/v1",
         temperature=0.9,
         **extra,
+        prompts=render,
     )
 
 

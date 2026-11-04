@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from sprite_workbench.web.errors import Invalid
 
+from ..model_prompts import Render
 from .palette_use import SLOT, resolved_palette
 from .references import store_reference
 
@@ -96,7 +97,7 @@ def apply_character(
     }
 
 
-def resolved_body(body: dict, *, studio, comfy, catalog, gallery) -> dict:
+def resolved_body(body: dict, *, studio, comfy, catalog, gallery, prompts: Render) -> dict:
     """A queue body with its ``use_character`` and ``use_palette`` (if any) turned into the plain values
     the render keeps: ``prompt_prefix``, ``prompt_suffix``, the ``sources``, ``character`` and ``snap``.
     Any other body is returned as it came."""
@@ -130,4 +131,4 @@ def resolved_body(body: dict, *, studio, comfy, catalog, gallery) -> dict:
                 library_entry=gallery.entry,
             ),
         }
-    return resolved_palette(plain, studio=studio, comfy=comfy)
+    return resolved_palette(plain, studio=studio, comfy=comfy, prompts=prompts)

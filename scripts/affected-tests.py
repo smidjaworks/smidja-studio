@@ -51,6 +51,9 @@ WORKERS = os.environ.get("AW_TEST_WORKERS", "2")
 # First match wins, so a narrow rule goes above the folder it sits in. Which one area owns
 # each file (for the import rules) is AREAS in tests/core/test_boundaries.py.
 SOURCE_AREAS = [
+    # What the server sends the models: the board writer (core), chat, motion, songs and the
+    # palette (make), the story writer (catalog); the golden test and the files' own are core.
+    (r"model_prompts/", {"core", "make", "catalog"}),
     # What is written out of the workbench, and what it reads from the catalog to do so.
     (
         r"exports/|catalog/export\.py|services/(exporter|game_export|level_export)\.py"
@@ -143,7 +146,8 @@ TOOL_DEPENDENTS = {
     "background-remover": ({"libs/sprite-workbench"}, {"frames"}),
     "sprite-packer": ({"libs/sprite-workbench"}, {"frames", "export"}),
     "animation-builder": ({"libs/sprite-workbench"}, {"frames"}),
-    "prompt-forge": (set(), {"make", "refine", "llm"}),
+    # core: the model prompts mirror its resources (forge.*) and pass them as parts=.
+    "prompt-forge": (set(), {"core", "make", "refine", "llm"}),
     "comfy-batch": (set(), {"make", "refine"}),
     "contact-sheet": (set(), {"gallery"}),
 }
@@ -160,6 +164,8 @@ LIB_DEPENDENTS = {
     "workbench-export": (set(), {"export"}),
     # The rail, the router and the palette are drawn from what is enabled; settings answer it.
     "workbench-flags": (set(), {"core", "ui"}),
+    # The model prompts load through it; the board, chat, motion, song and story writers read them.
+    "workbench-prompts": (set(), {"core", "make", "catalog"}),
 }
 
 # Which part of asset-workbench may import which: any Python change under src/ can break
@@ -171,6 +177,12 @@ IGNORED = re.compile(
     r"^(docs/|samples/|scripts/|\.claude/|\.gitignore|\.gitattributes|ruff\.toml|"
     r"\.git-blame-ignore-revs|"
     r"[^/]+\.(md|png|jpg|txt)$)|\.(md|png|jpg)$|/(README|CHANGELOG)|/examples/"
+)
+
+# Markdown that is not documentation: what a model is sent (model prompts, prompt-forge's
+# resources, the prompt files workbench-prompts' tests load). A change to one is a change of code.
+PROMPT_FILES = re.compile(
+    r"/model_prompts/|/prompt_forge/resources/|^libs/workbench-prompts/tests/prompts/"
 )
 
 PROJECT = re.compile(r"^((?:apps|tools|libs|schemas)/[^/]+)/(.*)$")
@@ -212,7 +224,7 @@ def plan(paths):
             areas(WB, wanted)
 
     for path in paths:
-        if IGNORED.search(path):
+        if IGNORED.search(path) and not PROMPT_FILES.search(path):
             continue
         found = PROJECT.match(path)
         if not found:

@@ -7,6 +7,7 @@ from pathlib import Path
 from conftest import WORKFLOW, capture_comfy, get_json, post_json
 from PIL import Image
 
+from asset_workbench.model_prompts import render
 from asset_workbench.services.palette_use import colour_name, palette_clause, swatch_strip
 
 COLOURS = ["#b3262e", "#f0c27a", "#2e2a3b"]
@@ -38,7 +39,7 @@ def test_colours_are_named_by_their_nearest_everyday_name():
     assert colour_name("#b3262e") == "crimson"
     assert colour_name("#ffffff") == "white"
     assert (
-        palette_clause(["#b3262e", "#000000"])
+        palette_clause(["#b3262e", "#000000"], prompts=render)
         == "colour palette: crimson (#b3262e), black (#000000)"
     )
 

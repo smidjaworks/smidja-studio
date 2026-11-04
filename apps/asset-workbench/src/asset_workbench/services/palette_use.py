@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, field_validator
 from sprite_packer.pixelsnap import apply_palette, shared_palette
 from sprite_workbench.web.errors import Invalid
 
+from ..model_prompts import Render
 from .references import store_reference
 
 REF_PREFIX = "ref:"
@@ -116,8 +117,9 @@ def colour_name(colour: str) -> str:
     )
 
 
-def palette_clause(colors: list[str]) -> str:
-    return "colour palette: " + ", ".join(f"{colour_name(c)} ({c})" for c in colors)
+def palette_clause(colors: list[str], *, prompts: Render) -> str:
+    """The words that ask an image model for the colours (``palette.clause``)."""
+    return prompts("palette.clause", colours=[f"{colour_name(c)} ({c})" for c in colors])
 
 
 def swatch_strip(colors: list[str]) -> bytes:
@@ -151,7 +153,7 @@ def snap_file(file: Path, colors: list[str]) -> None:
 
 
 def apply_palette_use(
-    use: PaletteUse, *, project: Path, wanted: list[dict], chosen: dict | None
+    use: PaletteUse, *, project: Path, wanted: list[dict], chosen: dict | None, prompts: Render
 ) -> dict:
     """What ``use`` changes in a queue body: ``prompt_suffix``, ``sources``, ``snap`` and ``palette``.
 
@@ -178,14 +180,14 @@ def apply_palette_use(
         for node in slots:
             sources[node] = strip
     return {
-        "prompt_suffix": palette_clause(use.colors) if use.prompt else None,
+        "prompt_suffix": palette_clause(use.colors, prompts=prompts) if use.prompt else None,
         "sources": sources or None,
         "snap": use.colors if use.snap else None,
         "palette": {"colors": use.colors},
     }
 
 
-def resolved_palette(body: dict, *, studio, comfy) -> dict:
+def resolved_palette(body: dict, *, studio, comfy, prompts: Render) -> dict:
     """A queue body with its ``use_palette`` (if any) turned into plain values. With none, a pipeline
     that has a palette slot is refused here, since nothing can fill it."""
     use = body.get("use_palette")
@@ -201,5 +203,11 @@ def resolved_palette(body: dict, *, studio, comfy) -> dict:
     use = PaletteUse.model_validate(use)
     return {
         **plain,
-        **apply_palette_use(use, project=studio.folder, wanted=wanted, chosen=plain.get("sources")),
+        **apply_palette_use(
+            use,
+            project=studio.folder,
+            wanted=wanted,
+            chosen=plain.get("sources"),
+            prompts=prompts,
+        ),
     }

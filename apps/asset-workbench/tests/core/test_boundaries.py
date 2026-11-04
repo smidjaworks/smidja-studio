@@ -128,6 +128,8 @@ BASE = [
     "keystore",
     "lineage",
     "marks",
+    # The model prompts: the registry of what the server sends the models, and its files.
+    "model_prompts/__init__",
     "preferences",
     "projectdir",
     "projects",
