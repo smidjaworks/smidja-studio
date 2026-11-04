@@ -26,7 +26,7 @@ USE_KEYS_ALLOWED = {
     "app:state/jobs_pill.tsx",  # the jobs pill's popover closes on Escape
     "app:stages/generate_palette.tsx",  # the palette popover closes on Escape
     "app:stages/build/build.js",  # the newer-renders popover closes on Escape
-    "app:stages/build/frame_lightbox.js",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones
+    "app:stages/build/frame_lightbox.tsx",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones
     "app:stages/build/edit/editkeys.ts",  # the tool in hand hears a key first, then the edit scope through handle()
 }
 

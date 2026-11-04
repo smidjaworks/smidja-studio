@@ -4,7 +4,7 @@
 import type { JSX } from "preact";
 import * as api from "./api.js";
 
-type FrameStripProps = { set: string; count: number; range: [number, number]; onRange: (first: number, last: number) => void };
+type FrameStripProps = { set: string; count: number; range: number[]; onRange: (first: number, last: number) => void };
 
 export function FrameStrip({ set, count, range, onRange }: FrameStripProps): JSX.Element {
   const [first, last] = range;
