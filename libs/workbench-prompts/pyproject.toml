@@ -1,0 +1,26 @@
+[project]
+name = "workbench-prompts"
+version = "1.0.0"
+description = "Prompts a workbench sends its models, kept as files: a registry, templates checked at load, and override layers"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+# Standard library only: the host keeps its prompts as files and decides where overrides live.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
