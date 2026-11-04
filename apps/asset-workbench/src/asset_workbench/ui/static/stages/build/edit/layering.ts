@@ -140,9 +140,9 @@ function fade(env: LayeringEnv, id: string, opacity: number): void {
   const slot = slotOf(layout, id);
   if (!slot) return;
   const last = layout.cursor === layout.ops.length ? layout.ops[layout.cursor - 1] : null;
-  if (last && last.type === "props" && last.id === id && "opacity" in last.after && Date.now() - last.at < FADE_MERGE_MS) {
+  if (last && last.type === "props" && last.id === id && "opacity" in last.after && Date.now() - last.time < FADE_MERGE_MS) {
     last.after.opacity = opacity;
-    last.at = Date.now();
+    last.time = Date.now();
     slot.opacity = opacity;
     env.store.frames.forEach((f) => conform(f, layout));
     layout.version++;
@@ -150,7 +150,7 @@ function fade(env: LayeringEnv, id: string, opacity: number): void {
     return;
   }
   setProps(env, id, { opacity }, `opacity of ${slot.name}`);
-  layout.ops[layout.cursor - 1].at = Date.now();
+  layout.ops[layout.cursor - 1].time = Date.now();
 }
 
 // The layer at `from` (bottom first) moved to `to`.

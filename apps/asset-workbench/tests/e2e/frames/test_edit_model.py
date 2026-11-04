@@ -174,3 +174,47 @@ def test_the_sets_layout_lays_every_frame_out_and_its_steps_undo(workbench, page
         "later": True,
         "canRemoveOnlyMask": False,
     }
+
+
+def test_an_undone_remove_or_merge_lays_the_layer_back_where_it_was(workbench, page, tmp_path):
+    """A layer removed or merged down from the middle of the stack comes back in the middle on
+    undo, not on top: an op's `at` is its layer's place, its `time` when it was done."""
+    open_edit(workbench, page, tmp_path)
+    found = model_run(
+        page,
+        """
+      const f = { index: 0, width: 1, height: 1, source: new Uint8ClampedArray([9, 9, 9, 255]), sourceOp: null, layers: [] };
+      f.orig = f.source.slice();
+      const lay = layout.defaultLayout();
+      const frames = new Map([[0, f]]);
+      frames.forEach((fr) => layout.conform(fr, lay));
+      const ids = () => lay.layers.map((l) => l.id).join(",");
+      const slot = (id) => ({ id, kind: "pixels", name: id, visible: true, opacity: 1 });
+      layout.doLayout(lay, frames, { type: "add", label: "new", slot: slot("paint-2"), at: 2, data: null });
+      layout.doLayout(lay, frames, { type: "add", label: "new", slot: slot("paint-3"), at: 3, data: null });
+      const out = { start: ids() };
+      const middle = { ...layout.slotOf(lay, "paint-2") };
+      layout.doLayout(lay, frames, { type: "remove", label: "delete", slot: middle, at: 2, data: null });
+      out.removed = ids();
+      out.stamped = typeof layout.undoable(lay).time === "number" && layout.undoable(lay).at === 2;
+      layout.stepLayout(lay, frames, -1);
+      out.unremoved = ids();
+      const up = layers.layerOf(f, "paint-2"), low = layers.layerOf(f, "paint");
+      const data = new Map([[0, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: layout.mergedData(f, up, low) }]]);
+      layout.doLayout(lay, frames, { type: "merge", label: "merge", upper: middle, at: 2, lower: "paint", data });
+      out.merged = ids();
+      layout.stepLayout(lay, frames, -1);
+      out.unmerged = ids();
+      out.frame = f.layers.map((l) => l.id).join(",");
+      return out;
+    """,
+    )
+    assert found == {
+        "start": "mask,paint,paint-2,paint-3",
+        "removed": "mask,paint,paint-3",
+        "stamped": True,
+        "unremoved": "mask,paint,paint-2,paint-3",
+        "merged": "mask,paint,paint-3",
+        "unmerged": "mask,paint,paint-2,paint-3",
+        "frame": "mask,paint,paint-2,paint-3",
+    }

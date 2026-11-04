@@ -184,7 +184,7 @@ function take(layout: Layout, frames: HeldFrames, id: string): void {
 
 // Do `op` and keep it on the layout's history, capped like a frame's.
 export function doLayout(layout: Layout, frames: HeldFrames, op: NewLayoutOp): void {
-  const stamped: LayoutOp = Object.assign(op, { seq: nextSeq(), at: Date.now() });
+  const stamped: LayoutOp = Object.assign(op, { seq: nextSeq(), time: Date.now() });
   LAYOUT_OPS[stamped.type].apply(layout, frames, stamped, "after");
   layout.ops.length = layout.cursor;
   layout.ops.push(stamped);
