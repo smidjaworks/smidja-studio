@@ -88,6 +88,8 @@ build-backend = "hatchling.build"
 # .ts/.tsx modules compiled (ui/pagebuild.py, run by installer/build.ps1 before it packs).
 artifacts = [
     "src/asset_workbench/ui/static/stages/build/*.js",
+    "src/asset_workbench/ui/static/stages/build/*.ts",
+    "src/asset_workbench/ui/static/stages/build/*.tsx",
     "src/asset_workbench/ui/compiled/**",
 ]
 
