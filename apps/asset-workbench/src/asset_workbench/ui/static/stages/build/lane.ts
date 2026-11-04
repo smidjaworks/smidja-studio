@@ -3,7 +3,7 @@
 // grouping knobs, removing the background the key's, packing the sheet's.
 
 import { remembered } from "./stage_hooks.js";
-import { EMPTY_KNOBS } from "./pick.js";
+import { EMPTY_KNOBS } from "./pick_model.js";
 import { DEFAULTS as PACK_DEFAULTS, payload } from "./pack/pack.js";
 import { bgKnobs, recallSettings } from "./edit/store.js";
 
