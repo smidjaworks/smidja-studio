@@ -43,7 +43,7 @@ step and the library place of before are this one place.
 - **Keys** (the `assets` scope of the keymap, `lib/keymaps.ts`, rebound in settings › keys; the
   hints read it): arrows move, `k` / space keep, `d` drop, `s` star, `x` select, `p` plays a track,
   Del removes, click / shift-click select, Enter details, Esc clears, `-` / `=` tile size.
-- **Review stage** (`stages/assets_review.js`, `ReviewStage`; canvas U2): what waits within the
+- **Review stage** (`stages/assets_review.tsx`, `ReviewStage`; canvas U2): what waits within the
   search, one picture at a time. A `Dialog` that fills the window (`.review-shell`): the picture
   on the checker, its prompt and facts at the right with *drop* / star / *skip* / *keep* (filled),
   and the queue as a strip at the foot (`.review-cell` kept green, dropped dim, skipped grey, the
@@ -132,10 +132,10 @@ step and the library place of before are this one place.
   server refuses any other with `editor.cannot_open`. The open item is in the address (`?item=<id>`).
   A render held in the open project shows its render's history, kept or not (keeping made no new
   item: the row has the render's id); anything else the library entry's.
-- **Compare** (`gallery_compare.js`): two to four renders, *side by side* (each column keeps
+- **Compare** (`gallery_compare.tsx`): two to four renders, *side by side* (each column keeps
   and stars, shows seed and its prompt with the words the others do not share marked) or *overlaid*
   (a slider, a flicker or the difference; B steps through the rest).
-- **By look** (`gallery_looks.js`): the describe pipeline describes each render and the writer's
+- **By look** (`gallery_looks.tsx`): the describe pipeline describes each render and the writer's
   model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
@@ -298,7 +298,7 @@ it was used. `GET /lineage.json`.
 `backgrounds.json`, `prompts`).
 
 ## Code map
-- `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
+- `static/stages/assets.js` (the place), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.tsx`, `gallery_looks.tsx`, `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
 - `features/gallery/`: `assets.py` (`AssetsService`), `looks.py`, `likeness_service.py`,

@@ -1,7 +1,7 @@
 // Source pictures that are not renders: a file from disk or a library picture, copied into the
 // project's references/ by the server (POST /generate/sources/keep) and chosen by its `ref:` id
 // wherever a render's id would go (generate's start frame, the prompts step's source pictures).
-// Shared by stages/generate_sources.js and stages/clip_sources.js.
+// Shared by stages/generate_sources.tsx and stages/clip_sources.tsx.
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";

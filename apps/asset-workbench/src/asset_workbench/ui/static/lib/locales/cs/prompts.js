@@ -2,7 +2,7 @@
 "use strict";
 
 // Generate's prompts step in Czech (prompts canvas 2026-10-31): the writer's line, the table of
-// prompts (stages/prompts.js, stages/batch_row.js) and "+ my own" (stages/own_prompts.js). Words
+// prompts (stages/prompts/prompts.tsx, batch_row.tsx) and "+ my own" (stages/prompts/own_prompts.tsx). Words
 // the shell already says ("cancel", "done", "prompts", "render") are its. One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */

@@ -30,7 +30,7 @@ PATTERNS = {
         r'type="range"',
         {
             "app:stages/build/slider.js",  # Slider itself
-            "app:stages/gallery_compare.js",  # the compare split, not a value
+            "app:stages/gallery_compare.tsx",  # the compare split, not a value
         },
     ),
     "a keydown listener (useKeys)": (
@@ -137,7 +137,7 @@ PATTERNS = {
     "a side drawer (Drawer)": (_CLASS + '(lib-drawer|plib)"', set()),
     "a facts list (Facts)": (
         r"<dl",
-        {"app:ui/facts.tsx", "app:stages/pipeline.js"},
+        {"app:ui/facts.tsx", "app:stages/pipeline.tsx"},
     ),  # pipeline: its shape card
     "a pick tile (ImageTile pick, pick mini)": (
         r'class=\$?\{?"(ptile-pick|ptile-mini|copy-tile|mc-thumb|char-ref)',
