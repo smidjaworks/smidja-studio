@@ -14,6 +14,17 @@ export type RunSettings = BodyOf<"runRefine">["settings"];
 export type RoundSettings = Omit<RunSettings, "picture"> & { picture: ChosenPicture | null };
 export type ImproveAsk = { target: string; keep?: string[]; rules: string };
 
+// What a run asks the server: the loop's row, its kept rounds while the server has none, the
+// form as it stands and the round's settings.
+function runBody(loop: RefineLoop, form: RefineForm, settings: RoundSettings, rounds: number): BodyOf<"runRefine"> {
+  return {
+    // A loop is run only from its panel, which opens only on a row the server has numbered.
+    label: loop.label, slot: loop.slot as number, record: loop.local ? recordOf(loop) : null,
+    // The schema leaves the pictures open; the form's is a FormPicture, the settings' a ChosenPicture.
+    form: form as BodyOf<"runRefine">["form"], settings: settings as RunSettings, rounds,
+  };
+}
+
 // The loops themselves, kept in a ref and changed in place; `redraw` draws the page again.
 export function useLoopStore() {
   const loops = useRef<RefineLoop[]>([]);
@@ -33,47 +44,37 @@ export function useLoopActions(store: LoopStore, { load }: { load: () => Promise
   const showBanner = useBanner();
   const fail = (loop: RefineLoop, at: string, error: unknown) =>
     store.update(loop, { failure: { step: at, message: errorText(error) }, step: "failed" });
-  // An answer that moved the loop on: taken in, drawn, and the rest read again.
-  const took = (loop: RefineLoop, server: Schema<"RefineSession">) => { absorb(loop, server); store.redraw(); load(); };
+  // An answer that moved the loop on: taken in, drawn, and the rest read again; a refusal fails
+  // the loop at the step `at()` names.
+  const ask = async (loop: RefineLoop, at: () => string, call: () => Promise<Schema<"RefineSession">>) => {
+    try {
+      absorb(loop, await call());
+      store.redraw();
+      load();
+    } catch (error) {
+      fail(loop, at(), error);
+    }
+  };
   return {
     // A run from the panel: the form as it stands goes with it, so a round that ends with the panel
     // shut is kept on the row with the settings it was run with.
-    run: async (loop: RefineLoop, form: RefineForm, settings: RoundSettings, rounds: number) => {
+    run: (loop: RefineLoop, form: RefineForm, settings: RoundSettings, rounds: number) => {
       loop.form = form;
       store.update(loop, { failure: null, unseen: false, stopped: false, step: "render" });
-      // The schema leaves the pictures open; the form's is a FormPicture, the settings' a ChosenPicture.
-      const sentForm = form as BodyOf<"runRefine">["form"];
-      const sentSettings = settings as RunSettings;
-      // A loop is run only from its panel, which opens only on a row the server has numbered.
-      const slot = loop.slot as number;
-      try {
-        took(loop, await api.refine.run({
-          label: loop.label, slot, record: loop.local ? recordOf(loop) : null, form: sentForm, settings: sentSettings, rounds,
-        }));
-      } catch (error) {
-        fail(loop, "render", error);
-      }
+      return ask(loop, () => "render", () => api.refine.run(runBody(loop, form, settings, rounds)));
     },
     stop: (loop: RefineLoop) => {
       store.update(loop, { stopped: true });
       if (!loop.local) api.refine.stop(loop.id).then(load).catch((error) => showBanner.error(error));
     },
     // Ask the writer again for a round, with the keep list as it is now.
-    improveAgain: async (loop: RefineLoop, { target, keep, rules }: ImproveAsk, round: RefineRound) => {
+    improveAgain: (loop: RefineLoop, { target, keep, rules }: ImproveAsk, round: RefineRound) => {
       store.update(loop, { stopped: false, step: "improve", failure: null });
-      try {
-        took(loop, await api.refine.improveAgain({ id: loop.id, n: round.n, target, keep, rules }));
-      } catch (error) {
-        fail(loop, "improve", error);
-      }
+      return ask(loop, () => "improve", () => api.refine.improveAgain({ id: loop.id, n: round.n, target, keep, rules }));
     },
-    resume: async (loop: RefineLoop) => {
+    resume: (loop: RefineLoop) => {
       store.update(loop, { unseen: false, failure: null });
-      try {
-        took(loop, await api.refine.resume(loop.id));
-      } catch (error) {
-        fail(loop, (loop.pending && loop.pending.at) || "render", error);
-      }
+      return ask(loop, () => (loop.pending && loop.pending.at) || "render", () => api.refine.resume(loop.id));
     },
     discard: (loop: RefineLoop) => {
       store.update(loop, { unseen: false });
