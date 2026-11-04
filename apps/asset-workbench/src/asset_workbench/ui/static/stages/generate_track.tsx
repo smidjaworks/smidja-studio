@@ -1,0 +1,98 @@
+// The track's own knobs in generate's how card, for a music pipeline (MiniMax Music 3): how
+// long a song may run, and whether its audio is decoded in tiles. Both come from where the
+// graph holds them (GET /generate/knobs, under `track`) and go back as overrides on those nodes.
+//
+// The length is a cap: the model's encoder decides each song's own length from its lyrics and
+// may end it sooner, so "fit the lyrics" is the cap at its highest, and a chip a shorter one.
+
+import type { JSX } from "preact";
+import { Segmented, Switch } from "../ui/toggles.js";
+import { NumberField } from "../ui/fields.js";
+
+export type Track = Schema<"TrackKnobs">;
+type LengthKnob = NonNullable<Track["length"]>;
+// What the card holds: the cap as typed, and whether the decode is tiled.
+export type TrackValues = { length?: string; tiled?: boolean };
+export type Overrides = Record<string, Record<string, unknown>>;
+
+// The chips besides "fit the lyrics", in seconds.
+const LENGTHS = [30, 60, 120];
+const FIT = "fit";
+
+const num = (text: unknown): number | null => (String(text).trim() === "" ? null : Number(text));
+const isPositive = (seconds: number | null): seconds is number => seconds !== null && seconds > 0;
+
+// What the card starts on: what the last render here used (its overrides), else the graph's.
+export function trackValues(track: Track, overrides: Overrides | null | undefined): TrackValues {
+  const saved = (knob: { node: string } | null, widget: string) =>
+    (knob && overrides && overrides[knob.node] && overrides[knob.node][widget]);
+  const values: TrackValues = {};
+  if (track.length) values.length = String(saved(track.length, track.length.widget) ?? track.length.value);
+  if (track.tiled) {
+    const was = saved(track.tiled, track.tiled.widget);
+    values.tiled = was == null ? track.tiled.value : was === track.tiled.on;
+  }
+  return values;
+}
+
+// The knobs as overrides on their nodes: `{node: {widget: value}}`.
+export function trackOverrides(track: Track | null | undefined, values: TrackValues): Overrides {
+  const out: Overrides = {};
+  const put = (node: string, widget: string, value: unknown) => { (out[node] ||= {})[widget] = value; };
+  if (!track) return out;
+  const seconds = num(values.length);
+  if (track.length && isPositive(seconds)) put(track.length.node, track.length.widget, Math.min(seconds, track.length.max));
+  if (track.tiled && typeof values.tiled === "boolean") {
+    put(track.tiled.node, track.tiled.widget, values.tiled ? track.tiled.on : !track.tiled.on);
+  }
+  return out;
+}
+
+// What the render bar says one track will be.
+export function trackEach(track: Track | null | undefined, values: TrackValues): string {
+  const seconds = track && track.length ? num(values.length) : null;
+  if (!track || !track.length || !isPositive(seconds)) return "";
+  return seconds >= track.length.max ? "as long as each song's lyrics" : `≤ ${seconds} s each`;
+}
+
+const minutes = (seconds: number): string => (seconds % 60 === 0 && seconds >= 60 ? `${seconds / 60} min` : `${seconds} s`);
+
+type LengthKnobsProps = { length: LengthKnob; value: string | undefined; disabled?: boolean; onLength: (text: string) => void };
+
+// The cap as chips (fit the lyrics, 30 s, 1 min, 2 min) and as a number.
+function LengthKnobs({ length, value, disabled, onLength }: LengthKnobsProps): JSX.Element {
+  const seconds = num(value);
+  const chosen = seconds !== null && seconds >= length.max ? FIT : seconds !== null && LENGTHS.includes(seconds) ? seconds : null;
+  return <>
+    <div class="knob wide">
+      <span class="knob-label">length</span>
+      <Segmented label="length" value={chosen} disabled={disabled}
+        options={[[FIT, "fit the lyrics"], ...LENGTHS.map((s): Segment => [s, minutes(s)])]}
+        onChange={(picked) => onLength(String(picked === FIT ? length.max : picked))} />
+    </div>
+    <NumberField label="cap" min="1" max={length.max} step="1" unit="s" value={value} disabled={disabled}
+      onInput={(event) => onLength(event.currentTarget.value)} />
+    <div class="knob-readout wide">
+      <span class="hint">{chosen === FIT
+        ? "each song ends when its lyrics run out; an instrumental one may run to the cap"
+        : "the song ends at the cap, or sooner when its lyrics run out; longer takes more time and memory"}
+        · {length.source}</span>
+    </div>
+  </>;
+}
+
+type TrackKnobsProps = { track: Track; values: TrackValues; onChange: (values: TrackValues) => void; disabled?: boolean };
+
+export function TrackKnobs({ track, values, onChange, disabled }: TrackKnobsProps): JSX.Element {
+  const set = (change: TrackValues) => onChange({ ...values, ...change });
+  return <div class="clip-knobs track-knobs" role="group" aria-label="the track">
+    {track.length && <LengthKnobs length={track.length} value={values.length} disabled={disabled}
+      onLength={(length) => set({ length })} />}
+    {track.tiled && <div class="knob-readout wide">
+      <Switch label="tiled decode" checked={!!values.tiled} ariaLabel="tiled decode"
+        title="decode the audio in overlapping tiles: much less memory for a long song, a small risk of seams"
+        onChange={(event) => set({ tiled: (event.currentTarget as HTMLInputElement).checked })} />
+      <span class="hint">less memory for long songs · {track.tiled.source}</span>
+    </div>}
+  </div>;
+}

@@ -11,7 +11,7 @@ can become frames to build with.
 
 ## Tabs
 Several run setups side by side (canvas 2026-10-24, https://claude.ai/artifact/JoywvvxhS2S3ui4DQDNCey,
-A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.js` on the shared `ui/tab_strip.tsx`), one tab
+A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.tsx` on the shared `ui/tab_strip.tsx`), one tab
 per setup, shown on every generate step.
 - A **tab** holds its own name, pipeline, prompts, last recipe and How-card knobs. The pipeline,
   prompts and render steps are the active tab's; its renders are reviewed in the assets (`tab:` a
@@ -34,7 +34,7 @@ per setup, shown on every generate step.
 
 ## Pipeline step
 - Picks one ComfyUI preset (workflow JSON): this game's, everywhere's, or a bundled starter, in one
-  lean list (`pipeline_dialog.js`, canvas 2026-10-24 C): the one in use first, then the rest
+  lean list (`pipeline_dialog.tsx`, canvas 2026-10-24 C): the one in use first, then the rest
   grouped by kind (image, video, audio), with a filter over name, model, kind and where it is
   kept. A row is titled by its model and task (the server's `title`, read from the loader's file
   name: `qwen image 2.1 · image to image`; the file name when no loader names one) over its file
@@ -82,13 +82,13 @@ per setup, shown on every generate step.
   pipeline, the clip's own knobs read from the graph (`/generate/knobs`): size (aspect and
   megapixels), length, steps; fps is shown, not set. Sizes shaped for video are offered.
   For a **music** (audio) pipeline (MiniMax Music 3), the track's knobs instead
-  (`generate_track.js`, `/generate/knobs` `track`): a length cap (**fit the lyrics** = the
+  (`generate_track.tsx`, `/generate/knobs` `track`): a length cap (**fit the lyrics** = the
   encoder's highest `max_duration`, 360 s, or 30 s / 1 min / 2 min, or any number) and a
   **tiled decode** switch (the graph's `ComfySwitchNode` between the tiled and plain audio
   decode). The encoder sets each song's own length from its lyrics, so the cap is only a cap.
   Size, palette and seed scope are hidden (each track gets its own seed); steps and cfg stay
   in the optional parameters. Each prompt's lyrics go to the encoder's `lyrics` widget.
-- **Source image** (`generate_sources.js`) for a workflow that starts from a picture, a slot per
+- **Source image** (`generate_sources.tsx`) for a workflow that starts from a picture, a slot per
   Load Image named by its title (none for a pipeline without one); a slot the render waits on is
   drawn amber, its label saying *· needed to render*: one image for
   every prompt, or one per prompt as a filmstrip (a row per prompt; beside it the selected row's
@@ -124,12 +124,12 @@ per setup, shown on every generate step.
   left out is still `generate.source_missing`. A prompt's own picture (and a paste) goes to the
   picture to edit, references or not; only a graph needing several pictures says the prompts'
   pictures are not filled in. Not yet sent to a real ComfyUI (see next-steps §3).
-- **Generate with a character** (`generate_character.js`): a catalog character's description goes
+- **Generate with a character** (`generate_character.tsx`): a catalog character's description goes
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the
   source pictures (a picture chosen by hand wins). They fill the pictures a render needs (the
   picture to edit), never a pipeline's optional reference slot. The pick is the project's and remembered; the
   character is kept in the recipe so a render can be told afterwards.
-- **Palette** (`generate_palette.js`, a fold, image pipelines only): off until
+- **Palette** (`generate_palette.tsx`, a fold, image pipelines only): off until
   switched on, and while off it changes nothing and its fold holds only the switch. On, it is a list
   of up to 16 colours (a `ColorBox` each, add, remove, or "from an image": `POST /generate/palette/extract`
   takes five from a held picture) and three separate deliveries, since they differ in how far a model
@@ -147,11 +147,11 @@ per setup, shown on every generate step.
   `use_character` into plain values (`prompt_suffix`, a `ref:` source, `snap`) that the recipe keeps,
   so retry, more like this and a resumed render snap the same way. Not yet shown to a real ComfyUI:
   how far Qwen obeys hex codes or the strip is untested (see Decisions).
-- **Sweep** (`generate_sweep.js`, a fold; its axes are the page's for this visit): the same prompts and seeds over the combinations of one or two
+- **Sweep** (`generate_sweep.tsx`, a fold; its axes are the page's for this visit): the same prompts and seeds over the combinations of one or two
   numeric settings (max 8 values an axis, 48 cells). Seed is not an axis; a random seed strategy is
   turned into `increment` so cells stay comparable. Each combination is an ordinary render in the
   line, tagged with its cell (`POST /renders/sweep`).
-- **Bar** (`generate_bar.js`): `N prompts x M images = K renders` with a time guess from how long
+- **Bar** (`generate_bar.tsx`): `N prompts x M images = K renders` with a time guess from how long
   earlier renders took; the button uses the pipeline's word (`render 8 clips`) and the one thing
   in the way when it cannot be pressed is a warn pill. When that thing is on the page (a picture
   slot, the palette) the pill is a button with ↑: it scrolls to the slot and focuses its first
@@ -192,9 +192,14 @@ thumb, image, palette/extract, sources/keep, sources/to-gallery), `renders.py` (
 per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map
-- `static/stages/generate_tabs.js`, `pipeline.js`, `pipeline_dialog.js`, `generate.js`, `generate_bar.js`,
-  `generate_knobs.js`, `generate_track.js`, `generate_sources.js`, `generate_sweep.js`, `generate_character.js`,
-  `generate_palette.js`
+- `static/stages/generate/`, entry `generate.tsx` (`GenerateStage`): `use_run.ts` (the render line
+  as this tab sees it, the prompts, the last run), `use_settings.ts` (the knobs kept per tab, the
+  optional parameters), `use_sources.ts` (the source pictures), `use_render_calls.ts` (render,
+  retry, sweep), `generate_model.ts` (the words and sums); drawn by `setup.tsx`, `folds.tsx` and
+  `run_view.tsx`
+- `static/stages/generate_tabs.tsx`, `pipeline.tsx`, `pipeline_dialog.tsx`, `generate_bar.tsx`,
+  `generate_knobs.tsx`, `generate_track.tsx`, `generate_sources.tsx` (with `generate_filmstrip.tsx`), `generate_sweep.tsx`, `generate_character.tsx`,
+  `generate_palette.tsx`
 - `static/shared/jobpanel.tsx` (with `job_render.tsx`, `job_result.tsx`, `job_parts.tsx`; what they say is
   `job_model.ts`'s), `row_render.tsx` (with `row_render_model.ts`), `imagetile.tsx` (with `pick_tile.tsx`), `pipeline_kind.tsx`, `param_kinds.tsx`, `static/state/progress.js`,
   `static/ui/fold_section.tsx` (`FoldSection`, `useFolds`)

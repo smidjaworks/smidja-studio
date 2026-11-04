@@ -1,0 +1,173 @@
+// The generate place's tabs (canvas 2026-10-24, A + G): one per run setup, each its own
+// pipeline and prompts, between the project tabs and the stepper. The steps under it are
+// the active tab's; every tab's renders wait in the project's one line, so a tab shows its
+// own render going (a ring with done / total) or waiting, and the strip's end says how
+// long the line is. "+ new tab" duplicates this one, starts blank, or starts on a pipeline.
+// A tab has a name of its own (`tab 2` until renamed), so several can share a pipeline; the
+// pipeline is the tab's second line.
+
+import type { JSX } from "preact";
+import { useState } from "../vendor/hooks.module.js";
+import { TabStrip } from "../ui/tab_strip.js";
+import type { StripTab } from "../ui/tab_strip.js";
+import { ContextMenu } from "../ui/menus.js";
+import { IconPencil, IconRing, IconX } from "../ui/icons.js";
+import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
+import type { PipelineKind } from "../shared/pipeline_kind.js";
+import { NameDialog } from "../shared/name_dialog.js";
+import { plural } from "../lib/format.js";
+import { t } from "../lib/i18n.js";
+
+export type Workflow = Schema<"Workflow">;
+export type GenerateTab = Schema<"GenerateTab">;
+export type ClosedTab = Schema<"ClosedTab">;
+export type RenderLine = Schema<"RenderLine">;
+export type TabName = { name: string; task: string; kind: PipelineKind | null };
+export type TabStatus = { running: true; done: number; total: number } | { running?: false; waiting: number };
+
+const fileName = (ref: string): string => (String(ref).split(":").pop() || "").replace(/\.json$/, "");
+const workflowOf = (workflows: ReadonlyArray<Workflow>, ref: string | null | undefined): Workflow | null | undefined =>
+  ref ? workflows.find((w) => w.ref === ref || w.name === ref) : null;
+
+// A pipeline as the page names it: its model and task (`flux · text to image`), else its file name.
+export const pipelineTitle = (workflows: ReadonlyArray<Workflow>, ref: string): string =>
+  workflowOf(workflows, ref)?.title || fileName(ref);
+
+// Each tab's name (its own, `tab <id>` until renamed) and what it renders with: its pipeline's
+// model and task (`flux · text to image`), the file name when no loader names a model.
+export function tabNames(tabs: ReadonlyArray<GenerateTab>, workflows: ReadonlyArray<Workflow>): Record<string, TabName> {
+  return Object.fromEntries(tabs.map((tab) => {
+    const workflow = workflowOf(workflows, tab.pipeline);
+    const task = tab.pipeline ? pipelineTitle(workflows, tab.pipeline) : t("no pipeline yet");
+    return [tab.id, { name: tab.name || `tab ${tab.id}`, task, kind: workflow ? kindOf(workflow.type) : null }];
+  }));
+}
+
+// Where a tab's renders stand in the line: the one going (done of total), else how many wait.
+export function tabStatus(line: RenderLine | null | undefined, id: string): TabStatus | null {
+  const mine = ((line && line.entries) || []).filter((entry) => (entry.tab || "1") === id);
+  const running = mine.find((entry) => entry.state === "running");
+  if (running) {
+    const items = running.items || [];
+    return { running: true, done: items.filter((item) => item.status !== "queued" && item.status !== "running").length, total: items.length };
+  }
+  const waiting = mine.filter((entry) => entry.state === "waiting").length;
+  return waiting ? { waiting } : null;
+}
+
+// Pipelines offered for a new tab: those the open tabs use first (another setup on one of them is
+// the usual wish), then a few image, video and audio ones.
+function offered(workflows: ReadonlyArray<Workflow>, tabs: ReadonlyArray<GenerateTab>): Workflow[] {
+  const used = new Set(tabs.map((tab) => tab.pipeline).filter(Boolean));
+  const out = workflows.filter((w) => used.has(w.ref)).slice(0, 3);
+  for (const kind of ["image", "video", "audio"]) {
+    out.push(...workflows.filter((w) => kindOf(w.type) === kind && !used.has(w.ref)).slice(0, 2));
+  }
+  return out.slice(0, 6);
+}
+
+// "+ new tab"'s menu: duplicate, blank, a pipeline, every pipeline, and the tabs closed lately.
+function newTabItems(here: { name: string }, workflows: ReadonlyArray<Workflow>, tabs: ReadonlyArray<GenerateTab>,
+  closed: ReadonlyArray<ClosedTab>, names: Record<string, TabName>): MenuItem[] {
+  return [
+    { id: "this", label: t("duplicate {name}", { name: here.name }), desc: t("pipeline, how, prompts") },
+    { id: "blank", label: t("blank"), desc: t("choose a pipeline first") },
+    "divider",
+    ...offered(workflows, tabs).map((w) => ({
+      id: "wf:" + w.ref, label: w.title || w.name,
+      icon: <span class={"k-icon k-" + kindOf(w.type)}><PipelineIcon type={w.type} size="sm" /></span>,
+    })),
+    { id: "every", label: t("every pipeline…"), desc: t("the pipeline dialog") },
+    ...(closed.length ? ["divider" as const, ...closed.slice(0, 4).map((tab) => ({
+      id: "reopen:" + tab.id, label: t("reopen {name}", { name: names[tab.id].name }), desc: plural(tab.prompts, "prompt"),
+    }))] : []),
+  ];
+}
+
+// What leads a tab: its render's ring while one runs, else its pipeline's kind.
+function tabLead(status: TabStatus | null, kind: PipelineKind | null): JSX.Element {
+  return status && status.running
+    ? <IconRing className="rt-ring" size="md" spin={!status.total}
+        percent={status.total ? (100 * status.done) / status.total : 0} />
+    : <span class="rt-kind" aria-hidden="true">{kind && <PipelineIcon type={kind} size="sm" />}</span>;
+}
+
+// What ends a tab: done / total while its render runs, else "waiting" while one waits.
+function tabTail(status: TabStatus | null): JSX.Element | null {
+  if (status && status.running) return <span class="rt-progress">{status.done}/{status.total}</span>;
+  return status && status.waiting ? <span class="rt-waiting">{t("waiting")}</span> : null;
+}
+
+// One tab as the strip draws it.
+function shownTab(tab: GenerateTab, names: Record<string, TabName>, line: RenderLine | null): StripTab {
+  const { name, task, kind } = names[tab.id];
+  const status = tabStatus(line, tab.id);
+  return {
+    id: tab.id, name, sub: task, kind: kind ? "k-" + kind : "",
+    title: tab.pipeline
+      ? t("{name}: renders with {task} ({file}); double-click to rename", { name, task, file: fileName(tab.pipeline) })
+      : t("{name}: no pipeline chosen yet; double-click to rename", { name }),
+    lead: tabLead(status, kind),
+    tail: tabTail(status),
+    count: tab.prompts, countTitle: plural(tab.prompts, "prompt"),
+  };
+}
+
+// The strip's end: how long the line is, while anything renders or waits.
+function LineEnd({ line }: { line: RenderLine | null }): JSX.Element | null {
+  const entries = (line && line.entries) || [];
+  const rendering = entries.filter((entry) => entry.state === "running").length;
+  const waiting = entries.filter((entry) => entry.state === "waiting").length;
+  if (rendering === 0 && waiting === 0) return null;
+  return <span class="run-line">{t("the line")}
+    <b>{[rendering && `${rendering} rendering`, waiting && `${waiting} waiting`].filter(Boolean).join(" · ")}</b></span>;
+}
+
+type TabMenu = { id: string; at: { x: number; y: number } };
+
+type GenerateTabsProps = {
+  tabs: GenerateTab[];
+  closed: ClosedTab[];
+  active: string;
+  workflows: Workflow[];
+  line: RenderLine | null;
+  onOpen: (id: string) => void;
+  onNew: (start: "this" | "blank", options?: { pipeline: string }) => void;
+  onClose: (id: string) => void;
+  onReopen: (id: string) => void;
+  onEvery: () => void;
+  onRename: (id: string, name: string) => unknown;
+};
+
+export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, onNew, onClose, onReopen, onEvery, onRename }: GenerateTabsProps): JSX.Element {
+  const [menu, setMenu] = useState<TabMenu | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const names = tabNames([...tabs, ...closed], workflows);
+  const here = names[active] || { name: t("this tab") };
+  const handleNew = (id: string) => {
+    if (id === "this" || id === "blank") onNew(id);
+    else if (id === "every") onEvery();
+    else if (id.startsWith("wf:")) onNew("blank", { pipeline: id.slice(3) });
+    else if (id.startsWith("reopen:")) onReopen(id.slice(7));
+  };
+  const handleMenuPick = (id: string) => {
+    if (!menu) return;
+    if (id === "rename") setRenaming(menu.id);
+    else if (id === "close") onClose(menu.id);
+  };
+  const renamed = renaming && names[renaming];
+  const end = <LineEnd line={line} />;
+  return <>
+    <TabStrip label="generate tabs" tabs={tabs.map((tab) => shownTab(tab, names, line))} active={active} onOpen={onOpen}
+      onClose={onClose} closeTitle={t("close this tab; its renders stay in assets")}
+      onRename={setRenaming} onMenu={(id, at) => setMenu({ id, at })}
+      newLabel={t("new tab")} newTitle={t("open another tab: a run setup of its own")}
+      newItems={newTabItems(here, workflows, tabs, closed, names)} onNew={handleNew} end={end} />
+    {menu && <ContextMenu at={menu.at} label={t("the tab {name}", { name: names[menu.id]?.name || "" })}
+      items={[{ id: "rename", label: t("rename…"), icon: <IconPencil size="md" /> },
+        ...(tabs.length > 1 ? [{ id: "close", label: t("close"), icon: <IconX size="md" /> }] : [])]}
+      onPick={handleMenuPick} onClose={() => setMenu(null)} />}
+    {renamed && renaming && <NameDialog title={t("rename {name}", { name: renamed.name })} label={t("tab name")} max={40} value={renamed.name}
+      yes={t("rename")} onYes={(name) => onRename(renaming, name)} onClose={() => setRenaming(null)} />}
+  </>;
+}

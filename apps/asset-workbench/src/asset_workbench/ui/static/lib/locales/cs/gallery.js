@@ -134,7 +134,7 @@ export default {
   "this render": "tento render",
   "earlier take, before the prompt was edited": "dřívější pokus, než byl prompt upraven",
   "prompt {n}": "prompt {n}",
-  // the review stage (stages/assets_review.js)
+  // the review stage (stages/assets_review.tsx)
   "What generate renders waits here until it is kept or dropped.": "Co generování vykreslí, čeká tady, dokud se neponechá nebo nezahodí.",
   "back to the assets": "zpět k podkladům",
   "details": "podrobnosti",

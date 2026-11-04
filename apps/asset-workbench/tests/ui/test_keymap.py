@@ -24,7 +24,7 @@ USE_KEYS_ALLOWED = {
     "app:shared/viewer_shell.tsx",  # the viewer's fixed keys, then the viewer's own through handle()
     "app:shared/lightbox.tsx",  # the "gone" notice closes on Escape
     "app:state/progress.js",  # the jobs pill's popover closes on Escape
-    "app:stages/generate_palette.js",  # the palette popover closes on Escape
+    "app:stages/generate_palette.tsx",  # the palette popover closes on Escape
     "app:stages/build/build.js",  # the newer-renders popover closes on Escape
     "app:stages/build/frame_lightbox.js",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones
     "app:stages/build/edit/editkeys.js",  # the tool in hand hears a key first, then the edit scope through handle()
@@ -36,9 +36,9 @@ HINTS_WITH_SCOPE = [
     "app:panels/frame_sets.js",
     "app:panels/board/board_parts.tsx",
     "app:panels/level_editor.js",
-    "app:stages/gallery_compare.js",
-    "app:stages/assets_review.js",
-    "app:stages/prompts.js",
+    "app:stages/gallery_compare.tsx",
+    "app:stages/assets_review.tsx",
+    "app:stages/prompts/table.tsx",
 ]
 
 

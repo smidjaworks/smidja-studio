@@ -25,7 +25,7 @@ written for from pictures; a video pipeline without one takes words written for 
   has two modes: *new variation* (the writer writes a fresh one, seeing the others) and *edit this
   one* (`shared/prompt_chat.tsx`): say what to change, see the prompt with only that changed as a word
   diff, keep asking, then *use this*; the row keeps the old text for *keep old*.
-- **The table** (`.ptable`, a `tbody.prow` per prompt, `batch_row.js`): a `Check` to select it, its
+- **The table** (`.ptable`, a `tbody.prow` per prompt, `prompts/batch_row.tsx`): a `Check` to select it, its
   number, label, the text on one line, its takes (up to three 28px thumbs, a button to assets),
   its state and its actions. The state is one of *culled*, *kept* (a render with its text was kept
   in assets), *rendered*, *edited* (since its render), *new* / *rewritten*, *yours*, *saved* (from
@@ -50,7 +50,7 @@ written for from pictures; a video pipeline without one takes words written for 
   `axes`, `yours`, `refine`, `source`, `from_library`; tags belong to the library, not the batch.
   Rows added before the step's first read answers (the list opens empty) go after what it reads,
   numbered on, and are saved as any change is; the read never replaces them.
-- **Your own prompts** (`own_prompts.js`, canvas O1B2): *+ my own* opens a dialog of one field. What
+- **Your own prompts** (`prompts/own_prompts.tsx`, canvas O1B2): *+ my own* opens a dialog of one field. What
   it makes is read from it, with no switch: braces are a matrix, a pasted numbered or bulleted list,
   blank-line blocks or one a line split into one prompt each (said under the field), anything else
   is one prompt. Under the field the prompts it adds, each with its label and a box to leave it
@@ -59,16 +59,16 @@ written for from pictures; a video pipeline without one takes words written for 
   them there too. Beside it the *ways to write several* card (hideable, `prompts.own.helper`) with
   *try* on `{red|blue} slime`, `{fire|ice} {fox|wolf}`, `{big|} slime`, a numbered list, and how
   `\{ \| \}` are written. Ctrl Enter adds, Esc closes; the button says *add N prompts*. No model involved.
-- **Prompt matrix** (canvas G3, `expand` / `matrixRows` in `own_prompts.js`): a choice in braces,
+- **Prompt matrix** (canvas G3, `expand` / `matrixRows` in `prompts/own_prompts_model.ts`): a choice in braces,
   `{fire|ice|storm} {fox|wolf}`, is every combination, the first choice changing slowest. Each row
   is labelled with the words it took (`fire · fox`, `<label> · fire · fox` when a label is typed)
   and keeps them as its `axes`. A brace with one word, or never closed, is said as written; `\{`,
   `\}` and `\|` are the characters. More than `MATRIX_ASK` (64) waits for a tick (*yes, all N*);
   more than `MATRIX_MAX` (512) is refused.
-- **From an image** (`describe_dialog.js`): pick a picture (the shared picker, `pickers.md`) and what to look for (labelled lines or
+- **From an image** (`prompts/describe_dialog.tsx`): pick a picture (the shared picker, `pickers.md`) and what to look for (labelled lines or
   free text, short / normal / long, temperature); the answer comes back as lines to tick and insert
   into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline.
-- **Clip prompts** (`clip_sources.js`): choose renders (`SourcesPicker`, `pickers.md`); each becomes one clip prompt written from
+- **Clip prompts** (`clip_sources.tsx`): choose renders (`SourcesPicker`, `pickers.md`); each becomes one clip prompt written from
   the prompt that made it, keeping the render as the row's `source` so generate starts the clip from it.
   The pictures may also come from the library or disk: the picker's tabs (several files at once, kept
   in the order given), a drop on the panel, or a paste. They are kept in the project (`POST
@@ -76,13 +76,13 @@ written for from pictures; a video pipeline without one takes words written for 
   (`labels`); having no prompt, such a picture's clip is written from the base typed for it, else from
   what the describe pipeline reads off it. The row's `source` keeps the `ref:` id and its `label`
   ("from fox-run.png"); a row's "change picture" offers the same three places.
-- **Saved prompts drawer** (*saved prompts* in the head; `prompt_library.js`, `shared/prompt_panes.tsx`): the game's saved prompts and styles,
+- **Saved prompts drawer** (*saved prompts* in the head; `prompts/prompt_library.tsx`, `shared/prompt_panes.tsx`): the game's saved prompts and styles,
   to search and put into this batch. It is the shared `Drawer`, floating over the step on a
   light scrim; Escape closes it. Each saved prompt is a `PromptRow` card: the newest image kept in
   the library with the same text (the search's `render`; an empty square without one), the text,
   tags, and a meta line with its actions. Applying a style adds its line after a prompt as one
   more clause (`withStyle`). Variations are nested under the prompt they came from.
-- **Refine panel** (`refine_panel.js`): say what you want, then go round (render, describe,
+- **Refine panel** (`prompts/refine_panel.tsx`): say what you want, then go round (render, describe,
   improve) until the render matches, in auto-run up to `MAX_AUTO = 5` rounds. It only proposes; "use
   ... prompt" changes the row and the stage keeps the old one for "keep old". A row can compare its
   rounds in a table and match a reference picture.
@@ -102,7 +102,7 @@ written for from pictures; a video pipeline without one takes words written for 
   the shared `RemoveDialog` (canvas 2026-10-24, 1A). A
   describe question is saved as a preset by naming it in place (no browser prompt).
 
-- **Songs** (`music` target, MiniMax Music 3; `prompt_song.js`): *what the writer is given*
+- **Songs** (`music` target, MiniMax Music 3; `prompts/prompt_song.tsx`): *what the writer is given*
   (an idea / my lyrics / instrumental, sent as `song`). A prompt is a song's caption, and its
   `lyrics` travel beside it (prompts.json, the library, every render of it). Its row shows the
   caption on one line, then the sections as chips and how many lines are sung; editing opens
@@ -139,9 +139,16 @@ remove, collections), `describe.py`, `games.py` (another game's prompts, and
 refine loops (`/refine`, run, stop, resume, discard, improve-again).
 
 ## Code map
-- `static/stages/prompts.js`, `batch_row.js` (`BatchRow`, one prompt of the batch), `prompt_copy.js`
-  (`CopyToTab`), `own_prompts.js`, `describe_dialog.js`, `clip_sources.js`,
-  `prompt_library.js`, `prompt_song.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat,prompt_row,prompt_parts,prompt_item_dialogs}.tsx`; `static/state/{refine,
+- `static/stages/prompts/`, entry `prompts.tsx` (`PromptsStage`): its state is put together in
+  `use_stage.ts` from `use_batch.ts` (the rows, read and saved as edited), `use_writer.ts` (the
+  writer's line and runs, rewrite, undo), `use_clips.ts` (pictures for clip prompts),
+  `use_saved.ts`, `use_refine_rows.ts`, `use_table.ts` (filter, selection, the `prompts` keys);
+  how rows change is `rows_model.ts`, the words and sums `prompts_model.ts`; drawn by `writer.tsx`,
+  `table.tsx` and `dialogs.tsx`. Beside it: `batch_row.tsx` (`BatchRow`, one prompt of the batch),
+  `prompt_copy.tsx` (`CopyToTab`), `own_prompts.tsx` (with `own_prompts_model.ts`),
+  `describe_dialog.tsx` (with `describe_parts.tsx`), `prompt_library.tsx`, `prompt_song.tsx`,
+  `refine_panel.tsx` (with `refine_model.ts`, `refine_parts.tsx`, `refine_round.tsx`,
+  `refine_want.tsx`); `static/stages/clip_sources.tsx` (shared with generate); `static/shared/{prompt_panes,prompt_chat,prompt_row,prompt_parts,prompt_item_dialogs}.tsx`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
 - `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
   describe_service,llm_service,prompt_chat}.py`, `catalog/db/prompts.py`,

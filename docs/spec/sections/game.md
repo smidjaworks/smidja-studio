@@ -76,7 +76,7 @@ catalog's revision 0022 ([catalog](../catalog.md#the-games-tags-revision-0022)).
 - `static/panels/game.js`, `static/panels/game_about.js`, `static/panels/disk.js`,
   `static/shared/pipelines_table.tsx` (with `pipelines_model.ts`), `static/shared/game_view.ts` (which counts and layout a
   view means), `catalog/db/game.py`,
-  `static/shared/games.tsx`, `static/stages/pipeline_dialog.js`, `static/shared/tags_tab.tsx` (with `tags_tab_model.ts`),
+  `static/shared/games.tsx`, `static/stages/pipeline_dialog.tsx`, `static/shared/tags_tab.tsx` (with `tags_tab_model.ts`),
   `static/shared/tag_vocab.ts`, `features/gallery/tags.py`, `features/gallery/routes/tags.py`,
   `catalog/repository/tags.py`, `catalog/tag_words.py`
 - Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`,
