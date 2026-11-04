@@ -28,6 +28,8 @@ const STATES: Record<Plan["rows"][number]["state"], [string, string]> = {
   new: ["new", "info"], update: ["update", "info"], unchanged: ["unchanged", ""], changed: ["changed in Godot", "warn"],
 };
 const CONFLICTS = conflictChoices("Godot's");
+// The engine whose adapter writes the level: Godot is the only one that writes levels yet.
+const ENGINE = "godot";
 
 // The folder a level is exported to: its own, else the one the catalog's game export last used.
 export const exportFolder = (level: Level): string => level.export.folder || pref<{ folder?: string } | null>("export.game", null)?.folder || "";
@@ -40,7 +42,7 @@ function useExportPlan(areaId: string, folder: string) {
     let isCurrent = true;
     const timer = setTimeout(() => {
       if (!folder.trim()) { setPlan(null); setProblem("choose the game's folder: the one holding project.godot"); return; }
-      api.levels.exportPlan({ area_id: areaId, folder: folder.trim() })
+      api.levels.exportPlan({ area_id: areaId, folder: folder.trim(), engine: ENGINE })
         .then((answer) => { if (isCurrent) { setPlan(answer); setProblem(""); } })
         .catch((e) => { if (isCurrent) { setPlan(null); setProblem(errorText(e)); } });
     }, plan ? 350 : 0);
@@ -112,7 +114,7 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
   const { busy: isBusy, run } = useAction();
   const isLive = level.export.live;
   const writes = plan ? plan.counts.new + plan.counts.update + (conflicts === "replace" ? plan.counts.changed : 0) : 0;
-  const go = () => run(() => api.levels.export({ area_id: areaId, folder: folder.trim(), conflicts }), {
+  const go = () => run(() => api.levels.export({ area_id: areaId, folder: folder.trim(), engine: ENGINE, conflicts }), {
     say: (answer) => `wrote ${plural(answer.written.length, "file")} to ${answer.folder}`,
     onDone: () => { onExport({ folder: (plan as Plan).folder, live: isLive }); onClose(); }, // the button waits for a plan
   });
