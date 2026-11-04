@@ -26,14 +26,14 @@ one with no picture, a jump to a dialog that is not there.
 - A **place** on the rail (*story*, `lib/nav.json`, route `#/story`), under levels. Its head
   (`PageHead`): the counts, the story's owed count (`OwedChip`), a `Segmented` *outline* / *map*
   kept in the address (`?view=map`), *+ quest* and *+ act* (the shared `NameDialog`).
-- The **outline** (1D, `panels/story_outline.js`), down the left: the acts as group heads (a
+- The **outline** (1D, `panels/story/outline.tsx`), down the left: the acts as group heads (a
   fold, *act n*, the name, how many quests, an `OwedChip`, ⋯ with *+ quest in this act*,
   *rename…*, *remove…*), each quest a row under its act (`StepPips` of its steps' states, the
   name, its kind and step count, an `OwedChip`, ⋯ with *open*, *rename…*, *remove…*). A click
   opens the quest on the right (`?quest=<id>`); rows and acts are dragged by their handle to
   reorder within their group. Removing asks with the shared `RemoveDialog` (what goes: quests,
   steps; the catalog stays). With no quests the place is an `EmptyState` with *make a quest*.
-- The **quest card** (1D, `panels/story_quest.js`), on the right: the name (a click renames it in
+- The **quest card** (1D, `panels/story/quest.tsx`), on the right: the name (a click renames it in
   place, `InlineName`: the name selected, Enter or leaving keeps it, Esc gives up), its kind as a `ChipGroup`, its status read from the steps (planned · in progress ·
   done, drawn as the catalog's `.st`), its act as a `SelectBox` (moving the quest), ‹ › to the
   quest before and after in the outline, ⋯ with *rename…* and *remove…*; the summary (a
@@ -52,7 +52,7 @@ one with no picture, a jump to a dialog that is not there.
   time; ↑ ↓ unfold the step above or below, Escape folds (the `story.step` scope of the keymap).
   A field is saved when it is left, a chip at once. A click on a row's pip moves the step on (to
   do → begun → done). *remove step…* asks with `RemoveDialog`.
-- **Steps from writing** (2B, `panels/story_sentence.js`): a `Dialog` with a textarea (at most
+- **Steps from writing** (2B, `panels/story/sentence.tsx`): a `Dialog` with a textarea (at most
   2000 characters, Ctrl+Enter writes); the writer's model answers steps, listed with what it
   named: a place or character the catalog has is a green chip, one it made up an amber one (the
   step is still added, without it), the flags as chips. Each step is ticked to land; *add n
@@ -61,7 +61,7 @@ one with no picture, a jump to a dialog that is not there.
 - **Make…** on an owed thing goes where it is made: a background to the area's level
   (`#/levels?level=<area>`), an area the catalog lacks to levels, a portrait or a character to
   the catalog; a flag nobody gives and a dialog that is not there are only named.
-- The **map** (1E, `panels/story_map.js`): a lane per act, a node per quest (name, kind, step
+- The **map** (1E, `panels/story/map.tsx`): a lane per act, a node per quest (name, kind, step
   pips, count, `OwedChip`, *gives …* chips; a barks quest dashed; a quest needing a flag nobody
   gives outlined in red with a danger chip naming it). A solid edge, arrowed and labelled with the
   flag, is read from the data: a quest that gives a flag points at every quest that needs it. A
@@ -71,7 +71,7 @@ one with no picture, a jump to a dialog that is not there.
   (the shared `usePlane`, `shared/plane.ts`). A click on a node opens its **card** (a popover):
   what it needs and from whom, what it gives and to whom, its ties (each with a clear), *open the
   quest*, *relate to…* (then click the other quest). Escape closes it (the `story.map` scope).
-- The **dialog page** (3E, `panels/story_dialog.js`, `?dialog=<id>`, in place of the outline and
+- The **dialog page** (3E, `panels/story/dialog.tsx`, `?dialog=<id>`, in place of the outline and
   card): a crumb (*story › act › quest › step n*, the quest a link back), the name (a click
   renames it in place, `InlineName`), the step's staging as a chip, the counts (lines said, choices, ends,
   jumps), an `OwedChip`, a `Segmented` *script* / *flow* kept in the address (`?view=flow`), a
@@ -93,7 +93,7 @@ one with no picture, a jump to a dialog that is not there.
   stays open. The row at the foot adds lines at the end; × on a row takes it out, with no asking.
   A speaker is matched to a character by name (case and spacing aside), a jump to a dialog by
   name, on the server, each time the row is saved.
-- The **flow** (3E, `panels/story_flow.js`): read from the rows, never drawn by hand. A node is a
+- The **flow** (3E, `panels/story/flow.tsx`): read from the rows, never drawn by hand. A node is a
   block, the rows from a label (or the start) to the next label: its label (or *start*, with a
   brand rule), how many lines are said, its state changes as chips, the first and last line said,
   *… n more*, an `OwedChip`, and its foot (*n choices*, *ends · gives …*). An edge is a choice
@@ -133,9 +133,9 @@ one with no picture, a jump to a dialog that is not there.
 `reorder`). Bodies are in `catalog/models.py`; the schema's `Story` tag describes them.
 
 ## Code map
-- `static/panels/story.js` (the place), `story_outline.js`, `story_quest.js` (the card, the
-  unfolding row, `makeOwed`), `story_map.js`, `story_sentence.js`, `story_dialog.js` (the dialog
-  page and its script rows), `story_flow.js` (the flow); `static/shared/owed.tsx` (`OwedChip`,
+- `static/panels/story/story.tsx` (the place), `outline.tsx`, `quest.tsx` (the card, the
+  unfolding row, `makeOwed`), `map.tsx`, `sentence.tsx`, `dialog.tsx` (the dialog
+  page and its script rows), `flow.tsx` (the flow); `static/shared/owed.tsx` (`OwedChip`,
   `OwedStrip`), `shared/plane.ts` (`usePlane`, `curve`; its wheel zoom `lib/view.ts`), `StepPips` in
   `shared/catalog_status.tsx`;
   `IconStory`, `IconFlag`, `IconQuote`; `lib/api.ts` (`story`); `lib/locales/cs/story.js`; the

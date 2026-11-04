@@ -10,20 +10,20 @@ A level is a catalog **area** ("a level, a biome or a screen"). The word *scene*
 catalog's Scene (sprites + sound cues, a sword swing); a level is never called a scene in the page.
 
 ## What the person sees
-- A **place** on the rail (*levels*, `panels/places.js`, route `#/levels`), under the catalog. The list
-  (`panels/levels.js`) is a card per area, its drawn layers stacked as the picture, its size and
+- A **place** on the rail (*levels*, `panels/places.ts`, route `#/levels`), under the catalog. The list
+  (`panels/level/levels.tsx`) is a card per area, its drawn layers stacked as the picture, its size and
   screens, chips for its layer count, missing layers and who stands in it. Its ⋯ menu has *open* and
   *remove…*, which asks with the shared `RemoveDialog` (the area, its backgrounds, placed sprites and
   markers go; the library's pictures and a scene already exported to Godot stay) and removes the
   catalog area (`/catalog/areas/remove`). `+ level` opens a small
   `Dialog` (name, kind, layer preset, width, height, tile) that makes the area, applies the preset (one
   background per layer, status missing) and saves its level; the editor opens on it.
-- The **editor** (`panels/level_editor.js`, `?level=<area id>`): a head (back to *levels*, the name,
+- The **editor** (`panels/level/editor.tsx`, `?level=<area id>`): a head (back to *levels*, the name,
   size, screens, tile, *saved* / *saving…* / *not saved*, a `Segmented` *edit* / *▶ play* / *budget*, and
   *export to Godot*, which reads
   *live · Godot* (a tonal button) in green while the live link is on, amber when its last write failed), then three
   columns.
-  - Left: **the list** (`panels/level_list.js`), a `Segmented` of three views with their counts, a
+  - Left: **the list** (`panels/level/list.tsx`), a `Segmented` of three views with their counts, a
     bare `TextField` *find* (only rows whose name has it, every group open), a tree of foldable groups
     in draw order, front first, and a foot.
     - *layers*: **in front** (layers drawn over the characters), a dashed **play plane** row (how
@@ -39,7 +39,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
     - The foot: a `MenuButton` *+ add* (the add menu below, at the camera's centre near the ground)
       and, in *layers*, *⋯* with *split a picture into layers…* (the split dialog, below).
     - An empty view says to right-click the level.
-  - **Right-click** (`panels/level_menus.js`, the shared `ContextMenu`; canvas 2026-10-25). On the level
+  - **Right-click** (`panels/level/menus.tsx`, the shared `ContextMenu`; canvas 2026-10-25). On the level
     itself, *add here · x, y*: *prop…*, *character or NPC…*, *background layer…*, *marker*, *tile
     layer*, then *move the camera here*. A prop is placed with its bottom middle on the point, a
     character on its pivot, a marker on the point. On a sprite, a prop or a marker (on the level or
@@ -48,7 +48,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
     then *remove from the level* (del). On a layer row: *show* / *hide*, *move in front of / behind
     the play plane* (its type becomes overlay, or parallax), *replace the picture…* (or *choose…*); on
     a tile layer row, *remove the tile layer*.
-  - **Pictures** (`panels/level_picture.js`): *prop…*, *background layer…* and every *replace the
+  - **Pictures** (`panels/level/picture.tsx`): *prop…*, *background layer…* and every *replace the
     picture…* open a `Dialog` with the shared `PicturePicker` (a render of the open project, the
     library, or disk); *place it* (or a double click) answers it as a library entry
     (`/levels/picture`). A prop starts at scale 1, or smaller when its picture is over twice
@@ -63,7 +63,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
     (every sprite plays its animation, each a little out of step), *edge check* (once there is a tile
     layer), a `Segmented` zoom (fit, 1×, 2×, 4×); while a tile layer is selected, a `Segmented` paint
     tool (brush, box, fill, erase) takes the place of snap and animate; the level
-    (`panels/level_canvas.js`); a **camera strip** under it (the backmost picture, a cut per screen,
+    (`panels/level/canvas.tsx`); a **camera strip** under it (the backmost picture, a cut per screen,
     the camera's frame dragged along it, arrows step a tile, shift a screen); `KeyHints` reading
     the `level` scope of the keymap (`lib/keymap.ts`: undo and redo, the paint tools b r f e by
     their ids, nudge (fixed), [ ] back and forward, h flip, ctrl+D duplicate, del remove, Escape
@@ -102,7 +102,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a step across the edge much bigger than the steps just inside either tile is a seam, outlined amber
   on the selected layer (on every layer when none is) and counted in the inspector. A tileset whose
   pixels cannot be read is painted without the check.
-- **Export to Godot** (`panels/level_export.js`, a wide `Dialog` in the catalog game export's
+- **Export to Godot** (`panels/level/export.tsx`, a wide `Dialog` in the catalog game export's
   layout): the game folder (`FolderField`; the level's own, else the catalog game export's), the scene
   it makes, the **live link** (`Switch`, shown once the folder is a Godot game), and *what will be
   written*: a row per file (path, size, *new*, *update*, *unchanged*, *changed in Godot*), the scene
@@ -110,7 +110,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   lists what stays behind and why. *export N files* writes; *nothing to write* when all is unchanged.
   With the link on, every save writes the level, never over a file changed in Godot; a failed live
   write is a warning toast.
-- **Play** (`panels/level_play.js`, *▶ play* in the head): the stage shows only the camera's view and
+- **Play** (`panels/level/play.tsx`, *▶ play* in the head): the stage shows only the camera's view and
   follows a character run through the level; the parallax moves as in the game. It starts on the
   *spawn* marker (else the first marker, else the left), runs with ← → or A / D, jumps with space, ↑
   or W, attacks with X (the `level.play` scope of the keymap, held by action until let go);
@@ -123,14 +123,14 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a slot that has a sheet), run (px/s), jump (tiles), *boxes*, *slow ×0.25*, the state and position,
   and **what playing found**: a state with no slot, a slot not approved, left played mirrored, no
   standing height, how high the jump lifts. Nothing is saved; edit's tools, strip and grid are hidden.
-- **Split a picture into layers** (`panels/level_split.js`, a `Dialog`): 1 of 2, a picture from the
+- **Split a picture into layers** (`panels/level/split.tsx`, a `Dialog`): 1 of 2, a picture from the
   shared `PicturePicker` (a render of the open project, the library, or disk); 2 of 2, the workflow
   (`SelectBox` of picture workflows that take a picture, those named for layers first; a hint to import
   Qwen-Image-Layered's when there is none) and *split*, on the activity line as *splitting into
   layers*. Every picture the workflow saves comes back as a library picture; each is then sent, back
   to front, to a drawn layer of the area (its picture replaced), *a new layer* (a parallax background
   named *split layer N*) or *leave out* (where an empty one starts), and *place N layers* links them.
-- **Budget** (`panels/level_budget.js`, *budget* in the head): what the level keeps in memory in the
+- **Budget** (`panels/level/budget.tsx`, *budget* in the head): what the level keeps in memory in the
   game, measured by the server each time the mode opens. The middle: the total against the budget
   (*fits · n left* or *over by n*), a bar by kind (sprite sheets, backgrounds, tilesets, props) with a mark
   where the budget ends when over, and **biggest costs**: each picture with its size and bytes. A
@@ -198,18 +198,21 @@ through `/catalog/backgrounds/save`.
 Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
 
 ## Code map
-- `static/panels/levels.js` (place, cards, new-level dialog), `static/panels/level_editor.js` (editor,
-  undo, the menus' actions, restacking, ctrl+K), `static/panels/level_inspectors.js` (the inspectors,
-  `SeamCheck`, `SlotDrawer`), `static/panels/level_list.js`
-  (`LevelList`), `static/panels/level_menus.js` (`addItems`, `levelMenu`, `thingMenu`, `layerMenu`),
-  `static/panels/level_picture.js` (`LevelPictureDialog`), `static/panels/level_canvas.js`
-  (`LevelCanvas`, `ScreenStrip`, `spriteScale`, `spriteRect`, `propRect`, painting), `static/panels/level_tiles.js` (`useTileset`, `seams`, the
-  paint tools `stampAt` / `boxOf` / `fillFrom` / `eraseAt`, `TileLayerCanvas`, `TilePalette`),
-  `static/panels/level_export.js` (`LevelExportDialog`, `exportFolder`), `static/panels/level_play.js`
-  (`usePlay`, `slotFor`, `playable`, `findings`, `PlayPanel`), `static/panels/level_budget.js`
-  (`useBudget`, `BudgetMain`, `BudgetPanel`), `static/panels/level_split.js` (`LevelSplitDialog`,
-  `placements`), `static/lib/api.ts`
-  (`levels`), `IconLevel`
+- `static/panels/level/` (TypeScript): `levels.tsx` (place, cards, new-level dialog), `model.ts` (the level's
+  shapes and the pure list changes: `withCopy`, `restacked`, `layerDepths`, `propsReordered`), `editor.tsx`
+  (`LevelEditor`), `editor_state.ts` (`useEditor`: what the editor shows, play and budget mode, the menus,
+  ctrl+K), `editor_doc.ts` (the level read, saved and undone; a layer's changes), `editor_acts.ts` (the
+  menus' actions: add, patch, duplicate, restack, reorder, place a picture, paint), `editor_keys.ts` (the
+  level scope's keys), `editor_parts.tsx` (head, tool rows, key hints, the inspector column),
+  `inspectors.tsx` (the inspectors, `SeamCheck`, `SlotDrawer`), `tile_inspector.tsx`, `list.tsx`
+  (`LevelList`) and `list_rows.tsx`, `menus.tsx` (`addItems`, `levelMenu`, `thingMenu`, `layerMenu`,
+  `tilesMenu`), `picture.tsx` (`LevelPictureDialog`, `pictureSource`), `canvas.tsx` (`LevelCanvas`,
+  dragging, painting) and `canvas_parts.tsx` (`ScreenStrip`, `spriteScale`, `spriteRect`, `propRect`, the
+  sprite, prop and layer drawn), `tiles.tsx` (`useTileset`, `TileLayerCanvas`, `TilePalette`) and
+  `tiles_paint.ts` (`seams`, the paint tools `stampAt` / `boxOf` / `fillFrom` / `eraseAt`), `export.tsx`
+  (`LevelExportDialog`, `exportFolder`), `play.tsx` (`usePlay`, `PlayPanel`) and `play_model.ts`
+  (`slotFor`, `playable`, `findings`, the physics), `budget.tsx` (`useBudget`, `BudgetMain`,
+  `BudgetPanel`), `split.tsx` (`LevelSplitDialog`, `placements`); `static/lib/api.ts` (`levels`), `IconLevel`
 - `services/levels.py` (`drawing`, `picture`, `slot_info`, `layers`, `view`, `overview`),
   `exports/level.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`; the writing is
   workbench-export's `GameFolder`),

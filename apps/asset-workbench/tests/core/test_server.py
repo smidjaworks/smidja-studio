@@ -359,7 +359,7 @@ def test_every_module_the_page_imports_is_served(workbench):
         here = posixpath.dirname(name)
         for target in re.findall(r'from "(\.\.?/[^"]+\.js)"', body.decode("utf-8")):
             pending.append(posixpath.normpath(posixpath.join(here, target)))
-    assert {"panels/settings.js", "lib/api.js", "stages/open.js"} <= seen
+    assert {"panels/settings/settings.js", "lib/api.js", "stages/open.js"} <= seen
     # A .tsx module is served compiled, at the .js path its importers name.
     assert all(module_source(static, name) for name in seen)
 

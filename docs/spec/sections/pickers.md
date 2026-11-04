@@ -16,8 +16,8 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | catalog: a character's references              | `stages/catalog/references_dialog.tsx` (`ReferencesDialog`) | side list of places, a picked column; shift-click a range    | several | its board, its references, renders, library, frame sets, boards, disk |
 | catalog: assign a sheet to a slot              | `shared/assign_dialog.tsx` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | library (sheets)                                                      |
 | board: a picture for the board                 | `panels/board/picture_dialog.tsx` (`PicturePicker`)         | choose, then use                                             | one     | renders, library, disk                                                |
-| levels: a picture for the level                | `panels/level_picture.js` (`PicturePicker`)                 | choose, then use                                             | one     | renders, library, disk                                                |
-| levels: the picture to split                   | `panels/level_split.js` (`PicturePicker`)                   | choose, then use                                             | one     | renders, library, disk                                                |
+| levels: a picture for the level                | `panels/level/picture.tsx` (`PicturePicker`)                | choose, then use                                             | one     | renders, library, disk                                                |
+| levels: the picture to split                   | `panels/level/split.tsx` (`PicturePicker`)                  | choose, then use                                             | one     | renders, library, disk                                                |
 
 The gallery page's own selection is not a picker (it selects to act on, with `ImageTile` cards).
 

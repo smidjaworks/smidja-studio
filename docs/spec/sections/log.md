@@ -20,7 +20,7 @@ call, with how long each step took and how it ended. Reads are not logged.
   drawn for the 180ms it leaves (`useExit` from `ui/drawer.tsx`).
   While the dock is shut, the button counts the errors written since then (a red badge, `9+`
   past nine). Opening the dock clears the count.
-- **The dock** (`panels/log.js`) sits under the stage in every place, as an inset terminal: a
+- **The dock** (`panels/log/log.tsx`) sits under the stage in every place, as an inset terminal: a
   panel with a margin, a rounded border and a shadow, its rows on their own darker surface
   (`--bg-log`, per theme) under a raised bar with `>_ log`. Collapsed, it is the bar alone.
   - The bar holds:
@@ -116,9 +116,9 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
   `logs.py`, `sink.py`, `model.py`
 - `audit/` (`store.py`, `schema.py`, `migrations/`), `web/routes/audit.py`, `web/app.py` (install,
   middleware, handler, close), `server.py`
-- `static/panels/log.js` (`LogDock`, `useLogErrors`; its top edge dragged through `lib/pointer.ts`
+- `static/panels/log/log.tsx` (`LogDock`, `useLogErrors`; its top edge dragged through `lib/pointer.ts`
   `dragOnWindow`), `static/app.js` (button, dock),
-  `static/panels/settings.js` (the *log* tab), `static/lib/api.ts` (`audit`), `style.css`
+  `static/panels/settings/settings.tsx` (the *log* tab), `static/lib/api.ts` (`audit`), `style.css`
   (`.log-*`)
 - Tests:
   - `libs/workbench-audit/tests/test_audit.py`

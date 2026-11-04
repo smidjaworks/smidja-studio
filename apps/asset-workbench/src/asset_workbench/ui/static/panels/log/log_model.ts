@@ -1,0 +1,76 @@
+// What the log dock (log.tsx) works out without drawing: which live entries pass its filters, the
+// query its history is asked with, the live tail of the trail, and how its numbers read.
+
+import * as api from "../../lib/api.js";
+import { timeText } from "../../lib/format.js";
+
+export type AuditEntry = Schema<"AuditEntry">;
+export type Level = AuditEntry["level"];
+export type Source = AuditEntry["source"];
+// What the server writes into an entry's detail, by source; any of it may be missing.
+export type EntryDetail = {
+  model?: string;
+  tokens_in?: number | null;
+  tokens_out?: number;
+  logger?: string;
+  path?: string;
+  body?: string;
+  error?: string;
+  traceback?: string;
+};
+export type LogFilters = { level: Level; sources: Source[]; project: string | null; q: string };
+
+export const SOURCES: Source[] = ["request", "comfy", "llm", "job", "server"];
+export const LEVELS: [Level, string][] = [["info", "all"], ["warn", "warn"], ["error", "error"]];
+export const RANK: Record<Level, number> = { info: 0, warn: 1, error: 2 };
+
+export const logTime = (at: string): string => timeText(at, { ms: true }) || at;
+export const many = (count: number): string => (count >= 1e6 ? `${(count / 1e6).toFixed(1)}M` : count >= 1e4 ? `${Math.round(count / 1e3)}k` : count >= 1e3 ? `${(count / 1e3).toFixed(1)}k` : String(count));
+// The detail is the server's free-form record; the fields the dock reads are said in EntryDetail.
+export const detailOf = (entry: AuditEntry): EntryDetail => (entry.detail || {}) as EntryDetail;
+
+// Whether a live entry passes the filters the history was asked for with.
+export function passes(entry: AuditEntry, { level, sources, project, q }: LogFilters): boolean {
+  if (RANK[entry.level] < RANK[level]) return false;
+  if (sources.length && !sources.includes(entry.source)) return false;
+  if (project && entry.project !== project) return false;
+  if (q) {
+    const text = [entry.action, entry.target, entry.status, entry.request_id, entry.job_id, JSON.stringify(entry.detail)]
+      .join(" ").toLowerCase();
+    if (!text.includes(q.toLowerCase())) return false;
+  }
+  return true;
+}
+
+export function filterQuery({ level, sources, project, q }: LogFilters): Record<string, string | null> {
+  return {
+    level: level === "info" ? null : level,
+    source: sources.length && sources.length < SOURCES.length ? sources.join(",") : null,
+    project: project || null,
+    q: q || null,
+  };
+}
+
+type TailOptions = { after?: number | null; onLive?: (isLive: boolean) => void };
+
+// The trail's entries as they are written (those after `after`, when given), each handed to
+// `onEntry` parsed; `onLive(true | false)` as the stream opens and drops. Null where the browser
+// has no EventSource; otherwise close what it returns.
+export function tailAudit(onEntry: (entry: AuditEntry) => void, { after, onLive }: TailOptions = {}): EventSource | null {
+  if (typeof EventSource === "undefined") return null;
+  const source = api.audit.stream(after);
+  if (onLive) {
+    source.onopen = () => onLive(true);
+    source.onerror = () => onLive(false);
+  }
+  source.addEventListener("entry", (event) => {
+    let entry: AuditEntry;
+    try {
+      entry = JSON.parse((event as MessageEvent<string>).data); // an "entry" event is a message
+    } catch (error) {
+      return; // a line that is not an entry
+    }
+    onEntry(entry);
+  });
+  return source;
+}

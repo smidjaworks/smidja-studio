@@ -7,7 +7,7 @@ schema (a test fails until those agree).
 
 A setting with a ``section`` is also on the settings page: the page is sent
 ``described()`` and draws a row for each, in this list's order, with the shared
-control its ``kind`` names (``panels/settings.js``). ``label``, ``hint`` and the
+control its ``kind`` names (``panels/settings/settings.tsx``). ``label``, ``hint`` and the
 options' names are English the page translates (their Czech is in
 ``ui/static/lib/locales/cs/``; ``tests/ui/test_i18n.py`` asks for it).
 

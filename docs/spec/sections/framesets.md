@@ -6,8 +6,8 @@ big a set is on disk, what was made from it, which catalog entries use it, and r
 build half still works on one open set ([build](build.md)); this is the overview beside it.
 
 ## What the person sees
-- A **place** on the rail (*frame sets*, `panels/places.js`), laid out as the library is
-  (`panels/frame_sets.js`): the same toolbar, a grid of `ImageTile` cards, the key hints and a
+- A **place** on the rail (*frame sets*, `panels/places.ts`), laid out as the library is
+  (`panels/frame_sets.tsx`): the same toolbar, a grid of `ImageTile` cards, the key hints and a
   `lib-drawer` for the one in focus. Loading keeps the head; with no sets at all only the empty
   message shows.
 - **Card**: the set's first frame, its name on a line of its own and `N frames · size` under it
@@ -63,7 +63,7 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 `schemas/workbench-api/schema/`.
 
 ## Code map
-- `static/panels/frame_sets.js`, `static/shared/frameviewer.tsx`, `static/shared/removeset.tsx`,
+- `static/panels/frame_sets.tsx`, `static/shared/frameviewer.tsx`, `static/shared/removeset.tsx`,
   `static/lib/api.ts` (`framesets`)
 - `services/set_admin.py` (footprint, size, remove for any folder; `project_root`, `remove_in` for a
   known project, which the disk place shares), `services/catalog_links.py`
