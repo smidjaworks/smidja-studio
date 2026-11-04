@@ -320,7 +320,7 @@ opens the catalog on that tab. Opening an image pushes a history entry (Back clo
    leaves the round running: the row shows its step, with **stop** and **open**, and when
    it ends the proposal waits on the row (**use it**, **review**, **dismiss**), with a
    notice on whichever step you are on whose **show** brings the panel back. The loop runs
-   on the server, in its own project (`/refine`, `services/refine_runner.py`), so a reload
+   on the server, in its own project (`/refine`, `features/refine/refine_runner.py`), so a reload
    shows the round still going, and switching to another project leaves it running. Each step
    is written to `<project>/.asset-workbench/refine.json`. A round the server stopped
    part-way (closed, or crashed) comes back on its row as *cut off at …*, with the renders it

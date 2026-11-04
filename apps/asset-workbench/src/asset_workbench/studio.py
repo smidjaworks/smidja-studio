@@ -23,12 +23,12 @@ from workbench_events import Built, Removed
 from . import frameset, lineage, sources
 from .board import Boards
 from .events import EventLog
+from .features.refine.refine_runner import RefineLoops
 from .generate_stage import GenerateStage
 from .preferences import Preferences
 from .projectdir import adopt_legacy, project_file
 from .prompts_stage import PromptsStage
 from .services import set_admin
-from .services.refine_runner import RefineLoops
 from .services.render_queue import RenderQueue
 from .tabs import GenerateTabs
 

@@ -10,8 +10,12 @@ import time
 
 import pytest
 
-from asset_workbench.services import refine_runner
-from asset_workbench.services.refine_runner import RefineLoops, RenderBusy, worth_another_round
+from asset_workbench.features.refine import refine_runner
+from asset_workbench.features.refine.refine_runner import (
+    RefineLoops,
+    RenderBusy,
+    worth_another_round,
+)
 
 
 class Steps:

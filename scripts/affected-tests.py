@@ -94,8 +94,8 @@ SOURCE_AREAS = [
         r"generate_stage\.py|prompts_stage\.py"
         r"|services/(render_queue|sweep|comfy_service|media_knobs|references|prompt_library"
         r"|refine_\w+|describe_service)\.py"
-        r"|web/render_jobs\.py|web/refine_steps\.py"
-        r"|web/routes/(generate|renders|comfy|prompts|prompt_library|refine|describe)\.py"
+        r"|web/render_jobs\.py|features/refine/"
+        r"|web/routes/(generate|renders|comfy|prompts|prompt_library|describe)\.py"
         r"|ui/static/stages/(generate|prompt|batch_row|own_prompts|pipeline|describe_dialog|refine_panel|clip_sources)"
         r"|ui/static/panels/(prompts|batchview)"
         r"|ui/static/shared/(prompt_|pipeline_kind|sources|param_kinds|describe_pick|comfy_status)",

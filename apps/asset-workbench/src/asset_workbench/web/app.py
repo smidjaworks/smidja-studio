@@ -17,6 +17,8 @@ from workbench_core import JsonFile, install_middleware
 from ..audit import AuditLog
 from ..features.frames.build_flow import BuildFlow
 from ..features.frames.routes import build, build_ui, framesets
+from ..features.refine.refine_steps import RefineSteps
+from ..features.refine.routes import refine
 from ..preferences import Preferences
 from ..services.assets import AssetsService
 from ..services.backgrounds import BackgroundCheck
@@ -36,7 +38,6 @@ from ..services.thumbs_cache import ThumbCache
 from ..services.updates import Updates
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
-from .refine_steps import RefineSteps
 from .routes import (
     assets,
     audit,
@@ -61,7 +62,6 @@ from .routes import (
     projects,
     prompts,
     quit,
-    refine,
     renders,
     search,
     settings,

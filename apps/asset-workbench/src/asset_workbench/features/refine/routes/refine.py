@@ -1,4 +1,4 @@
-"""The refine loops of the active project, which run on the server (``services/refine_runner.py``).
+"""The refine loops of the active project, which run on the server (``features/refine/refine_runner.py``).
 
 The page watches them (``GET /refine``) and asks: run a round or several, stop, resume a round
 a stopped server cut off, discard it, and ask the writer again. A loop keeps running when the
@@ -10,10 +10,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from ...services.comfy_service import SEED_LIMIT
-from ...services.progress import ProgressBoard
-from ...studio import Studio
-from ..deps import get_progress_board, get_refine_steps, get_studio
+from ....services.comfy_service import SEED_LIMIT
+from ....services.progress import ProgressBoard
+from ....studio import Studio
+from ....web.deps import get_progress_board, get_refine_steps, get_studio
 from ..refine_steps import RefineSteps
 
 router = APIRouter()

@@ -1,7 +1,7 @@
 RefineSession:
   type: object
   description: >
-    One prompt's refine loop, as the server runs it (`services/refine_runner.py`): the panel's
+    One prompt's refine loop, as the server runs it (`features/refine/refine_runner.py`): the panel's
     form, every round so far, and where the round in flight is. `step` is `idle` before the
     first round, `render`, `describe` or `improve` while one runs, `awaiting` between rounds,
     `failed` when a step failed (`failure` says which and why), and `interrupted` when the

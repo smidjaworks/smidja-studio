@@ -33,7 +33,7 @@ from ..services.thumbs_cache import ThumbCache
 from ..studio import Studio
 
 if TYPE_CHECKING:
-    from .refine_steps import RefineSteps
+    from ..features.refine.refine_steps import RefineSteps
 
 
 def get_registry(request: Request) -> Registry:
