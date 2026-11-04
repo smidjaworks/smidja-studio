@@ -1,6 +1,6 @@
 // The pieces every view of the prompt library is made of: the search with its saved searches, the
 // text edited in place, and a prompt's versions with what changed. The drawer on the prompts step
-// (prompt_panes.tsx) and the prompts place (panels/prompts_browser.js) both build from these.
+// (prompt_panes.tsx) and the prompts place (panels/prompts_browser.tsx) both build from these.
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";

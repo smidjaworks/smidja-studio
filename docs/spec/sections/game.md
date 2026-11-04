@@ -8,7 +8,7 @@ programs, the look, the log) stays in the title bar's settings.
 ## What the person sees
 - A **place** at the foot of the rail, apart from the making places (*game*, an item of
   `lib/nav.json` with `"group": "foot"`), route `#/game`, the tab in `?tab=` (`disk` is the default; the old `#/disk` lands
-  here). `panels/game.js`: a `PageHead` and `Tabs`.
+  here). `panels/game.tsx`: a `PageHead` and `Tabs`.
 - **disk**: the [disk](disk.md) table and prune.
 - **pipelines** (`shared/pipelines_table.tsx`, canvas 2026-10-24 4A): one table, a row per preset:
   name, kind, *whose* (`this game`: its `pipelines/` folder; `everywhere`: the workflow folder in
@@ -53,7 +53,7 @@ programs, the look, the log) stays in the title bar's settings.
     everything; its old spellings and the auto-tag rules that add it go too. The items stay.
   - **show in assets →** (while assets carry it) opens the assets on `tag:<tag>`, every state.
   - The hint under the table says what a merge does.
-- **about** (`panels/game_about.js`): the game's name and folder, and **view**, how the game is
+- **about** (`panels/game_about.tsx`): the game's name and folder, and **view**, how the game is
   seen: *not set*, *side view* (a platformer's camera: left and right), *top-down* or
   *isometric*, a `Segmented` in a `SettingRow` that keeps it at once (*saved*). It is the game's
   own, kept in its catalog (`game_info`, one row; `POST /catalog/game`, and `game` in
@@ -73,7 +73,7 @@ store (`done.changed`); the tab hands that answer to every tag box on the page
 catalog's revision 0022 ([catalog](../catalog.md#the-games-tags-revision-0022)).
 
 ## Code map
-- `static/panels/game.js`, `static/panels/game_about.js`, `static/panels/disk.js`,
+- `static/panels/game.tsx`, `static/panels/game_about.tsx`, `static/panels/disk.tsx`,
   `static/shared/pipelines_table.tsx` (with `pipelines_model.ts`), `static/shared/game_view.ts` (which counts and layout a
   view means), `catalog/db/game.py`,
   `static/shared/games.tsx`, `static/stages/pipeline_dialog.tsx`, `static/shared/tags_tab.tsx` (with `tags_tab_model.ts`),

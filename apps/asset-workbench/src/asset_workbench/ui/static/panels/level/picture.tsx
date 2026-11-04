@@ -1,0 +1,52 @@
+// A picture for the level (canvas 2026-10-25, board 3): the shared PicturePicker (renders, library,
+// disk) in a dialog. *place it* sends the choice to /levels/picture, which answers it as a library
+// entry (a render or a file is kept as a new one); the editor then places it as a prop or a layer.
+
+import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import * as api from "../../lib/api.js";
+import { useBanner } from "../../ui/banner.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
+import type { PictureChoice } from "../../shared/picturepicker.js";
+import { isSendable, sourceOf } from "../../shared/sources.js";
+
+export type PlacedPicture = Answer<"chooseLevelPicture">;
+// How a chosen picture is sent: a render or library entry by its id, else the file itself.
+export type PictureSource = { render_id?: string; library_id?: string; upload?: { name: string; data: string } };
+
+export function pictureSource(choice: PictureChoice): PictureSource {
+  if (isSendable(choice.kind)) return { [sourceOf(choice).field as string]: choice.id }; // a sendable source always names its field
+  return { upload: { name: choice.name, data: choice.data as string } }; // a choice that is not sendable is a file read, which carries its data
+}
+
+type LevelPictureDialogProps = { areaId: string; title: string; step: string; onPlaced: (answer: PlacedPicture) => void; onClose: () => void };
+
+// `onPlaced({entry_id, w, h, name})` once the picture is in the library.
+export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }: LevelPictureDialogProps): JSX.Element {
+  const showBanner = useBanner();
+  const [picked, setPicked] = useState<PictureChoice | null>(null);
+  const [isBusy, setBusy] = useState(false);
+
+  const place = (choice: PictureChoice | null): void => {
+    if (!choice || isBusy) return;
+    setBusy(true);
+    api.levels.picture({ area_id: areaId, ...pictureSource(choice) })
+      .then((answer) => { rememberPicture(choice); onPlaced(answer); })
+      .catch((e) => { showBanner.error(e); setBusy(false); });
+  };
+
+  return (
+    <Dialog size="large" className="lv-picture" label={title} locked={isBusy} onClose={onClose}>
+      <DialogHeader title={title} step={step} disabled={isBusy} onClose={onClose} />
+      <div class="dialog-body">
+        <PicturePicker picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); place(choice); }} />
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>cancel</button>
+        <button type="button" class="btn filled" disabled={!picked || isBusy} onClick={() => place(picked)}>
+          {isBusy ? "placing…" : "place it"}</button>
+      </div>
+    </Dialog>
+  );
+}

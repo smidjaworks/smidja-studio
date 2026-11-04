@@ -1069,7 +1069,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog.medium > .dialog-body, .dialog.large > .dialog-body { flex: 1; min-height: 0; }
 /* Asked over the viewer too, so above its scrim. */
 .dialog-scrim.confirm { z-index: 35; }
-/* The ctrl+K palette (panels/command.js): a box near the top, the list under its search field. */
+/* The ctrl+K palette (panels/command.tsx): a box near the top, the list under its search field. */
 .dialog-scrim.cmdk-scrim { z-index: 32; align-items: flex-start; padding-top: 12vh; }
 .dialog.cmdk { width: min(620px, 92vw); max-height: 70vh; overflow: hidden; }
 .cmdk-field { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
@@ -1091,7 +1091,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .cmdk-scope { margin-left: auto; color: var(--text-tertiary); font-size: 11px; text-align: right; }
 .confirm-dialog { width: min(400px, 90vw); }
 
-/* Settings (panels/settings.js, canvas "Settings redesign" 2026-10-26, 1B″): a side list of
+/* Settings (panels/settings/settings.tsx, canvas "Settings redesign" 2026-10-26, 1B″): a side list of
    sections with a search at its top, the section's page beside it, scrolling on its own. */
 .dialog.settings .dialog-footer { align-items: center; }
 .dialog.settings .dialog-footer .hint { font-size: 12px; }
@@ -1142,7 +1142,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-problem span { display: block; margin-top: 2px; color: var(--text-secondary); }
 .set-foot { margin: auto 0 0; color: var(--text-tertiary); font-size: 12px; }
 .set-quiet { color: var(--text-tertiary); font-size: 12px; }
-/* Settings › updates (panels/updates.js): the version, what the feed said, getting the new one. */
+/* Settings › updates (panels/updates.tsx): the version, what the feed said, getting the new one. */
 .upd-version { font: 13px var(--font-mono); color: var(--text-primary); }
 .upd-state { margin: 0; font-size: 12.5px; color: var(--text-secondary); }
 .upd-state.err { color: var(--accent-danger); }
@@ -1590,7 +1590,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .activity-btn .jdot { background: var(--accent-info); box-shadow: 0 0 0 3px var(--accent-info-bg); animation: jpulse 1.2s infinite; }
 .activity-badge.error { background: var(--accent-danger); }
 
-/* The log dock (panels/log.js): the audit trail along the bottom of the stage, a terminal in look.
+/* The log dock (panels/log/log.tsx): the audit trail along the bottom of the stage, a terminal in look.
    An inset panel of its own (canvas 2026-10-23, 2B): set in from the page by a margin, with a
    border, a shadow, a raised head and a darker body (--bg-log), so where the page ends and the
    log begins is never in doubt. Resized from its top edge; collapsed, one line. Each source
@@ -1599,7 +1599,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   margin: 4px 12px 12px; overflow: hidden; background: var(--bg-log);
   border: 1px solid var(--border-input); border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar); }
 .log-dock.collapsed { height: 30px; background: var(--bg-panel); }
-/* It rises from the stage's foot as it opens and sinks back as it closes (panels/log.js keeps it
+/* It rises from the stage's foot as it opens and sinks back as it closes (panels/log/log.tsx keeps it
    drawn that long), on the bottom sheet's timings. */
 .log-dock { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 .log-dock.leaving { animation: sheet-out .18s ease-in forwards; }
@@ -2589,7 +2589,7 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .lineage li > div { display: flex; flex-direction: column; font-size: 12.5px; min-width: 0; }
 .lineage li .hint { font-size: 11px; line-height: 1.45; }
 
-/* The frame sets place (panels/frame_sets.js) borrows the library's grid and drawer. Its badge
+/* The frame sets place (panels/frame_sets.tsx) borrows the library's grid and drawer. Its badge
    (the set it was made from, or "folder") sits top right, clear of the selection tick. */
 .gallery-tile .kind-badge.fs-badge { left: auto; right: 8px; max-width: calc(100% - 48px);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2808,7 +2808,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .remove-counts tr:last-child td { border-bottom: 0; }
 .remove-counts .num { text-align: right; font-family: var(--font-mono); }
 .remove-keys kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 5px; border: 1px solid var(--border-input); border-radius: 4px; }
-/* The game place (panels/game.js): a tab's own row of tools over its body. */
+/* The game place (panels/game.tsx): a tab's own row of tools over its body. */
 .game-tab { display: flex; flex-direction: column; gap: 12px; }
 .game-tab-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .game-tabs { margin-bottom: 14px; }
@@ -3959,7 +3959,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .lineup-ghost .empty-slot { flex: 1; }
 .lineup-ghost:hover .empty-slot { border-color: var(--accent-info); }
 
-/* ---- levels place (panels/levels.js, stages/levels/) ---------------------------------- */
+/* ---- levels place (panels/level/levels.tsx, stages/levels/) ---------------------------------- */
 .lv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .lv-card { position: relative; overflow: hidden; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
 .lv-card:hover, .lv-card:has(.lv-card-open:focus-visible) { border-color: var(--accent-brand); }
@@ -4640,7 +4640,7 @@ button.owed-chip:hover { border-color: var(--text-primary); }
 .story-legend i.hand { border-top: 2px dashed var(--text-tertiary); }
 .story-plane-hint { position: absolute; left: 12px; bottom: 8px; font-size: 11px; color: var(--text-faint); pointer-events: none; }
 
-/* A dialog's flow (panels/story_flow.js): block nodes, jump and missing stubs, choice / next / jump edges. */
+/* A dialog's flow (panels/story/flow.tsx): block nodes, jump and missing stubs, choice / next / jump edges. */
 .story-flow .story-plane { min-height: 480px; }
 .story-flow.beside .story-plane { min-height: 420px; }
 .story-node.start { border-left: 3px solid var(--accent-brand); }
@@ -4656,7 +4656,7 @@ button.owed-chip:hover { border-color: var(--text-primary); }
 .story-legend i.next { border-top-color: var(--text-tertiary); }
 .story-legend i.jump { border-top-style: dashed; }
 
-/* A dialog's page (panels/story_dialog.js): the crumb, the script beside its flow. */
+/* A dialog's page (panels/story/dialog.tsx): the crumb, the script beside its flow. */
 .story-crumb { font-size: 12px; }
 .story-crumb a { color: var(--text-secondary); }
 .story-step-dialog { display: inline-flex; color: var(--text-tertiary); flex: none; }

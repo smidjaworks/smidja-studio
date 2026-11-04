@@ -7,7 +7,7 @@ room went.
 
 ## What the person sees
 - The first tab of the [game place](game.md) (`#/game`; the old `#/disk` lands there), one table
-  (`panels/disk.js`, `DiskTab`). A source (the game's folder, each footage folder) is a raised row with its total and a `prune N MB…` button; its
+  (`panels/disk.tsx`, `DiskTab`). A source (the game's folder, each footage folder) is a raised row with its total and a `prune N MB…` button; its
   sets sit under it, largest first, one column each for *frames*, *picks*, *cutouts*, *sheet*
   (sheets and animations), *total*, then *can be made again*. A set that holds nothing in a column
   shows `–`; a folder opened as it is shows `a folder`. A last row, *caches the stages keep*, holds
@@ -53,10 +53,10 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
 (`Studio.forget_stages`). Contract: `schemas/workbench-api/schema/` (`disk.yaml`).
 
 ## Code map
-- `static/panels/disk.js`, `static/shared/prunesheet.tsx`, `static/lib/api.ts` (`disk`)
+- `static/panels/disk.tsx`, `static/shared/prunesheet.tsx`, `static/lib/api.ts` (`disk`)
 - `services/prune.py` (rules, `scan`, `prune`), `services/set_admin.py` (`breakdown`, `path_bytes`),
   `web/routes/disk.py`
-- `libs/workbench-events/.../kinds.py` (`Pruned`), `static/panels/activity.js` (`pruned` shape)
+- `libs/workbench-events/.../kinds.py` (`Pruned`), `static/panels/activity/shapes.ts` (`pruned` shape)
 - Tests: `tests/frames/test_disk.py` (each rule's finds, prune deleting only those and never a
   root, registering, the three routes and the `pruned` event).
 

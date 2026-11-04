@@ -47,8 +47,8 @@ PATTERNS = {
             "app:stages/build/edit/select_ants.tsx",  # the selection's marching ants over the frame
             "app:panels/board/canvas_edges.tsx",  # the relations drawn between the board's things
             "app:panels/board/canvas.tsx",  # the stroke being drawn, before it is let go
-            "app:panels/story_map.js",  # the edges drawn between the quests
-            "app:panels/story_flow.js",  # the edges drawn between a dialog's blocks
+            "app:panels/story/map_parts.tsx",  # the edges drawn between the quests
+            "app:panels/story/flow_parts.tsx",  # the edges drawn between a dialog's blocks
             "app:panels/board/ink.tsx",  # a drawing's strokes
         },
     ),
@@ -149,7 +149,7 @@ PATTERNS = {
         r'|class=\$?\{?"(kind-badge kind-|missing-tag|(mono )?tile-date)',
         {
             "app:shared/asset_tile.tsx",
-            "app:panels/batchview.js",  # a run's renders to look through: no marks, menu or keep
+            "app:panels/activity/batchview.tsx",  # a run's renders to look through: no marks, menu or keep
         },
     ),
     "a thumbnail drawn as a bare <img> (Thumb)": (
@@ -187,8 +187,8 @@ PATTERNS = {
         {
             "app:ui/reorder.tsx",  # useReorder itself
             "app:lib/hooks.ts",  # useReorderDrag, the drag of lists in several groups
-            "app:panels/level_list.js",  # its groups through useReorderDrag (component-catalog §7)
-            "app:panels/story_outline.js",  # its acts and quests through useReorderDrag (§7)
+            "app:panels/level/list_rows.tsx",  # its groups through useReorderDrag (component-catalog §7)
+            "app:panels/story/outline.tsx",  # its acts and quests through useReorderDrag (§7)
             "app:ui/panel_tabs.tsx",  # a tab dragged to another dock, not rows into an order
             "app:ui/panel_tabs_dock.tsx",  # the same, on the dock's strip
         },

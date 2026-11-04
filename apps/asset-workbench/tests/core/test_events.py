@@ -11,7 +11,7 @@ from asset_workbench.events import EventLog
 from workbench_events import Prompts, Rendered, json_schema, kinds
 
 APP = Path(__file__).resolve().parents[2]
-RAIL = APP / "src" / "asset_workbench" / "ui" / "static" / "panels" / "activity.js"
+RAIL = APP / "src" / "asset_workbench" / "ui" / "static" / "panels" / "activity" / "shapes.ts"
 API_EVENTS = (
     APP.parents[1]
     / "schemas"
@@ -105,7 +105,7 @@ def test_rows_from_before_the_schema_are_read_in_their_current_shape(tmp_path):
 
 def test_every_kind_has_a_shape_on_the_activity_rail():
     source = RAIL.read_text(encoding="utf-8")
-    start = source.index("const SHAPES = {")
+    start = source.index("= {", source.index("const SHAPES"))
     block = source[start : source.index("\n};", start)]
     drawn = set(re.findall(r"^  (\w+): \(e\) =>", block, re.MULTILINE))
 

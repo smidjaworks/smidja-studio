@@ -91,8 +91,8 @@ written for from pictures; a video pipeline without one takes words written for 
   generate tab's own (`POST /generate/tabs/{id}/prompts`), each row's second line saying what that
   tab's pipeline wants of them (a start picture, lyrics); or *a new tab with these prompts…*, which
   opens on its pipeline step. They stay in this tab too.
-- The prompts **place** in the rail (`panels/prompts_place.js`) shows the library on its own, as a
-  full-width page: the saved prompts as a list beside the one picked (`panels/prompts_browser.js`),
+- The prompts **place** in the rail (`panels/prompts_place.tsx`) shows the library on its own, as a
+  full-width page: the saved prompts as a list beside the one picked (`panels/prompts_browser.tsx`),
   with its text (edit in place), tags, versions with the diff and restore (an edit keeps the earlier
   text), and its variations. While the text is edited, *ask the writer* sits under the box (the same
   thread as a row's *edit this one*); *put in the text box* fills it, and save makes a version. Searches can be saved by name. Styles keep a

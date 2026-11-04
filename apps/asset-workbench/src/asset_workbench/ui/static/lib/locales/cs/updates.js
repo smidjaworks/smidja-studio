@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 
-// Updates in Czech: settings › updates (panels/updates.js and its rows in panels/settings.js),
+// Updates in Czech: settings › updates (panels/updates.tsx and its rows in panels/settings/),
 // the toast and the gear's dot (app.js).
 // One entry per line.
 

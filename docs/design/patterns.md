@@ -111,7 +111,7 @@ inside would be placed from it.
 
 ## Settings
 
-The settings dialog (`panels/settings.js`) is a large `Dialog`: a side list of
+The settings dialog (`panels/settings/settings.tsx`) is a large `Dialog`: a side list of
 sections on the left (a vertical `Tabs` under the heads *services* and
 *workbench*, each section with its icon, a status dot and, while searching, its
 count of hits), the open section on the right.

@@ -1,0 +1,93 @@
+// The settings dialog's sections and rows (settings.tsx): the side list, every setting in its
+// section's order (the server's from its registry, the page's own after the row each follows),
+// and what a search finds. Pure, so the dialog only draws.
+
+import type { ComponentType } from "preact";
+import {
+  IconComfy, IconDownload, IconExternal, IconFlag, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconSliders, IconSparkles, IconTerminal,
+} from "../../ui/icons.js";
+import type { IconProps } from "../../ui/icons.js";
+import type { Binding } from "../../lib/keymap.js";
+import type { KnobState } from "../../lib/knobs.js";
+import type { FeatureSearchRow } from "../features_section.js";
+import { tw, w } from "../../lib/i18n.js";
+
+export type SettingsAnswer = Schema<"Settings">;
+// What the form holds: the settings as read, and what was typed over them.
+export type SettingsForm = Record<string, unknown>;
+export type Section = { id: string; name: string; icon: ComponentType<IconProps>; about: string };
+
+// A row of a section: one the server describes (its key as `id`), or one of the page's own.
+export type SettingRowDef = {
+  id: string;
+  section: string;
+  label: string;
+  hint?: string;
+  kind?: Schema<"SettingDescribed">["kind"];
+  options?: { value: string; label: string }[];
+  wide?: boolean;
+  rows?: Schema<"Named">[];
+  columns?: Schema<"Named">[];
+  after?: string;
+};
+export type KeyScope = { id: string; name: string; actions: Record<string, Binding> };
+export type KnobScope = { id: string; name: string; knobs: Record<string, KnobState> };
+type KeySearchRow = { id: string; section: "keys"; label: string; hint: string; scope: KeyScope; action: string; binding: Binding };
+type KnobSearchRow = { id: string; section: "behaviour"; label: string; hint: string; knobScope: KnobScope; knob: string; def: KnobState };
+// What a search can find: a setting, a feature, a key or a knob.
+export type FoundRow = SettingRowDef | FeatureSearchRow | KeySearchRow | KnobSearchRow;
+
+// The side list; a string heads the sections after it. Each id is also a palette command (app.js).
+export const SECTIONS: (string | Section)[] = [
+  w("services"),
+  { id: "comfyui", name: w("ComfyUI"), icon: IconComfy, about: w("generate, refine and describe render here") },
+  { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts") },
+  w("workbench"),
+  { id: "library", name: w("assets"), icon: IconLibrary, about: w("where kept pictures land, for every game") },
+  { id: "gallery", name: w("tiles and viewer"), icon: IconGrid, about: w("what tiles and the viewer show in each place; a place's show… menu changes it there") },
+  { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
+  { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
+  { id: "features", name: w("features"), icon: IconFlag, about: w("what the workbench shows; turn a part off to hide it everywhere") },
+  { id: "keys", name: w("keys"), icon: IconKeyboard, about: w("what each key does, in every place; click a key to change it") },
+  { id: "behaviour", name: w("behaviour"), icon: IconSliders, about: w("how the places behave: sizes, steps and delays, for every game") },
+  { id: "log", name: w("log"), icon: IconTerminal, about: w("a dock along the page's foot: what the workbench does, live") },
+  { id: "updates", name: w("updates"), icon: IconDownload, about: w("which version this is, and whether a newer one is out") },
+];
+export const PAGES: Section[] = SECTIONS.filter((section): section is Section => typeof section !== "string");
+export const TABS = PAGES.map((section) => section.id);
+export const sectionName = (id: string): string => tw(PAGES.find((section) => section.id === id)?.name ?? id);
+
+// Every setting, in its section's order: what a section draws and what the search reads. The
+// server's settings come from its registry (settings_registry.py, sent as `settings.described`:
+// key, section, label, hint, kind, options, wide); these are the page's own rows, which the
+// server does not keep, each after the row it follows.
+const PAGE_ROWS: SettingRowDef[] = [
+  { id: "programs", section: "programs", after: "library_path", label: w("programs images open in"), hint: w("Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita, and what editors.yaml adds") },
+  { id: "theme", section: "appearance", after: "programs", label: w("theme"), hint: w("plum dusk or light; dark mode lies over either"), wide: true },
+  { id: "language", section: "appearance", after: "theme", label: w("language"), hint: w("changing it reloads the page") },
+  { id: "check_now", section: "updates", after: "update_check", label: w("check now"), hint: w("asks the release feed at once") },
+];
+
+export function rowsFrom(described: Schema<"SettingDescribed">[] = []): SettingRowDef[] {
+  const rows: SettingRowDef[] = [];
+  const add = (row: SettingRowDef): void => { rows.push(row); PAGE_ROWS.filter((own) => own.after === row.id).forEach(add); };
+  described.forEach((setting) => add({ ...setting, id: setting.key }));
+  PAGE_ROWS.filter((own) => !rows.includes(own)).forEach((own) => rows.push(own));
+  return rows;
+}
+
+// A search's words, without case or accents ("slozka" finds "složka").
+const fold = (text: unknown): string => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+export function matches(row: FoundRow, query: string): boolean {
+  const said = fold([tw(row.label), tw(row.hint), sectionName(row.section), row.label, row.hint].join(" "));
+  return fold(query).split(/\s+/).filter(Boolean).every((word) => said.includes(word));
+}
+
+// Each key action is a row the search can find, under "keys › <place>".
+export const keySearchRows = (scopes: KeyScope[]): KeySearchRow[] => scopes.flatMap((scope) => Object.entries(scope.actions)
+  .map(([id, binding]) => ({ id: `key:${scope.id}.${id}`, section: "keys" as const, label: binding.label, hint: scope.name, scope, action: id, binding })));
+
+// Each knob likewise, under "behaviour › <place>".
+export const knobSearchRows = (scopes: KnobScope[]): KnobSearchRow[] => scopes.flatMap((scope) => Object.entries(scope.knobs)
+  .map(([id, knob]) => ({ id: `knob:${scope.id}.${id}`, section: "behaviour" as const, label: knob.label, hint: knob.hint || scope.name, knobScope: scope, knob: id, def: knob })));

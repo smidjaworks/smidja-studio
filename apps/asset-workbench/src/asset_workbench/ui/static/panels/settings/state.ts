@@ -1,0 +1,67 @@
+// Everything the settings dialog (settings.tsx) holds, gathered once and handed to its parts: the
+// rows, the form, the services, the look, updates, the keymap and knobs, the tab and the search.
+
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useTheme } from "../../lib/hooks.js";
+import { scopesNow, useKeymapVersion } from "../../lib/keymap.js";
+import { knobsNow, useKnobsVersion } from "../../lib/knobs.js";
+import { offered, UPDATE_SEEN_PREF, useUpdates } from "../../state/updates.js";
+import { setPref } from "../../lib/prefs.js";
+import { useFeatureSearchRows } from "../features_section.js";
+import { useSettingsForm } from "./form.js";
+import { useComfyTest, useLlm } from "./services.js";
+import { TABS, keySearchRows, knobSearchRows, matches, rowsFrom } from "./sections.js";
+import type { FoundRow, SettingsAnswer } from "./sections.js";
+
+// What state/updates.js hands out (it is not typed yet), the parts settings reads.
+export type UpdatesState = {
+  status: { checked_at: number | null; latest: { version: string } | null; state: string } | null;
+  check: () => Promise<unknown>;
+};
+
+// The section last looked at, so the dialog opens where it was left within a session.
+let lastTab = "comfyui";
+
+// The tab shown and the search typed; choosing a tab clears the search.
+function useTab(wanted: string | null | undefined) {
+  const [tab, setTabNow] = useState(() => (wanted && TABS.includes(wanted) ? wanted : lastTab));
+  const [query, setQuery] = useState("");
+  const setTab = (id: string): void => { lastTab = id; setQuery(""); setTabNow(id); };
+  return { tab, setTab, query, setQuery };
+}
+
+export type UseSettingsOptions = { settings: SettingsAnswer | null; tab?: string | null; onChanged: (saved: SettingsAnswer) => void };
+
+export function useSettingsState({ settings, tab: wanted, onChanged }: UseSettingsOptions) {
+  const look = useTheme();
+  const updates = useUpdates() as unknown as UpdatesState; // state/updates.js's value, as its comment says
+  const [isAsking, setAsking] = useState(false);
+  const rows = rowsFrom(settings?.described);
+  const rowById = Object.fromEntries(rows.map((row) => [row.id, row]));
+  const formState = useSettingsForm({ settings, rows, onChanged });
+  const { comfy, comfyTest, runComfyTest } = useComfyTest(settings, formState.keepField);
+  const llm = useLlm({ settings, formState, onChanged });
+  const tabState = useTab(wanted);
+  // Opening updates is looking at the newer version: the gear's dot goes (app.js).
+  const onOffer = (offered(updates.status) as { version: string } | null)?.version; // the release on offer
+  useEffect(() => { if (tabState.tab === "updates" && onOffer) setPref(UPDATE_SEEN_PREF, onOffer, { scope: "global" }); }, [tabState.tab, onOffer]);
+  // The keymap and the knobs: redrawn as a key or a knob changes.
+  useKeymapVersion();
+  useKnobsVersion();
+  const scopes = scopesNow();
+  const knobScopes = knobsNow();
+  // "reset all…" asked: "keys" or "knobs", or null.
+  const [resetting, setResetting] = useState<"keys" | "knobs" | null>(null);
+  const featureSearchRows = useFeatureSearchRows();
+  const { query } = tabState;
+  const found: FoundRow[] | null = query.trim()
+    ? [...rows, ...featureSearchRows, ...keySearchRows(scopes), ...knobSearchRows(knobScopes)].filter((row) => matches(row, query))
+    : null;
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  return {
+    settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, llm, look, updates, isAsking, setAsking,
+    ...tabState, scopes, knobScopes, resetting, setResetting, found, searchRef,
+  };
+}
+
+export type SettingsState = ReturnType<typeof useSettingsState>;

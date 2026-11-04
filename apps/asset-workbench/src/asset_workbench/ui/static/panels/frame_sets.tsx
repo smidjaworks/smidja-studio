@@ -1,0 +1,222 @@
+// The frame sets place: the open game's sets, from its own folder and each footage folder it
+// reads (canvas 2026-10-24, S2), with what each takes on disk, what was made from it and which
+// catalog entries use it. It narrows to one source (?project=<id>), and a set can be opened in
+// its build step or removed from here. Laid out as the library is: the same toolbar, cards, keys
+// and a drawer for the one in focus. What it lists is frame_sets_model.ts; its drawer, toolbar
+// and tiles are frame_sets_parts.tsx.
+
+import type { JSX } from "preact";
+import { useRef, useState } from "../vendor/hooks.module.js";
+import { plural } from "../lib/format.js";
+import { useHashParam } from "../lib/route.js";
+import { gridActions, useGridCursor } from "../lib/gridcursor.js";
+import { defineKeys } from "../lib/keymap.js";
+import { useBanner } from "../ui/banner.js";
+import { KeyHints } from "../ui/key_hints.js";
+import { IconChevronLeft, IconFilm } from "../ui/icons.js";
+import { FrameSetViewer } from "../shared/frameviewer.js";
+import { RemoveSheet } from "../shared/removeset.js";
+import * as api from "../lib/api.js";
+import { TILE_SIZE_ACTIONS, tileClass, tileSizeActions, useTileSize } from "../shared/tilesize.js";
+import { useAnswer } from "../lib/hooks.js";
+import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
+import { PageHead } from "../ui/page_head.js";
+import { toggled } from "../lib/collections.js";
+import { RemoveSelected, SelectionBar } from "../shared/selection_bar.js";
+import { countLine, filterTest, keyOf, listedSets, matchingSets, removable } from "./frame_sets_model.js";
+import type { ListedSet, RemovableSet, SetToRemove } from "./frame_sets_model.js";
+import { SetDrawer, SetTile, SetTools } from "./frame_sets_parts.js";
+
+// The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the drawer.
+defineKeys("framesets", gridActions({
+  select: { keys: ["x"], label: "select" },
+  remove: { keys: ["delete", "backspace"], label: "remove" },
+  details: { keys: ["enter"], label: "details", fixed: true },
+  ...TILE_SIZE_ACTIONS,
+}));
+
+type OpenedSet = { project_path: string; set: string };
+
+type FrameSetsPlaceProps = {
+  game: string | null;
+  version: number;
+  onChanged: () => void;
+  onOpenSet: (opened: OpenedSet) => void;
+  onBack: () => void;
+};
+
+// What the place holds: the overview, how it is narrowed, filtered, searched and ordered, and
+// which sets are in focus, selected, being removed or shown in the viewer (each by keyOf).
+function useFrameSets(version: number) {
+  const showBanner = useBanner();
+  // The source the list is narrowed to (its id), kept in the address; none lists every source.
+  const projectId = useHashParam("project");
+  const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("newest");
+  // The tile size is remembered for the whole workbench, not per game.
+  const [tiles, setTiles] = useTileSize("framesets", "global");
+  const [focus, setFocus] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [removing, setRemoving] = useState<SetToRemove[] | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [overview, , load] = useAnswer(() => api.framesets.overview(), [version], { onError: (e) => showBanner.error(e) });
+  const projects = overview ? overview.projects : [];
+  const narrowed = projects.find((source) => source.id === projectId) || null;
+  const all = listedSets(projects, narrowed, sort);
+  const matched = matchingSets(all, query);
+  const shown = matched.filter(filterTest(filter));
+  return {
+    overview, load, projects, narrowed, all, matched, shown,
+    filter, setFilter, query, setQuery, sort, setSort, tiles, setTiles,
+    focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing,
+  };
+}
+
+type FrameSetsState = ReturnType<typeof useFrameSets>;
+
+// What is done to the sets: open, show, select, ask to remove, step the viewer, and what follows
+// a removal.
+function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<FrameSetsPlaceProps, "onOpenSet" | "onChanged">) {
+  const showBanner = useBanner();
+  const { shown, viewing, setViewing, setSelected, setRemoving, setFocus, load } = state;
+  const ask = (list: RemovableSet[]): void => { if (removable(list).length) setRemoving(removable(list)); };
+  const open = (set: RemovableSet): void => onOpenSet({ project_path: set.project_path, set: set.name });
+  const show = (set: ListedSet): void => setViewing(keyOf(set));
+  const toggle = (set: ListedSet): void => setSelected((before) => toggled(before, keyOf(set)));
+  // The viewer's [ and ] go to the set before or after it, in the order the grid shows.
+  const step = (delta: number): void => {
+    const at = shown.findIndex((set) => keyOf(set) === viewing);
+    const next = shown[at + delta];
+    if (next) setViewing(keyOf(next));
+  };
+  const done = (results: unknown[]): void => {
+    showBanner.done(`removed ${plural(results.length, "set")} and what was built from ${results.length === 1 ? "it" : "them"}`);
+    setRemoving(null);
+    setSelected(new Set());
+    setFocus(null);
+    setViewing(null);
+    load();
+    onChanged();
+  };
+  return { ask, open, show, toggle, step, done };
+}
+
+type SetActions = ReturnType<typeof useSetActions>;
+
+// The keyboard cursor (lib/gridcursor.js), as in the library. Delete takes the selection when
+// there is one, else the tile under the cursor, else the set whose drawer is open. Read from a
+// ref set each render, since the listener is put back only after the next paint.
+function useFrameSetKeys(state: FrameSetsState, chosen: ListedSet[], focused: ListedSet | null, isViewing: boolean, actions: SetActions) {
+  const { shown, tiles, setTiles, setSelected, setFocus } = state;
+  const chosenNow = useRef<ListedSet[]>([]);
+  chosenNow.current = chosen.length ? chosen : focused ? [focused] : [];
+  const under = (at: number | null): ListedSet | null => (at === null ? null : shown[at]);
+  return useGridCursor({
+    count: shown.length, active: state.overview !== null && state.removing === null && !isViewing,
+    onEscape: () => setSelected(new Set()), scope: "framesets",
+    on: {
+      ...tileSizeActions(tiles, setTiles),
+      remove: (event, at) => {
+        const set = under(at);
+        const list = chosen.length || !set ? chosenNow.current : [set];
+        if (!removable(list).length) return false;
+        event.preventDefault();
+        actions.ask(list);
+      },
+      select: (event, at) => {
+        const set = under(at);
+        if (!set || set.external) return false;
+        event.preventDefault();
+        actions.toggle(set);
+      },
+      details: (event, at) => {
+        const set = under(at);
+        const target = event.target as HTMLElement | null; // a key's target is an element
+        if (!set || (target && /^(BUTTON|A)$/.test(target.tagName))) return false;
+        event.preventDefault();
+        setFocus(keyOf(set));
+      },
+    },
+  });
+}
+
+type SetGridProps = {
+  state: FrameSetsState;
+  actions: SetActions;
+  cursor: number | null;
+  gridRef: AnyRef;
+  bulkBar: JSX.Element | false;
+};
+
+// The tiles, or why there are none, with the key hints under them.
+function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JSX.Element {
+  const { all, shown, query, focus, setFocus, selected } = state;
+  if (shown.length === 0) {
+    return <>{bulkBar}{all.length === 0
+      ? <EmptyState icon={IconFilm} title="no frame sets from this source">Pick all sources.</EmptyState>
+      : <NoMatch title={query.trim() ? `no set matches “${query.trim()}”` : "no set matches"}
+        clear={`clear filters, show all ${all.length}`} onClear={() => { state.setQuery(""); state.setFilter("all"); }}>The
+        search and the filter above hide every set.</NoMatch>}</>;
+  }
+  return (
+    <>
+      <div class={"gallery-grid " + tileClass(state.tiles)} ref={gridRef}>
+        {shown.map((set, at) => <SetTile key={keyOf(set)} set={set} at={at} isCursor={at === cursor}
+          isFocus={focus === keyOf(set)} isSelected={selected.has(keyOf(set))}
+          onFocus={() => setFocus(focus === keyOf(set) ? null : keyOf(set))}
+          onShow={actions.show} onOpen={actions.open} onSelect={actions.toggle} onRemove={actions.ask} />)}
+      </div>
+      <KeyHints scope="framesets" dock={bulkBar} />
+    </>
+  );
+}
+
+// The page's body: reading, nothing yet, or the toolbar over the grid.
+function SetsBody({ game, state, actions, cursor, gridRef, bulkBar }: SetGridProps & { game: string | null }): JSX.Element {
+  if (state.overview === null) return <Loading>reading the frame sets…</Loading>;
+  if (state.all.length === 0 && !state.narrowed) {
+    return <EmptyState icon={IconFilm} title="no frame sets yet">Build one from kept renders in
+      assets, import a folder or a video, or add footage to the game from its tab.</EmptyState>;
+  }
+  return (
+    <>
+      <SetTools game={game} matched={state.matched} filter={state.filter} onFilter={state.setFilter}
+        query={state.query} onQuery={state.setQuery} projects={state.projects} narrowed={state.narrowed}
+        sort={state.sort} onSort={state.setSort} tiles={state.tiles} onTiles={state.setTiles} />
+      <SetGrid state={state} actions={actions} cursor={cursor} gridRef={gridRef} bulkBar={bulkBar} />
+    </>
+  );
+}
+
+export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }: FrameSetsPlaceProps): JSX.Element {
+  const state = useFrameSets(version);
+  const { overview, all, shown, focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing } = state;
+  const actions = useSetActions(state, { onOpenSet, onChanged });
+  const focused = all.find((set) => keyOf(set) === focus) || null;
+  const viewed = shown.find((set) => keyOf(set) === viewing) || null;
+  const chosen = all.filter((set) => selected.has(keyOf(set)));
+  const { cursor, gridRef } = useFrameSetKeys(state, chosen, focused, viewed !== null, actions);
+  // Floats over the grid, docked above the key hints, so selecting never moves a tile.
+  const bulkBar = chosen.length > 0 && <SelectionBar count={chosen.length} label="selected frame sets" onClear={() => setSelected(new Set())}>
+    <span class="grow"></span>
+    <RemoveSelected count={chosen.length} onClick={() => actions.ask(chosen)} />
+  </SelectionBar>;
+  return (
+    <div class="stage library">
+      <PageHead title="frame sets" hint={`the sets of ${game || "this game"}, from every source`}
+        count={overview !== null && countLine(all, state.projects, state.narrowed)}>
+        {overview && overview.active && overview.active.set && <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> back to {overview.active.set}</button>}
+      </PageHead>
+      <div class="lib-split">
+        <div class="stage-body">
+          <SetsBody game={game} state={state} actions={actions} cursor={cursor} gridRef={gridRef} bulkBar={bulkBar} />
+        </div>
+        {focused && <SetDrawer set={focused} onClose={() => setFocus(null)} onOpen={actions.open} onShow={actions.show} onRemove={actions.ask} />}
+      </div>
+      {viewed && <FrameSetViewer key={viewing} set={viewed} onClose={() => setViewing(null)} onOpen={actions.open} onStep={actions.step}
+        onRemove={viewed.external ? undefined : (set) => { setViewing(null); actions.ask([set]); }} />}
+      {removing && <RemoveSheet sets={removing} onClose={() => setRemoving(null)} onDone={actions.done} />}
+    </div>
+  );
+}

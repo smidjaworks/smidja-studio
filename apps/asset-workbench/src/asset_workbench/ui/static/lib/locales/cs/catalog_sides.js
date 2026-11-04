@@ -2,7 +2,7 @@
 "use strict";
 
 // A character's sides in Czech (stages/catalog/sides.tsx) and how the game is seen
-// (panels/game_about.js). One entry per line.
+// (panels/game_about.tsx). One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {

@@ -14,7 +14,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   it on; see [log](log.md)), ComfyUI status, then dark mode (the moon) and settings.
   The open project's tab is lit in every place, and so is its activity button; choosing another tab
   opens that project and keeps the place shown.
-- **Places rail** down the left edge (`panels/places.js`), in three named runs. *make*: first the
+- **Places rail** down the left edge (`panels/places.ts`), in three named runs. *make*: first the
   *board*, the game's ideas ([board](board.md)), then *generate* and *compose* (the open
   project's steps, one half each; compose carries a count of the frame sets no pick was saved for,
   read from the latest events). *kept*, what is visited most first: its *assets* (every render
@@ -89,7 +89,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   rows: each saved project as a game or as footage of the project whose folder holds it (suggested
   from the folders), who takes the catalog, and the counts that move. Applying backs up the home
   catalog first and leaves its rows in place.
-- **Activity rail** (`panels/activity.js`): closed until asked for; the title bar's button slides it in
+- **Activity rail** (`panels/activity/activity.tsx`): closed until asked for; the title bar's button slides it in
   from under the title bar over a light scrim (no blur). Unpinned it is the shared `Drawer` (`open`,
   `scrim`, `scrimCloses`, `escape={false}`, `autoFocus`, class `rail-drawer` for its 340px and its
   46px head) in `.rail-layer`, which places it under the title bar: a click on the scrim, its ×,
@@ -97,14 +97,14 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   each way. A pin docks it beside the stage (`.rail.docked`, a plain column). Timeline of
   what the project has done (prompts saved, batches rendered, images kept, picks, cutouts, packs...),
   grouped by day; a job running now is pinned above the history; counters double as the filter; a
-  render row shows thumbnails and expands to its parameters (`batchview.js`); a click jumps to the
+  render row shows thumbnails and expands to its parameters (`batchview.tsx`); a click jumps to the
   step that produced it. What is new is "since the bar was last open", kept per project folder.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
 - **Settings › gallery** (assets canvas 6A): `tile_parts` and `viewer_sections`, each a *check
   grid* (a registry row kind: `rows` down, `columns` across, a `Check` per cell, `ui/check_grid.tsx`)
   of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
   *show…* menu ends on a line that opens this page (the `open-settings` event, which `app.js` hears).
-- **Settings dialog** (`panels/settings.js`): a side list of sections under two heads, *services*
+- **Settings dialog** (`panels/settings/settings.tsx`): a side list of sections under two heads, *services*
   (ComfyUI, LLM, library, gallery, programs) and *workbench* (appearance, features, keys, behaviour, log, updates), drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. Each setting is one `SettingRow`
   (`ui/setting_row.tsx`: name, a short hint, the control at the right, "saved ✓" and the server's
@@ -149,7 +149,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   edit's zoom step, brush size step and shift nudge, compose's shift nudge, the players' seek.
   Kept as the global preference `knobs` (only what differs, `{"board.dblclick": "page"}`); a
   value outside a knob's range falls back to the default. Log: whether the title bar shows the log
-  button. Updates (`panels/updates.js`, `state/updates.js`, `services/updates.py`): this version and
+  button. Updates (`panels/updates.tsx`, `state/updates.js`, `services/updates.py`): this version and
   how it was installed (setup, checkout, package), *check for a new version* (once a day, each time
   it starts, never) and *check now*; a newer release shows its notes, *skip this version* (*show
   it again*), and for the setup install *download*, its progress, *close and install*; a checkout
@@ -168,7 +168,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `remember`); what is made, and how a stage saves it, is remembered per project and as the last
   choice anywhere (the default scope). Pick's zoom is global; build's *replace without asking* is
   remembered like game export's replace.
-- **Log dock** (`panels/log.js`): the audit trail under the stage, live; see [log](log.md).
+- **Log dock** (`panels/log/log.tsx`): the audit trail under the stage, live; see [log](log.md).
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
 - **ComfyUI status** (`shared/comfy_status.tsx`, `/comfy/health`): warns while it does not answer;
   renders are refused at once.
@@ -180,7 +180,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   with its progress, what it is and `done / total` (or *waiting*, *paused*, *needs a look* in red),
   `+N` for more. A click opens the jobs' strips under it; outside or Escape closes them. It is an
   item of the bar's row, so it never covers a page, the log or the activity button.
-- **ctrl+K** (`panels/command.js`, feature ideas canvas 2026-10-23, 13A): a box near the top that goes
+- **ctrl+K** (`panels/command.tsx`, feature ideas canvas 2026-10-23, 13A): a box near the top that goes
   anywhere and does anything, from any place, a field included (cmd+K too; a dialog open over the
   page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog
   characters and assets, every project's frame sets, the library, saved prompts, a few of each;
@@ -294,8 +294,8 @@ prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `
 palette's `/search.json`).
 
 ## Code map
-- `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.js` the
-  palette, `places.js` the rail, `stepper.js` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
+- `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.tsx` the
+  palette, `places.ts` the rail, `stepper.tsx` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
 - `static/ui/experimental_mark.tsx` (the experimental mark, three sizes), `static/lib/settings_link.ts`
   (`openSettings(tab)`, the event the shell opens settings on)
 - `static/lib/flags.ts` (`withFeatures`, what is off; `withMarks`, experimental and added in), `static/state/flags.tsx` (`loadFlags`,
@@ -354,7 +354,7 @@ palette's `/search.json`).
   (every section and search compared pixel for pixel before and after). `GET /settings.json` sends
   `described` (key, section, label, hint, kind, options, wide, in the registry's order); a row's
   control comes from its kind (text, folder, choice → SelectBox, switch). The rows drawn their own
-  way stay by id in `panels/settings.js`: the host with its test, the provider cards, the key, the
+  way stay by id in `panels/settings/settings.tsx`: the host with its test, the provider cards, the key, the
   target model (named from the list the prompts stage shares), and the page's own rows (programs,
   theme, language, check now), each placed after the row it follows. The registry's words are
   English the page translates; `tests/ui/test_i18n.py` asks the Czech for them. The log switch is
