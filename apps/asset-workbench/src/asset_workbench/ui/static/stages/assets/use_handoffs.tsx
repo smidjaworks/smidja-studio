@@ -11,13 +11,14 @@ import { isPicture, mediaOf } from "../../shared/pipeline_kind.js";
 import { countText } from "../../shared/assets_search.js";
 import type { ContactSheet } from "../../shared/exportdialog.js";
 import type { ItemAction } from "../../shared/item_menu.js";
+import type { ClipBuildRange } from "../../shared/clip_player.js";
 import { offerPrompt } from "../../state/prompt_offer.js";
 import type { Entry } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
 
 // A row as the render routes take it (build, compare, edit, the viewer's history): its render's id.
-export type RenderRow = Omit<Entry, "id"> & { id: string; src: string; range?: unknown };
+export type RenderRow = Omit<Entry, "id"> & { id: string; src: string; range?: ClipBuildRange };
 export const asRender = (item: Entry): RenderRow => ({ ...item, id: item.render_id || "", src: api.library.imageUrl(item.id) });
 
 export type AssetsWays = {
