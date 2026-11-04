@@ -11,10 +11,10 @@ import { NumberField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
 import { Switch } from "../../ui/toggles.js";
 
-const MODES = [["time", "own timing"], ["fit", "fit"], ["runs", "runs"], ["once", "once"], ["pin", "pin"]];
-const SCOPES = [["this", "this frame"], ["from", "from here"], ["all", "all frames"]];
-const MISSING = [["hold", "stay"], ["interpolate", "work out"], ["hide", "hide"]];
-const BLENDS = [["normal", "normal"], ["add", "add"], ["multiply", "multiply"]];
+const MODES: Segment[] = [["time", "own timing"], ["fit", "fit"], ["runs", "runs"], ["once", "once"], ["pin", "pin"]];
+const SCOPES: Segment[] = [["this", "this frame"], ["from", "from here"], ["all", "all frames"]];
+const MISSING: Segment[] = [["hold", "stay"], ["interpolate", "work out"], ["hide", "hide"]];
+const BLENDS: Segment[] = [["normal", "normal"], ["add", "add"], ["multiply", "multiply"]];
 const BLEND_HINT: Record<string, string> = {
   normal: "it covers what is under it",
   add: "its light is added to what is under it: a glow, a spark, fire",
