@@ -17,7 +17,7 @@ A scene is described by::
       "markers":  [{"name", "x", "y"}],
     }
 
-``frames`` is the path of a ``SpriteFrames`` ``.tres`` (see :func:`sprite_packer.godot_sprite_frames`);
+``frames`` is the path of a ``SpriteFrames`` ``.tres`` (see :func:`export_godot.sprite_frames`);
 ``offset`` moves the frame so the sprite's pivot sits on its position (Godot centres a frame). A prop
 is a picture standing on its bottom centre at (x, y), ``w`` by ``h`` px before ``scale``: a
 ``Sprite2D``, inside a ``StaticBody2D`` with a box the picture's size when it is ``solid``. Nodes are
@@ -29,7 +29,7 @@ from __future__ import annotations
 import re
 import struct
 
-from .engines import _number, _quoted
+from ._text import number, quoted
 
 # The first two bytes of a TileMapLayer's tile_map_data: the format it is written in.
 TILE_DATA_FORMAT = 0
@@ -38,7 +38,7 @@ _BAD_NAME = re.compile(r'[.:@/"%\s]+')
 
 
 def _vec(x: float, y: float) -> str:
-    return f"Vector2({_number(x)}, {_number(y)})"
+    return f"Vector2({number(x)}, {number(y)})"
 
 
 def node_name(text: str, fallback: str = "Node") -> str:
@@ -65,7 +65,7 @@ def tile_map_data(cells: list) -> list[int]:
     return list(data)
 
 
-def godot_tileset(
+def tileset(
     texture: str,
     tile: tuple[int, int],
     grid: tuple[int, int],
@@ -85,14 +85,14 @@ def godot_tileset(
     lines = [
         '[gd_resource type="TileSet" load_steps=3 format=3]',
         "",
-        f'[ext_resource type="Texture2D" path={_quoted(texture)} id="1"]',
+        f'[ext_resource type="Texture2D" path={quoted(texture)} id="1"]',
         "",
         '[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0"]',
         'texture = ExtResource("1")',
         f"texture_region_size = Vector2i({tw}, {th})",
     ]
     hw, hh = tw / 2, th / 2
-    square = f"PackedVector2Array({_number(-hw)}, {_number(-hh)}, {_number(hw)}, {_number(-hh)}, {_number(hw)}, {_number(hh)}, {_number(-hw)}, {_number(hh)})"
+    square = f"PackedVector2Array({number(-hw)}, {number(-hh)}, {number(hw)}, {number(-hh)}, {number(hw)}, {number(hh)}, {number(-hw)}, {number(hh)})"
     for y in range(rows):
         for x in range(columns):
             lines.append(f"{x}:{y}/0 = 0")
@@ -107,7 +107,7 @@ def godot_tileset(
     return "\n".join(lines)
 
 
-def godot_level_scene(scene: dict) -> str:
+def level_scene(scene: dict) -> str:
     """The level as a ``.tscn``: a ``Node2D`` root holding its parallax layers (back to front), tile
     layers, props, sprites and markers, and a ``Camera2D`` held inside the level's size."""
     resources: dict[tuple[str, str], str] = {}
@@ -205,8 +205,8 @@ def godot_level_scene(scene: dict) -> str:
             f"position = {_vec(sprite.get('x', 0), sprite.get('y', 0))}",
             f"scale = {_vec(scale, scale)}",
             f'sprite_frames = ExtResource("{resource("SpriteFrames", sprite["frames"])}")',
-            f"animation = &{_quoted(animation)}",
-            f"autoplay = {_quoted(animation)}",
+            f"animation = &{quoted(animation)}",
+            f"autoplay = {quoted(animation)}",
         ]
         if sprite.get("offset"):
             props.append(f"offset = {_vec(*sprite['offset'])}")
@@ -241,7 +241,7 @@ def godot_level_scene(scene: dict) -> str:
 
     head = [f"[gd_scene load_steps={len(resources) + len(shapes) // 3 + 1} format=3]", ""]
     for (kind, path), rid in resources.items():
-        head.append(f'[ext_resource type="{kind}" path={_quoted(path)} id="{rid}"]')
+        head.append(f'[ext_resource type="{kind}" path={quoted(path)} id="{rid}"]')
     head += shapes if resources else shapes[1:]
     if resources or shapes:
         head.append("")

@@ -1,0 +1,61 @@
+"""What an export says in no engine's words, and the adapter an engine plugs in through."""
+
+from importlib.resources import files
+
+from .adapter import KINDS, Adapter, LevelFiles, LevelWriter, Registry, SheetWriter
+from .level import (
+    LEVEL_VERSION,
+    Layer,
+    Level,
+    LevelSheet,
+    Marker,
+    Prop,
+    Sprite,
+    TileLayer,
+)
+from .sheet import (
+    DEFAULT_FPS,
+    SCHEMA_VERSION,
+    Animation,
+    Frame,
+    Sheet,
+    SheetImage,
+    SourceFrame,
+    played,
+    whole_sheet,
+)
+
+
+def schema_text(kind: str) -> str:
+    """The JSON Schema of ``kind`` (``sheet``, ``level``), as the file holds it."""
+    if kind not in KINDS:
+        raise ValueError(f"kind must be one of {', '.join(KINDS)}")
+    return (files(__package__) / "schema" / f"{kind}.schema.json").read_text(encoding="utf-8")
+
+
+__all__ = [
+    "DEFAULT_FPS",
+    "KINDS",
+    "LEVEL_VERSION",
+    "SCHEMA_VERSION",
+    "Adapter",
+    "Animation",
+    "Frame",
+    "Layer",
+    "Level",
+    "LevelFiles",
+    "LevelSheet",
+    "LevelWriter",
+    "Marker",
+    "Prop",
+    "Registry",
+    "Sheet",
+    "SheetImage",
+    "SheetWriter",
+    "SourceFrame",
+    "Sprite",
+    "TileLayer",
+    "played",
+    "schema_text",
+    "whole_sheet",
+]

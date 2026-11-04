@@ -1,0 +1,79 @@
+fileFormatVersion: 2
+guid: 0d0d2c2af6df5899bc2abe63d8095de2
+TextureImporter:
+  serializedVersion: 12
+  mipmaps:
+    enableMipMap: 0
+  textureType: 8
+  spriteMode: 2
+  spritePixelsToUnits: 100
+  alphaIsTransparency: 1
+  filterMode: 0
+  wrapU: 1
+  wrapV: 1
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: walk_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 32
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      spriteID: 4722555286ec5a578565d6e91b2b34a1
+    - serializedVersion: 2
+      name: walk_2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 36
+        width: 20
+        height: 28
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      spriteID: 51b996cf001d51e285c91ff011252e1d
+    - serializedVersion: 2
+      name: walk_3
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 32
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      spriteID: fc80d2f2d1e058e0b948377d5cf1865e
+    - serializedVersion: 2
+      name: walk_3_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 30
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      spriteID: d58462b44deb53c19cf7f150c94c4913
+    - serializedVersion: 2
+      name: walk_2~h
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 4
+        width: 20
+        height: 28
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      spriteID: 36c319b40f8e5816bccec6b9be271cbb
+  userData:
+  assetBundleName:
+  assetBundleVariant:

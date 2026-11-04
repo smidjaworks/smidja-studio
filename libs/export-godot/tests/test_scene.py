@@ -6,7 +6,7 @@ import struct
 
 import pytest
 
-from sprite_packer import godot_level_scene, godot_tileset, node_name, tile_map_data
+from export_godot import level_scene, node_name, tile_map_data, tileset
 
 
 def test_a_node_name_is_pascal_case_without_the_characters_godot_refuses():
@@ -22,7 +22,7 @@ def test_tile_cells_are_the_format_then_twelve_bytes_each():
 
 
 def test_a_tileset_names_every_tile_and_gives_the_solid_ones_a_square():
-    text = godot_tileset("res://tilesets/woods.png", (16, 16), (3, 2), solid=[[1, 0]])
+    text = tileset("res://tilesets/woods.png", (16, 16), (3, 2), solid=[[1, 0]])
     assert text.startswith('[gd_resource type="TileSet" load_steps=3 format=3]')
     assert (
         'path="res://tilesets/woods.png"' in text
@@ -34,19 +34,19 @@ def test_a_tileset_names_every_tile_and_gives_the_solid_ones_a_square():
         in text
     )
     assert "physics_layer_0/collision_layer = 1" in text
-    assert "physics_layer" not in godot_tileset("res://t.png", (8, 8), (1, 1))
+    assert "physics_layer" not in tileset("res://t.png", (8, 8), (1, 1))
     assert "one_way" not in text
-    floor = godot_tileset("res://t.png", (8, 8), (2, 1), solid=[[0, 0]], one_way=True)
+    floor = tileset("res://t.png", (8, 8), (2, 1), solid=[[0, 0]], one_way=True)
     assert (
         "0:0/0/physics_layer_0/polygon_0/one_way = true" in floor
         and "1:0/0/physics_layer_0" not in floor
     )
     with pytest.raises(ValueError):
-        godot_tileset("res://t.png", (0, 8), (1, 1))
+        tileset("res://t.png", (0, 8), (1, 1))
 
 
 def test_a_level_scene_holds_its_layers_tiles_sprites_markers_and_a_camera():
-    text = godot_level_scene(
+    text = level_scene(
         {
             "name": "Whispering Woods 1-1",
             "size": [1920, 360],
@@ -117,7 +117,7 @@ def test_a_level_scene_holds_its_layers_tiles_sprites_markers_and_a_camera():
 
 
 def test_props_are_sprites_a_solid_one_a_static_body_and_front_ones_after_the_characters():
-    text = godot_level_scene(
+    text = level_scene(
         {
             "name": "Moss Cave",
             "size": [640, 320],

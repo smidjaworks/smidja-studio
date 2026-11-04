@@ -1,0 +1,31 @@
+[project]
+name = "export-godot"
+version = "1.0.0"
+description = "Godot 4 export adapter: a packed sheet as SpriteFrames, a level as a .tscn scene and its TileSets"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+# Standard library and the neutral model only: a writer reads the model and answers text.
+dependencies = [
+    "export-model>=1.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
+
+[tool.uv.sources]
+export-model = { path = "../export-model", editable = true }

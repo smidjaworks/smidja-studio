@@ -250,3 +250,39 @@ def test_props_go_as_sprites_one_file_a_picture_and_a_gone_picture_is_held(workb
     mist = lines.index('[node name="Mist" type="Parallax2D" parent="."]')
     assert crate < imp < vines < mist
     assert '[node name="Shape" type="CollisionShape2D" parent="Crate"]' in lines
+
+
+# What the Godot adapter wrote for _level before the level export was split into the app's
+# gathering and the adapter's writing: each text file's sha256 (the pictures are copies).
+GODOT_TEXT = {
+    "levels/moss_cave/moss_cave.tscn": "de531e454891a642aa4282ece16c7c02e5f9bae0580c7e19b9162b90b0464f4a",
+    "levels/moss_cave/sprites/moss_imp_anim.tres": "2516257b5f1a800c1995ce5df572913cdaaaf85d3a499decbc3572c12c5267bd",
+    "levels/moss_cave/tiles/cave_tiles_ground.tres": "6460f9bab4d69d06795d3cc89754f517f04b50bef40afcaa829ef75a2dadda6f",
+}
+GODOT_PATHS = [
+    "levels/moss_cave/backgrounds/mist.png",
+    "levels/moss_cave/backgrounds/sky.png",
+    "levels/moss_cave/moss_cave.tscn",
+    "levels/moss_cave/sprites/moss_imp_anim.png",
+    "levels/moss_cave/sprites/moss_imp_anim.tres",
+    "levels/moss_cave/tiles/cave_tiles.png",
+    "levels/moss_cave/tiles/cave_tiles_ground.tres",
+]
+
+
+def test_the_godot_text_files_are_byte_for_byte_as_they_were(workbench, tmp_path):
+    import hashlib
+
+    game = _game(tmp_path)
+    area = _level(workbench)
+    status, done = post_json(
+        workbench.base, "/levels/export", {"area_id": area, "folder": str(game)}
+    )
+    assert status == 200, done
+    found = {
+        p: hashlib.sha256((game / p).read_bytes()).hexdigest()
+        for p in sorted(done["written"])
+        if p.endswith((".tscn", ".tres"))
+    }
+    assert found == GODOT_TEXT
+    assert sorted(done["written"]) == GODOT_PATHS

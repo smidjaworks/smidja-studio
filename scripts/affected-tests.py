@@ -163,6 +163,21 @@ LIB_DEPENDENTS = {
     # The marks sit on the renders, the LLM and ComfyUI clients and every changing request.
     "workbench-audit": (set(), {"core", "make", "refine", "llm"}),
     "workbench-export": (set(), {"export"}),
+    # The export adapters: sprite-packer writes its engine files through them, the level and
+    # game exports too; the model under them reaches every adapter.
+    "export-model": (
+        {
+            "libs/export-godot",
+            "libs/export-unity",
+            "libs/export-aseprite",
+            "tools/sprite-packer",
+            "libs/sprite-workbench",
+        },
+        {"frames", "export"},
+    ),
+    "export-godot": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
+    "export-unity": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
+    "export-aseprite": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
     # The rail, the router and the palette are drawn from what is enabled; settings answer it.
     "workbench-flags": (set(), {"core", "ui"}),
     # The model prompts load through it; every writer and describe question reads them.

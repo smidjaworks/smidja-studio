@@ -5,13 +5,10 @@ import pytest
 from conftest import run_cli
 from PIL import Image
 
-from sprite_packer.engines import (
-    aseprite_json,
-    export_path,
-    godot_sprite_frames,
-    unity_meta,
-    write_exports,
-)
+from export_aseprite import sheet_json as aseprite_json
+from export_godot import sprite_frames as godot_sprite_frames
+from export_unity import texture_meta as unity_meta
+from sprite_packer.engines import export_path, write_exports
 from sprite_packer.sheet import write_sheet
 
 SIZE = 16

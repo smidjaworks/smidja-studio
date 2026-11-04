@@ -9,6 +9,11 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    # The engine files are written by the export adapters, which read only the atlas.
+    "export-aseprite>=1.0.0",
+    "export-godot>=1.0.0",
+    "export-model>=1.0.0",
+    "export-unity>=1.0.0",
     "numpy>=2.1.0",
     "pillow>=11.0.0",
 ]
@@ -29,3 +34,9 @@ build-backend = "hatchling.build"
 # This machine sits behind a TLS-inspecting proxy, so uv must trust the
 # system certificate store rather than its own bundled roots.
 native-tls = true
+
+[tool.uv.sources]
+export-aseprite = { path = "../../libs/export-aseprite", editable = true }
+export-godot = { path = "../../libs/export-godot", editable = true }
+export-model = { path = "../../libs/export-model", editable = true }
+export-unity = { path = "../../libs/export-unity", editable = true }

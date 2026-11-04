@@ -1,0 +1,110 @@
+"""A level (``export_model.Level``) as Godot 4.3+ files: its scene, a ``TileSet`` per tile layer
+and a ``SpriteFrames`` per sheet, beside the pictures the host writes.
+
+Under the level's ``folder``::
+
+    <folder>/<folder name>.tscn          the scene (see :func:`export_godot.level_scene`)
+    <tileset picture stem>_<layer id>.tres  a tile layer's TileSet, beside its picture
+    <sheet picture stem>.tres            a sheet's SpriteFrames, beside its picture
+
+Every file is named in the game as ``res://`` and its path. Godot centres a frame on its node, so
+a sprite's frame moves until its pivot is on the node (mirrored when it is flipped).
+"""
+
+from __future__ import annotations
+
+from export_model import Level, LevelFiles, LevelSheet, Sprite
+
+from .scene import level_scene, tileset
+from .sprite_frames import sprite_frames
+
+# The picture files Godot imports as they are.
+PICTURES = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def reference(path: str) -> str:
+    """How the game names a file under its folder."""
+    return "res://" + path
+
+
+def _stem(path: str) -> str:
+    return path.rsplit(".", 1)[0]
+
+
+def _sheet_frames(sheet: LevelSheet) -> tuple[str, list[str]]:
+    """The sheet's SpriteFrames and the animations it holds: the atlas's own, else every frame
+    as ``default`` at the sheet's rate."""
+    atlas = sheet["atlas"]
+    exported = {**atlas, "sheet": {**atlas["sheet"], "file": reference(sheet["picture"])}}
+    if atlas.get("animations"):
+        return sprite_frames(exported), [a["name"] for a in atlas["animations"]]
+    return sprite_frames(exported, animation="default", fps=sheet["fps"]), ["default"]
+
+
+def _sprite(sprite: Sprite, frames: str, names: list[str]) -> dict:
+    width, height = sprite["frame"]
+    ox = width / 2 - sprite["pivot"][0]
+    return {
+        "name": sprite["name"],
+        "frames": reference(frames),
+        "animation": sprite["animation"] if sprite["animation"] in names else names[0],
+        "x": sprite["x"],
+        "y": sprite["y"],
+        "scale": sprite["scale"],
+        "flip": sprite["flip"],
+        "offset": [-ox if sprite["flip"] else ox, height / 2 - sprite["pivot"][1]],
+    }
+
+
+def render_level(level: Level) -> LevelFiles:
+    """The level's scene, tile sets and sprite frames; the pictures are the host's."""
+    files: dict[str, str] = {}
+    tiles = []
+    for layer in level["tiles"]:
+        tres = f"{_stem(layer['picture'])}_{layer['id']}.tres"
+        files[tres] = tileset(
+            reference(layer["picture"]),
+            tuple(layer["tile"]),
+            tuple(layer["grid"]),
+            solid=layer["solid"],
+            one_way=layer["one_way"],
+        )
+        tiles.append(
+            {
+                "name": layer["name"],
+                "tileset": reference(tres),
+                "scale": layer["scale"],
+                "cells": layer["cells"],
+            }
+        )
+    sheets: dict[str, tuple[str, list[str]]] = {}
+    for sheet in level["sheets"]:
+        tres = _stem(sheet["picture"]) + ".tres"
+        files[tres], names = _sheet_frames(sheet)
+        sheets[sheet["picture"]] = (tres, names)
+    folder = level["folder"]
+    scene = f"{folder}/{folder.rsplit('/', 1)[-1]}.tscn"
+    files[scene] = level_scene(
+        {
+            "name": level["name"],
+            "size": level["size"],
+            "parallax": [
+                {
+                    **{k: v for k, v in layer.items() if k != "picture"},
+                    "texture": reference(layer["picture"]),
+                }
+                for layer in level["layers"]
+            ],
+            "tiles": tiles,
+            "sprites": [_sprite(s, *sheets[s["sheet"]]) for s in level["sprites"]],
+            "props": [
+                {
+                    **{k: v for k, v in prop.items() if k != "picture"},
+                    "texture": reference(prop["picture"]),
+                }
+                for prop in level["props"]
+            ],
+            "markers": level.get("markers") or [],
+        }
+    )
+    return LevelFiles(files=files, primary=scene)

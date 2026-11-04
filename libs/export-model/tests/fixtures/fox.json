@@ -1,0 +1,139 @@
+{
+  "sheet": {
+    "file": "fox.png",
+    "width": 384,
+    "height": 384,
+    "layout": "grid",
+    "columns": 3,
+    "rows": 3,
+    "cell": {
+      "width": 128,
+      "height": 128
+    }
+  },
+  "source": {
+    "dir": "J:\\programming-projects\\games\\scripts\\sprite-packer\\examples\\input",
+    "count": 7
+  },
+  "settings": {
+    "layout": "grid",
+    "sort": "natural",
+    "trim": false,
+    "recursive": false,
+    "padding": 0,
+    "margin": 0,
+    "max_width": 2048,
+    "pot": false,
+    "square": false,
+    "background": null,
+    "dry_run": false
+  },
+  "occupancy": 0.7778,
+  "frames": [
+    {
+      "name": "frame_000005_t0.208s",
+      "file": "frame_000005_t0.208s.png",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 128,
+      "h": 128,
+      "source": {
+        "w": 128,
+        "h": 128,
+        "offset_x": 0,
+        "offset_y": 0
+      }
+    },
+    {
+      "name": "frame_000018_t0.750s",
+      "file": "frame_000018_t0.750s.png",
+      "index": 1,
+      "x": 128,
+      "y": 0,
+      "w": 128,
+      "h": 128,
+      "source": {
+        "w": 128,
+        "h": 128,
+        "offset_x": 0,
+        "offset_y": 0
+      }
+    },
+    {
+      "name": "frame_000019_t0.792s",
+      "file": "frame_000019_t0.792s.png",
+      "index": 2,
+      "x": 256,
+      "y": 0,
+      "w": 128,
+      "h": 128,
+      "source": {
+        "w": 128,
+        "h": 128,
+        "offset_x": 0,
+        "offset_y": 0
+      }
+    },
+    {
+      "name": "frame_000030_t1.250s",
+      "file": "frame_000030_t1.250s.png",
+      "index": 3,
+      "x": 0,
+      "y": 128,
+      "w": 128,
+      "h": 128,
+      "source": {
+        "w": 128,
+        "h": 128,
+        "offset_x": 0,
+        "offset_y": 0
+      }
+    },
+    {
+      "name": "frame_000040_t1.667s",
+      "file": "frame_000040_t1.667s.png",
+      "index": 4,
+      "x": 128,
+      "y": 128,
+      "w": 128,
+      "h": 128,
+      "source": {
+        "w": 128,
+        "h": 128,
+        "offset_x": 0,
+        "offset_y": 0
+      }
+    },
+    {
+      "name": "frame_000041_t1.708s",
+      "file": "frame_000041_t1.708s.png",
+      "index": 5,
+      "x": 256,
+      "y": 128,
+      "w": 128,
+      "h": 128,
+      "source": {
+        "w": 128,
+        "h": 128,
+        "offset_x": 0,
+        "offset_y": 0
+      }
+    },
+    {
+      "name": "frame_000067_t2.792s",
+      "file": "frame_000067_t2.792s.png",
+      "index": 6,
+      "x": 0,
+      "y": 256,
+      "w": 128,
+      "h": 128,
+      "source": {
+        "w": 128,
+        "h": 128,
+        "offset_x": 0,
+        "offset_y": 0
+      }
+    }
+  ]
+}

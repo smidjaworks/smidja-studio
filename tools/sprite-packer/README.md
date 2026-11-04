@@ -124,7 +124,10 @@ found, the sizes before and after, and the palette.
 ## Engine exports
 
 The atlas is this tool's own format. `--export` also writes what an engine
-loads directly, beside the sheet, describing the sheet's animations:
+loads directly, beside the sheet, describing the sheet's animations. The
+writers are the export adapters (`libs/export-godot`, `libs/export-aseprite`,
+`libs/export-unity`, over `libs/export-model`), which read nothing but the
+atlas; `ADAPTERS` is the ones this tool offers:
 
 | `--export` | file                    | what it is                                                      |
 | ---------- | ----------------------- | --------------------------------------------------------------- |
@@ -248,15 +251,11 @@ for box in layout.boxes:
 and writes the exports it lists again, and `check_animations` says what is
 wrong with a list. `write_sheet(..., exports=["godot"], fps=10)` writes the exports with the
 sheet; `write_exports(atlas, "sheet.png", ["aseprite"])` writes them later from
-an atlas already on disk, and `godot_sprite_frames`, `aseprite_json` and
-`unity_meta` return the text without writing anything.
+an atlas already on disk, and `render_export(atlas, "godot")` returns the text without
+writing anything.
 
-A whole 2D level goes to Godot 4.3+ as text too, from plain dicts (nothing is read or written):
-`godot_tileset("res://tiles/woods.png", (16, 16), (6, 4), solid=[[0, 0]])` is a `TileSet` of one
-atlas, the `solid` tiles with a square collision shape (`one_way=True`: stood on from above only); `godot_level_scene({...})` is a `.tscn` of
-`Parallax2D` layers (back to front), `TileMapLayer`s, `AnimatedSprite2D`s (each with a SpriteFrames
-`.tres` above), `Marker2D`s and a `Camera2D` held inside the level. `tile_map_data(cells)` is the
-bytes a `TileMapLayer` keeps its cells in; the module's docstring has the dict's shape.
+A whole 2D level (a `.tscn` and its `TileSet`s) is not this tool's: it is the Godot adapter's,
+`libs/export-godot` (`level_scene`, `tileset`, `tile_map_data`).
 
 `write_sheet(..., paths=[...])` packs those files, in that order, in place of the folder's: idle
 and run from two folders on one sheet.

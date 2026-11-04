@@ -26,6 +26,11 @@ dependencies = [
     "workbench-audit>=0.1.0",
     # Writing exports out: names, the game folder that keeps what was edited there, bundles.
     "workbench-export>=0.1.0",
+    # The engines an export writes for (a level's Godot scene, a sheet's engine file), as
+    # adapters of the neutral export model; sprite-packer offers the same ones.
+    "export-godot>=1.0.0",
+    "export-model>=1.0.0",
+    "export-unity>=1.0.0",
     # Which features the page shows: the registry, the switches in settings.json, what is enabled.
     "workbench-flags>=1.0.0",
     # The model prompts: what the server sends the writer, kept as files (model_prompts/).
@@ -110,6 +115,11 @@ workbench-flags = { path = "../../libs/workbench-flags", editable = true }
 workbench-prompts = { path = "../../libs/workbench-prompts", editable = true }
 sprite-workbench = { path = "../../libs/sprite-workbench", editable = true }
 contact-sheet = { path = "../../tools/contact-sheet", editable = true }
+# The export adapters; aseprite only through sprite-packer, repeated for uv as below.
+export-aseprite = { path = "../../libs/export-aseprite", editable = true }
+export-godot = { path = "../../libs/export-godot", editable = true }
+export-model = { path = "../../libs/export-model", editable = true }
+export-unity = { path = "../../libs/export-unity", editable = true }
 # sprite-workbench's own sources, repeated: uv reads path sources from the root
 # project only, not from a dependency's own table.
 frame-extractor = { path = "../../tools/frame-extractor", editable = true }

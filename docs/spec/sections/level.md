@@ -214,11 +214,12 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   (`slotFor`, `playable`, `findings`, the physics), `budget.tsx` (`useBudget`, `BudgetMain`,
   `BudgetPanel`), `split.tsx` (`LevelSplitDialog`, `placements`); `static/lib/api.ts` (`levels`), `IconLevel`
 - `services/levels.py` (`drawing`, `picture`, `slot_info`, `layers`, `view`, `overview`),
-  `exports/level.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`; the writing is
+  `exports/level.py` (`gather`, `files_for`, `plan`, `write`, `picture_files`, `game_folder`; the writing is
   workbench-export's `GameFolder`),
   `services/level_budget.py` (`budget`), `services/level_layers.py` (`seam`, `mended`, `split`,
   `keep`, `folder_for`, `cover`), and in
-  sprite-packer `godot_scene.py` (`godot_level_scene`, `godot_tileset`, `tile_map_data`), `catalog/repository/
+  export-godot `level.py` (`render_level`) over `scene.py` (`level_scene`, `tileset`, `tile_map_data`), the
+  neutral level in export-model (`Level`, `schema/level.schema.json`), `catalog/repository/
   catalog.py` (`level`, `save_level`, `_level_props`, `_level_tiles`), `catalog/db/level.py`, migration `0016_levels.py`
 - Tests: `tests/catalog/test_levels.py` (routes, defaults, lists kept and replaced, removed slot and
   area, tile layers and their refusals, refusals, drawing from an atlas),
@@ -253,6 +254,11 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   slots go. A changed file is never overwritten without *replace*; L8's *add mine as _2* became
   *keep Godot's*. Not built from L8: *open in Godot*, packing per budget, a Tiled `.tmx`, writing
   when a slot the level uses is approved in the catalog (only the level's own saves write).
+- The export is two halves (2026-11-04): the app gathers the level in no engine's words
+  (`exports/level.py` `gather` -> an `export_model.Level`: what goes, what is held back, sizes,
+  scales, pivots, the pictures copied under `levels/<level>/`, a gif as a png), and the engine's
+  adapter (`export_godot.render_level`) adds the scene, the TileSets and the SpriteFrames and says
+  `res://`. Another engine is another adapter with a `level` writer; the page still offers Godot only.
 - Play (L6, step 4): the game runs in the page (`requestAnimationFrame`), not in Godot, on the
   level as it is; the try-it room of 6A is this mode, not a page of its own. Not built from L6: the
   feet-slide measure (it needs the stride read from the run's frames), *taller than planned* (drawn

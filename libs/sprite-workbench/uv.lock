@@ -114,6 +114,61 @@ wheels = [
 ]
 
 [[package]]
+name = "export-aseprite"
+version = "1.0.0"
+source = { editable = "../export-aseprite" }
+dependencies = [
+    { name = "export-model" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "export-model", editable = "../export-model" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "export-godot"
+version = "1.0.0"
+source = { editable = "../export-godot" }
+dependencies = [
+    { name = "export-model" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "export-model", editable = "../export-model" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "export-model"
+version = "1.0.0"
+source = { editable = "../export-model" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "jsonschema", specifier = ">=4.23.0" },
+    { name = "pytest", specifier = ">=8.3.0" },
+]
+
+[[package]]
+name = "export-unity"
+version = "1.0.0"
+source = { editable = "../export-unity" }
+dependencies = [
+    { name = "export-model" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "export-model", editable = "../export-model" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
 name = "fastapi"
 version = "0.139.2"
 source = { registry = "https://pypi.org/simple" }
@@ -621,6 +676,10 @@ name = "sprite-packer"
 version = "1.0.0"
 source = { editable = "../../tools/sprite-packer" }
 dependencies = [
+    { name = "export-aseprite" },
+    { name = "export-godot" },
+    { name = "export-model" },
+    { name = "export-unity" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pillow" },
@@ -628,6 +687,10 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "export-aseprite", editable = "../export-aseprite" },
+    { name = "export-godot", editable = "../export-godot" },
+    { name = "export-model", editable = "../export-model" },
+    { name = "export-unity", editable = "../export-unity" },
     { name = "numpy", specifier = ">=2.1.0" },
     { name = "pillow", specifier = ">=11.0.0" },
 ]
