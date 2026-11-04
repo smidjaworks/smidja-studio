@@ -22,6 +22,17 @@ export function useDebounced<Args extends unknown[]>(callback: (...args: Args) =
   };
 }
 
+// Requests that must land in the order the user made them: each one is sent only once the one
+// before it has answered, failed or not, so a quick second save cannot overtake the first.
+export function useInOrder(): <T>(send: () => Promise<T>) => Promise<T> {
+  const last = useRef<Promise<unknown>>(Promise.resolve());
+  return <T>(send: () => Promise<T>): Promise<T> => {
+    const sent = last.current.then(send, send);
+    last.current = sent.catch(() => undefined);
+    return sent;
+  };
+}
+
 // ---- a server answer that follows its inputs ----
 
 export type AnswerOptions<T> = {
