@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { clock, useJob, useProgress } from "../../state/progress.js";
+import type { TrackedJob } from "../../state/progress_model.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
 import { ChipGroup } from "../../ui/chip.js";
@@ -170,7 +171,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
         </div>
         <ImportSide state={state} render={render} isTaken={isTaken} />
       </div>
-      {isRunning && <ImportJob job={job} />}
+      {isRunning && job && <ImportJob job={job} />}
       <div class="dialog-footer">
         <span class="hint grow">{isRunning
           ? "nothing is added to the project until the decode finishes"
@@ -271,7 +272,7 @@ function RangeFields({ fields }: { fields: Fields }): JSX.Element {
 }
 
 // The decode under way: its label, time and frames kept.
-function ImportJob({ job }: { job: ReturnType<typeof useJob>["job"] }): JSX.Element {
+function ImportJob({ job }: { job: TrackedJob }): JSX.Element {
   return (
     <div class="import-job" role="status">
       <div class="import-job-row"><span class="jdot"></span><b>{job.label}</b><span class="grow"></span>
