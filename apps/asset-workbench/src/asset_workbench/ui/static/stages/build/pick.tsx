@@ -1,0 +1,237 @@
+// The pick stage: the folder arrives measured; the selection leaves as a
+// list of indices. It opens with the suggested frames picked, and while the
+// person has not changed that by hand the picks follow the knobs.
+//
+// Its parts are pick_parts.tsx's (the head, the knobs, the size note, the grid); what it works
+// out is pick_model.ts's.
+
+import type { ComponentType, JSX } from "preact";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import * as api from "./api.js";
+import { useBanner } from "../../ui/banner.js";
+import { remember, remembered, useKnobs } from "./stage_hooks.js";
+import { useHistory, useUndoKeys } from "../../lib/history.js";
+import "./stage_keys.js";
+import { DEFAULT_FLAG, percent } from "./sizes.js";
+import { PicksTray } from "./pick_tray.js";
+import { toggled } from "../../lib/collections.js";
+import { FrameLightbox } from "./frame_lightbox.js";
+import { EMPTY_KNOBS, heldSelection, sameSet, sizeLineOf, suggestedOf } from "./pick_model.js";
+import type { PickFrame, PickKnobs, Standing } from "./pick_model.js";
+import { PickGrid, PickHead, PickKnobsRow, SizeNote, usePickGrid } from "./pick_parts.js";
+
+export { EMPTY_KNOBS } from "./pick_model.js";
+
+type Selection = Set<number>;
+type Step = { selected: Selection; following: boolean };
+
+// The picks, step by step: every change by hand is one undo step. The knobs are not in it: they
+// regroup the frames the picks are made from, and are set again by hand just as easily.
+function usePickSelection(selectionKey: string, frames: PickFrame[]) {
+  const [selected, setSelected] = useState<Selection>(() => new Set());
+  // True until the selection is changed by hand: each regroup then picks its suggestions.
+  const following = useRef(true);
+  const history = useHistory<Step>(selectionKey);
+  useEffect(() => {
+    if (following.current) setSelected(suggestedOf(frames));
+  }, [frames]);
+  // Only a selection made by hand is held; one that follows the suggestions is
+  // worked out again, and the empty start before the frames arrive is no choice.
+  useEffect(() => {
+    if (!frames.length) return;
+    try {
+      if (following.current) sessionStorage.removeItem(selectionKey);
+      else sessionStorage.setItem(selectionKey, JSON.stringify([...selected]));
+    } catch (error) {
+      /* a selection that will not persist is a disappointment, not a stop */
+    }
+  }, [selected, selectionKey]);
+  const live = useRef({ selected, frames });
+  live.current = { selected, frames };
+  // Every change to the picks by hand comes through here, so each is one undo
+  // step. `next` is a set or, as for setSelected, a function of the one held.
+  // Loading and the regroups that follow the suggestions set the picks
+  // directly: they are where the steps start from, not steps.
+  const choose = (next: Selection | ((now: Selection) => Selection), follow = false) => {
+    const now = live.current.selected;
+    const set = typeof next === "function" ? next(now) : next;
+    if (follow === following.current && sameSet(set, now)) return;
+    history.record({ selected: now, following: following.current });
+    following.current = follow;
+    live.current.selected = set;
+    setSelected(set);
+  };
+  useUndoSteps(history, following, live, setSelected);
+  // A selection held from an earlier look, set as it was: not a step.
+  const hold = (set: Selection) => { following.current = false; setSelected(set); };
+  return { selected, choose, hold };
+}
+
+type Live = { current: { selected: Selection; frames: PickFrame[] } };
+
+// Undo and redo through the picks. A step that followed the suggestions follows them as they
+// are now: the knobs may have moved since.
+function useUndoSteps(history: ReturnType<typeof useHistory<Step>>, following: { current: boolean }, live: Live, setSelected: (set: Selection) => void) {
+  const restore = (state: Step) => {
+    following.current = state.following;
+    const set = state.following ? suggestedOf(live.current.frames) : state.selected;
+    live.current.selected = set;
+    setSelected(set);
+  };
+  const present = () => ({ selected: live.current.selected, following: following.current });
+  useUndoKeys(
+    () => { const state = history.undo(present()); if (state) restore(state); },
+    () => { const state = history.redo(present()); if (state) restore(state); },
+    "pick",
+  );
+}
+
+// The knobs arrive with the frames and regroup them as they turn. The knobs last turned (the host
+// may remember them) win over the server's, which start on the defaults for a set opened afresh.
+function usePickKnobs(selectionKey: string, setFrames: (frames: PickFrame[]) => void, hold: (set: Selection) => void) {
+  const showBanner = useBanner();
+  const knobs = useKnobs<PickKnobs>(EMPTY_KNOBS, async (next) => {
+    try {
+      const data = await api.pick.group(next);
+      setFrames(data.frames);
+    } catch (error) {
+      showBanner.error(error as Error); // what an api call throws
+    }
+  }, { key: "pick.knobs" });
+  useEffect(() => {
+    api.pick.frames().then((data) => {
+      setFrames(data.frames);
+      const held = data.knobs || EMPTY_KNOBS;
+      const wanted = remembered("pick.knobs", held);
+      knobs.setKnobs(wanted);
+      if (JSON.stringify(wanted) !== JSON.stringify(held)) knobs.notify(wanted);
+      const kept = heldSelection(selectionKey, data.frames.length);
+      if (kept) hold(kept);
+    }).catch((error) => showBanner.error(error));
+  }, []);
+  return knobs;
+}
+
+// How things are looked at (the zoom, the grouping knobs unfolded), shared by every project.
+function usePickView() {
+  const [view, setViewNow] = useState(() => remembered("pick.view", { zoom: 120, grouping: false }, { global: true }));
+  const setView = <N extends keyof typeof view>(name: N, value: (typeof view)[N]) =>
+    setViewNow((now: typeof view) => {
+      const next = { ...now, [name]: value };
+      remember("pick.view", next, { global: true });
+      return next;
+    });
+  return { view, setView };
+}
+
+// How tall the character is in each frame (size.py); the long part, so the grid does not wait for it.
+function usePickSizes(revision: string) {
+  const [sizes, setSizes] = useState<Schema<"PickSizes"> | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    api.pick.sizes(DEFAULT_FLAG).then((data) => isCurrent && setSizes(data)).catch(() => {});
+    return () => { isCurrent = false; };
+  }, [revision]);
+  return sizes;
+}
+
+// The size line's own settings: only the off-size picks shown, and normalising when picks go to edit.
+function useSizeSettings() {
+  const [isOffOnly, setOffOnly] = useState(false);
+  const [isNormalising, setNormalisingNow] = useState(() => !!remembered("pick.normalise", { on: false }).on);
+  const setNormalising = (on: boolean) => {
+    setNormalisingNow(on);
+    remember("pick.normalise", { on });
+  };
+  return { isOffOnly, setOffOnly, isNormalising, setNormalising };
+}
+
+// A tag a host puts on a frame, by index.
+export type Mark = { text: string; title?: string };
+// The host's own action in a frame's corner.
+export type CellActionProps = { index: number; frame: PickFrame };
+// The host's piece at the end of the knob row, handed the frames and the selection.
+export type ToolbarProps = { frames: PickFrame[]; selected: Selection; setSelected: (change: (now: Selection) => Selection) => void };
+
+// A host page that embeds this stage may add to it; none of these is set when
+// this is the whole page. `marks` puts a tag on frames ({index: {text, title}}),
+// `only` shows just the frames listed (an array of indices, or null for all),
+// and `Toolbar` is drawn at the end of the knob row, handed the frames and the
+// selection so it can change it. `CellAction` is drawn in the corner of each frame, handed
+// its `index` and `frame`, for an action of the host's own on one frame. With `onContinue`,
+// a save goes on to the next stage.
+// `standing` ({name, height}) is the catalog height of the character this set belongs to: the picks are
+// compared with it instead of with their own median.
+type PickStageProps = {
+  stage: { input: string; revision: string };
+  onSaved?: (() => void) | null;
+  onContinue?: (() => void) | null;
+  marks?: Record<number, Mark> | null;
+  only?: number[] | null;
+  Toolbar?: ComponentType<ToolbarProps> | null;
+  CellAction?: ComponentType<CellActionProps> | null;
+  standing?: Standing | null;
+};
+
+// Everything the page shows: the frames and knobs, the picks, the size line and what it filters.
+function usePick({ stage, only = null, standing = null }: PickStageProps) {
+  // A selection addresses frames by position, so it belongs to these frames and not to the folder.
+  const selectionKey = "pick:" + stage.input + "@" + stage.revision;
+  const [frames, setFrames] = useState<PickFrame[]>([]);
+  const selection = usePickSelection(selectionKey, frames);
+  const knobs = usePickKnobs(selectionKey, setFrames, selection.hold);
+  const sizes = usePickSizes(stage.revision);
+  const settings = useSizeSettings();
+  const size = sizeLineOf(sizes, selection.selected, frames.length, standing);
+  const filterOnly = settings.isOffOnly && size.offIndices.length ? size.offIndices : null;
+  const shown = only && filterOnly ? only.filter((i) => filterOnly.includes(i)) : filterOnly || only;
+  const toggle = (i: number) => selection.choose((set) => toggled(set, i));
+  const grid = usePickGrid({ frames, shown, choose: selection.choose, toggle });
+  return { frames, knobs, ...selection, size, settings, shown, toggle, grid, ...usePickView() };
+}
+
+export type PickPage = ReturnType<typeof usePick>;
+
+export function PickStage(props: PickStageProps): JSX.Element {
+  const { stage, onSaved = null, onContinue = null, standing = null } = props;
+  const pick = usePick(props);
+  const { frames, selected, size, settings, grid } = pick;
+  const showBanner = useBanner();
+  const save = async () => {
+    try {
+      const data = await api.pick.save([...selected].sort((a, b) => a - b));
+      showBanner.done(`written to ${data.output} (${data.written} frames)`);
+      // Edit opens on its normalise dialog once, for the picks just saved.
+      remember("size.arm", { armed: settings.isNormalising && size.offIndices.length > 0 });
+      if (onSaved) onSaved();
+      if (onContinue) onContinue();
+    } catch (error) {
+      showBanner.error(error as Error); // what an api call throws
+    }
+  };
+  const count = selected.size;
+  const focused = frames[grid.focus];
+  return (
+    <div class="stage">
+      <PickHead pick={pick} folder={stage.input} standing={standing} />
+      <PickKnobsRow pick={pick} Toolbar={props.Toolbar || null} />
+      {size.survey && size.offIndices.length > 0 && <SizeNote pick={pick} standing={standing} />}
+      <PickGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} />
+      {frames.length > 0 && <PicksTray picks={[...selected].sort((a, b) => a - b)} frames={frames} revision={stage.revision}
+        onFind={grid.find} onUnpick={(i) => pick.choose((set) => toggled(set, i, false))}
+        onSave={save} saveLabel={`save ${count || ""} ${count === 1 ? "pick" : "picks"}${onContinue ? " →" : ""}`}
+        saveTitle={onContinue ? "save the picks and go on to edit" : "save the picks"}
+        // an off-size index is in the size line's scope, so it has a drift
+        drifts={Object.fromEntries(size.offIndices.filter((i) => selected.has(i)).map((i) => [i, percent(size.driftOf(i)!.drift)]))}
+        next={onContinue ? settings.isNormalising && size.survey ? `all picks at ${size.survey.target} px, then edit` : "then edit: cut them out" : ""} />}
+      {grid.isEnlarged && focused
+        ? <FrameLightbox src={api.pick.frameUrl(grid.focus, stage.revision)}
+            caption={focused.name + " - run " + focused.group + " of " + focused.group_size + " - sharpness " + focused.sharpness +
+              "  (arrows step, space picks, esc closes)"}
+            step={(by) => grid.setFocus((at: number) => Math.max(0, Math.min(frames.length - 1, at + by)))}
+            onToggle={() => pick.toggle(grid.focus)}
+            onClose={() => grid.setEnlarged(false)} />
+        : null}
+    </div>
+  );
+}
