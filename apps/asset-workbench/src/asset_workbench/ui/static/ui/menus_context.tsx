@@ -3,7 +3,7 @@
 // right, and `on`, a tick. An item's `desc` is a second line under its label, as in MenuButton,
 // so the label is never cut short for it. `head` is drawn above them (what the menu is about). The
 // list takes the focus as it opens and moves away from the window's edges; Esc, a press outside
-// it, a scroll or another window closes it, and `onClose` hears that as it hears a pick.
+// it, the person scrolling the page or another window closes it, and `onClose` hears that as it hears a pick.
 //
 // An item with `items` is a submenu (`ctx-sub`): it opens beside its row when the pointer rests on
 // the row, or on → or Enter; ← or Esc goes back to the menu. Imported through ui/menus.js.
@@ -40,24 +40,28 @@ function placeBesideRow(list: HTMLElement, sub: OpenSub): ListStyle {
   return { left: `${left}px`, top: `${top}px`, maxHeight: `${windowHeight - 2 * EDGE}px` };
 }
 
-// `onClose` on a press outside the list, a resize, the window losing focus or any scroll.
+// `onClose` on a press outside the list, a resize, the window losing focus, a wheel or a touch
+// drag outside it, or a scroll of the page under it. A scroll of the list itself (a long menu
+// arrowed through) keeps it, and so does one in its first two frames: the page settling as the
+// menu opens is not the person scrolling away from it.
 function useCloseAway(listRef: RefObject<HTMLElement | null>, onClose: () => void): void {
   const live = useRef(onClose);
   live.current = onClose;
   useEffect(() => {
-    const away = (event: PointerEvent) => {
-      if (!(listRef.current && listRef.current.contains(event.target as Node | null))) live.current();
-    };
+    let isSettled = false;
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { isSettled = true; }); });
+    const isInside = (event: Event) => !!listRef.current && listRef.current.contains(event.target as Node | null);
+    const away = (event: Event) => { if (!isInside(event)) live.current(); };
+    const scrolled = (event: Event) => { if (isSettled && !isInside(event)) live.current(); };
     const gone = () => live.current();
-    window.addEventListener("pointerdown", away, true);
-    window.addEventListener("resize", gone);
-    window.addEventListener("blur", gone);
-    window.addEventListener("scroll", gone, true);
+    const listens: [string, (event: Event) => void, boolean][] = [
+      ["pointerdown", away, true], ["wheel", away, true], ["touchmove", away, true],
+      ["scroll", scrolled, true], ["resize", gone, false], ["blur", gone, false],
+    ];
+    for (const [kind, on, isCapture] of listens) window.addEventListener(kind, on, isCapture);
     return () => {
-      window.removeEventListener("pointerdown", away, true);
-      window.removeEventListener("resize", gone);
-      window.removeEventListener("blur", gone);
-      window.removeEventListener("scroll", gone, true);
+      cancelAnimationFrame(frame);
+      for (const [kind, on, isCapture] of listens) window.removeEventListener(kind, on, isCapture);
     };
   }, []);
 }

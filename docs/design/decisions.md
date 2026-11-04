@@ -8,6 +8,14 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-04 · A menu closes on the person's scroll, not the page settling
+`ContextMenu` closed on any scroll, and the lists' highlighted row was kept in view with
+`scrollIntoView`, which scrolls every scrolling box round it: a menu opened low on a scrolled page
+moved the page, heard that scroll and closed before it was seen (animate's strip menu, now and
+then). A list now scrolls only itself, and a context menu ignores its own list's scroll and any
+scroll in its first two frames; a wheel or touch drag outside it closes it at once, and a scroll
+of the page after that still does.
+
 ## 2026-11-03 · One play control, one way to reorder, and the open set moves
 The sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx) found the sheet page playing
 its pictures four ways: icon buttons in the play view, a text *play* in animate's and compose's
