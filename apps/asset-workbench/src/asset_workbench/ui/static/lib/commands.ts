@@ -6,7 +6,8 @@
 // so the palette shows its key as bound now. Nothing is kept once the part is gone. A command
 // that opens a feature names it (`feature: "catalog"`); while that feature is off the palette is
 // not offered it (lib/flags.ts), so no part has to ask. The server's search hits are read here
-// too (`searchHits`), filtered the same way.
+// too (`searchHits`), filtered the same way. A command that opens an experimental place says so
+// (`experimental`, read off the place's item), and the palette ends its row in the mini badge.
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import * as api from "./api.js";
@@ -20,6 +21,7 @@ export type Command = {
   disabled?: boolean;
   key?: string;
   feature?: string;
+  experimental?: boolean;
 };
 export type OfferedCommand = Command & { group: string };
 type Offer = { current: { group: string; commands: ReadonlyArray<Command | null | false> | null } };

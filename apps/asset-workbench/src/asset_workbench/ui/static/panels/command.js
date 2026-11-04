@@ -7,6 +7,8 @@
 // right now (lib/commands.js: the shell's places and settings, a build step's "this set" menu).
 // ↑↓ move, ↵ opens, Tab shows what can be done on the highlighted hit, a leading ">" lists only
 // what can be done. What was opened from here is remembered (`command.recent`) and comes first.
+// A command to an experimental place ends its row in the mini badge (experimental tag canvas
+// 2026-11-04, 3A), read off the command as its label is.
 
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -16,6 +18,7 @@ import { pref, setPref } from "../lib/prefs.js";
 import { Dialog } from "../ui/dialog.js";
 import { KeyHints } from "../ui/key_hints.js";
 import { TextField } from "../ui/fields.js";
+import { ExperimentalMark } from "../ui/experimental_mark.js";
 import { t, tw } from "../lib/i18n.js";
 
 const RECENT_PREF = "command.recent";
@@ -108,7 +111,7 @@ export function CommandPalette({ onOpen, onClose }) {
       for (const entry of recent) {
         if (entry.hit && !actionsOnly) rows.push({ key: entry.key, section: t("recent"), label: entry.hit.label, detail: entry.hit.detail, hit: entry.hit, go: () => openHit(entry.hit) });
         const command = entry.command && live.get(entry.key);
-        if (command) rows.push({ key: entry.key, section: t("recent"), label: command.label, detail: command.detail || command.group, go: () => runCommand(command) });
+        if (command) rows.push({ key: entry.key, section: t("recent"), label: command.label, detail: command.detail || command.group, experimental: command.experimental, go: () => runCommand(command) });
       }
     }
     // Hits the person opened before go first, then the server's order.
@@ -121,7 +124,7 @@ export function CommandPalette({ onOpen, onClose }) {
       .filter(({ c, score }) => score !== null && !(needle === "" && recentKeys.has(commandKey(c))))
       .sort((a, b) => (needle ? a.score - b.score : 0));
     for (const { c } of fitting) {
-      rows.push({ key: commandKey(c), section: c.group, label: c.label, detail: c.detail, chord: chordOfCommand(c), go: () => runCommand(c) });
+      rows.push({ key: commandKey(c), section: c.group, label: c.label, detail: c.detail, chord: chordOfCommand(c), experimental: c.experimental, go: () => runCommand(c) });
     }
   }
   // A section's rows together, in the order the sections first appear.
@@ -174,6 +177,7 @@ export function CommandPalette({ onOpen, onClose }) {
             onMouseMove=${() => mine !== at && setCursor(mine)} onClick=${() => row.go()}>
             <span class="cmdk-label">${row.label}</span>
             ${row.detail && html`<span class="cmdk-detail">${row.detail}</span>`}
+            <${ExperimentalMark} item=${row} size="mini" />
             ${row.chord && html`<kbd class="cmdk-key">${row.chord}</kbd>`}
             ${mine === at && html`<span class="cmdk-enter" aria-hidden="true">↵</span>`}
           </div>`;

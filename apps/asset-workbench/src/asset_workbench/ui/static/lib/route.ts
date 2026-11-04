@@ -15,7 +15,11 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { NAV_ITEMS as NAV, type NavItem } from "./nav.js";
-import { enabledOnly } from "./flags.js";
+import { enabledOnly, withMarks, type FeatureMark } from "./flags.js";
+
+// A place as the rail, the palette and its own head are handed it: nav.json's item with its
+// feature's marks (experimental, added in) joined on.
+export type PlaceItem = NavItem & FeatureMark;
 
 export type Route = {
   place: string;
@@ -67,8 +71,14 @@ export function hashPath(hash: unknown): string {
 // call, never kept, so they follow what the server said. A place without a half is its path
 // alone ("#/library"); the catalog adds a tab. A half's place is a view of the project
 // ("#/projects/generate"), the last part of its path, with a project before it and a step after.
-export function navItems(): NavItem[] {
-  return withRunHeadings(new Set(enabledOnly(NAV)));
+// Each comes with its feature's marks (`experimental`, `added_in`), read off it like its label.
+export function navItems(): PlaceItem[] {
+  return withMarks(withRunHeadings(new Set(enabledOnly(NAV))));
+}
+
+// One place on, as navItems hands it (its head reads its marks off it), or undefined.
+export function placeItem(id: string): PlaceItem | undefined {
+  return navItems().find((item) => item.id === id);
 }
 
 // A run's heading sits on its first place; with that one off, the next place of the run shown

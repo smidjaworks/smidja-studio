@@ -18,7 +18,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { t, tn } from "../lib/i18n.js";
-import { setHashParams, useHashParam } from "../lib/route.js";
+import { placeItem, setHashParams, useHashParam } from "../lib/route.js";
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
@@ -71,7 +71,7 @@ export function StoryPlace({ version, onChanged }) {
   const addQuest = () => setNaming({ kind: "quest", actId: current ? current.act_id : null });
 
   return html`<div class="stage story-place">
-    <${PageHead} title=${t("story")}
+    <${PageHead} title=${t("story")} place=${placeItem("story")}
       count=${counts && `${tn(counts.acts, "{n} act", "{n} acts")} · ${tn(counts.quests, "{n} quest", "{n} quests")} · ${tn(counts.steps, "{n} step", "{n} steps")}`}
       hint=${t("what the game tells, and what each beat still needs")}>
       <button type="button" class="btn filled small" disabled=${data === null} onClick=${addQuest}><${IconPlus} size="md" /> ${t("quest")}</button>

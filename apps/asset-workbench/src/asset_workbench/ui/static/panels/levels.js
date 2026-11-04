@@ -9,7 +9,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { plural } from "../lib/format.js";
-import { setHashParams, useHashParam } from "../lib/route.js";
+import { placeItem, setHashParams, useHashParam } from "../lib/route.js";
 import { useBanner } from "../ui/banner.js";
 import { SelectBox } from "../ui/select.js";
 import { NumberField, TextField } from "../ui/fields.js";
@@ -113,7 +113,7 @@ export function LevelsPlace({ version, onChanged }) {
 
   const cards = data ? data.levels : [];
   return html`<div class="stage">
-    <${PageHead} title="levels" count=${data !== null && plural(cards.length, "level")}
+    <${PageHead} title="levels" place=${placeItem("levels")} count=${data !== null && plural(cards.length, "level")}
       hint="every area of the catalog, drawn as a level: its parallax, who stands where">
       <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setMaking(true)}><${IconPlus} size="md" /> level</button>
     <//>

@@ -4,6 +4,9 @@
 // the rest); an item's `heading` names the run it starts, drawn above it (a hidden item hands
 // its heading to the next one shown); `badges` puts a count on an item by id, `hidden` leaves ids
 // out. What an item opens is the caller's: `onPick(id)`. The items' paths are the router's (lib/route.js).
+// An item that is `experimental` (its feature's mark, joined on by lib/route.ts) carries the flask in
+// its corner and its tooltip ends "· experimental"; a count, when it has one, keeps the corner and
+// the flask moves to the other (experimental tag canvas 2026-11-04, 1A).
 //
 // An item's icon is named, not imported: "sparkles" is ui/icons.tsx's IconSparkles, "arrow-left"
 // its IconArrowLeft (tests/ui/test_nav.py fails on a name icons.tsx does not have).
@@ -11,6 +14,7 @@
 import type { ComponentType, JSX } from "preact";
 import * as icons from "./icons.js";
 import type { IconProps } from "./icons.js";
+import { ExperimentalMark } from "./experimental_mark.js";
 import { t, tw } from "../lib/i18n.js";
 
 export type NavItem = {
@@ -23,6 +27,8 @@ export type NavItem = {
   heading?: string;
   half?: "make" | "build";
   aliases?: string[];
+  experimental?: boolean;
+  added_in?: string;
 };
 
 type NavBadge = { count: number; title: string };
@@ -51,16 +57,23 @@ function shownItems(items: ReadonlyArray<NavItem>, hidden: ReadonlyArray<string>
 
 type PlaceProps = { item: NavItem; isLast: boolean; isCurrent: boolean; badge?: NavBadge; onPick: (id: string) => void };
 
+// A place's tooltip: its title, then its count's words, then "experimental" when it is.
+function placeTitle(item: NavItem, badge: NavBadge | undefined): string {
+  const words = [tw(item.title ?? ""), badge?.title, item.experimental ? t("experimental") : null];
+  return words.filter(Boolean).join(" · ");
+}
+
 function Place({ item, isLast, isCurrent, badge, onPick }: PlaceProps): JSX.Element {
-  const { id, label, icon, title = "", group } = item;
+  const { id, label, icon, group } = item;
   const Icon = iconOf(icon);
   return (
     <button type="button"
       class={"place place-" + id + (group ? " " + group : "") + (isLast ? ` ${group}-last` : "") + (isCurrent ? " on" : "")}
       aria-current={isCurrent ? "page" : undefined}
-      title={badge ? `${tw(title)} · ${badge.title}` : tw(title)} onClick={() => onPick(id)}>
+      title={placeTitle(item, badge)} onClick={() => onPick(id)}>
       {Icon && <Icon size={20} />}<span class="place-label">{tw(label)}</span>
       {badge && <span class="place-badge mono">{badge.count > 9 ? "9+" : badge.count}</span>}
+      <ExperimentalMark item={item} size="icon" />
     </button>
   );
 }

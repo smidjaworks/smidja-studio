@@ -8,8 +8,9 @@ import { t, tw } from "../lib/i18n.js";
 import { MenuButton } from "../ui/menus.js";
 import { IconEye } from "../ui/icons.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
+import { openSettings } from "../lib/settings_link.js";
 
-export const OPEN_SETTINGS_EVENT = "open-settings";
+export { OPEN_SETTINGS_EVENT } from "../lib/settings_link.js";
 
 type ShowMenuProps = { place: string };
 
@@ -23,7 +24,7 @@ export function ShowMenu({ place }: ShowMenuProps): JSX.Element {
   ];
   const handlePick = (id: string) => {
     if (id === "reset") shown.reset();
-    else if (id === "settings") window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_EVENT, { detail: "gallery" }));
+    else if (id === "settings") openSettings("gallery");
     else shown.toggle(id);
   };
   return <MenuButton className="show-menu" label={<><IconEye size="sm" /> {t("show…")}</>}
